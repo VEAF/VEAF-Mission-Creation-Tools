@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [MCP-CONTEXT-BUDGET](MCP-CONTEXT-BUDGET/PRD.md) · ✅
+
+A local model at 65 000 tokens of context runs a whole mission through the MCP: compact profile, `adapt_scaffold`, guide and prompts by section, a budget test. Shipped in 6.40.0 (PRs #1349 and later), run end to end with the local model. Closed 2026-11-29.
+
 ### [FEAT-CHERRY-AI-SETUP](FEAT-CHERRY-AI-SETUP/PRD.md) · ✅
 
 `ai-setup` connects Cherry Studio: it sets the MCP server `veaf` in Cherry's database with Cherry closed, with `--only`, `--cherry-assistant` and `--cherry-data-dir`. Closed 2026-11-27.

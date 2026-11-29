@@ -213,7 +213,7 @@ committés sous `veaf_build/dcs_data/airbase_dumps/` dans le YAML, pour les thé
 Procédure complète pour les assistants : [capture-airbases](capture-airbases.md). Voir
 le [dépôt VEAF-dcs-bridge](https://github.com/VEAF/VEAF-dcs-bridge) pour `dcs-serve`.
 
-`veaf_libs.dcs_airdromes.airdrome_id_for_name(theatre, name)` la lit. Couverture : **les 14 théâtres DCS** (830 aérodromes : 798 de la base de référence, 12 du dump de TheChannel, 20 du dump de Cold War Germany capturé sur DCS 2.9.32). Limite résiduelle : la
+`veaf_libs.dcs_airdromes.airdrome_id_for_name(theatre, name)` la lit. Couverture : **les 14 théâtres DCS** (833 aérodromes : 798 de la base de référence, 12 du dump de TheChannel, 20 du dump de Cold War Germany et 3 du dump de Kola, capturés sur DCS 2.9.32). Limite résiduelle : la
 table ne couvre que les théâtres de la base ou **déjà dumpés** ; un autre théâtre ne donne
 aucune entrée — l'appelant retombe alors sur les ids. La résolution est insensible
 à la casse.

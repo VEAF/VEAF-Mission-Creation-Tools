@@ -32,6 +32,9 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   A convoy destroyed on the way is not ordered again at once: the zone waits `network.hop_seconds` (600 s) for the next round.
   Arrival, the 500 m margin past the zone's radius, and the convoys' vehicles are to be checked on the Campagne server.
 
+- **Kola's three airfields added by DCS 2.9.32 resolve by name, and Kola ships its parking data** (FEAT-KOLA-2-9-32-CAPTURE): Reaper captured Kola again on DCS 2.9.32 with `capture-map --parking`. Honningsvag, Hasvik and Vardo (ids 38 to 40) join the airdrome table, which now holds 833 airfields; the 37 others keep their ids, names and positions.
+  Kola's 1 249 parking stands on 40 airfields let the build trim a field's dynamic-slot stock to what it can park, and the MCP place a flight on Kola with a ramp or runway start; only Iraq and Nevada still ship no parking data.
+
 ## [6.40.0] — 2026-11-27
 
 - **The JTAC laser code and radio limitation is marked fixed** (`ctld-jtac-imposed-code-and-radio`, FIX-OPEN-TRAINING-SYRIA-FINDINGS 18): checked in the vendored CTLD, an imposed code leaves the automatic pool and a supplied ASSETS radio is kept; it shipped with CTLD `2.0.0-rc13` in 6.29.0, so the known-limitations entry now says `fixed_in: "6.29.0"`.

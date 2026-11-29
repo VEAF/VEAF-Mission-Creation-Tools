@@ -1767,11 +1767,19 @@ theatres:
     lat: 68.49119
     lon: 16.67814
     elevation: 26.0
+  - name: Hasvik
+    id: 39
+    lat: 70.4885
+    lon: 22.131567
   - name: Hemavan
     id: 35
     lat: 65.805459
     lon: 15.083595
     elevation: 458.0
+  - name: Honningsvag
+    id: 38
+    lat: 71.009963
+    lon: 25.974619
   - name: Hosio
     id: 23
     lat: 65.896111
@@ -1887,6 +1895,10 @@ theatres:
     lat: 69.681509
     lon: 18.917733
     elevation: 6.3
+  - name: Vardo
+    id: 40
+    lat: 70.350932
+    lon: 31.048159
   - name: Vidsel
     id: 17
     lat: 65.875266

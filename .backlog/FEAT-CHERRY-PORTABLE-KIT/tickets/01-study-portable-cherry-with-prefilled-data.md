@@ -1,6 +1,6 @@
 # 01 — Study a portable Cherry Studio with prefilled data
 
-Status: ⬜ ready
+Status: 🚫 wontfix
 Type: study
 Files: none (a report)
 

@@ -159,3 +159,7 @@ A group a combat zone spawns from a VEAF command gets its route from the zone's 
 What building the Syria Open Training v6 through the MCP found: callsigns, loadouts, QRA simple groups, FARP ammo, FAC task, METAR and more. All 18 tickets done on 2026-11-24; the last, the CTLD JTAC imposed laser code and ASSETS radio, shipped with CTLD `2.0.0-rc13` in 6.29.0.
 
 ## 🚫 Won't fix
+
+### [FEAT-CHERRY-PORTABLE-KIT](FEAT-CHERRY-PORTABLE-KIT/PRD.md) · 🚫
+
+Study of a portable Cherry Studio shipped with prefilled data. Abandoned 2026-11-29: the starting backup restored first, then `ai-setup --only cherry`, does the job.

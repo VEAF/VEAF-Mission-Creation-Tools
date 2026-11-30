@@ -140,6 +140,33 @@ Une invite **ne recopie pas** le prompt de mission : elle renvoie un court messa
 - Un argument obligatoire absent est refusé par le serveur (erreur interne côté client).
 - Les actions citées par le texte existent dans le catalogue et le guide les enseigne : `test_prompts.py` le vérifie, dans les deux profils (`campaign_init` et `campaign_validate`, que seul le message de `campagne_persistante` nomme, sont vérifiées dans le catalogue seulement).
 
+#### Prompts d'édition (lot FEAT-MCP-EDIT-PROMPTS) {#mcp-edit-prompts}
+
+Neuf autres prompts **ajoutent une chose à une mission qui existe déjà**, un par famille ; ils suivent les quatre premiers dans la liste.
+Chacun prend `mission`, le dossier de la mission (celui qui contient `mission.yaml`), et `lieu` : un nom de lieu, que le modèle résout avec `geocode`, ou le `x`/`y` du tableau de mission en mètres (`x` vers le nord, `y` vers l'est, voir `docs/agents/dcs-coordinates.md`).
+Le message renvoyé nomme les actions de la famille et laisse leurs paramètres au guide, qu'il fait lire d'abord.
+Il dit au modèle de ne rien changer d'autre, de chercher une valeur qu'un pilote ne connaît pas (type d'unité, emport, alias VEAF, pays) avec l'action prévue pour ça, sinon de la demander, et de finir par un seul `validate_mission` puis un seul `build_mission`.
+
+| Prompt | Actions nommées | Arguments obligatoires | Arguments facultatifs (valeur à vide) |
+|---|---|---|---|
+| `ajouter_qra` | `create_qra`, `list_payloads` | `mission`, `lieu` | `rayon_km` (40), `appareils`, `base`, `renfort`, `delai_s` (décollage immédiat), `camp` (rouge) |
+| `ajouter_zone_de_combat` | `create_combat_zone`, `list_shortcuts` | `mission`, `lieu`, `contenu` | `nom`, `rayon_km` (6), `camp` (rouge), `active` (non) |
+| `ajouter_jtac` | `add_group`, `set_mission_module` (`ASSETS`), `describe_mission_config` | `mission`, `lieu` | `code_laser` et `frequence` (1511 et 35.55), `modulation` (FM), `nom`, `camp` (bleu) |
+| `ajouter_groupe_au_sol` | `add_group`, `list_unit_types` | `mission`, `lieu`, `unites`, `camp` | `pays`, `nom`, `tir` (oui) |
+| `ajouter_ravitailleur_ou_awacs` | `add_air_group`, `edit_route` | `mission`, `lieu`, `role` | `fin`, `altitude_ft`, `indicatif`, `frequence`, `tacan` (plan radio VEAF), `camp` (bleu) |
+| `ajouter_farp` | `add_farp` | `mission`, `lieu` | `nom`, `type` (FARP), `frequence` (127.5 AM), `camp` (bleu) |
+| `ajouter_groupe_aeronaval` | `add_carrier_group` | `mission`, `lieu` | `porte_avions` (Stennis), `cap_deg` (0), `tacan` (74X), `icls` (1), `tour` (127.5), `nom`, `camp` (bleu) |
+| `ajouter_cap_a_la_demande` | `create_cap_mission`, `list_payloads` | `mission`, `lieu` | `fin`, `appareils`, `nom`, `menu`, `altitude_ft` (20000), `camp` (bleu) |
+| `ajouter_statique` | `add_group` (catégorie `static`), `list_unit_types` | `mission`, `lieu`, `objet`, `camp` | `nom` |
+
+Chaque message nomme aussi `describe_authoring_guide`, `geocode`, `list_countries`, `validate_mission` et `build_mission`.
+
+- **QRA** : `delai_s` compte depuis la **première intrusion** dans la zone, pas depuis le début de la mission (la clé `delay_before_activating`) ; `renfort` est le nombre d'intrus qui fait décoller un second groupe.
+- **JTAC** : le code laser et la fréquence vont ensemble. Vides tous les deux, ils valent 1511 et 35.55 FM ; un seul donné, le message demande l'autre au lieu de garder la moitié de la valeur par défaut.
+- `camp` vaut `rouge` ou `bleu` (`red` ou `blue` aussi) ; `active` et `tir` valent `oui` ou `non` ; `role` est un ravitailleur à perche, à panier ou un AWACS. Une autre valeur est refusée.
+- Pas de prompt pour déplacer, renommer ou régler un groupe : il faudrait le nom exact du groupe, qu'un pilote ne connaît pas (David, 2026-11-30). Les réglages (aérodromes, météo, briefing, modules) et la campagne restent une demande libre au modèle.
+- Aucun texte d'un prompt ne garde une valeur d'une mission : `test_edit_prompts.py` y cherche chaque pays DCS (sauf `USA` et `Russia`) et chaque type d'unité (sauf ceux que la famille elle-même propose), comme le fait le test du guide.
+
 ### `describe_mission`
 
 Lecture seule. Liste les groupes (nom, coalition, pays, catégorie) et zones de déclenchement

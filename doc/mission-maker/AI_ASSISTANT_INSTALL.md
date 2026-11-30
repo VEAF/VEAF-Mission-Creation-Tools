@@ -224,6 +224,11 @@ Un client qui les gère, comme Cherry Studio, les liste dans son sélecteur d'in
 Choisissez-en une : une fenêtre demande quelques champs (carte, époque, appareils, camp…), puis un court message apparaît dans la zone de saisie.
 Relisez-le, corrigez-le si besoin, envoyez-le : le modèle charge alors le prompt de ce type de mission et vous pose le reste des questions une par une.
 Un champ facultatif laissé vide laisse le choix au modèle.
+
+Neuf autres invites **modifient une mission qui existe déjà** : *Ajouter une QRA*, *une zone de combat*, *un JTAC*, *un groupe au sol*, *un ravitailleur ou un AWACS*, *un FARP*, *un groupe aéronaval*, *une CAP à la demande* et *un objet statique*.
+Elles demandent le dossier de la mission et un lieu : un nom de la carte (« 10 km au nord de <ville> ») ou des coordonnées DCS.
+Le modèle ajoute la chose, ne touche à rien d'autre, puis valide et construit la mission une seule fois, à la fin.
+
 Le détail des arguments est dans la [page développeur](../developer/mission-editing-mcp.md#mcp-prompts).
 
 ## Une IA sans MCP {#no-mcp}

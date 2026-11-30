@@ -40,6 +40,11 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   The guide's calls keep no value of one mission: the template, the era and the language are placeholders, and the ground group of section `more` is no longer an Israeli Merkava but the blue side's DCS default country with a `<unit type>`.
   The reference chain of a local model falls from 45 291 to 43 484 characters; the standard profile (Claude Desktop) answers as before.
 
+- **Nine MCP prompts add one thing to an existing mission** (FEAT-MCP-EDIT-PROMPTS): *Ajouter une QRA*, *une zone de combat*, *un JTAC*, *un groupe au sol*, *un ravitailleur ou un AWACS*, *un FARP*, *un groupe aéronaval*, *une CAP à la demande* and *un objet statique* follow the four mission prompts in a client's picker (Cherry Studio).
+  Each asks for the mission folder and a place (a name the model resolves with `geocode`, or the mission table's x/y), plus a few fields of its family, and returns a short message naming that family's actions, then one `validate_mission` and one `build_mission` at the end.
+  A QRA's delay counts from the first intrusion into its zone; a JTAC's laser code and frequency go together, and one given alone makes the model ask for the other.
+  No prompt moves, renames or retunes a group (it would need the group's exact name). The prompts are the same in both profiles and cost the model nothing until a pilot picks one.
+
 ## [6.40.0] — 2026-11-27
 
 - **The JTAC laser code and radio limitation is marked fixed** (`ctld-jtac-imposed-code-and-radio`, FIX-OPEN-TRAINING-SYRIA-FINDINGS 18): checked in the vendored CTLD, an imposed code leaves the automatic pool and a supplied ASSETS radio is kept; it shipped with CTLD `2.0.0-rc13` in 6.29.0, so the known-limitations entry now says `fixed_in: "6.29.0"`.

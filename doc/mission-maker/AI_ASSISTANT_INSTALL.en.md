@@ -224,6 +224,11 @@ A client that supports them, such as Cherry Studio, lists them in its prompt pic
 Pick one: a dialog asks for a few fields (map, era, aircraft, side…), then a short message appears in the input box.
 Reread it, fix it if needed, send it: the model then loads the prompt for that kind of mission and asks you the remaining questions one by one.
 An optional field left blank leaves the choice to the model.
+
+Nine more prompts **change a mission that already exists**: *Ajouter une QRA*, *une zone de combat*, *un JTAC*, *un groupe au sol*, *un ravitailleur ou un AWACS*, *un FARP*, *un groupe aéronaval*, *une CAP à la demande* and *un objet statique* (a QRA, a combat zone, a JTAC, a ground group, a tanker or an AWACS, a FARP, a carrier group, an on-demand CAP, a static object).
+They ask for the mission folder and a place: a name on the map ("10 km north of <town>") or DCS coordinates.
+The model adds the thing, touches nothing else, then validates and builds the mission once, at the end.
+
 The arguments are detailed on the [developer page](../developer/mission-editing-mcp.en.md#mcp-prompts).
 
 ## An AI without MCP {#no-mcp}

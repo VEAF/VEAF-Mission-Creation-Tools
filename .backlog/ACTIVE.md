@@ -156,10 +156,6 @@ Comments relayed from GitHub to Discord showed their markup in a code block. Now
 
 Three defects from one 6.19.0 flight: Skynet dead and silent, naval groups dragged onto land, a QRA that scrambles and never engages. All landed (#917, #918, #921); R12 and R13 are the in-game readings.
 
-### [FIX-CAMPAIGN-REX-FIELD-REPORTS](FIX-CAMPAIGN-REX-FIELD-REPORTS/PRD.md) · 🧑
-
-Two of Rex's reports of 2026-11-29, qualified by his answers of 2026-11-30: the vehicles of an objective's garrison never move (static by design; Foothold's move all the time), and the dynamic slots (A-10C, F-15E) of Abu al-Duhur, the first airfield captured, have wrong or missing waypoints. Ticket 02 is ready to code; ticket 01 waits for David's call on a garrison that moves.
-
 ## ⏸ Paused
 
 ### [FEAT-ASSIST-AUTHORING](FEAT-ASSIST-AUTHORING/PRD.md) · ⏸

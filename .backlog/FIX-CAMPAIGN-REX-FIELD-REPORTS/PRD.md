@@ -1,6 +1,6 @@
 # FIX-CAMPAIGN-REX-FIELD-REPORTS — two reports of Rex
 
-Status: 🧑 waiting-human
+Status: ⬜ ready
 
 Origin: Rex, 2026-11-28/29 (items 5 and 7 of his remarks). David asks him for the details below; the log of the Campagne server (2026-11-26 to 2026-11-29) holds nothing on either.
 
@@ -14,11 +14,12 @@ Origin: Rex, 2026-11-28/29 (items 5 and 7 of his remarks). David asks him for th
 - 5: it is the vehicles of an objective's garrison. "In Foothold they move all the time, it is nice." So a feature, not a defect: a zone garrison is static by design today.
 - 7: at Abu al-Duhur, with a dynamic A-10C slot as well as a dynamic F-15E slot, the waypoints are missing or wrong. In the A-10C they are misplaced (Aleppo was waypoint 77); in the F-15E only waypoint B was there. He did not check the radios (he asks to check the injection). It was long after the capture, so not a timing race at the capture.
 
-## Waits for
+## Decided (David, 2026-11-30)
 
-Ticket 01: David's call on a moving garrison (see the ticket). Ticket 02: nothing, ready to code.
+- 5: garrison vehicles wander and disperse when attacked, with a setting to choose between wandering and static.
+- 7: the A-10C waypoints after about 50 are DCS's fixed base of the map's airfields, so "waypoint 77" is probably not a defect of ours; the F-15E having only waypoint B is the case to chase.
 
 | Ticket | What |
 |---|---|
-| [01](tickets/01-vehicles-do-not-move-when-attacked.md) | A zone garrison's vehicles never move (🧑 design call) |
-| [02](tickets/02-abu-al-duhur-waypoints.md) | Waypoints wrong or missing on the dynamic slots of Abu al-Duhur (⬜ ready) |
+| [01](tickets/01-vehicles-do-not-move-when-attacked.md) | A zone garrison's vehicles wander and disperse (⬜ ready) |
+| [02](tickets/02-abu-al-duhur-waypoints.md) | Waypoints wrong or missing on the dynamic slots of Abu al-Duhur (⬜ ready, starts by measuring what is ours) |

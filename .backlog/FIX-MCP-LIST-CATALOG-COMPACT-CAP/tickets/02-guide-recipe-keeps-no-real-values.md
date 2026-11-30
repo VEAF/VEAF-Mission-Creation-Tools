@@ -26,7 +26,7 @@ Every concrete value in the calls of sections `recipe` and `more`:
 | `MiG-29A`, `R-73*2,R-60M*2,R-27R*2` | recipe 7 | a DCS core type and its real loadout, valid on every map; `list_payloads` named for another | kept |
 | `"country_id": 15, "country_name": "Israel"` | more | example (the Golan replay) | USA / 2, as in the recipe |
 | `"type": "Merkava_Mk4"`, `"name_contains": "merkava"` | more | example | `"<unit type>"`, `"<part of the name>"`; the tank joins the prose list of types by role (`M-1 Abrams`) |
-| `"jtac": 1511, "freq": 35.55, "mod": "FM"` | more | a real pair: 35.55 FM is the frequency CTLD derives from code 1511 (known limitation `ctld-jtac-imposed-code-and-radio`), valid anywhere under `jtacLaserCodeMax` | kept, and the text says they go together |
+| `"jtac": 1511, "freq": 35.55, "mod": "FM"` | more | a real pair: 35.55 FM is the frequency CTLD derives from code 1511 (known limitation `ctld-jtac-imposed-code-and-radio`, fixed in 6.29.0 and so no longer served), valid anywhere under `jtacLaserCodeMax` | kept, and the text says they go together |
 | `.Command Center`, `Hummer`, `JTAC-1`, `"sort": 1` | more | DCS core types and a generic name | kept |
 | coordinates | everywhere | already `<x>`, `<y>` | — |
 

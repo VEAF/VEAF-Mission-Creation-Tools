@@ -794,6 +794,33 @@ class TestGuideExamplesAreNotToReplay:
                     f"{name}: {match['key']} is {value!r}, an example the model would replay: write a <placeholder>"
                 )
 
+    #: A call parameter of the guide that a mission decides (its side's country, a unit type, a code): a placeholder, or
+    #: one of these values, which stay valid on any map (FIX-MCP-LIST-CATALOG-COMPACT-CAP 02). The DCS default sides'
+    #: countries (the tool adds one to its coalition when absent), DCS core types, the shipped plan's tanker, and the
+    #: JTAC code with the frequency CTLD derives from it.
+    _VALID_ANYWHERE = {
+        "country_name": {"USA", "Russia"},
+        "country_id": {"0", "2"},
+        "type": {"MiG-29A", ".Command Center"},
+        "unit_type": {"MiG-29A", "KC135MPRS"},
+        "jtac": {"1511"},
+        "freq": {"35.55"},
+    }
+    _MISSION_PARAMETER = re.compile(
+        r'"(?P<key>template|era|language|country_name|country_id|type|unit_type|jtac|freq)": (?P<value>"[^"]*"|[0-9.]+)'
+    )
+
+    def test_a_guide_call_keeps_no_value_of_one_mission(self) -> None:
+        """A replay copied Israel and a Merkava into a mission that had nothing to do with them."""
+        guide = describe_authoring_guide("all")["guide"]
+        found = list(self._MISSION_PARAMETER.finditer(guide))
+        assert {match["key"] for match in found} >= {"language", "country_name", "type", "jtac"}
+        for match in found:
+            value = match["value"].strip('"')
+            assert "<" in value or value in self._VALID_ANYWHERE.get(match["key"], set()), (
+                f"guide: {match['key']} is {value!r}, a value of one mission: write a <placeholder>"
+            )
+
     def test_the_recipe_sends_the_model_to_the_airfield_action_not_to_warehouses_yaml(self) -> None:
         recipe = describe_authoring_guide("recipe")["guide"]
         assert "list_airfield_aircraft" in recipe

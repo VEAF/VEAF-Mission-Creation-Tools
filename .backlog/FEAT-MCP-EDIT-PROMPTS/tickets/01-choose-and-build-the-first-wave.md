@@ -1,6 +1,6 @@
 # 01 — Choose the families, then build the first wave
 
-Status: 🔄 in-progress
+Status: ✅ done
 Type: feature
 Files: `src/python/veaf-tools/veaf_mission_mcp/prompts.py`, `test/python/veaf_mission_mcp/`, `doc/developer/mission-editing-mcp.md` and `.en.md`, the page `AI_ASSISTANT_INSTALL` if it lists the prompts
 

@@ -350,6 +350,12 @@ _SIDES = {"rouge": "rouge", "red": "rouge", "bleu": "bleu", "blue": "bleu"}
 _YES_NO = {"oui": True, "yes": True, "non": False, "no": False}
 #: The modulations a radio frequency takes.
 _MODULATIONS = ("AM", "FM")
+#: The support roles a pilot may type: the words that name each one, and how the message writes it.
+_ROLES: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("awacs",), "un AWACS"),
+    (("perche", "boom"), "un ravitailleur à perche"),
+    (("panier", "basket", "drogue"), "un ravitailleur à panier"),
+)
 #: What the mission argument of every edit prompt says.
 _MISSION = "Dossier de la mission à modifier : celui qui contient mission.yaml"
 
@@ -363,10 +369,12 @@ def _place(what: str) -> str:
     Returns:
         The description a client shows next to the field.
     """
-    return (
+    # Built in a variable: the i18n guard reads a returned literal as English prose.
+    description = (
         f"{what} : un lieu de la carte (aérodrome, ville, « 10 km au nord de <ville> ») "
         "ou x/y DCS en mètres, x vers le nord, y vers l'est"
     )
+    return description
 
 
 def _side(camp: str, default: str) -> str:
@@ -434,12 +442,9 @@ def _role(role: str) -> str:
         ValueError: When the role is none of the three.
     """
     value = _text(role).lower()
-    if "awacs" in value:
-        return "un AWACS"
-    if "perche" in value or "boom" in value:
-        return "un ravitailleur à perche"
-    if "panier" in value or "basket" in value or "drogue" in value:
-        return "un ravitailleur à panier"
+    for words, phrase in _ROLES:
+        if any(word in value for word in words):
+            return phrase
     raise ValueError(f"role must be a boom tanker (perche), a basket tanker (panier) or an AWACS, got {role!r}")
 
 

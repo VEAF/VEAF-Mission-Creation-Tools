@@ -16,6 +16,7 @@ from veaf_mission_mcp.oracle import (
     list_shortcuts,
     list_unit_types,
 )
+from veaf_mission_mcp.response_budget import MAX_RESPONSE_CHARS
 
 
 def test_list_unit_types_returns_dcs_units_from_canonical_data() -> None:
@@ -205,8 +206,11 @@ class TestGuideBySection:
 
     def test_the_default_is_the_essential_sections_and_an_index_of_the_others(self) -> None:
         result = describe_authoring_guide()
-        # Under the 8 000 ceiling with a margin: run 13 got this answer cut, the recipe grown past it unnoticed.
-        assert len(json.dumps(result, ensure_ascii=False, separators=(",", ":"))) <= 7_900
+        # Under the 8 000 ceiling with a margin: run 13 got this answer cut, the recipe grown past it unnoticed; the margin
+        # was 100 characters when FIX-MCP-LIST-CATALOG-COMPACT-CAP 03 made it 300 at least.
+        assert len(json.dumps(result, ensure_ascii=False, separators=(",", ":"))) <= MAX_RESPONSE_CHARS - 300
+        # The preamble said again what start_here says: derive the details, do not ask.
+        assert "# Authoring VEAF missions" not in result["guide"]
         assert "## A simple mission, call by call" in result["guide"]
         assert "adapt_scaffold" in result["guide"] and '"command": "-armor"' in result["guide"]
         # Run 13 read the guide eight times looking for the support aircraft, and was cut off before placing them.
@@ -245,7 +249,10 @@ class TestGuideBySection:
         default = describe_authoring_guide()
         rest = describe_authoring_guide(list(default["sections"]))["guide"]
         whole = describe_authoring_guide("all")["guide"]
-        assert len(default["guide"]) + len(rest) == len(whole)
+        preamble = whole[: whole.index("\n## ") + 1]
+        assert len(default["guide"]) + len(rest) == len(whole) - len(preamble)
+        # The preamble is left out because start_here says it: the user gives intent, the model decides the details.
+        assert "do not" in preamble and "rather than ask" in default["start_here"]
 
     def test_one_section_comes_alone(self) -> None:
         guide = describe_authoring_guide("finish")["guide"]
@@ -786,6 +793,33 @@ class TestGuideExamplesAreNotToReplay:
                 assert value.startswith("<") or "<" in value or value == "...", (
                     f"{name}: {match['key']} is {value!r}, an example the model would replay: write a <placeholder>"
                 )
+
+    #: A call parameter of the guide that a mission decides (its side's country, a unit type, a code): a placeholder, or
+    #: one of these values, which stay valid on any map (FIX-MCP-LIST-CATALOG-COMPACT-CAP 02). The DCS default sides'
+    #: countries (the tool adds one to its coalition when absent), DCS core types, the shipped plan's tanker, and the
+    #: JTAC code with the frequency CTLD derives from it.
+    _VALID_ANYWHERE = {
+        "country_name": {"USA", "Russia"},
+        "country_id": {"0", "2"},
+        "type": {"MiG-29A", ".Command Center"},
+        "unit_type": {"MiG-29A", "KC135MPRS"},
+        "jtac": {"1511"},
+        "freq": {"35.55"},
+    }
+    _MISSION_PARAMETER = re.compile(
+        r'"(?P<key>template|era|language|country_name|country_id|type|unit_type|jtac|freq)": (?P<value>"[^"]*"|[0-9.]+)'
+    )
+
+    def test_a_guide_call_keeps_no_value_of_one_mission(self) -> None:
+        """A replay copied Israel and a Merkava into a mission that had nothing to do with them."""
+        guide = describe_authoring_guide("all")["guide"]
+        found = list(self._MISSION_PARAMETER.finditer(guide))
+        assert {match["key"] for match in found} >= {"language", "country_name", "type", "jtac"}
+        for match in found:
+            value = match["value"].strip('"')
+            assert "<" in value or value in self._VALID_ANYWHERE.get(match["key"], set()), (
+                f"guide: {match['key']} is {value!r}, a value of one mission: write a <placeholder>"
+            )
 
     def test_the_recipe_sends_the_model_to_the_airfield_action_not_to_warehouses_yaml(self) -> None:
         recipe = describe_authoring_guide("recipe")["guide"]

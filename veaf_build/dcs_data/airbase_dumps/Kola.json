@@ -68,7 +68,7 @@
       "id": 10,
       "name": "Monchegorsk",
       "lat": 67.980068,
-      "lon": 33.005546,
+      "lon": 33.005545,
       "coalition": 0
     },
     {
@@ -96,7 +96,7 @@
       "id": 14,
       "name": "Kirkenes",
       "lat": 69.727983,
-      "lon": 29.911999,
+      "lon": 29.912,
       "coalition": 0
     },
     {
@@ -110,7 +110,7 @@
       "id": 16,
       "name": "Kuusamo",
       "lat": 65.994259,
-      "lon": 29.22226,
+      "lon": 29.222259,
       "coalition": 0
     },
     {
@@ -222,7 +222,7 @@
       "id": 32,
       "name": "Kalevala",
       "lat": 65.211405,
-      "lon": 31.13767,
+      "lon": 31.137669,
       "coalition": 0
     },
     {
@@ -258,6 +258,27 @@
       "name": "Tromso",
       "lat": 69.673352,
       "lon": 18.911499,
+      "coalition": 0
+    },
+    {
+      "id": 38,
+      "name": "Honningsvag",
+      "lat": 71.009963,
+      "lon": 25.974619,
+      "coalition": 0
+    },
+    {
+      "id": 39,
+      "name": "Hasvik",
+      "lat": 70.4885,
+      "lon": 22.131567,
+      "coalition": 0
+    },
+    {
+      "id": 40,
+      "name": "Vardo",
+      "lat": 70.350932,
+      "lon": 31.048159,
       "coalition": 0
     }
   ]

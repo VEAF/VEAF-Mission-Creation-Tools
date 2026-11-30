@@ -64,7 +64,8 @@ def get(name: str, arguments: dict[str, str] | None = None) -> str:
 
 
 def test_the_server_lists_the_four_prompts() -> None:
-    prompts = asyncio.run(_list())
+    """First in the list; the edit prompts of FEAT-MCP-EDIT-PROMPTS follow them (`test_edit_prompts.py`)."""
+    prompts = asyncio.run(_list())[: len(ALL)]
 
     assert [p.name for p in prompts] == ALL
     assert all(p.description and p.title for p in prompts)
@@ -82,14 +83,14 @@ def test_every_argument_has_a_description_a_pilot_can_read() -> None:
 
 
 def test_required_arguments_are_flagged_and_the_others_are_optional() -> None:
-    for prompt in asyncio.run(_list()):
+    for prompt in asyncio.run(_list())[: len(ALL)]:
         required = {a.name for a in prompt.arguments or [] if a.required}
         assert required == REQUIRED[prompt.name], prompt.name
 
 
 def test_every_prompt_takes_the_language_and_the_folder() -> None:
     """The two answers every kind of mission needs, offered by all three."""
-    for prompt in asyncio.run(_list()):
+    for prompt in asyncio.run(_list())[: len(ALL)]:
         assert {"langue", "dossier"} <= {a.name for a in prompt.arguments or []}, prompt.name
 
 
@@ -263,8 +264,8 @@ def test_every_cited_action_exists_and_the_guide_names_it(name: str) -> None:
 @pytest.mark.parametrize("name", ALL)
 def test_compact_profile_serves_the_same_prompts(name: str) -> None:
     """The compact profile hides no action a prompt cites: `list_catalog` still lists each of them."""
-    listed = {entry["name"] for entry in server.list_catalog()}
-    assert set(ALL) == {p.name for p in asyncio.run(_list())}
+    listed = set(server.list_catalog())
+    assert set(ALL) <= {p.name for p in asyncio.run(_list())}
     assert _cited_actions(get(name, FILLED[name])) <= listed
 
 

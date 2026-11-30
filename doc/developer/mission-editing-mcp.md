@@ -78,7 +78,7 @@ fixe, à l'image du serveur MCP `dcs-bridge` (pont vers une mission qui tourne) 
 | Outil MCP | Rôle |
 |-----------|------|
 | `capabilities()` | Identité du serveur (nom, version). |
-| `list_catalog(full=False, offset=0)` | Liste les actions enregistrées en `{name, summary}` — la première phrase de la description, une quinzaine de ko pour toutes ; `full=true` rend chaque `description` et `parameters_schema`. En profil compact : résumés coupés à 60 caractères (7 652 caractères en tout), et `full=true` par pages, `{actions, total, next_offset}`. `describe_action` en donne une en entier. |
+| `list_catalog(full=False, offset=0)` | Liste les actions enregistrées en `{name, summary}` — la première phrase de la description, une quinzaine de ko pour toutes ; `full=true` rend chaque `description` et `parameters_schema`. En profil compact : un seul objet `{name: summary}`, résumés coupés à 60 caractères (6 458 caractères en tout pour 77 actions ; une liste de `{name, summary}` en faisait 7 921, et l'action suivante l'aurait coupée), et `full=true` par pages, `{actions, total, next_offset}`. `describe_action` en donne une en entier. |
 | `describe_action(name)` | Détaille le schéma JSON des paramètres d'une action. |
 | `run_action(name, params)` | Exécute une action enregistrée. |
 
@@ -139,6 +139,33 @@ Une invite **ne recopie pas** le prompt de mission : elle renvoie un court messa
 - Un champ facultatif laissé vide (chaîne vide ou espaces, ce que certains clients envoient) vaut un champ absent. Sans `dossier`, le message dit au modèle de demander où créer la mission : rien n'est inventé.
 - Un argument obligatoire absent est refusé par le serveur (erreur interne côté client).
 - Les actions citées par le texte existent dans le catalogue et le guide les enseigne : `test_prompts.py` le vérifie, dans les deux profils (`campaign_init` et `campaign_validate`, que seul le message de `campagne_persistante` nomme, sont vérifiées dans le catalogue seulement).
+
+#### Prompts d'édition (lot FEAT-MCP-EDIT-PROMPTS) {#mcp-edit-prompts}
+
+Neuf autres prompts **ajoutent une chose à une mission qui existe déjà**, un par famille ; ils suivent les quatre premiers dans la liste.
+Chacun prend `mission`, le dossier de la mission (celui qui contient `mission.yaml`), et `lieu` : un nom de lieu, que le modèle résout avec `geocode`, ou le `x`/`y` du tableau de mission en mètres (`x` vers le nord, `y` vers l'est, voir `docs/agents/dcs-coordinates.md`).
+Le message renvoyé nomme les actions de la famille et laisse leurs paramètres au guide, qu'il fait lire d'abord.
+Il dit au modèle de ne rien changer d'autre, de chercher une valeur qu'un pilote ne connaît pas (type d'unité, emport, alias VEAF, pays) avec l'action prévue pour ça, sinon de la demander, et de finir par un seul `validate_mission` puis un seul `build_mission`.
+
+| Prompt | Actions nommées | Arguments obligatoires | Arguments facultatifs (valeur à vide) |
+|---|---|---|---|
+| `ajouter_qra` | `create_qra`, `list_payloads` | `mission`, `lieu` | `rayon_km` (40), `appareils`, `base`, `renfort`, `delai_s` (décollage immédiat), `camp` (rouge) |
+| `ajouter_zone_de_combat` | `create_combat_zone`, `list_shortcuts` | `mission`, `lieu`, `contenu` | `nom`, `rayon_km` (6), `camp` (rouge), `active` (non) |
+| `ajouter_jtac` | `add_group`, `set_mission_module` (`ASSETS`), `describe_mission_config` | `mission`, `lieu` | `code_laser` et `frequence` (1511 et 35.55), `modulation` (FM), `nom`, `camp` (bleu) |
+| `ajouter_groupe_au_sol` | `add_group`, `list_unit_types` | `mission`, `lieu`, `unites`, `camp` | `pays`, `nom`, `tir` (oui) |
+| `ajouter_ravitailleur_ou_awacs` | `add_air_group`, `edit_route` | `mission`, `lieu`, `role` | `fin`, `altitude_ft`, `indicatif`, `frequence`, `tacan` (plan radio VEAF), `camp` (bleu) |
+| `ajouter_farp` | `add_farp` | `mission`, `lieu` | `nom`, `type` (FARP), `frequence` (127.5 AM), `camp` (bleu) |
+| `ajouter_groupe_aeronaval` | `add_carrier_group` | `mission`, `lieu` | `porte_avions` (Stennis), `cap_deg` (0), `tacan` (74X), `icls` (1), `tour` (127.5), `nom`, `camp` (bleu) |
+| `ajouter_cap_a_la_demande` | `create_cap_mission`, `list_payloads` | `mission`, `lieu` | `fin`, `appareils`, `nom`, `menu`, `altitude_ft` (20000), `camp` (bleu) |
+| `ajouter_statique` | `add_group` (catégorie `static`), `list_unit_types` | `mission`, `lieu`, `objet`, `camp` | `nom` |
+
+Chaque message nomme aussi `describe_authoring_guide`, `geocode`, `list_countries`, `validate_mission` et `build_mission`.
+
+- **QRA** : `delai_s` compte depuis la **première intrusion** dans la zone, pas depuis le début de la mission (la clé `delay_before_activating`) ; `renfort` est le nombre d'intrus qui fait décoller un second groupe.
+- **JTAC** : le code laser et la fréquence vont ensemble. Vides tous les deux, ils valent 1511 et 35.55 FM ; un seul donné, le message demande l'autre au lieu de garder la moitié de la valeur par défaut.
+- `camp` vaut `rouge` ou `bleu` (`red` ou `blue` aussi) ; `active` et `tir` valent `oui` ou `non` ; `role` est un ravitailleur à perche, à panier ou un AWACS. Une autre valeur est refusée.
+- Pas de prompt pour déplacer, renommer ou régler un groupe : il faudrait le nom exact du groupe, qu'un pilote ne connaît pas (David, 2026-11-30). Les réglages (aérodromes, météo, briefing, modules) et la campagne restent une demande libre au modèle.
+- Aucun texte d'un prompt ne garde une valeur d'une mission : `test_edit_prompts.py` y cherche chaque pays DCS (sauf `USA` et `Russia`) et chaque type d'unité (sauf ceux que la famille elle-même propose), comme le fait le test du guide.
 
 ### `describe_mission`
 
@@ -1084,7 +1111,7 @@ tout ce qui est retenu. Une `area` revenait en entier : trois d'entre elles fais
 
 Lecture seule. Le guide de création, `veaf_mission_mcp/data/authoring-guide.md`.
 Sans paramètre, l'action le renvoie entier, `{"guide": …}`.
-En profil compact, il fait 41 555 caractères d'un bloc ; sans paramètre, l'action renvoie alors `{"start_here", "guide", "sections", "read_more"}` (MCP-CONTEXT-BUDGET) : quand charger un prompt de mission, les sections dont toute mission a besoin (`recipe` — les appels d'une mission simple avec leurs paramètres, AWACS et ravitailleurs compris —, `report-back`) et l'index des autres, `{id: when}` : chaque `id` avec quand lire sa section. La section `more` donne, avec leurs paramètres, les appels des paliers et du délai d'une QRA, des groupes au sol à des positions données, d'un statique, d'un JTAC et du briefing.
+En profil compact, il fait 41 555 caractères d'un bloc ; sans paramètre, l'action renvoie alors `{"start_here", "guide", "sections", "read_more"}` (MCP-CONTEXT-BUDGET) : quand charger un prompt de mission, les sections dont toute mission a besoin (`recipe` — les appels d'une mission simple avec leurs paramètres, AWACS et ravitailleurs compris —, `report-back`), sans le préambule du guide, que `start_here` redit, et l'index des autres, `{id: when}` : chaque `id` avec quand lire sa section. La section `more` donne, avec leurs paramètres, les appels des paliers et du délai d'une QRA, des groupes au sol à des positions données, d'un statique, d'un JTAC et du briefing.
 `section` lit une section ou une liste de sections ; `section: all` rend le guide entier, sans coupure.
 Chaque titre `##` du fichier porte son identifiant (`{#combat-zone-vs-qra}`) et, juste dessous, une ligne `<!-- when: … -->` ; le serveur retire les deux avant de servir le texte.
 Le build embarque tout le dossier `veaf_mission_mcp/data/` dans l'exe ; en développement l'action lit le fichier du paquet.

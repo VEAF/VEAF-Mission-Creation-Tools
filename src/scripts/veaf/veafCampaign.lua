@@ -161,9 +161,13 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   -- lull of its losses with the red assault 1.1 to 4.3 km out, and destroyed again at once
   -- a depot is a set of buildings (David, 2026-11-17): all destroyed, it is an ordinary node for `depot_rebuild_seconds`,
   -- long enough to take the zone (the convoy timeout, until an evening measures better)
+  -- `isolated_seconds`, absent by default (FEAT-CAMPAIGN-SUPPLY-CONVOYS 02): a zone no factory or depot reaches is not repaired
+  -- by the network; set, it is repaired after this long at the side's own cost, as it was until 2026-11-29
+  -- `convoy_units`: a delivery drives from its source zone as a convoy of at most this many vehicles (air defence groups come
+  -- whole); 0 keeps the delivery a timer then a spawn in place (FEAT-CAMPAIGN-SUPPLY-CONVOYS 03)
   network = {
     hop_seconds = 600,
-    isolated_seconds = 3600,
+    convoy_units = 6,
     depot_store = 4,
     max_deliveries = 3,
     under_fire_seconds = 600,
@@ -1332,7 +1336,26 @@ function VeafCampaignZone:groupSpawned(groupIndex)
   return true
 end
 
---- Bring back dead units of the zone's first damaged group it can pay for, in their places: what one supply delivery
+--- Metres between two neighbouring places a unit brought back can take: wider than a vehicle's wreck.
+veafCampaign.WRECK_CLEARANCE = 12
+
+--- Move a unit about to be brought back off the wreck it left (FEAT-CAMPAIGN-SUPPLY-CONVOYS 01, Rex 2026-11-29: "les groupes
+--- réparés réapparaissent sur les carcasses"). Each time takes the next place of a spiral around the unit's first one, so
+--- that a unit destroyed and brought back again never lands on an earlier wreck either, nor wanders off the zone. The
+--- place is recorded: the unit stands there from now on, and the save keeps it. Whether `world.removeJunk` would clear
+--- a ground wreck is not measured, this does not depend on it.
+--- @param unit table the unit's record, `{ x, z, ... }`; gets `homeX`, `homeZ` and `revives`
+function veafCampaign.moveAsideOfWreck(unit)
+  unit.homeX = unit.homeX or unit.x
+  unit.homeZ = unit.homeZ or unit.z
+  unit.revives = (unit.revives or 0) + 1
+  local angle = unit.revives * 2.399963 -- the golden angle: no two places line up
+  local radius = veafCampaign.WRECK_CLEARANCE * math.sqrt(unit.revives)
+  unit.x = unit.homeX + radius * math.cos(angle)
+  unit.z = unit.homeZ + radius * math.sin(angle)
+end
+
+--- Bring back dead units of the zone's first damaged group it can pay for, aside of their wrecks: what one supply delivery
 --- does (ticket 03). With `points`, only what they pay for, cheapest first: on 2026-11-17 a delivery of 2 points
 --- brought a Shilka and the lorries back to Saraqib. A sleeping zone gets them back in its record, an awake one in
 --- the world, as a group of their own: the living units are not respawned. An air defence unit brought back
@@ -1360,6 +1383,7 @@ function VeafCampaignZone:reinforce(points)
         local unit = group.units[candidate.index]
         unit.alive = true
         unit.missiles = nil
+        veafCampaign.moveAsideOfWreck(unit)
         spent = spent + candidate.price
         table.insert(revived, candidate.index)
         airDefence = airDefence or veafCampaign.reserveCategory(unit.type) == "air_defense"
@@ -1688,7 +1712,9 @@ end
 --- What the map adds to a zone's label for its kind: a factory's buildings standing, a depot's name.
 function VeafCampaignZone:kindSuffix()
   if self:isFactory() and self.entry.structures then
-    return veaf.t("campaign.map_factory", self:structuresStanding())
+    local fed = veafCampaignLogistics and veafCampaignLogistics.active and veafCampaignLogistics.fedBy(self) or {}
+    local feeds = #fed > 0 and veaf.t("campaign.map_factory_feeds", table.concat(fed, ", ")) or ""
+    return veaf.t("campaign.map_factory", self:structuresStanding()) .. feeds
   elseif self:isDepot() and self.entry.structures then
     return veaf.t("campaign.map_depot", self:structuresStanding())
   end
@@ -2241,7 +2267,7 @@ end
 --- Whether a convoy of that side is already on its way to that zone.
 local function convoyUnderway(side, target)
   for _, record in ipairs(veafCampaign.convoys) do
-    if record.side == side and record.to == target and not record.ended then
+    if record.side == side and record.to == target and not record.ended and record.kind ~= "supply" then
       return true
     end
   end
@@ -2421,7 +2447,11 @@ function veafCampaign.reportConvoy(record, now)
   veafCampaign.announce(
     veafCampaign.enemyOf(record.side),
     "intel",
-    veaf.t("campaign.convoy_sent_enemy", veafCampaign.zoneTitle(record.from), veafCampaign.zoneTitle(record.to)),
+    veaf.t(
+      record.kind == "supply" and "campaign.supply_sent_enemy" or "campaign.convoy_sent_enemy",
+      veafCampaign.zoneTitle(record.from),
+      veafCampaign.zoneTitle(record.to)
+    ),
     20
   )
 end
@@ -2443,7 +2473,10 @@ function veafCampaign.retireConvoy(record, reason)
   end
   -- as a restart does (applySave): the survivors go back to the reserve they were taken from, and their price
   -- into the side's resources, bought or not, or each retired convoy empties the counter-attacks' reserve
-  local reserve = veafCampaign.reserveOf(record.side)
+  -- a supply convoy took nothing from the reserve: what comes back to the stock is the share of its points that the
+  -- survivors stand for, nothing once it has arrived (the zone took it)
+  local supply = record.kind == "supply"
+  local reserve = not supply and veafCampaign.reserveOf(record.side)
   if reserve then
     for _, unitType in ipairs(survivors) do
       local category = veafCampaign.reserveCategory(unitType)
@@ -2451,12 +2484,17 @@ function veafCampaign.retireConvoy(record, reason)
     end
   end
   local refund = veafCampaign.unitsPrice(survivors)
+  if supply then
+    refund = record.arrived and 0 or veafCampaign.convoyWorth(record.cost, #record.sent, #survivors)
+    record.refunded = refund
+  end
   if refund > 0 and veafCampaignLogistics and veafCampaignLogistics.active then
     veafCampaignLogistics.credit(record.side, refund, "refund")
   end
+  record.retired = reason
   veaf.loggers
     .get(veafCampaign.Id)
-    :info("assault convoy [%s] to [%s] retired: %s, %d point(s) back", record.name, record.to, reason, refund)
+    :info("%s convoy [%s] to [%s] retired: %s, %d point(s) back", record.kind or "assault", record.name, record.to, reason, refund)
   veafCampaign.debug("DECISION", "%s convoy [%s] to [%s] retired: %s", record.side, record.name, record.to, reason)
 end
 
@@ -2518,15 +2556,17 @@ function veafCampaign.checkConvoyGoal(record, now)
     end
     local target = veafCampaign.zones[record.to]
     local failure = nil
-    if target and target.entry.owner == record.side then
+    -- a supply convoy drives to a zone of its own side: that is no reason to retire it, nor is a failure to record
+    local supply = record.kind == "supply"
+    if target and target.entry.owner == record.side and not supply then
       record.retiring = "its target is its side's already"
     elseif record.sentAt and now - record.sentAt >= (record.timeout or veafCampaign.setting("convoy_timeout")) then
       record.retiring = string.format("not arrived after %d min", math.floor((now - record.sentAt) / 60))
-      failure = "not arrived"
+      failure = not supply and "not arrived" or nil
     elseif record.fallingBackSince and now - record.fallingBackSince >= veafCampaign.setting("fall_back_seconds") then
       -- an assault that falls back ends: it drove the Hatay assault back home under a player's fire (2026-11-17)
       record.retiring = "it fell back under fire"
-      failure = "fell back"
+      failure = not supply and "fell back" or nil
     end
     if not record.retiring then
       return
@@ -2569,7 +2609,7 @@ function veafCampaign.refreshConvoy(record)
   if #record.alive == 0 then
     record.ended = true
     removeAxis(record)
-    veaf.loggers.get(veafCampaign.Id):info("assault convoy [%s] to [%s] destroyed", record.name, record.to)
+    veaf.loggers.get(veafCampaign.Id):info("%s convoy [%s] to [%s] destroyed", record.kind or "assault", record.name, record.to)
   end
 end
 
@@ -2734,6 +2774,155 @@ function veafCampaign.sendConvoy(side, from, to, purchased)
   return record
 end
 
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- Supply convoys (FEAT-CAMPAIGN-SUPPLY-CONVOYS 03)
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+--- How many soldiers a truck of a supply convoy carries.
+veafCampaign.SOLDIERS_PER_TRUCK = 4
+
+--- What one convoy carries of a group's dead units: the cheapest first, `cap` of them at most. A group with an air defence
+--- unit among them comes whole, in one convoy, whatever the cap: `reinforce` respawns it whole, a launcher in another DCS group
+--- than its radar never fires. No cap (`cap` 0 or less) carries them all.
+--- @param dead table the dead units' types
+--- @param cap number the most vehicles one convoy carries
+--- @return table the types carried, cheapest first
+function veafCampaign.convoyLoad(dead, cap)
+  local sorted, airDefence = {}, false
+  for _, unitType in ipairs(dead) do
+    table.insert(sorted, unitType)
+    airDefence = airDefence or veafCampaign.reserveCategory(unitType) == "air_defense"
+  end
+  table.sort(sorted, function(a, b)
+    local priceA, priceB = veafCampaign.unitPrice(a), veafCampaign.unitPrice(b)
+    if priceA ~= priceB then
+      return priceA < priceB
+    end
+    return a < b
+  end)
+  if airDefence or cap <= 0 or #sorted <= cap then
+    return sorted
+  end
+  local carried = {}
+  for index = 1, cap do
+    carried[index] = sorted[index]
+  end
+  return carried
+end
+
+--- The vehicles that drive for the units a convoy carries: each as it is, the soldiers in trucks, one for
+--- `SOLDIERS_PER_TRUCK`, of the types `veafCasMission` makes its convoys of.
+--- @param types table the units' types
+--- @param coalitionId number the coalition's DCS id
+--- @return table the vehicles' types
+function veafCampaign.convoyVehicles(types, coalitionId)
+  local vehicles, soldiers = {}, 0
+  for _, unitType in ipairs(types) do
+    local unit = dcsUnits and dcsUnits.DcsUnitsDatabase and dcsUnits.DcsUnitsDatabase[unitType]
+    if unit and unit.category == "Infantry" then
+      soldiers = soldiers + 1
+    else
+      table.insert(vehicles, unitType)
+    end
+  end
+  local trucks = veafCasMission.TRANSPORT_TYPES[coalitionId][veaf.config.era][0]
+  for _ = 1, math.ceil(soldiers / veafCampaign.SOLDIERS_PER_TRUCK) do
+    table.insert(vehicles, trucks[math.random(#trucks)])
+  end
+  return vehicles
+end
+
+--- What reaches a zone of what a convoy was paid: the share of its vehicles still there, rounded down.
+--- @param cost number the points paid for what it carried
+--- @param sent number the vehicles that left
+--- @param alive number the vehicles still there
+--- @return number points
+function veafCampaign.convoyWorth(cost, sent, alive)
+  if sent <= 0 then
+    return 0
+  end
+  return math.floor(cost * math.min(alive, sent) / sent)
+end
+
+--- Send a supply convoy from a zone of the side to another, carrying the units a delivery pays for: the same spawn as an
+--- assault's (`veafSpawn.spawnConvoy`, with the exact vehicles as its `armorTypes`), the same record and the same watch,
+--- with `kind = "supply"` for what differs (ticket 03). The delivery's logistics decide what happens when it arrives.
+--- @param side string "blue" or "red"
+--- @param from table the zone it leaves from
+--- @param to table the zone it goes to
+--- @param types table the types of the units it carries
+--- @param cost number what the delivery paid for them
+--- @return table|nil the convoy's record, nil when it could not be spawned
+function veafCampaign.sendSupplyConvoy(side, from, to, types, cost)
+  local coalitionId = veafCampaign.SIDES[side]
+  local logger = veaf.loggers.get(veafCampaign.Id)
+  local destination = "CAMPAIGN " .. to.name
+  local target = to:getCenter()
+  veafNamedPoints.addPoint(destination, { x = target.x, y = target.y, z = target.z })
+  local name = veafCampaign.uniqueConvoyName(from.name .. " - " .. to.name .. " supply")
+  local groupName = veafSpawn.spawnConvoy(
+    from:getCenter(),
+    name,
+    nil,
+    math.min(500, from.entry.radius or 2000),
+    veaf.getCountryForCoalition(coalitionId),
+    coalitionId,
+    0,
+    5,
+    veafCampaign.setting("assault_speed"),
+    false,
+    false,
+    destination,
+    0,
+    nil,
+    nil,
+    true,
+    false,
+    nil,
+    veafCampaign.convoyVehicles(types, coalitionId)
+  )
+  if not groupName then
+    logger:error("the supply convoy from [%s] to [%s] could not be spawned", from.name, to.name)
+    return nil
+  end
+  local record = { name = groupName, side = side, kind = "supply", from = from.name, to = to.name, absorbed = {}, cost = cost }
+  record.sent = typesOf(veafCampaign.convoyUnits(record))
+  record.alive = { unpack(record.sent) }
+  if #record.sent == 0 then
+    logger:error("the supply convoy [%s] from [%s] to [%s] has no vehicle in the world", groupName, from.name, to.name)
+    local spawned = Group.getByName(groupName)
+    if spawned then
+      pcall(spawned.destroy, spawned)
+    end
+    return nil
+  end
+  record.axisId = veaf.getUniqueIdentifier()
+  record.axisFrom, record.axisTo = from:getCenter(), target
+  trigger.action.lineToAll(coalitionId, record.axisId, record.axisFrom, record.axisTo, veafCampaign.AXIS_COLORS[side], 1, true)
+  table.insert(veafCampaign.convoys, record)
+  veafCampaign.announce(
+    side,
+    side,
+    veaf.t("campaign.supply_sent_own", veafCampaign.zoneTitle(from.name), veafCampaign.zoneTitle(to.name)),
+    20
+  )
+  local now = timer.getTime()
+  record.sentAt = now
+  record.intelAt = now + (veafCampaign.isPersistent() and 0 or (veafCampaign.data.intel_seconds or veafCampaign.INTEL_SECONDS))
+  veafCampaign.reportConvoy(record, now)
+  logger:info(
+    "%s supply convoy [%s] left [%s] for [%s], %d vehicle(s) for %d point(s)",
+    side,
+    groupName,
+    from.name,
+    to.name,
+    #record.sent,
+    cost
+  )
+  veafCampaign.planConvoyTime(record, from, to)
+  return record
+end
+
 --- Say in dcs.log where an assault convoy's road ends, against its target zone: the route drives on the
 --- road to the point of it nearest the zone's centre (`END`), then off it to the centre (`T_END`).
 ---
@@ -2795,7 +2984,8 @@ function veafCampaign.planConvoyTime(record, from, to)
   record.timeout = math.max(veafCampaign.setting("convoy_timeout"), math.floor(expected * 1.5))
   record.expected = math.floor(expected)
   veaf.loggers.get(veafCampaign.Id):info(
-    "assault convoy [%s]: %d km of road to [%s]%s, about %d min at %d km/h; retired after %d min",
+    "%s convoy [%s]: %d km of road to [%s]%s, about %d min at %d km/h; retired after %d min",
+    record.kind or "assault",
     record.name,
     math.floor(length / 1000),
     to.name,
@@ -2840,7 +3030,8 @@ function veafCampaign.followConvoyProgress(record, now)
     how = "standing still"
   end
   veaf.loggers.get(veafCampaign.Id):info(
-    "assault convoy [%s]: %.1f km from [%s] after %d min, %s%s",
+    "%s convoy [%s]: %.1f km from [%s] after %d min, %s%s",
+    record.kind or "assault",
     record.name,
     distance / 1000,
     record.to,
@@ -2923,7 +3114,7 @@ function veafCampaign.absorbConvoy(zone, side)
       nearest and tostring(math.floor(math.sqrt(nearest))) or "-",
       tostring(radius)
     )
-    if record.side == side and not record.ended and #inside > 0 then
+    if record.side == side and not record.ended and record.kind ~= "supply" and #inside > 0 then
       local group = { name = record.name, units = {} }
       for index, unit in ipairs(inside) do
         local point = unit:getPoint()
@@ -3024,7 +3215,7 @@ veafCampaign.nextAttack = {}
 function veafCampaign.convoysUnderway(side)
   local count = 0
   for _, record in ipairs(veafCampaign.convoys) do
-    if record.side == side and not record.ended then
+    if record.side == side and not record.ended and record.kind ~= "supply" then
       count = count + 1
     end
   end

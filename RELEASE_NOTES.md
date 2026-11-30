@@ -1,34 +1,35 @@
-# VEAF Mission Creation Tools — 6.40.0
+# VEAF Mission Creation Tools — 6.41.0
 
-**Le serveur MCP VEAF fonctionne avec un modèle local, et `ai-setup` branche Cherry Studio.**
-
----
-
-## 🤖 Le MCP avec un modèle local
-
-- **Un profil compact** pour les modèles à petit contexte (65 000 tokens) : `VEAF_MCP_PROFILE=compact` dans la configuration MCP du serveur. Les réponses de la chaîne de référence passent de 177 000 à 39 000 caractères, et le guide se lit par sections avec une recette appel par appel. Le profil standard, celui de Claude Desktop, ne change pas.
-- **Quatre invites, une par type de mission** : Mission one-shot, Open Training, Mission dynamique, Campagne persistante. Le client (Cherry Studio, par exemple) demande chaque argument, puis place un message court dans la zone de saisie.
-- **Une nouvelle action `list_airfield_aircraft`** : les types d'appareils qu'une base offre, avec les noms exacts que le build attend (`F-16C_50`, `AV8BNA`). Un type mal écrit reçoit un « did you mean ».
-- **Deux actions envoyées en même temps ne s'écrasent plus** : l'une effaçait l'aérodrome de l'autre, et les deux répondaient « succès ».
-- **Le délai d'une QRA est documenté tel qu'il fonctionne** : il compte depuis la première intrusion jusqu'au décollage, pas depuis le début de la mission. Rien ne change en jeu.
+**La campagne persistante envoie de vrais convois de ravitaillement, et le MCP sait ajouter des éléments à une mission déjà faite.**
 
 ---
 
-## 🍒 Cherry Studio
+## 🚚 Campagne persistante : les convois de ravitaillement
 
-- **`veaf-tools ai-setup` branche Cherry Studio** : avec Cherry fermé, il règle le serveur `veaf` dans sa base, après une sauvegarde. Il refuse sans écrire si Cherry tourne ou si la structure de la base est inconnue (testé avec Cherry 2.2.3).
-- `--only cherry` ne règle que Cherry. `--cherry-assistant "NOM"` lie un assistant au serveur. `--cherry-data-dir DOSSIER` vise un profil lancé avec `--user-data-dir`.
+- **Une zone endommagée n'est plus réparée par un minuteur** : un convoi part de l'usine ou du dépôt qui l'alimente, roule jusqu'à la zone, et rend les unités à son arrivée. Si les joueurs le détruisent, rien n'arrive et les points sont perdus.
+- Un convoi porte 6 véhicules au plus, les moins chers d'abord : une garnison revient par vagues. Il attend à la porte de la zone tant qu'elle est sous le feu ou qu'un convoi d'assaut ennemi s'en approche, et fait demi-tour si la zone est perdue.
+- Le menu du réseau de ravitaillement dit « usine, alimente X, Y » sur la ligne d'une usine, et « N min de l'usine Z » sur chaque zone qu'elle alimente. Une zone qu'aucune usine n'atteint reste endommagée.
+- Une unité remise en place ne retombe plus sur son épave.
 
----
-
-## 🇩🇪 Cold War Germany sur DCS 2.9.32
-
-- **20 aérodromes ajoutés par DCS** (Ahlhorn, Stuttgart, Lahr, Strasbourg…) se résolvent par leur nom : une QRA ou un entrepôt qui les nomme est câblé.
-- Villes, fréquences et catalogue `clear-ground` recalculés sur la 2.9.32.
-- Kola : ses trois nouveaux aérodromes attendent une capture.
+Merci à Rex pour ses retours sur les réparations.
 
 ---
 
-## 📋 Briefing
+## 🤖 Le MCP
 
-- Chaque page de zone indique son waypoint (`Point : W4/H4`).
+- **Neuf invites pour ajouter un élément à une mission existante** : une QRA, une zone de combat, un JTAC, un groupe au sol, un ravitailleur ou un AWACS, un FARP, un groupe aéronaval, une CAP à la demande, un objet statique. Elles viennent de sortir : dites-nous ce que ça donne.
+- Le profil compact garde une marge de 300 caractères sous son plafond : `list_catalog` et le guide ne seront pas coupés à la prochaine action ajoutée.
+- Les exemples du guide ne portent plus de valeurs d'une mission précise.
+
+---
+
+## 🗺️ Cartes
+
+- **Kola** : les trois aérodromes ajoutés par DCS 2.9.32 (Honningsvåg, Hasvik, Vardø) sont connus, avec le parking de 40 aérodromes (1 249 emplacements). Merci à Reaper pour la capture.
+
+---
+
+## ⚠️ À savoir
+
+- **Les réparations par convoi n'ont pas encore été vérifiées en vol.** À regarder sur le serveur de campagne : l'arrivée du convoi, la marge de 500 m autour de la zone, les véhicules.
+- Une `campaign.yaml` qui garde `isolated_seconds: 3600` conserve l'ancienne règle de réparation : retire la ligne pour passer au convoi.

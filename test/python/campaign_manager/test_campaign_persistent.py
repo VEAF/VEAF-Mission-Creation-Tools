@@ -105,6 +105,7 @@ class TestTheDynamicBlock:
             "network": {
                 "hop_seconds": 300,
                 "isolated_seconds": 1800,
+                "convoy_units": 4,
                 "depot_store": 2,
                 "max_deliveries": 1,
                 "threat_radius": 4000,
@@ -147,6 +148,7 @@ class TestTheDynamicBlock:
             ({"factory": {"types": []}}, "dynamic.factory.types"),
             ({"network": {"hop_seconds": 0}}, "dynamic.network.hop_seconds"),
             ({"network": {"threat_radius": -1}}, "dynamic.network.threat_radius"),
+            ({"network": {"convoy_units": -1}}, "dynamic.network.convoy_units"),
             ({"infantry_radius": 0}, "dynamic.infantry_radius"),
             ({"economy": {"credits_per_point": 0}}, "dynamic.economy.credits_per_point"),
             ({"economy": {"upgrades_per_zone": -1}}, "dynamic.economy.upgrades_per_zone"),

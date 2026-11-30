@@ -94,7 +94,10 @@ dynamic:
     per_hour: 180
   network:
     hop_seconds: 600
-    isolated_seconds: 3600
+    convoy_units: 6       # a repair drives from its factory or depot as a convoy of at most this many vehicles (an air defence group comes whole); 0 = a timer then a spawn in place
+    # a zone no factory or depot reaches is not repaired by the network: it stays damaged until a factory reaches it again.
+    # Uncomment to repair it anyway after this long, at the side's own cost:
+    # isolated_seconds: 3600
     threat_radius: 5000   # no repair while an enemy convoy stands this near the zone's centre (metres)
   demolition:
     troops: Sappers

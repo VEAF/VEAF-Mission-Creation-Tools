@@ -1,6 +1,6 @@
 # MCP-CONTEXT-BUDGET — a local model at ~65 000 tokens runs a whole mission through the MCP
 
-Status: 🧑 waiting-human — done in the code; waits for David's run with the local model (llama-server), then the PR
+Status: ✅ done
 
 Origin: David, 2026-11-25. He prepares a tutorial for pilots who are not developers: they generate DCS missions with `veaf_mission_mcp`, driven by a local model (Inkling-2-Mini, Q4, `llama-server`, 24 GB cards).
 No setting, no workaround may be asked of them.

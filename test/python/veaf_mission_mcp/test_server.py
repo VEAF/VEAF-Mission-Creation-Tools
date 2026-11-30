@@ -44,22 +44,32 @@ def test_list_catalog_is_compact_by_default() -> None:
     assert [entry["name"] for entry in compact] == [entry["name"] for entry in full]
 
 
-@pytest.mark.usefixtures("compact")
-def test_the_compact_catalogue_fits_the_ceiling() -> None:
-    import json
+#: What a compact answer keeps under the response ceiling, so a test fails before an answer is cut: about three
+#: actions of the catalogue (FIX-MCP-LIST-CATALOG-COMPACT-CAP).
+COMPACT_MARGIN_CHARS = 300
 
+
+@pytest.mark.usefixtures("compact")
+def test_the_compact_catalogue_lists_every_action_under_the_ceiling_with_a_margin() -> None:
+    """FIX-MCP-LIST-CATALOG-COMPACT-CAP 01: 77 actions were 7 921 characters, and the 78th would have cut the list.
+
+    When this fails, the catalogue has grown: shorten what each entry says, never cut the list.
+    """
     compact = server.list_catalog()
-    assert isinstance(compact, list)
+    assert isinstance(compact, dict), "the compact catalogue is one object {name: summary}"
+    assert list(compact) == [spec.name for spec in server.CATALOG.list_catalog()]
     # 60 characters, but the few actions whose compact summary steers a small model (describe_mission_prompt).
-    assert all(len(entry["summary"]) <= 60 or server.CATALOG.compact_summary(entry["name"]) for entry in compact)
-    assert len(json.dumps(compact, ensure_ascii=False, separators=(",", ":"))) <= MAX_RESPONSE_CHARS
+    assert all(len(text) <= 60 or server.CATALOG.compact_summary(name) for name, text in compact.items())
+    blocks, _ = _tool_blocks("list_catalog", {})
+    assert json.loads(blocks[0]) == compact, "the answer the model reads is the whole catalogue, not a cut one"
+    assert len(blocks[0]) <= MAX_RESPONSE_CHARS - COMPACT_MARGIN_CHARS
 
 
 @pytest.mark.usefixtures("compact")
 def test_list_catalog_full_pages_every_spec_under_the_ceiling() -> None:
     """MCP-CONTEXT-BUDGET: every full spec at once was 158 037 characters; one page fits a response."""
     compact = server.list_catalog()
-    assert isinstance(compact, list)
+    assert isinstance(compact, dict)
     names: list[str] = []
     offset: int | None = 0
     while offset is not None:
@@ -70,7 +80,7 @@ def test_list_catalog_full_pages_every_spec_under_the_ceiling() -> None:
         assert "parameters_schema" in page["actions"][0]
         names += [entry["name"] for entry in page["actions"]]
         offset = page["next_offset"]
-    assert names == [entry["name"] for entry in compact]
+    assert names == list(compact)
 
 
 def _tool_blocks(tool: str, arguments: dict[str, object]) -> tuple[list[str], object]:
@@ -284,7 +294,8 @@ def test_describe_units_says_how_to_filter_a_cut_answer() -> None:
 @pytest.mark.usefixtures("compact")
 def test_the_compact_catalogue_steers_a_simple_mission_away_from_the_mission_prompts() -> None:
     """Run 7: the catalogue's summary of describe_mission_prompt sent a local model to a 50 000-character prompt."""
-    summaries = {entry["name"]: entry["summary"] for entry in server.list_catalog()}
+    summaries = server.list_catalog()
+    assert isinstance(summaries, dict)
     assert "recipe" in summaries["describe_mission_prompt"]
     assert "FIRST" in summaries["describe_authoring_guide"]
 

@@ -6,6 +6,26 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FEAT-MCP-EDIT-PROMPTS](FEAT-MCP-EDIT-PROMPTS/PRD.md) · ✅
+
+Nine MCP prompts to add one thing to an existing mission (QRA, combat zone, JTAC, ground group, tanker or AWACS, FARP, carrier group, on-demand CAP, static object), phase 2 of the MCP prompts; moving a group stays out. Closed 2026-11-30.
+
+### [FIX-MCP-LIST-CATALOG-COMPACT-CAP](FIX-MCP-LIST-CATALOG-COMPACT-CAP/PRD.md) · ✅
+
+The compact MCP profile keeps 300 characters of margin under its 8 000 cap: `list_catalog` is one object `{name: summary}` (7 921 → 6 458), the guide's default answer leaves its preamble out (7 848 → 7 436), and the guide's calls keep no value of one mission (no more Israeli Merkava). PR #1368. Closed 2026-11-30.
+
+### [FEAT-KOLA-2-9-32-CAPTURE](FEAT-KOLA-2-9-32-CAPTURE/PRD.md) · ✅
+
+Kola captured again on DCS 2.9.32 by Reaper: Honningsvag, Hasvik and Vardo resolve by name, and Kola ships its parking data (1 249 stands on 40 airfields). Closed 2026-11-29.
+
+### [FEAT-CAMPAIGN-SUPPLY-CONVOYS](FEAT-CAMPAIGN-SUPPLY-CONVOYS/PRD.md) · ✅
+
+A repair of a damaged zone is a convoy that drives from the factory or depot that feeds it, not a timer then a spawn in place (Rex's remarks of 2026-11-29): the units come back on arrival, beside their wrecks, in waves of at most `network.convoy_units` vehicles (an air-defence group whole); a destroyed convoy loses its points; the network text and the F10 label say which factory feeds a cluster, and a zone no source reaches stays damaged. Closed 2026-11-30; the flight check with the squad on the Campagne server is still to do.
+
+### [MCP-CONTEXT-BUDGET](MCP-CONTEXT-BUDGET/PRD.md) · ✅
+
+A local model at 65 000 tokens of context runs a whole mission through the MCP: compact profile, `adapt_scaffold`, guide and prompts by section, a budget test. Shipped in 6.40.0 (PRs #1349 and later), run end to end with the local model. Closed 2026-11-29.
+
 ### [FEAT-CHERRY-AI-SETUP](FEAT-CHERRY-AI-SETUP/PRD.md) · ✅
 
 `ai-setup` connects Cherry Studio: it sets the MCP server `veaf` in Cherry's database with Cherry closed, with `--only`, `--cherry-assistant` and `--cherry-data-dir`. Closed 2026-11-27.
@@ -155,3 +175,7 @@ A group a combat zone spawns from a VEAF command gets its route from the zone's 
 What building the Syria Open Training v6 through the MCP found: callsigns, loadouts, QRA simple groups, FARP ammo, FAC task, METAR and more. All 18 tickets done on 2026-11-24; the last, the CTLD JTAC imposed laser code and ASSETS radio, shipped with CTLD `2.0.0-rc13` in 6.29.0.
 
 ## 🚫 Won't fix
+
+### [FEAT-CHERRY-PORTABLE-KIT](FEAT-CHERRY-PORTABLE-KIT/PRD.md) · 🚫
+
+Study of a portable Cherry Studio shipped with prefilled data. Abandoned 2026-11-29: the starting backup restored first, then `ai-setup --only cherry`, does the job.

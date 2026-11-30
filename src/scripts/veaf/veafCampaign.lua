@@ -1332,7 +1332,26 @@ function VeafCampaignZone:groupSpawned(groupIndex)
   return true
 end
 
---- Bring back dead units of the zone's first damaged group it can pay for, in their places: what one supply delivery
+--- Metres between two neighbouring places a unit brought back can take: wider than a vehicle's wreck.
+veafCampaign.WRECK_CLEARANCE = 12
+
+--- Move a unit about to be brought back off the wreck it left (FEAT-CAMPAIGN-SUPPLY-CONVOYS 01, Rex 2026-11-29: "les groupes
+--- réparés réapparaissent sur les carcasses"). Each time takes the next place of a spiral around the unit's first one, so
+--- that a unit destroyed and brought back again never lands on an earlier wreck either, nor wanders off the zone. The
+--- place is recorded: the unit stands there from now on, and the save keeps it. Whether `world.removeJunk` would clear
+--- a ground wreck is not measured, this does not depend on it.
+--- @param unit table the unit's record, `{ x, z, ... }`; gets `homeX`, `homeZ` and `revives`
+function veafCampaign.moveAsideOfWreck(unit)
+  unit.homeX = unit.homeX or unit.x
+  unit.homeZ = unit.homeZ or unit.z
+  unit.revives = (unit.revives or 0) + 1
+  local angle = unit.revives * 2.399963 -- the golden angle: no two places line up
+  local radius = veafCampaign.WRECK_CLEARANCE * math.sqrt(unit.revives)
+  unit.x = unit.homeX + radius * math.cos(angle)
+  unit.z = unit.homeZ + radius * math.sin(angle)
+end
+
+--- Bring back dead units of the zone's first damaged group it can pay for, aside of their wrecks: what one supply delivery
 --- does (ticket 03). With `points`, only what they pay for, cheapest first: on 2026-11-17 a delivery of 2 points
 --- brought a Shilka and the lorries back to Saraqib. A sleeping zone gets them back in its record, an awake one in
 --- the world, as a group of their own: the living units are not respawned. An air defence unit brought back
@@ -1360,6 +1379,7 @@ function VeafCampaignZone:reinforce(points)
         local unit = group.units[candidate.index]
         unit.alive = true
         unit.missiles = nil
+        veafCampaign.moveAsideOfWreck(unit)
         spent = spent + candidate.price
         table.insert(revived, candidate.index)
         airDefence = airDefence or veafCampaign.reserveCategory(unit.type) == "air_defense"

@@ -76,7 +76,7 @@ surface, mirroring the `dcs-bridge` MCP tool (a bridge to a running mission):
 | MCP tool | Role |
 |----------|------|
 | `capabilities()` | Server identity (name, version). |
-| `list_catalog(full=False, offset=0)` | List registered actions as `{name, summary}` — the description's first sentence, about 15 kB for all of them; `full=true` gives every `description` and `parameters_schema`. In the compact profile: summaries cut at 60 characters (7 652 characters in all), and `full=true` by pages, `{actions, total, next_offset}`. `describe_action` gives one in full. |
+| `list_catalog(full=False, offset=0)` | List registered actions as `{name, summary}` — the description's first sentence, about 15 kB for all of them; `full=true` gives every `description` and `parameters_schema`. In the compact profile: one object `{name: summary}`, summaries cut at 60 characters (6 458 characters in all for 77 actions; a list of `{name, summary}` was 7 921, and the next action would have cut it), and `full=true` by pages, `{actions, total, next_offset}`. `describe_action` gives one in full. |
 | `describe_action(name)` | Detail one action's parameter JSON Schema. |
 | `run_action(name, params)` | Run a registered action. |
 
@@ -1059,7 +1059,7 @@ An area used to come back in full: three of them were 46 000 characters in one c
 
 Read-only. The authoring guide, `veaf_mission_mcp/data/authoring-guide.md`.
 With no parameter the action returns it whole, `{"guide": …}`.
-In the compact profile it is 41 555 characters in one block; with no parameter the action then returns `{"start_here", "guide", "sections", "read_more"}` (MCP-CONTEXT-BUDGET): when to load a mission prompt, the sections every mission needs (`recipe` — the calls of a simple mission with their parameters, AWACS and tankers included —, `report-back`) and the index of the others, `{id: when}`: each `id` with when to read its section. Section `more` gives, with their parameters, the calls of a QRA's tiers and delay, ground groups at given positions, a static, a JTAC and the briefing.
+In the compact profile it is 41 555 characters in one block; with no parameter the action then returns `{"start_here", "guide", "sections", "read_more"}` (MCP-CONTEXT-BUDGET): when to load a mission prompt, the sections every mission needs (`recipe` — the calls of a simple mission with their parameters, AWACS and tankers included —, `report-back`), without the guide's preamble, which `start_here` says again, and the index of the others, `{id: when}`: each `id` with when to read its section. Section `more` gives, with their parameters, the calls of a QRA's tiers and delay, ground groups at given positions, a static, a JTAC and the briefing.
 `section` reads one section or a list of them; `section: all` returns the whole guide, uncut.
 Every `##` heading of the file carries its id (`{#combat-zone-vs-qra}`) and, right under it, a `<!-- when: … -->` line; the server removes both before serving the text.
 The build bundles the whole `veaf_mission_mcp/data/` folder into the exe; in development the action reads the package's file.

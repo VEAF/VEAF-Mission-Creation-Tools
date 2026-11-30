@@ -76,19 +76,18 @@ def list_catalog(full: bool = False, offset: int = 0) -> list[dict[str, Any]] | 
 
     Returns:
         One dict per registered action: ``{name, summary}`` — the description's first sentence — or,
-        with ``full``, ``{name, description, parameters_schema}`` each; in the compact profile, ``{actions,
-        total, next_offset}``, ``next_offset`` null on the last page.
+        with ``full``, ``{name, description, parameters_schema}`` each. In the compact profile, one
+        object ``{name: summary}`` for all of them; with ``full``, ``{actions, total, next_offset}``,
+        ``next_offset`` null on the last page.
     """
     specs = CATALOG.list_catalog()
     if not full:
-        compact = is_compact()
-        return [
-            {
-                "name": spec.name,
-                "summary": (compact and CATALOG.compact_summary(spec.name)) or summary(spec.description),
-            }
-            for spec in specs
-        ]
+        if is_compact():
+            # One object, not a list of {name, summary}: the keys were 25 of the 103 characters an action
+            # cost, and 77 actions came to 7 921 of the 8 000 a compact answer holds — the next one would
+            # have cut the list from its end (FIX-MCP-LIST-CATALOG-COMPACT-CAP 01). 6 458 this way.
+            return {spec.name: CATALOG.compact_summary(spec.name) or summary(spec.description) for spec in specs}
+        return [{"name": spec.name, "summary": summary(spec.description)} for spec in specs]
     if not is_compact():
         return [spec.model_dump() for spec in specs]
     page: list[dict[str, Any]] = []

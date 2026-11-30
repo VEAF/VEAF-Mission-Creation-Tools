@@ -584,7 +584,9 @@ def describe_authoring_guide(section: str | list[str] | None = None) -> dict[str
     if section is None:
         return {
             "start_here": _compact_routing(),
-            "guide": preamble + "".join(entry["text"] for entry in sections if entry["id"] in GUIDE_ESSENTIAL_SECTIONS),
+            # No preamble: its "derive the details, do not ask" is start_here's "choose a sensible value", and its
+            # 416 characters left the answer 152 under the ceiling (FIX-MCP-LIST-CATALOG-COMPACT-CAP 03).
+            "guide": "".join(entry["text"] for entry in sections if entry["id"] in GUIDE_ESSENTIAL_SECTIONS),
             # An id and when to read it: the titles and the repeated keys were a third of a full answer.
             "sections": {
                 entry["id"]: entry["when"] for entry in sections if entry["id"] not in GUIDE_ESSENTIAL_SECTIONS

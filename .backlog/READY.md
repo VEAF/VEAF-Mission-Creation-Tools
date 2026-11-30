@@ -24,10 +24,6 @@ Measure DCS's dynamic weather on our server before using it in persistent campai
 
 Phase 2 of the MCP prompts: prompts to edit an existing mission, one per kind of change (QRA, combat zone, JTAC, ground group, tanker...). Kept for later by David (2026-11-29); the list of families is in the lot.
 
-### [FIX-MCP-LIST-CATALOG-COMPACT-CAP](FIX-MCP-LIST-CATALOG-COMPACT-CAP/PRD.md) · ⬜
-
-In the compact profile `list_catalog` answers 7 921 characters with the response cut (77 actions, 8 228 raw, cap 8 000), already true on develop. Its own lot with two more tickets from the review of PR #1357: the guide recipe still keeps real values (Israel, Merkava), and the compact guide has only 100 characters of margin. Not implemented before David's go (2026-11-27).
-
 ### [FIX-CAMPAIGN-BOMBER-CARPET](FIX-CAMPAIGN-BOMBER-CARPET/PRD.md) · ⬜
 
 A bought bomber raid on Aleppo (B-1B, 24 Mk-84 released over 4.7 km of track) killed nothing, against the 100 m carpet that was set. Measure where the bombs fell, then make the raid hit the garrison, with guided weapons if needed (Rex, 2026-11-29).

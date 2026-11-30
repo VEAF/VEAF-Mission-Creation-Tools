@@ -35,6 +35,11 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Kola's three airfields added by DCS 2.9.32 resolve by name, and Kola ships its parking data** (FEAT-KOLA-2-9-32-CAPTURE): Reaper captured Kola again on DCS 2.9.32 with `capture-map --parking`. Honningsvag, Hasvik and Vardo (ids 38 to 40) join the airdrome table, which now holds 833 airfields; the 37 others keep their ids, names and positions.
   Kola's 1 249 parking stands on 40 airfields let the build trim a field's dynamic-slot stock to what it can park, and the MCP place a flight on Kola with a ramp or runway start; only Iraq and Nevada still ship no parking data.
 
+- **The compact MCP profile keeps every answer of the reference chain 300 characters under its cap** (FIX-MCP-LIST-CATALOG-COMPACT-CAP): `list_catalog` was 7 921 characters for a cap of 8 000, so the next action would have cut the list from its end; it is now one object `{name: summary}`, 6 458 characters with every action and summary kept.
+  The guide's default compact answer leaves out its preamble, which `start_here` says again: 7 848 → 7 436 characters.
+  The guide's calls keep no value of one mission: the template, the era and the language are placeholders, and the ground group of section `more` is no longer an Israeli Merkava but the blue side's DCS default country with a `<unit type>`.
+  The reference chain of a local model falls from 45 291 to 43 484 characters; the standard profile (Claude Desktop) answers as before.
+
 ## [6.40.0] — 2026-11-27
 
 - **The JTAC laser code and radio limitation is marked fixed** (`ctld-jtac-imposed-code-and-radio`, FIX-OPEN-TRAINING-SYRIA-FINDINGS 18): checked in the vendored CTLD, an imposed code leaves the automatic pool and a supplied ASSETS radio is kept; it shipped with CTLD `2.0.0-rc13` in 6.29.0, so the known-limitations entry now says `fixed_in: "6.29.0"`.

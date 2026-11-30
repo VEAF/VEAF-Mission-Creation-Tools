@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-MCP-LIST-CATALOG-COMPACT-CAP](FIX-MCP-LIST-CATALOG-COMPACT-CAP/PRD.md) · ✅
+
+The compact MCP profile keeps 300 characters of margin under its 8 000 cap: `list_catalog` is one object `{name: summary}` (7 921 → 6 458), the guide's default answer leaves its preamble out (7 848 → 7 436), and the guide's calls keep no value of one mission (no more Israeli Merkava). PR #1368. Closed 2026-11-30.
+
 ### [FEAT-KOLA-2-9-32-CAPTURE](FEAT-KOLA-2-9-32-CAPTURE/PRD.md) · ✅
 
 Kola captured again on DCS 2.9.32 by Reaper: Honningsvag, Hasvik and Vardo resolve by name, and Kola ships its parking data (1 249 stands on 40 airfields). Closed 2026-11-29.

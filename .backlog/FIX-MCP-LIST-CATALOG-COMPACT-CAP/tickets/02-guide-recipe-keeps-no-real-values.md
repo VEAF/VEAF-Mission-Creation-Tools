@@ -1,6 +1,6 @@
 # 02 — The guide's recipe keeps no real value a model could copy
 
-Status: ⬜ ready
+Status: ✅ done
 Type: fix (guide text and test)
 Files: `src/python/veaf-tools/veaf_mission_mcp/data/authoring-guide.md`, `test/python/veaf_mission_mcp/` (the anti-replay test of the guide)
 

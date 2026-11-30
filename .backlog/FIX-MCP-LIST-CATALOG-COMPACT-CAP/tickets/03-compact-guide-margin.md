@@ -1,6 +1,6 @@
 # 03 — The compact guide keeps a margin under its cap
 
-Status: ⬜ ready
+Status: ✅ done
 Type: fix (budget)
 Files: `src/python/veaf-tools/veaf_mission_mcp/data/authoring-guide.md`, `src/python/veaf-tools/veaf_mission_mcp/` (the compact cap), `test/python/veaf_mission_mcp/test_context_budget.py`
 

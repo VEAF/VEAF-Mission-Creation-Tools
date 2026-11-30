@@ -26,3 +26,5 @@ So nothing is lost today, but the next action (an entry is about 103 characters)
 Why the 60-character rule no longer suffices: 67 of the 77 compact summaries are at the limit already; the size now grows with the action count, about 103 characters an action, of which 25 are the JSON frame `{"name":"","summary":""},`.
 
 Chosen: in the compact profile the listing is one object `{name: summary}`. The frame drops to 6 characters an action, 7 921 → 6 458 characters, with every name and every summary kept (no summary shortened, no second call). The standard profile keeps its list of `{name, summary}`.
+
+After: 6 458 characters in compact (77 actions, none cut), 14 588 in standard (unchanged). Test `test_the_compact_catalogue_lists_every_action_under_the_ceiling_with_a_margin` fails 300 characters before the cap.

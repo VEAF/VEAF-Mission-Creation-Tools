@@ -26,3 +26,5 @@ Over the cap, `capped` replaces the answer by `{truncated, head}`: the start of 
 The preamble repeats `start_here` in the compact answer: "derive the concrete details, do not ask" is `start_here`'s "choose a sensible value and say so rather than ask". Chosen: the compact default answer leaves the preamble out (it stays in `section="all"` and in the standard profile).
 
 Aside, not in this ticket: the section `combat-zone-vs-qra` read alone is 7 672 characters, 328 under the cap.
+
+After: 7 436 characters (564 under the cap; the recipe grew 4 characters with ticket 02). The test keeps 300 characters of margin. Reference chain 45 291 → 43 484 characters, `more` chain 20 210 → 19 908.

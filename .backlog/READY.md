@@ -31,3 +31,7 @@ A bought bomber raid on Aleppo (B-1B, 24 Mk-84 released over 4.7 km of track) ki
 ### [FEAT-CAMPAIGN-AIR-THREAT](FEAT-CAMPAIGN-AIR-THREAT/PRD.md) · ⬜
 
 Rex finds the red air threat harmless: the CAP does not come to the players and there are too few fighters. Find why and retune, then add light sweeps (Su-25 / L-39 with R-60M) that hunt A-10s and helicopters (2026-11-29).
+
+### [FIX-MCP-GUIDE-SECTION-MARGIN](FIX-MCP-GUIDE-SECTION-MARGIN/PRD.md) · ⬜
+
+The compact guide section `combat-zone-vs-qra`, read alone, is 7 785 characters for a cap of 8 000: 215 characters of margin, one sentence from a silent cut. Found by the list_catalog lot, left out of it, noted at David's word (2026-11-30).

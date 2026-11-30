@@ -574,6 +574,16 @@ def apply_warehouses(mission: DcsMission, config: dict) -> WarehousesResult:
         if group.group_dcs.get("dynSpawnTemplate") is True and isinstance(group.group_dcs.get("groupId"), int)
     )
 
+    # An airfield a side's `airports:` list names belongs to that list: another side declared with no list
+    # must not sweep it up as one of "its" airfields (FIX-CAMPAIGN-REX-FIELD-REPORTS ticket 02).
+    listed_by: dict[int, str] = {}
+    for coalition_key in _COALITION_FIELD:
+        side_cfg = config.get(coalition_key)
+        for key in (side_cfg.get("airports") or {}) if isinstance(side_cfg, dict) else {}:
+            airport_id = _resolve_airport_id(key, airports, theatre)
+            if airport_id is not None:
+                listed_by.setdefault(airport_id, coalition_key)
+
     airports_configured = 0
     objects_configured = 0
     templates_linked = 0
@@ -595,7 +605,10 @@ def apply_warehouses(mission: DcsMission, config: dict) -> WarehousesResult:
         else:
             # No explicit list -> all airports of this coalition get the defaults.
             targets = {
-                aid: defaults for aid, a in airports.items() if str(a.get("coalition", "")).upper() == field_value
+                aid: defaults
+                for aid, a in airports.items()
+                if str(a.get("coalition", "")).upper() == field_value
+                and listed_by.get(aid, coalition_key) == coalition_key
             }
 
         # FIX-SCRATCH-MISSION-FINDINGS ticket 15: `set_airbase_coalition(dynamic_spawn=false)` wrote

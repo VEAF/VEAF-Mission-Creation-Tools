@@ -6,6 +6,10 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
+### [FEAT-MCP-EDIT-PROMPTS](FEAT-MCP-EDIT-PROMPTS/PRD.md) · 🔄
+
+Phase 2 of the MCP prompts: nine prompts to edit an existing mission, one per family David chose on 2026-11-30 (QRA, combat zone, JTAC, ground group, tanker / AWACS, FARP, carrier group, on-demand CAP, static); no "move a group" prompt.
+
 ## 🧑 Waiting for a human
 
 ### [CHORE-DCS-2932-DATA-REGEN](CHORE-DCS-2932-DATA-REGEN/PRD.md) · 🧑

@@ -138,6 +138,33 @@ A prompt **does not copy** the mission prompt: it returns a short message that g
 - A missing required argument is refused by the server (an internal error on the client side).
 - The actions the text cites exist in the catalogue and the guide teaches them: `test_prompts.py` checks it, in both profiles (`campaign_init` and `campaign_validate`, which only the `campagne_persistante` message names, are checked against the catalogue only).
 
+#### Edit prompts (FEAT-MCP-EDIT-PROMPTS lot) {#mcp-edit-prompts}
+
+Nine more prompts **add one thing to a mission that already exists**, one per family; they follow the first four in the list.
+Each takes `mission`, the mission folder (the one holding `mission.yaml`), and `lieu`: a place name, which the model resolves with `geocode`, or the mission table's `x`/`y` in metres (`x` towards north, `y` towards east, see `docs/agents/dcs-coordinates.md`).
+The returned message names the family's actions and leaves their parameters to the guide, which it has the model read first.
+It tells the model to change nothing else, to look up a value a pilot does not know (unit type, loadout, VEAF alias, country) with the action made for it, or else ask, and to end with one `validate_mission` then one `build_mission`.
+
+| Prompt | Actions named | Required arguments | Optional arguments (value when blank) |
+|---|---|---|---|
+| `ajouter_qra` | `create_qra`, `list_payloads` | `mission`, `lieu` | `rayon_km` (40), `appareils`, `base`, `renfort`, `delai_s` (immediate take-off), `camp` (red) |
+| `ajouter_zone_de_combat` | `create_combat_zone`, `list_shortcuts` | `mission`, `lieu`, `contenu` | `nom`, `rayon_km` (6), `camp` (red), `active` (no) |
+| `ajouter_jtac` | `add_group`, `set_mission_module` (`ASSETS`), `describe_mission_config` | `mission`, `lieu` | `code_laser` and `frequence` (1511 and 35.55), `modulation` (FM), `nom`, `camp` (blue) |
+| `ajouter_groupe_au_sol` | `add_group`, `list_unit_types` | `mission`, `lieu`, `unites`, `camp` | `pays`, `nom`, `tir` (yes) |
+| `ajouter_ravitailleur_ou_awacs` | `add_air_group`, `edit_route` | `mission`, `lieu`, `role` | `fin`, `altitude_ft`, `indicatif`, `frequence`, `tacan` (VEAF radio plan), `camp` (blue) |
+| `ajouter_farp` | `add_farp` | `mission`, `lieu` | `nom`, `type` (FARP), `frequence` (127.5 AM), `camp` (blue) |
+| `ajouter_groupe_aeronaval` | `add_carrier_group` | `mission`, `lieu` | `porte_avions` (Stennis), `cap_deg` (0), `tacan` (74X), `icls` (1), `tour` (127.5), `nom`, `camp` (blue) |
+| `ajouter_cap_a_la_demande` | `create_cap_mission`, `list_payloads` | `mission`, `lieu` | `fin`, `appareils`, `nom`, `menu`, `altitude_ft` (20000), `camp` (blue) |
+| `ajouter_statique` | `add_group` (category `static`), `list_unit_types` | `mission`, `lieu`, `objet`, `camp` | `nom` |
+
+Every message also names `describe_authoring_guide`, `geocode`, `list_countries`, `validate_mission` and `build_mission`.
+
+- **QRA**: `delai_s` counts from the **first intrusion** into the zone, not from the mission's start (the `delay_before_activating` key); `renfort` is the intruder count that sends a second group up.
+- **JTAC**: the laser code and the frequency go together. Both blank, they are 1511 and 35.55 FM; one alone, the message asks for the other rather than keep half of the default.
+- `camp` is `rouge` or `bleu` (`red` or `blue` too); `active` and `tir` are `oui` or `non`; `role` is a boom tanker, a basket tanker or an AWACS. Any other value is refused.
+- No prompt moves, renames or retunes a group: it would need the group's exact name, which a pilot does not know (David, 2026-11-30). Settings (airfields, weather, briefing, modules) and the campaign stay a free request to the model.
+- No prompt text keeps a value of one mission: `test_edit_prompts.py` searches it for every DCS country (except `USA` and `Russia`) and every unit type (except those the family itself offers), as the guide's test does.
+
 ### `describe_mission`
 
 Read-only. Lists the groups (name, coalition, country, category) and trigger zones (name,

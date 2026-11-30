@@ -64,6 +64,11 @@ def _text(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
+def _behaviour(value: Any) -> bool:
+    """How a zone's garrison vehicles behave: they drive about the zone, or stay where they were drawn."""
+    return value in ("wander", "static")
+
+
 def _sides(value: Any) -> bool:
     return isinstance(value, list) and all(side in COALITIONS for side in value)
 
@@ -131,6 +136,7 @@ _SCHEMA: dict[str, Check | dict[str, Check]] = {
     "route_failure_seconds": _natural,
     "helicopter": _helicopters,
     "supply_crate": _text,
+    "garrison": {"behaviour": _behaviour, "wander_range": _positive, "pause": _positive, "disperse_seconds": _natural},
     "hunter": {"enabled": _flag, "ground_kills": _positive, "air_kills": _positive, "chance": _percent},
     "economy": {
         "start_credits": _natural,

@@ -17,6 +17,10 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- **The vehicles of a zone's garrison drive about it and scatter when attacked** (FIX-CAMPAIGN-REX-FIELD-REPORTS 01, Rex's report of 2026-11-29): armour, artillery and lorries of a persistent campaign's zones now move to a random point of their zone every ten minutes or so, in platoons, and use DCS's "disperse on attack" when hit; infantry, air defence and the SAM sites under Skynet stay put. The new `dynamic.garrison` block chooses `behaviour: wander` (default) or `static`, and the range, the pause and the dispersal time. What the campaign records does not depend on where a vehicle stands: sleep, wake, repair and capture work as before. Not measured in game: a flight check stays.
+
+- **A captured airfield's dynamic slots now carry the campaign's waypoints and radio presets** (FIX-CAMPAIGN-REX-FIELD-REPORTS 02, Rex's report of 2026-11-29): an airfield red held at build, listed under the player side's `airports:` by `campaign next`, was re-linked by the enemy side's default sweep to the red dynamic-slot templates, which carry no flight plan and no presets. After the capture a slot at Abu al-Duhur showed only DCS's own airfield base (Aleppo as waypoint 77 in the A-10C) and, in the F-15E, the bullseye alone. An airfield a side's `airports:` list names is no longer stocked by another side's default; rebuild a campaign mission to get the fix.
+
 ## [6.41.0] — 2026-11-30
 
 - **A zone repaired in the persistent campaign no longer puts a unit back on its wreck** (FEAT-CAMPAIGN-SUPPLY-CONVOYS 01, Rex's report of 2026-11-29): a unit brought back by a supply stands on the next place of a spiral around its first one, 12 m apart at least, recorded in the save, so one destroyed again never lands on an earlier wreck either.

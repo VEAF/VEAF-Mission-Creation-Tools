@@ -2144,4 +2144,248 @@ function TestVeafCampaignAssault:test_the_blue_menu_lists_each_blue_zone_towards
   luaunit.assertEquals(veafCampaign.assaultPath.commands[1].isSecured, true)
 end
 
+-- ---------------------------------------------------------------------------
+-- TestVeafCampaignGarrisonWander — the vehicles of a zone garrison drive about it and scatter under attack
+-- (FIX-CAMPAIGN-REX-FIELD-REPORTS 01)
+-- ---------------------------------------------------------------------------
+TestVeafCampaignGarrisonWander = { setUp = setUpSuite, tearDown = tearDownSuite }
+
+--- A persistent campaign data table, with the garrison setting (behaviour "wander" by default).
+local function persistentData(zones, garrison)
+  return { persistent = true, zones = zones, dynamic = { garrison = garrison } }
+end
+
+--- A recorded group whose units stand at the given places: `{ type, x, z }`.
+local function groupAt(name, units)
+  local group = { name = name, units = {} }
+  for _, unit in ipairs(units) do
+    table.insert(group.units, { type = unit[1], x = unit[2], z = unit[3], heading = 0, alive = true })
+  end
+  return group
+end
+
+--- Five vehicles of two platoons 500 m apart, a Shilka and a soldier, in one group.
+local function mixedGroup()
+  return groupAt("Hatay garrison", {
+    { "T-72B", 0, 0 },
+    { "BMP-2", 10, 0 },
+    { "T-72B", 500, 500 },
+    { "BMP-2", 510, 500 },
+    { "Ural-375", 520, 500 },
+    { "ZSU-23-4 Shilka", 30, 30 },
+    { "Soldier M4", 40, 40 },
+  })
+end
+
+local function wanderZone(garrisonGroups, garrison)
+  veafCampaign.data = persistentData({}, garrison)
+  return VeafCampaignZone:new(zoneEntry("Hatay", "blue", { garrison = garrisonGroups, radius = 2000 }))
+end
+
+local function namesIn(group)
+  local names = {}
+  for _, unit in ipairs(group) do
+    table.insert(names, unit.name)
+  end
+  return names
+end
+
+function TestVeafCampaignGarrisonWander:test_the_vehicles_are_told_from_infantry_air_defence_and_unknown_types()
+  for _, typeName in ipairs({ "T-72B", "BMP-2", "Ural-375" }) do
+    luaunit.assertTrue(veafCampaign.isMobileType(typeName), typeName)
+  end
+  for _, typeName in ipairs({ "Soldier M4", "ZSU-23-4 Shilka", "Gepard", "Hawk ln", "not a unit" }) do
+    luaunit.assertFalse(veafCampaign.isMobileType(typeName), typeName)
+  end
+end
+
+function TestVeafCampaignGarrisonWander:test_vehicles_drawn_together_form_a_platoon_and_a_platoon_has_a_limit()
+  local near = {}
+  for index = 1, 8 do
+    table.insert(near, { x = index, y = 0 })
+  end
+  local clusters = veafCampaign.clusterUnits(near)
+  luaunit.assertEquals({ #clusters[1], #clusters[2] }, { veafCampaign.MOBILE_CLUSTER_SIZE, 2 })
+  local apart = veafCampaign.clusterUnits({ { x = 0, y = 0 }, { x = 500, y = 0 }, { x = 5, y = 5 } })
+  luaunit.assertEquals({ #apart, #apart[1], #apart[2] }, { 2, 2, 1 })
+end
+
+function TestVeafCampaignGarrisonWander:test_a_wander_target_stays_near_home_and_inside_the_zone()
+  local home, center, range, radius = { x = 700, z = 0 }, { x = 0, z = 0 }, 400, 1000
+  for angle = 0, 10 do
+    for distance = 0, 10 do
+      local target = veafCampaign.wanderTarget(home, range, center, radius, angle / 10, distance / 10)
+      luaunit.assertTrue(math.sqrt((target.x - home.x) ^ 2 + (target.z - home.z) ^ 2) <= range + 0.001)
+      luaunit.assertTrue(math.sqrt(target.x ^ 2 + target.z ^ 2) <= radius * veafCampaign.WANDER_ZONE_FRACTION + 0.001)
+    end
+  end
+end
+
+function TestVeafCampaignGarrisonWander:test_the_pause_between_two_moves_varies_by_half()
+  luaunit.assertEquals(veafCampaign.nextWanderDelay(600, 0), 300)
+  luaunit.assertEquals(veafCampaign.nextWanderDelay(600, 1), 900)
+end
+
+function TestVeafCampaignGarrisonWander:test_the_vehicles_leave_the_main_group_and_keep_their_names()
+  local zone = wanderZone({ mixedGroup() })
+  zone:spawnGroup(1)
+  local groups = submitted()
+  luaunit.assertEquals(namesIn(groups["Hatay garrison"]), { "Hatay garrison #6", "Hatay garrison #7" })
+  luaunit.assertEquals(namesIn(groups["Hatay garrison - mobile 1"]), { "Hatay garrison #1", "Hatay garrison #2" })
+  luaunit.assertEquals(namesIn(groups["Hatay garrison - mobile 2"]), { "Hatay garrison #3", "Hatay garrison #4", "Hatay garrison #5" })
+  -- a loss is still read against the record of the zone
+  luaunit.assertEquals(veafCampaign.unitIndex["Hatay garrison #3"].unit, 3)
+end
+
+function TestVeafCampaignGarrisonWander:test_static_leaves_the_group_whole()
+  local zone = wanderZone({ mixedGroup() }, { behaviour = "static" })
+  luaunit.assertEquals(zone:spawnGroup(1), 7)
+  luaunit.assertEquals(#submitted()["Hatay garrison"], 7)
+  luaunit.assertNil(zone.mobileGroups)
+  luaunit.assertEquals(zone:wanderGarrison(100000), 0)
+  luaunit.assertEquals(#dcs_mocks.tasksSet, 0)
+end
+
+function TestVeafCampaignGarrisonWander:test_a_campaign_that_is_not_persistent_never_wanders()
+  local zone = wanderZone({ mixedGroup() })
+  veafCampaign.data.persistent = false
+  zone:spawnGroup(1)
+  luaunit.assertEquals(#submitted()["Hatay garrison"], 7)
+  luaunit.assertNil(zone.mobileGroups)
+end
+
+function TestVeafCampaignGarrisonWander:test_a_sam_site_does_not_drive_about()
+  local zone = wanderZone({ groupAt("Hatay SAM", { { "T-72B", 0, 0 }, { "BMP-2", 5, 0 } }) })
+  zone:spawnGroup(1)
+  luaunit.assertEquals(#submitted()["Hatay SAM"], 2)
+  luaunit.assertNil(zone.mobileGroups)
+end
+
+function TestVeafCampaignGarrisonWander:test_a_platoon_scatters_when_attacked_for_the_time_set()
+  dcs_mocks.addGroup("Hatay garrison - mobile 1", {})
+  local zone = wanderZone({ mixedGroup() }, { disperse_seconds = 45 })
+  zone:spawnGroup(1)
+  local set = nil
+  for _, option in ipairs(dcs_mocks.optionsSet) do
+    if option.group == "Hatay garrison - mobile 1" and option.id == AI.Option.Ground.id.DISPERSE_ON_ATTACK then
+      set = option.value
+    end
+  end
+  luaunit.assertEquals(set, 45)
+end
+
+--- A zone with its platoons spawned and each of them known to the mock world, `size.n` units strong.
+local function zoneWithPlatoons(sizes, garrison)
+  for name, size in pairs(sizes) do
+    dcs_mocks.addGroup(name, {
+      getSize = function()
+        return size.n
+      end,
+    })
+  end
+  local zone = wanderZone({ mixedGroup() }, garrison)
+  zone:spawnGroup(1)
+  return zone
+end
+
+function TestVeafCampaignGarrisonWander:test_a_platoon_whose_time_has_come_drives_to_a_point_of_the_zone()
+  local sizes = { ["Hatay garrison - mobile 1"] = { n = 2 }, ["Hatay garrison - mobile 2"] = { n = 3 } }
+  local zone = zoneWithPlatoons(sizes, { pause = 600, wander_range = 300 })
+  luaunit.assertEquals(zone:wanderGarrison(0), 0) -- not yet
+  luaunit.assertEquals(zone:wanderGarrison(100000), 2)
+  luaunit.assertEquals(#dcs_mocks.tasksSet, 2)
+  local center = zone:getCenter()
+  for _, set in ipairs(dcs_mocks.tasksSet) do
+    local points = set.task.params.route.points
+    luaunit.assertEquals(#points, 2)
+    luaunit.assertEquals(points[2].action, "Off Road")
+    luaunit.assertTrue(
+      math.sqrt((points[2].x - center.x) ^ 2 + (points[2].y - center.z) ^ 2) <= 2000 * veafCampaign.WANDER_ZONE_FRACTION + 0.001
+    )
+  end
+  -- and is not sent again at once
+  luaunit.assertEquals(zone:wanderGarrison(100001), 0)
+end
+
+function TestVeafCampaignGarrisonWander:test_a_platoon_that_lost_a_unit_scatters_and_stays_put_for_a_while()
+  local sizes = { ["Hatay garrison - mobile 1"] = { n = 1 }, ["Hatay garrison - mobile 2"] = { n = 3 } }
+  local zone = zoneWithPlatoons(sizes, { pause = 600, disperse_seconds = 90 })
+  luaunit.assertEquals(zone:wanderGarrison(100000), 1) -- only the platoon with its three units
+  luaunit.assertEquals(dcs_mocks.tasksSet[1].group, "Hatay garrison - mobile 2")
+  -- the hurt one waits twice the time it scatters for
+  luaunit.assertTrue(zone.mobileGroups[1].nextAt >= 100000 + 2 * 90)
+end
+
+function TestVeafCampaignGarrisonWander:test_a_sleeping_zone_sends_nothing()
+  local sizes = { ["Hatay garrison - mobile 1"] = { n = 2 }, ["Hatay garrison - mobile 2"] = { n = 3 } }
+  local zone = zoneWithPlatoons(sizes)
+  zone:sleep("test")
+  luaunit.assertNil(zone.mobileGroups)
+  luaunit.assertEquals(zone:wanderGarrison(100000), 0)
+end
+
+function TestVeafCampaignGarrisonWander:test_the_record_does_not_depend_on_where_a_vehicle_stands()
+  local sizes = { ["Hatay garrison - mobile 1"] = { n = 2 }, ["Hatay garrison - mobile 2"] = { n = 3 } }
+  local zone = zoneWithPlatoons(sizes)
+  local before = {}
+  for _, unit in ipairs(zone.entry.garrison[1].units) do
+    table.insert(before, { unit.x, unit.z })
+  end
+  zone:wanderGarrison(100000)
+  veafCampaign.onUnitDead(deadEvent("Hatay garrison #3"))
+  -- a vehicle that drove about is a loss of the zone like any other, and counts once
+  luaunit.assertEquals({ zone:countUnits() }, { 6, 7 })
+  luaunit.assertFalse(zone.entry.garrison[1].units[3].alive)
+  for index, unit in ipairs(zone.entry.garrison[1].units) do
+    luaunit.assertEquals({ unit.x, unit.z }, before[index])
+  end
+end
+
+function TestVeafCampaignGarrisonWander:test_a_dead_vehicle_comes_back_at_its_recorded_place_whatever_the_platoon_did()
+  local sizes = { ["Hatay garrison - mobile 1"] = { n = 2 }, ["Hatay garrison - mobile 2"] = { n = 3 } }
+  local zone = zoneWithPlatoons(sizes)
+  zone.entry.garrison[1].units[3].alive = false
+  zone:wanderGarrison(100000)
+  dcs_mocks.groupsAdded = {}
+  luaunit.assertTrue(zone:reinforce())
+  luaunit.assertTrue(zone.entry.garrison[1].units[3].alive)
+  local revived = submitted()["Hatay garrison +1"]
+  luaunit.assertEquals(namesIn(revived), { "Hatay garrison #3" })
+  local unit = zone.entry.garrison[1].units[3]
+  luaunit.assertEquals({ revived[1].x, revived[1].y }, { unit.x, unit.z })
+  luaunit.assertTrue(math.sqrt((unit.x - 500) ^ 2 + (unit.z - 500) ^ 2) <= 2 * veafCampaign.WRECK_CLEARANCE)
+end
+
+function TestVeafCampaignGarrisonWander:test_a_garrison_woken_again_comes_back_as_it_was_drawn()
+  local sizes = { ["Hatay garrison - mobile 1"] = { n = 2 }, ["Hatay garrison - mobile 2"] = { n = 3 } }
+  local zone = zoneWithPlatoons(sizes)
+  zone:sleep("test")
+  dcs_mocks.groupsAdded = {}
+  zone:spawnGarrison()
+  local groups = submitted()
+  luaunit.assertEquals(namesIn(groups["Hatay garrison - mobile 1"]), { "Hatay garrison #1", "Hatay garrison #2" })
+  luaunit.assertEquals({ groups["Hatay garrison - mobile 1"][1].x, groups["Hatay garrison - mobile 1"][1].y }, { 0, 0 })
+  luaunit.assertEquals(#zone.mobileGroups, 2)
+end
+
+function TestVeafCampaignGarrisonWander:test_spawning_a_group_whole_takes_its_old_platoons_out_of_the_world()
+  local destroyed = {}
+  for _, name in ipairs({ "Hatay garrison - mobile 1", "Hatay garrison - mobile 2" }) do
+    dcs_mocks.addGroup(name, {
+      getSize = function()
+        return 2
+      end,
+      destroy = function()
+        table.insert(destroyed, name)
+      end,
+    })
+  end
+  local zone = wanderZone({ mixedGroup() })
+  zone:spawnGroup(1)
+  destroyed = {}
+  zone:spawnGroup(1)
+  luaunit.assertEquals(destroyed, { "Hatay garrison - mobile 1", "Hatay garrison - mobile 2" })
+  luaunit.assertEquals(#zone.mobileGroups, 2)
+end
+
 os.exit(luaunit.LuaUnit.run())

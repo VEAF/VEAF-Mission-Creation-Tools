@@ -1,6 +1,8 @@
 # FIX-CAMPAIGN-REX-FIELD-REPORTS — two reports of Rex
 
-Status: ⬜ ready
+Status: ✅ done
+
+Flight check: on the Campagne server, (1) the vehicles of a garrison drive about their zone and scatter when hit, and the zone is still repaired and captured as before; (2) a dynamic slot at Abu al-Duhur, whichever aircraft, carries the campaign's waypoints and its radio presets, as a slot at an airfield blue from the start does.
 
 Origin: Rex, 2026-11-28/29 (items 5 and 7 of his remarks). David asks him for the details below; the log of the Campagne server (2026-11-26 to 2026-11-29) holds nothing on either.
 
@@ -21,5 +23,5 @@ Origin: Rex, 2026-11-28/29 (items 5 and 7 of his remarks). David asks him for th
 
 | Ticket | What |
 |---|---|
-| [01](tickets/01-vehicles-do-not-move-when-attacked.md) | A zone garrison's vehicles wander and disperse (⬜ ready) |
-| [02](tickets/02-abu-al-duhur-waypoints.md) | Waypoints wrong or missing on the dynamic slots of Abu al-Duhur (⬜ ready, starts by measuring what is ours) |
+| [01](tickets/01-vehicles-do-not-move-when-attacked.md) | A zone garrison's vehicles wander and disperse (✅ done) |
+| [02](tickets/02-abu-al-duhur-waypoints.md) | Waypoints wrong or missing on the dynamic slots of Abu al-Duhur (✅ done: the defect was ours, found in the warehouse wiring) |

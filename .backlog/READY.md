@@ -31,7 +31,3 @@ Rex finds the red air threat harmless: the CAP does not come to the players and 
 ### [FIX-MCP-GUIDE-SECTION-MARGIN](FIX-MCP-GUIDE-SECTION-MARGIN/PRD.md) · ⬜
 
 The compact guide section `combat-zone-vs-qra`, read alone, is 7 785 characters for a cap of 8 000: 215 characters of margin, one sentence from a silent cut. Found by the list_catalog lot, left out of it, noted at David's word (2026-11-30).
-
-### [FIX-CAMPAIGN-REX-FIELD-REPORTS](FIX-CAMPAIGN-REX-FIELD-REPORTS/PRD.md) · ⬜
-
-Two of Rex's reports of 2026-11-29, qualified and decided on 2026-11-30: a zone garrison's vehicles wander and disperse when attacked (with a static option), and the waypoints of the dynamic slots of Abu al-Duhur, starting from what is ours and what is DCS's own airfield base.

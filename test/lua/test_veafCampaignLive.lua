@@ -1043,7 +1043,8 @@ function TestCampaignUpgrades:setUp()
       table.insert(units, { typeName = unit.typeName, spawnPoint = { x = center.x + 30 * index, y = 0, z = center.z + 40 }, hdg = 0 })
     end
   end
-  start({ economy = { start_credits = 100000 }, air = {} })
+  -- the groups are counted as they were drawn: no vehicle drives about the zone in this suite
+  start({ economy = { start_credits = 100000 }, air = {}, garrison = { behaviour = "static" } })
 end
 
 function TestCampaignUpgrades:tearDown()

@@ -906,8 +906,61 @@ function TestCampaignReinforce:test_the_first_damaged_group_gets_its_dead_back_i
   local added = dcs_mocks.groupsAdded[1].group
   luaunit.assertEquals(added.name, "Senaki garrison +1")
   luaunit.assertEquals(#added.units, 2)
-  luaunit.assertEquals({ added.units[1].x, added.units[1].y }, { 10, 20 })
   luaunit.assertEquals(added.units[1].name, veafCampaign.unitName(senaki.entry.garrison[1], 1))
+  luaunit.assertEquals(added.units[2].name, veafCampaign.unitName(senaki.entry.garrison[1], 3))
+end
+
+-- FEAT-CAMPAIGN-SUPPLY-CONVOYS 01 (Rex, 2026-11-29): "les groupes réparés réapparaissent sur les carcasses"
+local function distance(ax, az, bx, bz)
+  return math.sqrt((ax - bx) ^ 2 + (az - bz) ^ 2)
+end
+
+function TestCampaignReinforce:test_a_unit_brought_back_does_not_stand_on_its_wreck()
+  local data = persistentData()
+  data.zones[2].garrison = garrison("Senaki", { 1, 3 })
+  veafCampaign.data = data
+  veafCampaign.initialize()
+  local senaki = veafCampaign.zones["Senaki"]
+  senaki.awake = true
+  senaki:reinforce()
+  local added = dcs_mocks.groupsAdded[1].group
+  luaunit.assertTrue(distance(added.units[1].x, added.units[1].y, 10, 20) >= 10, "the T-72B's wreck is at 10, 20")
+  luaunit.assertTrue(distance(added.units[2].x, added.units[2].y, 12, 22) >= 10, "the Ural's wreck is at 12, 22")
+  luaunit.assertTrue(distance(added.units[1].x, added.units[1].y, 10, 20) <= 30, "aside, not away")
+  local unit = senaki.entry.garrison[1].units[1]
+  luaunit.assertEquals({ unit.x, unit.z }, { added.units[1].x, added.units[1].y }, "recorded where it now stands")
+  luaunit.assertEquals({ unit.homeX, unit.homeZ }, { 10, 20 }, "its first place is kept")
+end
+
+function TestCampaignReinforce:test_a_unit_destroyed_again_is_brought_back_on_neither_wreck()
+  local data = persistentData()
+  data.zones[2].garrison = garrison("Senaki", { 1 })
+  veafCampaign.data = data
+  veafCampaign.initialize()
+  local senaki = veafCampaign.zones["Senaki"]
+  local unit = senaki.entry.garrison[1].units[1]
+  local wrecks = { { unit.x, unit.z } }
+  for _ = 1, 8 do
+    senaki:reinforce()
+    for _, wreck in ipairs(wrecks) do
+      luaunit.assertTrue(distance(unit.x, unit.z, wreck[1], wreck[2]) >= 8, "on one of its wrecks")
+    end
+    table.insert(wrecks, { unit.x, unit.z })
+    unit.alive = false
+  end
+  luaunit.assertTrue(distance(unit.x, unit.z, unit.homeX, unit.homeZ) <= 60, "it does not wander off the zone")
+end
+
+function TestCampaignReinforce:test_the_living_units_of_a_repaired_group_do_not_move()
+  local data = persistentData()
+  data.zones[2].garrison = garrison("Senaki", { 2 })
+  veafCampaign.data = data
+  veafCampaign.initialize()
+  local senaki = veafCampaign.zones["Senaki"]
+  senaki:reinforce()
+  local units = senaki.entry.garrison[1].units
+  luaunit.assertEquals({ units[1].x, units[1].z }, { 10, 20 })
+  luaunit.assertNil(units[1].homeX)
 end
 
 -- FIX-CAMPAIGN-SECOND-SERVER-FLIGHT 03: 2 points brought a Shilka and the lorries back to Saraqib

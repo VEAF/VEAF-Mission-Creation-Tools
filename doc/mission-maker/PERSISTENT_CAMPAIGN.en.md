@@ -633,14 +633,18 @@ A side's factories feed its zones hop by hop, along the connections, and only th
 
 - **A hop** from one zone to the next takes `network.hop_seconds` (600 s); **a hop that touches a depot** half of it: factory → base → base is two full hops, factory → depot → base one.
 - **A depot** keeps a store of `network.depot_store` (4) deliveries, full while a factory reaches it: cut from its factories, it still feeds the zones around it until it runs dry. Its [buildings](#zone-kinds) destroyed, it keeps nothing and shortens no hop.
-- **A damaged zone**, of either side, orders a delivery, paid from the resources at the order at the price of the units it is missing; `network.max_deliveries` (3) deliveries of a side on their way at once.
-  After the zone's delay, the delivery brings back the dead units of its first damaged group, **cheapest first and up to what it paid**: a unit killed since the order stays dead.
-  The units brought back appear in their places; the living ones do not move.
-  **A zone under fire** — a unit lost less than `network.under_fire_seconds` (600 s) ago — is not reinforced: the delivery waits.
-  **A zone under siege** — a living vehicle of an enemy convoy within `network.threat_radius` (5,000 m) of its centre — is not either: the delivery waits for the convoy to be gone or destroyed.
-  A zone lost meanwhile receives nothing; a delivery with nothing left to repair, or what it did not spend, goes back to the stock.
+- **A damaged zone**, of either side, orders a delivery, paid from the resources at the order at the price of the units it carries; `network.max_deliveries` (3) deliveries of a side on their way at once.
+  **The delivery is a convoy**: it leaves the factory or depot that feeds the zone and drives to it (the same departure, route and watch as an assault convoy, without counting under the assault cap), and the units come back only when it arrives, once the zone is out of the fire and the siege. A convoy that does not get through in time is retired and its points go back to the stock.
+  **The players can stop it**: a destroyed convoy brings nothing and its points are lost (the log says so), and the zone is not ordered another at once: it waits `network.hop_seconds` before a new order; a convoy that was hit brings the share of its vehicles still there. The red convoy is announced to the blue side as an enemy column, with its line on the map.
+  A convoy carries at most `network.convoy_units` (6) vehicles, **the cheapest first** of the dead of the first damaged group; an air-defence group leaves **whole**, in one convoy, so that a launcher is never parted from its radar. Infantry rides in trucks, one for four. A bigger need makes several convoys one after the other, in waves. Setting `convoy_units` to 0, or a zone that feeds itself (a factory), keeps the previous delivery: a `network.hop_seconds` timer per hop, then the units come back in place.
+  What the convoy pays for, it brings back **up to what it paid**: a unit killed since the order stays dead.
+  The units brought back appear **beside their wreck**, never on it: at least 12 m from where they died, and from an older wreck if they are destroyed several times; the living ones do not move.
+  **A zone under fire** — a unit lost less than `network.under_fire_seconds` (600 s) ago — is not reinforced: the convoy waits at its door.
+  **A zone under siege** — a living vehicle of an enemy assault convoy within `network.threat_radius` (5,000 m) of its centre — is not either: the convoy waits for the assault to be gone or destroyed. An enemy supply convoy does not count: it is unarmed.
+  A zone lost meanwhile receives nothing and the convoy turns back; a delivery with nothing left to repair, or what it did not spend, goes back to the stock.
   Players who fly logistics go faster: a crate, troops or a helicopter reinforce at once, without waiting for the network; the units brought back are paid from the stock, at their spawn price (see **Resupply** in [A front that moves on its own](#front)).
-- **A zone cut off** from every factory and depot is still served, from the background production, after `network.isolated_seconds` (3,600 s).
+- **A zone cut off** from every factory and depot is **not repaired** by the network: it stays damaged until a factory reaches it again, so the players can keep it that way by destroying the factory that feeds it. The players' own supplies (crates, troops, helicopter) still work. Setting `network.isolated_seconds` (absent by default) brings the repair back, after that delay and from the background production.
+- **The factory that feeds a cluster of zones can be read**: the network menu says "factory, feeds X, Y" on its line and "N min from the Z factory" on each zone's; the F10 map adds "feeds X, Y" to the factory's label.
 
 F10 → Other → VEAF → Campaign → **Supply network** gives the players their stock, their production, and for each of their zones its delay or "cut off".
 
@@ -877,7 +881,7 @@ A `KO` line is enough to know where to look.
 | `intel` | see [intelligence](#intel) | `hidden`, `seconds`, `overflight_altitude`, `spy_troops`, `spy_range` |
 | `resources` | see [the resources](#resources) | `enabled` (true), `start` (1000), `background_per_hour` (60), `reserve` (100), `prices` |
 | `factory` | see [the factories](#zone-kinds) | `buildings` (3), `per_hour` (180), `types` |
-| `network` | see [the network](#network) | `hop_seconds` (600), `isolated_seconds` (3600), `depot_store` (4), `max_deliveries` (3), `under_fire_seconds` (600), `threat_radius` (5000), `depot_buildings` (3), `depot_types`, `depot_rebuild_seconds` (2700) |
+| `network` | see [the network](#network) | `hop_seconds` (600), `convoy_units` (6), `isolated_seconds` (absent), `depot_store` (4), `max_deliveries` (3), `under_fire_seconds` (600), `threat_radius` (5000), `depot_buildings` (3), `depot_types`, `depot_rebuild_seconds` (2700) |
 | `demolition` | see [demolition](#demolition) | `troops` (`Sappers`), `range` (5000), `fuse` (120) |
 | `warehouse` | see [the stocks](#warehouses) | `enabled` (true), `load` (10) |
 | `bombers` | see [the bombers](#bombers) | `enabled` (true), `seconds` (3600), `min_distance` (80000), `escort` (false), `package_delay` (30) |

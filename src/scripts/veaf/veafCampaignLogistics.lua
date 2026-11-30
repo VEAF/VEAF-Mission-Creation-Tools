@@ -98,6 +98,10 @@ veafCampaignLogistics.stocks = {}
 --- The supply network's deliveries on their way: `{ side, zone, at, cost, source }`.
 veafCampaignLogistics.deliveries = {}
 
+--- When a zone may be ordered a delivery again after its convoy was lost, by zone name: a convoy destroyed on the way is not sent
+--- again at once, the zone waits for a later round (`network.hop_seconds`).
+veafCampaignLogistics.retryAt = {}
+
 --- A depot's store, by zone name: how many deliveries it can still start once cut from its factories.
 veafCampaignLogistics.depotStores = {}
 
@@ -318,6 +322,36 @@ function veafCampaignLogistics.supplyDelays(side)
   return veafCampaignLogistics.shortestDelays(side, sources)
 end
 
+--- The zones a working factory feeds: those of its side whose supply comes from it, the nearest first, itself left out
+--- (FEAT-CAMPAIGN-SUPPLY-CONVOYS 02).
+--- @param factory table the factory's zone
+--- @return table the zones' titles
+function veafCampaignLogistics.fedBy(factory)
+  local side = factory.entry.owner
+  if not (factory.placed and (side == "blue" or side == "red")) or factory:structuresStanding() == 0 then
+    return {}
+  end
+  local delays = veafCampaignLogistics.supplyDelays(side)
+  local fed = {}
+  for index, zone in ipairs(veafCampaign.zoneList) do
+    local route = delays[zone.name]
+    if zone ~= factory and zone.placed and zone.entry.owner == side and route and route.source == factory.name then
+      table.insert(fed, { zone = zone, delay = route.delay, index = index })
+    end
+  end
+  table.sort(fed, function(a, b)
+    if a.delay ~= b.delay then
+      return a.delay < b.delay
+    end
+    return a.index < b.index
+  end)
+  local titles = {}
+  for _, entry in ipairs(fed) do
+    table.insert(titles, veafCampaign.zoneTitle(entry.zone.name))
+  end
+  return titles
+end
+
 --- The dead units of a zone's first damaged group, which a delivery brings back.
 local function missingUnits(zone)
   for _, group in ipairs(zone.entry.garrison or {}) do
@@ -356,7 +390,7 @@ function veafCampaignLogistics.deliveriesUnderway(side)
 end
 
 --- Order the deliveries the side's damaged zones need, paid at the order, on their way for the zone's delay
---- (`network.isolated_seconds` for a zone no source reaches), `network.max_deliveries` at once. Both sides,
+--- (a zone no source reaches is not repaired, unless `network.isolated_seconds` is set), `network.max_deliveries` at once. Both sides,
 --- the players' too: many players never fly logistics, and the network keeps their zones alive; those who do
 --- bring crates, troops and helicopters on top of it, which reinforce at once (David, 2026-11-16).
 --- @param now number the mission time
@@ -367,39 +401,72 @@ function veafCampaignLogistics.dispatchDeliveries(now)
       if veafCampaignLogistics.deliveriesUnderway(side) >= veafCampaign.setting("network", "max_deliveries") then
         break
       end
-      if zone.placed and zone.entry.owner == side and zone:garrisonDamaged() and not deliveryUnderway(zone.name) then
-        local cost = veafCampaign.unitsPrice(missingUnits(zone))
+      if
+        zone.placed
+        and zone.entry.owner == side
+        and zone:garrisonDamaged()
+        and not deliveryUnderway(zone.name)
+        and now >= (veafCampaignLogistics.retryAt[zone.name] or 0)
+      then
         local route = delays[zone.name]
-        if veafCampaignLogistics.pay(side, cost, "essential", "the supply of " .. zone.name, "reinforcement") then
-          local delay = route and route.delay or veafCampaign.setting("network", "isolated_seconds")
-          table.insert(veafCampaignLogistics.deliveries, {
+        -- a convoy carries a capped load from the zone that feeds this one; a zone fed by itself, or a cut-off one, has
+        -- nothing to drive: the previous delivery, a timer then a spawn in place (ticket 03)
+        local cap = veafCampaign.setting("network", "convoy_units") or 0
+        local drives = cap > 0 and route ~= nil and route.source ~= zone.name and veafSpawn ~= nil and veafSpawn.spawnConvoy ~= nil
+        local carried = missingUnits(zone)
+        if drives then
+          carried = veafCampaign.convoyLoad(carried, cap)
+        end
+        local cost = veafCampaign.unitsPrice(carried)
+        local isolated = veafCampaign.setting("network", "isolated_seconds")
+        if not route and not isolated then
+          -- no source reaches it: it stays damaged (FEAT-CAMPAIGN-SUPPLY-CONVOYS 02), told once
+          veafCampaign.debugOnce(
+            "cut off " .. zone.name,
+            "cut",
+            "SUPPLY",
+            "[%s] is cut off from every factory and depot: the network does not repair it",
+            zone.name
+          )
+        elseif veafCampaignLogistics.pay(side, cost, "essential", "the supply of " .. zone.name, "reinforcement") then
+          veafCampaign.forgetTold("cut off " .. zone.name)
+          local delay = route and route.delay or isolated
+          local delivery = {
             side = side,
             zone = zone.name,
             at = now + delay,
             cost = cost,
             source = route and route.source,
-          })
+          }
+          if drives then
+            delivery.convoy = veafCampaign.sendSupplyConvoy(side, veafCampaign.zones[route.source], zone, carried, cost)
+            if delivery.convoy then
+              delivery.at = now
+            end
+          end
+          table.insert(veafCampaignLogistics.deliveries, delivery)
           if route and route.kind == "depot" and route.source ~= zone.name then
             local store = veafCampaignLogistics.depotStores[route.source] or 0
             veafCampaignLogistics.depotStores[route.source] = math.max(0, store - 1)
           end
           veafCampaignLogistics.counters.ordered = veafCampaignLogistics.counters.ordered + 1
+          local how = delivery.convoy and ("a convoy of " .. #delivery.convoy.sent .. " vehicle(s)") or ("there in " .. delay .. " s")
           veafCampaign.debug(
             "SUPPLY",
-            "%s orders the supply of [%s]: %d points, from [%s], there in %d s",
+            "%s orders the supply of [%s]: %d points, from [%s], %s",
             side,
             zone.name,
             cost,
             tostring(route and route.source or "cut off"),
-            delay
+            how
           )
           logger():info(
-            "%s supply for [%s] from [%s]: %d points, there in %d s",
+            "%s supply for [%s] from [%s]: %d points, %s",
             side,
             zone.name,
             tostring(route and route.source or "cut off"),
             cost,
-            delay
+            how
           )
         end
       end
@@ -419,7 +486,7 @@ function veafCampaignLogistics.enemyAtTheGates(zone, side)
   local center = zone:getCenter()
   local nearest = nil
   for _, record in ipairs(veafCampaign.convoys) do
-    if not record.ended and record.side ~= side then
+    if not record.ended and record.side ~= side and record.kind ~= "supply" then
       for _, unit in ipairs(veafCampaign.convoyUnits(record)) do
         local point = unit:getPoint()
         local distance = math.sqrt((point.x - center.x) ^ 2 + (point.z - center.z) ^ 2)
@@ -432,67 +499,142 @@ function veafCampaignLogistics.enemyAtTheGates(zone, side)
   return nearest
 end
 
---- Bring the deliveries that are due. A zone no longer the side's loses them; a zone that lost a unit less than
---- `network.under_fire_seconds` ago waits for them (ticket 03), and so does a zone with an enemy convoy within
---- `network.threat_radius` (`enemyAtTheGates`); otherwise the zone gets back what the delivery
---- pays for, and the points it does not spend — all of them when nothing is missing any more — go back to the
---- side's stock (ticket 09: "lost: the zone is no longer theirs" was also said of a zone with nothing to repair).
+--- Whether a delivery that is due waits: its zone lost a unit less than `network.under_fire_seconds` ago (ticket 03), or an
+--- enemy convoy stands within `network.threat_radius` of it (`enemyAtTheGates`). Said once each, in the log.
+--- @param delivery table
+--- @param zone table the zone it is for
+--- @param now number the mission time
+--- @return boolean
+local function mustWait(delivery, zone, now)
+  if zone.lastLossAt and now - zone.lastLossAt < veafCampaign.setting("network", "under_fire_seconds") then
+    if not delivery.held then
+      delivery.held = true
+      logger():info(
+        "the %s supply for [%s] waits: the zone lost a unit %d s ago, under fire",
+        delivery.side,
+        delivery.zone,
+        math.floor(now - zone.lastLossAt)
+      )
+    end
+    return true
+  end
+  local enemy = veafCampaignLogistics.enemyAtTheGates(zone, delivery.side)
+  if enemy then
+    if not delivery.heldByEnemy then
+      delivery.heldByEnemy = true
+      logger():info("the %s supply for [%s] waits: an enemy convoy %.1f km away", delivery.side, delivery.zone, enemy / 1000)
+    end
+    return true
+  end
+  return false
+end
+
+--- Bring what a delivery pays for, `points`, to its zone; the points the zone does not spend — all of them when nothing is
+--- missing any more — go back to the side's stock (ticket 09: "lost: the zone is no longer theirs" was also said of a zone
+--- with nothing to repair).
+--- @param delivery table
+--- @param zone table
+--- @param points number
+local function bringBack(delivery, zone, points)
+  local reinforced, spent = zone:reinforce(points)
+  local unspent = math.max(0, points - (spent or 0))
+  if unspent > 0 then
+    veafCampaignLogistics.credit(delivery.side, unspent, "refund")
+  end
+  if reinforced then
+    veafCampaignLogistics.counters.arrived = veafCampaignLogistics.counters.arrived + 1
+    veafCampaign.debug("SUPPLY", "the %s supply reaches [%s]", delivery.side, delivery.zone)
+    if delivery.side == veafCampaign.playerSide() then
+      veafCampaign.announce(delivery.side, delivery.side, veaf.t("campaign.network.arrived", veafCampaign.zoneTitle(zone.name)))
+    end
+  else
+    veafCampaignLogistics.counters.unneeded = veafCampaignLogistics.counters.unneeded + 1
+    logger():info(
+      "the %s supply for [%s] has nothing to repair there: its %d point(s) go back to the stock",
+      delivery.side,
+      delivery.zone,
+      unspent
+    )
+  end
+end
+
+--- Metres beyond a zone's radius at which its supply convoy has arrived: the assault convoys of 2026-10-08 halted 2.04 to 2.08 km
+--- from the centre of a 2 000 m zone, where their road ended.
+veafCampaignLogistics.ARRIVAL_MARGIN = 500
+
+--- Whether a supply convoy has reached its zone: a living vehicle within the zone's radius, and the margin.
+--- @param record table the convoy's record
+--- @param zone table the zone it drives to
+--- @return boolean
+function veafCampaignLogistics.convoyArrived(record, zone)
+  local center = zone:getCenter()
+  local reach = (zone.entry.radius or 2000) + veafCampaignLogistics.ARRIVAL_MARGIN
+  for _, unit in ipairs(veafCampaign.convoyUnits(record)) do
+    local point = unit:getPoint()
+    if math.sqrt((point.x - center.x) ^ 2 + (point.z - center.z) ^ 2) <= reach then
+      return true
+    end
+  end
+  return false
+end
+
+--- Follow a delivery that drives as a convoy (ticket 03): it ends when its convoy was destroyed or retired, or turns back when
+--- its zone is no longer the side's, and arrives when the convoy is at the zone and nothing holds it.
+--- @param delivery table
+--- @param zone table|nil the zone it is for
+--- @param now number the mission time
+--- @return boolean true while it is still on its way
+local function followConvoyDelivery(delivery, zone, now)
+  local record = delivery.convoy
+  if not record.ended and (not zone or zone.entry.owner ~= delivery.side) then
+    veafCampaign.retireConvoy(record, "its target is no longer its side's")
+  end
+  if record.ended then
+    local lost = delivery.cost - (record.refunded or 0)
+    veafCampaignLogistics.retryAt[delivery.zone] = now + veafCampaign.setting("network", "hop_seconds")
+    veafCampaignLogistics.counters.lost = veafCampaignLogistics.counters.lost + 1
+    veafCampaign.debug("SUPPLY", "the %s supply convoy for [%s] is lost", delivery.side, delivery.zone)
+    logger():info(
+      "the %s supply convoy for [%s] %s: %d point(s) lost",
+      delivery.side,
+      delivery.zone,
+      record.retired and ("turned back (" .. record.retired .. ")") or "was destroyed on the way",
+      lost
+    )
+    return false
+  end
+  if not veafCampaignLogistics.convoyArrived(record, zone) or mustWait(delivery, zone, now) then
+    return true
+  end
+  local worth = veafCampaign.convoyWorth(delivery.cost, #record.sent, #veafCampaign.convoyUnits(record))
+  record.arrived = true
+  veafCampaign.retireConvoy(record, "arrived")
+  bringBack(delivery, zone, worth)
+  return false
+end
+
+--- Bring the deliveries that are due. A delivery that drives is due when its convoy arrives (`followConvoyDelivery`); the
+--- others, a timer, after their delay. A zone no longer the side's loses them; a zone that is under fire or besieged waits
+--- for them (`mustWait`); otherwise the zone gets back what the delivery pays for.
 --- @param now number the mission time
 function veafCampaignLogistics.arriveDeliveries(now)
   local underway = {}
-  local underFire = veafCampaign.setting("network", "under_fire_seconds")
   for _, delivery in ipairs(veafCampaignLogistics.deliveries) do
     local zone = veafCampaign.zones[delivery.zone]
-    if delivery.at > now then
+    if delivery.convoy then
+      if followConvoyDelivery(delivery, zone, now) then
+        table.insert(underway, delivery)
+      end
+    elseif delivery.at > now then
       table.insert(underway, delivery)
     elseif not zone or zone.entry.owner ~= delivery.side then
       veafCampaignLogistics.counters.lost = veafCampaignLogistics.counters.lost + 1
       veafCampaign.debug("SUPPLY", "the %s supply for [%s] is lost", delivery.side, delivery.zone)
       logger():info("the %s supply for [%s] is lost: the zone is no longer theirs", delivery.side, delivery.zone)
-    elseif zone.lastLossAt and now - zone.lastLossAt < underFire then
-      if not delivery.held then
-        delivery.held = true
-        logger():info(
-          "the %s supply for [%s] waits: the zone lost a unit %d s ago, under fire",
-          delivery.side,
-          delivery.zone,
-          math.floor(now - zone.lastLossAt)
-        )
-      end
-      table.insert(underway, delivery)
-    elseif veafCampaignLogistics.enemyAtTheGates(zone, delivery.side) then
-      if not delivery.heldByEnemy then
-        delivery.heldByEnemy = true
-        logger():info(
-          "the %s supply for [%s] waits: an enemy convoy %.1f km away",
-          delivery.side,
-          delivery.zone,
-          veafCampaignLogistics.enemyAtTheGates(zone, delivery.side) / 1000
-        )
-      end
+    elseif mustWait(delivery, zone, now) then
       table.insert(underway, delivery)
     else
-      local cost = delivery.cost or 0
-      local reinforced, spent = zone:reinforce(cost)
-      local unspent = math.max(0, cost - (spent or 0))
-      if unspent > 0 then
-        veafCampaignLogistics.credit(delivery.side, unspent, "refund")
-      end
-      if reinforced then
-        veafCampaignLogistics.counters.arrived = veafCampaignLogistics.counters.arrived + 1
-        veafCampaign.debug("SUPPLY", "the %s supply reaches [%s]", delivery.side, delivery.zone)
-        if delivery.side == veafCampaign.playerSide() then
-          veafCampaign.announce(delivery.side, delivery.side, veaf.t("campaign.network.arrived", veafCampaign.zoneTitle(zone.name)))
-        end
-      else
-        veafCampaignLogistics.counters.unneeded = veafCampaignLogistics.counters.unneeded + 1
-        logger():info(
-          "the %s supply for [%s] has nothing to repair there: its %d point(s) go back to the stock",
-          delivery.side,
-          delivery.zone,
-          unspent
-        )
-      end
+      bringBack(delivery, zone, delivery.cost or 0)
     end
   end
   veafCampaignLogistics.deliveries = underway
@@ -512,8 +654,22 @@ function veafCampaignLogistics.networkText(side)
     if zone.placed and zone.entry.owner == side then
       local route = delays[zone.name]
       local title = veafCampaign.zoneTitle(zone.name)
-      local line = route and veaf.t("campaign.network.zone", title, math.floor(route.delay / 60), veafCampaign.zoneTitle(route.source))
-        or veaf.t("campaign.network.cut", title)
+      local line
+      if zone:isFactory() then
+        local fed = veafCampaignLogistics.fedBy(zone)
+        line = zone:structuresStanding() == 0 and veaf.t("campaign.network.factory_down", title)
+          or #fed == 0 and veaf.t("campaign.network.factory_alone", title)
+          or veaf.t("campaign.network.factory", title, table.concat(fed, ", "))
+      elseif route then
+        local source = veafCampaign.zoneTitle(route.source)
+        line = route.kind == "factory" and veaf.t("campaign.network.zone_factory", title, math.floor(route.delay / 60), source)
+          or veaf.t("campaign.network.zone", title, math.floor(route.delay / 60), source)
+      else
+        line = veaf.t("campaign.network.cut", title)
+        if not veafCampaign.setting("network", "isolated_seconds") then
+          line = line .. veaf.t("campaign.network.stays")
+        end
+      end
       if deliveryUnderway(zone.name) then
         line = line .. veaf.t("campaign.network.underway")
       end
@@ -1159,7 +1315,7 @@ function veafCampaignLogistics.initialize()
   veafCampaignLogistics.active = veafCampaign.setting("resources", "enabled") == true
   veafCampaignLogistics.stocks, veafCampaignLogistics.deliveries, veafCampaignLogistics.depotStores = {}, {}, {}
   veafCampaignLogistics.paidSpawns, veafCampaignLogistics.sappers, veafCampaignLogistics.cargo = {}, {}, {}
-  veafCampaignLogistics.delivered = {}
+  veafCampaignLogistics.delivered, veafCampaignLogistics.retryAt = {}, {}
   veafCampaignLogistics.lastBeat, veafCampaignLogistics.nextStatus = nil, nil
   veafCampaignLogistics.counters = {
     refused = {},

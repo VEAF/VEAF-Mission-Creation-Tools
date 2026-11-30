@@ -633,14 +633,18 @@ Les usines d'un camp nourrissent ses zones de proche en proche, le long des liai
 
 - **Un saut** d'une zone à la suivante prend `network.hop_seconds` (600 s) ; **un saut qui touche un dépôt** la moitié : usine → base → base fait deux sauts pleins, usine → dépôt → base un seul.
 - **Un dépôt** garde une réserve de `network.depot_store` (4) livraisons, pleine tant qu'une usine l'atteint : coupé de ses usines, il nourrit encore les zones autour de lui le temps de la vider. Ses [bâtiments](#zone-kinds) détruits, il ne garde plus rien et ne raccourcit plus aucun saut.
-- **Une zone abîmée**, d'un camp comme de l'autre, commande une livraison, payée sur les ressources à la commande au prix des unités qui lui manquent ; `network.max_deliveries` (3) livraisons d'un camp en route à la fois.
-  Après le délai de la zone, la livraison ramène les unités mortes de son premier groupe touché, **les moins chères d'abord et à hauteur de ce qu'elle a payé** : une unité tuée depuis la commande reste morte.
-  Les unités ramenées apparaissent à leur place, les vivantes ne bougent pas.
-  **Une zone sous le feu** — une unité perdue il y a moins de `network.under_fire_seconds` (600 s) — n'est pas renforcée : la livraison attend.
-  **Une zone assiégée** — un véhicule vivant d'un convoi ennemi à moins de `network.threat_radius` (5 000 m) de son centre — non plus : la livraison attend que le convoi soit parti ou détruit.
-  Une zone perdue entre-temps ne reçoit rien ; une livraison qui n'a plus rien à réparer, ou ce qu'elle n'a pas dépensé, retourne au stock.
+- **Une zone abîmée**, d'un camp comme de l'autre, commande une livraison, payée sur les ressources à la commande au prix des unités qu'elle porte ; `network.max_deliveries` (3) livraisons d'un camp en route à la fois.
+  **La livraison est un convoi** : il part de l'usine ou du dépôt qui nourrit la zone, roule jusqu'à elle (même départ, même route et même surveillance qu'un convoi d'assaut, sans compter dans le plafond des assauts), et les unités ne reviennent qu'à son arrivée, une fois la zone hors du feu et du siège. Un convoi qui ne passe pas dans le temps imparti est retiré et ses points retournent au stock.
+  **Les joueurs peuvent l'arrêter** : un convoi détruit ne ramène rien et ses points sont perdus (le journal le dit), et la zone n'est pas recommandée tout de suite : elle attend `network.hop_seconds` avant une nouvelle commande ; un convoi touché apporte la part de ses véhicules encore là. Le convoi rouge est annoncé au camp bleu comme une colonne ennemie, avec sa ligne sur la carte.
+  Un convoi porte au plus `network.convoy_units` (6) véhicules, **les moins chers d'abord** des morts du premier groupe touché ; un groupe de défense antiaérienne part **entier**, en un seul convoi, pour qu'un lanceur ne soit jamais séparé de son radar. Les fantassins montent dans des camions, un pour quatre. Un besoin plus grand fait plusieurs convois l'un après l'autre, par vagues. Fixer `convoy_units` à 0, ou une zone qui se nourrit elle-même (une usine), garde l'ancienne livraison : un minuteur de `network.hop_seconds` par saut, puis les unités qui reviennent sur place.
+  Ce que le convoi paie, il le ramène **à hauteur de ce qu'il a payé** : une unité tuée depuis la commande reste morte.
+  Les unités ramenées apparaissent **à côté de leur carcasse**, jamais dessus : à 12 m au moins de l'endroit où elles sont mortes, et d'une carcasse plus ancienne si elles sont détruites plusieurs fois ; les vivantes ne bougent pas.
+  **Une zone sous le feu** — une unité perdue il y a moins de `network.under_fire_seconds` (600 s) — n'est pas renforcée : le convoi attend à sa porte.
+  **Une zone assiégée** — un véhicule vivant d'un convoi d'assaut ennemi à moins de `network.threat_radius` (5 000 m) de son centre — non plus : le convoi attend que l'assaut soit parti ou détruit. Un convoi de ravitaillement ennemi ne compte pas : il n'est pas armé.
+  Une zone perdue entre-temps ne reçoit rien et le convoi fait demi-tour ; une livraison qui n'a plus rien à réparer, ou ce qu'elle n'a pas dépensé, retourne au stock.
   Les joueurs qui font de la logistique vont plus vite : une caisse, des troupes ou un hélicoptère renforcent sur-le-champ, sans attendre le réseau ; les unités ramenées se paient sur le stock, au prix de leur spawn (voir **Ravitaillement** dans [Un front qui bouge tout seul](#front)).
-- **Une zone coupée** de toute usine et de tout dépôt est encore servie, sur la production de fond, au bout de `network.isolated_seconds` (3 600 s).
+- **Une zone coupée** de toute usine et de tout dépôt n'est **pas réparée** par le réseau : elle reste abîmée tant qu'une usine ne l'atteint pas de nouveau, et les joueurs peuvent donc la laisser ainsi en détruisant l'usine qui la nourrit. Les ravitaillements des joueurs (caisses, troupes, hélicoptère) fonctionnent toujours. Fixer `network.isolated_seconds` (absent par défaut) rend la réparation, au bout de ce délai et sur la production de fond.
+- **L'usine qui nourrit un groupe de zones se lit** : le menu du réseau dit « usine, alimente X, Y » sur sa ligne et « N min depuis l'usine de Z » sur celle de chaque zone ; la carte F10 ajoute « alimente X, Y » à l'étiquette de l'usine.
 
 F10 → Autres → VEAF → Campagne → **Réseau d'approvisionnement** donne aux joueurs leur stock, leur production, et pour chacune de leurs zones son délai ou « coupée du réseau ».
 
@@ -877,7 +881,7 @@ Une ligne `KO` suffit à dire où regarder.
 | `intel` | voir [le renseignement](#intel) | `hidden`, `seconds`, `overflight_altitude`, `spy_troops`, `spy_range` |
 | `resources` | voir [les ressources](#resources) | `enabled` (true), `start` (1000), `background_per_hour` (60), `reserve` (100), `prices` |
 | `factory` | voir [les usines](#zone-kinds) | `buildings` (3), `per_hour` (180), `types` |
-| `network` | voir [le réseau](#network) | `hop_seconds` (600), `isolated_seconds` (3600), `depot_store` (4), `max_deliveries` (3), `under_fire_seconds` (600), `threat_radius` (5000), `depot_buildings` (3), `depot_types`, `depot_rebuild_seconds` (2700) |
+| `network` | voir [le réseau](#network) | `hop_seconds` (600), `convoy_units` (6), `isolated_seconds` (absent), `depot_store` (4), `max_deliveries` (3), `under_fire_seconds` (600), `threat_radius` (5000), `depot_buildings` (3), `depot_types`, `depot_rebuild_seconds` (2700) |
 | `demolition` | voir [la démolition](#demolition) | `troops` (`Sappers`), `range` (5000), `fuse` (120) |
 | `warehouse` | voir [les stocks](#warehouses) | `enabled` (true), `load` (10) |
 | `bombers` | voir [les bombardiers](#bombers) | `enabled` (true), `seconds` (3600), `min_distance` (80000), `escort` (false), `package_delay` (30) |

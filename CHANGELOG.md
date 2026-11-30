@@ -17,6 +17,21 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- **A zone repaired in the persistent campaign no longer puts a unit back on its wreck** (FEAT-CAMPAIGN-SUPPLY-CONVOYS 01, Rex's report of 2026-11-29): a unit brought back by a supply stands on the next place of a spiral around its first one, 12 m apart at least, recorded in the save, so one destroyed again never lands on an earlier wreck either.
+  Whether `world.removeJunk` clears a ground wreck stays a flight check; the offset does not depend on it.
+
+- **The factory that feeds a cluster of zones can be read, and a zone no factory reaches stays damaged** (FEAT-CAMPAIGN-SUPPLY-CONVOYS 02, Rex's remarks of 2026-11-29): the supply network menu says "factory, feeds X, Y" on a factory's line and "N min from the Z factory" on each zone it feeds, and the F10 label of a factory says "feeds X, Y".
+  A zone no factory or depot reaches is no longer repaired by the network after `network.isolated_seconds` (3 600 s by default until now): the setting is absent by default and, when set, turns the old rule back on.
+  The campaign servers whose `campaign.yaml` still carries `isolated_seconds: 3600` keep the old rule until the line is removed.
+
+- **A repair of a damaged zone is a convoy that drives from its source, not a timer then a spawn in place** (FEAT-CAMPAIGN-SUPPLY-CONVOYS 03, Rex's remarks of 2026-11-29): the delivery the supply network orders leaves the factory or depot that feeds the zone, drives to it with the same spawn, route and convoy watch as an assault convoy, and brings the units back only when it arrives; a convoy the players destroy brings nothing and its points are lost.
+  A convoy carries at most `network.convoy_units` (6) vehicles, the cheapest dead first; an air-defence group leaves whole in one convoy, and soldiers ride in trucks, so a garrison comes back in waves instead of 17 units in 10 minutes.
+  A convoy waits at the zone's door while the zone is under fire or an enemy assault convoy stands within `network.threat_radius`, and turns back when the zone is lost; a convoy hit on the way brings the share of its vehicles still there.
+  The red convoy is told to the blue side as an enemy column.
+  `convoy_units: 0`, a zone that feeds itself (a factory) and a convoy that cannot be spawned keep the previous timed delivery.
+  A convoy destroyed on the way is not ordered again at once: the zone waits `network.hop_seconds` (600 s) for the next round.
+  Arrival, the 500 m margin past the zone's radius, and the convoys' vehicles are to be checked on the Campagne server.
+
 ## [6.40.0] — 2026-11-27
 
 - **The JTAC laser code and radio limitation is marked fixed** (`ctld-jtac-imposed-code-and-radio`, FIX-OPEN-TRAINING-SYRIA-FINDINGS 18): checked in the vendored CTLD, an imposed code leaves the automatic pool and a supplied ASSETS radio is kept; it shipped with CTLD `2.0.0-rc13` in 6.29.0, so the known-limitations entry now says `fixed_in: "6.29.0"`.

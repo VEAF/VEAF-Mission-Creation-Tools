@@ -15,6 +15,11 @@
   The new garrison appears at once.
   Its infantry holds one position, within `infantry_radius` (600 m) of the zone's centre, off the concrete and the buildings; armour and air defence keep the whole zone.
   A garrison already in the save keeps its positions: only a garrison drawn anew (a capture, a new draw) is placed this way.
+- **A garrison's vehicles move**: armour, artillery and lorries drive about their zone now and then, in platoons, and scatter when attacked.
+  Infantry, air defence and the SAM sites under Skynet stay put, and so do buildings.
+  A vehicle never drives beyond 80% of its zone's radius: a zone is taken by the ground held within that radius.
+  The `garrison.behaviour` setting chooses `wander` (the default) or `static`, for a mission maker who wants a predictable target.
+  What the campaign records does not depend on where a vehicle stands: a zone that goes back to sleep, wakes or is repaired finds its vehicles at the place they were drawn.
 - **A pilot on the ground after an ejection is nobody's enemy**: the survivor the CSAR module puts down neither holds nor contests a zone, wakes no zone and stops no convoy, in every VEAF script.
 - **Slots follow the bases**: an airfield taken goes to the side that took it, with its dynamic slots.
   Every airfield of the campaign has its slots ready from the build, even those the players' side does not hold yet (see [Building the mission](#build)).
@@ -859,6 +864,10 @@ A `KO` line is enough to know where to look.
 | `players_per_convoy` | 4 | enemy players armed to stop a convoy that are worth one more convoy on the road |
 | `defended_radius` | 30000 | metres: a zone with one of those players this close to its centre is defended, a counter-attack leaves it aside |
 | `infantry_radius` | 600 | metres: a drawn garrison's infantry holds one position this close to the zone's centre |
+| `garrison.behaviour` | `wander` | `wander`: a garrison's vehicles drive about their zone and scatter under fire; `static`: they stay where they were drawn |
+| `garrison.wander_range` | 400 | metres: a platoon wanders this far from where it was drawn, never beyond 80% of the zone's radius |
+| `garrison.pause` | 600 | seconds between two moves of a platoon, between half and one and a half times this |
+| `garrison.disperse_seconds` | 90 | seconds an attacked platoon scatters for (DCS's "disperse on attack" option); 0: it does not scatter |
 | `supply` | `[red]` | the sides whose AI helicopters capture and resupply |
 | `supply_seconds` | 600 | interval between two helicopters of a side |
 | `max_helicopters` | 2 | a side's supply helicopters in the air |
@@ -914,6 +923,7 @@ These are written and tested outside DCS, not yet measured in game:
 - a ground unit destroyed by a player, counted and paid: `CREDITS <pilot> +<amount> (kill_held)` in `dcs.log` (whether the target's DCS object still answers `getCoalition` at the kill, or the campaign has to take it from its records, is still to measure);
 - the evening's summary written when the last player quits the server from his cockpit: `grep "SUMMARY" dcs.log`, at the time he left;
 - a zone upgrade bought (a Hawk battery on Hatay): placed in the zone, there after a restart, and the third one refused;
+- a garrison's vehicles driving about their zone and scattering when hit, a zone still repaired and taken as before;
 - the SAM sites under Skynet: one `[CAMPAIGN SKYNET]` line per SAM group as its zone wakes, `Hatay SAM` in a group of its own, Hatay's Gepard and Avenger still firing, and a red site going dark under an anti-radiation missile, then lighting up again;
 - a SEAD flight bought on Aleppo: it takes off from Hatay or Gaziantep and engages Aleppo's air defence, and a second SEAD is refused while it flies.
 

@@ -418,3 +418,75 @@ class TestParkingLimits:
         assert "planes" not in airports[_NAQOURA]["aircrafts"]
         for aid in (_AKROTIRI, _LAKATAMIA, _NAQOURA):
             assert airports[aid]["aircrafts"]["helicopters"]["UH-1H"]["unlimited"] is True
+
+
+class TestAirfieldListedByAnotherSide:
+    """FIX-CAMPAIGN-REX-FIELD-REPORTS ticket 02: a listed airfield is not swept up by the other side's default."""
+
+    @staticmethod
+    def _two_side_mission() -> DcsMission:
+        mission_content = {
+            "coalition": {
+                "blue": {
+                    "country": [
+                        {"name": "CJTF Blue", "plane": {"group": [_template_group(10, "A-10C Template", "A-10C_2")]}}
+                    ]
+                },
+                "red": {
+                    "country": [
+                        {
+                            "name": "CJTF Red",
+                            "plane": {"group": [_template_group(20, "A-10C Template Red", "A-10C_2")]},
+                        }
+                    ]
+                },
+            }
+        }
+        warehouses = {
+            "airports": {
+                23: {"coalition": "BLUE", "dynamicSpawn": False, "aircrafts": {}},
+                99: {"coalition": "RED", "dynamicSpawn": False, "aircrafts": {}},
+                98: {"coalition": "RED", "dynamicSpawn": False, "aircrafts": {}},
+            }
+        }
+        return DcsMission(
+            file_path=Path("dummy.miz"),
+            mission_content=mission_content,
+            warehouses_content=warehouses,
+            theatre_content="Caucasus",
+        )
+
+    def test_red_default_leaves_an_airfield_the_blue_list_names(self) -> None:
+        """Blue lists airfield 99, red holds it at build: its dynamic slot must offer blue's template.
+
+        The red side, declared with no list, used to restock every airfield it held after blue, the listed
+        one included, and linked its own template: once the airfield was captured, the slot spawned the red
+        group, which carries no flight plan, no presets (Rex, 2026-11-29: Abu al-Duhur).
+        """
+        m = self._two_side_mission()
+        cfg = {
+            "blue": {"defaults": {}, "airports": {23: {}, 99: {}}},
+            "red": {"defaults": {}},
+        }
+        apply_warehouses(m, cfg)
+        airports = m.warehouses_content["airports"]
+        assert airports[99]["aircrafts"]["planes"]["A-10C_2"]["linkDynTempl"] == 10
+        assert airports[23]["aircrafts"]["planes"]["A-10C_2"]["linkDynTempl"] == 10
+
+    def test_red_default_still_stocks_its_other_airfields(self) -> None:
+        m = self._two_side_mission()
+        cfg = {
+            "blue": {"defaults": {}, "airports": {99: {}}},
+            "red": {"defaults": {}},
+        }
+        apply_warehouses(m, cfg)
+        assert m.warehouses_content["airports"][98]["aircrafts"]["planes"]["A-10C_2"]["linkDynTempl"] == 20
+
+    def test_order_of_the_sides_does_not_matter(self) -> None:
+        m = self._two_side_mission()
+        cfg = {
+            "red": {"defaults": {}},
+            "blue": {"defaults": {}, "airports": {99: {}}},
+        }
+        apply_warehouses(m, cfg)
+        assert m.warehouses_content["airports"][99]["aircrafts"]["planes"]["A-10C_2"]["linkDynTempl"] == 10

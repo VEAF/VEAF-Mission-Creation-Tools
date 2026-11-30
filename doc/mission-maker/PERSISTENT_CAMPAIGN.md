@@ -15,6 +15,11 @@
   La nouvelle garnison apparaît aussitôt.
   Son infanterie tient une seule position, à moins de `infantry_radius` (600 m) du centre de la zone, hors du béton et des bâtiments ; blindés et défense sol-air gardent toute la zone.
   Une garnison déjà dans la sauvegarde garde ses positions : seule une garnison tirée de nouveau (une prise, un nouveau tirage) se place ainsi.
+- **Les véhicules d'une garnison bougent** : blindés, artillerie et camions se déplacent dans leur zone de temps en temps, par pelotons, et se dispersent quand ils sont attaqués.
+  L'infanterie, la défense sol-air et les sites SAM sous Skynet restent en place, ainsi que les bâtiments.
+  Un véhicule ne s'éloigne jamais de plus de 80 % du rayon de sa zone : la prise de la zone se joue sur le terrain tenu dans ce rayon.
+  Le réglage `garrison.behaviour` choisit `wander` (par défaut) ou `static`, pour un créateur qui veut une cible prévisible.
+  Ce que la campagne enregistre ne dépend pas de l'endroit où un véhicule se trouve : une zone qui se rendort, se réveille ou se répare retrouve ses véhicules à leur place de tirage.
 - **Un pilote au sol après une éjection n'est l'ennemi de personne** : le rescapé que pose le module CSAR ne tient ni ne conteste une zone, ne réveille aucune zone et n'arrête aucun convoi, dans tous les scripts VEAF.
 - **Les slots suivent les bases** : un aérodrome pris passe dans le camp du preneur, avec ses slots dynamiques.
   Tous les aérodromes de la campagne ont leurs slots prêts dès la construction, même ceux que le camp des joueurs ne tient pas encore (voir [Construire la mission](#build)).
@@ -859,6 +864,10 @@ Une ligne `KO` suffit à dire où regarder.
 | `players_per_convoy` | 4 | joueurs adverses armés pour arrêter un convoi qui valent un convoi de plus sur la route |
 | `defended_radius` | 30000 | mètres : une zone avec un de ces joueurs aussi près de son centre est défendue, une contre-attaque la laisse de côté |
 | `infantry_radius` | 600 | mètres : l'infanterie d'une garnison tirée tient une seule position aussi près du centre de la zone |
+| `garrison.behaviour` | `wander` | `wander` : les véhicules d'une garnison se promènent dans leur zone et se dispersent sous le feu ; `static` : ils restent où ils ont été tirés |
+| `garrison.wander_range` | 400 | mètres : un peloton se promène aussi loin de son lieu de tirage, jamais au-delà de 80 % du rayon de la zone |
+| `garrison.pause` | 600 | secondes entre deux déplacements d'un peloton, entre la moitié et une fois et demie ce temps |
+| `garrison.disperse_seconds` | 90 | secondes pendant lesquelles un peloton attaqué se disperse (l'option « disperse on attack » de DCS) ; 0 : il ne se disperse pas |
 | `supply` | `[red]` | les camps dont les hélicoptères IA capturent et ravitaillent |
 | `supply_seconds` | 600 | intervalle entre deux hélicoptères d'un camp |
 | `max_helicopters` | 2 | hélicoptères de ravitaillement d'un camp en vol |
@@ -914,6 +923,7 @@ Ces points sont écrits et testés hors de DCS, pas encore mesurés en jeu :
 - une unité au sol détruite par un joueur, comptée et payée : `CREDITS <pilote> +<montant> (kill_held)` dans `dcs.log` (si l'objet DCS de la cible répond encore à `getCoalition` au moment du kill, ou si la campagne doit le reprendre de ses registres, reste à mesurer) ;
 - le bilan de la soirée écrit quand le dernier joueur quitte le serveur depuis son cockpit : `grep "SUMMARY" dcs.log`, à l'heure de son départ ;
 - un renfort de zone acheté (une batterie Hawk sur Hatay) : posé dans la zone, présent après un redémarrage, et le troisième refusé ;
+- les véhicules d'une garnison qui se promènent dans leur zone et se dispersent quand on les touche, une zone qui se répare et se prend comme avant ;
 - les SAM sous Skynet : une ligne `[CAMPAIGN SKYNET]` par groupe SAM au réveil de sa zone, `Hatay SAM` dans son propre groupe, le Gepard et l'Avenger de Hatay qui tirent toujours, et un site rouge qui s'éteint sous un missile antiradar puis se rallume ;
 - un vol SEAD acheté sur Alep : il décolle de Hatay ou de Gaziantep et engage la défense antiaérienne d'Alep, et une deuxième SEAD est refusée tant qu'il vole.
 

@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-CAMPAIGN-REX-FIELD-REPORTS](FIX-CAMPAIGN-REX-FIELD-REPORTS/PRD.md) · ✅
+
+Two of Rex's reports of 2026-11-29: the vehicles of a zone garrison drive about their zone and scatter when attacked (`dynamic.garrison`, with a `static` option), and a captured airfield's dynamic slots spawned the red template (no waypoints, no presets) because the enemy side's default sweep re-linked the airfields the player side lists. Closed 2026-11-30; a flight check stays.
+
 ### [FEAT-MCP-EDIT-PROMPTS](FEAT-MCP-EDIT-PROMPTS/PRD.md) · ✅
 
 Nine MCP prompts to add one thing to an existing mission (QRA, combat zone, JTAC, ground group, tanker or AWACS, FARP, carrier group, on-demand CAP, static object), phase 2 of the MCP prompts; moving a group stays out. Closed 2026-11-30.

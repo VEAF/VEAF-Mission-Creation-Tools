@@ -127,6 +127,15 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   helicopter = { red = "Mi-8MT", blue = "UH-1H" },
   supply_crate = "Zone supplies", -- the CTLD 2 crate description that resupplies a friendly zone
   hunter = { enabled = true, ground_kills = 8, air_kills = 4, chance = 10 },
+  -- FIX-CAMPAIGN-REX-FIELD-REPORTS 01 (Rex, 2026-11-29: the vehicles do not move after being attacked; in Foothold they move
+  -- all the time): the vehicles of a zone's garrison drive about the zone now and then, and scatter when attacked. "static"
+  -- leaves them where they were drawn, for a mission maker who wants a predictable target. Persistent campaigns only.
+  garrison = {
+    behaviour = "wander", -- "wander" or "static"
+    wander_range = 400, -- metres from where a group was drawn that it wanders, never beyond 80% of its zone's radius
+    pause = 600, -- seconds between two moves of a group, between half and one and a half times this
+    disperse_seconds = 90, -- seconds a group scatters when it is attacked (DCS's "disperse on attack")
+  },
   economy = {
     start_credits = 500,
     -- the rewards of Foothold, proven on its servers (FIX-CAMPAIGN-ECONOMY-BALANCE 01): a SAM 30, an aeroplane or
@@ -1189,26 +1198,254 @@ function VeafCampaignZone:spawnGroup(groupIndex, only)
     return 0
   end
   local groupName = group.name
+  local clusters = nil
   if only then
     -- the units a delivery brings back join the zone as a group of their own: respawning the whole group under
     -- its name recreated its 18 living units at every delivery to Saraqib (Tacview, 2026-11-17)
     self.reinforcementGroups = self.reinforcementGroups or {}
     groupName = string.format("%s +%d", group.name, #self.reinforcementGroups + 1)
     table.insert(self.reinforcementGroups, { name = groupName, group = groupIndex })
+  else
+    -- the whole group comes back as it was recorded: the vehicles that drove about leave their groups with it
+    self:removeMobileGroups(groupIndex)
+    if self:mayWander(group) then
+      dcsUnits, clusters = veafCampaign.splitMobile(dcsUnits)
+    end
   end
-  veaf.addGroup({
-    country = veaf.getCountryForCoalition(side),
-    category = "GROUND_UNIT",
-    name = groupName,
-    hidden = false,
-    units = dcsUnits,
-  })
+  local country = veaf.getCountryForCoalition(side)
+  if #dcsUnits > 0 then
+    veaf.addGroup({ country = country, category = "GROUND_UNIT", name = groupName, hidden = false, units = dcsUnits })
+  end
+  for clusterIndex, cluster in ipairs(clusters or {}) do
+    self:spawnMobileGroup(groupIndex, clusterIndex, cluster, country)
+  end
   -- the units a delivery brings back beside a group are no SAM: an air defence unit brought back respawns its group whole
   if not only and self:isSamGroup(group) then
     veafCampaign.declareToSkynet(groupName, side)
   end
-  veafCampaign.counters.spawns = veafCampaign.counters.spawns + #dcsUnits
-  return #dcsUnits
+  local submitted = #dcsUnits
+  for _, cluster in ipairs(clusters or {}) do
+    submitted = submitted + #cluster
+  end
+  veafCampaign.counters.spawns = veafCampaign.counters.spawns + submitted
+  return submitted
+end
+
+--- Whether the vehicles of the zone's garrison drive about it: a persistent campaign's setting `garrison.behaviour`
+--- (FIX-CAMPAIGN-REX-FIELD-REPORTS 01). A multi-mission campaign's garrisons stay where they were drawn.
+--- @return boolean
+function veafCampaign.garrisonWanders()
+  return veafCampaign.isPersistent() and veafCampaign.setting("garrison", "behaviour") ~= "static"
+end
+
+--- The DCS categories of the units that drive about: armour, artillery and lorries. Infantry holds its position, a
+--- fortification cannot move, and air defence stays where its radar and its SAM site were put.
+veafCampaign.MOBILE_CATEGORIES = { Armor = true, Artillery = true, Unarmed = true }
+
+--- Whether a unit type is one that drives about its zone.
+--- @param typeName string
+--- @return boolean
+function veafCampaign.isMobileType(typeName)
+  local unit = dcsUnits and dcsUnits.DcsUnitsDatabase and dcsUnits.DcsUnitsDatabase[typeName]
+  return unit ~= nil and veafCampaign.MOBILE_CATEGORIES[unit.category] == true
+end
+
+--- Metres within which vehicles drawn together keep driving together, and how many at most: a platoon. One order sends a
+--- whole DCS group to one point, so the zone's vehicles are not one pack.
+veafCampaign.MOBILE_CLUSTER_RADIUS = 60
+veafCampaign.MOBILE_CLUSTER_SIZE = 6
+
+--- Share the units that drive about a zone into platoons: a unit joins the first platoon whose first unit stands within
+--- `MOBILE_CLUSTER_RADIUS` and which has room, else it starts one.
+--- @param units table DCS group units, `{ x, y, ... }`
+--- @return table a list of platoons, each a list of units, in the order of the units
+function veafCampaign.clusterUnits(units)
+  local clusters = {}
+  for _, unit in ipairs(units) do
+    local joined = false
+    for _, cluster in ipairs(clusters) do
+      local anchor = cluster[1]
+      if
+        #cluster < veafCampaign.MOBILE_CLUSTER_SIZE
+        and math.sqrt((unit.x - anchor.x) ^ 2 + (unit.y - anchor.y) ^ 2) <= veafCampaign.MOBILE_CLUSTER_RADIUS
+      then
+        table.insert(cluster, unit)
+        joined = true
+        break
+      end
+    end
+    if not joined then
+      table.insert(clusters, { unit })
+    end
+  end
+  return clusters
+end
+
+--- Take the units that drive about a zone out of the units of a group about to spawn.
+--- @param dcsUnits table the group's DCS units
+--- @return table the units that stay in the group
+--- @return table the platoons of the units that drive about, `clusterUnits`' answer
+function veafCampaign.splitMobile(dcsUnits)
+  local stay, mobile = {}, {}
+  for _, unit in ipairs(dcsUnits) do
+    table.insert(veafCampaign.isMobileType(unit.type) and mobile or stay, unit)
+  end
+  return stay, veafCampaign.clusterUnits(mobile)
+end
+
+--- Part of a zone's radius a vehicle never drives beyond: its capture is decided by who holds ground within the radius.
+veafCampaign.WANDER_ZONE_FRACTION = 0.8
+
+--- A point for a group to drive to: within `range` of where it was drawn, and within `WANDER_ZONE_FRACTION` of the zone's
+--- radius from the zone's centre.
+--- @param home table `{ x, z }`, where the group was drawn
+--- @param range number metres
+--- @param center table `{ x, z }`, the zone's centre
+--- @param radius number the zone's radius, in metres
+--- @param angleDraw number a number between 0 and 1: the bearing
+--- @param distanceDraw number a number between 0 and 1: the distance
+--- @return table `{ x, z }`
+function veafCampaign.wanderTarget(home, range, center, radius, angleDraw, distanceDraw)
+  local angle = angleDraw * 2 * math.pi
+  local distance = range * math.sqrt(distanceDraw)
+  local x, z = home.x + distance * math.cos(angle), home.z + distance * math.sin(angle)
+  local limit = radius * veafCampaign.WANDER_ZONE_FRACTION
+  local dx, dz = x - center.x, z - center.z
+  local away = math.sqrt(dx * dx + dz * dz)
+  if away > limit then
+    x, z = center.x + dx * limit / away, center.z + dz * limit / away
+  end
+  return { x = x, z = z }
+end
+
+--- Seconds before a group's next move: between half and one and a half times the pause, so that the zone's groups do not
+--- all move on the same beat.
+--- @param pause number seconds
+--- @param draw number a number between 0 and 1
+--- @return number seconds
+function veafCampaign.nextWanderDelay(pause, draw)
+  return pause * (0.5 + draw)
+end
+
+--- Whether the vehicles of a recorded group drive about the zone: not a SAM site, which Skynet commands.
+--- @param group table the recorded group
+--- @return boolean
+function VeafCampaignZone:mayWander(group)
+  return veafCampaign.garrisonWanders() and not self:isSamGroup(group)
+end
+
+--- Spawn one platoon of the garrison's vehicles as a DCS group of its own, and note it for `wanderGarrison`. Its units keep
+--- their names and the record they were drawn with: where they stand is not recorded.
+--- @param groupIndex number the recorded group the platoon belongs to
+--- @param clusterIndex number the platoon, in that group
+--- @param units table its DCS units
+--- @param country number the DCS country
+function VeafCampaignZone:spawnMobileGroup(groupIndex, clusterIndex, units, country)
+  local name = string.format("%s - mobile %d", self.entry.garrison[groupIndex].name, clusterIndex)
+  veaf.addGroup({ country = country, category = "GROUND_UNIT", name = name, hidden = false, units = units })
+  local x, z = 0, 0
+  for _, unit in ipairs(units) do
+    x, z = x + unit.x, z + unit.y
+  end
+  -- the group scatters by itself when attacked: DCS's own "disperse on attack", for as long as `disperse_seconds`
+  local spawned = Group.getByName(name)
+  if spawned then
+    pcall(function()
+      spawned:getController():setOption(AI.Option.Ground.id.DISPERSE_ON_ATTACK, veafCampaign.setting("garrison", "disperse_seconds"))
+    end)
+  end
+  self.mobileGroups = self.mobileGroups or {}
+  table.insert(self.mobileGroups, {
+    name = name,
+    group = groupIndex,
+    size = #units,
+    home = { x = x / #units, z = z / #units },
+    nextAt = timer.getTime() + veafCampaign.nextWanderDelay(veafCampaign.setting("garrison", "pause"), math.random()),
+  })
+end
+
+--- Take the platoons that drive about out of the world, those of one recorded group or all of them.
+--- @param groupIndex number|nil only those of this recorded group; nil for all of them
+function VeafCampaignZone:removeMobileGroups(groupIndex)
+  local kept = {}
+  for _, mobile in ipairs(self.mobileGroups or {}) do
+    if groupIndex == nil or mobile.group == groupIndex then
+      local dcsGroup = Group.getByName(mobile.name)
+      if dcsGroup then
+        pcall(dcsGroup.destroy, dcsGroup)
+      end
+    else
+      table.insert(kept, mobile)
+    end
+  end
+  self.mobileGroups = #kept > 0 and kept or nil
+end
+
+--- A point a platoon can drive to: on land or road, off the buildings.
+--- @param mobile table a `mobileGroups` entry
+--- @return table|nil `{ x, z }`
+function VeafCampaignZone:findWanderPoint(mobile)
+  local center = self:getCenter()
+  local range = veafCampaign.setting("garrison", "wander_range")
+  for _ = 1, veafCampaign.GARRISON_PLACEMENT_TRIES do
+    local point = veafCampaign.wanderTarget(mobile.home, range, center, self.entry.radius or 2000, math.random(), math.random())
+    if veaf.isTerrainValid(point, { "LAND", "ROAD" }) and not veafCampaign.isOnBuilding(point) then
+      return point
+    end
+  end
+  return nil
+end
+
+--- Metres per second a platoon drives about its zone at: 18 km/h.
+veafCampaign.WANDER_SPEED = 5
+
+--- One point of a wander route.
+local function wanderPoint(position)
+  return {
+    x = position.x,
+    y = position.z,
+    type = "Turning Point",
+    action = "Off Road",
+    speed = veafCampaign.WANDER_SPEED,
+    speed_locked = true,
+    ETA = 0,
+    ETA_locked = false,
+  }
+end
+
+--- Send the platoons whose time has come to a new point of the zone: called at every beat. A platoon that has lost a unit
+--- since its last move was attacked: it scatters on its own, and waits twice as long as that lasts before moving again.
+--- @param now number the mission time
+--- @return number the platoons sent
+function VeafCampaignZone:wanderGarrison(now)
+  if self.awake == false or not self.mobileGroups or not veafCampaign.garrisonWanders() then
+    return 0
+  end
+  local sent = 0
+  for _, mobile in ipairs(self.mobileGroups) do
+    if now >= mobile.nextAt then
+      mobile.nextAt = now + veafCampaign.nextWanderDelay(veafCampaign.setting("garrison", "pause"), math.random())
+      local group = Group.getByName(mobile.name)
+      local ok, size = pcall(function()
+        return group and group:getSize()
+      end)
+      if ok and size and size > 0 then
+        if size < mobile.size then
+          mobile.size = size
+          mobile.nextAt = now + 2 * veafCampaign.setting("garrison", "disperse_seconds")
+        else
+          local target = self:findWanderPoint(mobile)
+          if target then
+            local here = veaf.getAveragePosition(group)
+            local from = here and { x = here.x, z = here.z } or mobile.home
+            veaf.goRoute(mobile.name, { wanderPoint(from), wanderPoint(target) })
+            sent = sent + 1
+          end
+        end
+      end
+    end
+  end
+  return sent
 end
 
 --- Take the groups the deliveries added out of the world: the garrison's own groups, spawned again, carry
@@ -1257,6 +1494,7 @@ function VeafCampaignZone:sleep(reason)
     end
   end
   self:removeReinforcementGroups()
+  self:removeMobileGroups()
   self.wakeQueue = nil
   self.awake = false
   self.sleptAt = timer.getTime()
@@ -4676,6 +4914,7 @@ function veafCampaign.beat()
     if zone.placed then
       veafCampaign.counters.zonesProcessed = veafCampaign.counters.zonesProcessed + 1
       zone:continueSpawning()
+      zone:wanderGarrison(now)
       zone:followDepot(veafCampaign.BEAT_SECONDS)
       zone:checkCapture(veafCampaign.BEAT_SECONDS)
       if veafCampaign.isPersistent() and not veafCampaign.over then

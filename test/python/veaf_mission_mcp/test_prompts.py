@@ -263,7 +263,7 @@ def test_every_cited_action_exists_and_the_guide_names_it(name: str) -> None:
 @pytest.mark.parametrize("name", ALL)
 def test_compact_profile_serves_the_same_prompts(name: str) -> None:
     """The compact profile hides no action a prompt cites: `list_catalog` still lists each of them."""
-    listed = {entry["name"] for entry in server.list_catalog()}
+    listed = set(server.list_catalog())
     assert set(ALL) == {p.name for p in asyncio.run(_list())}
     assert _cited_actions(get(name, FILLED[name])) <= listed
 

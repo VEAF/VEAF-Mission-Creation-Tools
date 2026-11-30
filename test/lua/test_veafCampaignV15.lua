@@ -1154,6 +1154,20 @@ function TestCampaignSupplyConvoys:test_a_destroyed_convoy_brings_nothing_and_it
   luaunit.assertEquals(#dcs_mocks.findLog("the red supply convoy for %[Senaki%] was destroyed on the way: 12 point%(s%) lost"), 1)
 end
 
+function TestCampaignSupplyConvoys:test_a_destroyed_convoy_is_not_sent_again_at_once()
+  local senaki = senakiNeedsConvoys(self)
+  veafCampaignLogistics.dispatchDeliveries(0)
+  local record = veafCampaign.convoys[1]
+  self.convoyUnits[record.name] = {}
+  veafCampaign.refreshConvoy(record)
+  veafCampaignLogistics.arriveDeliveries(5000)
+  veafCampaignLogistics.dispatchDeliveries(5010)
+  luaunit.assertEquals(#self.spawns, 1, "the zone waits for a later round")
+  veafCampaignLogistics.dispatchDeliveries(5000 + veafCampaign.setting("network", "hop_seconds"))
+  luaunit.assertEquals(#self.spawns, 2)
+  luaunit.assertTrue(senaki:garrisonDamaged())
+end
+
 function TestCampaignSupplyConvoys:test_a_convoy_that_lost_a_vehicle_brings_the_share_that_is_left()
   local senaki = senakiNeedsConvoys(self)
   veafCampaignLogistics.dispatchDeliveries(0)

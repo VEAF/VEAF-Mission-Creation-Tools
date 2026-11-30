@@ -29,6 +29,7 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   A convoy waits at the zone's door while the zone is under fire or an enemy assault convoy stands within `network.threat_radius`, and turns back when the zone is lost; a convoy hit on the way brings the share of its vehicles still there.
   The red convoy is told to the blue side as an enemy column.
   `convoy_units: 0`, a zone that feeds itself (a factory) and a convoy that cannot be spawned keep the previous timed delivery.
+  A convoy destroyed on the way is not ordered again at once: the zone waits `network.hop_seconds` (600 s) for the next round.
   Arrival, the 500 m margin past the zone's radius, and the convoys' vehicles are to be checked on the Campagne server.
 
 ## [6.40.0] — 2026-11-27

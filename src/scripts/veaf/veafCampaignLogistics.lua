@@ -98,6 +98,10 @@ veafCampaignLogistics.stocks = {}
 --- The supply network's deliveries on their way: `{ side, zone, at, cost, source }`.
 veafCampaignLogistics.deliveries = {}
 
+--- When a zone may be ordered a delivery again after its convoy was lost, by zone name: a convoy destroyed on the way is not sent
+--- again at once, the zone waits for a later round (`network.hop_seconds`).
+veafCampaignLogistics.retryAt = {}
+
 --- A depot's store, by zone name: how many deliveries it can still start once cut from its factories.
 veafCampaignLogistics.depotStores = {}
 
@@ -397,7 +401,13 @@ function veafCampaignLogistics.dispatchDeliveries(now)
       if veafCampaignLogistics.deliveriesUnderway(side) >= veafCampaign.setting("network", "max_deliveries") then
         break
       end
-      if zone.placed and zone.entry.owner == side and zone:garrisonDamaged() and not deliveryUnderway(zone.name) then
+      if
+        zone.placed
+        and zone.entry.owner == side
+        and zone:garrisonDamaged()
+        and not deliveryUnderway(zone.name)
+        and now >= (veafCampaignLogistics.retryAt[zone.name] or 0)
+      then
         local route = delays[zone.name]
         -- a convoy carries a capped load from the zone that feeds this one; a zone fed by itself, or a cut-off one, has
         -- nothing to drive: the previous delivery, a timer then a spawn in place (ticket 03)
@@ -581,6 +591,7 @@ local function followConvoyDelivery(delivery, zone, now)
   end
   if record.ended then
     local lost = delivery.cost - (record.refunded or 0)
+    veafCampaignLogistics.retryAt[delivery.zone] = now + veafCampaign.setting("network", "hop_seconds")
     veafCampaignLogistics.counters.lost = veafCampaignLogistics.counters.lost + 1
     veafCampaign.debug("SUPPLY", "the %s supply convoy for [%s] is lost", delivery.side, delivery.zone)
     logger():info(
@@ -1304,7 +1315,7 @@ function veafCampaignLogistics.initialize()
   veafCampaignLogistics.active = veafCampaign.setting("resources", "enabled") == true
   veafCampaignLogistics.stocks, veafCampaignLogistics.deliveries, veafCampaignLogistics.depotStores = {}, {}, {}
   veafCampaignLogistics.paidSpawns, veafCampaignLogistics.sappers, veafCampaignLogistics.cargo = {}, {}, {}
-  veafCampaignLogistics.delivered = {}
+  veafCampaignLogistics.delivered, veafCampaignLogistics.retryAt = {}, {}
   veafCampaignLogistics.lastBeat, veafCampaignLogistics.nextStatus = nil, nil
   veafCampaignLogistics.counters = {
     refused = {},

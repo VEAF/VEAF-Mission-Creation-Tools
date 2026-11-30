@@ -63,6 +63,7 @@ As written above, with these points settled in the code:
 - What arrives is the share of the vehicles still there (`cost × alive / sent`, rounded down), the rest of the points is lost; a convoy retired on its timeout or turned back (zone lost) gives its share back to the stock.
 - The convoy watch (`veafGroundAI`) applies to it like to any convoy: it can split, hold and fall back. A fall-back or a timeout retires it, with no failure recorded against the target.
 - Not driven: infantry has no convoy of its own, it rides in trucks of the era's transport types (one per four); the trucks are what the DCS group holds, so the share arriving is counted in vehicles.
+- A convoy lost on the way (destroyed or retired) is not ordered again at once: the zone waits `network.hop_seconds` for the next round (David, 2026-11-30), so players shooting convoys in a loop do not drain the stock.
 - Docs: `PERSISTENT_CAMPAIGN` FR and EN, network section and the settings table.
 - Not done: the demo mission step (`VEAF-Demo-Mission-v6`, CLAUDE.md §9.9) — the demo is not a persistent campaign, there is nothing there to show a repair convoy on.
 

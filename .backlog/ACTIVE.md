@@ -158,7 +158,7 @@ Three defects from one 6.19.0 flight: Skynet dead and silent, naval groups dragg
 
 ### [FIX-CAMPAIGN-REX-FIELD-REPORTS](FIX-CAMPAIGN-REX-FIELD-REPORTS/PRD.md) · 🧑
 
-Two of Rex's reports of 2026-11-29 that the Campagne log does not explain: vehicles that do not move after an attack, and the waypoints missing at Abu al-Duhur, the first airfield captured. Waits for his details (the vehicle's kind; the slot and what is missing).
+Two of Rex's reports of 2026-11-29, qualified by his answers of 2026-11-30: the vehicles of an objective's garrison never move (static by design; Foothold's move all the time), and the dynamic slots (A-10C, F-15E) of Abu al-Duhur, the first airfield captured, have wrong or missing waypoints. Ticket 02 is ready to code; ticket 01 waits for David's call on a garrison that moves.
 
 ## ⏸ Paused
 

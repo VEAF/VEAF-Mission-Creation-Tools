@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FEAT-KOLA-2-9-32-CAPTURE](FEAT-KOLA-2-9-32-CAPTURE/PRD.md) · ✅
+
+Kola captured again on DCS 2.9.32 by Reaper: Honningsvag, Hasvik and Vardo resolve by name, and Kola ships its parking data (1 249 stands on 40 airfields). Closed 2026-11-29.
+
 ### [FEAT-CAMPAIGN-SUPPLY-CONVOYS](FEAT-CAMPAIGN-SUPPLY-CONVOYS/PRD.md) · ✅
 
 A repair of a damaged zone is a convoy that drives from the factory or depot that feeds it, not a timer then a spawn in place (Rex's remarks of 2026-11-29): the units come back on arrival, beside their wrecks, in waves of at most `network.convoy_units` vehicles (an air-defence group whole); a destroyed convoy loses its points; the network text and the F10 label say which factory feeds a cluster, and a zone no source reaches stays damaged. Closed 2026-11-30; the flight check with the squad on the Campagne server is still to do.

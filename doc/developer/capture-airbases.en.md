@@ -102,19 +102,16 @@ Send that `<Map>.json` file to **David**. Done for this map!
 
 Tick as you go. **No need to redo a map already ticked.**
 
-### One map to redo: Kola
-
-- [ ] **Kola** — DCS 2.9.32 added three airfields to it (Honningsvåg, Hasvik, Vardø): a fresh capture, **with `--parking`**, brings them into the tools.
-
-### The maps already collected
+### ✅ Every current DCS map is covered 🎉
 
 - [x] **Syria** · **Caucasus** · **Marianas** · **Normandy**
 - [x] **Cold War Germany** — *collected again by David on DCS 2.9.32, which added 20 airfields to it*
 - [x] **Persian Gulf** · **Sinai** — *collected by David*
 - [x] **Nevada** · **The Channel** · **South Atlantic** (Falklands)
 - [x] **Afghanistan** · **Iraq** · **Marianas WWII** — *collected by Reaper, thanks!*
+- [x] **Kola** — *collected again by Reaper on DCS 2.9.32, which added 3 airfields to it*
 
-What we will still need afterwards:
+**So there is nothing left to collect right now.** What we will still need:
 
 - **a brand-new DCS map ships** → collect it (the mission takes two minutes to build in the
   editor, see just below);

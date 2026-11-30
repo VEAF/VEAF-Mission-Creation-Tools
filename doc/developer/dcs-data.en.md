@@ -211,7 +211,7 @@ On the dev side, `veaf-build update-dcs-data --airdromes` then merges the commit
 Full procedure for helpers: [capture-airbases](capture-airbases.en.md). See the
 [VEAF-dcs-bridge repo](https://github.com/VEAF/VEAF-dcs-bridge) for `dcs-serve`.
 
-`veaf_libs.dcs_airdromes.airdrome_id_for_name(theatre, name)` reads it. Coverage: **all 14 DCS theatres** (830 airbases: 798 from the reference database, 12 from the TheChannel dump, 20 from the Cold War Germany dump captured on DCS 2.9.32). Residual caveat:
+`veaf_libs.dcs_airdromes.airdrome_id_for_name(theatre, name)` reads it. Coverage: **all 14 DCS theatres** (833 airbases: 798 from the reference database, 12 from the TheChannel dump, 20 from the Cold War Germany dump and 3 from the Kola dump, captured on DCS 2.9.32). Residual caveat:
 the table only covers theatres the database knows or **already dumped**; any other theatre yields no
 entries — callers fall back to ids. Resolution is case-insensitive.
 

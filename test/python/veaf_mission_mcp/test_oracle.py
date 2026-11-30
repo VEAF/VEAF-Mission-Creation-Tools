@@ -16,6 +16,7 @@ from veaf_mission_mcp.oracle import (
     list_shortcuts,
     list_unit_types,
 )
+from veaf_mission_mcp.response_budget import MAX_RESPONSE_CHARS
 
 
 def test_list_unit_types_returns_dcs_units_from_canonical_data() -> None:
@@ -205,8 +206,11 @@ class TestGuideBySection:
 
     def test_the_default_is_the_essential_sections_and_an_index_of_the_others(self) -> None:
         result = describe_authoring_guide()
-        # Under the 8 000 ceiling with a margin: run 13 got this answer cut, the recipe grown past it unnoticed.
-        assert len(json.dumps(result, ensure_ascii=False, separators=(",", ":"))) <= 7_900
+        # Under the 8 000 ceiling with a margin: run 13 got this answer cut, the recipe grown past it unnoticed; the margin
+        # was 100 characters when FIX-MCP-LIST-CATALOG-COMPACT-CAP 03 made it 300 at least.
+        assert len(json.dumps(result, ensure_ascii=False, separators=(",", ":"))) <= MAX_RESPONSE_CHARS - 300
+        # The preamble said again what start_here says: derive the details, do not ask.
+        assert "# Authoring VEAF missions" not in result["guide"]
         assert "## A simple mission, call by call" in result["guide"]
         assert "adapt_scaffold" in result["guide"] and '"command": "-armor"' in result["guide"]
         # Run 13 read the guide eight times looking for the support aircraft, and was cut off before placing them.
@@ -245,7 +249,10 @@ class TestGuideBySection:
         default = describe_authoring_guide()
         rest = describe_authoring_guide(list(default["sections"]))["guide"]
         whole = describe_authoring_guide("all")["guide"]
-        assert len(default["guide"]) + len(rest) == len(whole)
+        preamble = whole[: whole.index("\n## ") + 1]
+        assert len(default["guide"]) + len(rest) == len(whole) - len(preamble)
+        # The preamble is left out because start_here says it: the user gives intent, the model decides the details.
+        assert "do not" in preamble and "rather than ask" in default["start_here"]
 
     def test_one_section_comes_alone(self) -> None:
         guide = describe_authoring_guide("finish")["guide"]

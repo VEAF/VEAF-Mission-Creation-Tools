@@ -6,10 +6,6 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
-### [FIX-MCP-LIST-CATALOG-COMPACT-CAP](FIX-MCP-LIST-CATALOG-COMPACT-CAP/PRD.md) · 🔄
-
-In the compact profile `list_catalog` answers 7 921 characters for a cap of 8 000 (77 actions): not cut yet, but the next action would cut it. Its own lot with two more tickets from the review of PR #1357: the guide recipe still keeps real values (Israel, Merkava), and the compact guide has only 100 characters of margin. David's go on 2026-11-30: the three tickets in one PR.
-
 ## 🧑 Waiting for a human
 
 ### [CHORE-DCS-2932-DATA-REGEN](CHORE-DCS-2932-DATA-REGEN/PRD.md) · 🧑

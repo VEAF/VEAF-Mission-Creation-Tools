@@ -1,6 +1,6 @@
 # 01 — `list_catalog` fits the compact cap
 
-Status: ⬜ ready
+Status: ✅ done
 Type: fix
 Files: `src/python/veaf-tools/veaf_mission_mcp/` (`list_catalog` and the compact cap in `run_action`), `test/python/veaf_mission_mcp/test_context_budget.py` (or the file that holds the budget tests)
 

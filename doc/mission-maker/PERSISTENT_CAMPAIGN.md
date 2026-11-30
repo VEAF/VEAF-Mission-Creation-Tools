@@ -635,12 +635,13 @@ Les usines d'un camp nourrissent ses zones de proche en proche, le long des liai
 - **Un dépôt** garde une réserve de `network.depot_store` (4) livraisons, pleine tant qu'une usine l'atteint : coupé de ses usines, il nourrit encore les zones autour de lui le temps de la vider. Ses [bâtiments](#zone-kinds) détruits, il ne garde plus rien et ne raccourcit plus aucun saut.
 - **Une zone abîmée**, d'un camp comme de l'autre, commande une livraison, payée sur les ressources à la commande au prix des unités qui lui manquent ; `network.max_deliveries` (3) livraisons d'un camp en route à la fois.
   Après le délai de la zone, la livraison ramène les unités mortes de son premier groupe touché, **les moins chères d'abord et à hauteur de ce qu'elle a payé** : une unité tuée depuis la commande reste morte.
-  Les unités ramenées apparaissent à leur place, les vivantes ne bougent pas.
+  Les unités ramenées apparaissent **à côté de leur carcasse**, jamais dessus : à 12 m au moins de l'endroit où elles sont mortes, et d'une carcasse plus ancienne si elles sont détruites plusieurs fois ; les vivantes ne bougent pas.
   **Une zone sous le feu** — une unité perdue il y a moins de `network.under_fire_seconds` (600 s) — n'est pas renforcée : la livraison attend.
   **Une zone assiégée** — un véhicule vivant d'un convoi ennemi à moins de `network.threat_radius` (5 000 m) de son centre — non plus : la livraison attend que le convoi soit parti ou détruit.
   Une zone perdue entre-temps ne reçoit rien ; une livraison qui n'a plus rien à réparer, ou ce qu'elle n'a pas dépensé, retourne au stock.
   Les joueurs qui font de la logistique vont plus vite : une caisse, des troupes ou un hélicoptère renforcent sur-le-champ, sans attendre le réseau ; les unités ramenées se paient sur le stock, au prix de leur spawn (voir **Ravitaillement** dans [Un front qui bouge tout seul](#front)).
-- **Une zone coupée** de toute usine et de tout dépôt est encore servie, sur la production de fond, au bout de `network.isolated_seconds` (3 600 s).
+- **Une zone coupée** de toute usine et de tout dépôt n'est **pas réparée** par le réseau : elle reste abîmée tant qu'une usine ne l'atteint pas de nouveau, et les joueurs peuvent donc la laisser ainsi en détruisant l'usine qui la nourrit. Les ravitaillements des joueurs (caisses, troupes, hélicoptère) fonctionnent toujours. Fixer `network.isolated_seconds` (absent par défaut) rend la réparation, au bout de ce délai et sur la production de fond.
+- **L'usine qui nourrit un groupe de zones se lit** : le menu du réseau dit « usine, alimente X, Y » sur sa ligne et « N min depuis l'usine de Z » sur celle de chaque zone ; la carte F10 ajoute « alimente X, Y » à l'étiquette de l'usine.
 
 F10 → Autres → VEAF → Campagne → **Réseau d'approvisionnement** donne aux joueurs leur stock, leur production, et pour chacune de leurs zones son délai ou « coupée du réseau ».
 
@@ -877,7 +878,7 @@ Une ligne `KO` suffit à dire où regarder.
 | `intel` | voir [le renseignement](#intel) | `hidden`, `seconds`, `overflight_altitude`, `spy_troops`, `spy_range` |
 | `resources` | voir [les ressources](#resources) | `enabled` (true), `start` (1000), `background_per_hour` (60), `reserve` (100), `prices` |
 | `factory` | voir [les usines](#zone-kinds) | `buildings` (3), `per_hour` (180), `types` |
-| `network` | voir [le réseau](#network) | `hop_seconds` (600), `isolated_seconds` (3600), `depot_store` (4), `max_deliveries` (3), `under_fire_seconds` (600), `threat_radius` (5000), `depot_buildings` (3), `depot_types`, `depot_rebuild_seconds` (2700) |
+| `network` | voir [le réseau](#network) | `hop_seconds` (600), `isolated_seconds` (absent), `depot_store` (4), `max_deliveries` (3), `under_fire_seconds` (600), `threat_radius` (5000), `depot_buildings` (3), `depot_types`, `depot_rebuild_seconds` (2700) |
 | `demolition` | voir [la démolition](#demolition) | `troops` (`Sappers`), `range` (5000), `fuse` (120) |
 | `warehouse` | voir [les stocks](#warehouses) | `enabled` (true), `load` (10) |
 | `bombers` | voir [les bombardiers](#bombers) | `enabled` (true), `seconds` (3600), `min_distance` (80000), `escort` (false), `package_delay` (30) |

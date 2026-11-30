@@ -2282,6 +2282,7 @@ veaf.i18nCatalog = {
     en = "%s: in this mission, this command is reserved to the %s level.",
   },
   ["campaign.map_factory"] = { fr = " · usine %d/%d", en = " · factory %d/%d" },
+  ["campaign.map_factory_feeds"] = { fr = " · alimente %s", en = " · feeds %s" },
   ["campaign.map_depot"] = { fr = " · dépôt %d/%d", en = " · depot %d/%d" },
   ["campaign.depot_destroyed"] = {
     fr = "Les bâtiments du dépôt de %s sont détruits : il ne ravitaille plus rien en attendant d'être reconstruit.",
@@ -2338,6 +2339,14 @@ veaf.i18nCatalog = {
   },
   ["campaign.network.zone"] = { fr = "- %s : %d min depuis %s", en = "- %s: %d min from %s" },
   ["campaign.network.cut"] = { fr = "- %s : coupée du réseau", en = "- %s: cut off" },
+  ["campaign.network.zone_factory"] = { fr = "- %s : %d min depuis l'usine de %s", en = "- %s: %d min from the %s factory" },
+  ["campaign.network.factory"] = { fr = "- %s : usine, alimente %s", en = "- %s: factory, feeds %s" },
+  ["campaign.network.factory_alone"] = { fr = "- %s : usine, n'alimente aucune autre zone", en = "- %s: factory, feeds no other zone" },
+  ["campaign.network.factory_down"] = { fr = "- %s : usine hors service", en = "- %s: factory down" },
+  ["campaign.network.stays"] = {
+    fr = ", reste abîmée tant qu'une usine ne l'atteint pas",
+    en = ", stays damaged until a factory reaches it",
+  },
   ["campaign.network.underway"] = { fr = " (livraison en route)", en = " (a delivery on its way)" },
   -- veafSupport
   ["support.retreat"] = {

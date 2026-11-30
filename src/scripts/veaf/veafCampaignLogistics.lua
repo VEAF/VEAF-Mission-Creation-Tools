@@ -318,6 +318,36 @@ function veafCampaignLogistics.supplyDelays(side)
   return veafCampaignLogistics.shortestDelays(side, sources)
 end
 
+--- The zones a working factory feeds: those of its side whose supply comes from it, the nearest first, itself left out
+--- (FEAT-CAMPAIGN-SUPPLY-CONVOYS 02).
+--- @param factory table the factory's zone
+--- @return table the zones' titles
+function veafCampaignLogistics.fedBy(factory)
+  local side = factory.entry.owner
+  if not (factory.placed and (side == "blue" or side == "red")) or factory:structuresStanding() == 0 then
+    return {}
+  end
+  local delays = veafCampaignLogistics.supplyDelays(side)
+  local fed = {}
+  for index, zone in ipairs(veafCampaign.zoneList) do
+    local route = delays[zone.name]
+    if zone ~= factory and zone.placed and zone.entry.owner == side and route and route.source == factory.name then
+      table.insert(fed, { zone = zone, delay = route.delay, index = index })
+    end
+  end
+  table.sort(fed, function(a, b)
+    if a.delay ~= b.delay then
+      return a.delay < b.delay
+    end
+    return a.index < b.index
+  end)
+  local titles = {}
+  for _, entry in ipairs(fed) do
+    table.insert(titles, veafCampaign.zoneTitle(entry.zone.name))
+  end
+  return titles
+end
+
 --- The dead units of a zone's first damaged group, which a delivery brings back.
 local function missingUnits(zone)
   for _, group in ipairs(zone.entry.garrison or {}) do
@@ -356,7 +386,7 @@ function veafCampaignLogistics.deliveriesUnderway(side)
 end
 
 --- Order the deliveries the side's damaged zones need, paid at the order, on their way for the zone's delay
---- (`network.isolated_seconds` for a zone no source reaches), `network.max_deliveries` at once. Both sides,
+--- (a zone no source reaches is not repaired, unless `network.isolated_seconds` is set), `network.max_deliveries` at once. Both sides,
 --- the players' too: many players never fly logistics, and the network keeps their zones alive; those who do
 --- bring crates, troops and helicopters on top of it, which reinforce at once (David, 2026-11-16).
 --- @param now number the mission time
@@ -370,8 +400,19 @@ function veafCampaignLogistics.dispatchDeliveries(now)
       if zone.placed and zone.entry.owner == side and zone:garrisonDamaged() and not deliveryUnderway(zone.name) then
         local cost = veafCampaign.unitsPrice(missingUnits(zone))
         local route = delays[zone.name]
-        if veafCampaignLogistics.pay(side, cost, "essential", "the supply of " .. zone.name, "reinforcement") then
-          local delay = route and route.delay or veafCampaign.setting("network", "isolated_seconds")
+        local isolated = veafCampaign.setting("network", "isolated_seconds")
+        if not route and not isolated then
+          -- no source reaches it: it stays damaged (FEAT-CAMPAIGN-SUPPLY-CONVOYS 02), told once
+          veafCampaign.debugOnce(
+            "cut off " .. zone.name,
+            "cut",
+            "SUPPLY",
+            "[%s] is cut off from every factory and depot: the network does not repair it",
+            zone.name
+          )
+        elseif veafCampaignLogistics.pay(side, cost, "essential", "the supply of " .. zone.name, "reinforcement") then
+          veafCampaign.forgetTold("cut off " .. zone.name)
+          local delay = route and route.delay or isolated
           table.insert(veafCampaignLogistics.deliveries, {
             side = side,
             zone = zone.name,
@@ -512,8 +553,22 @@ function veafCampaignLogistics.networkText(side)
     if zone.placed and zone.entry.owner == side then
       local route = delays[zone.name]
       local title = veafCampaign.zoneTitle(zone.name)
-      local line = route and veaf.t("campaign.network.zone", title, math.floor(route.delay / 60), veafCampaign.zoneTitle(route.source))
-        or veaf.t("campaign.network.cut", title)
+      local line
+      if zone:isFactory() then
+        local fed = veafCampaignLogistics.fedBy(zone)
+        line = zone:structuresStanding() == 0 and veaf.t("campaign.network.factory_down", title)
+          or #fed == 0 and veaf.t("campaign.network.factory_alone", title)
+          or veaf.t("campaign.network.factory", title, table.concat(fed, ", "))
+      elseif route then
+        local source = veafCampaign.zoneTitle(route.source)
+        line = route.kind == "factory" and veaf.t("campaign.network.zone_factory", title, math.floor(route.delay / 60), source)
+          or veaf.t("campaign.network.zone", title, math.floor(route.delay / 60), source)
+      else
+        line = veaf.t("campaign.network.cut", title)
+        if not veafCampaign.setting("network", "isolated_seconds") then
+          line = line .. veaf.t("campaign.network.stays")
+        end
+      end
       if deliveryUnderway(zone.name) then
         line = line .. veaf.t("campaign.network.underway")
       end

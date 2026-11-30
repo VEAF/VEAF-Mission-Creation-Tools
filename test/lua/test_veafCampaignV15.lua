@@ -891,8 +891,31 @@ function TestCampaignNetwork:test_a_delivery_with_nothing_to_repair_goes_back_to
   luaunit.assertEquals(veafCampaignLogistics.counters.unneeded, 1)
 end
 
-function TestCampaignNetwork:test_a_zone_cut_off_waits_the_isolated_delay()
+-- FEAT-CAMPAIGN-SUPPLY-CONVOYS 02 (Rex, 2026-11-29): a cluster with no factory stays damaged
+function TestCampaignNetwork:test_a_zone_no_source_reaches_is_not_repaired_by_the_network()
   network()
+  for _, structure in ipairs(veafCampaign.zones["Tkvarcheli"].entry.structures) do
+    structure.alive = false
+  end
+  local senaki = veafCampaign.zones["Senaki"]
+  senaki.entry.garrison = garrison("Senaki", { 1 })
+  local before = veafCampaignLogistics.stock("red")
+  veafCampaignLogistics.dispatchDeliveries(0)
+  veafCampaignLogistics.dispatchDeliveries(5000)
+  luaunit.assertEquals(#veafCampaignLogistics.deliveries, 0)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), before, "nothing was paid")
+  luaunit.assertTrue(senaki:garrisonDamaged())
+end
+
+function TestCampaignNetwork:test_a_zone_fed_by_a_factory_is_still_repaired()
+  network()
+  veafCampaign.zones["Senaki"].entry.garrison = garrison("Senaki", { 1 })
+  veafCampaignLogistics.dispatchDeliveries(0)
+  luaunit.assertEquals(veafCampaignLogistics.deliveries[1].source, "Tkvarcheli")
+end
+
+function TestCampaignNetwork:test_a_zone_cut_off_waits_the_isolated_delay_when_the_setting_turns_the_rule_off()
+  network({ network = { isolated_seconds = 3600 } })
   for _, structure in ipairs(veafCampaign.zones["Tkvarcheli"].entry.structures) do
     structure.alive = false
   end
@@ -902,11 +925,18 @@ function TestCampaignNetwork:test_a_zone_cut_off_waits_the_isolated_delay()
 end
 
 function TestCampaignNetwork:test_the_players_zones_are_reinforced_too()
-  network()
+  network({ network = { isolated_seconds = 3600 } })
   veafCampaign.zones["Poti"].entry.garrison = garrison("Poti", { 1 })
   veafCampaignLogistics.dispatchDeliveries(0)
   luaunit.assertEquals(veafCampaignLogistics.deliveries[1].zone, "Poti")
   luaunit.assertEquals(veafCampaignLogistics.deliveries[1].at, 3600) -- blue has no factory: cut off
+end
+
+function TestCampaignNetwork:test_the_players_zones_are_cut_off_like_the_others()
+  network()
+  veafCampaign.zones["Poti"].entry.garrison = garrison("Poti", { 1 })
+  veafCampaignLogistics.dispatchDeliveries(0)
+  luaunit.assertEquals(#veafCampaignLogistics.deliveries, 0, "blue has no factory: the network repairs nothing")
 end
 
 function TestCampaignNetwork:test_no_more_deliveries_than_the_cap()
@@ -915,6 +945,38 @@ function TestCampaignNetwork:test_no_more_deliveries_than_the_cap()
   veafCampaign.zones["Zugdidi"].entry.garrison = garrison("Zugdidi", { 1 })
   veafCampaignLogistics.dispatchDeliveries(0)
   luaunit.assertEquals(#veafCampaignLogistics.deliveries, 1)
+end
+
+function TestCampaignNetwork:test_the_text_says_which_factory_feeds_a_zone_and_what_a_factory_feeds()
+  network()
+  local text = veafCampaignLogistics.networkText("red")
+  luaunit.assertStrContains(text, "- Tkvarcheli: factory, feeds Zugdidi, Senaki")
+  luaunit.assertStrContains(text, "- Zugdidi: 10 min from the Tkvarcheli factory")
+  luaunit.assertStrContains(text, "- Senaki: 20 min from the Tkvarcheli factory")
+end
+
+function TestCampaignNetwork:test_the_text_says_a_destroyed_factory_feeds_nothing_and_a_cut_off_zone_stays_damaged()
+  network()
+  for _, structure in ipairs(veafCampaign.zones["Tkvarcheli"].entry.structures) do
+    structure.alive = false
+  end
+  local text = veafCampaignLogistics.networkText("red")
+  luaunit.assertStrContains(text, "- Tkvarcheli: factory down")
+  luaunit.assertStrContains(text, "- Senaki: cut off, stays damaged until a factory reaches it")
+end
+
+function TestCampaignNetwork:test_a_cut_off_zone_is_not_said_to_stay_damaged_when_the_setting_repairs_it_anyway()
+  network({ network = { isolated_seconds = 3600 } })
+  for _, structure in ipairs(veafCampaign.zones["Tkvarcheli"].entry.structures) do
+    structure.alive = false
+  end
+  luaunit.assertStrContains(veafCampaignLogistics.networkText("red"), "- Senaki: cut off\n")
+end
+
+function TestCampaignNetwork:test_the_map_label_of_a_factory_names_the_zones_it_feeds()
+  network()
+  luaunit.assertStrContains(veafCampaign.zones["Tkvarcheli"]:labelFor("red"), "feeds Zugdidi, Senaki")
+  luaunit.assertNotStrContains(veafCampaign.zones["Zugdidi"]:labelFor("red"), "feeds")
 end
 
 function TestCampaignNetwork:test_the_players_read_their_network()

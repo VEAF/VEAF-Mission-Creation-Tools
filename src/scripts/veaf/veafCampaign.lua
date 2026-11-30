@@ -161,9 +161,10 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   -- lull of its losses with the red assault 1.1 to 4.3 km out, and destroyed again at once
   -- a depot is a set of buildings (David, 2026-11-17): all destroyed, it is an ordinary node for `depot_rebuild_seconds`,
   -- long enough to take the zone (the convoy timeout, until an evening measures better)
+  -- `isolated_seconds`, absent by default (FEAT-CAMPAIGN-SUPPLY-CONVOYS 02): a zone no factory or depot reaches is not repaired
+  -- by the network; set, it is repaired after this long at the side's own cost, as it was until 2026-11-29
   network = {
     hop_seconds = 600,
-    isolated_seconds = 3600,
     depot_store = 4,
     max_deliveries = 3,
     under_fire_seconds = 600,
@@ -1708,7 +1709,9 @@ end
 --- What the map adds to a zone's label for its kind: a factory's buildings standing, a depot's name.
 function VeafCampaignZone:kindSuffix()
   if self:isFactory() and self.entry.structures then
-    return veaf.t("campaign.map_factory", self:structuresStanding())
+    local fed = veafCampaignLogistics and veafCampaignLogistics.active and veafCampaignLogistics.fedBy(self) or {}
+    local feeds = #fed > 0 and veaf.t("campaign.map_factory_feeds", table.concat(fed, ", ")) or ""
+    return veaf.t("campaign.map_factory", self:structuresStanding()) .. feeds
   elseif self:isDepot() and self.entry.structures then
     return veaf.t("campaign.map_depot", self:structuresStanding())
   end

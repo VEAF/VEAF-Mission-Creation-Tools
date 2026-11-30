@@ -1,6 +1,6 @@
 # 02 — The factory that feeds a cluster is shown, and says what it feeds
 
-Status: ⬜ ready
+Status: ✅ done
 Type: feature
 
 ## Read
@@ -24,3 +24,12 @@ A player reads from the map and the network text which factory keeps a cluster a
 ## Flight check
 
 On the Campagne server: destroy the factory of a cluster, and its zones stay damaged.
+
+## Done (2026-11-30)
+
+- The network text (`veafCampaignLogistics.networkText`): a factory's line says "factory, feeds X, Y" (nearest first, `veafCampaignLogistics.fedBy`), "factory down" with no building standing, "feeds no other zone" when it reaches nobody; a zone fed by a factory says "N min from the Z factory" (a depot keeps the old wording); a cut-off zone says "stays damaged until a factory reaches it" while the rule is on.
+- The F10 label of a factory (`VeafCampaignZone:kindSuffix`) adds "feeds X, Y". It is redrawn with the zone's other events, not at every beat: a capture elsewhere changes the list at the factory's next redraw. The network menu is always current.
+- A zone no source reaches is not ordered a delivery and nothing is paid (`dispatchDeliveries`), said once in the debug log. `network.isolated_seconds` is absent by default (Lua defaults, shipped `campaign.yaml`, where it is a comment) and turns the old rule back on when set.
+- Both sides, blue's included: blue has no factory in the campaign, so the network repairs none of its zones; the players' CTLD supplies keep working.
+- Not done: the Campagne server's own `campaign.yaml` (outside this repository) carries `isolated_seconds: 3600` if it was copied from the shipped default; the line must be removed there for the rule to apply.
+- Tests: `TestCampaignNetwork` in `test_veafCampaignV15.lua`. Docs: `PERSISTENT_CAMPAIGN` FR and EN.

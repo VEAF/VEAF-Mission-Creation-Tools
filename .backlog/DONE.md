@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FEAT-MCP-EDIT-PROMPTS](FEAT-MCP-EDIT-PROMPTS/PRD.md) · ✅
+
+Nine MCP prompts to add one thing to an existing mission (QRA, combat zone, JTAC, ground group, tanker or AWACS, FARP, carrier group, on-demand CAP, static object), phase 2 of the MCP prompts; moving a group stays out. Closed 2026-11-30.
+
 ### [FIX-MCP-LIST-CATALOG-COMPACT-CAP](FIX-MCP-LIST-CATALOG-COMPACT-CAP/PRD.md) · ✅
 
 The compact MCP profile keeps 300 characters of margin under its 8 000 cap: `list_catalog` is one object `{name: summary}` (7 921 → 6 458), the guide's default answer leaves its preamble out (7 848 → 7 436), and the guide's calls keep no value of one mission (no more Israeli Merkava). PR #1368. Closed 2026-11-30.

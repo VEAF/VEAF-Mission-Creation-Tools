@@ -27,3 +27,15 @@ Phase 2 of the MCP prompts: prompts to edit an existing mission, one per kind of
 ### [FIX-MCP-LIST-CATALOG-COMPACT-CAP](FIX-MCP-LIST-CATALOG-COMPACT-CAP/PRD.md) · ⬜
 
 In the compact profile `list_catalog` answers 7 921 characters with the response cut (77 actions, 8 228 raw, cap 8 000), already true on develop. Its own lot with two more tickets from the review of PR #1357: the guide recipe still keeps real values (Israel, Merkava), and the compact guide has only 100 characters of margin. Not implemented before David's go (2026-11-27).
+
+### [FEAT-CAMPAIGN-SUPPLY-CONVOYS](FEAT-CAMPAIGN-SUPPLY-CONVOYS/PRD.md) · ⬜
+
+Rex's remarks of 2026-11-29 on the Campagne server: a repair is a timer then a spawn in place, so a whole garrison comes back in minutes and on its wrecks. Three tickets: no respawn on wrecks, the factory shown as the lever of a cluster (a cut-off zone is never repaired), and supply convoys that drive in waves and can be stopped (David's go, 2026-11-30).
+
+### [FIX-CAMPAIGN-BOMBER-CARPET](FIX-CAMPAIGN-BOMBER-CARPET/PRD.md) · ⬜
+
+A bought bomber raid on Aleppo (B-1B, 24 Mk-84 released over 4.7 km of track) killed nothing, against the 100 m carpet that was set. Measure where the bombs fell, then make the raid hit the garrison, with guided weapons if needed (Rex, 2026-11-29).
+
+### [FEAT-CAMPAIGN-AIR-THREAT](FEAT-CAMPAIGN-AIR-THREAT/PRD.md) · ⬜
+
+Rex finds the red air threat harmless: the CAP does not come to the players and there are too few fighters. Find why and retune, then add light sweeps (Su-25 / L-39 with R-60M) that hunt A-10s and helicopters (2026-11-29).

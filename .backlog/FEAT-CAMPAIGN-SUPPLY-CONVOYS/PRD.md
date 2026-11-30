@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SUPPLY-CONVOYS — a repair is a convoy that drives, not a timer that spawns
 
-Status: ⬜ ready
+Status: ✅ done
 
 Flight check: on the Campagne server, a damaged red zone is repaired by a convoy that leaves its source zone and that players can stop; the units come back in several waves, never on a wreck; a cluster with no factory stays damaged.
 

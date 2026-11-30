@@ -987,6 +987,322 @@ function TestCampaignNetwork:test_the_players_read_their_network()
 end
 
 -- ---------------------------------------------------------------------------
+-- Supply convoys (FEAT-CAMPAIGN-SUPPLY-CONVOYS 03): a delivery drives from its source zone
+-- ---------------------------------------------------------------------------
+TestCampaignSupplyConvoys = { setUp = setUpSuite, tearDown = tearDownSuite }
+
+function TestCampaignSupplyConvoys:test_a_convoy_carries_the_cheapest_dead_up_to_its_cap()
+  luaunit.assertEquals(veafCampaign.convoyLoad({ "T-72B", "BMP-2", "Ural-375" }, 2), { "Ural-375", "BMP-2" })
+  luaunit.assertEquals(veafCampaign.convoyLoad({ "T-72B", "BMP-2", "Ural-375" }, 6), { "Ural-375", "BMP-2", "T-72B" })
+  luaunit.assertEquals(veafCampaign.convoyLoad({ "T-72B", "BMP-2" }, 0), { "BMP-2", "T-72B" }, "no cap: all of it")
+end
+
+function TestCampaignSupplyConvoys:test_a_group_with_an_air_defence_unit_comes_whole_whatever_the_cap()
+  local dead = { "Gepard", "ZSU-23-4 Shilka", "Ural-375", "Ural-375" }
+  luaunit.assertEquals(#veafCampaign.convoyLoad(dead, 2), 4)
+end
+
+function TestCampaignSupplyConvoys:test_infantry_rides_in_a_truck_for_four()
+  veaf.config.era = veaf.ERA.MODERN
+  local vehicles = veafCampaign.convoyVehicles({ "BMP-2", "Infantry AK", "Infantry AK", "Infantry AK", "Infantry AK", "Infantry AK" }, RED)
+  luaunit.assertEquals(#vehicles, 3, "a BMP-2 and two trucks for five soldiers")
+  luaunit.assertEquals(vehicles[1], "BMP-2")
+  luaunit.assertNotEquals(vehicles[2], "Infantry AK")
+  luaunit.assertEquals(veafCampaign.convoyVehicles({ "BMP-2" }, RED), { "BMP-2" })
+end
+
+function TestCampaignSupplyConvoys:test_what_arrives_is_the_share_of_the_vehicles_still_there()
+  luaunit.assertEquals(veafCampaign.convoyWorth(24, 6, 6), 24)
+  luaunit.assertEquals(veafCampaign.convoyWorth(24, 6, 3), 12)
+  luaunit.assertEquals(veafCampaign.convoyWorth(24, 6, 0), 0)
+  luaunit.assertEquals(veafCampaign.convoyWorth(10, 3, 2), 6, "rounded down")
+  luaunit.assertEquals(veafCampaign.convoyWorth(10, 0, 0), 0)
+end
+
+--- Stand in for `veafSpawn.spawnConvoy`: records the call, puts a group of the vehicles asked for at the departure point.
+local function convoyStub(self, options)
+  options = options or {}
+  self.spawns, self.convoyUnits, self.destroyedGroups = {}, {}, {}
+  local this = self
+  veafSpawn = {
+    spawnedConvoys = {},
+    spawnConvoy = function(spot, name, _, _, _, side, _, _, _, _, _, destination, _, size, armor, _, _, _, armorTypes)
+      table.insert(
+        this.spawns,
+        { spot = spot, name = name, side = side, destination = destination, size = size, armor = armor, types = armorTypes }
+      )
+      if options.fail then
+        return nil
+      end
+      local units = {}
+      for index, typeName in ipairs(armorTypes) do
+        local unit = unitAt({ x = spot.x, z = spot.z }, { type = typeName })
+        unit.getName = function()
+          return name .. " #" .. index
+        end
+        table.insert(units, unit)
+      end
+      this.convoyUnits[name] = units
+      dcs_mocks.addGroup(name, {
+        getUnits = function()
+          return this.convoyUnits[name]
+        end,
+        destroy = function()
+          table.insert(this.destroyedGroups, name)
+          this.convoyUnits[name] = {}
+        end,
+      })
+      return name
+    end,
+  }
+end
+
+--- The convoy on the road, and its units moved to a point.
+local function convoyTo(self, point)
+  local record = veafCampaign.convoys[#veafCampaign.convoys]
+  local moved = {}
+  for index, unit in ipairs(self.convoyUnits[record.name]) do
+    local moving = unitAt(point, { type = unit:getTypeName() })
+    moving.getName = function()
+      return record.name .. " #" .. index
+    end
+    table.insert(moved, moving)
+  end
+  self.convoyUnits[record.name] = moved
+  return record
+end
+
+--- Senaki (red) with its three vehicles dead, fed by the Tkvarcheli factory, 100 km away.
+local function senakiNeedsConvoys(self, dynamic, options)
+  network(dynamic)
+  convoyStub(self, options)
+  local senaki = veafCampaign.zones["Senaki"]
+  senaki.entry.garrison = garrison("Senaki", { 1, 2, 3 })
+  return senaki
+end
+
+function TestCampaignSupplyConvoys:test_a_delivery_leaves_its_source_as_a_convoy_paid_at_the_order()
+  local senaki = senakiNeedsConvoys(self, { network = { convoy_units = 2 } })
+  local before = veafCampaignLogistics.stock("red")
+  veafCampaignLogistics.dispatchDeliveries(0)
+  luaunit.assertEquals(#self.spawns, 1)
+  local spawn = self.spawns[1]
+  luaunit.assertEquals(spawn.types, { "Ural-375", "BMP-2" }, "the cheapest two of the dead")
+  local factory = veafCampaign.zones["Tkvarcheli"]:getCenter()
+  luaunit.assertEquals({ spawn.spot.x, spawn.spot.z }, { factory.x, factory.z })
+  luaunit.assertEquals(spawn.destination, "CAMPAIGN Senaki")
+  luaunit.assertEquals(spawn.side, RED)
+  luaunit.assertNil(spawn.size, "no transport company: what drives is what is paid for")
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), before - 6)
+  luaunit.assertNotNil(veafCampaignLogistics.deliveries[1].convoy)
+  luaunit.assertEquals(veafCampaignLogistics.deliveries[1].cost, 6)
+  luaunit.assertTrue(senaki:garrisonDamaged(), "nothing is brought back before it arrives")
+end
+
+function TestCampaignSupplyConvoys:test_the_convoy_is_a_supply_record_and_no_assault()
+  senakiNeedsConvoys(self)
+  veafCampaignLogistics.dispatchDeliveries(0)
+  local record = veafCampaign.convoys[1]
+  luaunit.assertEquals({ record.kind, record.side, record.from, record.to }, { "supply", "red", "Tkvarcheli", "Senaki" })
+  luaunit.assertEquals(veafCampaign.convoysUnderway("red"), 0, "it takes no place under the assault cap")
+  luaunit.assertNotNil(record.timeout, "it has a time to arrive")
+end
+
+function TestCampaignSupplyConvoys:test_a_convoy_on_the_road_brings_nothing()
+  local senaki = senakiNeedsConvoys(self)
+  veafCampaignLogistics.dispatchDeliveries(0)
+  convoyTo(self, { x = 150000, z = 0 })
+  veafCampaignLogistics.arriveDeliveries(5000)
+  luaunit.assertTrue(senaki:garrisonDamaged())
+  luaunit.assertEquals(#veafCampaignLogistics.deliveries, 1)
+end
+
+function TestCampaignSupplyConvoys:test_the_convoy_that_arrives_repairs_the_zone_and_leaves_the_world()
+  local senaki = senakiNeedsConvoys(self)
+  veafCampaignLogistics.dispatchDeliveries(0)
+  local record = convoyTo(self, senaki:getCenter())
+  veafCampaignLogistics.arriveDeliveries(5000)
+  luaunit.assertFalse(senaki:garrisonDamaged())
+  luaunit.assertEquals(#veafCampaignLogistics.deliveries, 0)
+  luaunit.assertEquals(veafCampaignLogistics.counters.arrived, 1)
+  luaunit.assertEquals(self.destroyedGroups, { record.name })
+  luaunit.assertTrue(record.ended)
+end
+
+function TestCampaignSupplyConvoys:test_a_convoy_halted_just_outside_the_radius_has_arrived()
+  local senaki = senakiNeedsConvoys(self)
+  veafCampaignLogistics.dispatchDeliveries(0)
+  local center = senaki:getCenter()
+  convoyTo(self, { x = center.x + 2080, z = center.z }) -- the 2.04 to 2.08 km the assaults halted at
+  veafCampaignLogistics.arriveDeliveries(5000)
+  luaunit.assertFalse(senaki:garrisonDamaged())
+end
+
+function TestCampaignSupplyConvoys:test_a_destroyed_convoy_brings_nothing_and_its_points_are_lost()
+  local senaki = senakiNeedsConvoys(self)
+  veafCampaignLogistics.dispatchDeliveries(0)
+  local paid = veafCampaignLogistics.stock("red")
+  local record = veafCampaign.convoys[1]
+  self.convoyUnits[record.name] = {}
+  veafCampaign.refreshConvoy(record)
+  dcs_mocks.logs = {}
+  veafCampaignLogistics.arriveDeliveries(5000)
+  luaunit.assertTrue(senaki:garrisonDamaged())
+  luaunit.assertEquals(#veafCampaignLogistics.deliveries, 0)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), paid, "nothing comes back")
+  luaunit.assertEquals(veafCampaignLogistics.counters.lost, 1)
+  luaunit.assertEquals(#dcs_mocks.findLog("the red supply convoy for %[Senaki%] was destroyed on the way: 12 point%(s%) lost"), 1)
+end
+
+function TestCampaignSupplyConvoys:test_a_convoy_that_lost_a_vehicle_brings_the_share_that_is_left()
+  local senaki = senakiNeedsConvoys(self)
+  veafCampaignLogistics.dispatchDeliveries(0)
+  local record = convoyTo(self, senaki:getCenter())
+  table.remove(self.convoyUnits[record.name], 1) -- the Ural: 1 vehicle of 3 gone
+  local paid = veafCampaignLogistics.stock("red")
+  veafCampaignLogistics.arriveDeliveries(5000)
+  -- 12 points for 3 vehicles, 2 arrive: 8 points, the Ural (2) and the BMP-2 (4) come back, 2 go to the stock
+  local units = senaki.entry.garrison[1].units
+  luaunit.assertEquals({ units[1].alive, units[2].alive, units[3].alive }, { false, true, true })
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), paid + 2)
+end
+
+function TestCampaignSupplyConvoys:test_the_convoy_waits_at_the_door_while_the_zone_is_under_fire()
+  local senaki = senakiNeedsConvoys(self)
+  veafCampaignLogistics.dispatchDeliveries(0)
+  local record = convoyTo(self, senaki:getCenter())
+  senaki.lastLossAt = 4900
+  veafCampaignLogistics.arriveDeliveries(5000)
+  luaunit.assertTrue(senaki:garrisonDamaged())
+  luaunit.assertEquals(#veafCampaignLogistics.deliveries, 1, "kept")
+  luaunit.assertNotEquals(record.ended, true)
+  veafCampaignLogistics.arriveDeliveries(5700)
+  luaunit.assertFalse(senaki:garrisonDamaged())
+end
+
+function TestCampaignSupplyConvoys:test_the_convoy_waits_while_an_enemy_convoy_stands_at_the_gates()
+  local senaki = senakiNeedsConvoys(self)
+  veafCampaignLogistics.dispatchDeliveries(0)
+  convoyTo(self, senaki:getCenter())
+  local center = senaki:getCenter()
+  enemyConvoyAt("assault", "blue", { x = center.x + 2200, z = center.z })
+  veafCampaignLogistics.arriveDeliveries(5000)
+  luaunit.assertTrue(senaki:garrisonDamaged())
+  luaunit.assertEquals(#veafCampaignLogistics.deliveries, 1)
+end
+
+function TestCampaignSupplyConvoys:test_an_enemy_supply_convoy_is_no_threat_at_the_gates()
+  local senaki = senakiNeedsConvoys(self)
+  veafCampaignLogistics.dispatchDeliveries(0)
+  local center = senaki:getCenter()
+  enemyConvoyAt("blue supply", "blue", { x = center.x + 1000, z = center.z })
+  veafCampaign.convoys[#veafCampaign.convoys].kind = "supply"
+  luaunit.assertNil(veafCampaignLogistics.enemyAtTheGates(senaki, "red"))
+end
+
+function TestCampaignSupplyConvoys:test_a_zone_lost_meanwhile_turns_the_convoy_back()
+  local senaki = senakiNeedsConvoys(self)
+  veafCampaignLogistics.dispatchDeliveries(0)
+  local record = convoyTo(self, { x = 120000, z = 0 })
+  senaki.entry.owner = "blue"
+  local paid = veafCampaignLogistics.stock("red")
+  veafCampaignLogistics.arriveDeliveries(5000)
+  luaunit.assertEquals(#veafCampaignLogistics.deliveries, 0)
+  luaunit.assertTrue(record.ended)
+  luaunit.assertEquals(self.destroyedGroups, { record.name })
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), paid + 12, "its survivors' points go back to the stock")
+  luaunit.assertEquals(veafCampaignLogistics.counters.lost, 1)
+end
+
+function TestCampaignSupplyConvoys:test_a_convoy_that_does_not_arrive_in_time_is_retired_and_refunded()
+  senakiNeedsConvoys(self)
+  timer.setTime(0)
+  veafCampaignLogistics.dispatchDeliveries(0)
+  local record = convoyTo(self, { x = 150000, z = 0 })
+  local paid = veafCampaignLogistics.stock("red")
+  timer.setTime(record.timeout + 10)
+  veafCampaign.checkConvoyGoal(record, record.timeout + 10)
+  luaunit.assertTrue(record.ended, "a supply convoy is retired on its timeout, its target being its side's is no reason")
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), paid + 12)
+  luaunit.assertNil(veafCampaign.failures["convoy red Senaki"], "no failure is recorded against the target")
+  veafCampaignLogistics.arriveDeliveries(record.timeout + 20)
+  luaunit.assertEquals(#veafCampaignLogistics.deliveries, 0)
+end
+
+function TestCampaignSupplyConvoys:test_a_supply_convoy_is_not_a_garrison_when_its_side_takes_a_zone()
+  local senaki = senakiNeedsConvoys(self)
+  veafCampaignLogistics.dispatchDeliveries(0)
+  local record = convoyTo(self, senaki:getCenter())
+  senaki.groundHolders = function() -- the search the capture ran found the convoy in the zone
+    local holders = {}
+    for _, unit in ipairs(self.convoyUnits[record.name]) do
+      table.insert(holders, { name = unit:getName() })
+    end
+    return holders
+  end
+  local garrisonBefore = senaki.entry.garrison
+  luaunit.assertFalse(veafCampaign.absorbConvoy(senaki, "red"))
+  luaunit.assertEquals(senaki.entry.garrison, garrisonBefore)
+end
+
+function TestCampaignSupplyConvoys:test_a_factory_repairing_itself_has_nothing_to_drive()
+  network()
+  convoyStub(self)
+  local factory = veafCampaign.zones["Tkvarcheli"]
+  factory.entry.garrison = garrison("Tkvarcheli", { 1 })
+  veafCampaignLogistics.dispatchDeliveries(0)
+  luaunit.assertEquals(#self.spawns, 0)
+  luaunit.assertNil(veafCampaignLogistics.deliveries[1].convoy)
+  luaunit.assertEquals(veafCampaignLogistics.deliveries[1].at, 0)
+end
+
+function TestCampaignSupplyConvoys:test_a_cap_of_zero_keeps_the_timed_delivery()
+  local senaki = senakiNeedsConvoys(self, { network = { convoy_units = 0 } })
+  veafCampaignLogistics.dispatchDeliveries(0)
+  luaunit.assertEquals(#self.spawns, 0)
+  luaunit.assertEquals(veafCampaignLogistics.deliveries[1].at, 1200)
+  luaunit.assertEquals(veafCampaignLogistics.deliveries[1].cost, 12, "the whole group, as before")
+  veafCampaignLogistics.arriveDeliveries(1200)
+  luaunit.assertFalse(senaki:garrisonDamaged())
+end
+
+function TestCampaignSupplyConvoys:test_a_convoy_that_cannot_be_spawned_falls_back_to_the_timed_delivery()
+  local senaki = senakiNeedsConvoys(self, { network = { convoy_units = 2 } }, { fail = true })
+  veafCampaignLogistics.dispatchDeliveries(0)
+  luaunit.assertEquals(#self.spawns, 1)
+  luaunit.assertNil(veafCampaignLogistics.deliveries[1].convoy)
+  luaunit.assertEquals(veafCampaignLogistics.deliveries[1].at, 1200)
+  veafCampaignLogistics.arriveDeliveries(1200)
+  luaunit.assertEquals({ senaki:countUnits() }, { 2, 3 }, "what the convoy would have carried")
+end
+
+function TestCampaignSupplyConvoys:test_a_big_need_makes_several_convoys_one_after_the_other()
+  local senaki = senakiNeedsConvoys(self, { network = { convoy_units = 2 } })
+  veafCampaignLogistics.dispatchDeliveries(0)
+  veafCampaignLogistics.dispatchDeliveries(10)
+  luaunit.assertEquals(#self.spawns, 1, "one convoy at a time for a zone")
+  convoyTo(self, senaki:getCenter())
+  veafCampaignLogistics.arriveDeliveries(5000)
+  luaunit.assertEquals({ senaki:countUnits() }, { 2, 3 })
+  veafCampaignLogistics.dispatchDeliveries(5010)
+  luaunit.assertEquals(#self.spawns, 2)
+  luaunit.assertEquals(self.spawns[2].types, { "T-72B" })
+end
+
+function TestCampaignSupplyConvoys:test_the_players_zones_are_supplied_by_convoy_too()
+  network()
+  convoyStub(self)
+  veafCampaign.zones["Kobuleti"].entry.kind = "factory"
+  veafCampaign.zones["Kobuleti"].entry.structures =
+    { { alive = true, x = 0, z = 0 }, { alive = true, x = 0, z = 0 }, { alive = true, x = 0, z = 0 } }
+  veafCampaign.zones["Poti"].entry.garrison = garrison("Poti", { 1 })
+  veafCampaignLogistics.dispatchDeliveries(0)
+  luaunit.assertEquals(#self.spawns, 1)
+  luaunit.assertEquals(self.spawns[1].side, BLUE)
+  luaunit.assertEquals(veafCampaign.convoys[1].side, "blue")
+end
+
+-- ---------------------------------------------------------------------------
 -- Paid spawns (ticket 14)
 -- ---------------------------------------------------------------------------
 TestCampaignPaidSpawns = { setUp = setUpSuite, tearDown = tearDownSuite }

@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FEAT-CAMPAIGN-SUPPLY-CONVOYS](FEAT-CAMPAIGN-SUPPLY-CONVOYS/PRD.md) · ✅
+
+A repair of a damaged zone is a convoy that drives from the factory or depot that feeds it, not a timer then a spawn in place (Rex's remarks of 2026-11-29): the units come back on arrival, beside their wrecks, in waves of at most `network.convoy_units` vehicles (an air-defence group whole); a destroyed convoy loses its points; the network text and the F10 label say which factory feeds a cluster, and a zone no source reaches stays damaged. Closed 2026-11-30; the flight check with the squad on the Campagne server is still to do.
+
 ### [MCP-CONTEXT-BUDGET](MCP-CONTEXT-BUDGET/PRD.md) · ✅
 
 A local model at 65 000 tokens of context runs a whole mission through the MCP: compact profile, `adapt_scaffold`, guide and prompts by section, a budget test. Shipped in 6.40.0 (PRs #1349 and later), run end to end with the local model. Closed 2026-11-29.

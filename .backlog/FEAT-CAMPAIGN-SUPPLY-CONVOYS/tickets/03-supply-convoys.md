@@ -1,6 +1,6 @@
 # 03 — A delivery is a convoy that drives from its source zone, in waves
 
-Status: ⬜ ready
+Status: ✅ done
 Type: feature
 
 ## Read
@@ -53,3 +53,17 @@ A repair of a zone shows up as a convoy on the way, that players can stop, in se
 ## Flight check
 
 On the Campagne server: a convoy leaves the factory for a damaged zone, the zone is repaired when it arrives, and a destroyed convoy leaves the zone damaged.
+
+## Done (2026-11-30)
+
+As written above, with these points settled in the code:
+- `veafCampaign.convoyLoad`, `convoyVehicles`, `convoyWorth` (what a convoy carries, what drives, what arrives of what was paid) and `veafCampaign.sendSupplyConvoy` (the spawn, the `supply` record, the messages); `veafCampaignLogistics.dispatchDeliveries` decides when a delivery drives, `arriveDeliveries` follows it (`followConvoyDelivery`, `mustWait`, `bringBack` shared with the timed delivery).
+- Setting `network.convoy_units` (6, `0` = the previous timed delivery), in the Lua defaults, `dynamic_settings.py` and the shipped `campaign.yaml`.
+- Arrival is a living vehicle within the zone's radius plus 500 m (`ARRIVAL_MARGIN`); the 500 m is an estimate read from the assault halts of 2026-10-08 (2.04 to 2.08 km from a 2 000 m zone), to check in flight.
+- What arrives is the share of the vehicles still there (`cost × alive / sent`, rounded down), the rest of the points is lost; a convoy retired on its timeout or turned back (zone lost) gives its share back to the stock.
+- The convoy watch (`veafGroundAI`) applies to it like to any convoy: it can split, hold and fall back. A fall-back or a timeout retires it, with no failure recorded against the target.
+- Not driven: infantry has no convoy of its own, it rides in trucks of the era's transport types (one per four); the trucks are what the DCS group holds, so the share arriving is counted in vehicles.
+- Docs: `PERSISTENT_CAMPAIGN` FR and EN, network section and the settings table.
+- Not done: the demo mission step (`VEAF-Demo-Mission-v6`, CLAUDE.md §9.9) — the demo is not a persistent campaign, there is nothing there to show a repair convoy on.
+
+Flight check, still to do on the Campagne server with the squad (does not block): a convoy leaves the factory for a damaged zone and drives on a road; the zone is repaired when it arrives and not before; a destroyed convoy leaves it damaged; the convoy that halts short of the radius still counts as arrived; the vehicles of the convoys (an air-defence group's, soldiers' trucks) are spawned by `spawnConvoy` as asked; `world.removeJunk` on a ground wreck (ticket 01).

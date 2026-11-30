@@ -2062,6 +2062,14 @@ veaf.i18nCatalog = {
     fr = "Une colonne ennemie quitte %s en direction de %s.",
     en = "An enemy column is leaving %s towards %s.",
   },
+  ["campaign.supply_sent_own"] = {
+    fr = "Un convoi de ravitaillement quitte %s pour %s.",
+    en = "A supply convoy leaves %s for %s.",
+  },
+  ["campaign.supply_sent_enemy"] = {
+    fr = "Une colonne de ravitaillement ennemie quitte %s en direction de %s : arrêtez-la !",
+    en = "An enemy supply column is leaving %s towards %s. Stop it!",
+  },
   ["campaign.assault_refused"] = {
     fr = "Assaut de %s vers %s impossible : la zone de départ n'est plus à nous, la cible l'est déjà, ou un convoi y va déjà.",
     en = "No assault from %s to %s: the start zone is no longer ours, the target already is, or a convoy is already on its way.",

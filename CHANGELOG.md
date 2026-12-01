@@ -21,6 +21,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **A captured airfield's dynamic slots now carry the campaign's waypoints and radio presets** (FIX-CAMPAIGN-REX-FIELD-REPORTS 02, Rex's report of 2026-11-29): an airfield red held at build, listed under the player side's `airports:` by `campaign next`, was re-linked by the enemy side's default sweep to the red dynamic-slot templates, which carry no flight plan and no presets. After the capture a slot at Abu al-Duhur showed only DCS's own airfield base (Aleppo as waypoint 77 in the A-10C) and, in the F-15E, the bullseye alone. An airfield a side's `airports:` list names is no longer stocked by another side's default; rebuild a campaign mission to get the fix.
 
+- **A bomber raid aims at the garrison, not at the middle of the zone, and logs where its bombs fall** (FIX-CAMPAIGN-BOMBER-CARPET, Rex's report of 2026-11-29: bombs on the runway, no unit destroyed): the aim was the zone's centre, which for an airfield is its runway, where no garrison unit stands. It is now the densest cluster of live garrison units (a factory keeps its buildings). With `debug` on, the log tells where each bomb ends (distance to the aim and to the nearest garrison unit), and every raid logs its garrison before and after. Why 24 bombs left over 4.7 km is still to be measured on the next raid.
+
 ## [6.41.0] — 2026-11-30
 
 - **A zone repaired in the persistent campaign no longer puts a unit back on its wreck** (FEAT-CAMPAIGN-SUPPLY-CONVOYS 01, Rex's report of 2026-11-29): a unit brought back by a supply stands on the next place of a spiral around its first one, 12 m apart at least, recorded in the save, so one destroyed again never lands on an earlier wreck either.

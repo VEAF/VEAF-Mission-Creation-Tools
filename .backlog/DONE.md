@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-CAMPAIGN-BOMBER-CARPET](FIX-CAMPAIGN-BOMBER-CARPET/PRD.md) · ✅
+
+A bought bomber raid killed nothing (bombs on the runway, Rex 2026-11-29): the aim was the zone's centre, an airfield's runway. A raid now aims at the densest cluster of the garrison, and the log tells where each bomb falls and the garrison before and after. Flight check: the next raid on the server gives the per-bomb numbers (why 24 bombs left over 4.7 km); AttackGroup and JDAM stay open if the aim is not enough.
+
 ### [FIX-CAMPAIGN-REX-FIELD-REPORTS](FIX-CAMPAIGN-REX-FIELD-REPORTS/PRD.md) · ✅
 
 Two of Rex's reports of 2026-11-29: the vehicles of a zone garrison drive about their zone and scatter when attacked (`dynamic.garrison`, with a `static` option), and a captured airfield's dynamic slots spawned the red template (no waypoints, no presets) because the enemy side's default sweep re-linked the airfields the player side lists. Closed 2026-11-30; a flight check stays.

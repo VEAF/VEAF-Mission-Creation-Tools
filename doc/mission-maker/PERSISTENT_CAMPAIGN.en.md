@@ -717,7 +717,8 @@ Everything **takes off** from the enemy airfield nearest the target that is at l
 2. a **SEAD** flight, at the zone whose air defence covers the target (when one does), and the **bomber** meet at a hold point on the target's axis, the first point out of the defences' reach plus 15 km (over their airfield when there is none);
 3. once both circle there, climbed to their altitude (within 1,000 m) and within 15 km of the point (a holding circle's radius), the SEAD pushes to the target, and the bomber `bombers.package_delay` (30 s) behind it, on the same axis; when the SEAD was shot down on the way, the bomber pushes alone. Neither circles the hold point longer than 20 minutes.
 
-The bomber flies at the SEAD's speed, to stay behind it, and drops its whole load in one pass, in a 100 m carpet on the target; it does not react to threats nor jettison its bombs: it presses on to the target.
+The bomber flies at the SEAD's speed, to stay behind it, and drops its whole load in one pass, in a 100 m carpet; it does not react to threats nor jettison its bombs: it presses on to the target.
+The carpet falls on the **densest cluster of the garrison** (vehicles within 300 m of each other), not on the middle of the zone: an airfield's is its runway, where no garrison unit stands. A factory is still aimed at by its buildings. In debug mode, the log says where each bomb falls (distance to the aim and to the nearest unit) and, at the end of the raid, how many garrison units were left before and after.
 After the target, it flies 20 km back along the axis it came in on, which its SEAD cleared, before it turns home.
 With no defence to put out, no SEAD and no hold: the bomber flies straight to the target.
 

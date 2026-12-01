@@ -158,7 +158,17 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   },
   tasks = { count = 3, refresh_seconds = 300, air_kills = 2, rewards = {} },
   intel = { hidden = true, seconds = 3600, overflight_altitude = 1500, spy_troops = "Spy", spy_range = 5000 },
-  air = { strike_seconds = 900, max_flights = 4, cap_per_players = 3, cap_helicopter_chance = 25 },
+  -- `max_flights` 4 and `cap_per_players` 3 until 2026-12-01: one flight of two MiG-29 over Hama, at a time, on the
+  -- evenings of 2026-11-28 and 29 (FEAT-CAMPAIGN-AIR-THREAT 01). `sweep_*`: the light sweep, a chance (%) looked at
+  -- every minute while no fighter is up, then a cooldown
+  air = {
+    strike_seconds = 900,
+    max_flights = 6,
+    cap_per_players = 2,
+    cap_helicopter_chance = 25,
+    sweep_chance = 20,
+    sweep_cooldown_seconds = 1800,
+  },
   -- the V1.5 (tickets 11 to 18)
   -- start, background and factory output raised on 2026-11-17: on the first server evening red ran dry after
   -- 1 h 20 (no raid, SEAD or CAP), its two garrisons taken by helicopter having cost it 128 points of 225

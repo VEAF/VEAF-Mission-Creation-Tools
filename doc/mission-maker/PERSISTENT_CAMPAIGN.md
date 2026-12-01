@@ -363,10 +363,12 @@ Sa garnison arrive groupe par groupe, environ `wake_units_per_beat` (10) unités
 
 ## L'aviation ennemie {#air}
 
-- **CAP** : l'ennemi tient en l'air une CAP par tranche de `air.cap_per_players` (3) joueurs du [niveau d'opposition](scripts/veafQraManager.md#opposition-level), au-dessus de sa zone du front la plus proche de nos chasseurs.
+- **CAP** : l'ennemi tient en l'air une CAP par tranche de `air.cap_per_players` (2) joueurs du [niveau d'opposition](scripts/veafQraManager.md#opposition-level), au-dessus de sa zone du front la plus proche de nos chasseurs.
   Ce niveau suit les **chasseurs** en l'air : les joueurs qui emportent un missile air-air à guidage radar (le suivi `air_to_air`, mis d'office quand la mission ne suit rien d'autre). Hélicoptères et avions d'attaque (A-10, Su-25, AV-8B…) ne comptent pas : quand aucun chasseur ne vole, aucune CAP ne décolle.
   Son cercle de patrouille (40 km au plus) s'arrête 15 km avant la portée des défenses antiaériennes de nos zones ; quand même un cercle de 5 km serait à leur portée, elle prend la zone du front suivante, et ne part pas si aucune ne convient : elle ne vient pas se jeter dans nos SAM.
   Elle engage nos avions de combat ; un hélicoptère ou un avion d'attaque qu'elle détecte n'est engagé que sur un tirage de `air.cap_helicopter_chance` (25 %), fait une fois par appareil, comme l'option `InvisibleA10` de Foothold.
+  Elle **va aussi chercher** un joueur qu'elle engagerait, hors de son cercle mais à moins de 30 km (`CAP_COMMIT_MARGIN`), et le lâche quand il s'éloigne ; elle ne le suit pas sous la défense antiaérienne de nos zones. Avant le 2026-12-01, elle n'engageait que ce que son radar montrait dans le cercle (22 km sur Hama), et un joueur à 40 km n'était jamais rencontré. Au plus `air.max_flights` (6) vols sont en l'air en même temps, frappes et CAP ensemble.
+- **Balayages légers** : quand aucun chasseur n'est en l'air, chaque minute un tirage de `air.sweep_chance` (20 %) peut envoyer un avion léger (`air.<camp>.sweep` : un L-39ZA avec deux R-60M par défaut ; un Su-25 demande un loadout de la liste livrée) sur l'hélicoptère ou l'avion d'attaque le plus proche à moins de 50 km d'une zone du camp ennemi, depuis son terrain utilisable le plus proche. Il est payé sur le stock du camp comme toute sortie, et `air.sweep_cooldown_seconds` (1 800 s) doivent s'écouler avant le suivant. Il n'attaque que le groupe de ce joueur.
 - **Frappes** : toutes les `air.strike_seconds` (900 s), une frappe CAS (sur la zone qui a le plus d'unités) ou SEAD (sur celle qui a le plus de défense antiaérienne), en alternance, sur une zone qui borde le territoire ennemi.
   Une frappe CAS laisse de côté une zone sous une défense antiaérienne mesurée de 15 km ou plus (un Hawk, un SA-6), la sienne ou celle d'une voisine : c'est le travail de la SEAD.
   Une frappe n'ouvre le feu que sur les unités au sol de sa zone (ROE *open fire*, pas *weapons free*), même armée de missiles air-air : le 22/11/2026, un Su-25 en *weapons free* avait abattu l'AWACS avec ses R-60M.
@@ -885,7 +887,7 @@ Une ligne `KO` suffit à dire où regarder.
 | `helicopter` | `{red: Mi-8MT, blue: UH-1H}` | le type de l'hélicoptère de chaque camp |
 | `supply_crate` | `Zone supplies` | le nom de la caisse CTLD 2 qui ravitaille |
 | `hunter` | `{enabled: true, ground_kills: 8, air_kills: 4, chance: 10}` | le Hunter |
-| `air` | voir [l'aviation ennemie](#air) | `strike_seconds` (900), `max_flights` (4), `cap_per_players` (3), `cap_helicopter_chance` (25), et les avions de chaque camp |
+| `air` | voir [l'aviation ennemie](#air) | `strike_seconds` (900), `max_flights` (6), `cap_per_players` (2), `cap_helicopter_chance` (25), `sweep_chance` (20), `sweep_cooldown_seconds` (1800), et les avions de chaque camp (`cap`, `cas`, `sead`, `bomber`, `sweep`) |
 | `economy` | voir [la boutique](#shop) | `start_credits`, `kill_ground`, `kill_sam` (30), `kill_air` (50), `kill_building` (100), `rescue` (200), `capture`, `delivery`, `prices`, `tanker`, `credits_per_point` (6), `demolition` (100), `warehouse_delivery` (50), `landing_share` (50), `upgrades_per_zone` (2) |
 | `tasks` | voir [les tâches](#tasks) | `count`, `refresh_seconds`, `air_kills`, `rewards` (`attack`, `capture`, `resupply`, `air`, `intercept`) |
 | `intel` | voir [le renseignement](#intel) | `hidden`, `seconds`, `overflight_altitude`, `spy_troops`, `spy_range` |

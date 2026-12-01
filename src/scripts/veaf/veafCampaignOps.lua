@@ -98,6 +98,19 @@ function veafCampaignOps.capEngages(capGroupName, target)
 end
 veafCampaignOps.CAP_MIN_RADIUS = 5000
 
+--- How far beyond its zone's radius a CAP goes for a player, in metres (FEAT-CAMPAIGN-AIR-THREAT 01): its watchdog
+--- engages only what its own radar finds inside the radius, 22 km over Hama on 2026-11-28, so that a player at 40 km
+--- was never met. How long a commitment holds before it is told again, in seconds, the watchdog resetting a
+--- task it did not give; how far from the air defence of the player's side a commitment stays, in metres.
+veafCampaignOps.CAP_COMMIT_MARGIN = 30000
+veafCampaignOps.CAP_COMMIT_REFRESH = 30
+veafCampaignOps.CAP_COMMIT_SAM_MARGIN = 5000
+
+--- A light sweep (FEAT-CAMPAIGN-AIR-THREAT 02) goes for a helicopter or an attack airplane this near a zone of its
+--- side, in metres, and looks again every `SWEEP_CHECK_SECONDS`.
+veafCampaignOps.SWEEP_RANGE = 50000
+veafCampaignOps.SWEEP_CHECK_SECONDS = 60
+
 --- The stand types a fighter or a strike aircraft may start on: every one but the runway (16) and the
 --- helicopter pads (40). Read from `Airbase:getParking()`'s `Term_Type`.
 veafCampaignOps.EXCLUDED_STAND_TYPES = { [16] = true, [40] = true }
@@ -1239,6 +1252,7 @@ function veafCampaignOps.spawnFlight(side, aircraftRole, origin, roleName, param
       typeName = aircraft.type,
       onGround = takeoff ~= nil,
       package = params.package,
+      zone = params.zone and { x = params.zone.x, z = params.zone.y, radius = params.zone.radius },
       runway = takeoff ~= nil and takeoff.action == "From Runway",
       price = veafCampaignOps.flightPrice(side, aircraftRole),
     })
@@ -1447,6 +1461,183 @@ function veafCampaignOps.capRadius(side, zone)
     end
   end
   return math.max(veafCampaignOps.CAP_MIN_RADIUS, radius), limit, radius < veafCampaignOps.CAP_MIN_RADIUS
+end
+
+--- The nearest candidate to a CAP's zone within its radius plus `CAP_COMMIT_MARGIN`.
+--- @param zone table `{ x, z, radius }`
+--- @param candidates table `{ { id, x, z } }`
+--- @return table|nil
+function veafCampaignOps.commitPick(zone, candidates)
+  local best, bestDistance = nil, zone.radius + veafCampaignOps.CAP_COMMIT_MARGIN
+  for _, candidate in ipairs(candidates) do
+    local d = distance2d(zone, candidate)
+    if d <= bestDistance then
+      best, bestDistance = candidate, d
+    end
+  end
+  return best
+end
+
+--- Whether a point is under the air defence of the side's enemy, `CAP_COMMIT_SAM_MARGIN` beyond its reach.
+local function underEnemyDefence(side, point)
+  local enemy = veafCampaign.enemyOf(side)
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    if zone.placed and zone.entry.owner == enemy and zone.entry.garrison then
+      if distance2d(zone:getCenter(), point) < veafCampaignOps.threatRange(zone) + veafCampaignOps.CAP_COMMIT_SAM_MARGIN then
+        return true
+      end
+    end
+  end
+  return false
+end
+
+--- The aircraft of a group that are in the air.
+local function airborneUnits(groupName)
+  local group = Group.getByName(groupName)
+  local units = {}
+  for _, unit in ipairs(group and group:isExist() and group:getUnits() or {}) do
+    if unit and unit:isExist() and unit:inAir() then
+      table.insert(units, unit)
+    end
+  end
+  return units
+end
+
+--- Send each CAP at the nearest player within reach of its zone, and let it go when he leaves it
+--- (FEAT-CAMPAIGN-AIR-THREAT 01): a CAP only flew its race-track and engaged what its watchdog found in the radius.
+--- The players it goes for are the ones it engages (`capEngages`) and not under the air defence of their side.
+--- @param side string the side whose CAP it is
+--- @param now number the mission time
+function veafCampaignOps.commitCaps(side, now)
+  local players = coalition.getPlayers(veafCampaign.SIDES[veafCampaign.enemyOf(side)]) or {}
+  for _, flight in ipairs(veafCampaignOps.flights) do
+    -- not a raid's BARCAP: it holds its station for its bombers
+    if flight.side == side and flight.role == "cap" and flight.zone and not flight.package and not flight.done then
+      local units = airborneUnits(flight.name)
+      local candidates = {}
+      for _, player in ipairs(#units > 0 and players or {}) do
+        if player:isExist() and player:inAir() and veafCampaignOps.capEngages(flight.name, player) then
+          local point = player:getPoint()
+          if not underEnemyDefence(side, point) then
+            table.insert(candidates, { id = player:getID(), x = point.x, z = point.z })
+          end
+        end
+      end
+      local pick = veafCampaignOps.commitPick(flight.zone, candidates)
+      if pick and (flight.committed ~= pick.id or now - (flight.committedAt or 0) >= veafCampaignOps.CAP_COMMIT_REFRESH) then
+        if flight.committed ~= pick.id then
+          veafCampaign.debug(
+            "DECISION",
+            "%s CAP [%s] goes for a player, %d km from its zone",
+            side,
+            flight.name,
+            math.floor(distance2d(flight.zone, pick) / 1000)
+          )
+        end
+        flight.committed, flight.committedAt = pick.id, now
+        for _, unit in ipairs(units) do
+          pcall(function()
+            unit:getController():setTask({ id = "EngageUnit", params = { unitId = pick.id, weaponType = "ALL" } })
+          end)
+        end
+      elseif not pick and flight.committed then
+        flight.committed = nil
+        for _, unit in ipairs(units) do
+          pcall(function()
+            unit:getController():resetTask()
+          end)
+        end
+      end
+    end
+  end
+end
+
+--- Whether a light sweep is due: no fighter up, its cooldown over, and the roll (1 to 100) within the chance.
+--- @param now number
+--- @param readyAt number when the cooldown ends
+--- @param capsUp number the fighters up
+--- @param roll number
+--- @param chance number percent
+--- @return boolean
+function veafCampaignOps.sweepDue(now, readyAt, capsUp, roll, chance)
+  return capsUp == 0 and now >= readyAt and roll <= chance
+end
+
+--- The helicopter or attack airplane of the other side nearest to a zone of the side's own, within `SWEEP_RANGE` of
+--- it, and the side's airfield zone nearest to him that its aircraft may take off from.
+--- @param side string
+--- @return table|nil the player's DCS unit
+--- @return table|nil the airfield zone
+function veafCampaignOps.sweepTarget(side)
+  local best, bestDistance = nil, math.huge
+  for _, unit in ipairs(coalition.getPlayers(veafCampaign.SIDES[veafCampaign.enemyOf(side)]) or {}) do
+    if unit:isExist() and unit:inAir() and veafCampaignOps.isSpared(unit) then
+      local point = unit:getPoint()
+      for _, zone in ipairs(veafCampaign.zoneList) do
+        if zone.placed and zone.entry.owner == side then
+          local d = distance2d(zone:getCenter(), point)
+          if d <= veafCampaignOps.SWEEP_RANGE and d < bestDistance then
+            best, bestDistance = unit, d
+          end
+        end
+      end
+    end
+  end
+  if not best then
+    return nil
+  end
+  local origin, originDistance = nil, math.huge
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    if zone.placed and zone.entry.owner == side and zone.entry.airbase then
+      local d = distance2d(zone:getCenter(), best:getPoint())
+      if d < originDistance and veafCampaignOps.canTakeOffFrom(side, zone) then
+        origin, originDistance = zone, d
+      end
+    end
+  end
+  return best, origin
+end
+
+--- Send a light sweep when one is due (FEAT-CAMPAIGN-AIR-THREAT 02): when no fighter is up, now and then, a light
+--- aeroplane (`air.<side>.sweep`: a Su-25, an L-39 with R-60M) takes off at a helicopter or an attack airplane near a
+--- zone of its side, paid from the side's stock like any sortie. It is looked at every `SWEEP_CHECK_SECONDS`; after
+--- one, nothing for `air.sweep_cooldown_seconds`.
+--- @param side string
+--- @param now number the mission time
+function veafCampaignOps.launchSweep(side, now)
+  if now < (veafCampaignOps.nextSweepCheck[side] or 0) then
+    return
+  end
+  veafCampaignOps.nextSweepCheck[side] = now + veafCampaignOps.SWEEP_CHECK_SECONDS
+  if not veafCampaignOps.aircraft(side, "sweep") then
+    return
+  end
+  local roll, chance = math.random(100), veafCampaign.setting("air", "sweep_chance")
+  if not veafCampaignOps.sweepDue(now, veafCampaignOps.sweepReadyAt[side] or 0, veafCampaignOps.flightsUp(side, "cap"), roll, chance) then
+    return
+  end
+  if veafCampaignOps.flightsUp(side) >= veafCampaign.setting("air", "max_flights") then
+    return
+  end
+  local unit, origin = veafCampaignOps.sweepTarget(side)
+  local group = unit and unit:getGroup()
+  if not (unit and origin and group) then
+    return
+  end
+  local point = unit:getPoint()
+  local spawned = veafCampaignOps.paidSortie(side, veafCampaignOps.flightPrice(side, "sweep"), "a light sweep", function()
+    return veafCampaignOps.spawnFlight(
+      side,
+      "sweep",
+      origin,
+      "campaign_intercept",
+      { groupId = group:getID(), target = point },
+      veafCampaignOps.CAP_ALTITUDE
+    )
+  end)
+  if spawned then
+    veafCampaignOps.sweepReadyAt[side] = now + veafCampaign.setting("air", "sweep_cooldown_seconds")
+  end
 end
 
 --- Launch a strike on its cadence: CAS and SEAD in turn, at the enemy zone with the most to hit.
@@ -2485,6 +2676,8 @@ function veafCampaignOps.beat(now)
   veafCampaignOps.dispatchHelicopters(now)
   local enemy = veafCampaign.enemyOf(veafCampaign.playerSide())
   veafCampaignOps.maintainCaps(enemy)
+  veafCampaignOps.commitCaps(enemy, now)
+  veafCampaignOps.launchSweep(enemy, now)
   veafCampaignOps.launchStrike(enemy, now)
   veafCampaignOps.launchRaids(enemy, now)
 end
@@ -2514,6 +2707,7 @@ function veafCampaignOps.initialize()
   veafCampaignOps.raids, veafCampaignOps.nextRaid = {}, {}
   veafCampaignOps.usedNames, veafCampaignOps.nextAirDefenceReport = {}, nil
   veafCampaignOps.capDraws, veafCampaignOps.lastCapRefusal = {}, {}
+  veafCampaignOps.nextSweepCheck, veafCampaignOps.sweepReadyAt = {}, {}
   veafCampaignOps.feedSupport()
   veafCampaignOps.deaths, veafCampaignOps.groundedFields = {}, {}
   veafCampaignOps.counters = {

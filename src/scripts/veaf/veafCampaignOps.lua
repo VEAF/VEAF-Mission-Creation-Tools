@@ -179,6 +179,14 @@ veafCampaignOps.HOLD_ALTITUDE_SLACK = 1000
 --- (2026-11-16); David wants it tight on the target.
 veafCampaignOps.CARPET_LENGTH = 100
 
+--- Metres within which garrison units count as one cluster for a bomber's aim: the carpet falls on the most units it
+--- can reach, not on the middle of the zone (an airfield's runway, where no garrison unit stands: Rex, 2026-11-29).
+veafCampaignOps.GARRISON_CLUSTER = 300
+
+--- Seconds between two looks at a bomb in flight, and the longest it is followed.
+veafCampaignOps.BOMB_TRACK_STEP = 0.5
+veafCampaignOps.BOMB_TRACK_MAX = 120
+
 --- Seconds during which a flight just spawned counts as up even when DCS does not answer it by name yet
 --- (2026-11-16: a CAP spawned on its parking was taken for lost the next beat, and a second one sent and paid).
 veafCampaignOps.FLIGHT_GRACE = 60
@@ -1868,7 +1876,11 @@ function veafCampaignOps.spawnRaidBomber(record)
   if not (origin and target) then
     return false
   end
-  local aim = target:hasStructures() and target:structuresCenter() or target:getCenter()
+  -- a factory's buildings, else the garrison's densest cluster, else the middle of the zone: an airfield's is its runway
+  local aim = target:hasStructures() and target:structuresCenter()
+    or target:garrisonAim(veafCampaignOps.GARRISON_CLUSTER)
+    or target:getCenter()
+  record.garrisonBefore = target:countUnits()
   local params = { target = aim, airdromeId = record.airdromeId, home = origin:getCenter(), package = record.package }
   if record.hold then
     -- in a package it flies at the SEAD's speed, so that it stays behind it
@@ -2019,6 +2031,17 @@ function veafCampaignOps.followRaid(raid, now)
   end
   if raid.done then
     veafCampaign.debug("FLIGHT", "raid on [%s] ends: %s", raid.target, raid.outcome)
+    local zone = veafCampaign.zones[raid.target]
+    if zone and raid.garrisonBefore then
+      -- what the raid is for: said whatever the debug flag, so that the evening's log shows it without a Tacview
+      logger():info(
+        "bomber raid [%s] on [%s]: garrison units alive %d before, %d after",
+        raid.name,
+        raid.target,
+        raid.garrisonBefore,
+        (zone:countUnits())
+      )
+    end
   end
 end
 
@@ -2118,6 +2141,60 @@ local function isScenery(object)
   return object.unitName ~= nil and object.unitType == nil and tonumber(object.unitName) ~= nil
 end
 
+--- Where a bomb fell, said against the aim and the garrison: its distance to the aim, and to the nearest live
+--- garrison unit of the zone nearest the aim (the units as the zone records them).
+--- @param point table where the bomb ended, `{ x, z }`
+--- @param aim table the bomber's aim, `{ x, z }`
+--- @return string
+function veafCampaignOps.describeImpact(point, aim)
+  local text = string.format("x=%d z=%d, %d m from its aim", math.floor(point.x), math.floor(point.z), math.floor(distance2d(point, aim)))
+  local zone, zoneDistance = nil, nil
+  for _, candidate in ipairs(veafCampaign.zoneList) do
+    local d = candidate.placed and distance2d(candidate:getCenter(), aim)
+    if d and (not zoneDistance or d < zoneDistance) then
+      zone, zoneDistance = candidate, d
+    end
+  end
+  local nearest, nearestDistance = nil, nil
+  for _, group in ipairs(zone and zone.entry.garrison or {}) do
+    for _, unit in ipairs(group.units) do
+      local d = unit.alive and distance2d(point, unit)
+      if d and (not nearestDistance or d < nearestDistance) then
+        nearest, nearestDistance = unit, d
+      end
+    end
+  end
+  if nearest then
+    text = text .. string.format(", %d m from the nearest %s of [%s]", math.floor(nearestDistance), tostring(nearest.type), zone.name)
+  else
+    text = text .. ", no live garrison unit near"
+  end
+  return text
+end
+
+--- Follow a released bomb to where it ends and say where that is: the shot is logged where the aircraft was, which
+--- tells nothing about the impact (2026-11-29: 24 Mk-84 left over 4.7 km of track, the runway hit, no unit killed).
+local function trackBomb(weapon, flight, started)
+  local last = nil
+  local function look()
+    local ok, exists = pcall(weapon.isExist, weapon)
+    if ok and exists then
+      local okPoint, point = pcall(weapon.getPoint, weapon)
+      if okPoint and type(point) == "table" then
+        last = point
+      end
+      if timer.getTime() - started < veafCampaignOps.BOMB_TRACK_MAX then
+        veaf.scheduleFunction(look, nil, timer.getTime() + veafCampaignOps.BOMB_TRACK_STEP)
+        return
+      end
+    end
+    if last and flight.aim then
+      veafCampaign.debug("FLIGHT", "%s: a bomb falls %s", flight.name, veafCampaignOps.describeImpact(last, flight.aim))
+    end
+  end
+  veaf.scheduleFunction(look, nil, started + veafCampaignOps.BOMB_TRACK_STEP)
+end
+
 --- A weapon released, a kill, a landing, a crash: told when a campaign aircraft is in it.
 function veafCampaignOps.onFlightEvent(event)
   if type(event) ~= "table" then
@@ -2179,6 +2256,9 @@ function veafCampaignOps.onFlightEvent(event)
       near and string.format(", near [%s] %d km", near, math.floor(nearDistance / 1000)) or "",
       left and string.format(", %d left", left) or ""
     )
+    if flight.role == "bomber" and event.weapon and event.weapon.isExist then
+      trackBomb(event.weapon, flight, timer.getTime())
+    end
   elseif id == world.event.S_EVENT_KILL and (flight or victim) and not isScenery(event.dcsTarget or event.target) then
     veafCampaign.debug("FLIGHT", "%s kills %s", describe(event.initiator, flight), describe(event.target, victim))
   elseif flight and id == world.event.S_EVENT_LAND then

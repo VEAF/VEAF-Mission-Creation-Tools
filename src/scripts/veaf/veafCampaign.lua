@@ -1826,6 +1826,42 @@ function VeafCampaignZone:structuresCenter()
   return { x = x / #structures, y = 0, z = z / #structures }
 end
 
+--- Where a bomber should drop: the middle of the densest cluster of live garrison units, within `radius` metres of
+--- each other. A zone's centre is no aim: an airfield's is its runway, where no garrison unit stands, and a carpet laid
+--- there killed nothing (Rex, 2026-11-29).
+--- @param radius number metres within which units count as one cluster
+--- @return table|nil `{ x, y, z }`, nil when no garrison unit is alive
+function VeafCampaignZone:garrisonAim(radius)
+  local live = {}
+  for _, group in ipairs(self.entry.garrison or {}) do
+    for _, unit in ipairs(group.units) do
+      if unit.alive then
+        table.insert(live, unit)
+      end
+    end
+  end
+  local best, bestCount = nil, 0
+  for _, centre in ipairs(live) do
+    local cluster = {}
+    for _, other in ipairs(live) do
+      if (other.x - centre.x) ^ 2 + (other.z - centre.z) ^ 2 <= radius * radius then
+        table.insert(cluster, other)
+      end
+    end
+    if #cluster > bestCount then
+      best, bestCount = cluster, #cluster
+    end
+  end
+  if not best then
+    return nil
+  end
+  local x, z = 0, 0
+  for _, unit in ipairs(best) do
+    x, z = x + unit.x, z + unit.z
+  end
+  return { x = x / #best, y = 0, z = z / #best }
+end
+
 --- The mission-table category of a static type: a depot's warehouse and tank are "Warehouses", a factory's
 --- workshop "Fortifications", as the DCS unit database files them.
 --- @param typeName string

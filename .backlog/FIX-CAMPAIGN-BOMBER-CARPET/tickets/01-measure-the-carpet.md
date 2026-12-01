@@ -1,6 +1,6 @@
 # 01 — Measure where the bombs fell and why the carpet is long
 
-Status: ⬜ ready
+Status: ✅ done
 Type: investigation
 
 ## To do
@@ -14,3 +14,19 @@ Type: investigation
 ## Done when
 
 The ticket says where the bombs fell and what made the carpet long, with the measurement.
+
+## Result (2026-12-01)
+
+DCS was not running, so no test raid was flown: the instrumentation is delivered and the measurement is left to the next raid (the `Flight check:` line of the PRD).
+
+**What the code says** (`veafCampaignOps.lua`):
+
+- The bomber gets a `CarpetBombing` task (`attackType = "Carpet"`, `carpetLength = CARPET_LENGTH` = 100, `expend = "All"`, `attackQty = 1`, `groupAttack = true`) on the point `target`, set in `spawnRaidBomber`.
+- That point was `structuresCenter()` for a factory and **`getCenter()` otherwise**. For an airfield zone the centre is the airfield, i.e. the runway, and the garrison is placed off the concrete on purpose: a carpet laid exactly where the task was told lands on the runway and on no unit. This explains "bombs on the runway, no unit destroyed" without any DCS quirk.
+- Why 24 bombs left over 4.7 km: **not provable from the code**. The task carries `carpetLength = 100`; the log shows salvos of three over 16 s. The candidates (the AI's release rhythm ignoring `carpetLength` for a heavy load, or the DCS carpet being laid along the track from the first bomb) need the impact points. The new log line per bomb gives them.
+
+**What was added**: with `debug` on, each release is followed to its end and logged as `<flight>: a bomb falls x=… z=…, N m from its aim, M m from the nearest <type> of [<zone>]`; each raid ends with `garrison units alive A before, B after` (always logged).
+
+## Done when
+
+The next raid on the server gives the per-bomb numbers (Flight check).

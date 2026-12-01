@@ -1511,7 +1511,8 @@ end
 function veafCampaignOps.commitCaps(side, now)
   local players = coalition.getPlayers(veafCampaign.SIDES[veafCampaign.enemyOf(side)]) or {}
   for _, flight in ipairs(veafCampaignOps.flights) do
-    if flight.side == side and flight.role == "cap" and flight.zone and not flight.done then
+    -- not a raid's BARCAP: it holds its station for its bombers
+    if flight.side == side and flight.role == "cap" and flight.zone and not flight.package and not flight.done then
       local units = airborneUnits(flight.name)
       local candidates = {}
       for _, player in ipairs(#units > 0 and players or {}) do
@@ -1613,6 +1614,9 @@ function veafCampaignOps.launchSweep(side, now)
   end
   local roll, chance = math.random(100), veafCampaign.setting("air", "sweep_chance")
   if not veafCampaignOps.sweepDue(now, veafCampaignOps.sweepReadyAt[side] or 0, veafCampaignOps.flightsUp(side, "cap"), roll, chance) then
+    return
+  end
+  if veafCampaignOps.flightsUp(side) >= veafCampaign.setting("air", "max_flights") then
     return
   end
   local unit, origin = veafCampaignOps.sweepTarget(side)

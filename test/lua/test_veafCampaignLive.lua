@@ -732,6 +732,19 @@ function TestCampaignAir:test_a_sweep_waits_out_its_cooldown()
   luaunit.assertEquals(#self.flights, 1)
 end
 
+function TestCampaignAir:test_no_sweep_at_the_most_flights_and_no_commitment_of_a_raid_barcap()
+  start({ air = { max_flights = 1, red = { cap = AIRCRAFT, sweep = AIRCRAFT }, blue = { cap = AIRCRAFT } } })
+  playersAre(player({ x = 120000 }, 21, { Helicopters = true }))
+  veafCampaignOps.flights = { { name = "up", side = "red", role = "cas", spawnedAt = timer.getTime() } }
+  veafCampaignOps.launchSweep("red", 5000)
+  luaunit.assertEquals(#self.flights, 0)
+  local flight, tasks = capFlight()
+  flight.package = "raid 1"
+  playersAre(player({ x = 65000 }, 11))
+  veafCampaignOps.commitCaps("red", 100)
+  luaunit.assertEquals(#tasks.set, 0)
+end
+
 function TestCampaignAir:test_no_sweep_while_a_cap_is_up_or_for_a_fighter_or_far_from_a_red_zone()
   start({ air = { red = { cap = AIRCRAFT, sweep = AIRCRAFT }, blue = { cap = AIRCRAFT } } })
   playersAre(player({ x = 120000 }, 21)) -- a fighter: the CAP's business

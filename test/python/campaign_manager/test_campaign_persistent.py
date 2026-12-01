@@ -218,6 +218,22 @@ class TestTheAircraft:
         air = _persistent(dynamic={"air": {"strike_seconds": 600, "max_flights": 2}}).dynamic["air"]
         assert (air["strike_seconds"], air["max_flights"]) == (600, 2)
 
+    def test_the_light_sweep_is_shipped_with_r60m_and_has_its_own_settings(self) -> None:
+        # FEAT-CAMPAIGN-AIR-THREAT 02
+        air = _persistent(dynamic={"air": {"sweep_chance": 50, "sweep_cooldown_seconds": 600}}).dynamic["air"]
+        assert (air["sweep_chance"], air["sweep_cooldown_seconds"]) == (50, 600)
+        sweep = air["red"]["sweep"]
+        assert sweep["type"] == "L-39ZA"
+        assert any(
+            "R_60" in str(pylon["CLSID"]) or "60" in str(pylon["CLSID"])
+            for pylon in sweep["payload"]["pylons"].values()
+        )
+
+    def test_a_sweep_chance_above_a_hundred_is_refused(self) -> None:
+        campaign, issues = _parse(head={"mode": "persistent"}, dynamic={"air": {"sweep_chance": 101}})
+        assert campaign is None
+        assert any("dynamic.air.sweep_chance" in m for m in _errors(issues))
+
 
 class TestTheDataTable:
     def test_a_persistent_mission_carries_its_mode_and_settings(self) -> None:

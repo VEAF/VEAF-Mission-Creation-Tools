@@ -402,9 +402,9 @@ function TestCampaignAir:test_the_cap_count_follows_the_opposition_level()
   opposition(2)
   luaunit.assertEquals(veafCampaignOps.wantedCaps(), 1)
   opposition(8)
-  luaunit.assertEquals(veafCampaignOps.wantedCaps(), 3)
+  luaunit.assertEquals(veafCampaignOps.wantedCaps(), 4) -- one per 2 players (FEAT-CAMPAIGN-AIR-THREAT 01)
   opposition(20)
-  luaunit.assertEquals(veafCampaignOps.wantedCaps(), 4)
+  luaunit.assertEquals(veafCampaignOps.wantedCaps(), 6)
   opposition(4, true)
   luaunit.assertEquals(veafCampaignOps.wantedCaps(), 0)
 end
@@ -583,6 +583,165 @@ function TestCampaignAir:test_no_airfield_no_sortie()
   veafCampaign.data = campaignData
   veafCampaign.initialize()
   veafCampaignOps.maintainCaps("red")
+  luaunit.assertEquals(#self.flights, 0)
+end
+
+-- FEAT-CAMPAIGN-AIR-THREAT 01: a CAP only engaged what its own radar showed inside its zone's radius (22 km over
+-- Hama on 2026-11-28), so a player at 40 km was never met. It now commits on a player within the radius plus
+-- `CAP_COMMIT_MARGIN` of its zone, out of the air defence of the player's side.
+local function player(point, id, attributes)
+  local unit = unitAt(point, { inAir = true, player = "P" .. id })
+  unit.getID = function()
+    return id
+  end
+  unit.hasAttribute = function(_, name)
+    return (attributes or { Fighters = true })[name] == true
+  end
+  return unit
+end
+
+--- A red CAP over Senaki (x = 100000, radius 22 km) whose two aircraft record what they are told.
+local function capFlight()
+  local tasks = { set = {}, reset = 0 }
+  local function aircraft()
+    return {
+      isExist = function()
+        return true
+      end,
+      getLife = function()
+        return 1
+      end,
+      inAir = function()
+        return true
+      end,
+      getController = function()
+        return {
+          setTask = function(_, task)
+            table.insert(tasks.set, task)
+          end,
+          resetTask = function()
+            tasks.reset = tasks.reset + 1
+          end,
+        }
+      end,
+    }
+  end
+  dcs_mocks.addGroup("red cap Senaki", {
+    getUnits = function()
+      return { aircraft(), aircraft() }
+    end,
+  })
+  local flight =
+    { name = "red cap Senaki", side = "red", role = "cap", zone = { x = 100000, z = 0, radius = 22000 }, spawnedAt = timer.getTime() }
+  table.insert(veafCampaignOps.flights, flight)
+  return flight, tasks
+end
+
+local function playersAre(...)
+  local units = { ... }
+  coalition.getPlayers = function()
+    return units
+  end
+end
+
+function TestCampaignAir:test_a_cap_remembers_the_zone_it_covers()
+  start()
+  veafCampaignOps.maintainCaps("red")
+  local zone = veafCampaignOps.flights[1].zone
+  luaunit.assertEquals({ zone.x, zone.z }, { 100000, 0 })
+  luaunit.assertTrue(zone.radius >= veafCampaignOps.CAP_MIN_RADIUS)
+end
+
+function TestCampaignAir:test_the_cap_commits_on_the_nearest_player_within_its_zone_and_the_margin()
+  local zoneAt = { x = 100000, z = 0, radius = 22000 }
+  local near, far, outside = { id = 1, x = 70000, z = 0 }, { id = 2, x = 55000, z = 0 }, { id = 3, x = 30000, z = 0 }
+  luaunit.assertEquals(veafCampaignOps.commitPick(zoneAt, { far, outside, near }).id, 1)
+  luaunit.assertEquals(veafCampaignOps.commitPick(zoneAt, { far }).id, 2) -- 45 km: inside 22 + 30
+  luaunit.assertNil(veafCampaignOps.commitPick(zoneAt, { outside })) -- 70 km
+  luaunit.assertNil(veafCampaignOps.commitPick(zoneAt, {}))
+end
+
+function TestCampaignAir:test_a_cap_goes_for_a_player_out_of_its_radius_and_lets_go_when_he_leaves()
+  start()
+  local flight, tasks = capFlight()
+  playersAre(player({ x = 65000 }, 11)) -- 35 km from the zone's centre, 22 km radius: out of it, in the margin
+  veafCampaignOps.commitCaps("red", 100)
+  luaunit.assertEquals(#tasks.set, 2) -- both aircraft
+  luaunit.assertEquals(tasks.set[1], { id = "EngageUnit", params = { unitId = 11, weaponType = "ALL" } })
+  luaunit.assertEquals(flight.committed, 11)
+  veafCampaignOps.commitCaps("red", 110)
+  luaunit.assertEquals(#tasks.set, 2) -- not told again at every beat
+  veafCampaignOps.commitCaps("red", 100 + veafCampaignOps.CAP_COMMIT_REFRESH)
+  luaunit.assertEquals(#tasks.set, 4) -- but re-told now and then, the watchdog may have reset it
+  playersAre(player({ x = 0 }, 11))
+  veafCampaignOps.commitCaps("red", 200)
+  luaunit.assertEquals(tasks.reset, 2)
+  luaunit.assertNil(flight.committed)
+end
+
+function TestCampaignAir:test_a_cap_does_not_follow_a_player_into_the_air_defence_of_his_side()
+  start()
+  veafCampaign.zones["Poti"].entry.owner = "blue" -- 15 km from the player, its guns and short-range missiles reach him
+  veafCampaign.zones["Poti"].entry.garrison = garrison("Poti")
+  local _, tasks = capFlight()
+  playersAre(player({ x = 65000 }, 11))
+  veafCampaignOps.commitCaps("red", 100)
+  luaunit.assertEquals(#tasks.set, 0)
+end
+
+function TestCampaignAir:test_a_cap_commits_on_a_helicopter_only_on_the_draw()
+  start({ air = { cap_helicopter_chance = 0, red = { cap = AIRCRAFT }, blue = { cap = AIRCRAFT } } })
+  local _, tasks = capFlight()
+  playersAre(player({ x = 65000 }, 11, { Helicopters = true }))
+  veafCampaignOps.commitCaps("red", 100)
+  luaunit.assertEquals(#tasks.set, 0)
+  veafCampaign.data.dynamic.air.cap_helicopter_chance = 100
+  veafCampaignOps.capDraws = {}
+  veafCampaignOps.commitCaps("red", 110)
+  luaunit.assertEquals(#tasks.set, 2)
+end
+
+-- FEAT-CAMPAIGN-AIR-THREAT 02: with no fighter up, a light sweep (Su-25 or L-39 with R-60M) now and then.
+function TestCampaignAir:test_a_sweep_is_due_when_no_fighter_is_up_the_cooldown_is_over_and_the_roll_wins()
+  local due = veafCampaignOps.sweepDue
+  luaunit.assertTrue(due(1000, 900, 0, 30, 30))
+  luaunit.assertFalse(due(1000, 900, 1, 30, 30)) -- a fighter is up
+  luaunit.assertFalse(due(800, 900, 0, 30, 30)) -- cooling down
+  luaunit.assertFalse(due(1000, 900, 0, 31, 30)) -- the roll lost
+  luaunit.assertFalse(due(1000, 900, 0, 1, 0)) -- a chance of nought never wins
+end
+
+function TestCampaignAir:test_a_sweep_goes_for_a_helicopter_near_a_red_zone_and_costs_its_price()
+  start({ air = { red = { cap = AIRCRAFT, sweep = AIRCRAFT }, blue = { cap = AIRCRAFT } } })
+  local price = veafCampaignOps.flightPrice("red", "sweep")
+  luaunit.assertTrue(price > 0)
+  playersAre(player({ x = 120000 }, 21, { Helicopters = true })) -- 20 km from Senaki
+  veafCampaignOps.launchSweep("red", 5000)
+  luaunit.assertEquals(#self.flights, 1)
+  luaunit.assertEquals(self.flights[1].role, "campaign_intercept")
+  luaunit.assertEquals(self.flights[1].params.groupId, 77)
+  luaunit.assertEquals(veafCampaignOps.flights[1].role, "sweep")
+  luaunit.assertEquals(veafCampaignOps.flights[1].price, price)
+end
+
+function TestCampaignAir:test_a_sweep_waits_out_its_cooldown()
+  start({ air = { sweep_cooldown_seconds = 1800, red = { cap = AIRCRAFT, sweep = AIRCRAFT }, blue = { cap = AIRCRAFT } } })
+  playersAre(player({ x = 120000 }, 21, { Helicopters = true }))
+  veafCampaignOps.launchSweep("red", 5000)
+  veafCampaignOps.launchSweep("red", 5000 + 1799)
+  luaunit.assertEquals(#self.flights, 1)
+end
+
+function TestCampaignAir:test_no_sweep_while_a_cap_is_up_or_for_a_fighter_or_far_from_a_red_zone()
+  start({ air = { red = { cap = AIRCRAFT, sweep = AIRCRAFT }, blue = { cap = AIRCRAFT } } })
+  playersAre(player({ x = 120000 }, 21)) -- a fighter: the CAP's business
+  veafCampaignOps.launchSweep("red", 5000)
+  playersAre(player({ x = 0 }, 22, { Helicopters = true })) -- 100 km from Senaki
+  veafCampaignOps.launchSweep("red", 9000)
+  luaunit.assertEquals(#self.flights, 0)
+  playersAre(player({ x = 120000 }, 23, { Battleplanes = true }))
+  veafCampaignOps.flights = { { name = "up", side = "red", role = "cap", spawnedAt = timer.getTime() } }
+  veafCampaignOps.launchSweep("red", 20000)
   luaunit.assertEquals(#self.flights, 0)
 end
 

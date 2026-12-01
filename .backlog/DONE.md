@@ -10,6 +10,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 A bought bomber raid killed nothing (bombs on the runway, Rex 2026-11-29): the aim was the zone's centre, an airfield's runway. A raid now aims at the densest cluster of the garrison, and the log tells where each bomb falls and the garrison before and after. Flight check: the next raid on the server gives the per-bomb numbers (why 24 bombs left over 4.7 km); AttackGroup and JDAM stay open if the aim is not enough.
 
+### [FEAT-CAMPAIGN-AIR-THREAT](FEAT-CAMPAIGN-AIR-THREAT/PRD.md) · ✅
+
+Rex found the red air threat harmless. The log showed one red CAP of two MiG-29 at a time, engaging only inside its 22 km circle: a CAP now goes for a player within 30 km of its circle, `cap_per_players` 3 → 2 and `max_flights` 4 → 6, and a light sweep (L-39ZA with R-60M, a chance, a cooldown, paid from the stock) goes for helicopters and attack airplanes when no fighter is up. Closed 2026-12-01; the fight is a flight check.
+
 ### [FIX-CAMPAIGN-REX-FIELD-REPORTS](FIX-CAMPAIGN-REX-FIELD-REPORTS/PRD.md) · ✅
 
 Two of Rex's reports of 2026-11-29: the vehicles of a zone garrison drive about their zone and scatter when attacked (`dynamic.garrison`, with a `static` option), and a captured airfield's dynamic slots spawned the red template (no waypoints, no presets) because the enemy side's default sweep re-linked the airfields the player side lists. Closed 2026-11-30; a flight check stays.

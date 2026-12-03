@@ -111,8 +111,15 @@ class TestBuildWiring(unittest.TestCase):
 
     def test_the_disabled_presets_step_removes_the_pages(self) -> None:
         build = Path(__file__).resolve().parents[3] / "src/python/veaf-tools/veaf_tools/commands/build.py"
-        source = build.read_text(encoding="utf-8")
-        self.assertRegex(
-            source,
-            r"(?m)^(\s*)if presets_path:\n(?:\1\s+.*\n|\s*\n)+\1else:\n\1\s+.*remove_presets_kneeboard_pages\(variant_output\)",
+        lines = build.read_text(encoding="utf-8").splitlines()
+        start = next(n for n, line in enumerate(lines) if line.strip() == "if presets_path:")
+        indent = len(lines[start]) - len(lines[start].lstrip())
+        # the next line at the `if`'s own indentation closes its body: it must be its `else:`
+        branch = next(
+            n
+            for n in range(start + 1, len(lines))
+            if lines[n].strip() and len(lines[n]) - len(lines[n].lstrip()) <= indent
         )
+        self.assertEqual(lines[branch].strip(), "else:")
+        body = next(line for line in lines[branch + 1 :] if line.strip() and not line.strip().startswith("#"))
+        self.assertEqual(body.strip(), "remove_presets_kneeboard_pages(variant_output)")

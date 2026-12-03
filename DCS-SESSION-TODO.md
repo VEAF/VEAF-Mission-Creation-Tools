@@ -81,6 +81,22 @@ Branch `fix/1317-human-group-coalition`. `veafRadio` now records each human grou
    - **It is listed**: the side guard does not hold in game — re-open #1317 with the output of step 3.
 5. If there is a red dynamic slot: take it, then repeat steps 3 and 4. Same verdicts; this is the case Sharko flagged.
 
+### R57. A VEAF FARP under CTLD 2: troops at the FARP, and nothing left once it is destroyed — **no pilot, someone sitting in a helicopter slot**
+Issue #1320, branch `fix/1320-farp-ctld2`. On the mocks: `-farp` registers a CTLD troop zone beside the logistic zone, and a FARP static read as destroyed (`isExist()` false or `getLife()` 0, or no longer found by name once found) unregisters both within 10 s. What the mocks cannot show: what DCS answers for a destroyed FARP static, and whether CTLD then offers troops and crates.
+**Prepare**: a scratch mission built from the branch with CTLD on, security off, the bridge (`dcs_bridge`), a blue CH-47F or UH-1H slot **cold on the ground** at an open spot, and an editor FARP named `FARP Editor` elsewhere on the map.
+1. `dcs.log` at start-up: no line `FARP FARP Editor destroyed` in the first minute.
+   - **There is one**: the editor FARP's name does not resolve the way `-farp`'s does; its zones were removed by mistake. Stop and report.
+2. No need to fly to `FARP Editor` (a blue one): through the bridge, `CTLDZoneManager.getInstance():getTroopZoneAtPoint(Airbase.getByName("FARP Editor"):getPoint(), 2)` returns a zone (blue editor FARP), and nil with `1`.
+   - **nil with `2`**: the editor FARP's zones still serve no coalition; report it.
+3. Sit in the helicopter. Place a map marker 80 m from it with `-farp, name Test`. `dcs.log` shows `CTLDZoneManager: FOB troop zone 'Test' r=150m` beside `FOB logistic zone 'Test'`.
+4. Open the CTLD F10 menu in the helicopter.
+   - **Troops can be loaded, and crates requested**: point (1) of the issue is fixed.
+   - **No troop entry, or CTLD says no pickup zone**: the troop zone does not reach the helicopter; note CTLD's exact message.
+5. Destroy the FARP static through the bridge: `trigger.action.explosion(StaticObject.getByName("Test"):getPoint(), 1000)`. Then read `local s = StaticObject.getByName("Test"); return s and {s:isExist(), s:getLife()}`.
+   - Write the answer in `known-limitations.yaml` (`kind: dcs`, dated): found or not, `isExist`, `getLife`. If the FARP stands (`getLife()` above 0), say so and repeat with a larger power; that a FARP resists, too, is a measurement.
+6. Within 10 s of the destruction, `dcs.log` shows `FARP Test destroyed: removing its CTLD logistic and troop zones`, then CTLD's `logistic zone 'Test' unregistered` and `troop zone 'Test' unregistered`. Open the CTLD F10 menu again.
+   - **No crate request and no troop loading**: point (2) of the issue is fixed; close the item.
+   - **Crates or troops still offered, or no VEAF line**: the destroyed FARP is not read as destroyed; the step-5 answer says why.
 ### R55. Two DCS 2.9.31 fixes, still unmeasured on 2.9.32 — **a pilot for (a), none for (b)**
 
 [`CHORE-DCS-2932-DATA-REGEN`](.backlog/CHORE-DCS-2932-DATA-REGEN/PRD.md) 04. DCS 2.9.31 (build 29434) lists two fixes that touch what VMCT reads or writes; David runs DCS 2.9.32.30490 since 2026-11-26. Nothing is known yet: a measurement goes to `known-limitations.yaml` (`kind: dcs`, with its date and the value), no measurement, nothing is written.

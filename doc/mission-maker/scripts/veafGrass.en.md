@@ -83,6 +83,15 @@ Four things worth knowing:
 > The markers of an `Invisible FARP` sit close to the centre on purpose, to show where the FARP is:
 > they do not move.
 
+### FARPs and CTLD {#farp-ctld}
+
+When CTLD is loaded, every FARP this module dresses (placed by `-farp`, or placed in the editor and named `FARP …`) also becomes, for its coalition and within 150 m:
+
+- a **logistic zone**: crates can be requested there;
+- a **troop zone**: a helicopter landed there can board troops.
+
+When the FARP is destroyed, both zones go within ten seconds: no more crates or troops at that spot.
+
 ### Refilling warehouses
 
 Since DCS 2.8, spawned FARPs come up with an empty warehouse. The module provides functions to refill them:

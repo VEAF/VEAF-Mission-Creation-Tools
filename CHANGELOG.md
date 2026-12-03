@@ -43,6 +43,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **`SKYNET_MONITOR` no longer starts a second Skynet** (#1273, reported by MacFlorent): the build looked for the `SKYNET` it requires among the VEAF modules only, while `modules:` keeps `SKYNET` with the community scripts. It found none, added one with the default settings and started Skynet twice — first without the mission's settings, and even when the mission had set `initialized_by_mission: true`. A declared `SKYNET` is now the one that starts, once; a mission that does not declare it still gets one, with its defaults and a warning.
 
+- **A failed SBOM can no longer hold back a release** (FIX-1248-SBOM-BEST-EFFORT, issue #1248): the release workflow attaches `sbom.cyclonedx.json` as its last step, after `published-latest` has moved, and a failure there only turns the run orange; before, it would have left everyone on the previous version and skipped the map-capture kit and the Linux and macOS binaries. `cyclonedx-bom` is pinned to 9.0.2 in the dev group of `pyproject.toml`, instead of whatever PyPI served on the day.
+
 ## [6.41.0] — 2026-11-30
 
 - **A zone repaired in the persistent campaign no longer puts a unit back on its wreck** (FEAT-CAMPAIGN-SUPPLY-CONVOYS 01, Rex's report of 2026-11-29): a unit brought back by a supply stands on the next place of a spiral around its first one, 12 m apart at least, recorded in the save, so one destroyed again never lands on an earlier wreck either.

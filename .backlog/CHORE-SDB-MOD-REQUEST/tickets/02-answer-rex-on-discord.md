@@ -1,6 +1,6 @@
 # 02 — Answer Rex on Discord once David has decided
 
-Status: ⬜ ready
+Status: ✅ done
 Type: chore (communication)
 Files: none
 
@@ -14,7 +14,13 @@ Start-Process "discord://-/channels/471061487662792715/1572010616795959566/15777
 
 His first ask, with the link to the mod: id `1574076370466644001`, same channel.
 
-**Wait for David's decision before writing anything.** The answer is his call, not the session's. This ticket closes after he has said yes or no.
+**Done 2026-12-03.** David decided no, approved the exact text, and it was posted as him, in reply to Rex's 2026-12-02 message:
+
+```powershell
+Start-Process "discord://-/channels/471061487662792715/1572010616795959566/1578057398382370859"
+```
+
+What was said, for the record: he was right about the warehouses; the mod is not optional because its SDBs need a static object in the mission and any mod unit greys out the join button for clients without it; the cost would land on every campaign pilot, not just the F-15E ones; the author's own readme says multiplayer is still to be verified. The answer names what would change our mind — pinnable versioned releases, and the author reporting multiplayer verified — and asks Rex to flag it if that happens, since he follows the mod more closely than we do.
 
 What the answer owes him, whichever way it goes:
 

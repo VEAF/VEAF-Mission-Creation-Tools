@@ -48,9 +48,9 @@ modules:
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `enabled` | boolean | `false` | Enable Skynet integration |
-| `include_red_in_radio` | boolean | `false` | Add RED IADS status to F10 radio menu |
+| `include_red_in_radio` | boolean | `false` | Add RED IADS status to F10 radio menu. The menu, which both coalitions see, also offers [Skynet's map view](https://veaf.github.io/Skynet-IADS/3.7.0/en/map-view/) |
 | `debug_red` | boolean | `false` | Enable verbose Skynet debug for RED coalition |
-| `include_blue_in_radio` | boolean | `false` | Add BLUE IADS status to F10 radio menu |
+| `include_blue_in_radio` | boolean | `false` | Add BLUE IADS status to F10 radio menu. The menu, which both coalitions see, also offers [Skynet's map view](https://veaf.github.io/Skynet-IADS/3.7.0/en/map-view/) |
 | `debug_blue` | boolean | `false` | Enable verbose Skynet debug for BLUE coalition |
 | `dynamic_spawn` | boolean | `false` | Also integrate groups that appear **during** the mission — see [Groups appearing during the mission](#dynamic-spawn) |
 | `spotter_network` | boolean | `false` | Enable the spotter network — see [Spotter network](#spotter-network) |

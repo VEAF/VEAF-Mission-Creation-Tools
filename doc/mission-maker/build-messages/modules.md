@@ -132,6 +132,7 @@ Seule exception : une liste que CTLD a ajoutée après la version de votre fichi
 Deux messages peuvent l'accompagner, que la commande ne traite pas :
 
 - **des réglages que le catalogue ne connaît plus** : CTLD les ignore, vous pouvez les retirer dans `ctld-tools` ;
+  un réglage que CTLD lit sans qu'il soit au catalogue (`i18n_lang`, `logisticZoneSmokeColor`, `troopZoneSmokeColor`) n'est jamais dans cette liste ;
 - **des nouveautés dans des tables que la mission possède** (`capabilitiesByType.UH-1H.crateSpawnSector`, par exemple) : CTLD lit ces tables en entier, sans retomber sur le catalogue, donc la mission garde l'ancien comportement.
   Les ajouter change le jeu ; c'est à vous de le décider, dans `ctld-tools`.
 

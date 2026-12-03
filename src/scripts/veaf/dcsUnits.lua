@@ -18,7 +18,7 @@ dcsUnits = {}
 dcsUnits.Id = "DCSUNITS"
 
 --- Version (provenance: the datamine ref the data was generated from).
-dcsUnits.Version = "datamine-72ea893c"
+dcsUnits.Version = "datamine-c2e958cb"
 
 dcsUnits.logger = veaf.loggers.new(dcsUnits.Id, dcsUnits.LogLevel)
 
@@ -278,6 +278,7 @@ dcsUnits.DcsUnitsDatabase = {
       ["All"] = true,
       ["Battle airplanes"] = true,
       ["Battleplanes"] = true,
+      ["Datalink"] = true,
       ["NonAndLightArmoredUnits"] = true,
       ["NonArmoredUnits"] = true,
       ["Planes"] = true,

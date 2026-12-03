@@ -91,12 +91,20 @@ comme un terrain. Chacun reçoit ce qu'il peut réellement accueillir — un por
 les hélicoptères, un FARP ou une frégate les hélicoptères seuls — et un navire sans pont d'envol,
 un pétrolier par exemple, n'est pas touché.
 
+Sur une carte où la plupart des terrains ont une coalition, cela fait beaucoup de points de départ : chaque hélipad, chaque plateforme pétrolière, chaque navire de la coalition propose ses slots, en démarrage à chaud.
+Pour en ouvrir moins, listez les terrains (`airports:`) ou fermez-en quelques-uns (section suivante).
+
 ## Ce que vous devez faire dans l'éditeur DCS {#in-the-editor}
 
 **Une seule chose : donner le terrain à une coalition.** Sans liste `airports:`, le build ne retient
 que les aérodromes dont la coalition correspond au bloc — un aérodrome neutre est donc ignoré, par
 décision. Le reste — `dynamicSpawn`, le démarrage à chaud, le stock, les liens vers les modèles —
 est écrit par le build ; ne le réglez pas à la main, il serait réécrit.
+
+**Une exception : fermer un terrain.** Dans la mission construite, décochez les slots dynamiques du terrain dans l'éditeur, enregistrez, puis lancez `extract`.
+Il inscrit le terrain sous `exclude_airports` dans `src/warehouses.yaml` et le dit dans sa sortie ; le build suivant le laisse fermé.
+Recochez la case et refaites `extract` pour le rouvrir.
+Seule une mission sortie du build est lue ainsi : dans une mission jamais construite, la case décochée est le réglage par défaut de l'éditeur, pas un choix.
 
 ## Restreindre, si vous voulez {#restrict}
 

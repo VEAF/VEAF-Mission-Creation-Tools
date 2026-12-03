@@ -14,4 +14,10 @@ from .warehouses_injector_worker import (
     record_editor_closures,
 )
 
-__all__ = ["EditorClosures", "WarehousesInjectorWorker", "WarehousesResult", "apply_warehouses", "record_editor_closures"]
+__all__ = [
+    "EditorClosures",
+    "WarehousesInjectorWorker",
+    "WarehousesResult",
+    "apply_warehouses",
+    "record_editor_closures",
+]

@@ -466,6 +466,9 @@ template group via `linkDynTempl`.
   for every base of a declared coalition with no `airports:` list (measured on GermanyCW-v6: 61
   airports opened instead of 12). A base both listed and excluded stays closed, with a warning.
 
+- `extract` writes it too (#1122): on a mission that came out of the build, a base the build opened and the mission maker closed in the editor is listed under `exclude_airports`, and an excluded base reopened by hand leaves the list.
+  An undeclared coalition and a mission never built are not read: there `dynamicSpawn = false` is the editor's default, not a choice.
+
 - `template` references a template group by **name**; omit it to auto-match a
   template group of the same **aircraft type** (same coalition).
 - Airports may be named only on installed theatres present in the committed

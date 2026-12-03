@@ -47,6 +47,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **A failed SBOM can no longer hold back a release** (FIX-1248-SBOM-BEST-EFFORT, issue #1248): the release workflow attaches `sbom.cyclonedx.json` as its last step, after `published-latest` has moved, and a failure there only leaves the SBOM out (the job stays green, the failed step shows in its log); before, it would have left everyone on the previous version and skipped the map-capture kit and the Linux and macOS binaries. `cyclonedx-bom` is pinned to 9.0.2 in the dev group of `pyproject.toml`, instead of whatever PyPI served on the day.
 
+- **A base closed in the Mission Editor after a build stays closed at the next build** (FIX-1122-EDITOR-CLOSED-DYNAMIC-SLOTS, issue #1122, reported by tripack): `pipeline.warehouses` opens every base of a side declared with no `airports:` list, so dynamic slots unticked by hand in a built mission came back at the next build. `extract` now lists such a base under `<side>.exclude_airports` in `src/warehouses.yaml`, which the build honours, and takes back out an excluded base ticked again; it says which in its output. Only a mission that came out of the build is read this way: elsewhere `dynamicSpawn = false` is the editor's default. The dynamic slots page also says what a side with no `airports:` list opens: every helipad, oil platform and ship, with a hot start.
+
 ## [6.41.0] — 2026-11-30
 
 - **A zone repaired in the persistent campaign no longer puts a unit back on its wreck** (FEAT-CAMPAIGN-SUPPLY-CONVOYS 01, Rex's report of 2026-11-29): a unit brought back by a supply stands on the next place of a spiral around its first one, 12 m apart at least, recorded in the save, so one destroyed again never lands on an earlier wreck either.

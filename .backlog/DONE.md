@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-1122-EDITOR-CLOSED-DYNAMIC-SLOTS](FIX-1122-EDITOR-CLOSED-DYNAMIC-SLOTS/PRD.md) · ✅
+
+Issue #1122 (tripack): dynamic slots unticked in the Mission Editor on a built mission came back at the next build, because `pipeline.warehouses` opens every base of a side declared with no `airports:` list. `extract` now records such a base under `<side>.exclude_airports` in `src/warehouses.yaml` and removes one ticked again, on a build output only (David's option 1, 2026-12-03). One ticket, branch `fix/1122-warehouses-keep-dynamic-slots`.
+
 ### [FIX-1248-SBOM-BEST-EFFORT](FIX-1248-SBOM-BEST-EFFORT/PRD.md) · ✅
 
 Issue #1248: the release SBOM step sat between the publication and the `published-latest` move, with no `continue-on-error` and an unpinned `pip install cyclonedx-bom`; a failure would have left everyone on the previous version and skipped the kit and the Unix binaries. Now the last step, best effort, with `cyclonedx-bom` pinned in the dev group of `pyproject.toml` (David's option 1, 2026-12-03). One ticket, branch `fix/1248-sbom-best-effort`.

@@ -1,5 +1,5 @@
-env.info("--- SKYNET VERSION: 3.5.0 | BUILD TIME: 21.09.2026 1038Z ---")
-do
+env.info("--- SKYNET VERSION: 3.7.0 ---")
+do -- skynet-iads-utils.lua
   --[[
 SkynetIADSUtils -- the handful of helpers Skynet used to borrow from MiST.
 
@@ -288,8 +288,8 @@ it, the reason is written at the call site.
     end)
     return names
   end
-end
-do
+end -- skynet-iads-utils.lua
+do -- skynet-iads-supported-types.lua
   --this file contains the required units per sam type
   samTypesDB = {
     ["S-200"] = {
@@ -359,6 +359,7 @@ do
       },
       ["harm_detection_chance"] = 90,
       ["can_engage_harm"] = true,
+      ["can_engage_missile"] = true,
     },
     ["Buk"] = {
       ["type"] = "complex",
@@ -470,6 +471,7 @@ do
       },
       ["harm_detection_chance"] = 90,
       ["can_engage_harm"] = true,
+      ["can_engage_missile"] = true,
     },
     ["Hawk"] = {
       ["type"] = "complex",
@@ -508,6 +510,7 @@ do
         ["NATO"] = "Roland ADS",
       },
       ["harm_detection_chance"] = 60,
+      ["can_engage_missile"] = true,
     },
     ["NASAMS"] = {
       ["type"] = "complex",
@@ -528,6 +531,7 @@ do
         },
       },
       ["can_engage_harm"] = true,
+      ["can_engage_missile"] = true,
       ["harm_detection_chance"] = 90,
     },
     ["2S6 Tunguska"] = {
@@ -595,6 +599,7 @@ do
       },
       ["harm_detection_chance"] = 90,
       ["can_engage_harm"] = true,
+      ["can_engage_missile"] = true,
     },
     ["Gepard"] = {
       ["type"] = "single",
@@ -654,6 +659,8 @@ do
       },
       ["harm_detection_chance"] = 10,
       ["can_engage_harm"] = true,
+      ["can_engage_bomb"] = true,
+      ["can_engage_missile"] = true,
     },
     ["HQ-7"] = {
       ["searchRadar"] = {
@@ -670,6 +677,8 @@ do
         ["NATO"] = "CSA-4",
       },
       ["harm_detection_chance"] = 30,
+      ["can_engage_harm"] = true,
+      ["can_engage_missile"] = true,
     },
     ["Tor M2"] = {
       ["type"] = "single",
@@ -684,6 +693,8 @@ do
       },
       ["harm_detection_chance"] = 90,
       ["can_engage_harm"] = true,
+      ["can_engage_bomb"] = true,
+      ["can_engage_missile"] = true,
     },
     ["Pantsir S1"] = {
       ["type"] = "single",
@@ -698,6 +709,8 @@ do
       },
       ["harm_detection_chance"] = 10,
       ["can_engage_harm"] = true,
+      ["can_engage_bomb"] = true,
+      ["can_engage_missile"] = true,
     },
     ["Iris-T SLM"] = {
       ["type"] = "complex",
@@ -716,6 +729,8 @@ do
       },
       ["harm_detection_chance"] = 90,
       ["can_engage_harm"] = true,
+      ["can_engage_bomb"] = true,
+      ["can_engage_missile"] = true,
     },
     ["Buk Solo"] = {
       ["type"] = "single",
@@ -788,8 +803,8 @@ do
       ["harm_detection_chance"] = 80,
     },
   }
-end
-do
+end -- skynet-iads-supported-types.lua
+do -- highdigitsams/skynet-iads-high-digit-sams-suported-types.lua
   -- this file contains the definitions for the HightDigitSAMSs: https://github.com/Auranis/HighDigitSAMs
 
   --EW radars used in multiple SAM systems:
@@ -1100,8 +1115,8 @@ SA-20B Gargoyle B:
   --[[
 
 --]]
-end
-do
+end -- highdigitsams/skynet-iads-high-digit-sams-suported-types.lua
+do -- skynet-iads-logger.lua
   SkynetIADSLogger = {}
   SkynetIADSLogger.__index = SkynetIADSLogger
 
@@ -1565,14 +1580,14 @@ do
       self:printSAMSiteStatus()
     end
   end
-end
-do
+end -- skynet-iads-logger.lua
+do -- skynet-iads.lua
   SkynetIADS = {}
   SkynetIADS.__index = SkynetIADS
 
   -- Single source of truth for the shipped artifact's version. Read by
-  -- build-tools/build-compiled-script.ps1 and stamped into the banner it writes.
-  SkynetIADS.version = "3.5.0"
+  -- build-tools/build-compiled-script.py and stamped into the banner it writes.
+  SkynetIADS.version = "3.7.0"
 
   SkynetIADS.database = samTypesDB
 
@@ -1583,54 +1598,40 @@ do
     iads.earlyWarningRadars = {}
     iads.samSites = {}
     iads.commandCenters = {}
-    iads.ewRadarScanMistTaskID = nil
-    iads.coverageRefreshMistTaskID = nil
+    iads.ewRadarScanTaskID = nil
+    iads.coverageRefreshTaskID = nil
     iads.coalition = nil
     iads.contacts = {}
     iads.maxTargetAge = 32
     iads.name = name
     iads.harmDetection = SkynetIADSHARMDetection:create(iads)
+    iads.lastLineOfDefence = SkynetIADSLastLineOfDefence:create(iads)
     iads.logger = SkynetIADSLogger:create(iads)
     if iads.name == nil then
       iads.name = ""
     end
     iads.contactUpdateInterval = 5
-    iads.lastLineOfDefenceEnabled = true
-    iads.lastLineOfDefenceMinRadius = 10000
-    iads.lastLineOfDefenceMaxRadius = 15000
-    iads.lastLineOfDefencePersistence = 45
     iads.coverageRefreshInterval = 10
     world.addEventHandler(iads)
     return iads
   end
 
-  -- Last line of defense ------------------------------------------------------------------------
-  --
-  -- A SAM site held dark by the network has its emission switched off, so it is blind: the only
-  -- route back to life is an EW radar that covers it holding the target. Fly under the radar
-  -- horizon and no battery reacts, whatever the distance — proximity to the site is an input
-  -- nowhere in the cycle, because the only sensor that could measure it is the one that was just
-  -- switched off. So a dark site keeps a short virtual detection radius of its own, Skynet's, with
-  -- no DCS radar involved.
-  --
-  -- On by default: off means nobody finds it, and the report comes back in six months.
-
   function SkynetIADS:setLastLineOfDefence(state)
     if state == true or state == false then
-      self.lastLineOfDefenceEnabled = state
+      self.lastLineOfDefence.enabled = state
     end
     return self
   end
 
   function SkynetIADS:getLastLineOfDefence()
-    return self.lastLineOfDefenceEnabled
+    return self.lastLineOfDefence.enabled
   end
 
   --- Bounds, in metres, of the radius each site draws once for the whole mission.
   function SkynetIADS:setLastLineOfDefenceRadius(minRadius, maxRadius)
     if minRadius and maxRadius and minRadius > 0 and maxRadius >= minRadius then
-      self.lastLineOfDefenceMinRadius = minRadius
-      self.lastLineOfDefenceMaxRadius = maxRadius
+      self.lastLineOfDefence.minRadius = minRadius
+      self.lastLineOfDefence.maxRadius = maxRadius
       --sites that already drew a radius have to draw again, from the new bounds
       for i = 1, #self.samSites do
         self.samSites[i]:clearLastLineOfDefenceRadius()
@@ -1641,131 +1642,32 @@ do
 
   --- Answers the minimum and the maximum, in that order.
   function SkynetIADS:getLastLineOfDefenceRadius()
-    return self.lastLineOfDefenceMinRadius, self.lastLineOfDefenceMaxRadius
+    return self.lastLineOfDefence.minRadius, self.lastLineOfDefence.maxRadius
   end
 
   --- How long a site stays lit after the last contact reported to it, in seconds.
   function SkynetIADS:setLastLineOfDefencePersistence(seconds)
     if seconds and seconds >= 0 then
-      self.lastLineOfDefencePersistence = seconds
+      self.lastLineOfDefence.persistence = seconds
     end
     return self
   end
 
   function SkynetIADS:getLastLineOfDefencePersistence()
-    return self.lastLineOfDefencePersistence
+    return self.lastLineOfDefence.persistence
   end
 
   --- Wakes a SAM site on a DCS unit, as if something had reported that aircraft to the network.
   --
-  -- This is a public entry point of Skynet, and the last line of defense below is its first
-  -- caller. It is public because code outside Skynet — VEAF's spotter network — has to be able to
-  -- wake a site, and the alternative is that code writing into targetsInRange and its friends on
-  -- every cycle.
-  --
-  -- Unlike SkynetIADSSamSite:informOfContact() it does not require the target to be inside the
-  -- firing envelope: a site lights up because something told it the aircraft is there, not because
-  -- it can hit it. Requiring the kill zone would mean a Shilka, useful range ~2.5 km, never wakes.
-  -- Everything else still holds — the site's own go-live constraints, and goLive()'s guards, so a
-  -- site silenced to evade a HARM, out of ammunition, without power or destroyed stays dark.
+  -- A public entry point: external code can wake a site directly rather than writing into
+  -- targetsInRange every cycle.
   --
   -- Answers whether the site is live after the call.
   function SkynetIADS:reportContact(dcsUnit, samSite)
     if dcsUnit == nil or samSite == nil or dcsUnit:isExist() == false then
       return false
     end
-    local contact = SkynetIADSContact:create({ object = dcsUnit }, samSite)
-    if samSite:areGoLiveConstraintsSatisfied(contact) == false then
-      return false
-    end
-    samSite:goLive()
-    if samSite:isActive() == false then
-      return false
-    end
-    samSite:markContactReported()
-    return true
-  end
-
-  --- Every hostile aircraft and helicopter currently flying.
-  --
-  -- Enumerated once per cycle and shared by every site: a mission carrying sixty batteries would
-  -- otherwise sweep the coalitions sixty times every five seconds. Neutral is not hostile.
-  function SkynetIADS:getHostileAirUnits()
-    local hostileUnits = {}
-    local categories = { Group.Category.AIRPLANE, Group.Category.HELICOPTER }
-    for _, coalitionID in pairs(coalition.side) do
-      if coalitionID ~= self:getCoalition() and coalitionID ~= coalition.side.NEUTRAL then
-        for i = 1, #categories do
-          local groups = coalition.getGroups(coalitionID, categories[i]) or {}
-          for _, group in pairs(groups) do
-            --coalition.getGroups can hand back a group that no longer exists; asking it for
-            --its units raises, and inside a pairs loop that aborts the whole listing
-            if group and (group.isExist == nil or group:isExist()) then
-              for _, unit in pairs(group:getUnits() or {}) do
-                if unit:isExist() and unit:inAir() then
-                  table.insert(hostileUnits, unit)
-                end
-              end
-            end
-          end
-        end
-      end
-    end
-    return hostileUnits
-  end
-
-  --- Is this site one the last line of defense has to look after?
-  --
-  -- The sites that matter are the ones something is holding in the dark: the network, or their own
-  -- autonomous behaviour when it is set to stay dark. A site already triggered by an EW radar this
-  -- cycle, one acting as an EW radar, and one the DCS AI is already running are all left alone.
-  function SkynetIADS:isSiteEligibleForLastLineOfDefence(samSite)
-    if samSite:hasTargetsInRange() or samSite:getActAsEW() then
-      return false
-    end
-    if samSite:getAutonomousState() == false then
-      return true
-    end
-    return samSite:getAutonomousBehaviour() == SkynetIADSAbstractRadarElement.AUTONOMOUS_STATE_DARK
-  end
-
-  --- Wakes every dark site an enemy aircraft is flying over.
-  function SkynetIADS:evaluateLastLineOfDefence(samSites)
-    if self.lastLineOfDefenceEnabled == false then
-      return
-    end
-    local hostileUnits = nil
-    local hostilePositions = nil
-    for i = 1, #samSites do
-      local samSite = samSites[i]
-      if self:isSiteEligibleForLastLineOfDefence(samSite) then
-        --built at most once per cycle, and not at all when every site is already busy. The
-        --positions are read here too: asking each unit again for every site would be one DCS
-        --call per site per aircraft, sixty times over on a mission carrying sixty batteries
-        if hostileUnits == nil then
-          hostileUnits = self:getHostileAirUnits()
-          if #hostileUnits == 0 then
-            --nothing is flying; reading each site's position would be pure waste
-            return
-          end
-          hostilePositions = {}
-          for j = 1, #hostileUnits do
-            hostilePositions[j] = hostileUnits[j]:getPosition().p
-          end
-        end
-        local samSitePosition = samSite:getElementPosition()
-        if samSitePosition ~= nil then
-          local radius = samSite:getLastLineOfDefenceRadius()
-          for j = 1, #hostileUnits do
-            --2D, the way Skynet measures everything else
-            local distance = samSite:getDistanceToUnit(samSitePosition, hostilePositions[j])
-            if distance <= radius and self:reportContact(hostileUnits[j], samSite) then
-              break
-            end
-          end
-        end
-      end
-    end
+    return samSite:informOfReportedContact(SkynetIADSContact:create({ object = dcsUnit }, samSite))
   end
 
   -- Skynet acts on no world event of its own: the elements handle the ones that matter to them,
@@ -1848,7 +1750,7 @@ do
     self.earlyWarningRadars = {}
     for unitName in pairs(SkynetIADSUtils.getUnitNames()) do
       local pos = self:findSubString(unitName, prefix)
-      --the listing can contain StaticObjects, we check to see we only add Units
+      --the listing holds unit names only; this skips a unit gone between the listing and here
       local unit = Unit.getByName(unitName)
       if pos and pos == 1 and unit then
         self:addEarlyWarningRadar(unitName)
@@ -1885,7 +1787,7 @@ do
     -- it is not a valid parent, so the answer would be that nothing changed.
     ewRadar:setActAsEW(true)
     -- for performance improvement, if iads is not scanning no update coverage update needs to be done, will be executed once when iads activates
-    if self.ewRadarScanMistTaskID ~= nil then
+    if self.ewRadarScanTaskID ~= nil then
       self:buildRadarCoverageForEarlyWarningRadar(ewRadar)
     end
     ewRadar:setToCorrectAutonomousState()
@@ -1927,7 +1829,7 @@ do
     for groupName in pairs(SkynetIADSUtils.getGroupNames()) do
       local pos = self:findSubString(groupName, prefix)
       if pos and pos == 1 then
-        --the listing returns groups, units and, StaticObjects
+        --the listing holds group names only; this skips a group gone between the listing and here
         local dcsObject = Group.getByName(groupName)
         if dcsObject and dcsObject:getUnits()[1]:isActive() then
           self:addSAMSite(groupName)
@@ -1953,7 +1855,7 @@ do
   -- guarded exactly as the incremental rebuild is: before activate() there is no coverage to
   -- rebuild, and activate() will do it once.
   function SkynetIADS:rebuildRadarCoverageAfterBulkReAdd()
-    if self.ewRadarScanMistTaskID ~= nil then
+    if self.ewRadarScanTaskID ~= nil then
       self:buildRadarCoverage()
     end
   end
@@ -1998,7 +1900,7 @@ do
         self:printOutputToLog("ADDED: " .. samSite:getDescription())
       end
       -- for performance improvement, if iads is not scanning no update coverage update needs to be done, will be executed once when iads activates
-      if self.ewRadarScanMistTaskID ~= nil then
+      if self.ewRadarScanTaskID ~= nil then
         self:buildRadarCoverageForSAMSite(samSite)
         -- and then applied unconditionally, which the rebuild's own guard cannot do: a site
         -- one statement old has never had its autonomous state applied at all, isAutonomous
@@ -2070,7 +1972,7 @@ do
     local comCenter = SkynetIADSCommandCenter:create(commandCenter, self)
     table.insert(self.commandCenters, comCenter)
     -- when IADS is active the radars will be added to the new command center. If it not active this will happen when radar coverage is built
-    if self.ewRadarScanMistTaskID ~= nil then
+    if self.ewRadarScanTaskID ~= nil then
       self:addRadarsToCommandCenters()
     end
     return comCenter
@@ -2142,53 +2044,15 @@ do
     for samName, samToTrigger in pairs(samSitesToTrigger) do
       for j = 1, #self.contacts do
         local contact = self.contacts[j]
-        -- the DCS Radar only returns enemy aircraft, if that should change a coalition check will be required
-        -- currently every type of object in the air is handed of to the SAM site, including missiles
-        --local description = contact:getDesc()
-        --local category = description.category
-        --if category and category ~= Unit.Category.GROUND_UNIT and category ~= Unit.Category.SHIP and category ~= Unit.Category.STRUCTURE then
-        --	samToTrigger:informOfContact(contact)
-        --end
-        --[[
-				Above code will not always work, as it assumes the contact is a unit. But actually a contact can be a unit or a weapon.
-				Categories returned by description.category will not be the same for a unit or a weapon:
-					Unit.Category = { AIRPLANE=0, HELICOPTER=1, GROUND_UNIT=2, SHIP=3, STRUCTURE=4 }
-					Weapon.Category = { SHELL=0, MISSILE=1, ROCKET=2, BOMB=3 }
-
-				So as it is, as we consider only the units categories that are not in [2, 3, 4]:
-					An airplane or a helicopter will be passed to the sites as designed
-					A missile (HARM, JSOW...) will be passed as well but only by chance because its category is equal to AIRPLANE
-					A bomb though will not be passed because its category is equal to SHIP
-
-				This has become an issue since the Phalanx has been introduced, as it is a unit capable of engaging incoming bombs.
-				As it is now, a Phalanx will be kept off when bombs are inbound.
-
-				Proposed correction consist in correctly considering the contact object category, before looking at its description category.
-				I also think it would be better to test for categories to include, rather than categories to exclude, but this is another matter.
-
-				Note 1: we could enhance that by only turning the site on when they can indeed engage the target, like it is done for the HARMs.
-				Note 2: maybe the shells and rockets can be engaged by the CRAMs as it is in real life ?
-
-				Modified code follows...
-			]]
-
-        local bShouldInform = false
-        local objectCategory = contact:getCategory()
-        local category = contact:getDesc().category
-
-        if objectCategory == Object.Category.UNIT then
-          bShouldInform = category ~= Unit.Category.GROUND_UNIT and category ~= Unit.Category.SHIP and category ~= Unit.Category.STRUCTURE
-        elseif objectCategory == Object.Category.WEAPON then
-          bShouldInform = category ~= Weapon.Category.SHELL and category ~= Weapon.Category.ROCKET
-        end
-
-        if category and bShouldInform then
+        -- a contact without a target class -- a shell, a rocket, a ground unit -- wakes no site;
+        -- whether a site can engage the class is its own call, in informOfContact()
+        if contact:getTargetClass() ~= nil then
           samToTrigger:informOfContact(contact)
         end
       end
     end
 
-    self:evaluateLastLineOfDefence(samSites)
+    self.lastLineOfDefence:evaluate(samSites)
 
     for i = 1, #samSites do
       local samSite = samSites[i]
@@ -2371,18 +2235,13 @@ do
   end
 
   -- Coverage refresh ----------------------------------------------------------------------------
-  --
-  -- Which battery sits under which radar is geometry, and geometry changes when something moves.
-  -- Until now it was computed once and treated as if it never changed: buildRadarCoverage() is the
-  -- only thing that clears anything, and the incremental rebuild used for a moving AWACS only ever
-  -- adds. So an AWACS in transit accumulated every battery it had ever flown near and held them
-  -- all non-autonomous from hundreds of kilometres away, and a mobile SAM site — a SA-15, a SA-8,
-  -- a Shilka in a convoy — was refreshed by nothing at all.
-
+  -- Which SAM site sits under which radar is geometry, and geometry changes when something moves.
+  -- An AWACS in transit, a mobile SAM site, a Shilka in a convoy change the geometry and need the
+  -- coverage to be refreshed to match.
   function SkynetIADS:setCoverageRefreshInterval(interval)
     if interval and interval >= 0 then
       self.coverageRefreshInterval = interval
-      if self.ewRadarScanMistTaskID ~= nil then
+      if self.ewRadarScanTaskID ~= nil then
         self:scheduleCoverageRefresh()
       end
     end
@@ -2395,10 +2254,10 @@ do
 
   --- (Re)arms the periodic sweep. An interval of 0 stops it.
   function SkynetIADS:scheduleCoverageRefresh()
-    SkynetIADSUtils.removeFunction(self.coverageRefreshMistTaskID)
-    self.coverageRefreshMistTaskID = nil
+    SkynetIADSUtils.removeFunction(self.coverageRefreshTaskID)
+    self.coverageRefreshTaskID = nil
     if self.coverageRefreshInterval > 0 then
-      self.coverageRefreshMistTaskID =
+      self.coverageRefreshTaskID =
         SkynetIADSUtils.scheduleFunction(SkynetIADS.refreshRadarCoverage, { self }, 1, self.coverageRefreshInterval)
     end
   end
@@ -2505,8 +2364,8 @@ do
 
   -- will start going through the Early Warning Radars and SAM sites to check what targets they have detected
   function SkynetIADS.activate(self)
-    SkynetIADSUtils.removeFunction(self.ewRadarScanMistTaskID)
-    self.ewRadarScanMistTaskID = SkynetIADSUtils.scheduleFunction(SkynetIADS.evaluateContacts, { self }, 1, self.contactUpdateInterval)
+    SkynetIADSUtils.removeFunction(self.ewRadarScanTaskID)
+    self.ewRadarScanTaskID = SkynetIADSUtils.scheduleFunction(SkynetIADS.evaluateContacts, { self }, 1, self.contactUpdateInterval)
     self:buildRadarCoverage()
     self:scheduleCoverageRefresh()
   end
@@ -2519,13 +2378,18 @@ do
   end
 
   function SkynetIADS:deactivate()
-    SkynetIADSUtils.removeFunction(self.ewRadarScanMistTaskID)
-    SkynetIADSUtils.removeFunction(self.coverageRefreshMistTaskID)
-    self.coverageRefreshMistTaskID = nil
-    SkynetIADSUtils.removeFunction(self.samSetupMistTaskID)
+    SkynetIADSUtils.removeFunction(self.ewRadarScanTaskID)
+    self.ewRadarScanTaskID = nil
+    SkynetIADSUtils.removeFunction(self.coverageRefreshTaskID)
+    self.coverageRefreshTaskID = nil
     self:deativateSAMSites()
     self:deactivateEarlyWarningRadars()
     self:deactivateCommandCenters()
+    --a deactivated network leaves nothing behind
+    self:showMapView(false)
+    if self.radioMenu ~= nil then
+      self:removeRadioMenu()
+    end
   end
 
   function SkynetIADS:deactivateCommandCenters()
@@ -2557,30 +2421,10 @@ do
       return
     end
     self.radioMenu = missionCommands.addSubMenu("SKYNET IADS " .. self:getCoalitionString())
-    missionCommands.addCommand(
-      "show IADS Status",
-      self.radioMenu,
-      SkynetIADS.updateDisplay,
-      { self = self, value = true, option = "IADSStatus" }
-    )
-    missionCommands.addCommand(
-      "hide IADS Status",
-      self.radioMenu,
-      SkynetIADS.updateDisplay,
-      { self = self, value = false, option = "IADSStatus" }
-    )
-    missionCommands.addCommand(
-      "show contacts",
-      self.radioMenu,
-      SkynetIADS.updateDisplay,
-      { self = self, value = true, option = "contacts" }
-    )
-    missionCommands.addCommand(
-      "hide contacts",
-      self.radioMenu,
-      SkynetIADS.updateDisplay,
-      { self = self, value = false, option = "contacts" }
-    )
+    --each command switches its setting at every click, under a label that does not change
+    missionCommands.addCommand("IADS Status - Show/hide", self.radioMenu, SkynetIADS.updateDisplay, { self = self, option = "IADSStatus" })
+    missionCommands.addCommand("Contacts - Show/hide", self.radioMenu, SkynetIADS.updateDisplay, { self = self, option = "contacts" })
+    self:addMapViewRadioCommands()
   end
 
   function SkynetIADS:removeRadioMenu()
@@ -2593,11 +2437,8 @@ do
   function SkynetIADS.updateDisplay(params)
     local option = params.option
     local self = params.self
-    local value = params.value
-    if option == "IADSStatus" then
-      self:getDebugSettings()[option] = value
-    elseif option == "contacts" then
-      self:getDebugSettings()[option] = value
+    if option == "IADSStatus" or option == "contacts" then
+      self:getDebugSettings()[option] = not self:getDebugSettings()[option]
     end
   end
 
@@ -2643,8 +2484,8 @@ do
   function SkynetIADS:addMooseSetGroup(mooseSetGroup)
     self:getMooseConnector():addMooseSetGroup(mooseSetGroup)
   end
-end
-do
+end -- skynet-iads.lua
+do -- skynet-mooose-a2a-dispatcher-connector.lua
   SkynetMooseA2ADispatcherConnector = {}
 
   function SkynetMooseA2ADispatcherConnector:create(iads)
@@ -2710,8 +2551,8 @@ do
       mooseGroup:AddGroupsByName(self:getSAMSiteGroupNames())
     end
   end
-end
-do
+end -- skynet-mooose-a2a-dispatcher-connector.lua
+do -- skynet-iads-table-delegator.lua
   SkynetIADSTableDelegator = {}
 
   function SkynetIADSTableDelegator:create()
@@ -2730,8 +2571,8 @@ do
     instance.__index = forwarder
     return instance
   end
-end
-do
+end -- skynet-iads-table-delegator.lua
+do -- skynet-iads-abstract-dcs-object-wrapper.lua
   SkynetIADSAbstractDCSObjectWrapper = {}
 
   function SkynetIADSAbstractDCSObjectWrapper:create(dcsRepresentation)
@@ -2854,8 +2695,8 @@ do
 
     return new_class
   end
-end
-do
+end -- skynet-iads-abstract-dcs-object-wrapper.lua
+do -- skynet-iads-abstract-element.lua
   SkynetIADSAbstractElement = {}
   SkynetIADSAbstractElement = inheritsFrom(SkynetIADSAbstractDCSObjectWrapper)
 
@@ -2975,8 +2816,8 @@ do
 
   --placeholder method, can be implemented by subclasses
   function SkynetIADSAbstractElement:informChildrenOfStateChange() end
-end
-do
+end -- skynet-iads-abstract-element.lua
+do -- skynet-iads-abstract-radar-element.lua
   SkynetIADSAbstractRadarElement = {}
   SkynetIADSAbstractRadarElement = inheritsFrom(SkynetIADSAbstractElement)
 
@@ -3028,8 +2869,13 @@ do
     instance.goLiveTime = 0
     instance.engageAirWeapons = false
     instance.isAPointDefence = false
+    instance.isPointDefending = false
     instance.canEngageHARM = false
     instance.dataBaseSupportedTypesCanEngageHARM = false
+    instance.canEngageBomb = false
+    instance.dataBaseSupportedTypesCanEngageBomb = false
+    instance.canEngageMissile = false
+    instance.dataBaseSupportedTypesCanEngageMissile = false
     -- 5 seconds seems to be a good value for the sam site to find the target with its organic radar
     instance.noCacheActiveForSecondsAfterGoLive = 5
     return instance
@@ -3063,9 +2909,13 @@ do
     -- to autonomy, and to the last line of defense -- with nothing left to clear the field: the
     -- task that would have is the one just removed. Not finishHarmDefence(), which ends in
     -- goAutonomous() and would light a DCS-AI site's radar on the way out; teardown forgets the
-    -- HARM defence, it does not finish it.
+    -- HARM defence, it does not finish it. The AI the silence turned off comes back on all the
+    -- same: the DCS group outlives this site, and an ammo truck does not rearm it with its AI off.
     SkynetIADSUtils.removeFunction(self.harmScanID)
     self.harmScanID = nil
+    if self.harmSilenceID ~= nil and self:isDestroyed() == false then
+      self:getController():setOnOff(true)
+    end
     SkynetIADSUtils.removeFunction(self.harmSilenceID)
     self.harmSilenceID = nil
     self.harmShutdownTime = 0
@@ -3081,6 +2931,19 @@ do
 
   function SkynetIADSAbstractRadarElement:getIsAPointDefence()
     return self.isAPointDefence
+  end
+
+  --- Indicates that a SAM is actively defending against HARM attack.
+  --- Ensures it stays live, whatever its own targets, while the site it protects is under a HARM attack.
+  function SkynetIADSAbstractRadarElement:setIsPointDefending(state)
+    if state == true or state == false then
+      self.isPointDefending = state
+    end
+    return self
+  end
+
+  function SkynetIADSAbstractRadarElement:getIsPointDefending()
+    return self.isPointDefending
   end
 
   function SkynetIADSAbstractRadarElement:addPointDefence(pointDefence)
@@ -3173,19 +3036,27 @@ do
   function SkynetIADSAbstractRadarElement:hasValidParentRadar()
     local parents = self:getParentRadars()
     for i = 1, #parents do
-      local parent = parents[i]
       --of one parent exists that still is connected to the IADS, the SAM site does not have to go autonomous
-      --instead of isDestroyed() write method, hasWorkingSearchRadars()
-      if
-        self:hasActiveConnectionNode()
-        and self.iads:isCommandCenterUsable()
-        and parent:hasWorkingPowerSource()
-        and parent:hasActiveConnectionNode()
-        and parent:getActAsEW() == true
-        and parent:isDestroyed() == false
-      then
+      if self:isCoveredBy(parents[i]) then
         return true
       end
+    end
+    return false
+  end
+
+  -- Whether this one parent covers the element: the parent list is geometry only, and holds a
+  -- parent that does not act as EW, or is dead. The map view draws a coverage line from it.
+  function SkynetIADSAbstractRadarElement:isCoveredBy(parent)
+    --instead of isDestroyed() write method, hasWorkingSearchRadars()
+    if
+      self:hasActiveConnectionNode()
+      and self.iads:isCommandCenterUsable()
+      and parent:hasWorkingPowerSource()
+      and parent:hasActiveConnectionNode()
+      and parent:getActAsEW() == true
+      and parent:isDestroyed() == false
+    then
+      return true
     end
     return false
   end
@@ -3425,6 +3296,10 @@ do
         self:setHARMDetectionChance(dataType["harm_detection_chance"])
         self.dataBaseSupportedTypesCanEngageHARM = dataType["can_engage_harm"]
         self:setCanEngageHARM(self.dataBaseSupportedTypesCanEngageHARM)
+        self.dataBaseSupportedTypesCanEngageBomb = dataType["can_engage_bomb"] == true
+        self:setCanEngageBomb(self.dataBaseSupportedTypesCanEngageBomb)
+        self.dataBaseSupportedTypesCanEngageMissile = dataType["can_engage_missile"] == true
+        self:setCanEngageMissile(self.dataBaseSupportedTypesCanEngageMissile)
         local natoName = dataType["name"]["NATO"]
         self:buildNatoName(natoName)
         break
@@ -3434,16 +3309,61 @@ do
 
   function SkynetIADSAbstractRadarElement:setCanEngageHARM(canEngage)
     if canEngage == true or canEngage == false then
-      self.canEngageHARM = canEngage
+      -- air weapons first: turning them on restores this flag from the database
       if canEngage == true and self:getCanEngageAirWeapons() == false then
         self:setCanEngageAirWeapons(true)
       end
+      self.canEngageHARM = canEngage
     end
     return self
   end
 
   function SkynetIADSAbstractRadarElement:getCanEngageHARM()
     return self.canEngageHARM
+  end
+
+  function SkynetIADSAbstractRadarElement:setCanEngageBomb(canEngage)
+    if canEngage == true or canEngage == false then
+      if canEngage == true and self:getCanEngageAirWeapons() == false then
+        self:setCanEngageAirWeapons(true)
+      end
+      self.canEngageBomb = canEngage
+    end
+    return self
+  end
+
+  function SkynetIADSAbstractRadarElement:getCanEngageBomb()
+    return self.canEngageBomb
+  end
+
+  function SkynetIADSAbstractRadarElement:setCanEngageMissile(canEngage)
+    if canEngage == true or canEngage == false then
+      if canEngage == true and self:getCanEngageAirWeapons() == false then
+        self:setCanEngageAirWeapons(true)
+      end
+      self.canEngageMissile = canEngage
+    end
+    return self
+  end
+
+  function SkynetIADSAbstractRadarElement:getCanEngageMissile()
+    return self.canEngageMissile
+  end
+
+  --- Whether this element can engage the contact's class: an aircraft always, a munition when
+  -- its flag allows it, anything else never.
+  function SkynetIADSAbstractRadarElement:canEngage(contact)
+    local targetClass = contact:getTargetClass()
+    if targetClass == SkynetIADSContact.CLASS_AIRCRAFT then
+      return true
+    elseif targetClass == SkynetIADSContact.CLASS_ARM then
+      return self:getCanEngageHARM() == true
+    elseif targetClass == SkynetIADSContact.CLASS_BOMB then
+      return self:getCanEngageBomb() == true
+    elseif targetClass == SkynetIADSContact.CLASS_MISSILE then
+      return self:getCanEngageMissile() == true
+    end
+    return false
   end
 
   function SkynetIADSAbstractRadarElement:setCanEngageAirWeapons(engageAirWeapons)
@@ -3455,9 +3375,13 @@ do
         self.engageAirWeapons = true
         --we set the original value we got when loading info about the SAM site
         self:setCanEngageHARM(self.dataBaseSupportedTypesCanEngageHARM)
+        self:setCanEngageBomb(self.dataBaseSupportedTypesCanEngageBomb)
+        self:setCanEngageMissile(self.dataBaseSupportedTypesCanEngageMissile)
       else
         controller:setOption(AI.Option.Ground.id.ENGAGE_AIR_WEAPONS, false)
         self:setCanEngageHARM(false)
+        self:setCanEngageBomb(false)
+        self:setCanEngageMissile(false)
         self.engageAirWeapons = false
       end
     end
@@ -3569,11 +3493,11 @@ do
         cont:setOnOff(true)
         cont:setOption(AI.Option.Ground.id.ALARM_STATE, AI.Option.Ground.val.ALARM_STATE.RED)
         cont:setOption(AI.Option.Air.id.ROE, AI.Option.Air.val.ROE.WEAPON_FREE)
+        self:turnOffDCSEvasionOfARM(cont)
         self:getDCSRepresentation():enableEmission(true)
         self.goLiveTime = timer.getTime()
         self.aiState = true
       end
-      self:pointDefencesStopActingAsEW()
       if self.iads:getDebugSettings().radarWentLive then
         self.iads:printOutputToLog("GOING LIVE: " .. self:getDescription())
       end
@@ -3581,33 +3505,56 @@ do
     end
   end
 
-  function SkynetIADSAbstractRadarElement:pointDefencesStopActingAsEW()
-    for i = 1, #self.pointDefences do
-      local pointDefence = self.pointDefences[i]
-      pointDefence:setActAsEW(false)
+  --- Turns DCS's own "Evasion of ARM" off: with it on, the unit an ARM is aimed at goes dark and
+  --- drives off by itself, against Skynet's HARM defence. An option holds whatever was set last,
+  --- so goLive() sets it each time, after anything the mission set since. Older DCS builds have no
+  --- such option.
+  function SkynetIADSAbstractRadarElement:turnOffDCSEvasionOfARM(controller)
+    if AI.Option.Ground.id.EVASION_OF_ARM then
+      controller:setOption(AI.Option.Ground.id.EVASION_OF_ARM, false)
     end
   end
 
+  function SkynetIADSAbstractRadarElement:releasePointDefences()
+    for i = 1, #self.pointDefences do
+      local pointDefence = self.pointDefences[i]
+      if pointDefence:getIsPointDefending() == true then
+        pointDefence:setIsPointDefending(false)
+      end
+    end
+  end
+
+  --- How many of the contacts this element's radar sees it can engage.
+  function SkynetIADSAbstractRadarElement:getNumberOfEngageableDetectedTargets()
+    local count = 0
+    local targets = self:getDetectedTargets()
+    for i = 1, #targets do
+      if self:canEngage(targets[i]) then
+        count = count + 1
+      end
+    end
+    return count
+  end
+
   function SkynetIADSAbstractRadarElement:goDark()
+    -- a point defence held live for a HARM stays so while it has missiles to fire at it
+    if self.isPointDefending == true and self:hasWorkingPowerSource() and self:hasRemainingAmmo() then
+      return
+    end
+    -- only what the element can engage holds it up: read only where the condition below asks
+    local engageableTargets = 0
+    if self.aiState == true and self.harmSilenceID == nil then
+      engageableTargets = self:getNumberOfEngageableDetectedTargets()
+    end
     if
       (self:hasWorkingPowerSource() == false)
       or (self.aiState == true)
-        and (self.harmSilenceID ~= nil or (self.harmSilenceID == nil and #self:getDetectedTargets() == 0 and self:hasMissilesInFlight() == false) or (self.harmSilenceID == nil and #self:getDetectedTargets() > 0 and self:hasMissilesInFlight() == false and self:hasRemainingAmmo() == false))
+        and (self.harmSilenceID ~= nil or (self.harmSilenceID == nil and engageableTargets == 0 and self:hasMissilesInFlight() == false) or (self.harmSilenceID == nil and engageableTargets > 0 and self:hasMissilesInFlight() == false and self:hasRemainingAmmo() == false))
     then
       if self:isDestroyed() == false then
         self:getDCSRepresentation():enableEmission(false)
       end
-      -- point defence will only go live if the Radar Emitting site it is protecting goes dark and this is due to a it defending against a HARM
-      if self.harmSilenceID ~= nil then
-        self:pointDefencesGoLive()
-        if self:isDestroyed() == false then
-          --if site goes dark due to HARM we turn off AI, this is due to a bug in DCS multiplayer where the harm will find its way to the radar emitter if just setEmissions is set to false
-          local controller = self:getController()
-          controller:setOnOff(false)
-        end
-      end
       self.aiState = false
-      self:stopScanningForHARMs()
       self.cachedTargets = {}
       if self.iads:getDebugSettings().radarWentDark then
         self.iads:printOutputToLog("GOING DARK: " .. self:getDescription())
@@ -3619,9 +3566,10 @@ do
     local setActive = false
     for i = 1, #self.pointDefences do
       local pointDefence = self.pointDefences[i]
-      if pointDefence:getActAsEW() == false then
+      if pointDefence:getIsPointDefending() == false then
         setActive = true
-        pointDefence:setActAsEW(true)
+        pointDefence:setIsPointDefending(true)
+        pointDefence:goLive()
       end
     end
     return setActive
@@ -3800,7 +3748,7 @@ do
       if self.iads:getDebugSettings().jammerProbability then
         self.iads:printOutputToLog("JAMMER: " .. self:getDescription() .. ": Probability: " .. successProbability)
       end
-      if successProbability > probability then
+      if successProbability >= probability then
         controller:setOption(AI.Option.Air.id.ROE, AI.Option.Air.val.ROE.WEAPON_HOLD)
         if self.iads:getDebugSettings().jammerProbability then
           self.iads:printOutputToLog("JAMMER: " .. self:getDescription() .. ": jammed, setting to weapon hold")
@@ -3834,7 +3782,10 @@ do
   end
 
   function SkynetIADSAbstractRadarElement:goSilentToEvadeHARM(timeToImpact)
-    self:finishHarmDefence(self)
+    --not finishHarmDefence(): all a new silence needs from the one under way is that its timer
+    --stops. Finishing it would turn the AI back on, and light an autonomous DCS AI site's radar,
+    --only for both to be undone below
+    SkynetIADSUtils.removeFunction(self.harmSilenceID)
     if timeToImpact == nil then
       timeToImpact = 0
     end
@@ -3855,6 +3806,11 @@ do
       1
     )
     self:goDark()
+    --the AI goes off too, whether the site was live or already dark: in DCS multiplayer a HARM
+    --still finds an emitter whose emission alone is off. finishHarmDefence() turns it back on
+    if self:isDestroyed() == false then
+      self:getController():setOnOff(false)
+    end
   end
 
   function SkynetIADSAbstractRadarElement:getHARMShutdownTime()
@@ -3870,6 +3826,10 @@ do
     SkynetIADSUtils.removeFunction(self.harmSilenceID)
     self.harmSilenceID = nil
     self.harmShutdownTime = 0
+    --the silence turned the AI off, and a DCS ammo truck does not rearm a unit whose AI is off
+    if self:isDestroyed() == false then
+      self:getController():setOnOff(true)
+    end
 
     if self:getAutonomousState() == true then
       self:goAutonomous()
@@ -3887,8 +3847,10 @@ do
         local targets = self:getController():getDetectedTargets(Controller.Detection.RADAR)
         for i = 1, #targets do
           local target = targets[i]
-          -- there are cases when a destroyed object is still visible as a target to the radar, don't add it, will cause errors everywhere the dcs object is accessed
-          if target.object then
+          -- skip an object of the IADS's own side, and one that no longer exists: DCS can still
+          -- report it, and every getter on it then raises except isExist(), checked first
+          -- for that reason
+          if target.object and target.object:isExist() and target.object:getCoalition() ~= self.iads:getCoalition() then
             local iadsTarget = SkynetIADSContact:create(target, self)
             iadsTarget:refresh()
             if self:isTargetInRange(iadsTarget) then
@@ -3937,11 +3899,11 @@ do
   function SkynetIADSAbstractRadarElement:shallIgnoreHARMShutdown()
     local numOfHarms = self:getNumberOfObjectsItentifiedAsHARMS()
     --[[
-	self.iads:printOutputToLog("Self enough launchers: "..tostring(self:hasEnoughLaunchersToEngageMissiles(numOfHarms)))
-	self.iads:printOutputToLog("Self enough missiles: "..tostring(self:hasRemainingAmmoToEngageMissiles(numOfHarms)))
-	self.iads:printOutputToLog("PD enough missiles: "..tostring(self:pointDefencesHaveRemainingAmmo(numOfHarms)))
-	self.iads:printOutputToLog("PD enough launchers: "..tostring(self:pointDefencesHaveEnoughLaunchers(numOfHarms)))
-	--]]
+self.iads:printOutputToLog("Self enough launchers: "..tostring(self:hasEnoughLaunchersToEngageMissiles(numOfHarms)))
+self.iads:printOutputToLog("Self enough missiles: "..tostring(self:hasRemainingAmmoToEngageMissiles(numOfHarms)))
+self.iads:printOutputToLog("PD enough missiles: "..tostring(self:pointDefencesHaveRemainingAmmo(numOfHarms)))
+self.iads:printOutputToLog("PD enough launchers: "..tostring(self:pointDefencesHaveEnoughLaunchers(numOfHarms)))
+--]]
     return (
       (
         self:hasEnoughLaunchersToEngageMissiles(numOfHarms)
@@ -3969,6 +3931,13 @@ do
           and distanceNM < SkynetIADSAbstractRadarElement.HARM_LOOKAHEAD_NM
         then
           self:addObjectIdentifiedAsHARM(harmContact)
+          -- The HARM goes into objectsIdentifiedAsHarms. Only cleanUpOldObjectsIdentifiedAsHARMS(), run
+          -- by the scan scanForHarms() starts, ever empties it, and that clean-up is what releases the point
+          -- defences. Only goLive() starts the scan, so a dark site would hold both for good: start it here
+          -- if it is not running. Not restarted otherwise: a live site is told of the same HARM every cycle.
+          if self:isScanningForHARMs() == false then
+            self:scanForHarms()
+          end
           if #self:getPointDefences() > 0 and self:pointDefencesGoLive() == true and self.iads:getDebugSettings().harmDefence then
             self.iads:printOutputToLog("POINT DEFENCES GOING LIVE FOR: " .. self:getDCSName() .. " | TTI: " .. secondsToImpact)
           end
@@ -4013,13 +3982,15 @@ do
         table.insert(newHARMS, harmContact)
       end
     end
-    --stop point defences acting as ew (always on), will occur if activated via evaluateIfTargetsContainHARMs()
     --if in this iteration all harms where cleared we turn of the point defence. But in any other cases we dont turn of point defences, that interferes with other parts of the iads
     -- when setting up the iads (letting pds go to read state)
     if #newHARMS == 0 and self:getNumberOfObjectsItentifiedAsHARMS() > 0 then
-      self:pointDefencesStopActingAsEW()
+      self:releasePointDefences()
     end
     self.objectsIdentifiedAsHarms = newHARMS
+    if #newHARMS == 0 and self.aiState == false then
+      self:stopScanningForHARMs()
+    end
   end
 
   function SkynetIADSAbstractRadarElement.evaluateIfTargetsContainHARMs(self)
@@ -4033,8 +4004,8 @@ do
     self:updateMissilesInFlight()
     self:cleanUpOldObjectsIdentifiedAsHARMS()
   end
-end
-do
+end -- skynet-iads-abstract-radar-element.lua
+do -- skynet-iads-awacs-radar.lua
   --this class is currently used for AWACS and Ships, at a latter date a separate class for ships could be created, currently not needed
   SkynetIADSAWACSRadar = {}
   SkynetIADSAWACSRadar = inheritsFrom(SkynetIADSAbstractRadarElement)
@@ -4057,6 +4028,9 @@ do
   -- AWACs will not scan for HARMS
   function SkynetIADSAWACSRadar:scanForHarms() end
 
+  -- a ground option: AWACS are aircraft and ships
+  function SkynetIADSAWACSRadar:turnOffDCSEvasionOfARM() end
+
   -- The movement check used to live here, and being a method of this class is exactly what made it
   -- apply to AWACS and to nothing else that moves. It is now
   -- SkynetIADSAbstractRadarElement:hasMovedSinceLastCoverageUpdate(); this name is kept because it
@@ -4064,8 +4038,8 @@ do
   function SkynetIADSAWACSRadar:isUpdateOfAutonomousStateOfSAMSitesRequired()
     return self:hasMovedSinceLastCoverageUpdate()
   end
-end
-do
+end -- skynet-iads-awacs-radar.lua
+do -- skynet-iads-command-center.lua
   SkynetIADSCommandCenter = {}
   SkynetIADSCommandCenter = inheritsFrom(SkynetIADSAbstractRadarElement)
 
@@ -4080,17 +4054,20 @@ do
   function SkynetIADSCommandCenter:goDark() end
 
   function SkynetIADSCommandCenter:goLive() end
-end
-do
+end -- skynet-iads-command-center.lua
+do -- skynet-iads-contact.lua
   SkynetIADSContact = {}
   SkynetIADSContact = inheritsFrom(SkynetIADSAbstractDCSObjectWrapper)
-
-  SkynetIADSContact.CLIMB = "CLIMB"
-  SkynetIADSContact.DESCEND = "DESCEND"
 
   SkynetIADSContact.HARM = "HARM"
   SkynetIADSContact.NOT_HARM = "NOT_HARM"
   SkynetIADSContact.HARM_UNKNOWN = "HARM_UNKNOWN"
+
+  -- what a contact is, for deciding whether a site wakes for it; see getTargetClass()
+  SkynetIADSContact.CLASS_AIRCRAFT = "aircraft"
+  SkynetIADSContact.CLASS_ARM = "arm"
+  SkynetIADSContact.CLASS_MISSILE = "missile"
+  SkynetIADSContact.CLASS_BOMB = "bomb"
 
   function SkynetIADSContact:create(dcsRadarTarget, abstractRadarElementDetected)
     local instance = self:superClass():create(dcsRadarTarget.object)
@@ -4105,8 +4082,37 @@ do
     instance.numOfTimesRefreshed = 0
     instance.speed = 0
     instance.harmState = SkynetIADSContact.HARM_UNKNOWN
-    instance.simpleAltitudeProfile = {}
+    instance.targetClass = instance:readTargetClass()
     return instance
+  end
+
+  -- the class depends only on the DCS object's type, so it is read once
+  function SkynetIADSContact:readTargetClass()
+    local objectCategory = self:getCategory()
+    local desc = self:getDesc()
+    if objectCategory == Object.Category.UNIT then
+      if desc.category == Unit.Category.AIRPLANE or desc.category == Unit.Category.HELICOPTER then
+        return SkynetIADSContact.CLASS_AIRCRAFT
+      end
+    elseif objectCategory == Object.Category.WEAPON then
+      if desc.category == Weapon.Category.BOMB then
+        return SkynetIADSContact.CLASS_BOMB
+      elseif desc.category == Weapon.Category.MISSILE then
+        if desc.missileCategory == Weapon.MissileCategory.AAM or desc.missileCategory == Weapon.MissileCategory.SAM then
+          return nil
+        elseif desc.guidance == Weapon.GuidanceType.RADAR_PASSIVE then
+          return SkynetIADSContact.CLASS_ARM
+        end
+        return SkynetIADSContact.CLASS_MISSILE
+      end
+    end
+    return nil
+  end
+
+  --- One of the CLASS_ constants, or nil for a contact no site wakes for: a ground unit, a ship, a
+  -- structure, a shell, a rocket, a torpedo, an air-to-air or a surface-to-air missile.
+  function SkynetIADSContact:getTargetClass()
+    return self.targetClass
   end
 
   function SkynetIADSContact:setHARMState(state)
@@ -4211,37 +4217,17 @@ do
         local distance = SkynetIADSUtils.metersToNM(SkynetIADSUtils.get2DDist(self.position.p, self:getDCSRepresentation():getPosition().p))
         local hours = timeDelta / 3600
         self.speed = (distance / hours)
-        self:updateSimpleAltitudeProfile()
         self.position = self:getDCSRepresentation():getPosition()
       end
     end
     self.lastTimeSeen = timer.getAbsTime()
   end
 
-  function SkynetIADSContact:updateSimpleAltitudeProfile()
-    local currentAltitude = self:getDCSRepresentation():getPosition().p.y
-
-    local previousPath = ""
-    if #self.simpleAltitudeProfile > 0 then
-      previousPath = self.simpleAltitudeProfile[#self.simpleAltitudeProfile]
-    end
-
-    if self.position.p.y > currentAltitude and previousPath ~= SkynetIADSContact.DESCEND then
-      table.insert(self.simpleAltitudeProfile, SkynetIADSContact.DESCEND)
-    elseif self.position.p.y < currentAltitude and previousPath ~= SkynetIADSContact.CLIMB then
-      table.insert(self.simpleAltitudeProfile, SkynetIADSContact.CLIMB)
-    end
-  end
-
-  function SkynetIADSContact:getSimpleAltitudeProfile()
-    return self.simpleAltitudeProfile
-  end
-
   function SkynetIADSContact:getAge()
     return SkynetIADSUtils.round(timer.getAbsTime() - self.lastTimeSeen)
   end
-end
-do
+end -- skynet-iads-contact.lua
+do -- skynet-iads-early-warning-radar.lua
   SkynetIADSEWRadar = {}
   SkynetIADSEWRadar = inheritsFrom(SkynetIADSAbstractRadarElement)
 
@@ -4285,8 +4271,8 @@ do
       self:goAutonomous()
     end
   end
-end
-do
+end -- skynet-iads-early-warning-radar.lua
+do -- skynet-iads-jammer.lua
   SkynetIADSJammer = {}
   SkynetIADSJammer.__index = SkynetIADSJammer
 
@@ -4471,8 +4457,8 @@ do
   function SkynetIADSJammer:removeRadioMenu()
     missionCommands.removeItem(self.radioMenu)
   end
-end
-do
+end -- skynet-iads-jammer.lua
+do -- skynet-iads-sam-search-radar.lua
   SkynetIADSSAMSearchRadar = {}
   SkynetIADSSAMSearchRadar = inheritsFrom(SkynetIADSAbstractDCSObjectWrapper)
 
@@ -4553,8 +4539,8 @@ do
     end
     return self:isInHorizontalRange(target)
   end
-end
-do
+end -- skynet-iads-sam-search-radar.lua
+do -- skynet-iads-sam-site.lua
   SkynetIADSSamSite = {}
   SkynetIADSSamSite = inheritsFrom(SkynetIADSAbstractRadarElement)
 
@@ -4588,9 +4574,14 @@ do
     self.lastLineOfDefenceRadius = nil
   end
 
-  --- Records that something reported a contact to this site; see SkynetIADS:reportContact.
-  function SkynetIADSSamSite:markContactReported()
-    self.lastReportedContactTime = timer.getTime()
+  function SkynetIADSSamSite:isEligibleForLastLineOfDefence()
+    if self:hasTargetsInRange() or self:getActAsEW() then
+      return false
+    end
+    if self:getAutonomousState() == false then
+      return true
+    end
+    return self:getAutonomousBehaviour() == SkynetIADSAbstractRadarElement.AUTONOMOUS_STATE_DARK
   end
 
   --- Is that report recent enough to keep the site lit?
@@ -4661,20 +4652,11 @@ do
     if self.targetsInRange == true or self.actAsEW == true or self:hasFreshReportedContact() then
       return
     end
-    if self:getAutonomousState() == false and self:getAutonomousBehaviour() == SkynetIADSAbstractRadarElement.AUTONOMOUS_STATE_DCS_AI then
-      self:goDark()
+    -- an autonomous site in DCS AI mode stays live
+    if self:getAutonomousState() == true and self:getAutonomousBehaviour() == SkynetIADSAbstractRadarElement.AUTONOMOUS_STATE_DCS_AI then
+      return
     end
-    -- A site the network does not hold, and whose autonomous behaviour is to stay dark, is never
-    -- lit by anything but a reported contact -- the branch above deliberately leaves it alone. So
-    -- nothing else would ever switch it back off, and the last line of defense would light it for
-    -- the rest of the mission. Only a site that was actually woken that way is touched here.
-    if
-      self.lastReportedContactTime ~= nil
-      and self:getAutonomousState() == true
-      and self:getAutonomousBehaviour() == SkynetIADSAbstractRadarElement.AUTONOMOUS_STATE_DARK
-    then
-      self:goDark()
-    end
+    self:goDark()
   end
 
   function SkynetIADSSamSite:informOfContact(contact)
@@ -4682,15 +4664,36 @@ do
     if
       self.targetsInRange == false
       and self:areGoLiveConstraintsSatisfied(contact) == true
+      and self:canEngage(contact)
       and self:isTargetInRange(contact)
-      and (contact:isIdentifiedAsHARM() == false or (contact:isIdentifiedAsHARM() == true and self:getCanEngageHARM() == true))
     then
       self:goLive()
       self.targetsInRange = true
     end
   end
-end
-do
+
+  --- A contact reported to this site rather than detected by a radar; see SkynetIADS:reportContact.
+  --
+  -- Unlike informOfContact() it does not require the target to be inside the firing envelope: a
+  -- site goes live because it was told the aircraft is there, not because it can hit it. Requiring
+  -- the kill zone would mean a Shilka, useful range ~2.5 km, never wakes. The go-live constraints
+  -- and goLive()'s guards still hold, so a site silenced to evade a HARM, out of ammunition, without
+  -- power or destroyed stays dark.
+  --
+  -- Answers whether the site is live after the call.
+  function SkynetIADSSamSite:informOfReportedContact(contact)
+    if self:areGoLiveConstraintsSatisfied(contact) == false then
+      return false
+    end
+    self:goLive()
+    if self:isActive() == false then
+      return false
+    end
+    self.lastReportedContactTime = timer.getTime()
+    return true
+  end
+end -- skynet-iads-sam-site.lua
+do -- skynet-iads-sam-tracking-radar.lua
   SkynetIADSSAMTrackingRadar = {}
   SkynetIADSSAMTrackingRadar = inheritsFrom(SkynetIADSSAMSearchRadar)
 
@@ -4700,8 +4703,8 @@ do
     self.__index = self
     return instance
   end
-end
-do
+end -- skynet-iads-sam-tracking-radar.lua
+do -- skynet-iads-sam-launcher.lua
   SkynetIADSSAMLauncher = {}
   SkynetIADSSAMLauncher = inheritsFrom(SkynetIADSSAMSearchRadar)
 
@@ -4802,9 +4805,8 @@ do
     end
     return self:isWithinFiringHeight(target) and self:isInHorizontalRange(target)
   end
-end
 
---[[
+  --[[
 SA-2 Launcher:
     {
         count=1,
@@ -4833,11 +4835,10 @@ SA-2 Launcher:
     }
 }
 --]]
-do
+end -- skynet-iads-sam-launcher.lua
+do -- skynet-iads-harm-detection.lua
   SkynetIADSHARMDetection = {}
   SkynetIADSHARMDetection.__index = SkynetIADSHARMDetection
-
-  SkynetIADSHARMDetection.HARM_THRESHOLD_SPEED_KTS = 800
 
   function SkynetIADSHARMDetection:create(iads)
     local harmDetection = {}
@@ -4857,47 +4858,39 @@ do
     for i = 1, #self.contacts do
       local contact = self.contacts[i]
       local groundSpeed = contact:getGroundSpeedInKnots(0)
-      --if a contact has only been hit by a radar once it's speed is 0
-      if groundSpeed == 0 then
-        return
-      end
-      local simpleAltitudeProfile = contact:getSimpleAltitudeProfile()
-      local newRadarsToEvaluate = self:getNewRadarsThatHaveDetectedContact(contact)
-      --self.iads:printOutputToLog(contact:getName().." new Radars to evaluate: "..#newRadarsToEvaluate)
-      --self.iads:printOutputToLog(contact:getName().." ground speed: "..groundSpeed)
-      if
-        #newRadarsToEvaluate > 0
-        and contact:isIdentifiedAsHARM() == false
-        and (groundSpeed > SkynetIADSHARMDetection.HARM_THRESHOLD_SPEED_KTS and #simpleAltitudeProfile <= 2)
-      then
-        local detectionProbability = self:getDetectionProbability(newRadarsToEvaluate)
-        --self.iads:printOutputToLog("DETECTION PROB: "..detectionProbability)
-        if self:shallReactToHARM(detectionProbability) then
-          contact:setHARMState(SkynetIADSContact.HARM)
-          if self.iads:getDebugSettings().harmDefence then
-            self.iads:printOutputToLog(
-              "HARM IDENTIFIED: " .. contact:getTypeName() .. " | DETECTION PROBABILITY WAS: " .. detectionProbability .. "%"
-            )
-          end
-        else
-          contact:setHARMState(SkynetIADSContact.NOT_HARM)
-          if self.iads:getDebugSettings().harmDefence then
-            self.iads:printOutputToLog(
-              "HARM NOT IDENTIFIED: " .. contact:getTypeName() .. " | DETECTION PROBABILITY WAS: " .. detectionProbability .. "%"
-            )
+      --if a contact has only been hit by a radar once it's speed is 0, and informOfHARM needs a speed
+      --to compute the time to impact: the contact waits for its next sighting
+      if groundSpeed > 0 then
+        local newRadarsToEvaluate = self:getNewRadarsThatHaveDetectedContact(contact)
+        --self.iads:printOutputToLog(contact:getName().." new Radars to evaluate: "..#newRadarsToEvaluate)
+        --self.iads:printOutputToLog(contact:getName().." ground speed: "..groundSpeed)
+        if
+          #newRadarsToEvaluate > 0
+          and contact:isIdentifiedAsHARM() == false
+          and contact:getTargetClass() == SkynetIADSContact.CLASS_ARM
+        then
+          local detectionProbability = self:getDetectionProbability(newRadarsToEvaluate)
+          --self.iads:printOutputToLog("DETECTION PROB: "..detectionProbability)
+          if self:shallReactToHARM(detectionProbability) then
+            contact:setHARMState(SkynetIADSContact.HARM)
+            if self.iads:getDebugSettings().harmDefence then
+              self.iads:printOutputToLog(
+                "HARM IDENTIFIED: " .. contact:getTypeName() .. " | DETECTION PROBABILITY WAS: " .. detectionProbability .. "%"
+              )
+            end
+          else
+            contact:setHARMState(SkynetIADSContact.NOT_HARM)
+            if self.iads:getDebugSettings().harmDefence then
+              self.iads:printOutputToLog(
+                "HARM NOT IDENTIFIED: " .. contact:getTypeName() .. " | DETECTION PROBABILITY WAS: " .. detectionProbability .. "%"
+              )
+            end
           end
         end
-      end
 
-      if #simpleAltitudeProfile > 2 and contact:isIdentifiedAsHARM() then
-        contact:setHARMState(SkynetIADSContact.HARM_UNKNOWN)
-        if self.iads:getDebugSettings().harmDefence then
-          self.iads:printOutputToLog("CORRECTING HARM STATE: CONTACT IS NOT A HARM: " .. contact:getName())
+        if contact:isIdentifiedAsHARM() then
+          self:informRadarsOfHARM(contact)
         end
-      end
-
-      if contact:isIdentifiedAsHARM() then
-        self:informRadarsOfHARM(contact)
       end
     end
   end
@@ -4974,4 +4967,1010 @@ do
     end
     return detectionChance
   end
-end
+end -- skynet-iads-harm-detection.lua
+do -- skynet-iads-last-line-of-defence.lua
+  -- A SAM site held dark by the network has its emission switched off, so it is blind: the only
+  -- route back to life is an EW radar that covers it holding the target. Fly under the radar
+  -- horizon and no battery reacts, whatever the distance — proximity to the site is an input
+  -- nowhere in the cycle, because the only sensor that could measure it is the one that was just
+  -- switched off. So a dark site keeps a short virtual detection radius of its own, Skynet's, with
+  -- no DCS radar involved.
+  --
+  -- On by default.
+  SkynetIADSLastLineOfDefence = {}
+  SkynetIADSLastLineOfDefence.__index = SkynetIADSLastLineOfDefence
+
+  function SkynetIADSLastLineOfDefence:create(iads)
+    local lastLineOfDefence = {}
+    setmetatable(lastLineOfDefence, self)
+    lastLineOfDefence.iads = iads
+    lastLineOfDefence.enabled = true
+    lastLineOfDefence.minRadius = 10000
+    lastLineOfDefence.maxRadius = 15000
+    lastLineOfDefence.persistence = 45
+    return lastLineOfDefence
+  end
+
+  --- Every hostile aircraft and helicopter currently flying.
+  --
+  -- Enumerated once per cycle and shared by every site: a mission carrying sixty batteries would
+  -- otherwise sweep the coalitions sixty times every five seconds. Neutral is not hostile.
+  function SkynetIADSLastLineOfDefence:getHostileAirUnits()
+    local hostileUnits = {}
+    local categories = { Group.Category.AIRPLANE, Group.Category.HELICOPTER }
+    for _, coalitionID in pairs(coalition.side) do
+      if coalitionID ~= self.iads:getCoalition() and coalitionID ~= coalition.side.NEUTRAL then
+        for i = 1, #categories do
+          local groups = coalition.getGroups(coalitionID, categories[i]) or {}
+          for _, group in pairs(groups) do
+            --coalition.getGroups can hand back a group that no longer exists; asking it for
+            --its units raises, and inside a pairs loop that aborts the whole listing
+            if group and (group.isExist == nil or group:isExist()) then
+              for _, unit in pairs(group:getUnits() or {}) do
+                if unit:isExist() and unit:inAir() then
+                  table.insert(hostileUnits, unit)
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+    return hostileUnits
+  end
+
+  --- Wakes every dark site an enemy aircraft is flying over.
+  function SkynetIADSLastLineOfDefence:evaluate(samSites)
+    if self.enabled == false then
+      return
+    end
+    local hostileUnits = nil
+    local hostilePositions = nil
+    for i = 1, #samSites do
+      local samSite = samSites[i]
+      if samSite:isEligibleForLastLineOfDefence() then
+        --built at most once per cycle, and not at all when every site is already busy. The
+        --positions are read here too: asking each unit again for every site would be one DCS
+        --call per site per aircraft, sixty times over on a mission carrying sixty batteries
+        if hostileUnits == nil then
+          hostileUnits = self:getHostileAirUnits()
+          if #hostileUnits == 0 then
+            --nothing is flying; reading each site's position would be pure waste
+            return
+          end
+          hostilePositions = {}
+          for j = 1, #hostileUnits do
+            hostilePositions[j] = hostileUnits[j]:getPosition().p
+          end
+        end
+        local samSitePosition = samSite:getElementPosition()
+        if samSitePosition ~= nil then
+          local radius = samSite:getLastLineOfDefenceRadius()
+          for j = 1, #hostileUnits do
+            --2D, the way Skynet measures everything else
+            local distance = samSite:getDistanceToUnit(samSitePosition, hostilePositions[j])
+            if distance <= radius and self.iads:reportContact(hostileUnits[j], samSite) then
+              break
+            end
+          end
+        end
+      end
+    end
+  end
+end -- skynet-iads-last-line-of-defence.lua
+do -- skynet-iads-map-view.lua
+  -- The map view: a live view of a Skynet network on the F10 map, refreshed at every tick.
+  --
+  -- Legend (each shape carries its DCS name):
+  --   EW radar (or a SAM site acting as EW)   square          blue: live, grey: dark, black: silenced by a HARM
+  --   SAM site                                triangle        red: live, grey: dark, black: silenced by a HARM, outline orange: autonomous
+  --   point defence                           small triangle, pointing down: purple while point defending
+  --   command center                          rectangle       green: powered, orange: unpowered, red: destroyed
+  --   command center power source             small square    green: alive, red: destroyed
+  --   destroyed element                       dashed outline, at its last known position
+  --   range circle                            for live SAM site, red circle: Skynet go-live range
+  --   coverage (EW radar -> SAM site)         solid blue line
+  --   point defence -> protected site         dashed grey line, solid purple while defending against a HARM
+  --   command center -> power source          dashed green line
+  --
+  -- Vocabulary:
+  --   element      a Skynet element: an EW radar, a SAM site (point defences included), a command center, a power source
+  --   relation     a line between two elements
+  --   item         what the view draws and redraws as a whole: a radar element, a command center, a power source, a relation
+  --   anchor       an element whose position an item's drawing depends on
+  --   drawn item   the record of an item on the map
+  --   tick         a timer run of update()
+
+  SkynetIADSMapView = {}
+
+  ---------------------------------------------------------------------------------------------------
+  --- Global parameters
+  SkynetIADSMapView.logPrefix = "SKYNET MAP VIEW: "
+  SkynetIADSMapView.refreshPeriod = 1 -- seconds between two ticks
+  SkynetIADSMapView.firstDcsMarkId = 7300000 -- every script picks its own DCS mark ids; a mission can change this one if it collides
+  SkynetIADSMapView.lastDcsMarkId = nil -- nil until the first mark; one counter for every network, so two never share an id
+  SkynetIADSMapView.groundMoveThreshold = 2000 -- metres a ground element moves before what is drawn for it is redrawn
+  SkynetIADSMapView.airMoveThreshold = 10000 -- metres an airborne element moves before what is drawn for it is redrawn
+
+  ---------------------------------------------------------------------------------------------------
+  --- Enums
+  --- What a map can draw. Every layer is shown by default.
+  --- Lines and range circles are drawn with or without the elements; labels only with them.
+  SkynetIADSMapView.layers = {
+    elements = "elements", -- the shapes: radars, SAM sites, command centers, power sources, and power lines
+    coverage = "coverage", -- coverage lines, EW radar -> SAM site
+    pointDefence = "pointDefence", -- point defence lines
+    rangeCircles = "rangeCircles", -- go-live range of live SAM sites
+    labels = "labels", -- names under the shapes
+  }
+
+  SkynetIADSMapView.relationKinds = {
+    coverage = "coverage", -- EW radar -> SAM site it covers
+    pointDefence = "pointDefence", -- point defence -> site it protects
+    pointDefending = "pointDefending", -- the same, while the point defence is held live against a HARM
+    power = "power", -- command center -> power source
+  }
+
+  SkynetIADSMapView.shapes = {
+    square = "square",
+    triangle = "triangle",
+    invertedTriangle = "invertedTriangle",
+  }
+
+  SkynetIADSMapView.lineTypes = { solid = 1, dashed = 2 } -- DCS line types
+  SkynetIADSMapView.freeformPolygon = 7 -- DCS markupToAll's shape id
+  SkynetIADSMapView.allCoalitions = -1 -- DCS mark coalition seen by everyone
+
+  ---------------------------------------------------------------------------------------------------
+  --- Drawing parameters (sizes in metres)
+  SkynetIADSMapView.fillAlpha = 0.35
+  SkynetIADSMapView.colours = {
+    red = { 1, 0, 0 },
+    grey = { 0.5, 0.5, 0.5 },
+    blue = { 0, 0.45, 1 },
+    orange = { 1, 0.55, 0 },
+    purple = { 0.65, 0.2, 0.85 },
+    green = { 0, 0.75, 0 },
+    black = { 0, 0, 0 },
+  }
+  SkynetIADSMapView.sizes = {
+    ew = 700, -- square half-side
+    sam = 800, -- triangle circumradius
+    pointDefence = 500, -- inverted triangle circumradius, so it stands apart from the site it protects
+    commandCenterHalfWidth = 800,
+    commandCenterHalfHeight = 400,
+    powerSource = 350, -- square half-side
+  }
+  SkynetIADSMapView.lineMargin = 200 -- between a line's end and the shape it points at
+  SkynetIADSMapView.labelOffset = 300 -- between a shape and its label, south of it
+  SkynetIADSMapView.labelFontSizes = { large = 13, small = 10 }
+
+  -- how each kind of relation is drawn
+  SkynetIADSMapView.relationStyles = {
+    [SkynetIADSMapView.relationKinds.coverage] = { colour = SkynetIADSMapView.colours.blue, dashed = false },
+    [SkynetIADSMapView.relationKinds.pointDefence] = { colour = SkynetIADSMapView.colours.grey, dashed = true },
+    [SkynetIADSMapView.relationKinds.pointDefending] = { colour = SkynetIADSMapView.colours.purple, dashed = false },
+    [SkynetIADSMapView.relationKinds.power] = { colour = SkynetIADSMapView.colours.green, dashed = true },
+  }
+
+  ---------------------------------------------------------------------------------------------------
+  ---------------------------------------------------------------------------------------------------
+  ---  SkynetIADSMapViewSettings class
+  ---  What the view draws, and for whom. Read at every update.
+  ---------------------------------------------------------------------------------------------------
+  ---------------------------------------------------------------------------------------------------
+  SkynetIADSMapViewSettings = {}
+
+  ---------------------------------------------------------------------------------------------------
+  ---  CTOR
+  function SkynetIADSMapViewSettings:create()
+    local this = {
+      layers = {}, -- set of SkynetIADSMapView.layers: layer -> true when shown
+      targetCoalition = nil, -- the coalition that sees the drawing, nil for every coalition
+    }
+    for _, layer in pairs(SkynetIADSMapView.layers) do
+      this.layers[layer] = true
+    end
+
+    setmetatable(this, self)
+    self.__index = self
+
+    return this
+  end
+
+  function SkynetIADSMapViewSettings:hasLayer(layer)
+    return self.layers[layer] == true
+  end
+
+  function SkynetIADSMapViewSettings:setLayer(layer, shown)
+    self.layers[layer] = shown == true or nil
+  end
+
+  function SkynetIADSMapViewSettings:toggleLayer(layer)
+    self:setLayer(layer, not self:hasLayer(layer))
+  end
+
+  ---------------------------------------------------------------------------------------------------
+  ---------------------------------------------------------------------------------------------------
+  ---  Item classes
+  ---  Listed afresh from the network at every update, and thrown away after it.
+  ---  Every item has:
+  ---    view
+  ---    key                 what the item is filed under, stable from one update to the next
+  ---    name                the item's name: its element's DCS name, or a relation's kind and ends' names
+  ---    anchorElements
+  ---    getState()          what the drawing depends on, anchors' positions aside, as a string
+  ---    draw(drawn)         draws the item, its DCS marks filed in `drawn`
+  ---------------------------------------------------------------------------------------------------
+  ---------------------------------------------------------------------------------------------------
+
+  ---------------------------------------------------------------------------------------------------
+  --- SkynetIADSMapViewRadarItem: an EW radar or a SAM site, with its label and range circle
+  SkynetIADSMapViewRadarItem = {}
+
+  function SkynetIADSMapViewRadarItem:create(view, element, isEwRadar)
+    local this = {
+      view = view,
+      key = element,
+      name = view:nameOf(element),
+      anchorElements = { element },
+      element = element,
+      isEwRadar = isEwRadar,
+    }
+
+    setmetatable(this, self)
+    self.__index = self
+
+    return this
+  end
+
+  function SkynetIADSMapViewRadarItem:getState()
+    local settings = self.view.settings
+    return table.concat({
+      SkynetIADSMapView.styleState(SkynetIADSMapView.radarElementStyle(self.element, self.isEwRadar)),
+      self:getDrawnRange(),
+      self.view:nameOf(self.element),
+      tostring(settings:hasLayer(SkynetIADSMapView.layers.elements)),
+      tostring(settings:hasLayer(SkynetIADSMapView.layers.labels)),
+    }, "|")
+  end
+
+  function SkynetIADSMapViewRadarItem:draw(drawn)
+    local position = self.view:positionOf(self.element)
+    if not position then
+      return
+    end
+    local layers = SkynetIADSMapView.layers
+    local style = SkynetIADSMapView.radarElementStyle(self.element, self.isEwRadar)
+    local range = self:getDrawnRange()
+    if range > 0 then
+      SkynetIADSMapView.drawCircle(drawn, position, range, SkynetIADSMapView.colours.red)
+    end
+    if self.view.settings:hasLayer(layers.elements) then
+      SkynetIADSMapView.drawShape(drawn, position, style)
+      if self.view.settings:hasLayer(layers.labels) then
+        local fontSizes = SkynetIADSMapView.labelFontSizes
+        local fontSize = style.shape == SkynetIADSMapView.shapes.invertedTriangle and fontSizes.small or fontSizes.large
+        local name = self.view:nameOf(self.element)
+        SkynetIADSMapView.drawLabel(drawn, position, style.size, style.outline, name, fontSize)
+      end
+    end
+  end
+
+  --- The range circle drawn around the element, in metres.
+  --- 0 for an EW radar or a site acting as one, a dark or a destroyed site, or when the range circles are left out.
+  function SkynetIADSMapViewRadarItem:getDrawnRange()
+    if
+      self.isEwRadar
+      or self.element:getActAsEW()
+      or not self.view.settings:hasLayer(SkynetIADSMapView.layers.rangeCircles)
+      or not self.element:isActive()
+      or self.element:isDestroyed()
+    then
+      return 0
+    end
+    return SkynetIADSMapView.goLiveRange(self.element)
+  end
+
+  ---------------------------------------------------------------------------------------------------
+  --- SkynetIADSMapViewCommandCenterItem: a command center, with its label
+  SkynetIADSMapViewCommandCenterItem = {}
+
+  function SkynetIADSMapViewCommandCenterItem:create(view, commandCenter)
+    local this = {
+      view = view,
+      key = commandCenter,
+      name = view:nameOf(commandCenter),
+      anchorElements = { commandCenter },
+      element = commandCenter,
+    }
+
+    setmetatable(this, self)
+    self.__index = self
+
+    return this
+  end
+
+  function SkynetIADSMapViewCommandCenterItem:getState()
+    return table.concat({
+      SkynetIADSMapView.styleState(SkynetIADSMapView.commandCenterStyle(self.element)),
+      self.view:nameOf(self.element),
+      tostring(self.view.settings:hasLayer(SkynetIADSMapView.layers.labels)),
+    }, "|")
+  end
+
+  function SkynetIADSMapViewCommandCenterItem:draw(drawn)
+    local position = self.view:positionOf(self.element)
+    if not position then
+      return
+    end
+    local sizes = SkynetIADSMapView.sizes
+    local style = SkynetIADSMapView.commandCenterStyle(self.element)
+    SkynetIADSMapView.drawRectangle(drawn, position, sizes.commandCenterHalfWidth, sizes.commandCenterHalfHeight, style)
+    if self.view.settings:hasLayer(SkynetIADSMapView.layers.labels) then
+      local name = self.view:nameOf(self.element)
+      local fontSize = SkynetIADSMapView.labelFontSizes.large
+      SkynetIADSMapView.drawLabel(drawn, position, sizes.commandCenterHalfHeight, style.outline, name, fontSize)
+    end
+  end
+
+  ---------------------------------------------------------------------------------------------------
+  --- SkynetIADSMapViewPowerSourceItem: a command center's power source, with its label
+  SkynetIADSMapViewPowerSourceItem = {}
+
+  function SkynetIADSMapViewPowerSourceItem:create(view, powerSource)
+    local this = {
+      view = view,
+      key = powerSource,
+      name = view:nameOf(powerSource),
+      anchorElements = { powerSource },
+      powerSource = powerSource,
+    }
+
+    setmetatable(this, self)
+    self.__index = self
+
+    return this
+  end
+
+  function SkynetIADSMapViewPowerSourceItem:getState()
+    return table.concat({
+      tostring(SkynetIADSMapView.powerSourceIsAlive(self.powerSource)),
+      self.view:nameOf(self.powerSource),
+      tostring(self.view.settings:hasLayer(SkynetIADSMapView.layers.labels)),
+    }, "|")
+  end
+
+  function SkynetIADSMapViewPowerSourceItem:draw(drawn)
+    local position = self.view:positionOf(self.powerSource)
+    if not position then
+      return
+    end
+
+    local alive = SkynetIADSMapView.powerSourceIsAlive(self.powerSource)
+    local colour = alive and SkynetIADSMapView.colours.green or SkynetIADSMapView.colours.red
+    local style = { fill = colour, outline = colour, dashed = not alive }
+    local size = SkynetIADSMapView.sizes.powerSource
+    SkynetIADSMapView.drawRectangle(drawn, position, size, size, style)
+    if self.view.settings:hasLayer(SkynetIADSMapView.layers.labels) then
+      SkynetIADSMapView.drawLabel(drawn, position, size, colour, self.view:nameOf(self.powerSource))
+    end
+  end
+
+  ---------------------------------------------------------------------------------------------------
+  --- SkynetIADSMapViewRelationItem: a line from one element to another
+  SkynetIADSMapViewRelationItem = {}
+
+  --- `kind` is one of SkynetIADSMapView.relationKinds.
+  function SkynetIADSMapViewRelationItem:create(view, kind, from, to)
+    local this = {
+      view = view,
+      key = SkynetIADSMapViewRelationItem.keyOf(kind, from, to),
+      name = kind .. ":" .. view:nameOf(from) .. ">" .. view:nameOf(to),
+      anchorElements = { from, to },
+      kind = kind,
+      from = from,
+      to = to,
+    }
+
+    setmetatable(this, self)
+    self.__index = self
+
+    return this
+  end
+
+  --- By the ends themselves, not their names: two elements may both have answered none.
+  function SkynetIADSMapViewRelationItem.keyOf(kind, from, to)
+    return kind .. ":" .. tostring(from) .. ">" .. tostring(to)
+  end
+
+  --- The kind, already in the key: only the ends' positions change a line.
+  function SkynetIADSMapViewRelationItem:getState()
+    return self.kind
+  end
+
+  --- The line, each end pulled back off the shape it touches; nothing when the two shapes overlap.
+  function SkynetIADSMapViewRelationItem:draw(drawn)
+    local from = self.view:positionOf(self.from)
+    local to = self.view:positionOf(self.to)
+    if not from or not to then
+      return
+    end
+    local dx, dz = to.x - from.x, to.z - from.z
+    local length = math.sqrt(dx * dx + dz * dz)
+    local fromGap = SkynetIADSMapView.footprintOf(self.from) + SkynetIADSMapView.lineMargin
+    local toGap = SkynetIADSMapView.footprintOf(self.to) + SkynetIADSMapView.lineMargin
+    if length <= fromGap + toGap then
+      return
+    end
+    local ux, uz = dx / length, dz / length
+    local style = SkynetIADSMapView.relationStyles[self.kind]
+    SkynetIADSMapView.drawLine(
+      drawn,
+      { x = from.x + ux * fromGap, y = from.y, z = from.z + uz * fromGap },
+      { x = to.x - ux * toGap, y = to.y, z = to.z - uz * toGap },
+      style.colour,
+      style.dashed
+    )
+  end
+
+  ---------------------------------------------------------------------------------------------------
+  ---------------------------------------------------------------------------------------------------
+  ---  SkynetIADSMapViewDrawnItem class
+  ---  An item as it is on the map: its DCS marks, and what it was drawn with.
+  ---------------------------------------------------------------------------------------------------
+  ---------------------------------------------------------------------------------------------------
+  SkynetIADSMapViewDrawnItem = {}
+
+  ---------------------------------------------------------------------------------------------------
+  ---  CTOR
+  function SkynetIADSMapViewDrawnItem:create(view, item, state)
+    local this = {
+      state = state, -- the item's state when drawn
+      anchorElements = item.anchorElements,
+      anchorPositions = {}, -- anchorPositions[i]: where anchorElements[i] was when drawn, nil if unknown
+      coalition = view.drawnCoalition, -- the coalition its marks are drawn for
+      dcsMarkIds = {},
+    }
+    for i, anchor in ipairs(item.anchorElements) do
+      this.anchorPositions[i] = view:positionOf(anchor)
+    end
+
+    setmetatable(this, self)
+    self.__index = self
+
+    return this
+  end
+
+  --- A new DCS mark id, filed in this drawn item.
+  function SkynetIADSMapViewDrawnItem:newDcsMarkId()
+    SkynetIADSMapView.lastDcsMarkId = (SkynetIADSMapView.lastDcsMarkId or (SkynetIADSMapView.firstDcsMarkId - 1)) + 1
+    table.insert(self.dcsMarkIds, SkynetIADSMapView.lastDcsMarkId)
+    return SkynetIADSMapView.lastDcsMarkId
+  end
+
+  function SkynetIADSMapViewDrawnItem:erase()
+    for _, id in ipairs(self.dcsMarkIds) do
+      pcall(trigger.action.removeMark, id)
+    end
+    self.dcsMarkIds = {}
+  end
+
+  --- Has any anchor moved past its threshold, or appeared, or gone, since it was drawn?
+  function SkynetIADSMapViewDrawnItem:hasMoved(view)
+    for i, anchor in ipairs(self.anchorElements) do
+      local now, before = view:positionOf(anchor), self.anchorPositions[i]
+      if (now == nil) ~= (before == nil) then
+        return true
+      end
+      if now then
+        local dx, dz = now.x - before.x, now.z - before.z
+        local threshold = SkynetIADSMapView.moveThresholdOf(anchor)
+        if dx * dx + dz * dz > threshold * threshold then
+          return true
+        end
+      end
+    end
+    return false
+  end
+
+  ---------------------------------------------------------------------------------------------------
+  ---------------------------------------------------------------------------------------------------
+  ---  SkynetIADSMapView class
+  ---  One per network, made at its first use by SkynetIADS:getMapView().
+  ---------------------------------------------------------------------------------------------------
+  ---------------------------------------------------------------------------------------------------
+
+  ---------------------------------------------------------------------------------------------------
+  ---  CTOR
+  function SkynetIADSMapView:create(iads)
+    local this = {
+      iads = iads,
+      settings = SkynetIADSMapViewSettings:create(),
+      taskId = nil, -- the timer's, while shown
+      drawnItems = {}, -- item key -> SkynetIADSMapViewDrawnItem
+      drawnCoalition = nil, -- the coalition the marks on the map are drawn for, nil when nothing is drawn
+      lastKnown = {}, -- element -> { position =, name = }, what it last answered, for once it is gone
+    }
+
+    setmetatable(this, self)
+    self.__index = self
+
+    return this
+  end
+
+  ---------------------------------------------------------------------------------------------------
+  --- Showing and hiding
+
+  --- Starts the timer that keeps the drawing current, from the next tick.
+  function SkynetIADSMapView:show()
+    if self.taskId == nil then
+      local period = SkynetIADSMapView.refreshPeriod
+      self.taskId = SkynetIADSUtils.scheduleFunction(SkynetIADSMapView.update, { self }, timer.getTime() + period, period)
+    end
+  end
+
+  --- Stops the timer and erases the drawing.
+  function SkynetIADSMapView:hide()
+    SkynetIADSUtils.removeFunction(self.taskId)
+    self.taskId = nil
+    self:erase()
+  end
+
+  function SkynetIADSMapView:isShown()
+    return self.taskId ~= nil
+  end
+
+  --- Switches a layer in the settings, and brings the drawing up to date at once when shown.
+  function SkynetIADSMapView:toggleLayer(layer)
+    self.settings:toggleLayer(layer)
+    if self:isShown() then
+      -- a radio command, outside the timer's guard
+      local ok, err = pcall(self.update, self)
+      if not ok then
+        env.warning(SkynetIADSMapView.logPrefix .. "update failed: " .. tostring(err))
+      end
+    end
+  end
+
+  ---------------------------------------------------------------------------------------------------
+  --- Update
+
+  --- What the timer runs: bring the drawing up to date, by redrawing the items that changed and erasing
+  --- the ones that are gone. A change of coalition redraws everything, since each mark carries it.
+  function SkynetIADSMapView:update()
+    local targetCoalition = self.settings.targetCoalition or SkynetIADSMapView.allCoalitions
+    if self.drawnCoalition ~= targetCoalition then
+      self:erase()
+      self.drawnCoalition = targetCoalition
+    end
+    local listed = {}
+    for _, item in ipairs(self:listItems()) do
+      listed[item.key] = true
+      local ok, err = pcall(self.updateItem, self, item)
+      if not ok then
+        env.warning(SkynetIADSMapView.logPrefix .. string.format("drawing %s failed: %s", item.name, tostring(err)))
+      end
+    end
+    for key, drawn in pairs(self.drawnItems) do
+      if not listed[key] then
+        drawn:erase()
+        self.drawnItems[key] = nil
+      end
+    end
+  end
+
+  --- Draw one item again if its state changed or it moved; leave its marks alone otherwise.
+  function SkynetIADSMapView:updateItem(item)
+    local state = item:getState()
+    local drawn = self.drawnItems[item.key]
+    if drawn and drawn.state == state and not drawn:hasMoved(self) then
+      return
+    end
+    if drawn then
+      drawn:erase()
+    end
+    -- filed before drawing, so marks drawn by a draw that fails half way are still erased later
+    drawn = SkynetIADSMapViewDrawnItem:create(self, item, state)
+    self.drawnItems[item.key] = drawn
+    item:draw(drawn)
+  end
+
+  --- Erases every mark of this view.
+  function SkynetIADSMapView:erase()
+    for _, drawn in pairs(self.drawnItems) do
+      drawn:erase()
+    end
+    self.drawnItems = {}
+    self.drawnCoalition = nil
+  end
+
+  ---------------------------------------------------------------------------------------------------
+  --- Items: what the network holds, and what the settings let through
+
+  --- Every item the view should draw now.
+  function SkynetIADSMapView:listItems()
+    local items = {}
+    local layers = SkynetIADSMapView.layers
+    local settings = self.settings
+    local iads = self.iads
+    local samSites = iads:getSAMSites() or {}
+    local withElements = settings:hasLayer(layers.elements)
+
+    if withElements or settings:hasLayer(layers.rangeCircles) then
+      for _, ew in ipairs(iads:getEarlyWarningRadars() or {}) do
+        table.insert(items, SkynetIADSMapViewRadarItem:create(self, ew, true))
+      end
+      -- point defences are SAM sites too
+      for _, sam in ipairs(samSites) do
+        table.insert(items, SkynetIADSMapViewRadarItem:create(self, sam, false))
+      end
+    end
+
+    local kinds = SkynetIADSMapView.relationKinds
+    if withElements then
+      for _, commandCenter in ipairs(iads:getCommandCenters() or {}) do
+        table.insert(items, SkynetIADSMapViewCommandCenterItem:create(self, commandCenter))
+        for _, powerSource in ipairs(commandCenter:getPowerSources() or {}) do
+          table.insert(items, SkynetIADSMapViewPowerSourceItem:create(self, powerSource))
+          table.insert(items, SkynetIADSMapViewRelationItem:create(self, kinds.power, commandCenter, powerSource))
+        end
+      end
+    end
+
+    if settings:hasLayer(layers.coverage) then
+      for _, sam in ipairs(samSites) do
+        for _, parent in ipairs(SkynetIADSMapView.coveringParentsOf(sam)) do
+          table.insert(items, SkynetIADSMapViewRelationItem:create(self, kinds.coverage, parent, sam))
+        end
+      end
+    end
+
+    if settings:hasLayer(layers.pointDefence) then
+      for _, list in ipairs({ iads:getEarlyWarningRadars() or {}, samSites }) do
+        for _, protected in ipairs(list) do
+          for _, pointDefence in ipairs(protected:getPointDefences() or {}) do
+            -- destroyed first, as for its shape: Skynet keeps the flag until the protected site is released
+            local defending = pointDefence:getIsPointDefending() and not pointDefence:isDestroyed()
+            local kind = defending and kinds.pointDefending or kinds.pointDefence
+            table.insert(items, SkynetIADSMapViewRelationItem:create(self, kind, pointDefence, protected))
+          end
+        end
+      end
+    end
+
+    return items
+  end
+
+  ---------------------------------------------------------------------------------------------------
+  --- Elements
+
+  function SkynetIADSMapView:lastKnownOf(element)
+    local known = self.lastKnown[element]
+    if known == nil then
+      known = {}
+      self.lastKnown[element] = known
+    end
+    return known
+  end
+
+  --- Where an element is; the last known position once it is gone, nil if it never answered.
+  function SkynetIADSMapView:positionOf(element)
+    local ok, position
+    if element.getElementPosition then
+      ok, position = pcall(element.getElementPosition, element)
+    else -- a power source, which Skynet holds as its DCS object
+      ok, position = pcall(function()
+        return element:isExist() and element:getPosition().p or nil
+      end)
+    end
+    local known = self:lastKnownOf(element)
+    if ok and position then
+      known.position = position
+    end
+    return known.position
+  end
+
+  --- An element's name; the last known one once it is gone, "?" if it never answered.
+  function SkynetIADSMapView:nameOf(element)
+    local ok, name = pcall(element.getDCSName or element.getName, element) -- getName: a power source
+    local known = self:lastKnownOf(element)
+    if ok and name then
+      known.name = name
+    end
+    return known.name or "?"
+  end
+
+  ---------------------------------------------------------------------------------------------------
+  --- Radio menu
+
+  --- The view's commands, added to `menu`, the network's radio menu.
+  function SkynetIADSMapView:addRadioCommands(menu)
+    local layers = SkynetIADSMapView.layers
+    missionCommands.addCommand("Map - Show/hide", menu, SkynetIADSMapView.radioToggleShown, self)
+    local layerCommands = {
+      { "Map - Show/hide coverage lines (EW -> SAM)", layers.coverage },
+      { "Map - Show/hide range circles", layers.rangeCircles },
+    }
+    for _, command in ipairs(layerCommands) do
+      missionCommands.addCommand(command[1], menu, SkynetIADSMapView.radioToggleLayer, { view = self, layer = command[2] })
+    end
+  end
+
+  function SkynetIADSMapView.radioToggleShown(view)
+    if view:isShown() then
+      view:hide()
+    else
+      view:show()
+    end
+  end
+
+  --- `params`: { view =, layer = <one of SkynetIADSMapView.layers> }
+  function SkynetIADSMapView.radioToggleLayer(params)
+    params.view:toggleLayer(params.layer)
+  end
+
+  ---------------------------------------------------------------------------------------------------
+  --- What a network holds (static: they read Skynet, not the view)
+
+  --- The parents of a site that cover it, by Skynet's own rule: the parent list is geometry only.
+  function SkynetIADSMapView.coveringParentsOf(site)
+    local covering = {}
+    for _, parent in ipairs(site:getParentRadars() or {}) do
+      local ok, covers = pcall(site.isCoveredBy, site, parent)
+      if ok and covers then
+        table.insert(covering, parent)
+      end
+    end
+    return covering
+  end
+
+  --- Where Skynet wakes the site, in metres: the range of its longest-reaching launcher in the kill zone,
+  --- of its longest-reaching search radar in the search range, scaled by the go-live percentage, as
+  --- isInHorizontalRange() scales them. 0 when it has none left. Skynet also wants a search radar in
+  --- range, and in the kill zone a tracking radar: the circle is the deciding radius, not the whole rule.
+  function SkynetIADSMapView.goLiveRange(samSite)
+    local units = samSite:getLaunchers()
+    if samSite:getEngagementZone() == SkynetIADSAbstractRadarElement.GO_LIVE_WHEN_IN_SEARCH_RANGE then
+      units = samSite:getSearchRadars()
+    end
+    local range = 0
+    for _, unit in ipairs(units or {}) do
+      local ok, unitRange = pcall(function()
+        return unit:isExist() and unit:getMaxRangeFindingTarget() or nil
+      end)
+      if ok and unitRange and unitRange > range then
+        range = unitRange
+      end
+    end
+    return range / 100 * samSite:getGoLiveRangeInPercent()
+  end
+
+  function SkynetIADSMapView.powerSourceIsAlive(powerSource)
+    local asked, alive = pcall(powerSource.isExist, powerSource)
+    return asked and alive == true
+  end
+
+  --- How far this element may move before what is drawn for it is drawn again.
+  function SkynetIADSMapView.moveThresholdOf(element)
+    local representation = element.getDCSRepresentation and element:getDCSRepresentation() or element
+    local asked, airborne = pcall(representation.inAir, representation)
+    if asked and airborne then
+      return SkynetIADSMapView.airMoveThreshold
+    end
+    return SkynetIADSMapView.groundMoveThreshold
+  end
+
+  --- How far an element's shape reaches from its centre, to keep lines clear of it.
+  function SkynetIADSMapView.footprintOf(element)
+    local sizes = SkynetIADSMapView.sizes
+    if getmetatable(element) == SkynetIADSCommandCenter then
+      return sizes.commandCenterHalfWidth
+    elseif not element.getElementPosition then
+      return sizes.powerSource
+    elseif element:getIsAPointDefence() then
+      return sizes.pointDefence
+    end
+    return math.max(sizes.sam, sizes.ew)
+  end
+
+  ---------------------------------------------------------------------------------------------------
+  --- Styles: { shape =, size =, fill =, outline =, dashed = }, colours from SkynetIADSMapView.colours
+
+  function SkynetIADSMapView.radarElementStyle(element, isEwRadar)
+    local shapes = SkynetIADSMapView.shapes
+    local style = {}
+    if isEwRadar or element:getActAsEW() then
+      style.shape = shapes.square
+      style.size = SkynetIADSMapView.sizes.ew
+    elseif element:getIsAPointDefence() then
+      style.shape = shapes.invertedTriangle
+      style.size = SkynetIADSMapView.sizes.pointDefence
+    else
+      style.shape = shapes.triangle
+      style.size = SkynetIADSMapView.sizes.sam
+    end
+    -- destroyed first: a site killed with missiles in flight is never told to go dark, so Skynet
+    -- still reports it live
+    if element:isDestroyed() then
+      style.fill = SkynetIADSMapView.colours.grey
+    elseif element:isDefendingHARM() then
+      style.fill = SkynetIADSMapView.colours.black
+    elseif element:getIsPointDefending() then
+      style.fill = SkynetIADSMapView.colours.purple -- held live to shoot down a HARM aimed at the site it protects
+    elseif element:isActive() then
+      style.fill = style.shape == shapes.square and SkynetIADSMapView.colours.blue or SkynetIADSMapView.colours.red
+    else
+      style.fill = SkynetIADSMapView.colours.grey
+    end
+    if style.shape ~= shapes.square and element:getAutonomousState() then
+      style.outline = SkynetIADSMapView.colours.orange
+    else
+      style.outline = style.fill
+    end
+    style.dashed = element:isDestroyed() == true
+    return style
+  end
+
+  function SkynetIADSMapView.commandCenterStyle(commandCenter)
+    local style = { dashed = false }
+    if commandCenter:isDestroyed() then
+      style.fill, style.dashed = SkynetIADSMapView.colours.red, true
+    elseif not commandCenter:hasWorkingPowerSource() then
+      style.fill = SkynetIADSMapView.colours.orange
+    else
+      style.fill = SkynetIADSMapView.colours.green
+    end
+    style.outline = style.fill
+    return style
+  end
+
+  --- A style as a string, for an item's state: two equal strings draw the same.
+  function SkynetIADSMapView.styleState(style)
+    local function colourState(colour)
+      return colour and table.concat(colour, ",") or "-"
+    end
+    return table.concat({
+      tostring(style.shape),
+      tostring(style.size),
+      colourState(style.fill),
+      colourState(style.outline),
+      tostring(style.dashed),
+    }, "/")
+  end
+
+  ---------------------------------------------------------------------------------------------------
+  --- Drawing primitives: each files its DCS marks in `drawn`, a SkynetIADSMapViewDrawnItem
+
+  --- One of SkynetIADSMapView.colours as DCS wants it, with an alpha.
+  function SkynetIADSMapView.colour(rgb, alpha)
+    rgb = rgb or SkynetIADSMapView.colours.grey
+    return { rgb[1], rgb[2], rgb[3], alpha or 1 }
+  end
+
+  function SkynetIADSMapView.getLineType(dashed)
+    return dashed and SkynetIADSMapView.lineTypes.dashed or SkynetIADSMapView.lineTypes.solid
+  end
+
+  --- Rectangle centred on `centre`, `halfHeight` north-south (x) and `halfWidth` east-west (z).
+  function SkynetIADSMapView.drawRectangle(drawn, centre, halfWidth, halfHeight, style)
+    trigger.action.rectToAll(
+      drawn.coalition,
+      drawn:newDcsMarkId(),
+      { x = centre.x + halfHeight, y = centre.y, z = centre.z - halfWidth },
+      { x = centre.x - halfHeight, y = centre.y, z = centre.z + halfWidth },
+      SkynetIADSMapView.colour(style.outline),
+      SkynetIADSMapView.colour(style.fill, SkynetIADSMapView.fillAlpha),
+      SkynetIADSMapView.getLineType(style.dashed),
+      true
+    )
+  end
+
+  --- Triangle on a circle of radius `radius` around `centre`, apex north (south when `inverted`).
+  function SkynetIADSMapView.drawTriangle(drawn, centre, radius, style, inverted)
+    local points = {}
+    for i = 0, 2 do
+      local angle = i * 2 * math.pi / 3 + (inverted and math.pi or 0)
+      points[i + 1] = { x = centre.x + radius * math.cos(angle), y = centre.y, z = centre.z + radius * math.sin(angle) }
+    end
+    trigger.action.markupToAll(
+      SkynetIADSMapView.freeformPolygon,
+      drawn.coalition,
+      drawn:newDcsMarkId(),
+      points[1],
+      points[2],
+      points[3],
+      SkynetIADSMapView.colour(style.outline),
+      SkynetIADSMapView.colour(style.fill, SkynetIADSMapView.fillAlpha),
+      SkynetIADSMapView.getLineType(style.dashed),
+      true
+    )
+  end
+
+  function SkynetIADSMapView.drawShape(drawn, centre, style)
+    local shapes = SkynetIADSMapView.shapes
+    if style.shape == shapes.triangle or style.shape == shapes.invertedTriangle then
+      SkynetIADSMapView.drawTriangle(drawn, centre, style.size, style, style.shape == shapes.invertedTriangle)
+    else
+      SkynetIADSMapView.drawRectangle(drawn, centre, style.size, style.size, style)
+    end
+  end
+
+  function SkynetIADSMapView.drawLine(drawn, from, to, colour, dashed)
+    trigger.action.lineToAll(
+      drawn.coalition,
+      drawn:newDcsMarkId(),
+      from,
+      to,
+      SkynetIADSMapView.colour(colour),
+      SkynetIADSMapView.getLineType(dashed),
+      true
+    )
+  end
+
+  function SkynetIADSMapView.drawCircle(drawn, centre, radius, colour)
+    trigger.action.circleToAll(
+      drawn.coalition,
+      drawn:newDcsMarkId(),
+      centre,
+      radius,
+      SkynetIADSMapView.colour(colour),
+      SkynetIADSMapView.colour(colour, 0),
+      SkynetIADSMapView.lineTypes.solid,
+      true
+    )
+  end
+
+  --- A label south of a shape of size `size` centred on `centre`.
+  function SkynetIADSMapView.drawLabel(drawn, centre, size, colour, text, fontSize)
+    trigger.action.textToAll(
+      drawn.coalition,
+      drawn:newDcsMarkId(),
+      { x = centre.x - size - SkynetIADSMapView.labelOffset, y = centre.y, z = centre.z },
+      SkynetIADSMapView.colour(colour),
+      SkynetIADSMapView.colour(colour, 0),
+      fontSize or SkynetIADSMapView.labelFontSizes.small,
+      true,
+      text
+    )
+  end
+
+  ---------------------------------------------------------------------------------------------------
+  ---------------------------------------------------------------------------------------------------
+  ---  SkynetIADS API
+  ---------------------------------------------------------------------------------------------------
+  ---------------------------------------------------------------------------------------------------
+
+  --- This network's map view, made at its first use.
+  function SkynetIADS:getMapView()
+    if self.mapView == nil then
+      self.mapView = SkynetIADSMapView:create(self)
+    end
+    return self.mapView
+  end
+
+  --- Shows (true) or hides (false) this network's map view. Showing starts the timer that
+  --- keeps it current, from the next tick; hiding stops it.
+  function SkynetIADS:showMapView(bShow)
+    if bShow then
+      self:getMapView():show()
+    else
+      self:getMapView():hide()
+    end
+    return self
+  end
+
+  function SkynetIADS:isMapViewShown()
+    return self:getMapView():isShown()
+  end
+
+  --- The map view's settings, a SkynetIADSMapViewSettings, read at every update.
+  function SkynetIADS:getMapViewSettings()
+    return self:getMapView().settings
+  end
+
+  --- The map view's commands in the network's radio menu; addRadioMenu() calls it.
+  function SkynetIADS:addMapViewRadioCommands()
+    self:getMapView():addRadioCommands(self.radioMenu)
+  end
+end -- skynet-iads-map-view.lua

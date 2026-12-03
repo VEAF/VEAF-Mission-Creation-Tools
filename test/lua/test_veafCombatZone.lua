@@ -4674,4 +4674,38 @@ function TestCombatZoneBfrFixes:test_building_the_radio_menu_twice_leaves_one_me
   luaunit.assertEquals(#self.rootMenus, 1)
 end
 
+-- Issue #1318: a mission silences the "operation complete" announcement by setting its message to nil.
+-- The event path honours that, but the briefing of a finished operation concatenated the message
+-- without checking it, so "Get info" raised a Lua error and printed no briefing.
+TestCombatOperationCompleteMessage = {}
+
+function TestCombatOperationCompleteMessage:setUp()
+  self.saved = veafCombatZone.EventMessages.CombatOperationComplete
+end
+
+function TestCombatOperationCompleteMessage:tearDown()
+  veafCombatZone.EventMessages.CombatOperationComplete = self.saved
+end
+
+function TestCombatOperationCompleteMessage:test_getInformation_of_a_finished_operation_without_the_message_still_renders_the_briefing()
+  veafCombatZone.EventMessages.CombatOperationComplete = nil
+  local op = VeafCombatOperation:new():setMissionEditorZoneName("OP-SILENT"):setFriendlyName("Silent op"):setBriefing("Take the hill")
+  op.active = false
+
+  local ok, info = pcall(function()
+    return op:getInformation()
+  end)
+
+  luaunit.assertTrue(ok, tostring(info))
+  luaunit.assertStrContains(info, "OPERATION Silent op")
+  luaunit.assertStrContains(info, "Take the hill")
+end
+
+function TestCombatOperationCompleteMessage:test_getInformation_of_a_finished_operation_keeps_the_message_when_it_is_set()
+  local op = VeafCombatOperation:new():setMissionEditorZoneName("OP-LOUD"):setFriendlyName("Loud op")
+  op.active = false
+
+  luaunit.assertStrContains(op:getInformation(), "Loud op")
+end
+
 os.exit(luaunit.LuaUnit.run())

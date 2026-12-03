@@ -449,4 +449,73 @@ function TestRadioPilots:test_the_hook_name_wins_over_the_player_name()
   luaunit.assertEquals(self:_groupLabels(1), { "LANDING", "Bravo", "Hook name" })
 end
 
+-- -----------------------------------------------------------------------
+-- #1317 — a group's coalition comes from the event, through veafEventHandler
+-- -----------------------------------------------------------------------
+
+TestRadioCoalitionFromEvent = {}
+
+function TestRadioCoalitionFromEvent:setUp()
+  TestRadioPilots.setUp(self)
+  self.remote = veafRemote
+  veafRemote = {
+    getRemoteUserFromUnit = function()
+      return nil
+    end,
+  }
+  self.callbacks = veafEventHandler.callbacks
+  veafEventHandler.callbacks = {}
+  veafEventHandler.initialize()
+  -- The registration veafRadio.initialize() makes.
+  veafEventHandler.addCallback("veafRadio.eventHandler", { "S_EVENT_BIRTH", "S_EVENT_PLAYER_ENTER_UNIT" }, veafRadio.onBirthEvent)
+end
+
+function TestRadioCoalitionFromEvent:tearDown()
+  veafEventHandler.callbacks = self.callbacks
+  veafRemote = self.remote
+  TestRadioPilots.tearDown(self)
+end
+
+TestRadioCoalitionFromEvent._groupLabels = TestRadioPilots._groupLabels
+
+--- A player enters a unit of `side`, and DCS sends the raw unit to the VEAF event handler.
+local function enterUnit(unitName, groupId, side)
+  local group = {
+    getName = function()
+      return unitName .. " group"
+    end,
+    getID = function()
+      return groupId
+    end,
+  }
+  dcs_mocks.addUnit(unitName, {
+    getCoalition = function()
+      return side
+    end,
+    getGroup = function()
+      return group
+    end,
+  })
+  veafEventHandler.eventHandler:onEvent({ id = world.event.S_EVENT_PLAYER_ENTER_UNIT, time = 0, initiator = Unit.getByName(unitName) })
+  -- veafEventHandler hands this event to its callbacks after CALLBACK_DELAY.
+  dcs_mocks.runScheduled(timer.getTime() + veafEventHandler.CALLBACK_DELAY)
+end
+
+function TestRadioCoalitionFromEvent:test_each_group_gets_the_coalition_of_its_unit()
+  enterUnit("blue unit", 1, coalition.side.BLUE)
+  enterUnit("red unit", 2, coalition.side.RED)
+  luaunit.assertEquals(veafRadio.humanGroups[1].coalition, coalition.side.BLUE)
+  luaunit.assertEquals(veafRadio.humanGroups[2].coalition, coalition.side.RED)
+end
+
+function TestRadioCoalitionFromEvent:test_a_blue_per_pilot_menu_is_not_shown_to_a_red_group()
+  enterUnit("blue unit", 1, coalition.side.BLUE)
+  enterUnit("red unit", 2, coalition.side.RED)
+  local earnings = veafRadio.addSubMenuPerPilot("Earnings", self.root, nil, coalition.side.BLUE)
+  self.builder:addCommand("Balance", earnings, noop, nil, veafRadio.USAGE_ForUnit)
+  self.builder:rebuild()
+  luaunit.assertEquals(self:_groupLabels(1), { "EARNINGS", "Balance" })
+  luaunit.assertEquals(self:_groupLabels(2), {})
+end
+
 os.exit(luaunit.LuaUnit.run())

@@ -1,6 +1,6 @@
 # CHORE-BUMP-SKYNET-AND-CTLD — the vendored Skynet and CTLD are behind their upstream releases
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 The drift watch has been saying so since 2026-11-30 in issue [#1256](https://github.com/VEAF/VEAF-Mission-Creation-Tools/issues/1256), which is open and up to date: **skynet** `v3.5.0` → `v3.7.0` and **ctld** `published-v2.1.0` → `published-v2.1.1`. Measured 2026-12-03: `src/scripts/community/skynet-iads-compiled.lua` still announces `SKYNET VERSION: 3.5.0 | BUILD TIME: 21.09.2026`.
 

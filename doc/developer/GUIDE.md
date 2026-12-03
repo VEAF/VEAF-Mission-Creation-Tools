@@ -552,7 +552,7 @@ Pousser le tag déclenche le workflow CI `release`, qui va :
 1. Construire `veaf-tools.exe`, `veaf-tools-updater.exe` et `published.zip`
 2. Créer la GitHub Release en utilisant **`RELEASE_NOTES.md` tel quel** depuis le commit tagué
 3. Uploader tous les artefacts et déplacer le tag flottant `published-latest`
-4. Joindre le SBOM (`sbom.cyclonedx.json`), en best effort : un échec à cette étape laisse la release et `published-latest` tels quels, et affiche le run en orange
+4. Joindre le SBOM (`sbom.cyclonedx.json`), en best effort : un échec à cette étape laisse la release et `published-latest` tels quels : le job reste vert, seule l'étape marquée en échec dans le log le signale, et la release n'a pas de SBOM
 
 > **Important :** `RELEASE_NOTES.md` doit être commité et à jour sur le commit tagué — la CI le prend verbatim, sans modification.
 

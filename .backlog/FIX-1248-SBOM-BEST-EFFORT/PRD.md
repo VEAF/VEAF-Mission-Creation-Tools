@@ -1,6 +1,6 @@
 # FIX-1248-SBOM-BEST-EFFORT — the release SBOM can no longer hold back the release
 
-Status: ✅ done — checked for real by the next release run: the SBOM attached, or the run orange with every other asset and `published-latest` in place
+Status: ✅ done — checked for real by the next release run: the SBOM attached, or, if the step failed (the job stays green, the step shows the failure), every other asset and `published-latest` in place
 
 Issue [#1248](https://github.com/VEAF/VEAF-Mission-Creation-Tools/issues/1248), found by an automated review of `develop`. David chose option 1 (2026-12-03): best effort, after the `published-latest` move, `continue-on-error`, the tool pinned through Poetry.
 

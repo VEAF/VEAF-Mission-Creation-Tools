@@ -18,4 +18,4 @@ A failed SBOM step leaves `published-latest` moved and the `kit` and `standalone
 - `pyproject.toml`: `cyclonedx-bom = "9.0.2"` in the dev group (installed by `poetry install` in both workflows); `poetry.lock` updated, additions only. The `pip install` line is gone from `release.yml` and `sbom.yml`.
 - Tests (`test_ci_trigger_paths.py`, `TestTheReleaseCarriesItsSbom`): `test_the_sbom_cannot_hold_back_the_release`, `test_cyclonedx_bom_comes_from_poetry_lock`; both failed on the previous workflow.
 - Docs: `doc/developer/GUIDE.md` / `.en.md`, the release workflow steps gain the SBOM as step 4.
-- Not done: nothing tells anyone when the SBOM step fails, beyond the orange run.
+- Not done: nothing tells anyone when the SBOM step fails, beyond the failed step in the log: `continue-on-error` keeps the job green, so check that `sbom.cyclonedx.json` is on the release.

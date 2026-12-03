@@ -68,12 +68,14 @@ Quatre précisions :
 
 ### FARP et CTLD {#farp-ctld}
 
-Quand CTLD est chargé, chaque FARP habillé par le module (posé dans l'éditeur ou par `-farp`) devient aussi, dans un rayon de 150 m :
+Quand CTLD est chargé, une FARP posée par `-farp` devient aussi, dans un rayon de 150 m :
 
 - une **zone logistique** : on y demande des caisses ;
 - une **zone de troupes** : un hélicoptère posé là embarque des troupes.
 
 Quand le FARP est détruit, les deux zones disparaissent dans les dix secondes : plus de caisses ni de troupes à cet endroit.
+
+> Une FARP posée dans l'éditeur et nommée `FARP …` reçoit aussi ces deux zones, mais elles ne servent encore à aucune coalition : c'est une limitation connue (`editor-farp-ctld-zones-serve-no-coalition`).
 
 ### Réapprovisionnement des entrepôts
 

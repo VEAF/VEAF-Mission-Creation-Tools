@@ -1437,6 +1437,20 @@ limitations:
   workaround: |
     Before 6.29.0, a troop pickup zone (`TRZ_`) placed in the editor at the airfield.
 
+- id: farps-were-no-troop-pickup-zones-and-outlived-their-destruction
+  kind: tool
+  area: runtime
+  title: A VEAF FARP was a CTLD logistic zone but no troop pickup zone, and stayed one once destroyed
+  fixed_in: "6.42.0"
+  symptom: |
+    Under CTLD 2, `veafGrass.buildFarpUnits` registered a FARP (`-farp`, or an editor FARP named `FARP …`)
+    with `registerFOBAsLogistic` only: a helicopter landed beside it could not board troops, which the 5.x
+    FARP offered. The zone was anchored to a point, which CTLD never removes, so crates could still be asked
+    for at a destroyed FARP (#1320). Since the fix the FARP is both zones, and both go when it is destroyed.
+  workaround: |
+    Before 6.42.0, override `veafGrass.buildFarpUnits` to add `registerFOBAsTroopZone`, and remove both zones
+    by script when the FARP dies.
+
 - id: ctld-crates-need-usa-or-russia-in-the-mission
   kind: tool
   area: runtime

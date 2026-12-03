@@ -365,7 +365,7 @@ def test_an_adopted_static_takes_the_new_name_on_its_unit() -> None:
     training = {"randomize": [_draw(replaces=["Depot"], pool=[{"group": "Depot"}])]}
     variant = plan_variant("ALL", _yaml(training=training), mission)
     apply_to_mission(mission, variant)
-    assert 'TRAINING-d-Depot #spawngroup="training-d" #spawncount=1 #spawnradius=0' in _units(mission)
+    assert 'TRAINING-d-Depot #spawngroup="training-d" #spawncount=1' in _units(mission)
 
 
 # ── profiles and the validator ─────────────────────────────────────────────────────────────────
@@ -466,3 +466,21 @@ def test_a_column_escorted_by_air_defence_is_a_target_in_cap() -> None:
     assert "Factory-Column" in variant.removed_groups
     assert "Factory-SA13" not in variant.removed_groups
     assert mission_groups  # the fixture itself is untouched
+
+
+class TestSpawnRadiusMarker:
+    """A draw that gives no ``radius`` leaves ``#spawnradius`` out; ``veafCombatZone`` then uses its default (#1249)."""
+
+    @staticmethod
+    def _markers_of(**overrides: Any) -> str:
+        _, built = _build("ALL", _yaml(training={"randomize": [_draw(**overrides)]}))
+        return " ".join(_units(built))
+
+    def test_no_radius_writes_no_spawnradius_marker(self) -> None:
+        assert "#spawnradius" not in self._markers_of()
+
+    def test_a_radius_is_written(self) -> None:
+        assert "#spawnradius=500-2000" in self._markers_of(radius="500-2000")
+
+    def test_an_explicit_zero_radius_is_written(self) -> None:
+        assert "#spawnradius=0" in self._markers_of(radius=0)

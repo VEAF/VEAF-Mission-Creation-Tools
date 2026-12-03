@@ -59,12 +59,31 @@ R36 (the C-130 on Ramstein stand #111, 997 m out, reads `EQUIPMENT (AB_Ramstein)
 removed; GermanyCW turned out to have type-100 stands, so M2 was not needed. R4's answer — a C-130 on a
 `100` is moved up to 1 473 m away or seated inside a hangar — is in `known-limitations.yaml`.
 
+### R58. A menu reserved to one side is not shown to the other side's slot (#1317) — **no pilot needed**
+
+Branch `fix/1317-human-group-coalition`. `veafRadio` now records each human group's side from the birth event (`unitCoalition`); before, it stayed `nil` and every side guard let every group through. On the mocks: a blue and a red group get their side, and a blue per-pilot menu is rendered for the blue group only. What the mocks cannot show: what DCS hands over for a real slot, and for a dynamic slot.
+
+**Prepare**: a scratch mission built from the branch, with the bridge and security off; one blue and one red client slot, both **cold on a parking spot** (nothing to fly), and, if the map has them, one red dynamic slot.
+
+1. Take the blue slot. Through the bridge (`POST /api/exec`), run
+   `local r = {} for id, g in pairs(veafRadio.humanGroups) do r[#r + 1] = id .. "=" .. tostring(g.coalition) end return table.concat(r, " ")`.
+   - **`<id>=2`**: the blue group has its side.
+   - **`<id>=nil`**: the fix is not in the build — check the scripts the mission loads.
+2. Through the bridge, add a blue-only per-pilot menu:
+   `veafRadio.addSubMenuPerPilot("TEST 1317 BLUE", veafRadio.radioMenu, nil, coalition.side.BLUE) veafRadio.refreshRadioMenu()`.
+   Press `\` → F10 → VEAF.
+   - **`TEST 1317 BLUE` is listed**: expected.
+   - **It is not**: the blue group lost its menu — re-open #1317.
+3. Press `Esc` → choose the red slot. Run the query of step 1 again.
+   - **`<id>=1`**: the red group has its side.
+4. Press `\` → F10 → VEAF.
+   - **`TEST 1317 BLUE` is not listed**: verified; close #1317.
+   - **It is listed**: the side guard does not hold in game — re-open #1317 with the output of step 3.
+5. If there is a red dynamic slot: take it, then repeat steps 3 and 4. Same verdicts; this is the case Sharko flagged.
+
 ### R57. A VEAF FARP under CTLD 2: troops at the FARP, and nothing left once it is destroyed — **no pilot, someone sitting in a helicopter slot**
-
 Issue #1320, branch `fix/1320-farp-ctld2`. On the mocks: `-farp` registers a CTLD troop zone beside the logistic zone, and a FARP static read as destroyed (`isExist()` false or `getLife()` 0, or no longer found by name once found) unregisters both within 10 s. What the mocks cannot show: what DCS answers for a destroyed FARP static, and whether CTLD then offers troops and crates.
-
 **Prepare**: a scratch mission built from the branch with CTLD on, security off, the bridge (`dcs_bridge`), a blue CH-47F or UH-1H slot **cold on the ground** at an open spot, and an editor FARP named `FARP Editor` elsewhere on the map.
-
 1. `dcs.log` at start-up: no line `FARP FARP Editor destroyed` in the first minute.
    - **There is one**: the editor FARP's name does not resolve the way `-farp`'s does; its zones were removed by mistake. Stop and report.
 2. No need to fly to `FARP Editor` (a blue one): through the bridge, `CTLDZoneManager.getInstance():getTroopZoneAtPoint(Airbase.getByName("FARP Editor"):getPoint(), 2)` returns a zone (blue editor FARP), and nil with `1`.
@@ -78,7 +97,6 @@ Issue #1320, branch `fix/1320-farp-ctld2`. On the mocks: `-farp` registers a CTL
 6. Within 10 s of the destruction, `dcs.log` shows `FARP Test destroyed: removing its CTLD logistic and troop zones`, then CTLD's `logistic zone 'Test' unregistered` and `troop zone 'Test' unregistered`. Open the CTLD F10 menu again.
    - **No crate request and no troop loading**: point (2) of the issue is fixed; close the item.
    - **Crates or troops still offered, or no VEAF line**: the destroyed FARP is not read as destroyed; the step-5 answer says why.
-
 ### R55. Two DCS 2.9.31 fixes, still unmeasured on 2.9.32 — **a pilot for (a), none for (b)**
 
 [`CHORE-DCS-2932-DATA-REGEN`](.backlog/CHORE-DCS-2932-DATA-REGEN/PRD.md) 04. DCS 2.9.31 (build 29434) lists two fixes that touch what VMCT reads or writes; David runs DCS 2.9.32.30490 since 2026-11-26. Nothing is known yet: a measurement goes to `known-limitations.yaml` (`kind: dcs`, with its date and the value), no measurement, nothing is written.

@@ -1278,6 +1278,61 @@ function TestVeafSkynetDeactivatedStaysDown:test_activateNetwork_clears_the_mark
   luaunit.assertEquals(#calls, 1, "reactivating on purpose must schedule the activation")
 end
 
+-- Since Skynet 3.7.0, `SkynetIADS:deactivate()` removes the network's radio menu, and `activate()`
+-- does not put it back. The mock below does what 3.7.0 does with the menu, and nothing else.
+local function _withSkynetRadioMenu(net)
+  net.iads.radioMenu = { "SKYNET IADS RED" }
+  net.iads.addRadioMenu = function(self)
+    if self.radioMenu == nil then
+      self.radioMenu = { "SKYNET IADS RED" }
+    end
+  end
+  net.iads.deactivate = function(self)
+    self.radioMenu = nil
+  end
+  return net
+end
+
+function TestVeafSkynetDeactivatedStaysDown:test_activateNetwork_puts_back_the_radio_menu_deactivate_removed()
+  local net = _withSkynetRadioMenu(_netWithIads("red iads", coalition.side.RED, { includeInRadio = true }))
+  veafSkynet.deactivateNetwork(net)
+  luaunit.assertNil(net.iads.radioMenu, "the mock must remove the menu, as Skynet 3.7.0 does")
+  local _, restore = _captureSchedule()
+  veafSkynet.activateNetwork(net)
+  restore()
+  luaunit.assertNotNil(net.iads.radioMenu, "a network reactivated on purpose lost its SKYNET IADS radio menu")
+end
+
+function TestVeafSkynetDeactivatedStaysDown:test_activateNetwork_adds_no_radio_menu_the_mission_did_not_ask_for()
+  local net = _withSkynetRadioMenu(_netWithIads("red iads", coalition.side.RED, { includeInRadio = false }))
+  veafSkynet.deactivateNetwork(net)
+  local _, restore = _captureSchedule()
+  veafSkynet.activateNetwork(net)
+  restore()
+  luaunit.assertNil(net.iads.radioMenu)
+end
+
+-- `missionCommands.removeItem(nil)` removes every F10 item of the mission, VEAF's included. After a
+-- 3.7.0 deactivate() the network's menu is already gone, and removeRadioMenu() would pass nil.
+function TestVeafSkynetDeactivatedStaysDown:test_reinitializeNetwork_after_deactivation_does_not_remove_a_menu_already_gone()
+  local net = _withSkynetRadioMenu(_netWithIads("red iads", coalition.side.RED, { includeInRadio = true }))
+  local removedNil = false
+  net.iads.removeRadioMenu = function(self)
+    if self.radioMenu == nil then
+      removedNil = true
+    end
+    self.radioMenu = nil
+  end
+  veafSkynet.deactivateNetwork(net)
+  SkynetIADS.create = function(_, name)
+    local iads = _makeMockIads(name)
+    iads.addRadioMenu = function() end
+    return iads
+  end
+  veafSkynet.reinitializeNetwork("red iads")
+  luaunit.assertFalse(removedNil, "removeRadioMenu() ran on a menu already removed: removeItem(nil) clears all F10 menus")
+end
+
 function TestVeafSkynetDeactivatedStaysDown:test_activateNetworkOfCoalition_targets_the_default_network()
   local net = _netWithIads(veafSkynet.defaultIADS[tostring(coalition.side.RED)], coalition.side.RED, { deactivated = true })
   luaunit.assertTrue(veafSkynet.activateNetworkOfCoalition(coalition.side.RED))

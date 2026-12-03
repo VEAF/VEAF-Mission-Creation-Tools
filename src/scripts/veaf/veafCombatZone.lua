@@ -2591,7 +2591,10 @@ function VeafCombatOperation:getInformation()
     -- operation's name away — the key has no `%s`, so string.format returned it unchanged and discarded
     -- the argument. Seen in game on the demo mission, 2026-08-25. The same constant is used correctly in
     -- the event message forty lines below, which is why only the briefing was broken.
-    message = message .. veaf.t(veafCombatZone.EventMessages.CombatOperationComplete, self:getFriendlyName())
+    -- A mission silences the announcement by setting the message to nil (issue #1318): same guard as the event.
+    if veafCombatZone.EventMessages.CombatOperationComplete then
+      message = message .. veaf.t(veafCombatZone.EventMessages.CombatOperationComplete, self:getFriendlyName())
+    end
   end
 
   return message

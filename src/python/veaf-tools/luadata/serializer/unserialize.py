@@ -218,7 +218,7 @@ def _unserialize(raw: str, encoding: str = "utf-8", multival: bool = False, verb
                     state = "VALUE_END"
                     key = None
         elif state == "INT":
-            if byte_current == b"." or byte_current == b"e":
+            if byte_current == b"." or byte_current == b"e" or byte_current == b"E":
                 state = "FLOAT"
             elif byte_current is None or byte_current < b"0" or byte_current > b"9":
                 data = int(sbins[pos1:pos].decode(encoding))
@@ -232,7 +232,7 @@ def _unserialize(raw: str, encoding: str = "utf-8", multival: bool = False, verb
                     key = None
                     pos = pos - 1
         elif state == "FLOAT":
-            if byte_current == b"e" or byte_current == b"-" or byte_current == b"+":
+            if byte_current == b"e" or byte_current == b"E" or byte_current == b"-" or byte_current == b"+":
                 pass
             elif byte_current is None or byte_current < b"0" or byte_current > b"9":
                 if pos == pos1 + 1 and sbins[pos1:pos] == b".":

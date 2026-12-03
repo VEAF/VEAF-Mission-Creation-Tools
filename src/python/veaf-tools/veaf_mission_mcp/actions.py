@@ -324,7 +324,13 @@ def register_default_actions(catalog: ActionCatalog) -> None:
                         "items": {
                             "type": "object",
                             "properties": {
-                                "name": {"type": "string", "description": "As the cockpit shows it, unique."},
+                                "name": {
+                                    "type": "string",
+                                    "description": (
+                                        "As the cockpit shows it. Repeat it at the same place for a return to "
+                                        "the departure point (HOME, IP, TGT, HOME); never at another place."
+                                    ),
+                                },
                                 "x": {"type": "number"},
                                 "y": {"type": "number"},
                                 "lat": {"type": "number"},

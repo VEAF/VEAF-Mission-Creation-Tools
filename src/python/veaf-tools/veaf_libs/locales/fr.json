@@ -934,6 +934,7 @@
   "presets_injector.kneeboard.calibration.line3": "et les cases bien carrées.",
   "presets_injector.kneeboard.calibration.footer": "Les pages VEAF sont dessinées au format 2:3 de la planchette par défaut.",
   "presets_injector.kneeboard_pages": "{count} page(s) de kneeboard ajoutée(s) à la mission",
+  "presets_injector.stale_kneeboard_pages": "{count} page(s) de kneeboard d'un build précédent retirée(s) : l'étape presets ne les écrit plus",
   "presets_injector.no_preset": "{count} groupe(s) sans préréglage correspondant dans presets.yaml (inchangé(s))",
   "presets_injector.primary_freq_not_promoted": "{details} : le canal 1 est hors de la plage de fréquence principale accordable de l'appareil ; le groupe conserve donc sa propre fréquence (les préréglages sont injectés normalement).",
   "presets_injector.processing_groups": "Traitement de {count} groupe(s) d'aéronefs",

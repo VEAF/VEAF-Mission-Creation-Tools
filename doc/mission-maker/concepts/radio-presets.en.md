@@ -97,6 +97,8 @@ A pilot who resized the window sees the pages distorted: the `00-veaf-calibratio
       kneeboards: false
   ```
 
+  The kneeboards of an earlier build are then removed from the built mission; your own pages in `KNEEBOARD/` stay.
+
 - [Pipeline reference — step 1, radio presets](../../PIPELINE_REFERENCE.en.md#pipeline-step-1-presets)
 - [Pipeline reference — the two authoring formats](../../PIPELINE_REFERENCE.en.md#two-authoring-formats)
 - [DCS radio specs](../dcs-radio-specs.en.md) — what each aircraft actually carries

@@ -65,7 +65,7 @@ artifacts:
   # See docs/adr/0016-ctld2-sidecar-configuration.md.
   - id: ctld
     source: https://github.com/VEAF/CTLD
-    pinned: "2.1.0"
+    pinned: "2.1.1"
     vendoring: verbatim
     path: src/scripts/community/CTLD.lua
     manual_steps: "(verbatim) re-download the CTLD.lua asset from the matching VEAF/CTLD release."
@@ -73,7 +73,7 @@ artifacts:
       - {
           kind: github-release,
           repo: VEAF/CTLD,
-          pinned: "published-v2.1.0",
+          pinned: "published-v2.1.1",
           prereleases: true,
           tag_pattern: "^published-v",
         }
@@ -152,7 +152,7 @@ artifacts:
   - id: skynet
     source: https://github.com/VEAF/Skynet-IADS
     upstream: https://github.com/regroupement-patrouille/Skynet-IADS
-    pinned: "3.5.0"
+    pinned: "3.7.0"
     vendoring: adapted
     path: src/scripts/community/skynet-iads-compiled.lua
     # Two steps, and the second is the one that gets forgotten. Measured on the 3.5.0 sync: taking
@@ -171,7 +171,7 @@ artifacts:
       # No `prereleases`/`tag_pattern` here, deliberately: Skynet's release workflow marks any tag
       # that is not a plain `vX.Y.Z` as a pre-release, and `/releases/latest` skips those by design.
       # Setting `prereleases: true` would be the one way to make a `v3.6.0-rc1` read as drift.
-      - { kind: github-release, repo: VEAF/Skynet-IADS, pinned: "v3.5.0" }
+      - { kind: github-release, repo: VEAF/Skynet-IADS, pinned: "v3.7.0" }
       - { kind: github-file, repo: regroupement-patrouille/Skynet-IADS, ref: master, file: demo-missions/skynet-iads-compiled.lua, pinned: "f18b919bd435", role: upstream-ref }
       - { kind: github-release, repo: walder/Skynet-IADS, pinned: "3.3.0", role: upstream-ref }
 

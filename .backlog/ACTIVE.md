@@ -164,6 +164,10 @@ Comments relayed from GitHub to Discord showed their markup in a code block. Now
 
 Three defects from one 6.19.0 flight: Skynet dead and silent, naval groups dragged onto land, a QRA that scrambles and never engages. All landed (#917, #918, #921); R12 and R13 are the in-game readings.
 
+### [FIX-CAMPAIGN-FACTORY-BUILDINGS](FIX-CAMPAIGN-FACTORY-BUILDINGS/PRD.md) · 🧑
+
+The Al-Safira factory had a building that 4 x 2000 lb did not destroy (the big one with the chimneys, by David's report, 2026-12-03). Measure on David's DCS how much each candidate building of a factory or a depot takes, then choose the default types; a first attempt to just drop `Tech combine` was stopped unpushed.
+
 ## ⏸ Paused
 
 ### [FEAT-ASSIST-AUTHORING](FEAT-ASSIST-AUTHORING/PRD.md) · ⏸

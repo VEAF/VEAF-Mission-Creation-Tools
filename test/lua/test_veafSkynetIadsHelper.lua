@@ -1312,6 +1312,27 @@ function TestVeafSkynetDeactivatedStaysDown:test_activateNetwork_adds_no_radio_m
   luaunit.assertNil(net.iads.radioMenu)
 end
 
+-- `missionCommands.removeItem(nil)` removes every F10 item of the mission, VEAF's included. After a
+-- 3.7.0 deactivate() the network's menu is already gone, and removeRadioMenu() would pass nil.
+function TestVeafSkynetDeactivatedStaysDown:test_reinitializeNetwork_after_deactivation_does_not_remove_a_menu_already_gone()
+  local net = _withSkynetRadioMenu(_netWithIads("red iads", coalition.side.RED, { includeInRadio = true }))
+  local removedNil = false
+  net.iads.removeRadioMenu = function(self)
+    if self.radioMenu == nil then
+      removedNil = true
+    end
+    self.radioMenu = nil
+  end
+  veafSkynet.deactivateNetwork(net)
+  SkynetIADS.create = function(_, name)
+    local iads = _makeMockIads(name)
+    iads.addRadioMenu = function() end
+    return iads
+  end
+  veafSkynet.reinitializeNetwork("red iads")
+  luaunit.assertFalse(removedNil, "removeRadioMenu() ran on a menu already removed: removeItem(nil) clears all F10 menus")
+end
+
 function TestVeafSkynetDeactivatedStaysDown:test_activateNetworkOfCoalition_targets_the_default_network()
   local net = _netWithIads(veafSkynet.defaultIADS[tostring(coalition.side.RED)], coalition.side.RED, { deactivated = true })
   luaunit.assertTrue(veafSkynet.activateNetworkOfCoalition(coalition.side.RED))

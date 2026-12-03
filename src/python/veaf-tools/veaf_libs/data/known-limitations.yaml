@@ -2359,3 +2359,16 @@ limitations:
     Name the airfield by its numeric id where a tool accepts one, or set it in the DCS Mission Editor. The fix
     is a capture on a PC where Kola is installed (`veaf-tools dcs capture-map --parking`): the generator adds the
     ids its dump has and the reference lacks (FEAT-AIRDROMES-DUMP-UNION).
+
+- id: skynet-monitor-with-skynet-false-starts-skynet-without-its-script
+  kind: tool
+  area: pipeline
+  title: "`SKYNET_MONITOR: true` with `SKYNET: false` starts Skynet although its script is not in the mission"
+  symptom: |
+    `SKYNET_MONITOR` requires `SKYNET`, and the build turns a disabled dependency back on with a warning
+    ("requires 'SKYNET' but 'SKYNET' is disabled — auto-enabling 'SKYNET'"). For SKYNET that turns on the
+    `veafSkynet.initialize(...)` call only: `SKYNET: false` still leaves the Skynet-IADS script out of the
+    `.miz`, so the start-up fails in DCS a few seconds into the mission with a Lua error on `SkynetIADS`.
+    Found while fixing #1273, which was the declared-and-enabled case; this one behaved the same before.
+  workaround: |
+    Do not write `SKYNET: false` next to `SKYNET_MONITOR: true`: remove `SKYNET_MONITOR`, or enable `SKYNET`.

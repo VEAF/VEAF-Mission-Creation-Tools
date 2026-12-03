@@ -39,9 +39,17 @@ cd services/support-bot && python scripts/discord_read.py threads
 One line per thread the bot opened, most recent first, each with how long ago the last message was
 and **who wrote it**.
 
-Add `--json` to process the rows rather than read them. Add `--archived` to include closed threads —
-it costs one request per channel and takes about **35 seconds** on this server, so use it when
-hunting something old, not on every sweep.
+Add `--json` to process the rows rather than read them.
+
+**`--archived` is no longer optional.** Discord archives a thread after a few days of silence, and
+the bot's forums have gone quiet: measured 2026-12-03, the bare sweep returned **0 threads** while
+`--archived` returned **13**, the most recent of them 37 days old. A sweep without the flag now says
+nothing at all, and a mute sweep is indistinguishable from a calm Discord — which is the exact
+mistake this skill exists to prevent. So run it with `--archived` by default; it costs one request
+per channel, about **35 seconds** on this server.
+
+Drop the flag only to see what is still *live*, and when the bare sweep comes back empty, say that
+the threads are archived rather than reporting a quiet Discord.
 
 `HUMAN SPOKE LAST` is the signal that carries most of the weight, but it is not the verdict. Read the
 thread before deciding — `python scripts/discord_read.py thread <id>`.

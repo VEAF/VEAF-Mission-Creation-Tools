@@ -1,6 +1,6 @@
 # 01 — The Lua reader accepts an uppercase exponent
 
-Status: 🔄 in-progress
+Status: ✅ done
 Type: fix
 Files: `src/python/veaf-tools/luadata/serializer/unserialize.py`, `test/python/mission_tools/test_luadata_scientific_notation.py`
 

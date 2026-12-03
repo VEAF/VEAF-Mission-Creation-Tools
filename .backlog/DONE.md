@@ -6,6 +6,14 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-1271-STALE-KNEEBOARD-PAGES](FIX-1271-STALE-KNEEBOARD-PAGES/PRD.md) · ✅
+
+Issue #1271: with the presets or their kneeboard turned off, the presets pages of an earlier build stayed in the built mission. The build now removes the VEAF presets pages it no longer generates, never a page the mission maker added (option 1, David, 2026-12-03). One ticket, branch `fix/1271-stale-kneeboard-pages`.
+
+### [FIX-1270-EXTRACT-SCIENTIFIC-NOTATION](FIX-1270-EXTRACT-SCIENTIFIC-NOTATION/PRD.md) · ✅
+
+`mission extract` stops on `3E-05`, a number Lua and DCS accept, written with an uppercase exponent by a third-party tool (issue #1270). The bundled Lua reader now takes `E` as well as `e`; David chose to fix the reader (2026-12-03).
+
 ### [FIX-1122-EDITOR-CLOSED-DYNAMIC-SLOTS](FIX-1122-EDITOR-CLOSED-DYNAMIC-SLOTS/PRD.md) · ✅
 
 Issue #1122 (tripack): dynamic slots unticked in the Mission Editor on a built mission came back at the next build, because `pipeline.warehouses` opens every base of a side declared with no `airports:` list. `extract` now records such a base under `<side>.exclude_airports` in `src/warehouses.yaml` and removes one ticked again, on a build output only (David's option 1, 2026-12-03). One ticket, branch `fix/1122-warehouses-keep-dynamic-slots`.

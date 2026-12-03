@@ -1,6 +1,6 @@
 # FIX-1270-EXTRACT-SCIENTIFIC-NOTATION — `mission extract` refuses `3E-05`
 
-Status: 🔄 in-progress
+Status: ✅ done
 
 Issue #1270: a mission written by a third-party tool carries numbers in scientific notation with an uppercase exponent, such as `3E-05`. Lua and DCS accept it; `veaf-tools mission extract` stops with `Unserialize luadata failed ... unexpected character`. DCS and our own writer emit lowercase, so the case is rare, but the reader should take what Lua takes.
 

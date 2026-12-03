@@ -6,17 +6,9 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
-### [FIX-1270-EXTRACT-SCIENTIFIC-NOTATION](FIX-1270-EXTRACT-SCIENTIFIC-NOTATION/PRD.md) · 🔄
-
-`mission extract` stops on `3E-05`, a number Lua and DCS accept, written with an uppercase exponent by a third-party tool (issue #1270). The bundled Lua reader now takes `E` as well as `e`; David chose to fix the reader (2026-12-03).
-
 ### [CHORE-BUMP-SKYNET-AND-CTLD](CHORE-BUMP-SKYNET-AND-CTLD/PRD.md) · 🔄
 
 The vendored Skynet is still 3.5.0 while upstream is at 3.7.0, and CTLD is 2.1.0 against 2.1.1 — both open in the drift watch issue #1256 since 2026-11-30. Not a mechanical bump: 3.6.0 changes how the network wakes and how HARM defence behaves, so it owes an in-game check. Third ticket is the answer owed to Flogas, who released both versions, asked David about the VMCT integration on 2026-11-08 and has had no reply (noted 2026-12-03).
-
-### [FIX-1271-STALE-KNEEBOARD-PAGES](FIX-1271-STALE-KNEEBOARD-PAGES/PRD.md) · 🔄
-
-Issue #1271: with the presets or their kneeboard turned off, the presets pages of an earlier build stayed in the built mission. The build now removes the VEAF presets pages it no longer generates, never a page the mission maker added (option 1, David, 2026-12-03). One ticket, branch `fix/1271-stale-kneeboard-pages`.
 
 ## 🧑 Waiting for a human
 

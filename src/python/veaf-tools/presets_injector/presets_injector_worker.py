@@ -9,12 +9,13 @@ from typing import Any
 
 import yaml
 from mission_tools import Group, write_miz
+from mission_tools.miz_tools import list_members, rewrite_miz_members
 from veaf_libs.group_injector_worker import GroupInjectorWorker
 from veaf_libs.i18n import t, tn
 from veaf_libs.logger import logger
 from veaf_libs.progress import spinner_context
 
-from .presets_manager import PresetDefinition, PresetsManager, log_capacity_truncations
+from .presets_manager import PresetDefinition, PresetsManager, is_presets_kneeboard_page, log_capacity_truncations
 from .radio_frequency_validator import (
     ChannelFrequency,
     FrequencyIssue,
@@ -108,6 +109,25 @@ class SupportFrequencyGap:
     coalition: str
     task: str
     freq_mhz: float
+
+
+def remove_presets_kneeboard_pages(miz_file_path: Path) -> list[str]:
+    """Remove every kneeboard page of the presets step from a ``.miz``, for a build with that step disabled.
+
+    Issue #1271: with ``presets: false`` the presets worker does not run, and the pages of an earlier build,
+    back through the mission folder, stayed in the built mission. A page added by hand stays.
+
+    Args:
+        miz_file_path: The ``.miz`` to clean, rewritten in place only when it holds such a page.
+
+    Returns:
+        The members removed, sorted.
+    """
+    stale = sorted(member for member in list_members(miz_file_path) if is_presets_kneeboard_page(member))
+    if stale:
+        rewrite_miz_members(miz_file_path, {}, removed=set(stale))
+        logger.info(tn("presets_injector.stale_kneeboard_pages", len(stale)))
+    return stale
 
 
 class PresetsInjectorWorker(GroupInjectorWorker):
@@ -623,7 +643,21 @@ class PresetsInjectorWorker(GroupInjectorWorker):
                 logger.info(tn("presets_injector.kneeboard_pages", len(self.presets_manager.presets_images)))
 
         assert self.dcs_mission is not None
-        write_miz(mission=self.dcs_mission, miz_file_path=self.output_mission, additional_files=additional_files)
+        # issue #1271: a page an earlier build wrote and this one does not (kneeboards off, a type no longer
+        # flown) came back through the mission folder and stayed in the built mission
+        stale = {
+            member
+            for member in list_members(self.dcs_mission.file_path)
+            if is_presets_kneeboard_page(member) and member not in additional_files
+        }
+        write_miz(
+            mission=self.dcs_mission,
+            miz_file_path=self.output_mission,
+            additional_files=additional_files,
+            removed_files=stale,
+        )
+        if stale and not silent:
+            logger.info(tn("presets_injector.stale_kneeboard_pages", len(stale)))
 
     def warn_foreign_airfields(self) -> int:
         """Warn once per channel a channel list names after an airfield of another theatre.

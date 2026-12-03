@@ -2150,6 +2150,27 @@ class PresetsManager:
 KNEEBOARD_PAGE_SIZE = (1536, 2304)
 # One page for the whole mission, in the folder every aircraft shows.
 KNEEBOARD_CALIBRATION_PATH = "KNEEBOARD/IMAGES/00-veaf-calibration.png"
+# The pages the presets step writes, by `_page_path`, and the shared name it wrote before ADR 0012
+# (`KNEEBOARD/IMAGES/presets-<preset>.png`, until 2026-07-09): a build that no longer writes one removes it.
+_PRESETS_PAGE_PATH = re.compile(
+    r"KNEEBOARD/(?:[^/]+/IMAGES/presets(?:-(?:blue|red|neutrals))?(?:_\d+)?|IMAGES/presets-[^/]+)\.png"
+)
+
+
+def is_presets_kneeboard_page(member: str) -> bool:
+    """Whether a ``.miz`` member is a kneeboard page the presets step writes, never one added by hand.
+
+    Issue #1271: the pages of an earlier build come back through the mission folder, and stayed in the
+    built mission once the presets or their kneeboard were turned off.
+
+    Args:
+        member: The path of the member inside the ``.miz``.
+
+    Returns:
+        True for a per-type presets page, the calibration page, or a page of the pre-ADR 0012 naming.
+    """
+    return member == KNEEBOARD_CALIBRATION_PATH or _PRESETS_PAGE_PATH.fullmatch(member) is not None
+
 
 _PAGE_W, _PAGE_H = KNEEBOARD_PAGE_SIZE
 _MARGIN = 56

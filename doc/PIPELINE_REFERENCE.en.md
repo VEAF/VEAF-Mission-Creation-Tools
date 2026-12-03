@@ -66,6 +66,8 @@ When set to an object, the following sub-fields apply:
 Injects radio frequency presets into every aircraft group that has at least one human pilot (Client/Player skill). Also generates kneeboard PNG images for each preset.
 
 > **Disabling kneeboards**: the step's mapping form accepts a `kneeboards` sub-flag (default `true`). Setting `pipeline: { presets: { enabled: true, kneeboards: false } }` keeps the radio frequency injection but generates no kneeboard PNG plates (`KNEEBOARD/<type>/IMAGES/presets[-<coalition>].png`).
+>
+> The kneeboard pages an earlier build wrote are removed from the built mission, with `kneeboards: false` as with `presets: false`, and so are those of an aircraft type that no longer gets one. Their copies may stay in `src/mission/KNEEBOARD/` (`extract` deletes nothing from the folder): every build leaves them out, and they are safe to delete. A page added by hand in `KNEEBOARD/` stays.
 
 ### Default file location
 

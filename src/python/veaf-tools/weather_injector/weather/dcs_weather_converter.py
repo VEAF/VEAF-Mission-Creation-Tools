@@ -146,7 +146,8 @@ class DCSWeatherConverter:
         setting (FEAT-MISSION-WIND-CHECK): DCS multiplies its ground setting by 2.14 at sea level and by
         less near the ground, so the setting written is the one :mod:`veaf_libs.dcs_wind` computes for
         that airfield's altitude. ``at2000`` is 2.2 times ``atGround`` veered ``wind_veer`` (20° by
-        default) and ``at8000`` is ``at2000`` plus 3 m/s, unless given.
+        default) and ``at8000`` is ``at2000`` plus 3 m/s, unless given. A level's direction given without
+        its speed keeps that default speed and wins over the veer for its level (#1250).
 
         Args:
             metar_string: METAR weather string (provided manually)
@@ -170,8 +171,10 @@ class DCSWeatherConverter:
             wind_veer: How far the wind turns clockwise from the surface to 2,000 m, 0-30°.
             wind_speed_2000: ``at2000``'s speed, m/s, to set it by hand.
             wind_direction_2000: Where the 2,000 m wind comes FROM; the surface's plus the veer by default.
+                Given alone, it keeps the speed ``at2000`` gets without it.
             wind_speed_8000: ``at8000``'s speed, m/s, to set it by hand.
             wind_direction_8000: Where the 8,000 m wind comes FROM; the 2,000 m one by default.
+                Given alone, it keeps the speed ``at8000`` gets without it.
 
         Returns:
             The :class:`WeatherConversion`.
@@ -326,8 +329,10 @@ def _wind_setting(
         speed_mps: Its speed, m/s.
         reference: The airfield it is wanted at.
         veer: Turn of the wind from the surface to 2,000 m, clockwise, 0-30°.
-        at2000: ``(speed m/s, from deg)`` set by hand, or ``(None, ...)``.
-        at8000: ``(speed m/s, from deg)`` set by hand, or ``(None, ...)``.
+        at2000: ``(speed m/s, from deg)`` set by hand, either one ``None`` for its default; a direction
+            given alone keeps the default speed.
+        at8000: ``(speed m/s, from deg)`` set by hand, either one ``None`` for its default; a direction
+            given alone keeps the default speed.
 
     Returns:
         The table, rounded as written, and the warnings it calls for.
@@ -343,12 +348,14 @@ def _wind_setting(
     if reference.elevation + SURFACE_HEIGHT_M >= LEVEL_ALTITUDES_M[1]:
         # At 2,000 m and above the ground setting does not act (Bamyan 2,590 m, Gardez 2,373 m): the
         # wanted wind goes on `at2000`, with `at8000` at the same speed so the blend between them is flat
-        # there; `atGround` keeps the 2.2 ratio below it. A hand-set `at2000` is written as given.
+        # there; `atGround` keeps the 2.2 ratio below it. A hand-set `at2000` is written as given; a
+        # direction given alone keeps the speed computed for the wanted wind.
         if at2000[0] is None:
             unit = {"speed": 1.0, "dir": 0.0}
             flat = {"atGround": {"speed": 0.0, "dir": 0.0}, "at2000": unit, "at8000": unit}
             factor = surface_wind(flat, reference.elevation).speed
-            upper = {"speed": speed_mps / factor if factor else 0.0, "dir": _to_dir(from_deg)}
+            upper_from = from_deg if at2000[1] is None else float(at2000[1])
+            upper = {"speed": speed_mps / factor if factor else 0.0, "dir": _to_dir(upper_from)}
         else:
             upper_from = from_deg + veer if at2000[1] is None else float(at2000[1])
             upper = {"speed": float(at2000[0]), "dir": _to_dir(upper_from)}
@@ -361,15 +368,22 @@ def _wind_setting(
         ground_weight = 1.0
     elif at2000[0] is None:
         inversion = setting_for_surface_wind(from_deg, knots, reference.elevation, veer_deg=veer)
+        if at2000[1] is not None:
+            # A direction given alone (#1250): `at2000` keeps the speed it gets when nothing is given and
+            # takes that direction, and `atGround` is solved again so the surface still gets the wanted wind.
+            upper = {"speed": inversion.setting["at2000"]["speed"], "dir": _to_dir(float(at2000[1]))}
+            inversion = ground_setting_for_surface_wind(from_deg, knots, reference.elevation, upper)
         setting, ground_weight = inversion.setting, inversion.ground_weight
     else:
         upper_from = from_deg + veer if at2000[1] is None else float(at2000[1])
         upper = {"speed": float(at2000[0]), "dir": _to_dir(upper_from)}
         inversion = ground_setting_for_surface_wind(from_deg, knots, reference.elevation, upper)
         setting, ground_weight = inversion.setting, inversion.ground_weight
-    if at8000[0] is not None:
+    if at8000[0] is not None or at8000[1] is not None:
+        # A direction given alone (#1250) keeps the speed `at8000` gets when nothing is given.
         top_from = (float(setting["at2000"]["dir"]) + 180.0) % 360.0 if at8000[1] is None else float(at8000[1])
-        setting["at8000"] = {"speed": float(at8000[0]), "dir": _to_dir(top_from)}
+        top_speed = float(setting["at8000"]["speed"]) if at8000[0] is None else float(at8000[0])
+        setting["at8000"] = {"speed": top_speed, "dir": _to_dir(top_from)}
     wind = {
         key: {"speed": round(float(layer["speed"]), 2), "dir": round(float(layer["dir"]), 1) % 360.0}
         for key, layer in setting.items()

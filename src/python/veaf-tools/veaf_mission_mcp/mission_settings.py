@@ -154,9 +154,9 @@ def set_weather(
         turbulence: The turbulence, m/s as the editor shows it; wins over the gust.
         wind_veer: How far the wind turns clockwise from the surface to 2,000 m, 0-30° (20 by default).
         wind_speed_2000: The 2,000 m wind, m/s, to set it by hand.
-        wind_direction_2000: Where the 2,000 m wind comes FROM.
+        wind_direction_2000: Where the 2,000 m wind comes FROM; given alone, at the speed it gets by default.
         wind_speed_8000: The 8,000 m wind, m/s, to set it by hand.
-        wind_direction_8000: Where the 8,000 m wind comes FROM.
+        wind_direction_8000: Where the 8,000 m wind comes FROM; given alone, at the speed it gets by default.
 
     Returns:
         ``{weather, durable, reference_airfield, simulated_wind}`` — ``weather`` is the fields written
@@ -180,8 +180,12 @@ def set_weather(
         fog_enabled,
         wind_gust,
         turbulence,
+        wind_veer,
         wind_speed_2000,
+        wind_direction_2000,
         wind_speed_8000,
+        wind_direction_8000,
+        reference_airfield,
     )
     if not metar and not clearsky and all(value is None for value in manual):
         raise ValueError("no weather given — pass a metar, clearsky, or at least one weather field")

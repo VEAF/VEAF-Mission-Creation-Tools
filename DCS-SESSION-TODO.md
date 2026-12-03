@@ -59,7 +59,7 @@ R36 (the C-130 on Ramstein stand #111, 997 m out, reads `EQUIPMENT (AB_Ramstein)
 removed; GermanyCW turned out to have type-100 stands, so M2 was not needed. R4's answer — a C-130 on a
 `100` is moved up to 1 473 m away or seated inside a hangar — is in `known-limitations.yaml`.
 
-### R56. A menu reserved to one side is not shown to the other side's slot (#1317) — **no pilot needed**
+### R58. A menu reserved to one side is not shown to the other side's slot (#1317) — **no pilot needed**
 
 Branch `fix/1317-human-group-coalition`. `veafRadio` now records each human group's side from the birth event (`unitCoalition`); before, it stayed `nil` and every side guard let every group through. On the mocks: a blue and a red group get their side, and a blue per-pilot menu is rendered for the blue group only. What the mocks cannot show: what DCS hands over for a real slot, and for a dynamic slot.
 

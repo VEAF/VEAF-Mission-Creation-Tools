@@ -1603,6 +1603,28 @@ function TestVeafGrassFarpCtldZones:test_a_standing_farp_keeps_both_zones()
   luaunit.assertEquals(#_zoneCalls("unregisterTroopZone"), 0)
 end
 
+function TestVeafGrassFarpCtldZones:test_a_farp_found_then_no_longer_found_leaves_neither_zone()
+  veafGrass.buildFarpUnits(_farp(), nil, "FARP Alpha", true)
+  dcs_mocks.runScheduled(timer.getTime() + 30)
+  StaticObject.getByName = function()
+    return nil
+  end
+  dcs_mocks.runScheduled(timer.getTime() + 60)
+  luaunit.assertEquals(#_zoneCalls("unregisterLogistic"), 1)
+  luaunit.assertEquals(#_zoneCalls("unregisterTroopZone"), 1)
+end
+
+-- A name that never resolves to a static says nothing about the FARP: its zones stay, as before #1320.
+function TestVeafGrassFarpCtldZones:test_a_farp_never_found_by_name_keeps_both_zones()
+  StaticObject.getByName = function()
+    return nil
+  end
+  veafGrass.buildFarpUnits(_farp(), nil, "FARP Alpha", true)
+  dcs_mocks.runScheduled(timer.getTime() + 600)
+  luaunit.assertEquals(#_zoneCalls("unregisterLogistic"), 0)
+  luaunit.assertEquals(#_zoneCalls("unregisterTroopZone"), 0)
+end
+
 -- A name CTLD already holds is refused (registerFOBAsLogistic answers false): the zones are not ours,
 -- so neither is the troop zone, nor their removal.
 function TestVeafGrassFarpCtldZones:test_a_refused_logistic_zone_registers_and_watches_nothing()

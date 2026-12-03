@@ -1735,6 +1735,61 @@ function veafGrass.canPlaceFarpEscort(farp)
   return true, { angle = angle, scale = scale }
 end
 
+--- Seconds between two looks at a FARP whose CTLD zones are ours (see `watchFarpCtldZones`).
+veafGrass.FARP_ZONES_WATCH_PERIOD = 10
+
+------------------------------------------------------------------------------
+-- Remove the CTLD logistic and troop zones of a FARP once it is destroyed (#1320).
+--
+-- The zones are anchored to a point, so CTLD keeps them alive for ever: crates could still be
+-- asked for at a FARP blown to pieces. This looks at the FARP static every
+-- `FARP_ZONES_WATCH_PERIOD` seconds and unregisters both zones the first time it is gone, then
+-- stops. A destroyed static is still found by name, with `isExist()` false and `getLife()` 0
+-- (dcs-runtime-traps, destroyed-static-is-still-returned-by-getbyname): both are tested. A method
+-- that is missing or raises reads as "standing", so only a positive answer removes the zones. A
+-- static no longer found by name is gone too, but only once it has been found: a name that never
+-- resolved says nothing about the FARP, and its zones stay as they were before #1320.
+-- @param name string the FARP static's name, which is also the name of both zones
+------------------------------------------------------------------------------
+function veafGrass.watchFarpCtldZones(name)
+  local seen = false
+  local function isStanding()
+    local static = StaticObject.getByName(name)
+    if not static then
+      return not seen
+    end
+    seen = true
+    local okExist, exists = pcall(function()
+      return static:isExist()
+    end)
+    if okExist and exists == false then
+      return false
+    end
+    local okLife, life = pcall(function()
+      return static:getLife()
+    end)
+    if okLife and type(life) == "number" and life <= 0 then
+      return false
+    end
+    return true
+  end
+
+  local taskId
+  local function check()
+    if isStanding() then
+      return
+    end
+    veaf.removeFunction(taskId)
+    veaf.loggers.get(veafGrass.Id):info("FARP %s destroyed: removing its CTLD logistic and troop zones", veaf.p(name))
+    local zoneManager = CTLDZoneManager.getInstance()
+    zoneManager:unregisterLogistic(name)
+    zoneManager:unregisterTroopZone(name)
+  end
+
+  local period = veafGrass.FARP_ZONES_WATCH_PERIOD
+  taskId = veaf.scheduleFunction(check, nil, timer.getTime() + period, period)
+end
+
 ------------------------------------------------------------------------------
 -- build nice FARP units arround the FARP
 -- @param unit farp : the FARP unit
@@ -1764,11 +1819,16 @@ function veafGrass.buildFarpUnits(farp, grassRunwayUnits, groupName, hiddenOnMFD
     name = farp.groupName
   end
   if veaf.isCtldReady() then
-    -- CTLD 2 owns its FOB list (CTLDFOBManager), so only the logistic zone is ours to
-    -- declare. It is anchored to the FARP's position rather than to a unit: the FARP is a
-    -- set of statics, not a single object to follow.
+    -- CTLD 2 owns its FOB list (CTLDFOBManager), so only the zones are ours to declare: a
+    -- logistic zone and a troop pickup zone, as the airfield logistics do (#1320). Both are
+    -- anchored to the FARP's position rather than to a unit: the FARP is a set of statics, not
+    -- a single object to follow, so CTLD never removes them itself — watchFarpCtldZones does.
     local farpPoint = { x = farp.x, y = math.floor(land.getHeight(farp) + 1), z = farp.y }
-    CTLDZoneManager.getInstance():registerFOBAsLogistic(name, farpPoint, nil, farp.coalition)
+    local zoneManager = CTLDZoneManager.getInstance()
+    if zoneManager:registerFOBAsLogistic(name, farpPoint, nil, farp.coalition) then
+      zoneManager:registerFOBAsTroopZone(name, farpPoint, nil, farp.coalition)
+      veafGrass.watchFarpCtldZones(name)
+    end
   end
 
   local farpUnitNameCounter = 1

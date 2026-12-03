@@ -85,14 +85,12 @@ Four things worth knowing:
 
 ### FARPs and CTLD {#farp-ctld}
 
-When CTLD is loaded, a FARP placed by `-farp` also becomes, within 150 m:
+When CTLD is loaded, every FARP this module dresses (placed by `-farp`, or placed in the editor and named `FARP …`) also becomes, for its coalition and within 150 m:
 
 - a **logistic zone**: crates can be requested there;
 - a **troop zone**: a helicopter landed there can board troops.
 
 When the FARP is destroyed, both zones go within ten seconds: no more crates or troops at that spot.
-
-> A FARP placed in the editor and named `FARP …` gets both zones too, but they serve no coalition yet: a known limitation (`editor-farp-ctld-zones-serve-no-coalition`).
 
 ### Refilling warehouses
 

@@ -1454,15 +1454,16 @@ limitations:
 - id: editor-farp-ctld-zones-serve-no-coalition
   kind: tool
   area: runtime
-  title: The CTLD zones of an editor FARP named `FARP …` serve no coalition
+  title: The CTLD zones of an editor FARP named `FARP …` served no coalition
+  fixed_in: "6.42.0"
   symptom: |
     `veafGrass.buildFarpUnits` hands CTLD the FARP record's `coalition`. For `-farp` it is the side's number;
     for a FARP placed in the editor it is the mission file's coalition name (`"blue"`, `"red"`), from
     `veafMissionDb`. CTLD compares a zone's coalition with a number, so the logistic and troop zones of an
-    editor FARP match no coalition: no crate and no troops there. Read in the code on 2026-12-03 (#1320), not
-    measured in game.
+    editor FARP matched no coalition: no crate and no troops there. Read in the code on 2026-12-03 (#1320), not
+    measured in game. Since the fix, the record's `coalitionId` is handed to CTLD.
   workaround: |
-    Place the FARP with `-farp`, or put a `TRZ_` (troops) and an `LGZ_` (crates) trigger zone at the editor FARP.
+    Before 6.42.0, place the FARP with `-farp`, or put a `TRZ_` (troops) and an `LGZ_` (crates) trigger zone at the editor FARP.
 
 - id: ctld-crates-need-usa-or-russia-in-the-mission
   kind: tool

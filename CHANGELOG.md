@@ -25,6 +25,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **The enemy air threat comes to the players** (FEAT-CAMPAIGN-AIR-THREAT, Rex's report of 2026-11-29): the log of 2026-11-28/29 shows one red CAP of two MiG-29 at a time, patrolling a 22 km circle over Hama, which engaged only what its own radar found inside that circle: a player at 40 km was never met. A CAP now goes for a player it would engage within 30 km of its circle (out of the air defence of his side) and lets go when he leaves; `air.cap_per_players` goes from 3 to 2 and `air.max_flights` from 4 to 6. And when no fighter is up, a light sweep (`air.<side>.sweep`, an L-39ZA with two R-60M by default; `air.sweep_chance` 20 %, `air.sweep_cooldown_seconds` 1800, paid from the side's stock) now and then goes for the nearest helicopter or attack airplane within 50 km of a red zone. Not measured in game: a flight check stays.
 
+- **"Get info" on a finished combat operation no longer fails when its completion message is `nil`** (#1318, reported by Sharko): a mission can silence the "operation complete" announcement by setting `veafCombatZone.EventMessages.CombatOperationComplete = nil`; the briefing of a finished operation concatenated it without the check the event already had, raised a Lua error and showed no briefing. The briefing now renders without the message.
+
 ## [6.41.0] — 2026-11-30
 
 - **A zone repaired in the persistent campaign no longer puts a unit back on its wreck** (FEAT-CAMPAIGN-SUPPLY-CONVOYS 01, Rex's report of 2026-11-29): a unit brought back by a supply stands on the next place of a spiral around its first one, 12 m apart at least, recorded in the save, so one destroyed again never lands on an earlier wreck either.

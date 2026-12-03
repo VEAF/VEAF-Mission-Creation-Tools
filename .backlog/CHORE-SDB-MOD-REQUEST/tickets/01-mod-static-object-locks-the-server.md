@@ -1,12 +1,12 @@
 # 01 — Record the measured DCS rule: one mod unit locks every client out
 
-Status: ⬜ ready
+Status: ✅ done
 Type: docs
 Files: `src/python/veaf-tools/veaf_libs/data/known-limitations.yaml`, `docs/agents/dcs-runtime-traps.md`
 
 A mission maker who places **one** unit, vehicle, ship or static object coming from a mod makes that mod mandatory for every player who wants to join — silently, at save time, with nothing in the editor saying so. That is CLAUDE.md §9 item 8 material: a DCS behaviour that raises no error and is wrong anyway.
 
-Add an entry, `kind: dcs`, `area: players`, `measured: "2026-12-03"`, then regenerate the page with `poetry run python -m veaf_libs.known_limitations`.
+**Done 2026-12-03**: entry `one-mod-unit-closes-the-server-to-every-client` (`kind: dcs`, `area: players`), page regenerated with `poetry run python -m veaf_libs.known_limitations`, `docs-check` clean. The pilot is named nowhere — the page is public on GitHub and the entry ships in the executable.
 
 What the entry must carry — the measurement, not the conclusion. Read in the installed DCS **2.9.32.30490**:
 

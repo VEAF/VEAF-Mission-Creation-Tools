@@ -1,6 +1,6 @@
 # CHORE-SDB-MOD-REQUEST — Rex asks for the GBU-39 mod on the campaign server
 
-Status: ⬜ ready
+Status: ✅ done
 
 Rex asked on 2026-11-22 in `#🪲retours-et-suggestions-outils-veaf`, and pushed again on 2026-12-02, for the **Modern F-15E Mod** to be installed on the dynamic campaign server so the F-15E can carry **GBU-39 SDB**. His own reading was: *"Je crois que ça peut ne pas être obligatoire et normalement c'est pas aussi relou à gérer qu'un avion si les warehouse sont infinies."*
 
@@ -28,10 +28,7 @@ So the three facts agree: to give Rex SDBs we have to plant a static object that
 
 The operating cost that carried the decision is not the server side, which is small: it is that **every** campaign pilot would have to install the mod and hold the same version as the server, on a mod that shipped v2.6.0 and v2.8.0 eleven days apart and keeps a single release at a time.
 
-Two tickets, and they hold whatever David decides:
-
-1. The DCS behaviour measured here belongs in the traps page — it is exactly the kind of silent rule that bites a mission maker later.
-2. Rex is owed an answer; he asked twice.
+Both tickets are closed. The DCS behaviour measured here is now entry `one-mod-unit-closes-the-server-to-every-client` of the traps page, and Rex has his answer, posted as David on 2026-12-03.
 
 ## Out of Scope
 

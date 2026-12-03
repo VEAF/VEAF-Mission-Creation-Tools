@@ -957,6 +957,46 @@ persistent campaign looks up its garrisons, assault convoys and aircraft by name
 *What it cost:* From 2026-11-15 to 2026-11-21 the persistent campaign paid no player's ground kill and counted none on its
 ranking: the pilots who only attacked ground targets were missing from it.
 
+### One unit from a mod — a static object included — kills the join button for every client without that mod {#one-mod-unit-closes-the-server-to-every-client}
+
+Measured **2026-12-03**.
+
+Placing a **single** unit that comes from a mod makes that mod mandatory for everyone who wants to join.
+Nothing in the Mission Editor says so, and the build says nothing either. Read in the game's own Lua, DCS
+2.9.32.30490:
+
+`MissionEditor/modules/me_mission.lua:3953` — on save, `setRequiredModules(um, a_type)` reads
+`me_db.unit_by_type[a_type]._origin`, returns early when that plugin is `is_core` or has a core alternative
+(`_replace_origin_`), and otherwise writes `um.requiredModules[origin] = origin`. Three call sites: `:4134`
+aircraft, `:4315` vehicles and ships (and their `wagons`), `:4486` **static objects**. A mod's static object
+therefore counts exactly like a mod aircraft.
+
+`MissionEditor/modules/mul_server_list.lua:1474` — the client runs `getRequiredModules(a_server)` over the
+list the server announces and keeps every id missing from its own `base.enableModules`; `:1604-1609` then
+sets `v.enableStart = false`. The server shows up in the list and cannot be joined. This is not the "pure
+client" integrity check and there is no server setting to relax: it is the ordinary module requirement, the
+same one that covers a terrain.
+
+Worked example, 2026-12-03: the `ModernF15E-SDB` package (GBU-39 for the Modern F-15E) declares
+`declare_plugin("ModernF15E SDB", …)` and registers a static object `ModernF15E_SDB` through
+`add_surface_unit`. Its own documentation states that its SDBs work in multiplayer **only** in a mission
+carrying that object. So the weapon cannot be given to one pilot without closing the server to every pilot
+who lacks the package.
+
+**What to do:** For a mod **aircraft** the build already handles it: `mission_builder/third_party_mods.py` strips listed mod
+ids from `requiredModules` (lot FEAT-THIRD-PARTY-MODS), which is why a pilot without the Hercules still loads
+a mission that has one — the slot is merely unavailable. Add an id to
+`mission_builder/data/third_party_mods.json`, or per mission to `mission.third_party_mods`.
+
+**Whether the same strip is safe for a static object is not measured.** An aircraft that cannot be built
+costs a slot; an object stays planted on the map in front of a client that does not know its type. Settling
+it needs two DCS clients, one with the mod and one without. Until then, treat a mod's static object as a hard
+requirement on every client, and weigh a weapon mod by the pilots it locks out, not by the one it arms.
+
+*What it cost:* Turned down the GBU-39 mod a campaign pilot asked for on 2026-11-22 and again on 2026-12-02 (lot
+CHORE-SDB-MOD-REQUEST): arming one F-15E would have shut the campaign server to every other pilot —
+A-10, Viggen and helicopters included — and tied them all to the server's exact mod version.
+
 ## Radio and frequencies {#radio}
 
 ### The text of `Radio.lua` is not the airfield frequencies DCS uses — DCS completes the missing bands {#radio-lua-is-not-what-the-f10-view-shows}

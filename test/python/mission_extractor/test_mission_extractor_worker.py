@@ -217,3 +217,41 @@ class TestMissionExtractorGeneratedArtifacts(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMissionExtractorDropsBuildInjectedGroups(unittest.TestCase):
+    """#1316: the groups the build injects come back from the catalogue at every build, not from the source.
+
+    Handed back as source, the shipped warbird templates made the next build detect WW2 in a modern mission.
+    """
+
+    def test_the_injected_groups_leave_and_the_makers_stay(self) -> None:
+        import luadata
+        from mission_builder.group_removal import group_names
+        from mission_extractor.mission_extractor_worker import MissionExtractorWorker
+        from veaf_libs.injected_groups import TEMPLATE_SLOT_PASSWORD
+
+        def group(name: str, password: str | None) -> str:
+            mark = f'["password"] = "{password}", ' if password else ""
+            return f'{{ ["name"] = "{name}", {mark}["dynSpawnTemplate"] = true, ["units"] = {{ {{ ["type"] = "Bf-109K-4" }} }} }}'
+
+        mission = (
+            'mission = { ["coalition"] = { ["blue"] = { ["country"] = { { ["id"] = 80, ["name"] = "CJTF Blue", '
+            f'["plane"] = {{ ["group"] = {{ {group("Bf-109K4 Template", TEMPLATE_SLOT_PASSWORD)}, '
+            f"{group('My Bf-109', None)} }} }} }} }} }} }} }}\n"
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            folder = Path(tmpdir)
+            miz = folder / "test.miz"
+            with zipfile.ZipFile(miz, "w") as zf:
+                zf.writestr("mission", mission.encode("utf-8"))
+                zf.writestr("options", MINIMAL_OPTIONS_LUA)
+                zf.writestr("warehouses", MINIMAL_WAREHOUSES_LUA)
+                zf.writestr("theatre", b"Caucasus")
+                zf.writestr("l10n/DEFAULT/dictionary", b"dictionary = {\n}\n")
+                zf.writestr("l10n/DEFAULT/mapResource", b"mapResource = {\n}\n")
+
+            MissionExtractorWorker(mission_folder=folder, input_mission_path=miz).extract_mission()
+
+            source = luadata.read(str(folder / "src" / "mission" / "mission"), encoding="utf-8")
+            self.assertEqual(group_names(source), ["My Bf-109"])

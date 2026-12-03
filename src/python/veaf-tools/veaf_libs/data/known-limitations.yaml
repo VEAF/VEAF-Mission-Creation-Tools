@@ -2391,6 +2391,25 @@ limitations:
     is a capture on a PC where Kola is installed (`veaf-tools dcs capture-map --parking`): the generator adds the
     ids its dump has and the reference lacks (FEAT-AIRDROMES-DUMP-UNION).
 
+- id: round-trip-turns-a-modern-mission-ww2
+  kind: tool
+  area: pipeline
+  title: "A modern mission with no `mission.era` turned WW2 after `build`, `extract` and `build` again"
+  fixed_in: "6.42.0"
+  symptom: |
+    Without `mission.era`, the build infers the era from the units of `src/mission/mission`, and one WW2 type is
+    enough to say WW2. The first build injects the shipped dynamic-slot catalogue, warbirds included (a modern
+    mission keeps them). `extract` handed those injected groups back as mission source, so the next build saw a
+    Bf 109 there and wrote `veaf.ERA.WW2`: `veafCasMission` then picked WW2 units for a modern mission (#1316).
+    Since 6.42.0, `extract` leaves the groups the build injected out of the source, and the era detection does
+    not read them. A source extracted before still holds them until the next `extract`.
+  workaround: |
+    Set `mission.era: MODERN` in `mission.yaml`, or `pipeline.dynamic_slot_templates: false` when the mission
+    needs no dynamic slot.
+  cost: |
+    Reported by Sharko on 2026-11-19 on a mission converted by `convert v5`: the second build logged "Ère de
+    mission auto-détectée : WW2" and stayed WW2 at every round trip after.
+
 - id: skynet-monitor-with-skynet-false-starts-skynet-without-its-script
   kind: tool
   area: pipeline

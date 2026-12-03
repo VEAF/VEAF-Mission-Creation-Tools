@@ -63,3 +63,21 @@ class TestDetectEra:
         # Locks in the isinstance(..., int) guard: a string/None year is ignored.
         assert detect_era({"date": {"Year": "2011"}}) == ERA_MODERN
         assert detect_era({"date": {"Year": None}}) == ERA_MODERN
+
+
+class TestDetectEraIgnoresBuildInjectedGroups:
+    """#1316: a template the build injected says nothing about the era the maker chose."""
+
+    @staticmethod
+    def _with_group(group: dict) -> dict:
+        return {"date": {"Year": 2011}, "coalition": {"blue": {"country": [{"plane": {"group": [group]}}]}}}
+
+    def test_an_injected_warbird_template_does_not_make_the_mission_ww2(self) -> None:
+        from veaf_libs.injected_groups import TEMPLATE_SLOT_PASSWORD
+
+        group = {"dynSpawnTemplate": True, "password": TEMPLATE_SLOT_PASSWORD, "units": [{"type": "Bf-109K-4"}]}
+        assert detect_era(self._with_group(group)) == ERA_MODERN
+
+    def test_a_warbird_template_the_maker_placed_still_counts(self) -> None:
+        group = {"dynSpawnTemplate": True, "units": [{"type": "Bf-109K-4"}]}
+        assert detect_era(self._with_group(group)) == ERA_WW2

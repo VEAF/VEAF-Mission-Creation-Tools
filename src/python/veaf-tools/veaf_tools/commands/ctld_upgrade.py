@@ -26,6 +26,7 @@ def ctld_upgrade(
         CTLD_CONFIG_FILENAME,
         find_catalogue_gap,
         read_default_config,
+        read_engine_settings,
         read_list_since,
         upgrade_to_catalogue,
         vendored_ctld_lua,
@@ -56,7 +57,7 @@ def ctld_upgrade(
         console.print(f"[red]✗[/]  {t('cmd.ctld_upgrade.unreadable', file=config_path)}")
         raise typer.Exit(code=1)
     since = read_list_since(engine)
-    gap = find_catalogue_gap(current, catalogue, since)
+    gap = find_catalogue_gap(current, catalogue, since, read_engine_settings(engine))
     if gap is None:
         console.print(t("cmd.ctld_upgrade.up_to_date", file=CTLD_CONFIG_FILENAME))
     else:

@@ -939,6 +939,7 @@ targets a mission folder (durable) or a `.miz`, backed up first.
   ground, FL100, FL250) and `warnings` — sea level used for want of an airfield, a jet in the low layer,
   and with a helicopter slot, every place where the simulated wind exceeds 20 kt 0-600 m above the ground
   ([the wind](../mission-maker/concepts/weather-variants.en.md#wind)).
+  A `wind_direction_2000` or `wind_direction_8000` given without its speed is applied at its level's default speed; a single wind field (`wind_veer`, one of those directions, `reference_airfield`) is enough for a call.
 
 > Password **hashes** (`veafSecurity.password_L9[...]` / `password_MM[...]`) — a multi-line
 > case — are not covered yet: only the `SecurityDisabled` flag is.

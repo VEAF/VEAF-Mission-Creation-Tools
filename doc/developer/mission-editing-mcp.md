@@ -961,6 +961,7 @@ Chaque action vise un dossier de mission (durable) ou un `.miz`, sauvegardé ava
   FL100, FL250) et des `warnings` — niveau de la mer pris faute de terrain, jet dans la couche basse, et
   avec un slot hélico, chaque endroit où le vent simulé dépasse 20 kt entre 0 et 600 m sol
   ([le vent](../mission-maker/concepts/weather-variants.md#wind)).
+  Une direction `wind_direction_2000` ou `wind_direction_8000` donnée sans sa vitesse est appliquée à la vitesse par défaut de son niveau ; un seul réglage de vent (`wind_veer`, une de ces directions, `reference_airfield`) suffit à l'appel.
 
 > Les **hashes de mot de passe** (`veafSecurity.password_L9[...]` / `password_MM[...]`) — un cas
 > multi-lignes — ne sont pas couverts pour l'instant : seul le drapeau `SecurityDisabled` l'est.

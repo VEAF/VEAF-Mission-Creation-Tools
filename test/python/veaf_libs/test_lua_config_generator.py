@@ -892,6 +892,52 @@ def test_transitive_dep_resolution(caplog):
     assert "MARKERS" in result
 
 
+def _build_from_modules(modules: dict) -> str:
+    """Generate veaf-config.lua from a ``modules:`` block, through the build's own split of it."""
+    from mission_builder.mission_builder_worker import _normalize_mission_yaml
+
+    return generate_config_lua(_normalize_mission_yaml({"modules": modules}))
+
+
+def test_skynet_monitor_keeps_the_declared_skynet(caplog):
+    """#1273: SKYNET lives in the community block, not among the VEAF modules the dependency check
+    read, so SKYNET_MONITOR saw it missing and added a second SKYNET with default settings, initialised
+    before the declared one."""
+    modules = {"SKYNET": {"enabled": True, "include_red_in_radio": True}, "SKYNET_MONITOR": True}
+    with caplog.at_level(logging.WARNING, logger="veaf-tools"):
+        out = _build_from_modules(modules)
+    assert out.count("veafSkynet.initialize(") == 1
+    assert "veafSkynet.initialize(true, false, false, false)" in out
+    assert not any("SKYNET_MONITOR" in msg for msg in caplog.messages)
+
+
+def test_skynet_monitor_honours_skynet_initialized_by_mission():
+    """#1273: the SKYNET the dependency check added ignored `initialized_by_mission`, so the mission's
+    own call came second."""
+    modules = {"SKYNET": {"enabled": True, "initialized_by_mission": True}, "SKYNET_MONITOR": True}
+    out = _build_from_modules(modules)
+    assert "veafSkynet.initialize(" not in out
+
+
+def test_skynet_monitor_still_adds_a_missing_skynet(caplog):
+    """A SKYNET the mission never declares is still added, once, with its defaults, and said so."""
+    with caplog.at_level(logging.WARNING, logger="veaf-tools"):
+        out = _build_from_modules({"SKYNET_MONITOR": True})
+    assert out.count("veafSkynet.initialize(") == 1
+    assert "veafSkynet.initialize(true" not in out
+    assert any("SKYNET_MONITOR" in msg and "SKYNET" in msg for msg in caplog.messages)
+
+
+def test_skynet_monitor_turns_a_disabled_skynet_back_on(caplog):
+    """A disabled SKYNET is turned back on under the rule every dependency follows, keeping its
+    settings — known limitation: `SKYNET: false` still leaves its script out of the mission."""
+    external = {"skynet": {"enabled": False, "debug_red": True}}
+    with caplog.at_level(logging.WARNING, logger="veaf-tools"):
+        _resolve_deps({"SKYNET_MONITOR": {}}, external)
+    assert external["skynet"] == {"enabled": True, "debug_red": True}
+    assert any("disabled" in msg and "SKYNET" in msg for msg in caplog.messages)
+
+
 @pytest.mark.parametrize("security", [None, False])
 def test_radio_always_initialises_security(security):
     """FIX-SECURITY-GROUP-LEVEL ticket 02: a secured `+` command is checked whether or not SECURITY is

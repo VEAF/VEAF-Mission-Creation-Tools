@@ -775,6 +775,7 @@
   "converter.yaml.pipeline.dynamic_slots_found": "# the v5 mission has dynamic slots",
   "converter.yaml.json_exports_hint": "# missionConfig.lua computed veaf.DO_NOT_EXPORT_JSON_FILES, which no conversion can carry.\n# Without it the JSON exports run again at every start; to keep them off:\n# module_settings:",
   "converter.yaml.qra.start_comment": "# was commented out in v5 — set to true to activate",
+  "extractor.injected_groups_removed": "{count} group(s) injected by the build left out of the source: the next build injects them again.",
   "extractor.mission_not_found": "The input mission '{path}' does not exist or is not a file",
   "extractor.output_folder_not_found": "The output mission folder '{path}' does not exist or is not a folder",
   "extractor.warn.delete_denied": "Permission denied to delete '{path}' — extraction continues, but the stale file is still there.",

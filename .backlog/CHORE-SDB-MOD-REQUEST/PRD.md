@@ -24,7 +24,9 @@ So the three facts agree: to give Rex SDBs we have to plant a static object that
 
 ## Decision
 
-**Recommended: we do not install it**, and Rex gets a plain answer saying why. The full reasoning, the operating cost and the alternatives are in the note written for David on 2026-12-03 (session *Faisabilité mod GBU-39*).
+**David decided on 2026-12-03: we do not install it.** Rex gets a plain answer saying why, and what would change our mind — release assets we can pin to a version, and the author reporting multiplayer parity as verified.
+
+The operating cost that carried the decision is not the server side, which is small: it is that **every** campaign pilot would have to install the mod and hold the same version as the server, on a mod that shipped v2.6.0 and v2.8.0 eleven days apart and keeps a single release at a time.
 
 Two tickets, and they hold whatever David decides:
 

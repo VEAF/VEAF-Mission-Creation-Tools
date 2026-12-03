@@ -30,4 +30,4 @@ The vendored Skynet is still 3.5.0 while upstream is at 3.7.0, and CTLD is 2.1.0
 
 ### [CHORE-SDB-MOD-REQUEST](CHORE-SDB-MOD-REQUEST/PRD.md) · ⬜
 
-Rex asked twice (2026-11-22, 2026-12-02) for the Modern F-15E mod so the F-15E can carry GBU-39 SDBs on the campaign server. Measured 2026-12-03 in DCS 2.9.32.30490: one mod unit in a mission — a static object included — kills the join button for every client without the mod, and the SDBs only work in multiplayer with that object planted. Recommendation is no; the two tickets (record the DCS trap, answer Rex) hold either way.
+Rex asked twice (2026-11-22, 2026-12-02) for the Modern F-15E mod so the F-15E can carry GBU-39 SDBs on the campaign server. Measured 2026-12-03 in DCS 2.9.32.30490: one mod unit in a mission — a static object included — kills the join button for every client without the mod, and the SDBs only work in multiplayer with that object planted. David decided no on 2026-12-03: two tickets left, record the DCS trap and answer Rex.

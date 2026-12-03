@@ -66,6 +66,8 @@ Quand la valeur est un objet, les sous-champs suivants s'appliquent :
 Injecte des préréglages de fréquences radio dans chaque groupe d'aéronefs contenant au moins un pilote humain (compétence Client/Player). Génère également des images de kneeboard PNG pour chaque préréglage.
 
 > **Désactiver les planchettes (kneeboards)** : la forme mapping de l'étape accepte un sous-champ `kneeboards` (défaut `true`). Passer `pipeline: { presets: { enabled: true, kneeboards: false } }` permet de conserver l'injection des fréquences radio tout en ne générant aucune planchette PNG (`KNEEBOARD/<type>/IMAGES/presets[-<coalition>].png`).
+>
+> Les planchettes qu'un build précédent avait écrites sont retirées de la mission construite, avec `kneeboards: false` comme avec `presets: false`, de même que celles d'un type d'appareil qui n'en reçoit plus. Leurs copies peuvent rester dans `src/mission/KNEEBOARD/` (`extract` ne supprime rien du dossier) : chaque build les écarte, et on peut les effacer sans risque. Une page ajoutée à la main dans `KNEEBOARD/` reste.
 
 ### Emplacement par défaut
 

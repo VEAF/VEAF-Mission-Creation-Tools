@@ -714,8 +714,8 @@ Ce que `${METAR}` vaut selon la variante :
 | `wind_gust` | nombre | Rafale en m/s, changée en turbulence DCS (écart à la moyenne / 0,62, plafonné à 3 m/s) |
 | `turbulence` | nombre | Turbulence en m/s, comme l'éditeur l'affiche ; l'emporte sur `wind_gust` |
 | `wind_veer` | nombre | Rotation du vent vers la droite entre le sol et 2 000 m, de 0 à 30° (20 par défaut) |
-| `wind_speed_2000` / `wind_direction_2000` | nombre | Vent à 2 000 m réglé à la main (m/s, d'où il vient) ; défaut : 2,2 fois le réglage au sol, tourné de `wind_veer` |
-| `wind_speed_8000` / `wind_direction_8000` | nombre | Vent à 8 000 m réglé à la main ; défaut : celui de 2 000 m plus 3 m/s |
+| `wind_speed_2000` / `wind_direction_2000` | nombre | Vent à 2 000 m réglé à la main (m/s, d'où il vient) ; défaut : 2,2 fois le réglage au sol, tourné de `wind_veer` ; une direction seule garde cette vitesse et prend le pas sur `wind_veer` |
+| `wind_speed_8000` / `wind_direction_8000` | nombre | Vent à 8 000 m réglé à la main ; défaut : celui de 2 000 m plus 3 m/s ; une direction seule garde cette vitesse |
 
 La couverture et la base choisissent un **preset de nuages** DCS, le seul rendu depuis DCS 2.7 : le
 premier preset de cette couverture dont la plage d'altitude contient la base, sinon la base est

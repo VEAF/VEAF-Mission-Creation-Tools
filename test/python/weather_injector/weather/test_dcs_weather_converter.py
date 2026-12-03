@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from typing import Any
 
 from veaf_libs.dcs_wind import surface_wind, turbulence_for_gust, wind_profile
 from weather_injector.weather.dcs_weather_converter import (
@@ -615,3 +616,67 @@ class TestAHighReferenceAirfield(unittest.TestCase):
             wind_speed_mps=5, wind_speed_2000=9, theatre="Afghanistan", reference_airfield="Bamyan"
         )
         self.assertEqual(conversion.weather["wind"]["at2000"]["speed"], 9.0)
+
+
+class TestAnUpperDirectionAlone(unittest.TestCase):
+    """Issue #1250: a level's direction given without its speed used to be dropped without a word.
+
+    The direction is applied, at the speed that level gets when nothing is given for it.
+    """
+
+    SYRIA = {"theatre": "Syria", "reference_airfield": "Rosh Pina"}
+
+    def _wind(self, **kwargs: Any) -> dict[str, dict[str, float]]:
+        params: dict[str, Any] = {"wind_speed_mps": 5, "wind_direction_degrees": 270, **self.SYRIA, **kwargs}
+        return DCSWeatherConverter.convert(**params).weather["wind"]
+
+    def test_the_2000_direction_alone_is_applied_at_the_default_speed(self) -> None:
+        default = self._wind()
+        conversion = DCSWeatherConverter.convert(
+            wind_speed_mps=5, wind_direction_degrees=270, wind_direction_2000=300, **self.SYRIA
+        )
+        wind = conversion.weather["wind"]
+        # From 300, written where it blows to.
+        self.assertEqual(wind["at2000"]["dir"], 120.0)
+        self.assertEqual(wind["at2000"]["speed"], default["at2000"]["speed"])
+        # The 8,000 m level follows the 2,000 m one, 3 m/s stronger, as when nothing is given.
+        self.assertEqual(wind["at8000"]["dir"], 120.0)
+        self.assertAlmostEqual(wind["at8000"]["speed"], default["at2000"]["speed"] + 3.0, delta=0.02)
+        # The surface still gets the wanted wind.
+        surface = surface_wind(wind, conversion.reference.elevation)
+        self.assertAlmostEqual(surface.speed, 5.0, delta=0.02)
+        self.assertAlmostEqual(surface.from_deg, 270.0, delta=0.5)
+
+    def test_the_8000_direction_alone_is_applied_at_the_default_speed(self) -> None:
+        default = self._wind()
+        wind = self._wind(wind_direction_8000=300)
+        self.assertEqual(wind["at8000"], {"speed": default["at8000"]["speed"], "dir": 120.0})
+        self.assertEqual(wind["atGround"], default["atGround"])
+        self.assertEqual(wind["at2000"], default["at2000"])
+
+    def test_both_directions_alone_are_applied(self) -> None:
+        wind = self._wind(wind_direction_2000=280, wind_direction_8000=300)
+        self.assertEqual(wind["at2000"]["dir"], 100.0)
+        self.assertEqual(wind["at8000"]["dir"], 120.0)
+
+    def test_an_explicit_2000_direction_wins_over_the_veer(self) -> None:
+        default = self._wind(wind_veer=10)
+        wind = self._wind(wind_veer=10, wind_direction_2000=300)
+        self.assertEqual(wind["at2000"]["dir"], 120.0)
+        self.assertEqual(wind["at2000"]["speed"], default["at2000"]["speed"])
+
+    def test_a_high_reference_airfield_applies_the_2000_direction_alone(self) -> None:
+        bamyan = {"theatre": "Afghanistan", "reference_airfield": "Bamyan"}
+        default = DCSWeatherConverter.convert(wind_speed_mps=5, wind_direction_degrees=270, **bamyan)
+        conversion = DCSWeatherConverter.convert(
+            wind_speed_mps=5, wind_direction_degrees=270, wind_direction_2000=300, **bamyan
+        )
+        wind = conversion.weather["wind"]
+        self.assertEqual(wind["at2000"], {"speed": default.weather["wind"]["at2000"]["speed"], "dir": 120.0})
+        self.assertEqual(wind["at8000"], wind["at2000"])
+
+    def test_no_direction_given_changes_nothing(self) -> None:
+        # The default the fix must not touch: 2.2 times the ground, veered 20°, plus 3 m/s at 8,000 m.
+        wind = self._wind()
+        self.assertAlmostEqual(wind["at2000"]["speed"], 2.2 * wind["atGround"]["speed"], delta=0.02)
+        self.assertAlmostEqual((wind["at2000"]["dir"] - wind["atGround"]["dir"]) % 360, 20.0, delta=0.2)

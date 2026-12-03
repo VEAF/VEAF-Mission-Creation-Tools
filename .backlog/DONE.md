@@ -6,6 +6,18 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-1248-SBOM-BEST-EFFORT](FIX-1248-SBOM-BEST-EFFORT/PRD.md) · ✅
+
+Issue #1248: the release SBOM step sat between the publication and the `published-latest` move, with no `continue-on-error` and an unpinned `pip install cyclonedx-bom`; a failure would have left everyone on the previous version and skipped the kit and the Unix binaries. Now the last step, best effort, with `cyclonedx-bom` pinned in the dev group of `pyproject.toml` (David's option 1, 2026-12-03). One ticket, branch `fix/1248-sbom-best-effort`.
+
+### [FIX-1244-SET-ROUTE-RETURN-HOME](FIX-1244-SET-ROUTE-RETURN-HOME/PRD.md) · ✅
+
+Issue #1244: `set_route` refused HOME, IP, TGT, HOME. The refusal was already lifted by FIX-AUDIT-FINDINGS-2026-11 (#1236); the schema of a point's `name` still said "unique" and the MCP doc "a repeated name refused". Both now describe the return to the departure point, accepted without a warning as the build does, and one name at two places still refused.
+
+### [CHORE-SDB-MOD-REQUEST](CHORE-SDB-MOD-REQUEST/PRD.md) · ✅
+
+Rex asked twice (2026-11-22, 2026-12-02) for the Modern F-15E mod so the F-15E can carry GBU-39 SDBs on the campaign server. Measured 2026-12-03 in DCS 2.9.32.30490: one mod unit in a mission — a static object included — kills the join button for every client without the mod, and the SDBs only work in multiplayer with that object planted. David decided no on 2026-12-03, and both tickets are closed: the rule is recorded as a DCS trap, and Rex has his answer, posted as David.
+
 ### [FIX-CAMPAIGN-BOMBER-CARPET](FIX-CAMPAIGN-BOMBER-CARPET/PRD.md) · ✅
 
 A bought bomber raid killed nothing (bombs on the runway, Rex 2026-11-29): the aim was the zone's centre, an airfield's runway. A raid now aims at the densest cluster of the garrison, and the log tells where each bomb falls and the garrison before and after. Flight check: the next raid on the server gives the per-bomb numbers (why 24 bombs left over 4.7 km); AttackGroup and JDAM stay open if the aim is not enough.

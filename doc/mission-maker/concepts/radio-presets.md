@@ -97,6 +97,8 @@ Un pilote qui a redimensionné sa fenêtre voit les pages déformées : la page 
       kneeboards: false
   ```
 
+  Les planchettes d'un build précédent sont alors retirées de la mission construite ; vos propres pages de `KNEEBOARD/` restent.
+
 - [Référence Pipeline — étape 1, préréglages radio](../../PIPELINE_REFERENCE.md#pipeline-step-1-presets)
 - [Référence Pipeline — les deux formats d'auteur](../../PIPELINE_REFERENCE.md#two-authoring-formats)
 - [Spécifications radio DCS](../dcs-radio-specs.md) — ce que chaque appareil possède réellement

@@ -18,6 +18,7 @@ from aircrafts_injector.catalogue import (
 from mission_builder import MissionBuilderREADME, MissionBuilderWorker
 from mission_builder.training_variants import variant_profiles, with_training_profiles
 from presets_injector import PresetsInjectorWorker
+from presets_injector.presets_injector_worker import remove_presets_kneeboard_pages
 from rich.markdown import Markdown
 from spawn_data_injector import SpawnDataInjectorWorker
 from veaf_libs.build_profiles import canonical_profile_name, pipeline_step_subflag
@@ -548,6 +549,9 @@ def build(
             issue_count = presets_worker.generate_validation_report(report_path, mission_label=variant_base_name)
             if issue_count == 0 and report_path.exists():
                 report_path.unlink()
+        else:
+            # issue #1271: the presets pages of an earlier build, back through the mission folder
+            remove_presets_kneeboard_pages(variant_output)
 
         # AFTER the two aircraft steps above, and that is the whole point of FIX-WAYPOINTS-STEP-TOO-EARLY: they
         # create the human-piloted slots a flight plan exists for. Running before them reached 1 slot in

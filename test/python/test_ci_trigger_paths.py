@@ -259,6 +259,24 @@ class TestTheReleaseCarriesItsSbom(unittest.TestCase):
         self.assertTrue(uploads, "release.yml never uploads sbom.cyclonedx.json")
         self.assertTrue(all(i > publish for i in uploads), "the SBOM is uploaded before publish --force deletes it")
 
+    def test_the_sbom_cannot_hold_back_the_release(self) -> None:
+        """A failed SBOM must leave published-latest moved and the kit and standalone jobs running (#1248)."""
+        steps = _workflow("release.yml")["jobs"]["release"]["steps"]
+        names = [step.get("name", "") for step in steps]
+        move = names.index("Move published-latest tag")
+        uploads = [i for i, step in enumerate(steps) if "sbom.cyclonedx.json" in str(step.get("run", ""))]
+        self.assertTrue(all(i > move for i in uploads), "a failed SBOM would keep published-latest on the old version")
+        for i in uploads:
+            self.assertIs(steps[i].get("continue-on-error"), True, f"{names[i]} would fail the release job")
+
+    def test_cyclonedx_bom_comes_from_poetry_lock(self) -> None:
+        """No workflow installs cyclonedx-bom from PyPI on the day: the version is pinned in pyproject.toml."""
+        for workflow in ("release.yml", "sbom.yml"):
+            text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
+            self.assertFalse("pip install cyclonedx-bom" in text, f"{workflow} installs an unpinned cyclonedx-bom")
+        pyproject = (WORKFLOWS.parents[1] / "pyproject.toml").read_text(encoding="utf-8")
+        self.assertRegex(pyproject, r'(?m)^cyclonedx-bom = "\d+\.\d+\.\d+"$', "cyclonedx-bom is not pinned exactly")
+
     def test_the_sbom_workflow_no_longer_attaches_to_a_tag(self) -> None:
         push = _workflow("sbom.yml")["on"]["push"] or {}
         self.assertNotIn("tags", push, "sbom.yml attaches to a release that publish --force then deletes")

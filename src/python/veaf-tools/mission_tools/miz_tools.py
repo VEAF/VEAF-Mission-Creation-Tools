@@ -552,7 +552,7 @@ def read_member(miz_file_path: Path, arcname: str) -> bytes:
         return zip_read.read(arcname)
 
 
-def rewrite_miz_members(miz_file_path: Path, replacements: dict[str, bytes]) -> None:
+def rewrite_miz_members(miz_file_path: Path, replacements: dict[str, bytes], removed: set[str] | None = None) -> None:
     """Rewrite specific ``.miz`` members verbatim, copying every other member unchanged.
 
     Unlike :func:`write_miz`, this does NOT re-serialize the ``mission`` / ``options`` /
@@ -565,6 +565,7 @@ def rewrite_miz_members(miz_file_path: Path, replacements: dict[str, bytes]) -> 
         miz_file_path: The ``.miz`` to rewrite in place.
         replacements: ``arcname -> new bytes`` for the members to overwrite. Members that
             don't already exist in the archive are added.
+        removed: Members to leave out of the rewritten archive.
     """
     temp_zip_path: str | None = None
     with tempfile.NamedTemporaryFile(
@@ -576,6 +577,8 @@ def rewrite_miz_members(miz_file_path: Path, replacements: dict[str, bytes]) -> 
                 existing = zip_read.namelist()
                 with zipfile.ZipFile(temp_zip_path, "w", zipfile.ZIP_DEFLATED) as zip_write:
                     for name in existing:
+                        if name in (removed or ()):
+                            continue
                         if name in replacements:
                             zip_write.writestr(name, replacements[name])
                         else:

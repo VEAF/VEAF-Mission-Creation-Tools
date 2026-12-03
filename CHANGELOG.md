@@ -45,6 +45,12 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **An upper wind's direction given alone is applied** (#1250): `wind_direction_2000` or `wind_direction_8000` without its speed used to be dropped without a word; it now takes that direction at the speed the level gets when nothing is given for it (at 2,000 m the ground setting is then solved again, so the 10 m wind stays the wanted one), and at 2,000 m it wins over `wind_veer`. `set_weather` no longer refuses a call that passes only `wind_veer`, one of these directions or `reference_airfield` with "no weather given".
 
+- **A failed SBOM can no longer hold back a release** (FIX-1248-SBOM-BEST-EFFORT, issue #1248): the release workflow attaches `sbom.cyclonedx.json` as its last step, after `published-latest` has moved, and a failure there only leaves the SBOM out (the job stays green, the failed step shows in its log); before, it would have left everyone on the previous version and skipped the map-capture kit and the Linux and macOS binaries. `cyclonedx-bom` is pinned to 9.0.2 in the dev group of `pyproject.toml`, instead of whatever PyPI served on the day.
+
+- **A build no longer keeps the presets kneeboards of an earlier build** (#1271): with `presets: false` or `kneeboards: false`, the presets pages and the calibration page an earlier build wrote came back through the mission folder and stayed in the built mission, until deleted by hand. The build now removes every presets page it no longer writes, also those of an aircraft type no longer flown; a page the mission maker added in `KNEEBOARD/` stays. Their copies may stay in the mission folder, since `extract` deletes nothing there: every build leaves them out.
+
+- **`set_route` no longer tells an assistant to rename the second HOME of a return to base** (#1244): the action has accepted `HOME, IP, TGT, HOME` since #1236, but the schema of a point's `name` still said "unique" and the MCP doc "a repeated name refused", so an assistant made up `HOME 2` — a second waypoint with its own entry. Both now say that a name repeated at the same place is a return to the departure point, accepted without a warning as the build does, and that one name at two places is still refused.
+
 - **`mission extract` accepts a number with an uppercase exponent** (#1270): a mission written by a third-party tool carried `3E-05`, which Lua and DCS accept, and the extract stopped with `unexpected character`. The reader now takes `E` as well as `e`, for `2E5` and `1.5E+10` alike, in values and in keys.
 
 ## [6.41.0] — 2026-11-30

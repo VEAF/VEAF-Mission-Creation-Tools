@@ -22,6 +22,7 @@ from veaf_libs.i18n import t
 from veaf_libs.injected_groups import remove_build_injected_groups
 from veaf_libs.logger import logger
 from veaf_libs.progress import spinner_context
+from warehouses_injector import record_editor_closures
 
 
 class MissionExtractorWorker(BaseWorker):
@@ -122,6 +123,9 @@ class MissionExtractorWorker(BaseWorker):
             if dcs_mission.mission_content:
                 if removed := remove_build_injected_groups(dcs_mission.mission_content):
                     logger.info(t("extractor.injected_groups_removed", count=len(removed)))
+            # A base the build opened and the maker closed in the Mission Editor came back open at the
+            # next build; `warehouses.yaml` is where the build reads that it must stay closed (#1122).
+            record_editor_closures(dcs_mission, self.mission_folder / "src" / "warehouses.yaml")
             write_miz(dcs_mission, temp_mission_file)
 
             # Extract the mission .miz file

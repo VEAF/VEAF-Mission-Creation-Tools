@@ -54,9 +54,10 @@ from pathlib import Path
 
 import yaml
 from mission_tools import read_miz, write_miz
+from mission_tools.mission_yaml_editor import load_yaml, save_yaml
 from mission_tools.miz_tools import DcsMission
 from veaf_libs.base_worker import BaseWorker
-from veaf_libs.dcs_airdromes import airdrome_id_for_name
+from veaf_libs.dcs_airdromes import airdrome_id_for_name, airfields_for_theatre
 from veaf_libs.dcs_parking import parkable_kinds
 from veaf_libs.dcs_units_data import get_unit_deck_categories
 from veaf_libs.dcs_units_parser import parse_dcs_units
@@ -719,6 +720,116 @@ def _audit_wiring(warehouses: dict, template_group_ids: frozenset[int]) -> int:
                     if link is not None and link not in template_group_ids:
                         dead += 1
     return dead
+
+
+#: What the build writes before any script loads (``mission_builder_worker``): the mark of a ``.miz`` it produced.
+_BUILD_STAMP_MARK = "VEAF_BUILD_VERSION"
+
+
+@dataclass
+class EditorClosures:
+    """Airfields whose dynamic slots the mission maker switched in the Mission Editor after a build."""
+
+    closed: list[str]
+    """Added to ``<side>.exclude_airports``, as written there (name, or id when the theatre has none)."""
+    reopened: list[str]
+    """Removed from ``<side>.exclude_airports``, as they were written there."""
+
+
+def _is_build_output(mission: DcsMission) -> bool:
+    """Whether the mission is one the VEAF build produced, by the build stamp in its start triggers.
+
+    Args:
+        mission: The parsed mission, read only.
+
+    Returns:
+        True when one of the ``trig.actions`` carries the build stamp.
+    """
+    actions = ((mission.mission_content or {}).get("trig") or {}).get("actions")
+    values = actions.values() if isinstance(actions, dict) else actions if isinstance(actions, list) else []
+    return any(_BUILD_STAMP_MARK in str(action) for action in values)
+
+
+def record_editor_closures(mission: DcsMission, config_path: Path) -> EditorClosures:
+    """Record in ``warehouses.yaml`` the dynamic slots a mission maker switched by hand after a build (#1122).
+
+    The build opens every base of a side the file declares with no ``airports:`` list, so a base closed in
+    the Mission Editor came back open at the next build. ``dynamicSpawn = false`` alone cannot say "keep it
+    closed": it is also the editor's default, which 12 missions carry on bases nobody meant to close
+    (FIX-SCRATCH-MISSION-FINDINGS ticket 15). On a ``.miz`` the build produced it can: the build opened
+    the base, so ``false`` is a hand edit. That is when, and only when, the base goes under
+    ``<side>.exclude_airports`` — the record the build honours, and the one ``set_airbase_coalition``
+    writes. A base excluded there and found open again was reopened by hand, and leaves the list.
+
+    Nothing is written when the file is absent, the mission was not built by VEAF, or the side is not
+    declared (the build leaves an undeclared side alone; declaring it would open every one of its bases).
+
+    Args:
+        mission: The ``.miz`` being extracted, read only.
+        config_path: ``src/warehouses.yaml`` of the mission folder; rewritten, comments kept, on a change.
+
+    Returns:
+        The bases recorded as closed and the ones removed as reopened.
+
+    Raises:
+        ValueError: when ``exclude_airports`` of a declared side is not a list.
+    """
+    closures = EditorClosures(closed=[], reopened=[])
+    if not config_path.is_file() or not _is_build_output(mission):
+        return closures
+    airports = (mission.warehouses_content or {}).get("airports") or {}
+    data = load_yaml(config_path)
+    if not airports or not hasattr(data, "get"):
+        return closures
+    theatre = str(mission.theatre_content or "")
+    names = {int(airfield["id"]): str(airfield["name"]) for airfield in airfields_for_theatre(theatre)}
+
+    for side, field_value in _COALITION_FIELD.items():
+        block = data.get(side)
+        if not hasattr(block, "get"):
+            continue
+        excluded = block.get("exclude_airports")
+        if excluded is not None and not isinstance(excluded, list):
+            raise ValueError(
+                f"{config_path}: {side}.exclude_airports must be a list of airfield names or ids, "
+                f"got {type(excluded).__name__}"
+            )
+        excluded_ids = {
+            airport_id: entry
+            for entry in excluded or []
+            if (airport_id := _resolve_airport_id(entry, airports, theatre)) is not None
+        }
+        listed = block.get("airports")
+        listed_ids = {_resolve_airport_id(key, airports, theatre) for key in listed or {}}
+        closed: list[str] = []
+        reopened: list[str] = []
+        for airport_id, airport in airports.items():
+            if not isinstance(airport, dict) or str(airport.get("coalition", "")).upper() != field_value:
+                continue
+            if airport.get("dynamicSpawn") is True and airport_id in excluded_ids:
+                written = excluded_ids[airport_id]
+                excluded.remove(written)  # type: ignore[union-attr]  # in excluded_ids, so excluded is a list
+                reopened.append(str(written))
+            elif (
+                airport.get("dynamicSpawn") is False
+                and airport_id not in excluded_ids
+                and (not listed or airport_id in listed_ids)
+            ):
+                entry: str | int = names.get(airport_id, airport_id)
+                block.setdefault("exclude_airports", []).append(entry)
+                closed.append(str(entry))
+        if excluded is not None and not excluded:
+            del block["exclude_airports"]
+        if closed:
+            logger.info(t("warehouses.editor_closed", count=len(closed), side=side, airports=", ".join(closed)))
+        if reopened:
+            logger.info(t("warehouses.editor_reopened", count=len(reopened), side=side, airports=", ".join(reopened)))
+        closures.closed += closed
+        closures.reopened += reopened
+
+    if closures.closed or closures.reopened:
+        save_yaml(config_path, data)
+    return closures
 
 
 class WarehousesInjectorWorker(BaseWorker):

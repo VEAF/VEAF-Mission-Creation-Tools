@@ -255,3 +255,43 @@ class TestMissionExtractorDropsBuildInjectedGroups(unittest.TestCase):
 
             source = luadata.read(str(folder / "src" / "mission" / "mission"), encoding="utf-8")
             self.assertEqual(group_names(source), ["My Bf-109"])
+
+
+class TestMissionExtractorRecordsEditorClosures(unittest.TestCase):
+    """#1122: a base the build opened and the maker closed in the Mission Editor stays closed.
+
+    Extracted as is, its ``dynamicSpawn = false`` was turned back on by the next build, because the side is
+    declared in ``warehouses.yaml`` with no ``airports:`` list.
+    """
+
+    def test_the_closed_base_lands_in_exclude_airports(self) -> None:
+        from mission_extractor.mission_extractor_worker import MissionExtractorWorker
+        from ruamel.yaml import YAML
+
+        mission = (
+            'mission = { ["trig"] = { ["actions"] = { [1] = "a_do_script(\\"VEAF_BUILD_VERSION = \\\\\\"6.29.0\\\\\\"\\");" } }, '
+            '["coalition"] = { } }\n'
+        )
+        warehouses = (
+            'warehouses = { ["airports"] = { '
+            '[23] = { ["coalition"] = "BLUE", ["dynamicSpawn"] = true }, '
+            '[24] = { ["coalition"] = "BLUE", ["dynamicSpawn"] = false } } }\n'
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            folder = Path(tmpdir)
+            (folder / "src").mkdir()
+            config = folder / "src" / "warehouses.yaml"
+            config.write_text("blue:\n  defaults: {}\n", encoding="utf-8")
+            miz = folder / "test.miz"
+            with zipfile.ZipFile(miz, "w") as zf:
+                zf.writestr("mission", mission.encode("utf-8"))
+                zf.writestr("options", MINIMAL_OPTIONS_LUA)
+                zf.writestr("warehouses", warehouses.encode("utf-8"))
+                zf.writestr("theatre", b"Caucasus")
+                zf.writestr("l10n/DEFAULT/dictionary", b"dictionary = {\n}\n")
+                zf.writestr("l10n/DEFAULT/mapResource", b"mapResource = {\n}\n")
+
+            MissionExtractorWorker(mission_folder=folder, input_mission_path=miz).extract_mission()
+
+            data = YAML(typ="safe").load(config.read_text(encoding="utf-8"))
+            self.assertEqual(data["blue"]["exclude_airports"], ["Kobuleti"])

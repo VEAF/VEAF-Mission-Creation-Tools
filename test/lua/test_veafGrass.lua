@@ -1511,6 +1511,111 @@ function TestVeafGrassBuildFarpEscort:test_anything_else_on_the_escort_spot_stil
 end
 
 -- ---------------------------------------------------------------------------
+-- TestVeafGrassFarpCtldZones — a FARP is a troop pickup zone and a logistic zone, for as long as
+-- it stands (#1320: under CTLD 2 it was a logistic zone only, and stayed one once destroyed)
+-- ---------------------------------------------------------------------------
+TestVeafGrassFarpCtldZones = {}
+
+function TestVeafGrassFarpCtldZones:setUp()
+  dcs_mocks.reset()
+  self._addGroup = veaf.addGroup
+  self._addStatic = veaf.addStatic
+  self._occupied = veafGrass.isSpotOccupied
+  self._getByName = StaticObject.getByName
+  self._disposition = Disposition
+  Disposition = nil
+  veaf.addGroup = function() end
+  veaf.addStatic = function() end
+  veafGrass.isSpotOccupied = function()
+    return false
+  end
+  -- The FARP static, standing until a test destroys it the way DCS does: still found by name, with
+  -- isExist() false and getLife() 0 (dcs-runtime-traps, destroyed-static-is-still-returned-by-getbyname).
+  self.farpStatic = { exists = true, life = 1 }
+  local farpStatic = self.farpStatic
+  StaticObject.getByName = function(name)
+    if name ~= "FARP Alpha" then
+      return nil
+    end
+    return {
+      isExist = function()
+        return farpStatic.exists
+      end,
+      getLife = function()
+        return farpStatic.life
+      end,
+    }
+  end
+end
+
+function TestVeafGrassFarpCtldZones:tearDown()
+  veaf.addGroup = self._addGroup
+  veaf.addStatic = self._addStatic
+  veafGrass.isSpotOccupied = self._occupied
+  StaticObject.getByName = self._getByName
+  Disposition = self._disposition
+end
+
+local function _farp()
+  return { x = 1000, y = 2000, type = "FARP", coalition = 2, heading = 0, name = "FARP Alpha", groupName = "FARP Alpha", country = 2 }
+end
+
+--- The CTLDZoneManager calls of one method, in order.
+local function _zoneCalls(method)
+  local found = {}
+  for _, call in ipairs(CTLDZoneManager.getInstance().calls) do
+    if call.method == method then
+      table.insert(found, call)
+    end
+  end
+  return found
+end
+
+function TestVeafGrassFarpCtldZones:test_a_farp_is_a_troop_pickup_zone_beside_its_logistic_zone()
+  veafGrass.buildFarpUnits(_farp(), nil, "FARP Alpha", true)
+  local logistic = _zoneCalls("registerFOBAsLogistic")
+  local troops = _zoneCalls("registerFOBAsTroopZone")
+  luaunit.assertEquals(#logistic, 1)
+  luaunit.assertEquals(#troops, 1)
+  -- Same name, point, radius and coalition as the logistic zone, as the airfield logistics do.
+  luaunit.assertEquals(troops[1].args, logistic[1].args)
+  luaunit.assertEquals(troops[1].args[1], "FARP Alpha")
+  luaunit.assertEquals(troops[1].args[4], 2)
+end
+
+function TestVeafGrassFarpCtldZones:test_a_destroyed_farp_leaves_neither_zone()
+  veafGrass.buildFarpUnits(_farp(), nil, "FARP Alpha", true)
+  self.farpStatic.exists = false
+  self.farpStatic.life = 0
+  dcs_mocks.runScheduled(timer.getTime() + 60)
+  local logistic = _zoneCalls("unregisterLogistic")
+  local troops = _zoneCalls("unregisterTroopZone")
+  luaunit.assertEquals(#logistic, 1)
+  luaunit.assertEquals(logistic[1].args[1], "FARP Alpha")
+  luaunit.assertEquals(#troops, 1)
+  luaunit.assertEquals(troops[1].args[1], "FARP Alpha")
+end
+
+function TestVeafGrassFarpCtldZones:test_a_standing_farp_keeps_both_zones()
+  veafGrass.buildFarpUnits(_farp(), nil, "FARP Alpha", true)
+  dcs_mocks.runScheduled(timer.getTime() + 600)
+  luaunit.assertEquals(#_zoneCalls("unregisterLogistic"), 0)
+  luaunit.assertEquals(#_zoneCalls("unregisterTroopZone"), 0)
+end
+
+-- A name CTLD already holds is refused (registerFOBAsLogistic answers false): the zones are not ours,
+-- so neither is the troop zone, nor their removal.
+function TestVeafGrassFarpCtldZones:test_a_refused_logistic_zone_registers_and_watches_nothing()
+  dcs_mocks.registerFOBAsLogisticResult = false
+  veafGrass.buildFarpUnits(_farp(), nil, "FARP Alpha", true)
+  self.farpStatic.exists = false
+  dcs_mocks.runScheduled(timer.getTime() + 60)
+  luaunit.assertEquals(#_zoneCalls("registerFOBAsTroopZone"), 0)
+  luaunit.assertEquals(#_zoneCalls("unregisterLogistic"), 0)
+  luaunit.assertEquals(#_zoneCalls("unregisterTroopZone"), 0)
+end
+
+-- ---------------------------------------------------------------------------
 -- TestVeafGrassFillAllSkipsCtldFarps — a CTLD Fat Cow FARP holds its cow's stock
 -- ---------------------------------------------------------------------------
 TestVeafGrassFillAllSkipsCtldFarps = {}

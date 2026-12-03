@@ -21,7 +21,7 @@ _REF_RE = re.compile(r"^[0-9A-Za-z._/-]+$")
 DATAMINE_REPO = "https://github.com/Quaggles/dcs-lua-datamine.git"
 """Upstream repository providing dumped DCS database tables."""
 
-DATAMINE_REF = "72ea893c452c728267d78a3bd481ca59501ce709"
+DATAMINE_REF = "c2e958cb9f66e81831974a4238568627dd206526"
 """Pinned upstream commit. Bump (and regenerate) to refresh DCS data."""
 
 

@@ -1,6 +1,6 @@
 # FIX-1271-STALE-KNEEBOARD-PAGES — the build removes the VEAF kneeboard pages it no longer generates
 
-Status: 🔄 in-progress
+Status: ✅ done
 
 Issue [#1271](https://github.com/VEAF/VEAF-Mission-Creation-Tools/issues/1271). With `presets: false` or `presets: { kneeboards: false }`, the presets kneeboard pages written by an earlier build stayed in the built mission: `extract` had put them in the mission folder, and the build copies the folder as it is. David chose option 1 (2026-12-03): the build removes the VEAF pages it no longer generates, and only those — never a page the mission maker added by hand.
 

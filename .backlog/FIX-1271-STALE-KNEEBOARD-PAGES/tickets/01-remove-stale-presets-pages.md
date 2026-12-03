@@ -1,6 +1,6 @@
 # 01 — Remove the stale VEAF presets pages at build
 
-Status: 🔄 in-progress
+Status: ✅ done
 Type: fix
 
 ## To do

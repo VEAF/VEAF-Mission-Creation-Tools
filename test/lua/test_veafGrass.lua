@@ -1625,6 +1625,28 @@ function TestVeafGrassFarpCtldZones:test_a_farp_never_found_by_name_keeps_both_z
   luaunit.assertEquals(#_zoneCalls("unregisterTroopZone"), 0)
 end
 
+-- An editor FARP's record (veafMissionDb) carries the mission file's coalition name, `coalition = "blue"`,
+-- beside its number, `coalitionId = 2`. CTLD compares a zone's coalition with a number: the name made both
+-- zones serve nobody.
+function TestVeafGrassFarpCtldZones:test_an_editor_farp_hands_ctld_its_coalition_number()
+  local farp = _farp()
+  farp.coalition = "blue"
+  farp.coalitionId = 2
+  veafGrass.buildFarpUnits(farp, nil, nil, true)
+  luaunit.assertEquals(_zoneCalls("registerFOBAsLogistic")[1].args[4], 2)
+  luaunit.assertEquals(_zoneCalls("registerFOBAsTroopZone")[1].args[4], 2)
+end
+
+-- A neutral editor FARP keeps 0, which CTLD reads as "every coalition", as before.
+function TestVeafGrassFarpCtldZones:test_a_neutral_editor_farp_stays_neutral()
+  local farp = _farp()
+  farp.coalition = "neutrals"
+  farp.coalitionId = 0
+  veafGrass.buildFarpUnits(farp, nil, nil, true)
+  luaunit.assertEquals(_zoneCalls("registerFOBAsLogistic")[1].args[4], 0)
+  luaunit.assertEquals(_zoneCalls("registerFOBAsTroopZone")[1].args[4], 0)
+end
+
 -- A name CTLD already holds is refused (registerFOBAsLogistic answers false): the zones are not ours,
 -- so neither is the troop zone, nor their removal.
 function TestVeafGrassFarpCtldZones:test_a_refused_logistic_zone_registers_and_watches_nothing()

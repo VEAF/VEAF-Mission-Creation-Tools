@@ -1824,9 +1824,13 @@ function veafGrass.buildFarpUnits(farp, grassRunwayUnits, groupName, hiddenOnMFD
     -- anchored to the FARP's position rather than to a unit: the FARP is a set of statics, not
     -- a single object to follow, so CTLD never removes them itself — watchFarpCtldZones does.
     local farpPoint = { x = farp.x, y = math.floor(land.getHeight(farp) + 1), z = farp.y }
+    -- CTLD compares a zone's coalition with a number. `-farp` hands one in `coalition`; an editor
+    -- FARP's record (veafMissionDb) holds the mission file's name there ("blue") and the number in
+    -- `coalitionId`, which the name made both zones serve nobody.
+    local farpSide = farp.coalitionId or farp.coalition
     local zoneManager = CTLDZoneManager.getInstance()
-    if zoneManager:registerFOBAsLogistic(name, farpPoint, nil, farp.coalition) then
-      zoneManager:registerFOBAsTroopZone(name, farpPoint, nil, farp.coalition)
+    if zoneManager:registerFOBAsLogistic(name, farpPoint, nil, farpSide) then
+      zoneManager:registerFOBAsTroopZone(name, farpPoint, nil, farpSide)
       veafGrass.watchFarpCtldZones(name)
     end
   end

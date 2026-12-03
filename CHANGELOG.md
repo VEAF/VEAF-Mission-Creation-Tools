@@ -51,6 +51,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **`set_route` no longer tells an assistant to rename the second HOME of a return to base** (#1244): the action has accepted `HOME, IP, TGT, HOME` since #1236, but the schema of a point's `name` still said "unique" and the MCP doc "a repeated name refused", so an assistant made up `HOME 2` — a second waypoint with its own entry. Both now say that a name repeated at the same place is a return to the departure point, accepted without a warning as the build does, and that one name at two places is still refused.
 
+- **`mission extract` accepts a number with an uppercase exponent** (#1270): a mission written by a third-party tool carried `3E-05`, which Lua and DCS accept, and the extract stopped with `unexpected character`. The reader now takes `E` as well as `e`, for `2E5` and `1.5E+10` alike, in values and in keys.
+
 ## [6.41.0] — 2026-11-30
 
 - **A zone repaired in the persistent campaign no longer puts a unit back on its wreck** (FEAT-CAMPAIGN-SUPPLY-CONVOYS 01, Rex's report of 2026-11-29): a unit brought back by a supply stands on the next place of a spiral around its first one, 12 m apart at least, recorded in the save, so one destroyed again never lands on an earlier wreck either.

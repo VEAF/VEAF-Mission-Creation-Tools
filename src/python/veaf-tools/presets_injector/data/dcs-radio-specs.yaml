@@ -1,6 +1,6 @@
 # DCS aircraft radio frequency specifications
 # Generated from https://github.com/Quaggles/dcs-lua-datamine
-# Source ref: 72ea893c452c728267d78a3bd481ca59501ce709
+# Source ref: c2e958cb9f66e81831974a4238568627dd206526
 # Re-run `veaf-build update-dcs-data --radio` to update after a pin bump.
 #
 # Structure:
@@ -628,7 +628,7 @@ F4U-1D:
   name: F4U-1D
   radios:
   - channels: 4
-    name: ARC-5
+    name: ARC-5 T-23
     ranges:
     - max_mhz: 150.0
       min_mhz: 100.0
@@ -638,6 +638,15 @@ F4U-1D:
       modulation: AM/FM
   - channels: 6
     name: ARR-2
+    ranges:
+    - max_mhz: 150.0
+      min_mhz: 100.0
+      modulation: AM/FM
+    - max_mhz: 390.0
+      min_mhz: 220.0
+      modulation: AM/FM
+  - channels: 1
+    name: ARC-5 T-19
     ranges:
     - max_mhz: 150.0
       min_mhz: 100.0
@@ -655,7 +664,7 @@ F4U-1D_CW:
   name: F4U-1D Mk.IV
   radios:
   - channels: 4
-    name: ARC-5
+    name: ARC-5 T-23
     ranges:
     - max_mhz: 150.0
       min_mhz: 100.0
@@ -665,6 +674,15 @@ F4U-1D_CW:
       modulation: AM/FM
   - channels: 6
     name: ARR-2
+    ranges:
+    - max_mhz: 150.0
+      min_mhz: 100.0
+      modulation: AM/FM
+    - max_mhz: 390.0
+      min_mhz: 220.0
+      modulation: AM/FM
+  - channels: 1
+    name: ARC-5 T-19
     ranges:
     - max_mhz: 150.0
       min_mhz: 100.0

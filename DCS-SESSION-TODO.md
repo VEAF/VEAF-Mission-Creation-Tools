@@ -59,6 +59,28 @@ R36 (the C-130 on Ramstein stand #111, 997 m out, reads `EQUIPMENT (AB_Ramstein)
 removed; GermanyCW turned out to have type-100 stands, so M2 was not needed. R4's answer — a C-130 on a
 `100` is moved up to 1 473 m away or seated inside a hangar — is in `known-limitations.yaml`.
 
+### R56. A menu reserved to one side is not shown to the other side's slot (#1317) — **no pilot needed**
+
+Branch `fix/1317-human-group-coalition`. `veafRadio` now records each human group's side from the birth event (`unitCoalition`); before, it stayed `nil` and every side guard let every group through. On the mocks: a blue and a red group get their side, and a blue per-pilot menu is rendered for the blue group only. What the mocks cannot show: what DCS hands over for a real slot, and for a dynamic slot.
+
+**Prepare**: a scratch mission built from the branch, with the bridge and security off; one blue and one red client slot, both **cold on a parking spot** (nothing to fly), and, if the map has them, one red dynamic slot.
+
+1. Take the blue slot. Through the bridge (`POST /api/exec`), run
+   `local r = {} for id, g in pairs(veafRadio.humanGroups) do r[#r + 1] = id .. "=" .. tostring(g.coalition) end return table.concat(r, " ")`.
+   - **`<id>=2`**: the blue group has its side.
+   - **`<id>=nil`**: the fix is not in the build — check the scripts the mission loads.
+2. Through the bridge, add a blue-only per-pilot menu:
+   `veafRadio.addSubMenuPerPilot("TEST 1317 BLUE", veafRadio.radioMenu, nil, coalition.side.BLUE) veafRadio.refreshRadioMenu()`.
+   Press `\` → F10 → VEAF.
+   - **`TEST 1317 BLUE` is listed**: expected.
+   - **It is not**: the blue group lost its menu — re-open #1317.
+3. Press `Esc` → choose the red slot. Run the query of step 1 again.
+   - **`<id>=1`**: the red group has its side.
+4. Press `\` → F10 → VEAF.
+   - **`TEST 1317 BLUE` is not listed**: verified; close #1317.
+   - **It is listed**: the side guard does not hold in game — re-open #1317 with the output of step 3.
+5. If there is a red dynamic slot: take it, then repeat steps 3 and 4. Same verdicts; this is the case Sharko flagged.
+
 ### R55. Two DCS 2.9.31 fixes, still unmeasured on 2.9.32 — **a pilot for (a), none for (b)**
 
 [`CHORE-DCS-2932-DATA-REGEN`](.backlog/CHORE-DCS-2932-DATA-REGEN/PRD.md) 04. DCS 2.9.31 (build 29434) lists two fixes that touch what VMCT reads or writes; David runs DCS 2.9.32.30490 since 2026-11-26. Nothing is known yet: a measurement goes to `known-limitations.yaml` (`kind: dcs`, with its date and the value), no measurement, nothing is written.

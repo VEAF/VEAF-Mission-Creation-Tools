@@ -165,8 +165,12 @@ function veafRadio.onBirthEvent(event)
       -- The group's side, needed to keep a per-group command inside a coalition-scoped
       -- submenu from being attached for a group that cannot see it
       -- (FEAT-COMBATZONE-MENU-COALITION). Left nil when DCS gives us no coalition.
-      if not veafRadio.humanGroups[groupId].coalition and event.initiator.getCoalition then
-        veafRadio.humanGroups[groupId].coalition = event.initiator:getCoalition()
+      -- The initiator veafEventHandler passes is a data table: its side is `unitCoalition`, and it has
+      -- no `getCoalition`. Reading the method alone left every group's side nil, so every side guard
+      -- let every group through (#1317).
+      if not veafRadio.humanGroups[groupId].coalition then
+        veafRadio.humanGroups[groupId].coalition = event.initiator.unitCoalition
+          or (event.initiator.getCoalition and event.initiator:getCoalition())
       end
 
       table.insert(veafRadio.humanGroups[groupId].callsigns, callsign)

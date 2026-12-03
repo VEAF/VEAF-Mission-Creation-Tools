@@ -264,7 +264,7 @@ class TestMissionExtractorRecordsEditorClosures(unittest.TestCase):
     declared in ``warehouses.yaml`` with no ``airports:`` list.
     """
 
-    def test_the_closed_base_lands_in_exclude_airports(self) -> None:
+    def _extract(self, folder: Path, mission_yaml: str | None = None) -> dict:
         from mission_extractor.mission_extractor_worker import MissionExtractorWorker
         from ruamel.yaml import YAML
 
@@ -277,21 +277,37 @@ class TestMissionExtractorRecordsEditorClosures(unittest.TestCase):
             '[23] = { ["coalition"] = "BLUE", ["dynamicSpawn"] = true }, '
             '[24] = { ["coalition"] = "BLUE", ["dynamicSpawn"] = false } } }\n'
         )
+        if mission_yaml is not None:
+            (folder / "mission.yaml").write_text(mission_yaml, encoding="utf-8")
+        (folder / "src").mkdir()
+        config = folder / "src" / "warehouses.yaml"
+        config.write_text("blue:\n  defaults: {}\n", encoding="utf-8")
+        miz = folder / "test.miz"
+        with zipfile.ZipFile(miz, "w") as zf:
+            zf.writestr("mission", mission.encode("utf-8"))
+            zf.writestr("options", MINIMAL_OPTIONS_LUA)
+            zf.writestr("warehouses", warehouses.encode("utf-8"))
+            zf.writestr("theatre", b"Caucasus")
+            zf.writestr("l10n/DEFAULT/dictionary", b"dictionary = {\n}\n")
+            zf.writestr("l10n/DEFAULT/mapResource", b"mapResource = {\n}\n")
+
+        MissionExtractorWorker(mission_folder=folder, input_mission_path=miz).extract_mission()
+
+        return YAML(typ="safe").load(config.read_text(encoding="utf-8"))
+
+    def test_the_closed_base_lands_in_exclude_airports(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
-            folder = Path(tmpdir)
-            (folder / "src").mkdir()
-            config = folder / "src" / "warehouses.yaml"
-            config.write_text("blue:\n  defaults: {}\n", encoding="utf-8")
-            miz = folder / "test.miz"
-            with zipfile.ZipFile(miz, "w") as zf:
-                zf.writestr("mission", mission.encode("utf-8"))
-                zf.writestr("options", MINIMAL_OPTIONS_LUA)
-                zf.writestr("warehouses", warehouses.encode("utf-8"))
-                zf.writestr("theatre", b"Caucasus")
-                zf.writestr("l10n/DEFAULT/dictionary", b"dictionary = {\n}\n")
-                zf.writestr("l10n/DEFAULT/mapResource", b"mapResource = {\n}\n")
+            data = self._extract(Path(tmpdir))
+        self.assertEqual(data["blue"]["exclude_airports"], ["Kobuleti"])
 
-            MissionExtractorWorker(mission_folder=folder, input_mission_path=miz).extract_mission()
+    def test_nothing_is_recorded_when_the_build_runs_no_warehouses_step(self) -> None:
+        """tripack's workaround: the step off, slots set by hand. The build never opened those bases."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            data = self._extract(Path(tmpdir), "pipeline:\n  warehouses: false\n")
+        self.assertNotIn("exclude_airports", data["blue"])
 
-            data = YAML(typ="safe").load(config.read_text(encoding="utf-8"))
-            self.assertEqual(data["blue"]["exclude_airports"], ["Kobuleti"])
+    def test_a_profile_that_runs_the_step_is_enough(self) -> None:
+        profile = "pipeline:\n  warehouses: false\nprofiles:\n  live:\n    pipeline:\n      warehouses: true\n"
+        with tempfile.TemporaryDirectory() as tmpdir:
+            data = self._extract(Path(tmpdir), profile)
+        self.assertEqual(data["blue"]["exclude_airports"], ["Kobuleti"])

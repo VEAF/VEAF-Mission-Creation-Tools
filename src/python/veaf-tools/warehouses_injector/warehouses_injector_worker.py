@@ -14,7 +14,7 @@ Config shape (per coalition; an undeclared coalition is left untouched)::
         Senaki-Kolkhi: {}                    # name (resolved via the theatre) -> defaults
         24: { aircrafts: { Yak-52: { amount: 10 } } }   # id -> defaults + override
       exclude_airports:         # optional; these never get slots, listed or not
-        - Kobuleti                           # what set_airbase_coalition(dynamic_spawn=false) writes
+        - Kobuleti                           # set_airbase_coalition(dynamic_spawn=false) and extract write it
       ships:                    # optional; absent -> ALL ships of this coalition
         CSG-74 Stennis: {}                   # unit name, or the unit id
       farps:                    # optional; absent -> ALL FARPs of this coalition

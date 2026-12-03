@@ -14,7 +14,7 @@ Issue [#1122](https://github.com/VEAF/VEAF-Mission-Creation-Tools/issues/1122), 
 ## Decided
 
 Keep ticket 15's rule and give the editor path its writer: `extract` reads the `.miz` it is handed, and on a mission the build produced (the build stamp in its start triggers), a base the build opened — side declared in `warehouses.yaml`, no `airports:` list or one that names it — which now says `false` was closed by hand.
-It goes under `<side>.exclude_airports`; an excluded base found `true` again was reopened by hand and leaves the list. A mission never built, an undeclared side, a neutral base, a missing file: nothing is written.
+It goes under `<side>.exclude_airports`; an excluded base found `true` again was reopened by hand and leaves the list. A mission never built, an undeclared side, a neutral base, a missing file, a folder whose `mission.yaml` turns the step off everywhere: nothing is written.
 
 One lot, one ticket, branch `fix/1122-warehouses-keep-dynamic-slots`; the PR closes #1122.
 

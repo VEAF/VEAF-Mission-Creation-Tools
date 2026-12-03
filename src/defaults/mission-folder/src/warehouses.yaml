@@ -38,7 +38,8 @@
 #   which keep the "all of this coalition" default.
 # - Add `exclude_airports:` (a list of names or ids) to keep some bases of the
 #   coalition WITHOUT dynamic slots whatever the default or the list says. This
-#   is what the MCP `set_airbase_coalition(..., dynamic_spawn: false)` writes:
+#   is what the MCP `set_airbase_coalition(..., dynamic_spawn: false)` writes,
+#   and what `extract` writes for a base you closed in the editor after a build:
 #     exclude_airports:
 #       - Kobuleti
 # - Add `hot_start: false` under a coalition's `defaults:` to offer cold starts

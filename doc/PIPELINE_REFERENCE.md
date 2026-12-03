@@ -470,6 +470,7 @@ carburant / munitions et le stock d'aéronefs, et lie chaque type d'aéronef pro
 
 - `extract` l'écrit aussi (#1122) : sur une mission sortie du build, une base que le build avait ouverte et que le mission maker a fermée dans l'éditeur est inscrite sous `exclude_airports`, et une base exclue qu'il a rouverte en est retirée.
   Une coalition non déclarée et une mission jamais construite ne sont pas lues : `dynamicSpawn = false` y est le défaut de l'éditeur, pas un choix.
+  Rien n'est lu non plus quand `pipeline: { warehouses: false }` désactive l'étape partout : le build n'a alors ouvert aucune base.
 
 - `template` référence un groupe-modèle par **nom** ; omettez-le pour l'auto-matcher
   à un groupe-modèle du même **type d'aéronef** (même coalition).

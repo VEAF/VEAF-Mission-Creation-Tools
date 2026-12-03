@@ -468,6 +468,7 @@ template group via `linkDynTempl`.
 
 - `extract` writes it too (#1122): on a mission that came out of the build, a base the build opened and the mission maker closed in the editor is listed under `exclude_airports`, and an excluded base reopened by hand leaves the list.
   An undeclared coalition and a mission never built are not read: there `dynamicSpawn = false` is the editor's default, not a choice.
+  Nothing is read either when `pipeline: { warehouses: false }` turns the step off everywhere: the build then opened no base.
 
 - `template` references a template group by **name**; omit it to auto-match a
   template group of the same **aircraft type** (same coalition).

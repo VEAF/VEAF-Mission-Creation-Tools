@@ -45,6 +45,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **An upper wind's direction given alone is applied** (#1250): `wind_direction_2000` or `wind_direction_8000` without its speed used to be dropped without a word; it now takes that direction at the speed the level gets when nothing is given for it (at 2,000 m the ground setting is then solved again, so the 10 m wind stays the wanted one), and at 2,000 m it wins over `wind_veer`. `set_weather` no longer refuses a call that passes only `wind_veer`, one of these directions or `reference_airfield` with "no weather given".
 
+- **`set_route` no longer tells an assistant to rename the second HOME of a return to base** (#1244): the action has accepted `HOME, IP, TGT, HOME` since #1236, but the schema of a point's `name` still said "unique" and the MCP doc "a repeated name refused", so an assistant made up `HOME 2` — a second waypoint with its own entry. Both now say that a name repeated at the same place is a return to the departure point, accepted without a warning as the build does, and that one name at two places is still refused.
+
 ## [6.41.0] — 2026-11-30
 
 - **A zone repaired in the persistent campaign no longer puts a unit back on its wreck** (FEAT-CAMPAIGN-SUPPLY-CONVOYS 01, Rex's report of 2026-11-29): a unit brought back by a supply stands on the next place of a spiral around its first one, 12 m apart at least, recorded in the save, so one destroyed again never lands on an earlier wreck either.

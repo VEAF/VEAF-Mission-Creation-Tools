@@ -13,6 +13,7 @@ from veaf_libs.ctld_config import (
     apply_veaf_overrides,
     find_catalogue_gap,
     read_default_config,
+    read_engine_settings,
     read_list_since,
     upgrade_to_catalogue,
 )
@@ -409,3 +410,64 @@ class TestTheCtld210Settings:
         for section, key, default in _CTLD_2_1_0_SETTINGS:
             assert document[section][key] == default
         assert find_catalogue_gap(yaml.safe_dump(document), catalogue, since) is None
+
+
+class TestSettingsTheEngineReadsOutsideTheCatalogue:
+    """A setting CTLD reads is never "removed", even when the catalogue does not list it (issue #1319)."""
+
+    def test_a_setting_the_engine_reads_is_not_removed(self) -> None:
+        mission = _MISSION.replace("  oldSetting: 3\n", "  oldSetting: 3\n  i18n_lang: fr\n")
+
+        gap = find_catalogue_gap(mission, _CATALOGUE, read_by_engine=frozenset({"i18n_lang"}))
+
+        assert gap is not None
+        assert gap.removed == ("oldSetting",)
+
+    def test_the_reads_come_from_the_code_not_from_comments_or_the_catalogue(self, tmp_path: Path) -> None:
+        engine = tmp_path / "CTLD.lua"
+        engine.write_text(
+            '-- Usage: ctld.gs("commentedOut")\n'
+            '--[[ ctld.gs("inABlockComment") ]]\n'
+            'ctld.configDefault = [==[\nconfigVersion: "2.5.0"\nmm_facing:\n  note: ctld.gs("inTheCatalogue")\n]==]\n'
+            'local lang = ctld.gs("i18n_lang")\n'
+            "local c = ctld.gs ( 'singleQuoted' )\n"
+            'local s = CTLDConfig.get():getSetting("direct")\n'
+            'pm:registerMenuSection({ configKey = "menuSwitch" })\n',
+            encoding="utf-8",
+        )
+
+        assert read_engine_settings(engine) == frozenset({"i18n_lang", "singleQuoted", "direct", "menuSwitch"})
+
+    def test_no_engine_reads_nothing(self, tmp_path: Path) -> None:
+        assert read_engine_settings(None) == frozenset()
+        assert read_engine_settings(tmp_path / "absent.lua") == frozenset()
+
+    def test_the_vendored_engine_reads_three_settings_its_catalogue_does_not_list(self) -> None:
+        vendored = Path(__file__).resolve().parents[3] / "src" / "scripts" / "community" / "CTLD.lua"
+        catalogue = yaml.safe_load(_vendored_catalogue())
+        listed = {key for section in ("mm_facing", "advanced") for key in catalogue[section]}
+
+        assert read_engine_settings(vendored) - listed == {"i18n_lang", "logisticZoneSmokeColor", "troopZoneSmokeColor"}
+
+    def test_validate_does_not_tell_the_maker_to_remove_i18n_lang(self, tmp_path: Path) -> None:
+        from veaf_libs.mission_validator import validate_mission_folder
+
+        mission = _as_2_0_0(_vendored_catalogue()).replace("mm_facing:\n", "mm_facing:\n  i18n_lang: fr\n", 1)
+        folder = _mission_folder(tmp_path, mission)
+
+        messages = [i.message for i in validate_mission_folder(folder)]
+
+        assert [m for m in messages if "ctld-upgrade" in m]
+        assert not [m for m in messages if "i18n_lang" in m]
+
+    def test_ctld_upgrade_keeps_i18n_lang_and_does_not_call_it_ignored(self, tmp_path: Path) -> None:
+        mission = _as_2_0_0(_vendored_catalogue()).replace("mm_facing:\n", "mm_facing:\n  i18n_lang: fr\n", 1)
+        folder = _mission_folder(tmp_path, mission)
+
+        output = TestCtldUpgradeCommand()._run(folder)
+
+        assert "crateSpawnGap" in output
+        assert "i18n_lang" not in output
+        assert (
+            yaml.safe_load((folder / "ctld-config.yaml").read_text(encoding="utf-8"))["mm_facing"]["i18n_lang"] == "fr"
+        )

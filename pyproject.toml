@@ -56,6 +56,7 @@ pytest-cov = ">=5.0"
 types-PyYAML = ">=6.0"
 pypdf = ">=7,<8"
 pytest-xdist = ">=3.6"
+cyclonedx-bom = "9.0.2"
 
 [tool.poetry.group.build.dependencies]
 # Build tools — not needed for the quality gate, only for creating the .exe

@@ -920,7 +920,7 @@ targets a mission folder (durable) or a `.miz`, backed up first.
   every flight plan's BULLSEYE waypoint.
 - `set_route(mission_path, plan, points, coalition?, category?, aircraft_type?, country?)` — a players'
   flight plan in the folder's `src/waypoints.yaml`: the points in order (x/y or lat/lon), each set on
-  the ground from the theatre's grid, a repeated name refused, the plan replaced with its old points;
+  the ground from the theatre's grid, a name repeated at the same place accepted (a return to the departure point: HOME, IP, TGT, HOME) and refused at another place, the plan replaced with its old points;
   the file's comments are kept. Returns each leg's heading (magnetic, at the mission's date) and distance (on the ellipsoid), and names a plan that would
   still win over it (`WaypointsManager.get_flight_plan_for`: the most specific, then the first declared).
 - `set_briefing(target, sortie?, situation?, blue_task?, red_task?, neutrals_task?)` — the briefing

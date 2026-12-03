@@ -712,8 +712,8 @@ What `${METAR}` resolves to, per variant:
 | `wind_gust` | number | — | Gust in m/s, made into DCS turbulence (gap over the mean / 0.62, capped at 3 m/s) |
 | `turbulence` | number | — | Turbulence in m/s, as the editor shows it; wins over `wind_gust` |
 | `wind_veer` | number | `20` | Turn of the wind to the right from the surface to 2,000 m, 0 to 30° |
-| `wind_speed_2000` / `wind_direction_2000` | number | — | 2,000 m wind set by hand (m/s, where it comes from); default: 2.2 times the ground setting, veered `wind_veer` |
-| `wind_speed_8000` / `wind_direction_8000` | number | — | 8,000 m wind set by hand; default: the 2,000 m one plus 3 m/s |
+| `wind_speed_2000` / `wind_direction_2000` | number | — | 2,000 m wind set by hand (m/s, where it comes from); default: 2.2 times the ground setting, veered `wind_veer`; a direction alone keeps that speed and wins over `wind_veer` |
+| `wind_speed_8000` / `wind_direction_8000` | number | — | 8,000 m wind set by hand; default: the 2,000 m one plus 3 m/s; a direction alone keeps that speed |
 
 Coverage and base pick a DCS **cloud preset**, the only thing DCS renders since 2.7: the first preset
 of that coverage whose altitude range holds the base, otherwise the base is moved into the nearest

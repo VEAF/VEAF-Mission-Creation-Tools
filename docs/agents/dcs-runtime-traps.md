@@ -712,21 +712,6 @@ intruder entered all three envelopes at once.
 spotter radio range at 20 km, that only fits a short-range SAM — Osas (~10 km) 15 km apart wake
 one at a time.
 
-### A fast, level aircraft is classified as a HARM — and that is deliberate {#fast-level-aircraft-is-a-harm}
-
-Measured **2026-09-21**.
-
-An F-15C on a straight, level run at **804.88 kt** was identified by Skynet as an anti-radiation
-missile, and the SAM sites went into evasion and shut down. Skynet's test is `groundSpeed > 800
-kt` **and** at most two flight-path changes (`documentation/tactics.md`), identification being
-probabilistic on top.
-
-**What to do:** An aircraft meant to be seen and engaged must stay **below 800 kt** and have a **change of
-altitude** on its route — one dip is enough. DCS lets an aircraft fly well past its waypoint
-speed (the run above was set to ≈390 kt), so the altitude profile is the reliable half.
-
-*What it cost:* The demonstration the SAM sites were there to give was silently defeated.
-
 ### Half the obvious "forward observers" are blind {#air-defence-spotters-are-blind}
 
 Measured **2026-09-21**.

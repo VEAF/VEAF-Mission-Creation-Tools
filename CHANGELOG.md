@@ -27,6 +27,7 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **"Get info" on a finished combat operation no longer fails when its completion message is `nil`** (#1318, reported by Sharko): a mission can silence the "operation complete" announcement by setting `veafCombatZone.EventMessages.CombatOperationComplete = nil`; the briefing of a finished operation concatenated it without the check the event already had, raised a Lua error and showed no briefing. The briefing now renders without the message.
 
+- **A radio menu reserved to one side is no longer shown to the other side** (#1317, reported by Sharko): `veafRadio` read a human group's side with `getCoalition()`, a method the birth event it receives through `veafEventHandler` does not have, so every group's side stayed unknown and every side guard let it through. A per-pilot or group-reserved menu limited to one side — the campaign's earnings, for instance — was then rendered for the other side's pilots too. The side is now read from the event's `unitCoalition`. Not measured in game yet: R58 of `DCS-SESSION-TODO.md`.
 ## [6.41.0] — 2026-11-30
 
 - **A zone repaired in the persistent campaign no longer puts a unit back on its wreck** (FEAT-CAMPAIGN-SUPPLY-CONVOYS 01, Rex's report of 2026-11-29): a unit brought back by a supply stands on the next place of a spiral around its first one, 12 m apart at least, recorded in the save, so one destroyed again never lands on an earlier wreck either.

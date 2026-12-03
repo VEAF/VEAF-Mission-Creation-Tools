@@ -68,6 +68,8 @@ training:
       radius: 500-2000                  # scatter around their position, in metres
 ```
 
+Without `radius`, the dispersion is the combat zone's own default (50 m for units); `radius: 0` explicitly asks for none.
+
 Three kinds of candidates:
 
 - `group`: one of the replaced groups, **taken as it is** — type, units, loadout, skill.

@@ -6,7 +6,7 @@ par les joueurs. Utilisée par `inject-presets` pour vérifier que les fréquenc
 
 <!-- BEGIN generated: source note -->
 > **Source**: [dcs-lua-datamine](https://github.com/Quaggles/dcs-lua-datamine)  
-> Révision source: `72ea893c452c728267d78a3bd481ca59501ce709`  
+> Révision source: `c2e958cb9f66e81831974a4238568627dd206526`  
 > Régénérer avec `veaf-build update-dcs-data --radio` après un changement de révision.
 <!-- END generated: source note -->
 
@@ -232,13 +232,17 @@ Un appareil sans bloc `human_radio` n'impose aucune borne : la promotion se fait
 | **F-5E-3** | `F-5E-3` | UHF Radio AN/ARC-164 | 225.000 | 399.999 | AM / FM |
 | **F-86F** | `F-86F Sabre` | AN/ARC-27 | 225.000 | 399.900 | AM / FM |
 | **F-86F FC** | `F-86F_FC` | AN/ARC-27 | 225.000 | 399.900 | AM / FM |
-| **F4U-1D** | `F4U-1D` | ARC-5 | 100.000 | 150.000 | AM / FM |
+| **F4U-1D** | `F4U-1D` | ARC-5 T-23 | 100.000 | 150.000 | AM / FM |
 |  |  |  | 220.000 | 390.000 | AM / FM |
 |  |  | ARR-2 | 100.000 | 150.000 | AM / FM |
 |  |  |  | 220.000 | 390.000 | AM / FM |
-| **F4U-1D Mk.IV** | `F4U-1D_CW` | ARC-5 | 100.000 | 150.000 | AM / FM |
+|  |  | ARC-5 T-19 | 100.000 | 150.000 | AM / FM |
+|  |  |  | 220.000 | 390.000 | AM / FM |
+| **F4U-1D Mk.IV** | `F4U-1D_CW` | ARC-5 T-23 | 100.000 | 150.000 | AM / FM |
 |  |  |  | 220.000 | 390.000 | AM / FM |
 |  |  | ARR-2 | 100.000 | 150.000 | AM / FM |
+|  |  |  | 220.000 | 390.000 | AM / FM |
+|  |  | ARC-5 T-19 | 100.000 | 150.000 | AM / FM |
 |  |  |  | 220.000 | 390.000 | AM / FM |
 | **F/A-18C** | `FA-18C` | COMM 1: ARC-210 | 30.000 | 87.995 | FM |
 |  |  |  | 118.000 | 135.995 | AM |

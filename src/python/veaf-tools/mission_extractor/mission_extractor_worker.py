@@ -19,6 +19,7 @@ from mission_tools import (
 )
 from veaf_libs.base_worker import BaseWorker
 from veaf_libs.i18n import t
+from veaf_libs.injected_groups import remove_build_injected_groups
 from veaf_libs.logger import logger
 from veaf_libs.progress import spinner_context
 
@@ -115,6 +116,12 @@ class MissionExtractorWorker(BaseWorker):
                 f"Normalizing the mission file {self.input_mission_path} to a temporary file {temp_mission_file}"
             )
             dcs_mission = read_miz(self.input_mission_path)
+            # The groups the build injects from an aircraft catalogue come back from it at every build:
+            # handed back as source, the shipped warbird templates made the next build of a modern
+            # mission detect WW2 (#1316).
+            if dcs_mission.mission_content:
+                if removed := remove_build_injected_groups(dcs_mission.mission_content):
+                    logger.info(t("extractor.injected_groups_removed", count=len(removed)))
             write_miz(dcs_mission, temp_mission_file)
 
             # Extract the mission .miz file

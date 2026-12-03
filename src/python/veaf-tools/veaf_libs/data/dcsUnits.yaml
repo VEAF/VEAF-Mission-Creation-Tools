@@ -1,7 +1,7 @@
 # DCS units database (type, kind, category, attributes, fuel, countermeasures, decks, shapes,
 # weapon and detection ranges).
 # Generated from https://github.com/Quaggles/dcs-lua-datamine
-# Source ref: 72ea893c452c728267d78a3bd481ca59501ce709
+# Source ref: c2e958cb9f66e81831974a4238568627dd206526
 # Canonical source for src/scripts/veaf/dcsUnits.lua (rendered by veaf-build).
 # Re-run `veaf-build update-dcs-data --units` to regenerate after a pin bump.
 # DO NOT EDIT BY HAND — CI fails if this file drifts from the generator output.
@@ -228,6 +228,7 @@ units:
   - Battleplanes
   - Tankers
   - Refuelable
+  - Datalink
   - All
   - NonAndLightArmoredUnits
   - NonArmoredUnits
@@ -3213,7 +3214,7 @@ units:
   - HeavyArmoredUnits
   - Heavy armed ships
   threat_range_m: 15000
-  detection_range_m: 25000
+  detection_range_m: 50000
 - type: F-100D
   name: F-100D
   kind: air
@@ -11849,7 +11850,7 @@ units:
   - Ground Units
   - Vehicles
   - Ground vehicles
-  threat_range_m: 3200
+  threat_range_m: 6480
   detection_range_m: 10000
 - type: Type_88_75mm_AA
   name: AAA 75mm Type 88 Flak
@@ -11869,7 +11870,7 @@ units:
   - Ground Units
   - Vehicles
   - Ground vehicles
-  threat_range_m: 3500
+  threat_range_m: 7800
   detection_range_m: 10000
 - type: Type_89_I_Go
   name: Tk Type 89 I Go
@@ -11909,7 +11910,7 @@ units:
   - Ground Units
   - Vehicles
   - Ground vehicles
-  threat_range_m: 3500
+  threat_range_m: 3600
   detection_range_m: 10000
 - type: Type_94_Truck
   name: Truck Type 94
@@ -11944,7 +11945,7 @@ units:
   - Ground Units
   - Vehicles
   - Ground vehicles
-  threat_range_m: 3500
+  threat_range_m: 3600
   detection_range_m: 10000
 - type: Type_98_Ke_Ni
   name: Tk Type 98 Ke Ni

@@ -1948,13 +1948,54 @@ def _emit_combat_mission(cm: dict, var_name: str, indent: str = "    ") -> list[
     return lines
 
 
-def _resolve_deps(effective: dict) -> dict:
+#: Modules the build keeps under ``external_modules`` (lower-case key) rather than among the VEAF
+#: modules, because they come with a community script — see ``_extract_external_and_qra``.
+_EXTERNAL_MODULE_IDS: frozenset[str] = frozenset({"SKYNET", "CTLD", "CSAR"})
+
+
+def _resolve_external_dep(external: dict, mod_id: str, dep: str) -> bool:
+    """Auto-enable a dependency kept under ``external_modules``, the way VEAF dependencies are.
+
+    Args:
+        external: The ``external_modules`` mapping, mutated in place.
+        mod_id: The module that requires *dep*.
+        dep: The required module id, e.g. ``"SKYNET"``.
+
+    Returns:
+        Whether *external* was changed.
+    """
+    key = dep.lower()
+    dep_cfg = external.get(key)
+    if not isinstance(dep_cfg, dict):
+        logger.warning(t("generator.dep_auto_resolution_missing", mod_id=mod_id, dep=dep))
+        external[key] = {"enabled": True}
+        return True
+    if not dep_cfg.get("enabled"):
+        logger.warning(t("generator.dep_auto_resolution_disabled", mod_id=mod_id, dep=dep))
+        external[key] = {**dep_cfg, "enabled": True}
+        return True
+    return False
+
+
+def _resolve_deps(effective: dict, external: dict | None = None) -> dict:
     """Auto-enable missing or disabled dependencies; return updated dict.
 
     For each enabled module that declares dependencies in ``_MODULE_DEPS``,
     any dependency that is absent or explicitly disabled is auto-added with
     ``enabled: true`` and a ``logger.warning`` is emitted.  The loop repeats
     until no more changes are needed (handles transitive dependency chains).
+
+    A dependency on SKYNET, CTLD or CSAR is looked up in *external* when given: ``modules:`` puts
+    those there, not among the VEAF modules, and reading only *effective* added a second SKYNET
+    with default settings next to the declared one (#1273).
+
+    Args:
+        effective: The VEAF modules by id, mutated in place.
+        external: The ``external_modules`` mapping, mutated in place; ``None`` resolves every
+            dependency among *effective*.
+
+    Returns:
+        *effective*, with the dependencies it was missing.
     """
     changed = True
     while changed:
@@ -1966,6 +2007,9 @@ def _resolve_deps(effective: dict) -> dict:
             if mod_id not in effective:
                 continue  # not requested — skip
             for dep in deps:
+                if external is not None and dep in _EXTERNAL_MODULE_IDS and dep not in effective:
+                    changed = _resolve_external_dep(external, mod_id, dep) or changed
+                    continue
                 dep_cfg = effective.get(dep, {})
                 if isinstance(dep_cfg, dict) and not _get_module_enabled(dep_cfg, True):
                     logger.warning(t("generator.dep_auto_resolution_disabled", mod_id=mod_id, dep=dep))
@@ -2447,8 +2491,8 @@ def generate_config_lua(
     qra_section: dict = mission_yaml.get("qra") or {}
     cap_missions: list = mission_yaml.get("cap_missions") or []
     combat_missions_data: list = mission_yaml.get("combat_missions") or []
-    external_modules: dict = mission_yaml.get("external_modules") or {}
-    skynet_cfg: dict = external_modules.get("skynet") or {}
+    # Copied: the dependency check below may add to it, and the caller's mission must not change.
+    external_modules: dict = dict(mission_yaml.get("external_modules") or {})
 
     if lua_modules:
         # ── MODUX-002: error on mandatory modules with any enable/enabled key ──
@@ -2460,7 +2504,7 @@ def generate_config_lua(
                 logger.error(t("builder.mandatory_module_enable", module=mandatory_id, value=bad_val))
 
         # ── MODUX-003: auto-resolve missing/disabled dependencies ─────────
-        effective_modules = _resolve_deps(effective_modules)
+        effective_modules = _resolve_deps(effective_modules, external_modules)
 
         lines.append("-- ── Module configuration + initialization ────────────────────────────────────")
         lines.append("")
@@ -2549,6 +2593,7 @@ def generate_config_lua(
         lines.append("")
 
     # ── External modules ──────────────────────────────────────────────────
+    skynet_cfg: dict = external_modules.get("skynet") or {}
     if skynet_cfg.get("enabled"):
         include_red = skynet_cfg.get("include_red_in_radio", False)
         debug_red = skynet_cfg.get("debug_red", False)

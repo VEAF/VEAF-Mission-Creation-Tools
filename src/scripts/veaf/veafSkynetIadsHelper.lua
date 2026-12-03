@@ -1876,7 +1876,9 @@ function veafSkynet.reinitializeNetwork(networkName)
     local networkStructure = veafSkynet.structure[networkName]
     if networkStructure.iads then
       veaf.loggers.get(veafSkynet.Id):trace("Stored structure for network named %s has IADS, deactivating", veaf.lp(networkName))
-      if networkStructure.includeInRadio then
+      -- Since Skynet 3.7.0 deactivate() removes the menu, and removeRadioMenu() on a menu already gone
+      -- calls missionCommands.removeItem(nil), which removes every F10 item of the mission.
+      if networkStructure.includeInRadio and networkStructure.iads.radioMenu ~= nil then
         veaf.loggers.get(veafSkynet.Id):trace("Removing radio menu...")
         networkStructure.iads:removeRadioMenu()
       end
@@ -2209,6 +2211,11 @@ function veafSkynet.activateNetwork(veafSkynetNetwork)
 
   veafSkynetNetwork.deactivated = nil
   veaf.loggers.get(veafSkynet.Id):debug(string.format("activating network %s on purpose", veaf.p(networkName)))
+  -- Since Skynet 3.7.0, iads:deactivate() removes the network's radio menu and activate() does not
+  -- put it back; addRadioMenu() does nothing when the menu is already there.
+  if veafSkynetNetwork.includeInRadio and veafSkynetNetwork.iads then
+    veafSkynetNetwork.iads:addRadioMenu()
+  end
   veafSkynet.delayedActivate(networkName)
   return true
 end

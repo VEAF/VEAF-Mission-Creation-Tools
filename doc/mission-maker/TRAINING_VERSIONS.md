@@ -68,6 +68,8 @@ training:
       radius: 500-2000                  # dispersion autour de leur position, en mètres
 ```
 
+Sans `radius`, la dispersion est celle de la combat zone (50 m pour des unités) ; `radius: 0` demande explicitement aucune dispersion.
+
 Trois sortes de candidats :
 
 - `group` : un des groupes remplacés, **repris tel quel** — type, unités, emport, niveau.

@@ -476,10 +476,13 @@ limitations:
     one at a time.
 
 - id: fast-level-aircraft-is-a-harm
-  kind: dcs
-  area: air-defence
-  title: A fast, level aircraft is classified as a HARM — and that is deliberate
+  # Skynet's behaviour, not DCS's: Skynet 3.6.0 recognises an anti-radiation missile by its seeker,
+  # whatever its speed, and VMCT ships 3.7.0 from 6.42.0 (CHORE-BUMP-SKYNET-AND-CTLD).
+  kind: tool
+  area: runtime
+  title: A fast, level aircraft is classified as a HARM by Skynet
   measured: "2026-09-21"
+  fixed_in: "6.42.0"
   symptom: |
     An F-15C on a straight, level run at **804.88 kt** was identified by Skynet as an anti-radiation
     missile, and the SAM sites went into evasion and shut down. Skynet's test is `groundSpeed > 800
@@ -1437,6 +1440,34 @@ limitations:
   workaround: |
     Before 6.29.0, a troop pickup zone (`TRZ_`) placed in the editor at the airfield.
 
+- id: farps-were-no-troop-pickup-zones-and-outlived-their-destruction
+  kind: tool
+  area: runtime
+  title: A VEAF FARP was a CTLD logistic zone but no troop pickup zone, and stayed one once destroyed
+  fixed_in: "6.42.0"
+  symptom: |
+    Under CTLD 2, `veafGrass.buildFarpUnits` registered a FARP (`-farp`, or an editor FARP named `FARP …`)
+    with `registerFOBAsLogistic` only: a helicopter landed beside it could not board troops, which the 5.x
+    FARP offered. The zone was anchored to a point, which CTLD never removes, so crates could still be asked
+    for at a destroyed FARP (#1320). Since the fix the FARP is both zones, and both go when it is destroyed.
+  workaround: |
+    Before 6.42.0, override `veafGrass.buildFarpUnits` to add `registerFOBAsTroopZone`, and remove both zones
+    by script when the FARP dies.
+
+- id: editor-farp-ctld-zones-serve-no-coalition
+  kind: tool
+  area: runtime
+  title: The CTLD zones of an editor FARP named `FARP …` served no coalition
+  fixed_in: "6.42.0"
+  symptom: |
+    `veafGrass.buildFarpUnits` hands CTLD the FARP record's `coalition`. For `-farp` it is the side's number;
+    for a FARP placed in the editor it is the mission file's coalition name (`"blue"`, `"red"`), from
+    `veafMissionDb`. CTLD compares a zone's coalition with a number, so the logistic and troop zones of an
+    editor FARP matched no coalition: no crate and no troops there. Read in the code on 2026-12-03 (#1320), not
+    measured in game. Since the fix, the record's `coalitionId` is handed to CTLD.
+  workaround: |
+    Before 6.42.0, place the FARP with `-farp`, or put a `TRZ_` (troops) and an `LGZ_` (crates) trigger zone at the editor FARP.
+
 - id: ctld-crates-need-usa-or-russia-in-the-mission
   kind: tool
   area: runtime
@@ -2359,3 +2390,35 @@ limitations:
     Name the airfield by its numeric id where a tool accepts one, or set it in the DCS Mission Editor. The fix
     is a capture on a PC where Kola is installed (`veaf-tools dcs capture-map --parking`): the generator adds the
     ids its dump has and the reference lacks (FEAT-AIRDROMES-DUMP-UNION).
+
+- id: round-trip-turns-a-modern-mission-ww2
+  kind: tool
+  area: pipeline
+  title: "A modern mission with no `mission.era` turned WW2 after `build`, `extract` and `build` again"
+  fixed_in: "6.42.0"
+  symptom: |
+    Without `mission.era`, the build infers the era from the units of `src/mission/mission`, and one WW2 type is
+    enough to say WW2. The first build injects the shipped dynamic-slot catalogue, warbirds included (a modern
+    mission keeps them). `extract` handed those injected groups back as mission source, so the next build saw a
+    Bf 109 there and wrote `veaf.ERA.WW2`: `veafCasMission` then picked WW2 units for a modern mission (#1316).
+    Since 6.42.0, `extract` leaves the groups the build injected out of the source, and the era detection does
+    not read them. A source extracted before still holds them until the next `extract`.
+  workaround: |
+    Set `mission.era: MODERN` in `mission.yaml`, or `pipeline.dynamic_slot_templates: false` when the mission
+    needs no dynamic slot.
+  cost: |
+    Reported by Sharko on 2026-11-19 on a mission converted by `convert v5`: the second build logged "Ère de
+    mission auto-détectée : WW2" and stayed WW2 at every round trip after.
+
+- id: skynet-monitor-with-skynet-false-starts-skynet-without-its-script
+  kind: tool
+  area: pipeline
+  title: "`SKYNET_MONITOR: true` with `SKYNET: false` starts Skynet although its script is not in the mission"
+  symptom: |
+    `SKYNET_MONITOR` requires `SKYNET`, and the build turns a disabled dependency back on with a warning
+    ("requires 'SKYNET' but 'SKYNET' is disabled — auto-enabling 'SKYNET'"). For SKYNET that turns on the
+    `veafSkynet.initialize(...)` call only: `SKYNET: false` still leaves the Skynet-IADS script out of the
+    `.miz`, so the start-up fails in DCS a few seconds into the mission with a Lua error on `SkynetIADS`.
+    Found while fixing #1273, which was the declared-and-enabled case; this one behaved the same before.
+  workaround: |
+    Do not write `SKYNET: false` next to `SKYNET_MONITOR: true`: remove `SKYNET_MONITOR`, or enable `SKYNET`.

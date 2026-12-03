@@ -12,11 +12,17 @@ by the caller, not here):
    even if the year was left at a modern default).
 2. Otherwise, year-based: **COLD_WAR** up to 1991, **MODERN** from 1992 on.
 3. When neither a year nor WW2 units are available, default to **MODERN**.
+
+The groups the build injected from an aircraft catalogue are not read (#1316): the shipped
+dynamic-slot catalogue carries warbirds into a modern mission too, so their presence says nothing
+about the era the maker chose. A mission extracted before the fix still holds them in its source.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterator
+
+from veaf_libs.injected_groups import is_build_injected_group
 
 #: Era identifiers — must match ``veaf.ERA`` in ``veaf.lua``.
 ERA_WW2 = "WW2"
@@ -88,7 +94,7 @@ WW2_UNIT_TYPES: frozenset[str] = frozenset(
 
 
 def _iter_unit_types(mission_content: dict) -> Iterator[str]:
-    """Yield every unit ``type`` string found in the mission.
+    """Yield every unit ``type`` string found in the mission, but in the groups the build injected.
 
     Tolerates both list- and dict-shaped DCS tables (``country``/``group``/
     ``units`` are usually 1-based and decode to lists).
@@ -120,7 +126,7 @@ def _iter_unit_types(mission_content: dict) -> Iterator[str]:
                 if not isinstance(cat, dict):
                     continue
                 for group in _values(cat.get("group")):
-                    if not isinstance(group, dict):
+                    if not isinstance(group, dict) or is_build_injected_group(group):
                         continue
                     for unit in _values(group.get("units")):
                         if isinstance(unit, dict) and (unit_type := unit.get("type")):

@@ -66,6 +66,15 @@ Quatre précisions :
 
 > Les marqueurs des `Invisible FARP` sont volontairement collés au centre pour matérialiser le FARP : ils ne se déplacent pas.
 
+### FARP et CTLD {#farp-ctld}
+
+Quand CTLD est chargé, chaque FARP habillé par le module (posé dans l'éditeur ou par `-farp`) devient aussi, dans un rayon de 150 m :
+
+- une **zone logistique** : on y demande des caisses ;
+- une **zone de troupes** : un hélicoptère posé là embarque des troupes.
+
+Quand le FARP est détruit, les deux zones disparaissent dans les dix secondes : plus de caisses ni de troupes à cet endroit.
+
 ### Réapprovisionnement des entrepôts
 
 Depuis DCS 2.8, les FARP créés apparaissent avec un entrepôt vide. Le module fournit des fonctions pour les réapprovisionner :

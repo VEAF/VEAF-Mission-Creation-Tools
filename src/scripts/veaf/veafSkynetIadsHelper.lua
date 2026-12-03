@@ -2209,6 +2209,11 @@ function veafSkynet.activateNetwork(veafSkynetNetwork)
 
   veafSkynetNetwork.deactivated = nil
   veaf.loggers.get(veafSkynet.Id):debug(string.format("activating network %s on purpose", veaf.p(networkName)))
+  -- Since Skynet 3.7.0, iads:deactivate() removes the network's radio menu and activate() does not
+  -- put it back; addRadioMenu() does nothing when the menu is already there.
+  if veafSkynetNetwork.includeInRadio and veafSkynetNetwork.iads then
+    veafSkynetNetwork.iads:addRadioMenu()
+  end
   veafSkynet.delayedActivate(networkName)
   return true
 end

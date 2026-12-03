@@ -32,7 +32,6 @@ jobs:
 
       - name: Generate CycloneDX SBOM
         run: |
-          poetry run pip install cyclonedx-bom
           poetry run cyclonedx-py poetry --of JSON -o sbom.cyclonedx.json
           echo "Generated SBOM:"
           python -c "import json,sys; d=json.load(open('sbom.cyclonedx.json')); print(f'  {len(d[\"components\"])} components')"

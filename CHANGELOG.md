@@ -45,6 +45,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **An upper wind's direction given alone is applied** (#1250): `wind_direction_2000` or `wind_direction_8000` without its speed used to be dropped without a word; it now takes that direction at the speed the level gets when nothing is given for it (at 2,000 m the ground setting is then solved again, so the 10 m wind stays the wanted one), and at 2,000 m it wins over `wind_veer`. `set_weather` no longer refuses a call that passes only `wind_veer`, one of these directions or `reference_airfield` with "no weather given".
 
+- **A failed SBOM can no longer hold back a release** (FIX-1248-SBOM-BEST-EFFORT, issue #1248): the release workflow attaches `sbom.cyclonedx.json` as its last step, after `published-latest` has moved, and a failure there only leaves the SBOM out (the job stays green, the failed step shows in its log); before, it would have left everyone on the previous version and skipped the map-capture kit and the Linux and macOS binaries. `cyclonedx-bom` is pinned to 9.0.2 in the dev group of `pyproject.toml`, instead of whatever PyPI served on the day.
+
 ## [6.41.0] — 2026-11-30
 
 - **A zone repaired in the persistent campaign no longer puts a unit back on its wreck** (FEAT-CAMPAIGN-SUPPLY-CONVOYS 01, Rex's report of 2026-11-29): a unit brought back by a supply stands on the next place of a spiral around its first one, 12 m apart at least, recorded in the save, so one destroyed again never lands on an earlier wreck either.

@@ -82,8 +82,11 @@ Branch `fix/1317-human-group-coalition`. `veafRadio` now records each human grou
 5. If there is a red dynamic slot: take it, then repeat steps 3 and 4. Same verdicts; this is the case Sharko flagged.
 
 ### R57. A VEAF FARP under CTLD 2: troops at the FARP, and nothing left once it is destroyed — **no pilot, someone sitting in a helicopter slot**
+
 Issue #1320, branch `fix/1320-farp-ctld2`. On the mocks: `-farp` registers a CTLD troop zone beside the logistic zone, and a FARP static read as destroyed (`isExist()` false or `getLife()` 0, or no longer found by name once found) unregisters both within 10 s. What the mocks cannot show: what DCS answers for a destroyed FARP static, and whether CTLD then offers troops and crates.
+
 **Prepare**: a scratch mission built from the branch with CTLD on, security off, the bridge (`dcs_bridge`), a blue CH-47F or UH-1H slot **cold on the ground** at an open spot, and an editor FARP named `FARP Editor` elsewhere on the map.
+
 1. `dcs.log` at start-up: no line `FARP FARP Editor destroyed` in the first minute.
    - **There is one**: the editor FARP's name does not resolve the way `-farp`'s does; its zones were removed by mistake. Stop and report.
 2. No need to fly to `FARP Editor` (a blue one): through the bridge, `CTLDZoneManager.getInstance():getTroopZoneAtPoint(Airbase.getByName("FARP Editor"):getPoint(), 2)` returns a zone (blue editor FARP), and nil with `1`.
@@ -99,7 +102,9 @@ Issue #1320, branch `fix/1320-farp-ctld2`. On the mocks: `-farp` registers a CTL
    - **Crates or troops still offered, or no VEAF line**: the destroyed FARP is not read as destroyed; the step-5 answer says why.
 
 ### R56. Skynet 3.7.0 and CTLD 2.1.1, from the shipped build — **no pilot for items 1 to 5, a pilot sitting in a helicopter for item 6**
+
 [`CHORE-BUMP-SKYNET-AND-CTLD`](.backlog/CHORE-BUMP-SKYNET-AND-CTLD/PRD.md) 01 and 02. Skynet 3.6.0 changed on purpose how a network wakes and how HARM defence works; no test here runs Skynet in DCS. Use the demo mission built from this branch: it has a red IADS (EWR, SA-11 and SA-15 near Gudauta, SA-6 at Ochamchire) and `include_red_in_radio: true`. "No pilot" means AI aircraft spawned through the bridge and read through the bridge; sitting in the game master slot to click the F10 menu is not flying.
+
 1. **Load.** Start the mission, read `dcs.log`.
    - **`--- SKYNET VERSION: 3.7.0 ---`, `CTLD` 2.1.1, no Lua error, the VEAF radio menu present**: both scripts load.
    - **A Lua error in either script, or no VEAF menu**: the vendored file breaks the shared loading chunk (the #957 failure); the lot does not ship.
@@ -119,7 +124,9 @@ Issue #1320, branch `fix/1320-farp-ctld2`. On the mocks: `-farp` registers a CTL
 6. **CTLD 2.1.1 Fat Cow log lines.** On a mission where CTLD offers an AI Fat Cow (the demo, if it does; otherwise any CTLD mission with the Fat Cow on), in a CH-47F slot on the ground (no flight needed), call an AI Fat Cow from the CTLD menu, then give it `Hold here` and `RTB`.
    - **One `CTLDFatCowManager: cow '…' order '…'` line per order and one `phase … -> …` line per change in `dcs.log`**: 2.1.1's logging is there.
    - **No such line**: the vendored CTLD is not 2.1.1; check the `ctld.VERSION` the build carries.
+
 The low-fuel return of an AI cow (2.1.1's actual fix) needs a cow flying for hours: it is not checked here.
+
 ### R55. Two DCS 2.9.31 fixes, still unmeasured on 2.9.32 — **a pilot for (a), none for (b)**
 
 [`CHORE-DCS-2932-DATA-REGEN`](.backlog/CHORE-DCS-2932-DATA-REGEN/PRD.md) 04. DCS 2.9.31 (build 29434) lists two fixes that touch what VMCT reads or writes; David runs DCS 2.9.32.30490 since 2026-11-26. Nothing is known yet: a measurement goes to `known-limitations.yaml` (`kind: dcs`, with its date and the value), no measurement, nothing is written.

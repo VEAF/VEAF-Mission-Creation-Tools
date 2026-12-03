@@ -2254,17 +2254,22 @@ limitations:
   kind: tool
   area: pipeline
   title: "In a persistent campaign, the enemy side's `warehouses.yaml` block restocks the airfields it holds after the player side"
+  measured: "2026-11-30"
+  fixed_in: "6.42.0"
   symptom: |
     `campaign next` lists every airfield zone under the player side's `airports:` in `src/warehouses.yaml`, so an
     airfield captured in flight has its dynamic slots ready (FIX-CAMPAIGN-THIRD-SERVER-FLIGHT ticket 01). The
-    build then applies the sides one after the other: when the enemy side is declared with no `airports:` list,
-    it stocks every airfield it holds at build time, the campaign's included, and an aircraft type both sides
-    have a dynamic-slot template for is linked to the enemy's template. Once captured, that slot spawns the
-    enemy's template. Read in the code on 2026-11-19; not seen in game: the Oronte campaign gives red no
-    dynamic-slot template.
+    build then applied the sides one after the other: the enemy side, declared with no `airports:` list, stocked
+    every airfield it held at build time, the campaign's included, and linked each aircraft type to its own
+    dynamic-slot template. The shipped catalogue holds a red template for every type, so on the Oronte mission
+    Abu al-Duhur (red at build, captured 2026-11-26) linked `A-10C II  Template Red` and `F-15E S4+ Template Red`
+    (one route point, no plan) while an airfield blue from the start linked the blue templates (20 route points).
+    Measured on `Campagne_Oronte.miz` on 2026-11-30. After the capture the slot spawned the red template: no
+    campaign waypoints, no presets, only DCS's own base (Rex: "Aleppo was waypoint 77" in the A-10C, only
+    waypoint B in the F-15E).
   workaround: |
-    Leave the enemy side out of `src/warehouses.yaml` when it has no players, or give it no dynamic-slot
-    template of a type the player side offers.
+    Fixed: an airfield a side's `airports:` list names is no longer swept up by another side's default.
+    Before the fix, leave the enemy side out of `src/warehouses.yaml` when it has no players.
 
 - id: kill-target-gone-by-name
   kind: dcs

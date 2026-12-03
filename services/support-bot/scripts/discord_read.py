@@ -1,9 +1,14 @@
 """Read the VEAF Discord with the support bot's own credentials.
 
 A maintainer tool, not part of the service. The running bot answers questions; this reads what
-people wrote back, which is the half nobody sees. It exists because there is no Discord connector
-for Claude and none in the claude.ai registry, so the only way in is the bot's token and the REST
-API.
+people wrote back, which is the half nobody sees.
+
+It was written because nothing else could reach Discord. Since 2026-12-03 a Discord MCP server does,
+by driving the maintainer's own Discord client, and it is the better way to read *one* thread. This
+tool stays for the two things that one cannot do: **enumerate** the threads the bot opened — the MCP
+only lists the threads its user follows, which is why ``threads`` has no equivalent there — and run
+at all without that client being open. It also sees exactly what the bot sees, no more, which is the
+right scope for triaging the bot's own threads.
 
 Read-only by construction: no subcommand here writes anything to Discord. Posting a message is a
 separate, deliberate act that does not belong in a tool one runs to *look*.

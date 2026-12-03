@@ -1,6 +1,6 @@
 # FIX-CAMPAIGN-BOMBER-CARPET — a bomber raid must destroy something
 
-Status: ⬜ ready
+Status: ✅ done
 
 Flight check: on the Campagne server, a bought bomber raid on a zone kills units of its garrison.
 

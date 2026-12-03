@@ -156,10 +156,6 @@ Comments relayed from GitHub to Discord showed their markup in a code block. Now
 
 Three defects from one 6.19.0 flight: Skynet dead and silent, naval groups dragged onto land, a QRA that scrambles and never engages. All landed (#917, #918, #921); R12 and R13 are the in-game readings.
 
-### [FIX-CAMPAIGN-REX-FIELD-REPORTS](FIX-CAMPAIGN-REX-FIELD-REPORTS/PRD.md) · 🧑
-
-Two of Rex's reports of 2026-11-29 that the Campagne log does not explain: vehicles that do not move after an attack, and the waypoints missing at Abu al-Duhur, the first airfield captured. Waits for his details (the vehicle's kind; the slot and what is missing).
-
 ## ⏸ Paused
 
 ### [FEAT-ASSIST-AUTHORING](FEAT-ASSIST-AUTHORING/PRD.md) · ⏸

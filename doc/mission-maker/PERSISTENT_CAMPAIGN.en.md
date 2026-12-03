@@ -15,6 +15,11 @@
   The new garrison appears at once.
   Its infantry holds one position, within `infantry_radius` (600 m) of the zone's centre, off the concrete and the buildings; armour and air defence keep the whole zone.
   A garrison already in the save keeps its positions: only a garrison drawn anew (a capture, a new draw) is placed this way.
+- **A garrison's vehicles move**: armour, artillery and lorries drive about their zone now and then, in platoons, and scatter when attacked.
+  Infantry, air defence and the SAM sites under Skynet stay put, and so do buildings.
+  A vehicle never drives beyond 80% of its zone's radius: a zone is taken by the ground held within that radius.
+  The `garrison.behaviour` setting chooses `wander` (the default) or `static`, for a mission maker who wants a predictable target.
+  What the campaign records does not depend on where a vehicle stands: a zone that goes back to sleep, wakes or is repaired finds its vehicles at the place they were drawn.
 - **A pilot on the ground after an ejection is nobody's enemy**: the survivor the CSAR module puts down neither holds nor contests a zone, wakes no zone and stops no convoy, in every VEAF script.
 - **Slots follow the bases**: an airfield taken goes to the side that took it, with its dynamic slots.
   Every airfield of the campaign has its slots ready from the build, even those the players' side does not hold yet (see [Building the mission](#build)).
@@ -358,10 +363,12 @@ Its garrison comes group by group, about `wake_units_per_beat` (10) units per be
 
 ## Enemy air {#air}
 
-- **CAP**: the enemy keeps one CAP up per `air.cap_per_players` (3) players of the [opposition level](scripts/veafQraManager.en.md#opposition-level), over its front zone nearest our fighters.
+- **CAP**: the enemy keeps one CAP up per `air.cap_per_players` (2) players of the [opposition level](scripts/veafQraManager.en.md#opposition-level), over its front zone nearest our fighters.
   That level follows the **fighters** in the air: the players carrying a radar-guided air-to-air missile (the `air_to_air` follow, set by default when the mission follows nothing else). Helicopters and attack airplanes (A-10, Su-25, AV-8B…) do not count: when no fighter flies, no CAP takes off.
   Its patrol circle (40 km at most) stops 15 km short of our zones' air defence reach; when even a 5 km circle would be in their reach, it takes the next front zone, and does not fly when none suits: it does not throw itself at our SAMs.
   It engages our combat airplanes; a helicopter or an attack airplane it detects is engaged only on a draw of `air.cap_helicopter_chance` (25 %), made once per aircraft, as Foothold's `InvisibleA10` option.
+  It also **goes for** a player it would engage who is out of its circle but within 30 km of it (`CAP_COMMIT_MARGIN`), and lets go when he leaves that distance; it does not follow him under the air defence of our zones. Before 2026-12-01 it engaged only what its own radar showed inside the circle (22 km over Hama), and a player at 40 km was never met. At most `air.max_flights` (6) flights are up at once, strikes and CAP together.
+- **Light sweeps**: with no fighter up, every minute a roll of `air.sweep_chance` (20 %) may send one light aeroplane (`air.<side>.sweep`: an L-39ZA with two R-60M by default; a Su-25 needs a loadout of the shipped list) after the nearest helicopter or attack airplane within 50 km of a zone of the enemy side, from its nearest usable airfield. It is paid from the side's stock like any sortie, and `air.sweep_cooldown_seconds` (1,800 s) must pass before the next one. It attacks that player's group only.
 - **Strikes**: every `air.strike_seconds` (900 s), a CAS strike (on the zone with the most units) or a SEAD strike (on the one with the most air defence), in turn, on a zone bordering the enemy's territory.
   A CAS strike leaves out a zone under a measured air defence of 15 km or more (a Hawk, an SA-6), the zone's own or a neighbour's: that is the SEAD's job.
   A strike opens fire only on its zone's ground units (ROE open fire, not weapons free), even with air-to-air missiles on board: on 2026-11-22 a Su-25, weapons free, shot the AWACS down with its R-60M.
@@ -712,7 +719,8 @@ Everything **takes off** from the enemy airfield nearest the target that is at l
 2. a **SEAD** flight, at the zone whose air defence covers the target (when one does), and the **bomber** meet at a hold point on the target's axis, the first point out of the defences' reach plus 15 km (over their airfield when there is none);
 3. once both circle there, climbed to their altitude (within 1,000 m) and within 15 km of the point (a holding circle's radius), the SEAD pushes to the target, and the bomber `bombers.package_delay` (30 s) behind it, on the same axis; when the SEAD was shot down on the way, the bomber pushes alone. Neither circles the hold point longer than 20 minutes.
 
-The bomber flies at the SEAD's speed, to stay behind it, and drops its whole load in one pass, in a 100 m carpet on the target; it does not react to threats nor jettison its bombs: it presses on to the target.
+The bomber flies at the SEAD's speed, to stay behind it, and drops its whole load in one pass, in a 100 m carpet; it does not react to threats nor jettison its bombs: it presses on to the target.
+The carpet falls on the **densest cluster of the garrison** (vehicles within 300 m of each other), not on the middle of the zone: an airfield's is its runway, where no garrison unit stands. A factory is still aimed at by its buildings. In debug mode, the log says where each bomb falls (distance to the aim and to the nearest unit) and, at the end of the raid, how many garrison units were left before and after.
 After the target, it flies 20 km back along the axis it came in on, which its SEAD cleared, before it turns home.
 With no defence to put out, no SEAD and no hold: the bomber flies straight to the target.
 
@@ -859,6 +867,10 @@ A `KO` line is enough to know where to look.
 | `players_per_convoy` | 4 | enemy players armed to stop a convoy that are worth one more convoy on the road |
 | `defended_radius` | 30000 | metres: a zone with one of those players this close to its centre is defended, a counter-attack leaves it aside |
 | `infantry_radius` | 600 | metres: a drawn garrison's infantry holds one position this close to the zone's centre |
+| `garrison.behaviour` | `wander` | `wander`: a garrison's vehicles drive about their zone and scatter under fire; `static`: they stay where they were drawn |
+| `garrison.wander_range` | 400 | metres: a platoon wanders this far from where it was drawn, never beyond 80% of the zone's radius |
+| `garrison.pause` | 600 | seconds between two moves of a platoon, between half and one and a half times this |
+| `garrison.disperse_seconds` | 90 | seconds an attacked platoon scatters for (DCS's "disperse on attack" option); 0: it does not scatter |
 | `supply` | `[red]` | the sides whose AI helicopters capture and resupply |
 | `supply_seconds` | 600 | interval between two helicopters of a side |
 | `max_helicopters` | 2 | a side's supply helicopters in the air |
@@ -875,7 +887,7 @@ A `KO` line is enough to know where to look.
 | `helicopter` | `{red: Mi-8MT, blue: UH-1H}` | each side's helicopter type |
 | `supply_crate` | `Zone supplies` | the name of the CTLD 2 crate that resupplies |
 | `hunter` | `{enabled: true, ground_kills: 8, air_kills: 4, chance: 10}` | the Hunter |
-| `air` | see [enemy air](#air) | `strike_seconds` (900), `max_flights` (4), `cap_per_players` (3), `cap_helicopter_chance` (25), and each side's aircraft |
+| `air` | see [enemy air](#air) | `strike_seconds` (900), `max_flights` (6), `cap_per_players` (2), `cap_helicopter_chance` (25), `sweep_chance` (20), `sweep_cooldown_seconds` (1800), and each side's aircraft (`cap`, `cas`, `sead`, `bomber`, `sweep`) |
 | `economy` | see [the shop](#shop) | `start_credits`, `kill_ground`, `kill_sam` (30), `kill_air` (50), `kill_building` (100), `rescue` (200), `capture`, `delivery`, `prices`, `tanker`, `credits_per_point` (6), `demolition` (100), `warehouse_delivery` (50), `landing_share` (50), `upgrades_per_zone` (2) |
 | `tasks` | see [the tasks](#tasks) | `count`, `refresh_seconds`, `air_kills`, `rewards` (`attack`, `capture`, `resupply`, `air`, `intercept`) |
 | `intel` | see [intelligence](#intel) | `hidden`, `seconds`, `overflight_altitude`, `spy_troops`, `spy_range` |
@@ -914,6 +926,7 @@ These are written and tested outside DCS, not yet measured in game:
 - a ground unit destroyed by a player, counted and paid: `CREDITS <pilot> +<amount> (kill_held)` in `dcs.log` (whether the target's DCS object still answers `getCoalition` at the kill, or the campaign has to take it from its records, is still to measure);
 - the evening's summary written when the last player quits the server from his cockpit: `grep "SUMMARY" dcs.log`, at the time he left;
 - a zone upgrade bought (a Hawk battery on Hatay): placed in the zone, there after a restart, and the third one refused;
+- a garrison's vehicles driving about their zone and scattering when hit, a zone still repaired and taken as before;
 - the SAM sites under Skynet: one `[CAMPAIGN SKYNET]` line per SAM group as its zone wakes, `Hatay SAM` in a group of its own, Hatay's Gepard and Avenger still firing, and a red site going dark under an anti-radiation missile, then lighting up again;
 - a SEAD flight bought on Aleppo: it takes off from Hatay or Gaziantep and engages Aleppo's air defence, and a second SEAD is refused while it flies.
 

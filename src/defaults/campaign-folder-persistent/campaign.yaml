@@ -64,6 +64,12 @@ dynamic:
   wake_radius: 60000
   ground_wake_radius: 10000
   infantry_radius: 600   # a drawn garrison's infantry holds one position this near the zone's centre (metres)
+  # the vehicles of a zone's garrison (armour, artillery, lorries; never infantry, air defence or a SAM site under Skynet)
+  garrison:
+    behaviour: wander    # wander: they drive about the zone now and then and scatter when attacked; static: they stay where they were drawn
+    wander_range: 400    # metres from where a platoon was drawn that it wanders, and never beyond 80% of the zone's radius
+    pause: 600           # seconds between two moves of a platoon, between half and one and a half times this
+    disperse_seconds: 90 # seconds a platoon scatters when attacked (DCS's "disperse on attack"); 0 = it does not scatter
   reach_wake_margin: 20000
   front_depth: 40000
   takeoff_threat_range: 40000

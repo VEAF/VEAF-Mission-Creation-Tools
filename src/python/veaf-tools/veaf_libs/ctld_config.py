@@ -121,6 +121,42 @@ def read_list_since(ctld_lua_path: Path | None) -> dict[str, str]:
     return dict(re.findall(r'\["([^"]+)"\]\s*=\s*"([^"]+)"', block.group(1)))
 
 
+#: A Lua comment: a long-bracket block (``--[[ … ]]``, ``--[==[ … ]==]``), then the rest of a line.
+_LUA_BLOCK_COMMENT_RE = re.compile(r"--\[(=*)\[.*?\]\1\]", re.DOTALL)
+_LUA_LINE_COMMENT_RE = re.compile(r"--[^\n]*")
+
+#: The three ways CTLD names a setting it reads: ``ctld.gs("key")``, the direct
+#: ``CTLDConfig.get():getSetting("key")``, and the ``configKey = "key"`` a menu section is
+#: switched on by (``ctld.gs(section.configKey)``).
+_ENGINE_READ_RE = re.compile(
+    r"""(?:ctld\.gs|getSetting)\s*\(\s*["']([A-Za-z0-9_]+)["']|configKey\s*=\s*["']([A-Za-z0-9_]+)["']"""
+)
+
+
+def read_engine_settings(ctld_lua_path: Path | None) -> frozenset[str]:
+    """Return the name of every setting a ``CTLD.lua`` file reads, from its code.
+
+    The catalogue does not list every setting CTLD reads: ``i18n_lang`` and the two zone smoke
+    colours are read with no default in it (issue #1319). Such a setting is not "removed" when a
+    mission holds it, and reading the names from the engine's code keeps that true for whatever
+    the next CTLD release reads. Comments and the embedded catalogue are skipped, so a usage
+    example in a comment is not taken for a read.
+
+    Args:
+        ctld_lua_path: Path to the vendored CTLD deliverable, ``None`` when there is none.
+
+    Returns:
+        The names read; empty when the file is missing.
+    """
+    if ctld_lua_path is None or not ctld_lua_path.is_file():
+        return frozenset()
+    code = ctld_lua_path.read_text(encoding="utf-8", errors="replace")
+    code = _CONFIG_DEFAULT_RE.sub("", code)
+    code = _LUA_BLOCK_COMMENT_RE.sub("", code)
+    code = _LUA_LINE_COMMENT_RE.sub("", code)
+    return frozenset(call or switch for call, switch in _ENGINE_READ_RE.findall(code))
+
+
 def _version(value: object) -> tuple[int, ...]:
     """``"2.2.0"`` -> ``(2, 2, 0)``; a missing or unreadable version is older than any."""
     try:
@@ -302,7 +338,8 @@ class CatalogueGap:
         missing: ``(section, key)`` of each setting the catalogue has and the mission lacks, lists
             excepted unless newer than the mission's version: CTLD runs it on its default, and
             :func:`upgrade_to_catalogue` writes it in.
-        removed: Each setting the mission has and the catalogue no longer knows: CTLD ignores it.
+        removed: Each setting the mission has that neither the catalogue nor the engine's code knows:
+            CTLD ignores it.
         unused_features: Dotted path of each key the catalogue adds inside a table the mission
             holds (``capabilitiesByType.UH-1H.crateSpawnSector``). CTLD reads such a table whole,
             with no fallback, so the mission keeps the older behaviour; adding them changes the
@@ -348,7 +385,12 @@ def _new_keys(mission: dict, catalogue: dict, path: str) -> list[str]:
     return found
 
 
-def find_catalogue_gap(mission_config: str, catalogue: str, since: dict[str, str] | None = None) -> CatalogueGap | None:
+def find_catalogue_gap(
+    mission_config: str,
+    catalogue: str,
+    since: dict[str, str] | None = None,
+    read_by_engine: frozenset[str] = frozenset(),
+) -> CatalogueGap | None:
     """Compare a mission's configuration with the vendored catalogue, when their versions differ.
 
     The catalogue a release vendors moves on (2.0.0 → 2.2.0 in 6.29.0), and a mission's file stays
@@ -360,6 +402,8 @@ def find_catalogue_gap(mission_config: str, catalogue: str, since: dict[str, str
         catalogue: The vendored catalogue, as :func:`read_default_config` returns it.
         since: The version each list appeared in (:func:`read_list_since`): a list newer than the
             mission's version is missing, not removed.
+        read_by_engine: The settings the engine reads (:func:`read_engine_settings`): one the
+            catalogue does not list is not removed either, since CTLD still reads it.
 
     Returns:
         The gap, or ``None`` when the versions match or either document is not a mapping.
@@ -382,7 +426,7 @@ def find_catalogue_gap(mission_config: str, catalogue: str, since: dict[str, str
         if key not in mission_settings
         and (not isinstance(value, list) or (key in since and _version(mission_version) < _version(since[key])))
     )
-    removed = tuple(key for key in mission_settings if key not in catalogue_settings)
+    removed = tuple(key for key in mission_settings if key not in catalogue_settings and key not in read_by_engine)
     unused: list[str] = []
     for key, (_, value) in catalogue_settings.items():
         own = mission_settings.get(key, (None, None))[1]

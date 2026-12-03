@@ -476,10 +476,13 @@ limitations:
     one at a time.
 
 - id: fast-level-aircraft-is-a-harm
-  kind: dcs
-  area: air-defence
-  title: A fast, level aircraft is classified as a HARM — and that is deliberate
+  # Skynet's behaviour, not DCS's: Skynet 3.6.0 recognises an anti-radiation missile by its seeker,
+  # whatever its speed, and VMCT ships 3.7.0 from 6.42.0 (CHORE-BUMP-SKYNET-AND-CTLD).
+  kind: tool
+  area: runtime
+  title: A fast, level aircraft is classified as a HARM by Skynet
   measured: "2026-09-21"
+  fixed_in: "6.42.0"
   symptom: |
     An F-15C on a straight, level run at **804.88 kt** was identified by Skynet as an anti-radiation
     missile, and the SAM sites went into evasion and shut down. Skynet's test is `groundSpeed > 800

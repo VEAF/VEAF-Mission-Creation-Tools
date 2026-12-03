@@ -97,6 +97,29 @@ Issue #1320, branch `fix/1320-farp-ctld2`. On the mocks: `-farp` registers a CTL
 6. Within 10 s of the destruction, `dcs.log` shows `FARP Test destroyed: removing its CTLD logistic and troop zones`, then CTLD's `logistic zone 'Test' unregistered` and `troop zone 'Test' unregistered`. Open the CTLD F10 menu again.
    - **No crate request and no troop loading**: point (2) of the issue is fixed; close the item.
    - **Crates or troops still offered, or no VEAF line**: the destroyed FARP is not read as destroyed; the step-5 answer says why.
+
+### R56. Skynet 3.7.0 and CTLD 2.1.1, from the shipped build — **no pilot for items 1 to 5, a pilot sitting in a helicopter for item 6**
+[`CHORE-BUMP-SKYNET-AND-CTLD`](.backlog/CHORE-BUMP-SKYNET-AND-CTLD/PRD.md) 01 and 02. Skynet 3.6.0 changed on purpose how a network wakes and how HARM defence works; no test here runs Skynet in DCS. Use the demo mission built from this branch: it has a red IADS (EWR, SA-11 and SA-15 near Gudauta, SA-6 at Ochamchire) and `include_red_in_radio: true`. "No pilot" means AI aircraft spawned through the bridge and read through the bridge; sitting in the game master slot to click the F10 menu is not flying.
+1. **Load.** Start the mission, read `dcs.log`.
+   - **`--- SKYNET VERSION: 3.7.0 ---`, `CTLD` 2.1.1, no Lua error, the VEAF radio menu present**: both scripts load.
+   - **A Lua error in either script, or no VEAF menu**: the vendored file breaks the shared loading chunk (the #957 failure); the lot does not ship.
+2. **The Skynet radio menu.** In the game master slot, open F10 > Other > SKYNET IADS COALITION: RED.
+   - **Five commands — `IADS Status - Show/hide`, `Contacts - Show/hide`, `Map - Show/hide` and the two `Map - Show/hide …` layer commands — and `Map - Show/hide` draws the red sites on the F10 map, a second click erases them**: 3.7.0's menu and map view work in our missions.
+   - **The old `show IADS Status` commands, or nothing drawn**: the menu is not 3.7.0's; check which file the build injected.
+3. **An aircraft still wakes the network.** Through the bridge, spawn an AI blue F-16C at 15 000 ft, 60 km south-east of Ochamchire, routed over the SA-6. Every 10 s, log `site:getDCSName()` and `site:isActive()` for each site of `veafSkynet.getIADS("red iads"):getSAMSites()`.
+   - **The SA-6 is dark until the F-16 is detected, then live, then dark again after it leaves**: the network wakes for aircraft as before.
+   - **The SA-6 never goes live**: 3.6.0's "wake only for what it can engage" also stopped aircraft wake-ups; report it to Flogas with the log.
+4. **HARM defence and point defence.** Spawn an AI blue F-16CM with AGM-88 tasked SEAD against the Gudauta SA-11 (the SA-15 protects it). Log the same readings every 2 s, plus the count of `SA-15` units live.
+   - **The SA-11 goes dark when the HARM is seen, the SA-15 stays live while the HARM flies, and goes dark again within a minute of the last HARM's end**: HARM defence works and 3.7.0's point-defence fix holds.
+   - **The SA-15 stays live for minutes after the last HARM**: the point defence is latched, the 3.7.0 bug is back; note the times.
+   - **The SA-11 stays live under the HARM**: HARM detection did not recognise the AGM-88 by its seeker; note it.
+5. **Deactivate then reactivate the red network.** Through the bridge, run `veafSkynet.deactivateNetworkOfCoalition(coalition.side.RED)`, open the F10 menu, then run `veafSkynet.activateNetworkOfCoalition(coalition.side.RED)`, open it again.
+   - **The SKYNET IADS COALITION: RED menu disappears, then comes back**: the menu fix of this lot works in game.
+   - **It does not come back**: `veafSkynet.activateNetwork` did not restore it; read `dcs.log` for an error.
+6. **CTLD 2.1.1 Fat Cow log lines.** On a mission where CTLD offers an AI Fat Cow (the demo, if it does; otherwise any CTLD mission with the Fat Cow on), in a CH-47F slot on the ground (no flight needed), call an AI Fat Cow from the CTLD menu, then give it `Hold here` and `RTB`.
+   - **One `CTLDFatCowManager: cow '…' order '…'` line per order and one `phase … -> …` line per change in `dcs.log`**: 2.1.1's logging is there.
+   - **No such line**: the vendored CTLD is not 2.1.1; check the `ctld.VERSION` the build carries.
+The low-fuel return of an AI cow (2.1.1's actual fix) needs a cow flying for hours: it is not checked here.
 ### R55. Two DCS 2.9.31 fixes, still unmeasured on 2.9.32 — **a pilot for (a), none for (b)**
 
 [`CHORE-DCS-2932-DATA-REGEN`](.backlog/CHORE-DCS-2932-DATA-REGEN/PRD.md) 04. DCS 2.9.31 (build 29434) lists two fixes that touch what VMCT reads or writes; David runs DCS 2.9.32.30490 since 2026-11-26. Nothing is known yet: a measurement goes to `known-limitations.yaml` (`kind: dcs`, with its date and the value), no measurement, nothing is written.

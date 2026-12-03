@@ -235,12 +235,14 @@ def register_default_actions(catalog: ActionCatalog) -> None:
                     "wind_speed_2000": {"type": "number", "description": "The 2000 m wind, m/s, set by hand."},
                     "wind_direction_2000": {
                         "type": "number",
-                        "description": "Where the 2000 m wind comes FROM, degrees.",
+                        "description": "Where the 2000 m wind comes FROM, degrees. Alone, at the speed it gets "
+                        "by default; wins over wind_veer.",
                     },
                     "wind_speed_8000": {"type": "number", "description": "The 8000 m wind, m/s, set by hand."},
                     "wind_direction_8000": {
                         "type": "number",
-                        "description": "Where the 8000 m wind comes FROM, degrees.",
+                        "description": "Where the 8000 m wind comes FROM, degrees. Alone, at the speed it gets "
+                        "by default.",
                     },
                     "wind_direction": {
                         "type": "number",

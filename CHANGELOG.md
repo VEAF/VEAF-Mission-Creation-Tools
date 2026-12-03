@@ -43,6 +43,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **`SKYNET_MONITOR` no longer starts a second Skynet** (#1273, reported by MacFlorent): the build looked for the `SKYNET` it requires among the VEAF modules only, while `modules:` keeps `SKYNET` with the community scripts. It found none, added one with the default settings and started Skynet twice — first without the mission's settings, and even when the mission had set `initialized_by_mission: true`. A declared `SKYNET` is now the one that starts, once; a mission that does not declare it still gets one, with its defaults and a warning.
 
+- **An upper wind's direction given alone is applied** (#1250): `wind_direction_2000` or `wind_direction_8000` without its speed used to be dropped without a word; it now takes that direction at the speed the level gets when nothing is given for it (at 2,000 m the ground setting is then solved again, so the 10 m wind stays the wanted one), and at 2,000 m it wins over `wind_veer`. `set_weather` no longer refuses a call that passes only `wind_veer`, one of these directions or `reference_airfield` with "no weather given".
+
 - **A failed SBOM can no longer hold back a release** (FIX-1248-SBOM-BEST-EFFORT, issue #1248): the release workflow attaches `sbom.cyclonedx.json` as its last step, after `published-latest` has moved, and a failure there only leaves the SBOM out (the job stays green, the failed step shows in its log); before, it would have left everyone on the previous version and skipped the map-capture kit and the Linux and macOS binaries. `cyclonedx-bom` is pinned to 9.0.2 in the dev group of `pyproject.toml`, instead of whatever PyPI served on the day.
 
 ## [6.41.0] — 2026-11-30

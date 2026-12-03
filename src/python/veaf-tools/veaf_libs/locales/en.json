@@ -934,6 +934,7 @@
   "presets_injector.kneeboard.calibration.line3": "and the cells are square.",
   "presets_injector.kneeboard.calibration.footer": "VEAF pages are drawn for the 2:3 shape of the default kneeboard.",
   "presets_injector.kneeboard_pages": "Added {count} kneeboard page(s) to mission",
+  "presets_injector.stale_kneeboard_pages": "Removed {count} kneeboard page(s) of an earlier build: the presets step no longer writes them",
   "presets_injector.no_preset": "{count} group(s) had no matching preset in presets.yaml (left unchanged)",
   "presets_injector.primary_freq_not_promoted": "{details}: channel 1 is outside the aircraft's tunable primary-frequency range, so the group keeps its own frequency (the presets themselves are injected as usual).",
   "presets_injector.processing_groups": "Processing {count} aircraft group(s)",

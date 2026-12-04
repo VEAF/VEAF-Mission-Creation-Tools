@@ -807,7 +807,7 @@ Pendant la mise au point, `dynamic.debug` (activé par défaut) écrit dans `dcs
 | Repère | Ce qu'il dit |
 |---|---|
 | `[CAMPAIGN DECISION]` | chaque décision de l'IA et sa raison : sortie envoyée, ou non (pas de cible, pas de terrain, plus de place, pas de quoi payer — avec le prix et le stock) ; composition d'un raid ; un refus réexaminé à chaque battement n'est dit qu'une fois, tant que sa raison ne change pas |
-| `[CAMPAIGN FLIGHT]` | le sort de chaque avion de la campagne : largage (avec sa distance au point visé, la zone la plus proche et ce qu'il lui reste), victoire ou perte et par qui, atterrissage (sur un aérodrome, ou en campagne près d'une zone), départ d'un raid de son point d'attente ; une épave qui écrase le décor n'est pas une victoire |
+| `[CAMPAIGN FLIGHT]` | le sort de chaque avion de la campagne, et de chaque bombe ou missile tiré par n'importe qui (joueurs compris) : où il finit, la cible de la campagne la plus proche (bâtiment, unité de garnison ou de convoi) et la distance, ou la zone la plus proche au-delà de 300 m ; et pour un avion de la campagne : largage (avec sa distance au point visé, la zone la plus proche et ce qu'il lui reste), victoire ou perte et par qui, atterrissage (sur un aérodrome, ou en campagne près d'une zone), départ d'un raid de son point d'attente ; une épave qui écrase le décor n'est pas une victoire |
 | `[CAMPAIGN AIRDEF]` | toutes les `debug_status_seconds` (300 s) : pour chaque zone, ses unités de défense antiaérienne et les missiles qui leur restent, lanceurs vides compris |
 | `[CAMPAIGN SUPPLY]` | livraisons du réseau commandées, arrivées, perdues |
 | `[CAMPAIGN ZONE]` | zones prises et neutralisées |

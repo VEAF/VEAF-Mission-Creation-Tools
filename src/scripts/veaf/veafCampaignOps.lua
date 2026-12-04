@@ -199,6 +199,8 @@ veafCampaignOps.GARRISON_CLUSTER = 300
 --- Seconds between two looks at a bomb in flight, and the longest it is followed.
 veafCampaignOps.BOMB_TRACK_STEP = 0.5
 veafCampaignOps.BOMB_TRACK_MAX = 120
+--- Metres: a weapon that ends nearer than this to a campaign target is said to have ended on it.
+veafCampaignOps.IMPACT_TARGET_RADIUS = 300
 
 --- Seconds during which a flight just spawned counts as up even when DCS does not answer it by name yet
 --- (2026-11-16: a CAP spawned on its parking was taken for lost the next beat, and a second one sent and paid).
@@ -2363,27 +2365,146 @@ function veafCampaignOps.describeImpact(point, aim)
   return text
 end
 
---- Follow a released bomb to where it ends and say where that is: the shot is logged where the aircraft was, which
---- tells nothing about the impact (2026-11-29: 24 Mk-84 left over 4.7 km of track, the runway hit, no unit killed).
-local function trackBomb(weapon, flight, started)
+--- The nearest thing a campaign could call a target to a point: a standing building, a live garrison unit, a unit of
+--- a convoy on the road. Nearest by distance in the plane (FEAT-CAMPAIGN-IMPACT-LOG).
+--- @param point table `{ x, z }`
+--- @return table|nil `{ label, zone, distance }` — `zone` is nil for a convoy unit with no destination
+function veafCampaignOps.nearestTarget(point)
+  local best = nil
+  local function consider(label, zone, x, z)
+    local d = distance2d(point, { x = x, z = z })
+    if not best or d < best.distance then
+      best = { label = label, zone = zone, distance = d }
+    end
+  end
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    if zone.placed then
+      for _, structure in ipairs(zone.entry.structures or {}) do
+        if structure.alive then
+          consider(tostring(structure.type), zone.name, structure.x, structure.z)
+        end
+      end
+      for _, group in ipairs(zone.entry.garrison or {}) do
+        for _, unit in ipairs(group.units) do
+          if unit.alive then
+            consider(tostring(unit.type), zone.name, unit.x, unit.z)
+          end
+        end
+      end
+    end
+  end
+  for _, record in ipairs(veafCampaign.convoys) do
+    for _, unit in ipairs(veafCampaign.convoyUnits(record)) do
+      local ok, position = pcall(unit.getPoint, unit)
+      if ok and type(position) == "table" then
+        local ok2, typeName = pcall(unit.getTypeName, unit)
+        local to = record.to and string.format(" of the convoy to [%s]", record.to) or " of a convoy"
+        consider((ok2 and typeName or "unit") .. to, nil, position.x, position.z)
+      end
+    end
+  end
+  return best
+end
+
+--- Where a weapon ended, said against the campaign: the nearest target and its distance, or — none within
+--- `IMPACT_TARGET_RADIUS` — the nearest zone.
+--- @param point table `{ x, z }`
+--- @return string
+function veafCampaignOps.describeWeaponEnd(point)
+  local target = veafCampaignOps.nearestTarget(point)
+  if target and target.distance <= veafCampaignOps.IMPACT_TARGET_RADIUS then
+    return string.format(
+      "%d m from %s%s",
+      math.floor(target.distance),
+      target.label,
+      target.zone and string.format(" in [%s]", target.zone) or ""
+    )
+  end
+  local zone, zoneDistance = nil, nil
+  for _, candidate in ipairs(veafCampaign.zoneList) do
+    local d = candidate.placed and distance2d(candidate:getCenter(), point)
+    if d and (not zoneDistance or d < zoneDistance) then
+      zone, zoneDistance = candidate, d
+    end
+  end
+  local text = string.format("x=%d z=%d", math.floor(point.x), math.floor(point.z))
+  if zone then
+    text = string.format("%d m from [%s]", math.floor(zoneDistance), zone.name)
+  end
+  return string.format("%s, no target within %d m", text, veafCampaignOps.IMPACT_TARGET_RADIUS)
+end
+
+--- Follow a released weapon to where it ends, then hand `onEnd` its last point: the shot is logged where the aircraft
+--- was, which tells nothing about the impact (2026-11-29: 24 Mk-84 left over 4.7 km of track, the runway hit, no unit
+--- killed).
+--- @param weapon table the DCS weapon
+--- @param started number when it left
+--- @param onEnd function called once with `(last, flying)`: its last known point (nil if none could be read), and whether it
+--- was still in the air when the tracking stopped
+local function trackWeapon(weapon, started, onEnd)
   local last = nil
+  local function remember()
+    local okPoint, point = pcall(weapon.getPoint, weapon)
+    if okPoint and type(point) == "table" then
+      last = point
+    end
+  end
+  remember()
   local function look()
     local ok, exists = pcall(weapon.isExist, weapon)
     if ok and exists then
-      local okPoint, point = pcall(weapon.getPoint, weapon)
-      if okPoint and type(point) == "table" then
-        last = point
-      end
+      remember()
       if timer.getTime() - started < veafCampaignOps.BOMB_TRACK_MAX then
         veaf.scheduleFunction(look, nil, timer.getTime() + veafCampaignOps.BOMB_TRACK_STEP)
         return
       end
     end
-    if last and flight.aim then
-      veafCampaign.debug("FLIGHT", "%s: a bomb falls %s", flight.name, veafCampaignOps.describeImpact(last, flight.aim))
-    end
+    onEnd(last, ok and exists)
   end
   veaf.scheduleFunction(look, nil, started + veafCampaignOps.BOMB_TRACK_STEP)
+end
+
+--- Whether a weapon is a bomb or a missile: a burst of gun shells or a salvo of rockets would be hundreds of lines.
+local function isBombOrMissile(weapon)
+  if type(weapon) ~= "table" or not weapon.getDesc then
+    return false
+  end
+  local ok, desc = pcall(weapon.getDesc, weapon)
+  local category = ok and type(desc) == "table" and desc.category
+  return category == Weapon.Category.BOMB or category == Weapon.Category.MISSILE
+end
+
+--- Follow a bomb or a missile of any shooter to its end and tell where it fell: against the aim for a campaign bomber
+--- (the line it always had), and against the nearest target for all (FEAT-CAMPAIGN-IMPACT-LOG).
+local function trackShot(event, flight, shooter)
+  local weapon = event.weapon
+  local okName, typeName = pcall(weapon.getTypeName, weapon)
+  local weaponName = event.weaponName or (okName and typeName) or "a weapon"
+  local shooterName = eventUnitName(event.initiator) or eventUnitName(shooter) or "unknown"
+  local okPlayer, player = false, nil
+  if shooter and shooter.getPlayerName then
+    okPlayer, player = pcall(shooter.getPlayerName, shooter)
+  end
+  local who = (okPlayer and player) and (shooterName .. " (player)") or shooterName
+  trackWeapon(weapon, timer.getTime(), function(last, flying)
+    if flight and flight.role == "bomber" and flight.aim and last then
+      veafCampaign.debug("FLIGHT", "%s: a bomb falls %s", flight.name, veafCampaignOps.describeImpact(last, flight.aim))
+    end
+    if not last then
+      veafCampaign.debug("FLIGHT", "%s fired by %s ends at a place that cannot be read", weaponName, who)
+    elseif flying then
+      veafCampaign.debug(
+        "FLIGHT",
+        "%s fired by %s is still flying after %d s, last seen %s",
+        weaponName,
+        who,
+        veafCampaignOps.BOMB_TRACK_MAX,
+        veafCampaignOps.describeWeaponEnd(last)
+      )
+    else
+      veafCampaign.debug("FLIGHT", "%s fired by %s ends %s", weaponName, who, veafCampaignOps.describeWeaponEnd(last))
+    end
+  end)
 end
 
 --- A weapon released, a kill, a landing, a crash: told when a campaign aircraft is in it.
@@ -2409,6 +2530,9 @@ function veafCampaignOps.onFlightEvent(event)
   local shooter = event.dcsInitiator or event.initiator
   local flight = veafCampaignOps.flightOf(eventUnitName(event.initiator) or eventUnitName(shooter))
   local victim = veafCampaignOps.flightOf(eventUnitName(event.target))
+  if id == world.event.S_EVENT_SHOT and isBombOrMissile(event.weapon) then
+    trackShot(event, flight, shooter)
+  end
   if flight and id == world.event.S_EVENT_SHOT then
     local weapon = event.weaponName
       or (event.weapon and event.weapon.getTypeName and select(2, pcall(event.weapon.getTypeName, event.weapon)))
@@ -2447,9 +2571,6 @@ function veafCampaignOps.onFlightEvent(event)
       near and string.format(", near [%s] %d km", near, math.floor(nearDistance / 1000)) or "",
       left and string.format(", %d left", left) or ""
     )
-    if flight.role == "bomber" and event.weapon and event.weapon.isExist then
-      trackBomb(event.weapon, flight, timer.getTime())
-    end
   elseif id == world.event.S_EVENT_KILL and (flight or victim) and not isScenery(event.dcsTarget or event.target) then
     veafCampaign.debug("FLIGHT", "%s kills %s", describe(event.initiator, flight), describe(event.target, victim))
   elseif flight and id == world.event.S_EVENT_LAND then

@@ -1,6 +1,6 @@
 # 02 — Write the factory measure into `known-limitations.yaml`
 
-Status: ⬜ ready
+Status: ✅ done
 Type: doc
 
 ## Read

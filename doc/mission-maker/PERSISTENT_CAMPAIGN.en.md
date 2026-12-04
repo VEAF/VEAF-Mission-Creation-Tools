@@ -807,7 +807,7 @@ While the campaign is being tuned, `dynamic.debug` (on by default) writes in `dc
 | Tag | What it says |
 |---|---|
 | `[CAMPAIGN DECISION]` | every decision of the AI and its reason: a sortie sent, or not (no target, no airfield, no room left, nothing to pay with — with the price and the stock); a raid's package; a refusal examined again at every beat is told once, until its reason changes |
-| `[CAMPAIGN FLIGHT]` | the fate of every campaign aircraft: a weapon released (with its distance to the aim, the nearest zone and what it has left), a kill or a loss and by whom, a landing (on an airfield, or in the open near a zone), a raid leaving its hold; a wreck crushing the scenery is not a kill |
+| `[CAMPAIGN FLIGHT]` | the fate of every campaign aircraft, and where every bomb or missile fired by anyone (players included) ends: the nearest campaign target (building, garrison unit or convoy unit) and its distance, or the nearest zone beyond 300 m; and for a campaign aircraft: a weapon released (with its distance to the aim, the nearest zone and what it has left), a kill or a loss and by whom, a landing (on an airfield, or in the open near a zone), a raid leaving its hold; a wreck crushing the scenery is not a kill |
 | `[CAMPAIGN AIRDEF]` | every `debug_status_seconds` (300 s): for each zone, its air defence units and the missiles they have left, empty launchers included |
 | `[CAMPAIGN SUPPLY]` | the network's deliveries ordered, arrived, lost |
 | `[CAMPAIGN ZONE]` | zones captured and turned neutral |

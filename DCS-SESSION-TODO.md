@@ -137,7 +137,7 @@ Issue #1378 (Oulsky, Persian Gulf Open Training). Measured with David on 2026-12
 4. F10 map: the aircraft reads `Arco1-1` (callsign kept).
 5. COMM 1 set by hand to 124.0 AM: **Arco 1 listed**.
 
-Reading: the recreated group answers on 124.0, not on 291.0 — the `SetFrequency` given after `setTask` in `replaceMission` does not take (line « absent on 291, present on 124 » of the investigation's table). Not written to the issue: waits for David's go.
+Reading, corrected by David the same day: DCS's native Tanker menu lists every tanker running its Tanker task **whatever the radio is tuned to** — the frequency only matters to be answered. So step 5 says nothing about the frequency: Arco 1 reappeared because step 5 came later than step 3. The tanker drops out of the menu for several minutes after the move (the recreated group has not yet resumed its Tanker task) — line « absent right after, present later » of the investigation's table, with a delay longer than 4 minutes. A second run measures how long. Separate defect: the escort is not moved (`Arco 1 escort not found`, the asset names it `Arco 1 - Escort`). Not written to the issue: waits for David's go.
 
 ### R55. Two DCS 2.9.31 fixes, still unmeasured on 2.9.32 — **a pilot for (a), none for (b)**
 

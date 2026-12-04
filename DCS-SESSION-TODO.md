@@ -173,6 +173,8 @@ A copy of the Persian Gulf OT built from `develop` (6.41.0+20087877), in `D:\dev
 
 ### R56. #1378 — a tanker moved by `veafMove` leaves DCS's native Tanker menu — **measured 2026-12-04**
 
+**Fixed on branch `fix/dcs-checks-2026-12-04`** (FIX-DCS-CHECKS-2026-12-04 tickets 01 and 02): the check is R59 item 1.
+
 Issue #1378 (Oulsky, Persian Gulf Open Training). Measured with David on 2026-12-04, DCS 2.9.32, the Persian Gulf OT rebuilt from `develop` (6.41.0+20087877), slot « Stennis F/A-18C #2 » on deck, engines running, COMM 1 on preset 4 (Arco 1, 291.0 AM):
 
 1. Native comms menu → Tanker, before the move: **Arco 1 listed**.
@@ -476,6 +478,7 @@ The mocks prove what the watchdog hands to DCS; they cannot say whether DCS lets
 
 - Item 1, the AWACS: ✅. `-awacs hdg 90, escort fox3` spawned a **red** `AWACS A-50` (red is the command's default side) at FL300, 294 kt, on its race-track (track 090, then turning back through 039, 339, 277); the message gave 251.000 MHz AM; Skynet logged it added to `red iads` with a 204 km radar range.
 - Item 1, the escort: ❌. `AWACS A-50 escort` (an F-15C, one aircraft) never joined: it went down and landed at Gudauta.
+  The `-awacs` AWACS now gets a callsign (FIX-DCS-CHECKS-2026-12-04 ticket 03); R59 item 2 checks whether its escort joins.
   Three escorts respawned through the bridge did the same: `#2` with the `Escort` task also pushed by `controller:setTask`, `#3` with the group's main task forced to `Escort` (the clone keeps the template's, `Intercept`).
   The single-waypoint route is not the cause: `Overlord 1 escort`, placed in the editor, also has one waypoint and follows its E-3A.
   **The discriminating run**: `veafSpawn.spawnEscort("fox3", "Overlord 1", …)` — same code, but escorting the editor's E-3A — joined it at FL300 within 2 min (1.1 NM and closing).

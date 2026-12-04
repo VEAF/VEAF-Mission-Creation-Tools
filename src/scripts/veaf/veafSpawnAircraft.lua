@@ -1137,6 +1137,7 @@ function veafSpawn.spawnAwacs(spawnSpot, options)
         heading = math.rad(options.heading or 0),
         skill = options.skill or "Excellent",
         payload = veafAircraftSpawn.awacsPayload(dcsType),
+        callsign = veafAircraftSpawn.freeAwacsCallsign(options.country),
       },
     },
   }

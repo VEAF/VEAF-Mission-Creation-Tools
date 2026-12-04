@@ -12,6 +12,10 @@ The vendored Skynet is still 3.5.0 while upstream is at 3.7.0, and CTLD is 2.1.0
 
 ## 🧑 Waiting for a human
 
+### [FIX-DCS-CHECKS-2026-12-04](FIX-DCS-CHECKS-2026-12-04/PRD.md) · 🧑
+
+What David's in-game checks of 2026-12-04 found (#1398): a tanker moved by `veafMove` left DCS's Tanker menu until past its first waypoint (#1378), its escort linked as `Arco 1 - Escort` was not moved, the `-awacs` AWACS had no callsign and its escort would not join it, and `-cargoships` asked Skynet for cargo ships with no radar. One PR. Waits for R59 in `DCS-SESSION-TODO.md` (no pilot needed).
+
 ### [FIX-1320-FARP-CTLD2](FIX-1320-FARP-CTLD2/PRD.md) · 🧑
 
 Issue #1320 (Sharko): under CTLD 2 a VEAF FARP was a logistic zone only, and stayed one once destroyed. It is now a troop zone too, and both zones go when it is destroyed. One ticket, branch `fix/1320-farp-ctld2`. Waits for the local check R57 of `DCS-SESSION-TODO.md` (no pilot).
@@ -23,10 +27,6 @@ Regenerate the GermanyCW data that predates DCS 2.9.32 (cities, airfield frequen
 ### [FIX-CAMPAIGN-THIRD-SERVER-FLIGHT](FIX-CAMPAIGN-THIRD-SERVER-FLIGHT/PRD.md) · 🧑
 
 What the third evening of "Bouclier de l'Oronte" taught (2026-11-19): a captured airfield offers no slot, since only the airbases owned at build time get Dynamic Slots; the sitac should show what Foothold's does. Scope decided by David: slots on every campaign airfield; players, ranking, ejected pilots, task board and support aircraft in the sitac block. Ten tickets, merged in #1321 (2026-11-20) and #1326 (2026-11-22), shipped in 6.39.0. Waits for ticket 08's redraw of the red garrisons in the Oronte save (live server, server empty, David's go: the same redraw as ticket 12 of FIX-CAMPAIGN-SECOND-SERVER-FLIGHT); the other tickets' in-game checks are flight checks.
-
-### [FIX-CAMPAIGN-SIXTH-SERVER-FLIGHT](FIX-CAMPAIGN-SIXTH-SERVER-FLIGHT/PRD.md) · 🧑
-
-What the 22/11 evening on the Campagne server showed: the capture shows the time left, no repair with an enemy convoy within `network.threat_radius`, an assault convoy gives up the enemies it pressed on in vain, a respawned aircraft keeps its callsign, a garrison's infantry holds one position near the centre, Menagh renamed Minakh in the campaign data (done on the server, 2026-11-23). One PR, merged in #1343 (2026-11-23), shipped in 6.39.1. Waits for ticket 05's measure in DCS (respawn `AWACS Magic` through the bridge and read its callsign before and after, expected `Magic11`; David's DCS was not running on 2026-11-23); the other tickets' flight checks are in their files.
 
 ### [FIX-RECON-OT-FINDINGS](FIX-RECON-OT-FINDINGS/PRD.md) · 🧑
 

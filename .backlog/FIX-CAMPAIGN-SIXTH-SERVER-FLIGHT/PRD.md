@@ -1,6 +1,6 @@
 # FIX-CAMPAIGN-SIXTH-SERVER-FLIGHT — what the 22/11 evening on the Campagne server showed
 
-Status: 🧑 waiting-human — ticket 05's measure in DCS (David's DCS, through the bridge); the other tickets wait for flight checks
+Status: ✅ done — ticket 05 measured in DCS 2026-12-04; the other tickets wait for flight checks only
 
 Flight check: tickets 01, 02, 03 and 06 on the Campagne server, and ticket 05's check once its measure is taken: each ticket's `## Flight check` section.
 

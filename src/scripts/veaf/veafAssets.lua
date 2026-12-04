@@ -175,9 +175,13 @@ function veafAssets.respawn(name)
       if type(theAsset.linked) == "string" then
         theAsset.linked = { theAsset.linked }
       end
+      -- the escort, linked under its own name, is put back by veafMove.respawnEscort below
+      local escortName = veafMove and veafMove.escortGroupName(name)
       for _, linkedGroup in pairs(theAsset.linked) do
-        veaf.loggers.get(veafAssets.Id):trace(string.format("respawning linked group [%s]", linkedGroup))
-        VeafGroupSpawn:new():forGroup(linkedGroup):withRoute(veaf.getGroupRoute(linkedGroup)):respawn()
+        if linkedGroup ~= escortName then
+          veaf.loggers.get(veafAssets.Id):trace(string.format("respawning linked group [%s]", linkedGroup))
+          VeafGroupSpawn:new():forGroup(linkedGroup):withRoute(veaf.getGroupRoute(linkedGroup)):respawn()
+        end
       end
     end
     -- Respawning the asset gave it a new DCS group id, which silently invalidates the Escort task of

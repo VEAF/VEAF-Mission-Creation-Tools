@@ -613,6 +613,155 @@ function TestVeafMoveAdvanced:test_findAllTankers_finds_kc135()
 end
 
 -- ============================================================================
+-- TestVeafMoveTankerTasks -- #1378
+-- ============================================================================
+--- Measured in DCS on 2026-12-04 (R56): a tanker moved by `veafMove` dropped out of DCS's native Tanker
+--- menu until it flew past its first waypoint, about three minutes away, because its Tanker task sat on
+--- that waypoint. The moved route now opens on a waypoint close ahead of the tanker carrying every task
+--- the route had up to its orbit, the Orbit itself excepted.
+TestVeafMoveTankerTasks = {}
+
+local LEADER = { x = -50000, y = 6000, z = 0 }
+local MARKER = { x = 100000, y = 0, z = 100000 }
+
+local function comboTask(tasks)
+  return { id = "ComboTask", params = { tasks = tasks } }
+end
+
+local function tankerRoute(orbitOnFirstPoint)
+  local tankerTasks = {
+    { id = "Tanker", number = 1, enabled = true, auto = false, params = {} },
+    { id = "WrappedAction", number = 2, enabled = true, auto = false, params = { action = { id = "ActivateBeacon", params = {} } } },
+  }
+  local orbit = { id = "Orbit", enabled = true, auto = false, params = { pattern = "Race-Track", speed = 200, altitude = 6000 } }
+  if orbitOnFirstPoint then
+    -- the Persian Gulf Open Training's Arco 1: everything on the route's first point
+    orbit.number = 3
+    table.insert(tankerTasks, orbit)
+    return {
+      { x = 0, y = 0, speed = 200, alt = 6000, alt_type = "BARO", task = comboTask(tankerTasks) },
+      { x = 50000, y = 0, speed = 200, alt = 6000, alt_type = "BARO", task = comboTask({}) },
+    }
+  end
+  -- a VEAF template: approach, orbit, leg end
+  orbit.number = 1
+  return {
+    { x = 0, y = 0, speed = 200, alt = 6000, alt_type = "BARO", task = comboTask(tankerTasks) },
+    { x = 10000, y = 0, speed = 200, alt = 6000, alt_type = "BARO", task = comboTask({ orbit }) },
+    { x = 60000, y = 0, speed = 200, alt = 6000, alt_type = "BARO", task = comboTask({}) },
+  }
+end
+
+function TestVeafMoveTankerTasks:_plant(orbitOnFirstPoint)
+  env.mission.coalition.blue.country = {
+    [1] = {
+      plane = {
+        group = {
+          [1] = { groupId = 501, name = "ARCO", route = { points = tankerRoute(orbitOnFirstPoint) } },
+        },
+      },
+    },
+  }
+  veafMissionDb.buildSnapshot()
+  dcs_mocks.addGroup("ARCO", {
+    getUnit = function()
+      return {
+        getPoint = function()
+          return LEADER
+        end,
+      }
+    end,
+  })
+end
+
+function TestVeafMoveTankerTasks:setUp()
+  self._origSchedule = veaf.scheduleFunction
+  self._origCountry = env.mission.coalition.blue.country
+  veaf.scheduleFunction = function(fn, params)
+    fn(unpack(params))
+  end
+  dcs_mocks.tasksSet = {}
+end
+
+function TestVeafMoveTankerTasks:tearDown()
+  veaf.scheduleFunction = self._origSchedule
+  env.mission.coalition.blue.country = self._origCountry
+  veafMissionDb.buildSnapshot()
+  dcs_mocks.removeGroup("ARCO")
+end
+
+local function idsOf(point)
+  local ids = {}
+  for _, task in ipairs(point.task.params.tasks) do
+    table.insert(ids, task.id)
+  end
+  return ids
+end
+
+function TestVeafMoveTankerTasks:_movedRoute(orbitOnFirstPoint)
+  self:_plant(orbitOnFirstPoint)
+  luaunit.assertTrue(veafMove.moveTanker(MARKER, "ARCO", -1, -1, nil, nil, false, true))
+  local set = dcs_mocks.tasksSet[#dcs_mocks.tasksSet]
+  luaunit.assertEquals(set.group, "ARCO")
+  return set.task.params.route.points
+end
+
+function TestVeafMoveTankerTasks:test_the_first_waypoint_carries_the_tanker_task()
+  local points = self:_movedRoute(true)
+  luaunit.assertEquals(idsOf(points[1]), { "Tanker", "WrappedAction" })
+  luaunit.assertEquals(points[1].task.params.tasks[1].number, 1)
+  luaunit.assertEquals(points[1].task.params.tasks[2].number, 2)
+end
+
+function TestVeafMoveTankerTasks:test_the_orbit_stays_on_the_refuelling_leg()
+  local points = self:_movedRoute(true)
+  luaunit.assertEquals(#points, 3)
+  luaunit.assertEquals(idsOf(points[2]), { "Orbit" })
+  luaunit.assertEquals(points[2].task.params.tasks[1].number, 1)
+  luaunit.assertAlmostEquals(points[2].x, MARKER.x, 0.01)
+  luaunit.assertAlmostEquals(points[2].y, MARKER.z, 0.01)
+end
+
+--- A minute of flight ahead of the tanker, on its way to the next waypoint: close enough for the task to
+--- start at once, far enough not to sit inside its turn radius (the escort's own first point, 2026-09-01).
+function TestVeafMoveTankerTasks:test_the_first_waypoint_is_a_minute_ahead_of_the_tanker()
+  local points = self:_movedRoute(true)
+  local first, next = points[1], points[2]
+  local fromLeader = math.sqrt((first.x - LEADER.x) ^ 2 + (first.y - LEADER.z) ^ 2)
+  luaunit.assertAlmostEquals(fromLeader, 200 * 60, 0.01)
+  -- on the straight line from the tanker to the next waypoint
+  local legLength = math.sqrt((next.x - LEADER.x) ^ 2 + (next.y - LEADER.z) ^ 2)
+  local toNext = math.sqrt((next.x - first.x) ^ 2 + (next.y - first.y) ^ 2)
+  luaunit.assertAlmostEquals(fromLeader + toNext, legLength, 0.01)
+  luaunit.assertEquals(first.type, "Turning Point")
+  luaunit.assertEquals(first.alt, 6000)
+  luaunit.assertEquals(first.speed, 200)
+end
+
+function TestVeafMoveTankerTasks:test_a_template_route_also_opens_on_the_tanker_task()
+  local points = self:_movedRoute(false)
+  luaunit.assertEquals(#points, 4)
+  luaunit.assertEquals(idsOf(points[1]), { "Tanker", "WrappedAction" })
+  luaunit.assertEquals(idsOf(points[2]), {})
+  luaunit.assertEquals(idsOf(points[3]), { "Orbit" })
+end
+
+--- Never further than half way to the next waypoint: the approach waypoint of a template is a minute and
+--- a half from the leg, and a first point beyond it would make the tanker turn back.
+function TestVeafMoveTankerTasks:test_the_first_waypoint_never_passes_half_way()
+  self:_plant(true)
+  local close = { x = LEADER.x + 6000, y = 0, z = LEADER.z }
+  veafMove.moveTanker(close, "ARCO", -1, -1, nil, nil, false, true)
+  local points = dcs_mocks.tasksSet[#dcs_mocks.tasksSet].task.params.route.points
+  luaunit.assertAlmostEquals(points[1].x, LEADER.x + 3000, 0.01)
+end
+
+function TestVeafMoveTankerTasks:test_the_mission_record_keeps_its_tasks()
+  self:_movedRoute(true)
+  luaunit.assertEquals(idsOf(veaf.getGroupData("ARCO").route.points[1]), { "Tanker", "WrappedAction", "Orbit" })
+end
+
+-- ============================================================================
 -- TestVeafMoveNonNumericValues -- SECREV-2 / VMR-092
 -- ============================================================================
 --- The keyword handlers logged the value with string.format("%d", val) *before* tonumber(), on the

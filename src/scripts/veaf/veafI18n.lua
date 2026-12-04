@@ -348,9 +348,13 @@ veaf.i18nCatalog = {
     fr = "Groupe ajouté à l'IADS nommé « %s »",
     en = 'Group added to the IADS named "%s"',
   },
-  ["spawn.iads_group_not_added"] = {
-    fr = "Impossible d'ajouter le groupe à l'IADS nommé « %s », réseau introuvable ou groupe non pris en charge",
-    en = 'Could not add group to the IADS named "%s", network not found or group not supported',
+  ["spawn.iads_network_not_found"] = {
+    fr = "Impossible d'ajouter le groupe à l'IADS nommé « %s » : ce réseau n'existe pas pour ce camp",
+    en = 'Could not add group to the IADS named "%s": this network does not exist for its side',
+  },
+  ["spawn.iads_group_not_supported"] = {
+    fr = "Groupe non ajouté à l'IADS nommé « %s » : il n'a ni radar ni défense sol-air que Skynet sache gérer",
+    en = 'Group not added to the IADS named "%s": it has no radar or air defence Skynet can handle',
   },
 
   -- Generic entity activation state (veafCombatZone / veafCombatMission / veafMissileGuardian).

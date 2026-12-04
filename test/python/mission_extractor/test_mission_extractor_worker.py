@@ -217,3 +217,97 @@ class TestMissionExtractorGeneratedArtifacts(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMissionExtractorDropsBuildInjectedGroups(unittest.TestCase):
+    """#1316: the groups the build injects come back from the catalogue at every build, not from the source.
+
+    Handed back as source, the shipped warbird templates made the next build detect WW2 in a modern mission.
+    """
+
+    def test_the_injected_groups_leave_and_the_makers_stay(self) -> None:
+        import luadata
+        from mission_builder.group_removal import group_names
+        from mission_extractor.mission_extractor_worker import MissionExtractorWorker
+        from veaf_libs.injected_groups import TEMPLATE_SLOT_PASSWORD
+
+        def group(name: str, password: str | None) -> str:
+            mark = f'["password"] = "{password}", ' if password else ""
+            return f'{{ ["name"] = "{name}", {mark}["dynSpawnTemplate"] = true, ["units"] = {{ {{ ["type"] = "Bf-109K-4" }} }} }}'
+
+        mission = (
+            'mission = { ["coalition"] = { ["blue"] = { ["country"] = { { ["id"] = 80, ["name"] = "CJTF Blue", '
+            f'["plane"] = {{ ["group"] = {{ {group("Bf-109K4 Template", TEMPLATE_SLOT_PASSWORD)}, '
+            f"{group('My Bf-109', None)} }} }} }} }} }} }} }}\n"
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            folder = Path(tmpdir)
+            miz = folder / "test.miz"
+            with zipfile.ZipFile(miz, "w") as zf:
+                zf.writestr("mission", mission.encode("utf-8"))
+                zf.writestr("options", MINIMAL_OPTIONS_LUA)
+                zf.writestr("warehouses", MINIMAL_WAREHOUSES_LUA)
+                zf.writestr("theatre", b"Caucasus")
+                zf.writestr("l10n/DEFAULT/dictionary", b"dictionary = {\n}\n")
+                zf.writestr("l10n/DEFAULT/mapResource", b"mapResource = {\n}\n")
+
+            MissionExtractorWorker(mission_folder=folder, input_mission_path=miz).extract_mission()
+
+            source = luadata.read(str(folder / "src" / "mission" / "mission"), encoding="utf-8")
+            self.assertEqual(group_names(source), ["My Bf-109"])
+
+
+class TestMissionExtractorRecordsEditorClosures(unittest.TestCase):
+    """#1122: a base the build opened and the maker closed in the Mission Editor stays closed.
+
+    Extracted as is, its ``dynamicSpawn = false`` was turned back on by the next build, because the side is
+    declared in ``warehouses.yaml`` with no ``airports:`` list.
+    """
+
+    def _extract(self, folder: Path, mission_yaml: str | None = None) -> dict:
+        from mission_extractor.mission_extractor_worker import MissionExtractorWorker
+        from ruamel.yaml import YAML
+
+        mission = (
+            'mission = { ["trig"] = { ["actions"] = { [1] = "a_do_script(\\"VEAF_BUILD_VERSION = \\\\\\"6.29.0\\\\\\"\\");" } }, '
+            '["coalition"] = { } }\n'
+        )
+        warehouses = (
+            'warehouses = { ["airports"] = { '
+            '[23] = { ["coalition"] = "BLUE", ["dynamicSpawn"] = true }, '
+            '[24] = { ["coalition"] = "BLUE", ["dynamicSpawn"] = false } } }\n'
+        )
+        if mission_yaml is not None:
+            (folder / "mission.yaml").write_text(mission_yaml, encoding="utf-8")
+        (folder / "src").mkdir()
+        config = folder / "src" / "warehouses.yaml"
+        config.write_text("blue:\n  defaults: {}\n", encoding="utf-8")
+        miz = folder / "test.miz"
+        with zipfile.ZipFile(miz, "w") as zf:
+            zf.writestr("mission", mission.encode("utf-8"))
+            zf.writestr("options", MINIMAL_OPTIONS_LUA)
+            zf.writestr("warehouses", warehouses.encode("utf-8"))
+            zf.writestr("theatre", b"Caucasus")
+            zf.writestr("l10n/DEFAULT/dictionary", b"dictionary = {\n}\n")
+            zf.writestr("l10n/DEFAULT/mapResource", b"mapResource = {\n}\n")
+
+        MissionExtractorWorker(mission_folder=folder, input_mission_path=miz).extract_mission()
+
+        return YAML(typ="safe").load(config.read_text(encoding="utf-8"))
+
+    def test_the_closed_base_lands_in_exclude_airports(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            data = self._extract(Path(tmpdir))
+        self.assertEqual(data["blue"]["exclude_airports"], ["Kobuleti"])
+
+    def test_nothing_is_recorded_when_the_build_runs_no_warehouses_step(self) -> None:
+        """tripack's workaround: the step off, slots set by hand. The build never opened those bases."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            data = self._extract(Path(tmpdir), "pipeline:\n  warehouses: false\n")
+        self.assertNotIn("exclude_airports", data["blue"])
+
+    def test_a_profile_that_runs_the_step_is_enough(self) -> None:
+        profile = "pipeline:\n  warehouses: false\nprofiles:\n  live:\n    pipeline:\n      warehouses: true\n"
+        with tempfile.TemporaryDirectory() as tmpdir:
+            data = self._extract(Path(tmpdir), profile)
+        self.assertEqual(data["blue"]["exclude_airports"], ["Kobuleti"])

@@ -920,7 +920,7 @@ targets a mission folder (durable) or a `.miz`, backed up first.
   every flight plan's BULLSEYE waypoint.
 - `set_route(mission_path, plan, points, coalition?, category?, aircraft_type?, country?)` — a players'
   flight plan in the folder's `src/waypoints.yaml`: the points in order (x/y or lat/lon), each set on
-  the ground from the theatre's grid, a repeated name refused, the plan replaced with its old points;
+  the ground from the theatre's grid, a name repeated at the same place accepted (a return to the departure point: HOME, IP, TGT, HOME) and refused at another place, the plan replaced with its old points;
   the file's comments are kept. Returns each leg's heading (magnetic, at the mission's date) and distance (on the ellipsoid), and names a plan that would
   still win over it (`WaypointsManager.get_flight_plan_for`: the most specific, then the first declared).
 - `set_briefing(target, sortie?, situation?, blue_task?, red_task?, neutrals_task?)` — the briefing
@@ -939,6 +939,7 @@ targets a mission folder (durable) or a `.miz`, backed up first.
   ground, FL100, FL250) and `warnings` — sea level used for want of an airfield, a jet in the low layer,
   and with a helicopter slot, every place where the simulated wind exceeds 20 kt 0-600 m above the ground
   ([the wind](../mission-maker/concepts/weather-variants.en.md#wind)).
+  A `wind_direction_2000` or `wind_direction_8000` given without its speed is applied at its level's default speed; a single wind field (`wind_veer`, one of those directions, `reference_airfield`) is enough for a call.
 
 > Password **hashes** (`veafSecurity.password_L9[...]` / `password_MM[...]`) — a multi-line
 > case — are not covered yet: only the `SecurityDisabled` flag is.

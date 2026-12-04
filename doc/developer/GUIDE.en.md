@@ -549,6 +549,7 @@ Pushing the tag triggers the `release` CI workflow, which will:
 1. Build `veaf-tools.exe`, `veaf-tools-updater.exe`, and `published.zip`
 2. Create the GitHub Release using **`RELEASE_NOTES.md` as-is** from the tagged commit
 3. Upload all assets and move the `published-latest` floating tag
+4. Attach the SBOM (`sbom.cyclonedx.json`), best effort: a failure there leaves the release and `published-latest` as they are: the job stays green, only the step marked failed in the log shows it, and the release has no SBOM
 
 > **Important:** `RELEASE_NOTES.md` must be committed and up-to-date on the tagged commit — the CI takes it verbatim, without editing.
 

@@ -128,6 +128,7 @@ The one exception is a list CTLD added after your file's version (the Fat Cow's 
 Two messages may come with it, which the command leaves to you:
 
 - **settings the catalogue no longer knows**: CTLD ignores them, you may remove them in `ctld-tools`;
+  a setting CTLD reads although the catalogue does not list it (`i18n_lang`, `logisticZoneSmokeColor`, `troopZoneSmokeColor`) is never in this list;
 - **new keys inside tables the mission holds** (`capabilitiesByType.UH-1H.crateSpawnSector`, for example): CTLD reads these tables whole, with no fallback to the catalogue, so the mission keeps the older behaviour.
   Adding them changes the game; that is your call, in `ctld-tools`.
 

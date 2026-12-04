@@ -1,6 +1,6 @@
 # 02 — Light sweeps: Su-25 / L-39 with R-60M
 
-Status: ⬜ ready
+Status: ✅ done
 Type: feature
 
 ## Read

@@ -66,6 +66,8 @@ When set to an object, the following sub-fields apply:
 Injects radio frequency presets into every aircraft group that has at least one human pilot (Client/Player skill). Also generates kneeboard PNG images for each preset.
 
 > **Disabling kneeboards**: the step's mapping form accepts a `kneeboards` sub-flag (default `true`). Setting `pipeline: { presets: { enabled: true, kneeboards: false } }` keeps the radio frequency injection but generates no kneeboard PNG plates (`KNEEBOARD/<type>/IMAGES/presets[-<coalition>].png`).
+>
+> The kneeboard pages an earlier build wrote are removed from the built mission, with `kneeboards: false` as with `presets: false`, and so are those of an aircraft type that no longer gets one. Their copies may stay in `src/mission/KNEEBOARD/` (`extract` deletes nothing from the folder): every build leaves them out, and they are safe to delete. A page added by hand in `KNEEBOARD/` stays.
 
 ### Default file location
 
@@ -466,6 +468,10 @@ template group via `linkDynTempl`.
   for every base of a declared coalition with no `airports:` list (measured on GermanyCW-v6: 61
   airports opened instead of 12). A base both listed and excluded stays closed, with a warning.
 
+- `extract` writes it too (#1122): on a mission that came out of the build, a base the build opened and the mission maker closed in the editor is listed under `exclude_airports`, and an excluded base reopened by hand leaves the list.
+  An undeclared coalition and a mission never built are not read: there `dynamicSpawn = false` is the editor's default, not a choice.
+  Nothing is read either when `pipeline: { warehouses: false }` turns the step off everywhere: the build then opened no base.
+
 - `template` references a template group by **name**; omit it to auto-match a
   template group of the same **aircraft type** (same coalition).
 - Airports may be named only on installed theatres present in the committed
@@ -712,8 +718,8 @@ What `${METAR}` resolves to, per variant:
 | `wind_gust` | number | — | Gust in m/s, made into DCS turbulence (gap over the mean / 0.62, capped at 3 m/s) |
 | `turbulence` | number | — | Turbulence in m/s, as the editor shows it; wins over `wind_gust` |
 | `wind_veer` | number | `20` | Turn of the wind to the right from the surface to 2,000 m, 0 to 30° |
-| `wind_speed_2000` / `wind_direction_2000` | number | — | 2,000 m wind set by hand (m/s, where it comes from); default: 2.2 times the ground setting, veered `wind_veer` |
-| `wind_speed_8000` / `wind_direction_8000` | number | — | 8,000 m wind set by hand; default: the 2,000 m one plus 3 m/s |
+| `wind_speed_2000` / `wind_direction_2000` | number | — | 2,000 m wind set by hand (m/s, where it comes from); default: 2.2 times the ground setting, veered `wind_veer`; a direction alone keeps that speed and wins over `wind_veer` |
+| `wind_speed_8000` / `wind_direction_8000` | number | — | 8,000 m wind set by hand; default: the 2,000 m one plus 3 m/s; a direction alone keeps that speed |
 
 Coverage and base pick a DCS **cloud preset**, the only thing DCS renders since 2.7: the first preset
 of that coverage whose altitude range holds the base, otherwise the base is moved into the nearest

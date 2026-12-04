@@ -139,7 +139,8 @@ class Draw:
     replaces: tuple[str, ...]
     pool: tuple[PoolCandidate, ...]
     count: str = "1"
-    radius: str = "0"
+    radius: str | None = None
+    """Dispersion range; ``None`` when not given, so the zone's own default applies, and ``"0"`` only when written."""
     at: tuple[float, float] | None = None
     kind: str | None = None
     """What the drawn element is; ``None`` takes the kind of the combat zone it lives in."""
@@ -378,8 +379,8 @@ def _parse_draws(raw: object, errors: list[str]) -> list[Draw]:
             continue
         pool = [_parse_candidate(item, f"{where}.pool[{i}]", errors) for i, item in enumerate(raw_pool, start=1)]
         count = _parse_range(entry.get("count"), "1")
-        radius = _parse_range(entry.get("radius"), "0")
-        if count is None or radius is None:
+        radius = None if entry.get("radius") is None else _parse_range(entry["radius"], "0")
+        if count is None or (radius is None and entry.get("radius") is not None):
             errors.append(t("training.bad_range", where=where))
             continue
         if range_max(count) > len(pool) or range_max(count) < 1:
@@ -736,7 +737,9 @@ def _markers(draw: Draw) -> str:
     biasing the count up. Written once, it is drawn once.
     """
     group = f"training-{draw.name}"
-    markers = f'#spawngroup="{group}" #spawncount={draw.count} #spawnradius={draw.radius}'
+    markers = f'#spawngroup="{group}" #spawncount={draw.count}'
+    if draw.radius is not None:
+        markers += f" #spawnradius={draw.radius}"
     return markers
 
 

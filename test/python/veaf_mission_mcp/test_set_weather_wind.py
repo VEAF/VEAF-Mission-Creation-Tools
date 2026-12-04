@@ -13,6 +13,8 @@ import pytest
 from mission_tools.miz_tools import read_mission_folder
 from veaf_libs.dcs_airdromes import airdrome_id_for_name
 from veaf_libs.dcs_wind import surface_wind
+from veaf_mission_mcp.actions import register_default_actions
+from veaf_mission_mcp.catalog import ActionCatalog
 from veaf_mission_mcp.mission_settings import set_weather
 
 _ROSH_PINA = airdrome_id_for_name("Syria", "Rosh Pina")
@@ -116,3 +118,28 @@ def test_a_gust_alone_is_a_weather(tmp_path: Path) -> None:
     folder = _folder(tmp_path, "plane")
     set_weather(folder, wind_gust=8)
     assert (read_mission_folder(folder).mission_content or {})["weather"]["groundTurbulence"] > 0
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("wind_veer", 10),
+        ("wind_direction_2000", 300),
+        ("wind_direction_8000", 300),
+        ("reference_airfield", "Khalkhalah"),
+    ],
+)
+def test_one_wind_field_alone_is_a_weather(tmp_path: Path, field: str, value: object) -> None:
+    # Issue #1250: these four were missing from the "something was given" check, so an action that
+    # passed only one of them was refused with "no weather given". Through the action's real entry point.
+    catalog = ActionCatalog()
+    register_default_actions(catalog)
+    result = catalog.run_action("set_weather", {"target": str(_folder(tmp_path, "plane")), field: value})
+    assert "wind" in result["weather"]
+
+
+def test_the_2000_direction_alone_reaches_the_mission(tmp_path: Path) -> None:
+    folder = _folder(tmp_path, "plane")
+    set_weather(folder, wind_direction_2000=300)
+    wind = (read_mission_folder(folder).mission_content or {})["weather"]["wind"]
+    assert wind["at2000"]["dir"] == 120.0

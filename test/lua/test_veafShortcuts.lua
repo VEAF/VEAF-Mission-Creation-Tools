@@ -397,6 +397,13 @@ function TestVeafShortcutsDefaultList:test_buildDefaultList_registers_samLR()
   luaunit.assertNotNil(a)
 end
 
+--- Cargo ships with no defense have no radar: `skynet true` only earned the player a "could not add the
+--- group to the IADS" message (DCS check of 2026-12-04).
+function TestVeafShortcutsDefaultList:test_cargoships_stay_out_of_the_iads()
+  veafShortcuts.buildDefaultList()
+  luaunit.assertNotStrContains(veafShortcuts.GetAlias("-cargoships"):getVeafCommand(), "skynet")
+end
+
 function TestVeafShortcutsDefaultList:test_buildDefaultList_registers_sa6()
   veafShortcuts.buildDefaultList()
   local a = veafShortcuts.GetAlias("-sa6")

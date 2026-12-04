@@ -98,6 +98,19 @@ function veafCampaignOps.capEngages(capGroupName, target)
 end
 veafCampaignOps.CAP_MIN_RADIUS = 5000
 
+--- How far beyond its zone's radius a CAP goes for a player, in metres (FEAT-CAMPAIGN-AIR-THREAT 01): its watchdog
+--- engages only what its own radar finds inside the radius, 22 km over Hama on 2026-11-28, so that a player at 40 km
+--- was never met. How long a commitment holds before it is told again, in seconds, the watchdog resetting a
+--- task it did not give; how far from the air defence of the player's side a commitment stays, in metres.
+veafCampaignOps.CAP_COMMIT_MARGIN = 30000
+veafCampaignOps.CAP_COMMIT_REFRESH = 30
+veafCampaignOps.CAP_COMMIT_SAM_MARGIN = 5000
+
+--- A light sweep (FEAT-CAMPAIGN-AIR-THREAT 02) goes for a helicopter or an attack airplane this near a zone of its
+--- side, in metres, and looks again every `SWEEP_CHECK_SECONDS`.
+veafCampaignOps.SWEEP_RANGE = 50000
+veafCampaignOps.SWEEP_CHECK_SECONDS = 60
+
 --- The stand types a fighter or a strike aircraft may start on: every one but the runway (16) and the
 --- helicopter pads (40). Read from `Airbase:getParking()`'s `Term_Type`.
 veafCampaignOps.EXCLUDED_STAND_TYPES = { [16] = true, [40] = true }
@@ -178,6 +191,16 @@ veafCampaignOps.HOLD_ALTITUDE_SLACK = 1000
 --- The length of the bomber's carpet, in metres: at 1 km, 33 FAB-250 hit only the town around Ozurgeti's factory
 --- (2026-11-16); David wants it tight on the target.
 veafCampaignOps.CARPET_LENGTH = 100
+
+--- Metres within which garrison units count as one cluster for a bomber's aim: the carpet falls on the most units it
+--- can reach, not on the middle of the zone (an airfield's runway, where no garrison unit stands: Rex, 2026-11-29).
+veafCampaignOps.GARRISON_CLUSTER = 300
+
+--- Seconds between two looks at a bomb in flight, and the longest it is followed.
+veafCampaignOps.BOMB_TRACK_STEP = 0.5
+veafCampaignOps.BOMB_TRACK_MAX = 120
+--- Metres: a weapon that ends nearer than this to a campaign target is said to have ended on it.
+veafCampaignOps.IMPACT_TARGET_RADIUS = 300
 
 --- Seconds during which a flight just spawned counts as up even when DCS does not answer it by name yet
 --- (2026-11-16: a CAP spawned on its parking was taken for lost the next beat, and a second one sent and paid).
@@ -1231,6 +1254,7 @@ function veafCampaignOps.spawnFlight(side, aircraftRole, origin, roleName, param
       typeName = aircraft.type,
       onGround = takeoff ~= nil,
       package = params.package,
+      zone = params.zone and { x = params.zone.x, z = params.zone.y, radius = params.zone.radius },
       runway = takeoff ~= nil and takeoff.action == "From Runway",
       price = veafCampaignOps.flightPrice(side, aircraftRole),
     })
@@ -1439,6 +1463,183 @@ function veafCampaignOps.capRadius(side, zone)
     end
   end
   return math.max(veafCampaignOps.CAP_MIN_RADIUS, radius), limit, radius < veafCampaignOps.CAP_MIN_RADIUS
+end
+
+--- The nearest candidate to a CAP's zone within its radius plus `CAP_COMMIT_MARGIN`.
+--- @param zone table `{ x, z, radius }`
+--- @param candidates table `{ { id, x, z } }`
+--- @return table|nil
+function veafCampaignOps.commitPick(zone, candidates)
+  local best, bestDistance = nil, zone.radius + veafCampaignOps.CAP_COMMIT_MARGIN
+  for _, candidate in ipairs(candidates) do
+    local d = distance2d(zone, candidate)
+    if d <= bestDistance then
+      best, bestDistance = candidate, d
+    end
+  end
+  return best
+end
+
+--- Whether a point is under the air defence of the side's enemy, `CAP_COMMIT_SAM_MARGIN` beyond its reach.
+local function underEnemyDefence(side, point)
+  local enemy = veafCampaign.enemyOf(side)
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    if zone.placed and zone.entry.owner == enemy and zone.entry.garrison then
+      if distance2d(zone:getCenter(), point) < veafCampaignOps.threatRange(zone) + veafCampaignOps.CAP_COMMIT_SAM_MARGIN then
+        return true
+      end
+    end
+  end
+  return false
+end
+
+--- The aircraft of a group that are in the air.
+local function airborneUnits(groupName)
+  local group = Group.getByName(groupName)
+  local units = {}
+  for _, unit in ipairs(group and group:isExist() and group:getUnits() or {}) do
+    if unit and unit:isExist() and unit:inAir() then
+      table.insert(units, unit)
+    end
+  end
+  return units
+end
+
+--- Send each CAP at the nearest player within reach of its zone, and let it go when he leaves it
+--- (FEAT-CAMPAIGN-AIR-THREAT 01): a CAP only flew its race-track and engaged what its watchdog found in the radius.
+--- The players it goes for are the ones it engages (`capEngages`) and not under the air defence of their side.
+--- @param side string the side whose CAP it is
+--- @param now number the mission time
+function veafCampaignOps.commitCaps(side, now)
+  local players = coalition.getPlayers(veafCampaign.SIDES[veafCampaign.enemyOf(side)]) or {}
+  for _, flight in ipairs(veafCampaignOps.flights) do
+    -- not a raid's BARCAP: it holds its station for its bombers
+    if flight.side == side and flight.role == "cap" and flight.zone and not flight.package and not flight.done then
+      local units = airborneUnits(flight.name)
+      local candidates = {}
+      for _, player in ipairs(#units > 0 and players or {}) do
+        if player:isExist() and player:inAir() and veafCampaignOps.capEngages(flight.name, player) then
+          local point = player:getPoint()
+          if not underEnemyDefence(side, point) then
+            table.insert(candidates, { id = player:getID(), x = point.x, z = point.z })
+          end
+        end
+      end
+      local pick = veafCampaignOps.commitPick(flight.zone, candidates)
+      if pick and (flight.committed ~= pick.id or now - (flight.committedAt or 0) >= veafCampaignOps.CAP_COMMIT_REFRESH) then
+        if flight.committed ~= pick.id then
+          veafCampaign.debug(
+            "DECISION",
+            "%s CAP [%s] goes for a player, %d km from its zone",
+            side,
+            flight.name,
+            math.floor(distance2d(flight.zone, pick) / 1000)
+          )
+        end
+        flight.committed, flight.committedAt = pick.id, now
+        for _, unit in ipairs(units) do
+          pcall(function()
+            unit:getController():setTask({ id = "EngageUnit", params = { unitId = pick.id, weaponType = "ALL" } })
+          end)
+        end
+      elseif not pick and flight.committed then
+        flight.committed = nil
+        for _, unit in ipairs(units) do
+          pcall(function()
+            unit:getController():resetTask()
+          end)
+        end
+      end
+    end
+  end
+end
+
+--- Whether a light sweep is due: no fighter up, its cooldown over, and the roll (1 to 100) within the chance.
+--- @param now number
+--- @param readyAt number when the cooldown ends
+--- @param capsUp number the fighters up
+--- @param roll number
+--- @param chance number percent
+--- @return boolean
+function veafCampaignOps.sweepDue(now, readyAt, capsUp, roll, chance)
+  return capsUp == 0 and now >= readyAt and roll <= chance
+end
+
+--- The helicopter or attack airplane of the other side nearest to a zone of the side's own, within `SWEEP_RANGE` of
+--- it, and the side's airfield zone nearest to him that its aircraft may take off from.
+--- @param side string
+--- @return table|nil the player's DCS unit
+--- @return table|nil the airfield zone
+function veafCampaignOps.sweepTarget(side)
+  local best, bestDistance = nil, math.huge
+  for _, unit in ipairs(coalition.getPlayers(veafCampaign.SIDES[veafCampaign.enemyOf(side)]) or {}) do
+    if unit:isExist() and unit:inAir() and veafCampaignOps.isSpared(unit) then
+      local point = unit:getPoint()
+      for _, zone in ipairs(veafCampaign.zoneList) do
+        if zone.placed and zone.entry.owner == side then
+          local d = distance2d(zone:getCenter(), point)
+          if d <= veafCampaignOps.SWEEP_RANGE and d < bestDistance then
+            best, bestDistance = unit, d
+          end
+        end
+      end
+    end
+  end
+  if not best then
+    return nil
+  end
+  local origin, originDistance = nil, math.huge
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    if zone.placed and zone.entry.owner == side and zone.entry.airbase then
+      local d = distance2d(zone:getCenter(), best:getPoint())
+      if d < originDistance and veafCampaignOps.canTakeOffFrom(side, zone) then
+        origin, originDistance = zone, d
+      end
+    end
+  end
+  return best, origin
+end
+
+--- Send a light sweep when one is due (FEAT-CAMPAIGN-AIR-THREAT 02): when no fighter is up, now and then, a light
+--- aeroplane (`air.<side>.sweep`: a Su-25, an L-39 with R-60M) takes off at a helicopter or an attack airplane near a
+--- zone of its side, paid from the side's stock like any sortie. It is looked at every `SWEEP_CHECK_SECONDS`; after
+--- one, nothing for `air.sweep_cooldown_seconds`.
+--- @param side string
+--- @param now number the mission time
+function veafCampaignOps.launchSweep(side, now)
+  if now < (veafCampaignOps.nextSweepCheck[side] or 0) then
+    return
+  end
+  veafCampaignOps.nextSweepCheck[side] = now + veafCampaignOps.SWEEP_CHECK_SECONDS
+  if not veafCampaignOps.aircraft(side, "sweep") then
+    return
+  end
+  local roll, chance = math.random(100), veafCampaign.setting("air", "sweep_chance")
+  if not veafCampaignOps.sweepDue(now, veafCampaignOps.sweepReadyAt[side] or 0, veafCampaignOps.flightsUp(side, "cap"), roll, chance) then
+    return
+  end
+  if veafCampaignOps.flightsUp(side) >= veafCampaign.setting("air", "max_flights") then
+    return
+  end
+  local unit, origin = veafCampaignOps.sweepTarget(side)
+  local group = unit and unit:getGroup()
+  if not (unit and origin and group) then
+    return
+  end
+  local point = unit:getPoint()
+  local spawned = veafCampaignOps.paidSortie(side, veafCampaignOps.flightPrice(side, "sweep"), "a light sweep", function()
+    return veafCampaignOps.spawnFlight(
+      side,
+      "sweep",
+      origin,
+      "campaign_intercept",
+      { groupId = group:getID(), target = point },
+      veafCampaignOps.CAP_ALTITUDE
+    )
+  end)
+  if spawned then
+    veafCampaignOps.sweepReadyAt[side] = now + veafCampaign.setting("air", "sweep_cooldown_seconds")
+  end
 end
 
 --- Launch a strike on its cadence: CAS and SEAD in turn, at the enemy zone with the most to hit.
@@ -1868,7 +2069,11 @@ function veafCampaignOps.spawnRaidBomber(record)
   if not (origin and target) then
     return false
   end
-  local aim = target:hasStructures() and target:structuresCenter() or target:getCenter()
+  -- a factory's buildings, else the garrison's densest cluster, else the middle of the zone: an airfield's is its runway
+  local aim = target:hasStructures() and target:structuresCenter()
+    or target:garrisonAim(veafCampaignOps.GARRISON_CLUSTER)
+    or target:getCenter()
+  record.garrisonBefore = target:countUnits()
   local params = { target = aim, airdromeId = record.airdromeId, home = origin:getCenter(), package = record.package }
   if record.hold then
     -- in a package it flies at the SEAD's speed, so that it stays behind it
@@ -2019,6 +2224,17 @@ function veafCampaignOps.followRaid(raid, now)
   end
   if raid.done then
     veafCampaign.debug("FLIGHT", "raid on [%s] ends: %s", raid.target, raid.outcome)
+    local zone = veafCampaign.zones[raid.target]
+    if zone and raid.garrisonBefore then
+      -- what the raid is for: said whatever the debug flag, so that the evening's log shows it without a Tacview
+      logger():info(
+        "bomber raid [%s] on [%s]: garrison units alive %d before, %d after",
+        raid.name,
+        raid.target,
+        raid.garrisonBefore,
+        (zone:countUnits())
+      )
+    end
   end
 end
 
@@ -2118,6 +2334,179 @@ local function isScenery(object)
   return object.unitName ~= nil and object.unitType == nil and tonumber(object.unitName) ~= nil
 end
 
+--- Where a bomb fell, said against the aim and the garrison: its distance to the aim, and to the nearest live
+--- garrison unit of the zone nearest the aim (the units as the zone records them).
+--- @param point table where the bomb ended, `{ x, z }`
+--- @param aim table the bomber's aim, `{ x, z }`
+--- @return string
+function veafCampaignOps.describeImpact(point, aim)
+  local text = string.format("x=%d z=%d, %d m from its aim", math.floor(point.x), math.floor(point.z), math.floor(distance2d(point, aim)))
+  local zone, zoneDistance = nil, nil
+  for _, candidate in ipairs(veafCampaign.zoneList) do
+    local d = candidate.placed and distance2d(candidate:getCenter(), aim)
+    if d and (not zoneDistance or d < zoneDistance) then
+      zone, zoneDistance = candidate, d
+    end
+  end
+  local nearest, nearestDistance = nil, nil
+  for _, group in ipairs(zone and zone.entry.garrison or {}) do
+    for _, unit in ipairs(group.units) do
+      local d = unit.alive and distance2d(point, unit)
+      if d and (not nearestDistance or d < nearestDistance) then
+        nearest, nearestDistance = unit, d
+      end
+    end
+  end
+  if nearest then
+    text = text .. string.format(", %d m from the nearest %s of [%s]", math.floor(nearestDistance), tostring(nearest.type), zone.name)
+  else
+    text = text .. ", no live garrison unit near"
+  end
+  return text
+end
+
+--- The nearest thing a campaign could call a target to a point: a standing building, a live garrison unit, a unit of
+--- a convoy on the road. Nearest by distance in the plane (FEAT-CAMPAIGN-IMPACT-LOG).
+--- @param point table `{ x, z }`
+--- @return table|nil `{ label, zone, distance }` — `zone` is nil for a convoy unit with no destination
+function veafCampaignOps.nearestTarget(point)
+  local best = nil
+  local function consider(label, zone, x, z)
+    local d = distance2d(point, { x = x, z = z })
+    if not best or d < best.distance then
+      best = { label = label, zone = zone, distance = d }
+    end
+  end
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    if zone.placed then
+      for _, structure in ipairs(zone.entry.structures or {}) do
+        if structure.alive then
+          consider(tostring(structure.type), zone.name, structure.x, structure.z)
+        end
+      end
+      for _, group in ipairs(zone.entry.garrison or {}) do
+        for _, unit in ipairs(group.units) do
+          if unit.alive then
+            consider(tostring(unit.type), zone.name, unit.x, unit.z)
+          end
+        end
+      end
+    end
+  end
+  for _, record in ipairs(veafCampaign.convoys) do
+    for _, unit in ipairs(veafCampaign.convoyUnits(record)) do
+      local ok, position = pcall(unit.getPoint, unit)
+      if ok and type(position) == "table" then
+        local ok2, typeName = pcall(unit.getTypeName, unit)
+        local to = record.to and string.format(" of the convoy to [%s]", record.to) or " of a convoy"
+        consider((ok2 and typeName or "unit") .. to, nil, position.x, position.z)
+      end
+    end
+  end
+  return best
+end
+
+--- Where a weapon ended, said against the campaign: the nearest target and its distance, or — none within
+--- `IMPACT_TARGET_RADIUS` — the nearest zone.
+--- @param point table `{ x, z }`
+--- @return string
+function veafCampaignOps.describeWeaponEnd(point)
+  local target = veafCampaignOps.nearestTarget(point)
+  if target and target.distance <= veafCampaignOps.IMPACT_TARGET_RADIUS then
+    return string.format(
+      "%d m from %s%s",
+      math.floor(target.distance),
+      target.label,
+      target.zone and string.format(" in [%s]", target.zone) or ""
+    )
+  end
+  local zone, zoneDistance = nil, nil
+  for _, candidate in ipairs(veafCampaign.zoneList) do
+    local d = candidate.placed and distance2d(candidate:getCenter(), point)
+    if d and (not zoneDistance or d < zoneDistance) then
+      zone, zoneDistance = candidate, d
+    end
+  end
+  local text = string.format("x=%d z=%d", math.floor(point.x), math.floor(point.z))
+  if zone then
+    text = string.format("%d m from [%s]", math.floor(zoneDistance), zone.name)
+  end
+  return string.format("%s, no target within %d m", text, veafCampaignOps.IMPACT_TARGET_RADIUS)
+end
+
+--- Follow a released weapon to where it ends, then hand `onEnd` its last point: the shot is logged where the aircraft
+--- was, which tells nothing about the impact (2026-11-29: 24 Mk-84 left over 4.7 km of track, the runway hit, no unit
+--- killed).
+--- @param weapon table the DCS weapon
+--- @param started number when it left
+--- @param onEnd function called once with `(last, flying)`: its last known point (nil if none could be read), and whether it
+--- was still in the air when the tracking stopped
+local function trackWeapon(weapon, started, onEnd)
+  local last = nil
+  local function remember()
+    local okPoint, point = pcall(weapon.getPoint, weapon)
+    if okPoint and type(point) == "table" then
+      last = point
+    end
+  end
+  remember()
+  local function look()
+    local ok, exists = pcall(weapon.isExist, weapon)
+    if ok and exists then
+      remember()
+      if timer.getTime() - started < veafCampaignOps.BOMB_TRACK_MAX then
+        veaf.scheduleFunction(look, nil, timer.getTime() + veafCampaignOps.BOMB_TRACK_STEP)
+        return
+      end
+    end
+    onEnd(last, ok and exists)
+  end
+  veaf.scheduleFunction(look, nil, started + veafCampaignOps.BOMB_TRACK_STEP)
+end
+
+--- Whether a weapon is a bomb or a missile: a burst of gun shells or a salvo of rockets would be hundreds of lines.
+local function isBombOrMissile(weapon)
+  if type(weapon) ~= "table" or not weapon.getDesc then
+    return false
+  end
+  local ok, desc = pcall(weapon.getDesc, weapon)
+  local category = ok and type(desc) == "table" and desc.category
+  return category == Weapon.Category.BOMB or category == Weapon.Category.MISSILE
+end
+
+--- Follow a bomb or a missile of any shooter to its end and tell where it fell: against the aim for a campaign bomber
+--- (the line it always had), and against the nearest target for all (FEAT-CAMPAIGN-IMPACT-LOG).
+local function trackShot(event, flight, shooter)
+  local weapon = event.weapon
+  local okName, typeName = pcall(weapon.getTypeName, weapon)
+  local weaponName = event.weaponName or (okName and typeName) or "a weapon"
+  local shooterName = eventUnitName(event.initiator) or eventUnitName(shooter) or "unknown"
+  local okPlayer, player = false, nil
+  if shooter and shooter.getPlayerName then
+    okPlayer, player = pcall(shooter.getPlayerName, shooter)
+  end
+  local who = (okPlayer and player) and (shooterName .. " (player)") or shooterName
+  trackWeapon(weapon, timer.getTime(), function(last, flying)
+    if flight and flight.role == "bomber" and flight.aim and last then
+      veafCampaign.debug("FLIGHT", "%s: a bomb falls %s", flight.name, veafCampaignOps.describeImpact(last, flight.aim))
+    end
+    if not last then
+      veafCampaign.debug("FLIGHT", "%s fired by %s ends at a place that cannot be read", weaponName, who)
+    elseif flying then
+      veafCampaign.debug(
+        "FLIGHT",
+        "%s fired by %s is still flying after %d s, last seen %s",
+        weaponName,
+        who,
+        veafCampaignOps.BOMB_TRACK_MAX,
+        veafCampaignOps.describeWeaponEnd(last)
+      )
+    else
+      veafCampaign.debug("FLIGHT", "%s fired by %s ends %s", weaponName, who, veafCampaignOps.describeWeaponEnd(last))
+    end
+  end)
+end
+
 --- A weapon released, a kill, a landing, a crash: told when a campaign aircraft is in it.
 function veafCampaignOps.onFlightEvent(event)
   if type(event) ~= "table" then
@@ -2141,6 +2530,9 @@ function veafCampaignOps.onFlightEvent(event)
   local shooter = event.dcsInitiator or event.initiator
   local flight = veafCampaignOps.flightOf(eventUnitName(event.initiator) or eventUnitName(shooter))
   local victim = veafCampaignOps.flightOf(eventUnitName(event.target))
+  if id == world.event.S_EVENT_SHOT and isBombOrMissile(event.weapon) then
+    trackShot(event, flight, shooter)
+  end
   if flight and id == world.event.S_EVENT_SHOT then
     local weapon = event.weaponName
       or (event.weapon and event.weapon.getTypeName and select(2, pcall(event.weapon.getTypeName, event.weapon)))
@@ -2405,6 +2797,8 @@ function veafCampaignOps.beat(now)
   veafCampaignOps.dispatchHelicopters(now)
   local enemy = veafCampaign.enemyOf(veafCampaign.playerSide())
   veafCampaignOps.maintainCaps(enemy)
+  veafCampaignOps.commitCaps(enemy, now)
+  veafCampaignOps.launchSweep(enemy, now)
   veafCampaignOps.launchStrike(enemy, now)
   veafCampaignOps.launchRaids(enemy, now)
 end
@@ -2434,6 +2828,7 @@ function veafCampaignOps.initialize()
   veafCampaignOps.raids, veafCampaignOps.nextRaid = {}, {}
   veafCampaignOps.usedNames, veafCampaignOps.nextAirDefenceReport = {}, nil
   veafCampaignOps.capDraws, veafCampaignOps.lastCapRefusal = {}, {}
+  veafCampaignOps.nextSweepCheck, veafCampaignOps.sweepReadyAt = {}, {}
   veafCampaignOps.feedSupport()
   veafCampaignOps.deaths, veafCampaignOps.groundedFields = {}, {}
   veafCampaignOps.counters = {

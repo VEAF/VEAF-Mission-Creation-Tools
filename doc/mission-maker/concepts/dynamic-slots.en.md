@@ -90,12 +90,20 @@ airfield. Each gets what it can actually host — a carrier takes planes and hel
 frigate takes helicopters only — and a ship with no flight deck, a tanker for instance, is left
 untouched.
 
+On a map where most airfields belong to a coalition, that is a lot of starting points: every helipad, every oil platform, every ship of the coalition offers its slots, with a hot start.
+To open fewer, list the airfields (`airports:`) or close a few (next section).
+
 ## What you must do in the DCS editor {#in-the-editor}
 
 **One thing only: give the airfield to a coalition.** With no `airports:` list the build only keeps
 airfields whose coalition matches the block, so a neutral airfield is skipped — by design. The rest
 — `dynamicSpawn`, hot start, stock, template links — is written by the build; do not set it by hand,
 it would be overwritten.
+
+**One exception: closing an airfield.** In the built mission, untick the airfield's dynamic slots in the editor, save, then run `extract`.
+It lists the airfield under `exclude_airports` in `src/warehouses.yaml` and says so in its output; the next build keeps it closed.
+Tick the box again and rerun `extract` to reopen it.
+Only a mission that came out of the build is read this way: in a mission never built, the unticked box is the editor's default, not a choice.
 
 ## Restricting, if you want to {#restrict}
 

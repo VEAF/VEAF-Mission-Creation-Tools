@@ -855,6 +855,76 @@ function veafAircraftSpawn.awacsType(typeName, side)
   return nil
 end
 
+--- AWACS callsign families, in the Mission Editor's order: the position is the index a western callsign
+--- table carries in `[1]`.
+veafAircraftSpawn.AWACS_CALLSIGNS = { "Overlord", "Magic", "Wizard", "Focus", "Darkstar" }
+
+--- Countries whose aircraft carry a numeric callsign, the Mission Editor's non-western ones, written as
+--- `veaf.getCountryId` reads them. The same list as `NUMERIC_CALLSIGN_COUNTRIES` in `aircraft_identity.py`.
+veafAircraftSpawn.NUMERIC_CALLSIGN_COUNTRIES = {
+  russia = true,
+  ukraine = true,
+  insurgents = true,
+  abkhazia = true,
+  south_osetia = true,
+  china = true,
+  belarus = true,
+  ussr = true,
+  yugoslavia = true,
+  gdr = true,
+}
+
+--- First numeric callsign tried for an eastern AWACS.
+veafAircraftSpawn.FIRST_NUMERIC_CALLSIGN = 101
+
+--- The callsigns of every airplane flying, lower case, letters and digits only: `Overlord1-1` reads
+--- `overlord11`, as the `name` of the callsign table that made it.
+local function callsignsInUse()
+  local taken = {}
+  for _, side in pairs({ coalition.side.RED, coalition.side.BLUE, coalition.side.NEUTRAL }) do
+    for _, group in pairs(coalition.getGroups(side, Group.Category.AIRPLANE) or {}) do
+      if group and group:isExist() then
+        for _, unit in pairs(group:getUnits() or {}) do
+          local callsign = unit.getCallsign and unit:getCallsign()
+          if callsign then
+            taken[string.lower((string.gsub(tostring(callsign), "[^%w]", "")))] = true
+          end
+        end
+      end
+    end
+  end
+  return taken
+end
+
+--- A callsign no airplane flies under, for an AWACS of this country.
+---
+--- An aircraft unit submitted without a callsign is created, then answers no radio call, and an escort
+--- would not join the `-awacs` A-50 that had none (R41, 2026-12-04; `aircraft-spawned-without-callsign-is-mute`).
+---
+--- @param countryName string the country the AWACS flies for
+--- @return table|number|nil a western callsign table (`{ [1] = family, [2] = flight, [3] = 1, name = "Magic11" }`),
+---   a number for a country with numeric callsigns, nil when every western AWACS callsign is taken
+function veafAircraftSpawn.freeAwacsCallsign(countryName)
+  local taken = callsignsInUse()
+  local country = string.gsub(string.lower(countryName or ""), " ", "_")
+  if veafAircraftSpawn.NUMERIC_CALLSIGN_COUNTRIES[country] then
+    local number = veafAircraftSpawn.FIRST_NUMERIC_CALLSIGN
+    while taken[tostring(number)] do
+      number = number + 1
+    end
+    return number
+  end
+  for flight = 1, 9 do
+    for index, family in ipairs(veafAircraftSpawn.AWACS_CALLSIGNS) do
+      local name = family .. flight .. "1"
+      if not taken[string.lower(name)] then
+        return { [1] = index, [2] = flight, [3] = 1, name = name }
+      end
+    end
+  end
+  return nil
+end
+
 --- The payload an AWACS of this type carries: its fuel and countermeasures, no weapons.
 function veafAircraftSpawn.awacsPayload(dcsType)
   local base = veafAircraftSpawn.AWACS_TYPES[dcsType] or {}

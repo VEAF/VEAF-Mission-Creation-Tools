@@ -15,6 +15,11 @@
   La nouvelle garnison apparaît aussitôt.
   Son infanterie tient une seule position, à moins de `infantry_radius` (600 m) du centre de la zone, hors du béton et des bâtiments ; blindés et défense sol-air gardent toute la zone.
   Une garnison déjà dans la sauvegarde garde ses positions : seule une garnison tirée de nouveau (une prise, un nouveau tirage) se place ainsi.
+- **Les véhicules d'une garnison bougent** : blindés, artillerie et camions se déplacent dans leur zone de temps en temps, par pelotons, et se dispersent quand ils sont attaqués.
+  L'infanterie, la défense sol-air et les sites SAM sous Skynet restent en place, ainsi que les bâtiments.
+  Un véhicule ne s'éloigne jamais de plus de 80 % du rayon de sa zone : la prise de la zone se joue sur le terrain tenu dans ce rayon.
+  Le réglage `garrison.behaviour` choisit `wander` (par défaut) ou `static`, pour un créateur qui veut une cible prévisible.
+  Ce que la campagne enregistre ne dépend pas de l'endroit où un véhicule se trouve : une zone qui se rendort, se réveille ou se répare retrouve ses véhicules à leur place de tirage.
 - **Un pilote au sol après une éjection n'est l'ennemi de personne** : le rescapé que pose le module CSAR ne tient ni ne conteste une zone, ne réveille aucune zone et n'arrête aucun convoi, dans tous les scripts VEAF.
 - **Les slots suivent les bases** : un aérodrome pris passe dans le camp du preneur, avec ses slots dynamiques.
   Tous les aérodromes de la campagne ont leurs slots prêts dès la construction, même ceux que le camp des joueurs ne tient pas encore (voir [Construire la mission](#build)).
@@ -358,10 +363,12 @@ Sa garnison arrive groupe par groupe, environ `wake_units_per_beat` (10) unités
 
 ## L'aviation ennemie {#air}
 
-- **CAP** : l'ennemi tient en l'air une CAP par tranche de `air.cap_per_players` (3) joueurs du [niveau d'opposition](scripts/veafQraManager.md#opposition-level), au-dessus de sa zone du front la plus proche de nos chasseurs.
+- **CAP** : l'ennemi tient en l'air une CAP par tranche de `air.cap_per_players` (2) joueurs du [niveau d'opposition](scripts/veafQraManager.md#opposition-level), au-dessus de sa zone du front la plus proche de nos chasseurs.
   Ce niveau suit les **chasseurs** en l'air : les joueurs qui emportent un missile air-air à guidage radar (le suivi `air_to_air`, mis d'office quand la mission ne suit rien d'autre). Hélicoptères et avions d'attaque (A-10, Su-25, AV-8B…) ne comptent pas : quand aucun chasseur ne vole, aucune CAP ne décolle.
   Son cercle de patrouille (40 km au plus) s'arrête 15 km avant la portée des défenses antiaériennes de nos zones ; quand même un cercle de 5 km serait à leur portée, elle prend la zone du front suivante, et ne part pas si aucune ne convient : elle ne vient pas se jeter dans nos SAM.
   Elle engage nos avions de combat ; un hélicoptère ou un avion d'attaque qu'elle détecte n'est engagé que sur un tirage de `air.cap_helicopter_chance` (25 %), fait une fois par appareil, comme l'option `InvisibleA10` de Foothold.
+  Elle **va aussi chercher** un joueur qu'elle engagerait, hors de son cercle mais à moins de 30 km (`CAP_COMMIT_MARGIN`), et le lâche quand il s'éloigne ; elle ne le suit pas sous la défense antiaérienne de nos zones. Avant le 2026-12-01, elle n'engageait que ce que son radar montrait dans le cercle (22 km sur Hama), et un joueur à 40 km n'était jamais rencontré. Au plus `air.max_flights` (6) vols sont en l'air en même temps, frappes et CAP ensemble.
+- **Balayages légers** : quand aucun chasseur n'est en l'air, chaque minute un tirage de `air.sweep_chance` (20 %) peut envoyer un avion léger (`air.<camp>.sweep` : un L-39ZA avec deux R-60M par défaut ; un Su-25 demande un loadout de la liste livrée) sur l'hélicoptère ou l'avion d'attaque le plus proche à moins de 50 km d'une zone du camp ennemi, depuis son terrain utilisable le plus proche. Il est payé sur le stock du camp comme toute sortie, et `air.sweep_cooldown_seconds` (1 800 s) doivent s'écouler avant le suivant. Il n'attaque que le groupe de ce joueur.
 - **Frappes** : toutes les `air.strike_seconds` (900 s), une frappe CAS (sur la zone qui a le plus d'unités) ou SEAD (sur celle qui a le plus de défense antiaérienne), en alternance, sur une zone qui borde le territoire ennemi.
   Une frappe CAS laisse de côté une zone sous une défense antiaérienne mesurée de 15 km ou plus (un Hawk, un SA-6), la sienne ou celle d'une voisine : c'est le travail de la SEAD.
   Une frappe n'ouvre le feu que sur les unités au sol de sa zone (ROE *open fire*, pas *weapons free*), même armée de missiles air-air : le 22/11/2026, un Su-25 en *weapons free* avait abattu l'AWACS avec ses R-60M.
@@ -712,7 +719,8 @@ Tout **décolle** de l'aérodrome ennemi le plus proche de la cible qui en est a
 2. un vol **SEAD**, contre la zone dont la défense antiaérienne couvre la cible (s'il y en a une), et le **bombardier** se retrouvent sur un point d'attente, sur l'axe de la cible, au premier point hors de portée des défenses plus 15 km (au-dessus de leur aérodrome s'il n'y en a pas) ;
 3. quand les deux y tournent, montés à leur altitude (à 1 000 m près) et à moins de 15 km du point (le rayon d'un cercle d'attente), la SEAD repart vers la cible, et le bombardier `bombers.package_delay` (30 s) derrière elle, sur le même axe ; si la SEAD a été abattue en route, le bombardier repart seul. Aucun ne tourne plus de 20 minutes au point d'attente.
 
-Le bombardier vole à la vitesse de la SEAD, pour rester derrière elle, et largue tout son emport d'une passe, en tapis de 100 m sur la cible ; il ne réagit pas à la menace et ne largue pas ses bombes en secours : il va jusqu'à la cible.
+Le bombardier vole à la vitesse de la SEAD, pour rester derrière elle, et largue tout son emport d'une passe, en tapis de 100 m ; il ne réagit pas à la menace et ne largue pas ses bombes en secours : il va jusqu'à la cible.
+Le tapis tombe sur le **noyau le plus dense de la garnison** (les véhicules à 300 m les uns des autres), pas sur le milieu de la zone : celui d'un aérodrome est sa piste, où aucune unité de la garnison ne se tient. Une usine reste visée sur ses bâtiments. En mode debug, le journal dit où chaque bombe tombe (distance au point visé et à l'unité la plus proche) et, à la fin du raid, combien d'unités de la garnison restaient avant et après.
 Après la cible, il repart sur 20 km par l'axe d'où il est venu, celui que sa SEAD a dégagé, avant de rentrer à sa base.
 Sans défense à éteindre, pas de SEAD ni d'attente : le bombardier va droit sur la cible.
 
@@ -799,7 +807,7 @@ Pendant la mise au point, `dynamic.debug` (activé par défaut) écrit dans `dcs
 | Repère | Ce qu'il dit |
 |---|---|
 | `[CAMPAIGN DECISION]` | chaque décision de l'IA et sa raison : sortie envoyée, ou non (pas de cible, pas de terrain, plus de place, pas de quoi payer — avec le prix et le stock) ; composition d'un raid ; un refus réexaminé à chaque battement n'est dit qu'une fois, tant que sa raison ne change pas |
-| `[CAMPAIGN FLIGHT]` | le sort de chaque avion de la campagne : largage (avec sa distance au point visé, la zone la plus proche et ce qu'il lui reste), victoire ou perte et par qui, atterrissage (sur un aérodrome, ou en campagne près d'une zone), départ d'un raid de son point d'attente ; une épave qui écrase le décor n'est pas une victoire |
+| `[CAMPAIGN FLIGHT]` | le sort de chaque avion de la campagne, et de chaque bombe ou missile tiré par n'importe qui (joueurs compris) : où il finit, la cible de la campagne la plus proche (bâtiment, unité de garnison ou de convoi) et la distance, ou la zone la plus proche au-delà de 300 m ; et pour un avion de la campagne : largage (avec sa distance au point visé, la zone la plus proche et ce qu'il lui reste), victoire ou perte et par qui, atterrissage (sur un aérodrome, ou en campagne près d'une zone), départ d'un raid de son point d'attente ; une épave qui écrase le décor n'est pas une victoire |
 | `[CAMPAIGN AIRDEF]` | toutes les `debug_status_seconds` (300 s) : pour chaque zone, ses unités de défense antiaérienne et les missiles qui leur restent, lanceurs vides compris |
 | `[CAMPAIGN SUPPLY]` | livraisons du réseau commandées, arrivées, perdues |
 | `[CAMPAIGN ZONE]` | zones prises et neutralisées |
@@ -859,6 +867,10 @@ Une ligne `KO` suffit à dire où regarder.
 | `players_per_convoy` | 4 | joueurs adverses armés pour arrêter un convoi qui valent un convoi de plus sur la route |
 | `defended_radius` | 30000 | mètres : une zone avec un de ces joueurs aussi près de son centre est défendue, une contre-attaque la laisse de côté |
 | `infantry_radius` | 600 | mètres : l'infanterie d'une garnison tirée tient une seule position aussi près du centre de la zone |
+| `garrison.behaviour` | `wander` | `wander` : les véhicules d'une garnison se promènent dans leur zone et se dispersent sous le feu ; `static` : ils restent où ils ont été tirés |
+| `garrison.wander_range` | 400 | mètres : un peloton se promène aussi loin de son lieu de tirage, jamais au-delà de 80 % du rayon de la zone |
+| `garrison.pause` | 600 | secondes entre deux déplacements d'un peloton, entre la moitié et une fois et demie ce temps |
+| `garrison.disperse_seconds` | 90 | secondes pendant lesquelles un peloton attaqué se disperse (l'option « disperse on attack » de DCS) ; 0 : il ne se disperse pas |
 | `supply` | `[red]` | les camps dont les hélicoptères IA capturent et ravitaillent |
 | `supply_seconds` | 600 | intervalle entre deux hélicoptères d'un camp |
 | `max_helicopters` | 2 | hélicoptères de ravitaillement d'un camp en vol |
@@ -875,7 +887,7 @@ Une ligne `KO` suffit à dire où regarder.
 | `helicopter` | `{red: Mi-8MT, blue: UH-1H}` | le type de l'hélicoptère de chaque camp |
 | `supply_crate` | `Zone supplies` | le nom de la caisse CTLD 2 qui ravitaille |
 | `hunter` | `{enabled: true, ground_kills: 8, air_kills: 4, chance: 10}` | le Hunter |
-| `air` | voir [l'aviation ennemie](#air) | `strike_seconds` (900), `max_flights` (4), `cap_per_players` (3), `cap_helicopter_chance` (25), et les avions de chaque camp |
+| `air` | voir [l'aviation ennemie](#air) | `strike_seconds` (900), `max_flights` (6), `cap_per_players` (2), `cap_helicopter_chance` (25), `sweep_chance` (20), `sweep_cooldown_seconds` (1800), et les avions de chaque camp (`cap`, `cas`, `sead`, `bomber`, `sweep`) |
 | `economy` | voir [la boutique](#shop) | `start_credits`, `kill_ground`, `kill_sam` (30), `kill_air` (50), `kill_building` (100), `rescue` (200), `capture`, `delivery`, `prices`, `tanker`, `credits_per_point` (6), `demolition` (100), `warehouse_delivery` (50), `landing_share` (50), `upgrades_per_zone` (2) |
 | `tasks` | voir [les tâches](#tasks) | `count`, `refresh_seconds`, `air_kills`, `rewards` (`attack`, `capture`, `resupply`, `air`, `intercept`) |
 | `intel` | voir [le renseignement](#intel) | `hidden`, `seconds`, `overflight_altitude`, `spy_troops`, `spy_range` |
@@ -914,6 +926,7 @@ Ces points sont écrits et testés hors de DCS, pas encore mesurés en jeu :
 - une unité au sol détruite par un joueur, comptée et payée : `CREDITS <pilote> +<montant> (kill_held)` dans `dcs.log` (si l'objet DCS de la cible répond encore à `getCoalition` au moment du kill, ou si la campagne doit le reprendre de ses registres, reste à mesurer) ;
 - le bilan de la soirée écrit quand le dernier joueur quitte le serveur depuis son cockpit : `grep "SUMMARY" dcs.log`, à l'heure de son départ ;
 - un renfort de zone acheté (une batterie Hawk sur Hatay) : posé dans la zone, présent après un redémarrage, et le troisième refusé ;
+- les véhicules d'une garnison qui se promènent dans leur zone et se dispersent quand on les touche, une zone qui se répare et se prend comme avant ;
 - les SAM sous Skynet : une ligne `[CAMPAIGN SKYNET]` par groupe SAM au réveil de sa zone, `Hatay SAM` dans son propre groupe, le Gepard et l'Avenger de Hatay qui tirent toujours, et un site rouge qui s'éteint sous un missile antiradar puis se rallume ;
 - un vol SEAD acheté sur Alep : il décolle de Hatay ou de Gaziantep et engage la défense antiaérienne d'Alep, et une deuxième SEAD est refusée tant qu'il vole.
 

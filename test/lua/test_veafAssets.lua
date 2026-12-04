@@ -351,6 +351,21 @@ function TestVeafAssetsRespawnBringsBackTheEscort:test_the_task_repair_runs_afte
   luaunit.assertEquals(self.groupsAddedWhenRepairRan, 2, "the repair ran before the pair was back")
 end
 
+--- An escort declared in `linked` under its own name (the Persian Gulf Open Training's `Arco 1 - Escort`)
+--- is found by veafMove since the DCS check of 2026-12-04: it must come back once, not twice.
+function TestVeafAssetsRespawnBringsBackTheEscort:test_a_linked_escort_is_respawned_once()
+  local escort = _spawnable(20, "Arco - Escort-1")
+  escort.route.points[2].task = {
+    params = { tasks = { { enabled = true, id = "Escort", params = { groupId = 11, pos = { x = 0, y = 0, z = 0 } } } } },
+  }
+  _mission({ ["Arco"] = _spawnable(11, "Arco-1"), ["Arco - Escort"] = escort })
+  veafAssets.assets["Arco"].linked = "Arco - Escort"
+
+  veafAssets.respawn("Arco")
+
+  luaunit.assertEquals(_respawnedNames(), { "Arco", "Arco - Escort" })
+end
+
 function TestVeafAssetsRespawnBringsBackTheEscort:test_an_asset_with_no_escort_is_unaffected()
   _mission({ ["Arco"] = _spawnable(11, "Arco-1") })
 

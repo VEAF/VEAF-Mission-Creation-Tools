@@ -1924,7 +1924,56 @@ function TestCampaignBombers:test_the_players_buy_a_raid()
   luaunit.assertEquals(veafCampaignLogistics.stock("blue"), stock)
   -- the same package as the enemy's: a BARCAP, then the bomber on the target
   luaunit.assertEquals(rolesFlown(self), { "zone_defense", "campaign_bomber" })
-  luaunit.assertEquals(self.flights[2].params.target.x, 150000)
+  -- on the garrison's cluster (its fixture stands at x 10 to 30), not on the middle of the zone
+  luaunit.assertAlmostEquals(self.flights[2].params.target.x, 20, 0.01)
+end
+
+function TestCampaignBombers:test_the_garrison_aim_is_the_densest_cluster_of_live_units()
+  start()
+  local poti = veafCampaign.zones["Poti"]
+  local function unit(x, z, alive)
+    return { type = "T-72B", x = x, z = z, heading = 0, alive = alive ~= false }
+  end
+  poti.entry.garrison = {
+    { name = "a", units = { unit(1000, 0), unit(1100, 0), unit(1050, 100), unit(9999, 9999, false) } },
+    { name = "b", units = { unit(-1500, 0) } },
+  }
+  local aim = poti:garrisonAim(300)
+  luaunit.assertAlmostEquals(aim.x, 1050, 0.01)
+  luaunit.assertAlmostEquals(aim.z, 100 / 3, 0.01)
+  -- no live unit: nothing to aim at
+  poti.entry.garrison = { { name = "a", units = { unit(1, 1, false) } } }
+  luaunit.assertNil(poti:garrisonAim(300))
+  poti.entry.garrison = nil
+  luaunit.assertNil(poti:garrisonAim(300))
+end
+
+function TestCampaignBombers:test_a_raid_aims_at_the_garrison_not_the_middle_of_the_zone()
+  start({ bombers = { min_distance = 50000 } })
+  local poti = veafCampaign.zones["Poti"]
+  poti.entry.garrison = { { name = "g", units = { { type = "T-72B", x = poti.entry.x + 700, z = 400, heading = 0, alive = true } } } }
+  local record = veafCampaignOps.sendRaid("red", poti)
+  luaunit.assertNotNil(record)
+  local bomber
+  for _, flight in ipairs(self.flights) do
+    if flight.role == "campaign_bomber" then
+      bomber = flight
+    end
+  end
+  luaunit.assertAlmostEquals(bomber.params.target.x, poti.entry.x + 700, 0.01)
+  luaunit.assertAlmostEquals(bomber.params.target.z, 400, 0.01)
+end
+
+function TestCampaignBombers:test_an_impact_is_told_against_the_aim_and_the_nearest_garrison_unit()
+  start()
+  local poti = veafCampaign.zones["Poti"]
+  local x = poti.entry.x
+  poti.entry.garrison = { { name = "g", units = { { type = "T-72B", x = x, z = 0, heading = 0, alive = true } } } }
+  local text = veafCampaignOps.describeImpact({ x = x + 30, z = 40 }, { x = x, z = 0 })
+  luaunit.assertStrContains(text, "50 m from its aim")
+  luaunit.assertStrContains(text, "50 m from the nearest T-72B of [Poti]")
+  poti.entry.garrison[1].units[1].alive = false
+  luaunit.assertStrContains(veafCampaignOps.describeImpact({ x = 0, z = 0 }, { x = x, z = 0 }), "no live garrison unit near")
 end
 
 function TestCampaignBombers:test_the_bomber_route_bombs_then_lands_at_home()
@@ -2260,7 +2309,10 @@ end
 function TestCampaignDebugLog:test_a_campaign_aircraft_releasing_a_weapon_is_told_with_its_distance_to_its_aim()
   start({ bombers = { min_distance = 50000 } })
   local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])
-  local shooter = unitAt({ x = 52000, z = 0 }, { type = "Tu-22M3" })
+  local shooter = unitAt(
+    { x = veafCampaignOps.flightOf(raid.name).aim.x + 2000, z = veafCampaignOps.flightOf(raid.name).aim.z },
+    { type = "Tu-22M3" }
+  )
   veafCampaignOps.onFlightEvent({
     type = { id = world.event.S_EVENT_SHOT },
     initiator = { unitName = raid.name .. " #1", unitType = "Tu-22M3" },
@@ -2268,6 +2320,148 @@ function TestCampaignDebugLog:test_a_campaign_aircraft_releasing_a_weapon_is_tol
     weaponName = "FAB-250",
   })
   luaunit.assertEquals(#logged("releases FAB-250, 2000 m from its aim"), 1)
+end
+
+-- FEAT-CAMPAIGN-IMPACT-LOG: where each bomb or missile ends, and how far from the nearest target (David, 2026-12-04)
+
+--- A weapon in flight: it exists until `gone` is set, and answers its last point.
+local function weaponAt(point, options)
+  options = options or {}
+  local weapon = { gone = false, point = point }
+  weapon.isExist = function()
+    return not weapon.gone
+  end
+  weapon.getPoint = function()
+    if weapon.point == nil then
+      error("no point")
+    end
+    return { x = weapon.point.x, y = 0, z = weapon.point.z }
+  end
+  weapon.getTypeName = function()
+    return options.name or "GBU-31(V)3/B"
+  end
+  weapon.getDesc = function()
+    return { category = options.category or Weapon.Category.BOMB }
+  end
+  return weapon
+end
+
+--- A player's release of `weapon`, followed until it falls at `point`.
+local function shotBy(weapon, point, shooterName)
+  dcs_mocks.currentTime = 1000
+  veafCampaignOps.onFlightEvent({
+    type = { id = world.event.S_EVENT_SHOT },
+    initiator = { unitName = shooterName or "Viper #1", unitType = "F-16C_50" },
+    dcsInitiator = {
+      getPoint = function()
+        return { x = 0, y = 5000, z = 0 }
+      end,
+      getPlayerName = function()
+        return not shooterName and "Zip" or nil
+      end,
+    },
+    weapon = weapon,
+    weaponName = weapon.getTypeName(),
+  })
+  dcs_mocks.runScheduled(1000.5)
+  weapon.point = point or weapon.point
+  weapon.gone = true
+  dcs_mocks.runScheduled(1002)
+end
+
+function TestCampaignDebugLog:test_a_players_bomb_is_told_with_the_nearest_building_and_its_distance()
+  start()
+  local factory = veafCampaign.zones["Tkvarcheli"]
+  local building = factory.entry.structures[1]
+  local bomb = weaponAt({ x = building.x - 12, z = building.z })
+  shotBy(bomb)
+  luaunit.assertEquals(#logged("GBU-31(V)3/B fired by Viper #1 (player) ends 12 m from Workshop A"), 1)
+  luaunit.assertEquals(#logged("in [Tkvarcheli]"), 1)
+end
+
+function TestCampaignDebugLog:test_a_destroyed_building_is_no_target()
+  start()
+  local factory = veafCampaign.zones["Tkvarcheli"]
+  for _, building in ipairs(factory.entry.structures) do
+    building.alive = false
+  end
+  local first = factory.entry.structures[1]
+  shotBy(weaponAt({ x = first.x, z = first.z }))
+  luaunit.assertEquals(#logged("Workshop A"), 0)
+  luaunit.assertEquals(#logged("no target within"), 1)
+end
+
+function TestCampaignDebugLog:test_a_garrison_unit_nearer_than_any_building_is_the_target()
+  start()
+  local poti = veafCampaign.zones["Poti"]
+  poti.entry.garrison = { { name = "g", units = { { type = "T-72B", x = poti.entry.x, z = 0, heading = 0, alive = true } } } }
+  shotBy(weaponAt({ x = poti.entry.x + 30, z = 40 }, { name = "AGM-65D", category = Weapon.Category.MISSILE }))
+  luaunit.assertEquals(#logged("AGM-65D fired by Viper #1 (player) ends 50 m from T-72B in [Poti]"), 1)
+end
+
+function TestCampaignDebugLog:test_a_convoy_unit_is_a_target()
+  start()
+  local convoyUnit = unitAt({ x = 70000, z = 70000 }, { type = "BMP-2" })
+  veafCampaign.convoys = { { name = "red convoy", to = "Poti", side = "red" } }
+  local convoyUnits = veafCampaign.convoyUnits
+  veafCampaign.convoyUnits = function()
+    return { convoyUnit }
+  end
+  shotBy(weaponAt({ x = 70000, z = 70100 }))
+  veafCampaign.convoyUnits = convoyUnits
+  luaunit.assertEquals(#logged("ends 100 m from BMP-2 of the convoy to [Poti]"), 1)
+end
+
+function TestCampaignDebugLog:test_beyond_the_radius_no_target_is_named_and_the_nearest_zone_is()
+  start()
+  shotBy(weaponAt({ x = -90000, z = -90000 }))
+  local lines = logged("fired by Viper #1 (player) ends ")
+  luaunit.assertEquals(#lines, 1)
+  luaunit.assertStrContains(lines[1], " m from [")
+  luaunit.assertStrContains(lines[1], "no target within 300 m")
+end
+
+function TestCampaignDebugLog:test_a_gun_shell_and_a_rocket_are_not_followed()
+  start()
+  shotBy(weaponAt({ x = 0, z = 0 }, { category = Weapon.Category.SHELL }))
+  shotBy(weaponAt({ x = 0, z = 0 }, { category = Weapon.Category.ROCKET }))
+  luaunit.assertEquals(#logged("fired by"), 0)
+end
+
+function TestCampaignDebugLog:test_a_weapon_with_no_readable_point_is_told_not_raised()
+  start()
+  local bomb = weaponAt(nil)
+  shotBy(bomb)
+  luaunit.assertEquals(#logged("GBU-31(V)3/B fired by Viper #1 (player) ends at a place that cannot be read"), 1)
+end
+
+function TestCampaignDebugLog:test_a_weapon_still_flying_when_the_tracking_stops_says_so()
+  start()
+  dcs_mocks.currentTime = 1000
+  local missile = weaponAt({ x = -90000, z = -90000 }, { name = "AGM-84E", category = Weapon.Category.MISSILE })
+  veafCampaignOps.onFlightEvent({
+    type = { id = world.event.S_EVENT_SHOT },
+    initiator = { unitName = "Viper #1", unitType = "F-16C_50" },
+    weapon = missile,
+    weaponName = "AGM-84E",
+  })
+  dcs_mocks.runScheduled(1000 + veafCampaignOps.BOMB_TRACK_MAX + 1)
+  luaunit.assertEquals(#logged("AGM-84E fired by Viper #1 is still flying after"), 1)
+end
+
+function TestCampaignDebugLog:test_the_impact_is_silent_when_debugging_is_off()
+  start({ debug = false })
+  shotBy(weaponAt({ x = 0, z = 0 }))
+  luaunit.assertEquals(#logged("fired by"), 0)
+end
+
+function TestCampaignDebugLog:test_a_campaign_bomber_keeps_its_own_line_and_gets_the_impact_line_too()
+  start({ bombers = { min_distance = 50000 } })
+  local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])
+  local aim = veafCampaignOps.flightOf(raid.name).aim
+  shotBy(weaponAt({ x = aim.x + 30, z = aim.z + 40 }, { name = "FAB-250" }), nil, raid.name .. " #1")
+  luaunit.assertEquals(#logged("a bomb falls x="), 1)
+  luaunit.assertEquals(#logged("FAB-250 fired by " .. raid.name .. " #1 ends"), 1)
 end
 
 function TestCampaignDebugLog:test_a_campaign_aircraft_shot_down_is_told_with_its_killer()

@@ -145,6 +145,16 @@ def test_the_action_runs_through_the_catalog(folder: Path) -> None:
     assert result["plan"] == "lion" and len(result["points"]) == 2
 
 
+def test_the_catalogue_does_not_ask_for_unique_names() -> None:
+    """#1244: the action takes HOME, IP, TGT, HOME; its schema must not tell an assistant to rename HOME."""
+    catalog = ActionCatalog()
+    register_default_actions(catalog)
+    spec = catalog.describe_action("set_route")
+    name = spec.parameters_schema["properties"]["points"]["items"]["properties"]["name"]["description"]
+    assert "unique" not in name.lower()
+    assert "departure" in name.lower()
+
+
 def test_a_folder_without_waypoints_yaml_gets_one(folder: Path) -> None:
     (folder / "src" / "waypoints.yaml").unlink()
     result = set_route(folder, plan="lion", points=[PUSH])

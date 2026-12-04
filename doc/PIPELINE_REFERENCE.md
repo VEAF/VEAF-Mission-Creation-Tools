@@ -66,6 +66,8 @@ Quand la valeur est un objet, les sous-champs suivants s'appliquent :
 Injecte des préréglages de fréquences radio dans chaque groupe d'aéronefs contenant au moins un pilote humain (compétence Client/Player). Génère également des images de kneeboard PNG pour chaque préréglage.
 
 > **Désactiver les planchettes (kneeboards)** : la forme mapping de l'étape accepte un sous-champ `kneeboards` (défaut `true`). Passer `pipeline: { presets: { enabled: true, kneeboards: false } }` permet de conserver l'injection des fréquences radio tout en ne générant aucune planchette PNG (`KNEEBOARD/<type>/IMAGES/presets[-<coalition>].png`).
+>
+> Les planchettes qu'un build précédent avait écrites sont retirées de la mission construite, avec `kneeboards: false` comme avec `presets: false`, de même que celles d'un type d'appareil qui n'en reçoit plus. Leurs copies peuvent rester dans `src/mission/KNEEBOARD/` (`extract` ne supprime rien du dossier) : chaque build les écarte, et on peut les effacer sans risque. Une page ajoutée à la main dans `KNEEBOARD/` reste.
 
 ### Emplacement par défaut
 
@@ -468,6 +470,10 @@ carburant / munitions et le stock d'aéronefs, et lie chaque type d'aéronef pro
   aérodromes ouverts au lieu de 12). Une base à la fois listée et exclue reste fermée, avec un
   avertissement.
 
+- `extract` l'écrit aussi (#1122) : sur une mission sortie du build, une base que le build avait ouverte et que le mission maker a fermée dans l'éditeur est inscrite sous `exclude_airports`, et une base exclue qu'il a rouverte en est retirée.
+  Une coalition non déclarée et une mission jamais construite ne sont pas lues : `dynamicSpawn = false` y est le défaut de l'éditeur, pas un choix.
+  Rien n'est lu non plus quand `pipeline: { warehouses: false }` désactive l'étape partout : le build n'a alors ouvert aucune base.
+
 - `template` référence un groupe-modèle par **nom** ; omettez-le pour l'auto-matcher
   à un groupe-modèle du même **type d'aéronef** (même coalition).
 - Les aérodromes ne peuvent être nommés que sur les théâtres installés présents dans
@@ -714,8 +720,8 @@ Ce que `${METAR}` vaut selon la variante :
 | `wind_gust` | nombre | Rafale en m/s, changée en turbulence DCS (écart à la moyenne / 0,62, plafonné à 3 m/s) |
 | `turbulence` | nombre | Turbulence en m/s, comme l'éditeur l'affiche ; l'emporte sur `wind_gust` |
 | `wind_veer` | nombre | Rotation du vent vers la droite entre le sol et 2 000 m, de 0 à 30° (20 par défaut) |
-| `wind_speed_2000` / `wind_direction_2000` | nombre | Vent à 2 000 m réglé à la main (m/s, d'où il vient) ; défaut : 2,2 fois le réglage au sol, tourné de `wind_veer` |
-| `wind_speed_8000` / `wind_direction_8000` | nombre | Vent à 8 000 m réglé à la main ; défaut : celui de 2 000 m plus 3 m/s |
+| `wind_speed_2000` / `wind_direction_2000` | nombre | Vent à 2 000 m réglé à la main (m/s, d'où il vient) ; défaut : 2,2 fois le réglage au sol, tourné de `wind_veer` ; une direction seule garde cette vitesse et prend le pas sur `wind_veer` |
+| `wind_speed_8000` / `wind_direction_8000` | nombre | Vent à 8 000 m réglé à la main ; défaut : celui de 2 000 m plus 3 m/s ; une direction seule garde cette vitesse |
 
 La couverture et la base choisissent un **preset de nuages** DCS, le seul rendu depuis DCS 2.7 : le
 premier preset de cette couverture dont la plage d'altitude contient la base, sinon la base est

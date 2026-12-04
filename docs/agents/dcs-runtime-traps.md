@@ -658,6 +658,41 @@ ticket 09.
 
 *What it cost:* A raid that never took off was logged "destroyed", and the evening's debrief counted it as shot down.
 
+### A static building has a fixed life, `trigger.action.explosion` removes 2.5 x `power` of it, and the blast only counts on the model {#static-building-life-and-local-blast}
+
+Measured **2026-12-04**.
+
+Measured on David's DCS through the bridge (test mission `VEAF-Test-Usines`), `getLife()` of a fresh static:
+
+| Type | Life | Explosion `power` that kills it, centred |
+|---|---|---|
+| Workshop A | 1600 | 700 (600 leaves 100) |
+| Tech combine | 1000 | 400 |
+| Tech hangar A | 500 | 200 |
+| Warehouse | 400 | 200 (100 leaves 150) |
+| Fuel tank | 5 | 100 or less |
+| Tank | 5 | 100 or less |
+
+`trigger.action.explosion` removes **2.5 x `power`** of life, the same factor for every type (8 steps, 100 to 800,
+one fresh building and one fresh position per step; a destroyed building left in place spoils the next shot at
+the same spot).
+
+**The damage is local to the model.** An explosion 10, 20 or 80 m from the origin of a Workshop A did nothing, one
+at 40 m did as much as one at the centre: the origin of a shape is not its middle, and the blast must land on the
+model.
+
+A real weapon, four AI F-16C with four `{GBU-31V3B}` each, task `Bombing` pushed through the controller: Workshop A,
+Tech combine, Tech hangar A and Warehouse were all destroyed, confirmed in the game. No type of the campaign's
+factories and depots resists a 2000 lb bomb.
+
+**What to do:** Before blaming a type, read the impact lines of the debug log (`[CAMPAIGN FLIGHT]`, `ends N m from <target>`): a bomb
+that ends beyond a few tens of metres from the model did nothing to it. Not measured: the other `Fortification`
+statics, and the number of bombs a building takes.
+
+*What it cost:* A report of 2026-12-03, a building at Al-Safira that "4 x 2000 lb did not destroy", was taken for a type too tough
+for the campaign. It was most likely a miss. The campaign debug log now says where each bomb and missile ends and
+how far from the nearest target (lot FEAT-CAMPAIGN-IMPACT-LOG).
+
 ## Air defence {#air-defence}
 
 ### A SAM site with no early-warning radar is not dark — it is permanently lit {#sam-without-ewr-is-lit}
@@ -711,21 +746,6 @@ intruder entered all three envelopes at once.
 **What to do:** To stagger wake-ups along a line, space batteries further apart than they can shoot. With the
 spotter radio range at 20 km, that only fits a short-range SAM — Osas (~10 km) 15 km apart wake
 one at a time.
-
-### A fast, level aircraft is classified as a HARM — and that is deliberate {#fast-level-aircraft-is-a-harm}
-
-Measured **2026-09-21**.
-
-An F-15C on a straight, level run at **804.88 kt** was identified by Skynet as an anti-radiation
-missile, and the SAM sites went into evasion and shut down. Skynet's test is `groundSpeed > 800
-kt` **and** at most two flight-path changes (`documentation/tactics.md`), identification being
-probabilistic on top.
-
-**What to do:** An aircraft meant to be seen and engaged must stay **below 800 kt** and have a **change of
-altitude** on its route — one dip is enough. DCS lets an aircraft fly well past its waypoint
-speed (the run above was set to ≈390 kt), so the altitude profile is the reliable half.
-
-*What it cost:* The demonstration the SAM sites were there to give was silently defeated.
 
 ### Half the obvious "forward observers" are blind {#air-defence-spotters-are-blind}
 
@@ -957,6 +977,46 @@ persistent campaign looks up its garrisons, assault convoys and aircraft by name
 *What it cost:* From 2026-11-15 to 2026-11-21 the persistent campaign paid no player's ground kill and counted none on its
 ranking: the pilots who only attacked ground targets were missing from it.
 
+### One unit from a mod — a static object included — kills the join button for every client without that mod {#one-mod-unit-closes-the-server-to-every-client}
+
+Measured **2026-12-03**.
+
+Placing a **single** unit that comes from a mod makes that mod mandatory for everyone who wants to join.
+Nothing in the Mission Editor says so, and the build says nothing either. Read in the game's own Lua, DCS
+2.9.32.30490:
+
+`MissionEditor/modules/me_mission.lua:3953` — on save, `setRequiredModules(um, a_type)` reads
+`me_db.unit_by_type[a_type]._origin`, returns early when that plugin is `is_core` or has a core alternative
+(`_replace_origin_`), and otherwise writes `um.requiredModules[origin] = origin`. Three call sites: `:4134`
+aircraft, `:4315` vehicles and ships (and their `wagons`), `:4486` **static objects**. A mod's static object
+therefore counts exactly like a mod aircraft.
+
+`MissionEditor/modules/mul_server_list.lua:1474` — the client runs `getRequiredModules(a_server)` over the
+list the server announces and keeps every id missing from its own `base.enableModules`; `:1604-1609` then
+sets `v.enableStart = false`. The server shows up in the list and cannot be joined. This is not the "pure
+client" integrity check and there is no server setting to relax: it is the ordinary module requirement, the
+same one that covers a terrain.
+
+Worked example, 2026-12-03: the `ModernF15E-SDB` package (GBU-39 for the Modern F-15E) declares
+`declare_plugin("ModernF15E SDB", …)` and registers a static object `ModernF15E_SDB` through
+`add_surface_unit`. Its own documentation states that its SDBs work in multiplayer **only** in a mission
+carrying that object. So the weapon cannot be given to one pilot without closing the server to every pilot
+who lacks the package.
+
+**What to do:** For a mod **aircraft** the build already handles it: `mission_builder/third_party_mods.py` strips listed mod
+ids from `requiredModules` (lot FEAT-THIRD-PARTY-MODS), which is why a pilot without the Hercules still loads
+a mission that has one — the slot is merely unavailable. Add an id to
+`mission_builder/data/third_party_mods.json`, or per mission to `mission.third_party_mods`.
+
+**Whether the same strip is safe for a static object is not measured.** An aircraft that cannot be built
+costs a slot; an object stays planted on the map in front of a client that does not know its type. Settling
+it needs two DCS clients, one with the mod and one without. Until then, treat a mod's static object as a hard
+requirement on every client, and weigh a weapon mod by the pilots it locks out, not by the one it arms.
+
+*What it cost:* Turned down the GBU-39 mod a campaign pilot asked for on 2026-11-22 and again on 2026-12-02 (lot
+CHORE-SDB-MOD-REQUEST): arming one F-15E would have shut the campaign server to every other pilot —
+A-10, Viggen and helicopters included — and tied them all to the server's exact mod version.
+
 ## Radio and frequencies {#radio}
 
 ### The text of `Radio.lua` is not the airfield frequencies DCS uses — DCS completes the missing bands {#radio-lua-is-not-what-the-f10-view-shows}
@@ -1060,7 +1120,8 @@ carried no callsign, so `veafAssets.respawn` submitted none.
 
 **What to do:** Submit the editor's callsign with each aircraft unit: a table for a western aircraft
 (`{ [1] = 1, [2] = 1, [3] = 1, name = "Magic11" }`), a number for an eastern one. VEAF's mission records carry it
-since FIX-CAMPAIGN-SIXTH-SERVER-FLIGHT, so a respawn or a teleport of a Mission Editor group keeps it.
+since FIX-CAMPAIGN-SIXTH-SERVER-FLIGHT, so a respawn or a teleport of a Mission Editor group keeps it; an AWACS
+spawned by `-awacs` gets the first free AWACS callsign since FIX-DCS-CHECKS-2026-12-04.
 
 *What it cost:* The campaign's AWACS answered no picture, bogey dope or "clean" for two evenings.
 
@@ -1194,6 +1255,20 @@ error.
 
 *What it cost:* The allied push of "Marteau du Golan" (2026-10-28) did not move during its first test.
 
+### A `trigger.action.smoke` lasts about 5 minutes, then goes out with no event {#a-smoke-lasts-five-minutes}
+
+Measured **2026-12-04**.
+
+A green smoke from `trigger.action.smoke`, set by a VEAF convoy calling for help on the demo mission
+(Caucasus, DCS 2.9.32), was seen by eye from 09:03:54 to 09:09:07 mission time: **313 s**. Nothing
+tells a script that it went out, and `trigger.action.smoke` takes no duration.
+
+**What to do:** Renew a smoke that must stay up a little under 313 s; the convoy watch does it every 300 s
+(`ConvoyUnitHandler.SMOKE_RENEW_PERIOD`).
+
+*What it cost:* Nothing broke; measured so the convoy's renewal period rests on a value rather than a guess
+(FEAT-CONVOY-UNDER-FIRE ticket 07, R45 item 4).
+
 ## Mission scripting {#scripting}
 
 ### A Lua file with more than 200 top-level locals is refused whole {#lua-chunk-over-200-locals-is-refused}
@@ -1301,6 +1376,21 @@ DCS window in front and uncovered, and returns it black on a capture of all scre
 
 *What it cost:* Before it, a recon run took the computer for its whole length: 203 Open Training photos were taken
 with the window in the background (2026-11-17).
+
+### A route pushed with `setTask` runs a waypoint's tasks only once the group reaches that waypoint, the first one included {#route-tasks-wait-for-their-waypoint}
+
+Measured **2026-12-04**.
+
+A tanker moved by `veafMove` (Arco 1, Persian Gulf Open Training, DCS 2.9.32) left DCS's native Tanker menu and came
+back, with its « on station » call, right after it flew past the first waypoint of its new route, about three
+minutes away: the Tanker task, the beacon and the unlimited fuel sat on that waypoint, as the Mission Editor puts
+them on the point the tanker starts from. Nothing fails; the tasks simply wait.
+
+**What to do:** Put the tasks that must run at once on a waypoint the group reaches at once: `veafMove.moveTanker` opens the moved
+route a minute of flight ahead of the tanker. Not on the aircraft itself: a waypoint inside its turn radius makes the
+AI circle to reach it.
+
+*What it cost:* Issue #1378: a player who called the tanker to him could not find it in the Tanker menu.
 
 ## Weather and wind {#weather}
 

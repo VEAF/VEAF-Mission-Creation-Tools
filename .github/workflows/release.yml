@@ -9,6 +9,7 @@ name: Release
 #   1. Builds the executables and release package
 #   2. Creates the GitHub Release and uploads assets (using committed RELEASE_NOTES.md)
 #   3. Moves the published-latest floating tag
+#   4. Uploads the SBOM, best effort: its failure blocks nothing above (#1248)
 on:
   push:
     tags:
@@ -94,21 +95,6 @@ jobs:
             gh release upload published-latest             "dist/veaf-logs.exe#veaf-logs-${{ steps.version.outputs.version }}.exe" --clobber
           fi
 
-      # Here and not in sbom.yml on the tag: `publish --force` deletes the release and creates it
-      # again, so an SBOM attached before this job reaches that step is lost — 6.35.0 and 6.36.0
-      # shipped without one.
-      - name: Upload the SBOM to the release
-        shell: bash
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          poetry run pip install cyclonedx-bom
-          poetry run cyclonedx-py poetry --of JSON -o sbom.cyclonedx.json
-          gh release upload "${{ steps.version.outputs.tag }}" sbom.cyclonedx.json --clobber
-          if [[ "${{ steps.version.outputs.prerelease }}" != "true" ]] && gh release view published-latest >/dev/null 2>&1; then
-            gh release upload published-latest sbom.cyclonedx.json --clobber
-          fi
-
       # Only a real release advances the floating published-latest tag; a pre-release leaves
       # production users on the previous stable (they opt in with --tag published-v<version>).
       - name: Move published-latest tag
@@ -118,6 +104,26 @@ jobs:
           TAG="${{ steps.version.outputs.tag }}"
           git tag -f published-latest "$TAG"
           git push origin -f published-latest
+
+      # Here and not in sbom.yml on the tag: `publish --force` deletes the release and creates it
+      # again, so an SBOM attached before this job reaches that step is lost — 6.35.0 and 6.36.0
+      # shipped without one.
+      # Best effort, and last: the binaries are published and published-latest has moved before it
+      # runs, so a failure here (PyPI down, a cyclonedx-bom change) only costs the SBOM. It once sat
+      # before the tag move with no continue-on-error, and a failure would have left everyone on the
+      # previous version and skipped the kit and standalone jobs (#1248). cyclonedx-bom is pinned in
+      # the dev group of pyproject.toml, so poetry.lock decides what runs.
+      - name: Upload the SBOM to the release
+        continue-on-error: true
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          poetry run cyclonedx-py poetry --of JSON -o sbom.cyclonedx.json
+          gh release upload "${{ steps.version.outputs.tag }}" sbom.cyclonedx.json --clobber
+          if [[ "${{ steps.version.outputs.prerelease }}" != "true" ]] && gh release view published-latest >/dev/null 2>&1; then
+            gh release upload published-latest sbom.cyclonedx.json --clobber
+          fi
 
   # ---------------------------------------------------------------------------
   # Map-capture kit — the zip handed to helpers who collect DCS map data for us

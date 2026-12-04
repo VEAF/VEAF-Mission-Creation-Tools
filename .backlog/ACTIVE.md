@@ -6,7 +6,19 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
+### [CHORE-BUMP-SKYNET-AND-CTLD](CHORE-BUMP-SKYNET-AND-CTLD/PRD.md) · 🔄
+
+The vendored Skynet is still 3.5.0 while upstream is at 3.7.0, and CTLD is 2.1.0 against 2.1.1 — both open in the drift watch issue #1256 since 2026-11-30. Not a mechanical bump: 3.6.0 changes how the network wakes and how HARM defence behaves, so it owes an in-game check. Third ticket is the answer owed to Flogas, who released both versions, asked David about the VMCT integration on 2026-11-08 and has had no reply (noted 2026-12-03).
+
 ## 🧑 Waiting for a human
+
+### [FIX-DCS-CHECKS-2026-12-04](FIX-DCS-CHECKS-2026-12-04/PRD.md) · 🧑
+
+What David's in-game checks of 2026-12-04 found (#1398): a tanker moved by `veafMove` left DCS's Tanker menu until past its first waypoint (#1378), its escort linked as `Arco 1 - Escort` was not moved, the `-awacs` AWACS had no callsign and its escort would not join it, and `-cargoships` asked Skynet for cargo ships with no radar. One PR. Waits for R59 in `DCS-SESSION-TODO.md` (no pilot needed).
+
+### [FIX-1320-FARP-CTLD2](FIX-1320-FARP-CTLD2/PRD.md) · 🧑
+
+Issue #1320 (Sharko): under CTLD 2 a VEAF FARP was a logistic zone only, and stayed one once destroyed. It is now a troop zone too, and both zones go when it is destroyed. One ticket, branch `fix/1320-farp-ctld2`. Waits for the local check R57 of `DCS-SESSION-TODO.md` (no pilot).
 
 ### [CHORE-DCS-2932-DATA-REGEN](CHORE-DCS-2932-DATA-REGEN/PRD.md) · 🧑
 
@@ -15,10 +27,6 @@ Regenerate the GermanyCW data that predates DCS 2.9.32 (cities, airfield frequen
 ### [FIX-CAMPAIGN-THIRD-SERVER-FLIGHT](FIX-CAMPAIGN-THIRD-SERVER-FLIGHT/PRD.md) · 🧑
 
 What the third evening of "Bouclier de l'Oronte" taught (2026-11-19): a captured airfield offers no slot, since only the airbases owned at build time get Dynamic Slots; the sitac should show what Foothold's does. Scope decided by David: slots on every campaign airfield; players, ranking, ejected pilots, task board and support aircraft in the sitac block. Ten tickets, merged in #1321 (2026-11-20) and #1326 (2026-11-22), shipped in 6.39.0. Waits for ticket 08's redraw of the red garrisons in the Oronte save (live server, server empty, David's go: the same redraw as ticket 12 of FIX-CAMPAIGN-SECOND-SERVER-FLIGHT); the other tickets' in-game checks are flight checks.
-
-### [FIX-CAMPAIGN-SIXTH-SERVER-FLIGHT](FIX-CAMPAIGN-SIXTH-SERVER-FLIGHT/PRD.md) · 🧑
-
-What the 22/11 evening on the Campagne server showed: the capture shows the time left, no repair with an enemy convoy within `network.threat_radius`, an assault convoy gives up the enemies it pressed on in vain, a respawned aircraft keeps its callsign, a garrison's infantry holds one position near the centre, Menagh renamed Minakh in the campaign data (done on the server, 2026-11-23). One PR, merged in #1343 (2026-11-23), shipped in 6.39.1. Waits for ticket 05's measure in DCS (respawn `AWACS Magic` through the bridge and read its callsign before and after, expected `Magic11`; David's DCS was not running on 2026-11-23); the other tickets' flight checks are in their files.
 
 ### [FIX-RECON-OT-FINDINGS](FIX-RECON-OT-FINDINGS/PRD.md) · 🧑
 
@@ -155,10 +163,6 @@ Comments relayed from GitHub to Discord showed their markup in a code block. Now
 ### [FIX-TRIPACK-FIELD-REPORTS](FIX-TRIPACK-FIELD-REPORTS/PRD.md) · 🧑
 
 Three defects from one 6.19.0 flight: Skynet dead and silent, naval groups dragged onto land, a QRA that scrambles and never engages. All landed (#917, #918, #921); R12 and R13 are the in-game readings.
-
-### [FIX-CAMPAIGN-REX-FIELD-REPORTS](FIX-CAMPAIGN-REX-FIELD-REPORTS/PRD.md) · 🧑
-
-Two of Rex's reports of 2026-11-29 that the Campagne log does not explain: vehicles that do not move after an attack, and the waypoints missing at Abu al-Duhur, the first airfield captured. Waits for his details (the vehicle's kind; the slot and what is missing).
 
 ## ⏸ Paused
 

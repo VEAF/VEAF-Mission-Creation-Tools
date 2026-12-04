@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-AIR-THREAT — the red air threat comes to the players
 
-Status: ⬜ ready
+Status: ✅ done
 
 Flight check: on the Campagne server, a blue pilot flying near a red zone meets red fighters that come to him, and a Su-25 or L-39 sweep now and then.
 

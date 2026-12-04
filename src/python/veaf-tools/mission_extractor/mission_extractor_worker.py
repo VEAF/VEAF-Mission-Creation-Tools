@@ -6,6 +6,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
+import yaml
 from mission_tools import (
     DEFAULT_SCRIPTS_LOCATION,
     extract_miz,
@@ -18,9 +19,12 @@ from mission_tools import (
     write_miz,
 )
 from veaf_libs.base_worker import BaseWorker
+from veaf_libs.build_profiles import pipeline_step_enabled_anywhere
 from veaf_libs.i18n import t
+from veaf_libs.injected_groups import remove_build_injected_groups
 from veaf_libs.logger import logger
 from veaf_libs.progress import spinner_context
+from warehouses_injector import record_editor_closures
 
 
 class MissionExtractorWorker(BaseWorker):
@@ -115,6 +119,16 @@ class MissionExtractorWorker(BaseWorker):
                 f"Normalizing the mission file {self.input_mission_path} to a temporary file {temp_mission_file}"
             )
             dcs_mission = read_miz(self.input_mission_path)
+            # The groups the build injects from an aircraft catalogue come back from it at every build:
+            # handed back as source, the shipped warbird templates made the next build of a modern
+            # mission detect WW2 (#1316).
+            if dcs_mission.mission_content:
+                if removed := remove_build_injected_groups(dcs_mission.mission_content):
+                    logger.info(t("extractor.injected_groups_removed", count=len(removed)))
+            # A base the build opened and the maker closed in the Mission Editor came back open at the
+            # next build; `warehouses.yaml` is where the build reads that it must stay closed (#1122).
+            if self._warehouses_step_enabled():
+                record_editor_closures(dcs_mission, self.mission_folder / "src" / "warehouses.yaml")
             write_miz(dcs_mission, temp_mission_file)
 
             # Extract the mission .miz file
@@ -173,6 +187,24 @@ class MissionExtractorWorker(BaseWorker):
 
             # Copy all the extracted files to the mission folder
             shutil.copytree(src=temp_dir, dst=self.mission_folder / "src" / "mission", dirs_exist_ok=True)
+
+    def _warehouses_step_enabled(self) -> bool:
+        """Whether a build of this folder runs the warehouses step, as the build itself decides it.
+
+        With the step off, the build never opened a base, so a closed one is no choice of the maker's:
+        recording it would keep it closed the day the step is switched back on — tripack's own setup
+        while #1122 was open (`pipeline: { warehouses: false }`, slots set by hand in the editor).
+
+        Returns:
+            True when ``mission.yaml`` is absent or unreadable (the step runs by default), or when the
+            base config or one of its profiles leaves the step enabled.
+        """
+        mission_yaml = self.mission_folder / "mission.yaml"
+        try:
+            raw = yaml.safe_load(mission_yaml.read_text(encoding="utf-8")) if mission_yaml.is_file() else None
+        except (OSError, yaml.YAMLError):
+            raw = None
+        return pipeline_step_enabled_anywhere(raw if isinstance(raw, dict) else {}, "warehouses")
 
     def work(self, silent: bool = False) -> None:
         """Main work function."""

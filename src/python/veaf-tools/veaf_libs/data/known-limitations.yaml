@@ -476,10 +476,13 @@ limitations:
     one at a time.
 
 - id: fast-level-aircraft-is-a-harm
-  kind: dcs
-  area: air-defence
-  title: A fast, level aircraft is classified as a HARM — and that is deliberate
+  # Skynet's behaviour, not DCS's: Skynet 3.6.0 recognises an anti-radiation missile by its seeker,
+  # whatever its speed, and VMCT ships 3.7.0 from 6.42.0 (CHORE-BUMP-SKYNET-AND-CTLD).
+  kind: tool
+  area: runtime
+  title: A fast, level aircraft is classified as a HARM by Skynet
   measured: "2026-09-21"
+  fixed_in: "6.42.0"
   symptom: |
     An F-15C on a straight, level run at **804.88 kt** was identified by Skynet as an anti-radiation
     missile, and the SAM sites went into evasion and shut down. Skynet's test is `groundSpeed > 800
@@ -1437,6 +1440,34 @@ limitations:
   workaround: |
     Before 6.29.0, a troop pickup zone (`TRZ_`) placed in the editor at the airfield.
 
+- id: farps-were-no-troop-pickup-zones-and-outlived-their-destruction
+  kind: tool
+  area: runtime
+  title: A VEAF FARP was a CTLD logistic zone but no troop pickup zone, and stayed one once destroyed
+  fixed_in: "6.42.0"
+  symptom: |
+    Under CTLD 2, `veafGrass.buildFarpUnits` registered a FARP (`-farp`, or an editor FARP named `FARP …`)
+    with `registerFOBAsLogistic` only: a helicopter landed beside it could not board troops, which the 5.x
+    FARP offered. The zone was anchored to a point, which CTLD never removes, so crates could still be asked
+    for at a destroyed FARP (#1320). Since the fix the FARP is both zones, and both go when it is destroyed.
+  workaround: |
+    Before 6.42.0, override `veafGrass.buildFarpUnits` to add `registerFOBAsTroopZone`, and remove both zones
+    by script when the FARP dies.
+
+- id: editor-farp-ctld-zones-serve-no-coalition
+  kind: tool
+  area: runtime
+  title: The CTLD zones of an editor FARP named `FARP …` served no coalition
+  fixed_in: "6.42.0"
+  symptom: |
+    `veafGrass.buildFarpUnits` hands CTLD the FARP record's `coalition`. For `-farp` it is the side's number;
+    for a FARP placed in the editor it is the mission file's coalition name (`"blue"`, `"red"`), from
+    `veafMissionDb`. CTLD compares a zone's coalition with a number, so the logistic and troop zones of an
+    editor FARP matched no coalition: no crate and no troops there. Read in the code on 2026-12-03 (#1320), not
+    measured in game. Since the fix, the record's `coalitionId` is handed to CTLD.
+  workaround: |
+    Before 6.42.0, place the FARP with `-farp`, or put a `TRZ_` (troops) and an `LGZ_` (crates) trigger zone at the editor FARP.
+
 - id: ctld-crates-need-usa-or-russia-in-the-mission
   kind: tool
   area: runtime
@@ -2254,17 +2285,22 @@ limitations:
   kind: tool
   area: pipeline
   title: "In a persistent campaign, the enemy side's `warehouses.yaml` block restocks the airfields it holds after the player side"
+  measured: "2026-11-30"
+  fixed_in: "6.42.0"
   symptom: |
     `campaign next` lists every airfield zone under the player side's `airports:` in `src/warehouses.yaml`, so an
     airfield captured in flight has its dynamic slots ready (FIX-CAMPAIGN-THIRD-SERVER-FLIGHT ticket 01). The
-    build then applies the sides one after the other: when the enemy side is declared with no `airports:` list,
-    it stocks every airfield it holds at build time, the campaign's included, and an aircraft type both sides
-    have a dynamic-slot template for is linked to the enemy's template. Once captured, that slot spawns the
-    enemy's template. Read in the code on 2026-11-19; not seen in game: the Oronte campaign gives red no
-    dynamic-slot template.
+    build then applied the sides one after the other: the enemy side, declared with no `airports:` list, stocked
+    every airfield it held at build time, the campaign's included, and linked each aircraft type to its own
+    dynamic-slot template. The shipped catalogue holds a red template for every type, so on the Oronte mission
+    Abu al-Duhur (red at build, captured 2026-11-26) linked `A-10C II  Template Red` and `F-15E S4+ Template Red`
+    (one route point, no plan) while an airfield blue from the start linked the blue templates (20 route points).
+    Measured on `Campagne_Oronte.miz` on 2026-11-30. After the capture the slot spawned the red template: no
+    campaign waypoints, no presets, only DCS's own base (Rex: "Aleppo was waypoint 77" in the A-10C, only
+    waypoint B in the F-15E).
   workaround: |
-    Leave the enemy side out of `src/warehouses.yaml` when it has no players, or give it no dynamic-slot
-    template of a type the player side offers.
+    Fixed: an airfield a side's `airports:` list names is no longer swept up by another side's default.
+    Before the fix, leave the enemy side out of `src/warehouses.yaml` when it has no players.
 
 - id: kill-target-gone-by-name
   kind: dcs
@@ -2317,9 +2353,27 @@ limitations:
   workaround: |
     Submit the editor's callsign with each aircraft unit: a table for a western aircraft
     (`{ [1] = 1, [2] = 1, [3] = 1, name = "Magic11" }`), a number for an eastern one. VEAF's mission records carry it
-    since FIX-CAMPAIGN-SIXTH-SERVER-FLIGHT, so a respawn or a teleport of a Mission Editor group keeps it.
+    since FIX-CAMPAIGN-SIXTH-SERVER-FLIGHT, so a respawn or a teleport of a Mission Editor group keeps it; an AWACS
+    spawned by `-awacs` gets the first free AWACS callsign since FIX-DCS-CHECKS-2026-12-04.
   cost: |
     The campaign's AWACS answered no picture, bogey dope or "clean" for two evenings.
+
+- id: route-tasks-wait-for-their-waypoint
+  kind: dcs
+  area: scripting
+  title: "A route pushed with `setTask` runs a waypoint's tasks only once the group reaches that waypoint, the first one included"
+  measured: "2026-12-04"
+  symptom: |
+    A tanker moved by `veafMove` (Arco 1, Persian Gulf Open Training, DCS 2.9.32) left DCS's native Tanker menu and came
+    back, with its « on station » call, right after it flew past the first waypoint of its new route, about three
+    minutes away: the Tanker task, the beacon and the unlimited fuel sat on that waypoint, as the Mission Editor puts
+    them on the point the tanker starts from. Nothing fails; the tasks simply wait.
+  workaround: |
+    Put the tasks that must run at once on a waypoint the group reaches at once: `veafMove.moveTanker` opens the moved
+    route a minute of flight ahead of the tanker. Not on the aircraft itself: a waypoint inside its turn radius makes the
+    AI circle to reach it.
+  cost: |
+    Issue #1378: a player who called the tanker to him could not find it in the Tanker menu.
 
 - id: qra-has-no-start-time
   kind: tool
@@ -2354,3 +2408,130 @@ limitations:
     Name the airfield by its numeric id where a tool accepts one, or set it in the DCS Mission Editor. The fix
     is a capture on a PC where Kola is installed (`veaf-tools dcs capture-map --parking`): the generator adds the
     ids its dump has and the reference lacks (FEAT-AIRDROMES-DUMP-UNION).
+
+- id: round-trip-turns-a-modern-mission-ww2
+  kind: tool
+  area: pipeline
+  title: "A modern mission with no `mission.era` turned WW2 after `build`, `extract` and `build` again"
+  fixed_in: "6.42.0"
+  symptom: |
+    Without `mission.era`, the build infers the era from the units of `src/mission/mission`, and one WW2 type is
+    enough to say WW2. The first build injects the shipped dynamic-slot catalogue, warbirds included (a modern
+    mission keeps them). `extract` handed those injected groups back as mission source, so the next build saw a
+    Bf 109 there and wrote `veaf.ERA.WW2`: `veafCasMission` then picked WW2 units for a modern mission (#1316).
+    Since 6.42.0, `extract` leaves the groups the build injected out of the source, and the era detection does
+    not read them. A source extracted before still holds them until the next `extract`.
+  workaround: |
+    Set `mission.era: MODERN` in `mission.yaml`, or `pipeline.dynamic_slot_templates: false` when the mission
+    needs no dynamic slot.
+  cost: |
+    Reported by Sharko on 2026-11-19 on a mission converted by `convert v5`: the second build logged "Ère de
+    mission auto-détectée : WW2" and stayed WW2 at every round trip after.
+
+- id: skynet-monitor-with-skynet-false-starts-skynet-without-its-script
+  kind: tool
+  area: pipeline
+  title: "`SKYNET_MONITOR: true` with `SKYNET: false` starts Skynet although its script is not in the mission"
+  symptom: |
+    `SKYNET_MONITOR` requires `SKYNET`, and the build turns a disabled dependency back on with a warning
+    ("requires 'SKYNET' but 'SKYNET' is disabled — auto-enabling 'SKYNET'"). For SKYNET that turns on the
+    `veafSkynet.initialize(...)` call only: `SKYNET: false` still leaves the Skynet-IADS script out of the
+    `.miz`, so the start-up fails in DCS a few seconds into the mission with a Lua error on `SkynetIADS`.
+    Found while fixing #1273, which was the declared-and-enabled case; this one behaved the same before.
+  workaround: |
+    Do not write `SKYNET: false` next to `SKYNET_MONITOR: true`: remove `SKYNET_MONITOR`, or enable `SKYNET`.
+
+- id: one-mod-unit-closes-the-server-to-every-client
+  kind: dcs
+  area: players
+  title: "One unit from a mod — a static object included — kills the join button for every client without that mod"
+  measured: "2026-12-03"
+  symptom: |
+    Placing a **single** unit that comes from a mod makes that mod mandatory for everyone who wants to join.
+    Nothing in the Mission Editor says so, and the build says nothing either. Read in the game's own Lua, DCS
+    2.9.32.30490:
+
+    `MissionEditor/modules/me_mission.lua:3953` — on save, `setRequiredModules(um, a_type)` reads
+    `me_db.unit_by_type[a_type]._origin`, returns early when that plugin is `is_core` or has a core alternative
+    (`_replace_origin_`), and otherwise writes `um.requiredModules[origin] = origin`. Three call sites: `:4134`
+    aircraft, `:4315` vehicles and ships (and their `wagons`), `:4486` **static objects**. A mod's static object
+    therefore counts exactly like a mod aircraft.
+
+    `MissionEditor/modules/mul_server_list.lua:1474` — the client runs `getRequiredModules(a_server)` over the
+    list the server announces and keeps every id missing from its own `base.enableModules`; `:1604-1609` then
+    sets `v.enableStart = false`. The server shows up in the list and cannot be joined. This is not the "pure
+    client" integrity check and there is no server setting to relax: it is the ordinary module requirement, the
+    same one that covers a terrain.
+
+    Worked example, 2026-12-03: the `ModernF15E-SDB` package (GBU-39 for the Modern F-15E) declares
+    `declare_plugin("ModernF15E SDB", …)` and registers a static object `ModernF15E_SDB` through
+    `add_surface_unit`. Its own documentation states that its SDBs work in multiplayer **only** in a mission
+    carrying that object. So the weapon cannot be given to one pilot without closing the server to every pilot
+    who lacks the package.
+  cost: |
+    Turned down the GBU-39 mod a campaign pilot asked for on 2026-11-22 and again on 2026-12-02 (lot
+    CHORE-SDB-MOD-REQUEST): arming one F-15E would have shut the campaign server to every other pilot —
+    A-10, Viggen and helicopters included — and tied them all to the server's exact mod version.
+  workaround: |
+    For a mod **aircraft** the build already handles it: `mission_builder/third_party_mods.py` strips listed mod
+    ids from `requiredModules` (lot FEAT-THIRD-PARTY-MODS), which is why a pilot without the Hercules still loads
+    a mission that has one — the slot is merely unavailable. Add an id to
+    `mission_builder/data/third_party_mods.json`, or per mission to `mission.third_party_mods`.
+
+    **Whether the same strip is safe for a static object is not measured.** An aircraft that cannot be built
+    costs a slot; an object stays planted on the map in front of a client that does not know its type. Settling
+    it needs two DCS clients, one with the mod and one without. Until then, treat a mod's static object as a hard
+    requirement on every client, and weigh a weapon mod by the pilots it locks out, not by the one it arms.
+
+- id: static-building-life-and-local-blast
+  kind: dcs
+  area: spawning
+  title: "A static building has a fixed life, `trigger.action.explosion` removes 2.5 x `power` of it, and the blast only counts on the model"
+  measured: "2026-12-04"
+  symptom: |
+    Measured on David's DCS through the bridge (test mission `VEAF-Test-Usines`), `getLife()` of a fresh static:
+
+    | Type | Life | Explosion `power` that kills it, centred |
+    |---|---|---|
+    | Workshop A | 1600 | 700 (600 leaves 100) |
+    | Tech combine | 1000 | 400 |
+    | Tech hangar A | 500 | 200 |
+    | Warehouse | 400 | 200 (100 leaves 150) |
+    | Fuel tank | 5 | 100 or less |
+    | Tank | 5 | 100 or less |
+
+    `trigger.action.explosion` removes **2.5 x `power`** of life, the same factor for every type (8 steps, 100 to 800,
+    one fresh building and one fresh position per step; a destroyed building left in place spoils the next shot at
+    the same spot).
+
+    **The damage is local to the model.** An explosion 10, 20 or 80 m from the origin of a Workshop A did nothing, one
+    at 40 m did as much as one at the centre: the origin of a shape is not its middle, and the blast must land on the
+    model.
+
+    A real weapon, four AI F-16C with four `{GBU-31V3B}` each, task `Bombing` pushed through the controller: Workshop A,
+    Tech combine, Tech hangar A and Warehouse were all destroyed, confirmed in the game. No type of the campaign's
+    factories and depots resists a 2000 lb bomb.
+  cost: |
+    A report of 2026-12-03, a building at Al-Safira that "4 x 2000 lb did not destroy", was taken for a type too tough
+    for the campaign. It was most likely a miss. The campaign debug log now says where each bomb and missile ends and
+    how far from the nearest target (lot FEAT-CAMPAIGN-IMPACT-LOG).
+  workaround: |
+    Before blaming a type, read the impact lines of the debug log (`[CAMPAIGN FLIGHT]`, `ends N m from <target>`): a bomb
+    that ends beyond a few tens of metres from the model did nothing to it. Not measured: the other `Fortification`
+    statics, and the number of bombs a building takes.
+
+- id: a-smoke-lasts-five-minutes
+  kind: dcs
+  area: ground-ai
+  title: "A `trigger.action.smoke` lasts about 5 minutes, then goes out with no event"
+  measured: "2026-12-04"
+  symptom: |
+    A green smoke from `trigger.action.smoke`, set by a VEAF convoy calling for help on the demo mission
+    (Caucasus, DCS 2.9.32), was seen by eye from 09:03:54 to 09:09:07 mission time: **313 s**. Nothing
+    tells a script that it went out, and `trigger.action.smoke` takes no duration.
+  workaround: |
+    Renew a smoke that must stay up a little under 313 s; the convoy watch does it every 300 s
+    (`ConvoyUnitHandler.SMOKE_RENEW_PERIOD`).
+  cost: |
+    Nothing broke; measured so the convoy's renewal period rests on a value rather than a guess
+    (FEAT-CONVOY-UNDER-FIRE ticket 07, R45 item 4).

@@ -21,12 +21,15 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
 import luadata
 import veaf_tools.commands  # noqa: F401  — side effect: registers every command on `app`
 import yaml
+from mission_builder.group_removal import group_names
+from mission_tools import read_miz
 from mission_tools.mission_constants import get_community_script_files
 from typer.testing import CliRunner
 from veaf_libs.mission_table import CATEGORIES, indexed
@@ -103,7 +106,8 @@ class TestPrepareTheatreBuildValidate(unittest.TestCase):
             self.assertEqual(len(built), 1, f"expected exactly one built .miz, got {built}")
             self._run("extract", str(built[0]), str(mission_folder))
 
-            mission = luadata.read(str(mission_folder / "src" / "mission" / "mission"), encoding="utf-8")
+            # The built mission, the one DCS loads: extract leaves the injected groups out of the source (#1316).
+            mission = read_miz(built[0]).mission_content or {}
 
             # The invariant DCS enforces, asserted directly rather than through the validator: the
             # validator only reports a side with *no* country assigned, so a fix that assigned one
@@ -182,8 +186,7 @@ class TestPrepareTheatreBuildValidate(unittest.TestCase):
             self._run("build", "mission.miz", str(mission_folder), "--scripts-path", str(scripts_root))
 
             built = sorted(mission_folder.glob("*.miz"))
-            self._run("extract", str(built[0]), str(mission_folder))
-            mission = luadata.read(str(mission_folder / "src" / "mission" / "mission"), encoding="utf-8")
+            mission = read_miz(built[0]).mission_content or {}
             templates: dict[str, int] = {}
             for side, side_content in (mission.get("coalition") or {}).items():
                 for country in indexed(side_content.get("country")):
@@ -193,6 +196,51 @@ class TestPrepareTheatreBuildValidate(unittest.TestCase):
                                 templates[side] = templates.get(side, 0) + 1
             self.assertTrue(templates.get("blue"), templates)
             self.assertNotIn("red", templates)
+
+    def test_a_round_trip_keeps_a_modern_mission_modern(self) -> None:
+        """#1316: build → extract → build turned a modern mission WW2, through the shipped warbird templates.
+
+        The first build injects the shipped dynamic-slot catalogue, warbirds included (a modern mission keeps
+        them, decided 2026-10-20). Extract used to hand those groups back as mission source, and the next
+        build's era detection saw a Bf-109 there. Nothing in ``mission.yaml`` sets ``mission.era`` here.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            mission_folder = tmp_path / "mission"
+            scripts_root = self._stub_scripts_root(tmp_path / "scripts")
+            source = mission_folder / "src" / "mission" / "mission"
+
+            self._run("prepare", "--template", "minimal", "--theatre", _THEATRE, str(mission_folder))
+            config = yaml.safe_load((mission_folder / "mission.yaml").read_text(encoding="utf-8")) or {}
+            self.assertFalse((config.get("mission") or {}).get("era"), "the scenario needs no mission.era")
+            # Batumi (22) is blue and offers slots, so every build injects blue's templates
+            (mission_folder / "src" / "mission" / "warehouses").write_text(
+                'warehouses = \n{\n  airports = {\n    [22] = { ["coalition"] = "BLUE", ["dynamicSpawn"] = true },\n'
+                "  },\n  warehouses = {},\n  weapons = {},\n}\n",
+                encoding="utf-8",
+            )
+            (mission_folder / "src" / "warehouses.yaml").write_text(
+                "blue:\n  defaults:\n    fuel: unlimited\n", encoding="utf-8"
+            )
+
+            sources: list[list[str]] = []
+            eras: list[str] = []
+            for _ in range(2):
+                for old in mission_folder.glob("*.miz"):
+                    old.unlink()
+                self._run("build", "mission.miz", str(mission_folder), "--scripts-path", str(scripts_root))
+                built = next(mission_folder.glob("*.miz"))
+                built_groups = group_names(read_miz(built).mission_content or {})
+                self.assertIn("Bf-109K4 Template", built_groups, "the built mission keeps the shipped warbirds")
+                with zipfile.ZipFile(built) as miz:
+                    config_lua = miz.read("l10n/DEFAULT/veaf-config.lua").decode("utf-8", errors="replace")
+                eras += [line.strip() for line in config_lua.splitlines() if line.startswith("veaf.config.era")]
+                self._run("extract", str(built), str(mission_folder))
+                sources.append(group_names(luadata.read(str(source), encoding="utf-8")))
+
+            self.assertEqual(eras, ["veaf.config.era = veaf.ERA.MODERN"] * 2)
+            self.assertEqual(sources[0], sources[1], "the source must not grow from one round trip to the next")
+            self.assertNotIn("Bf-109K4 Template", sources[0], "an injected template is not mission source")
 
 
 if __name__ == "__main__":

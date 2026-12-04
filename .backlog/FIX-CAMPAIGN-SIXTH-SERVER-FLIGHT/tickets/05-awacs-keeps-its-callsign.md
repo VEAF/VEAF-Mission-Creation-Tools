@@ -1,6 +1,6 @@
 # 05 — A respawned AWACS keeps its callsign
 
-Status: 🧑 waiting-human — the measure in DCS (David's DCS, through the bridge), then the flight check
+Status: ✅ done — measured in DCS 2026-12-04; Flight check: buy the AWACS back on the Campagne server and ask it for a picture
 Type: fix
 
 ## Read
@@ -33,3 +33,10 @@ The spawner's comment "skill, payload, callsign survives" had been wrong for the
 - Test: `test_a_respawn_keeps_the_editor_callsign` (a western `Magic11` table and an eastern number), red before the fix.
 - `known-limitations.yaml`: `aircraft-spawned-without-callsign-is-mute` (kind `dcs`, measured 2026-11-22); `docs/agents/dcs-runtime-traps.md` regenerated.
 - **Not done**: the measure in DCS through the bridge. David's DCS was not running on 2026-11-23. To do on a test mission with `AWACS Magic`: `veafAssets.respawn("AWACS Magic")`, read `Group.getByName("AWACS Magic"):getUnit(1):getCallsign()` before and after (expected `Magic11` both times), and ask it for a picture.
+
+## Measured in DCS (2026-12-04)
+
+On `DCS-CHECKS-M1-Demo-FR.miz` (6.41.0+d256a55f), through the bridge: `veafAssets.respawn("Overlord 1")` (the demo's E-3A, a Mission Editor group).
+`getCallsign()` read `Overlord1-1` before and after; the group id went from 3 to 1000015, so it was a real respawn.
+David then asked it for a picture on 286.000 AM from the A-10C II: Overlord answered.
+Side note: the respawned E-3A appeared at 36 900 ft, where the original flew at 30 000 ft.

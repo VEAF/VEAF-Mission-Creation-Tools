@@ -235,12 +235,14 @@ def register_default_actions(catalog: ActionCatalog) -> None:
                     "wind_speed_2000": {"type": "number", "description": "The 2000 m wind, m/s, set by hand."},
                     "wind_direction_2000": {
                         "type": "number",
-                        "description": "Where the 2000 m wind comes FROM, degrees.",
+                        "description": "Where the 2000 m wind comes FROM, degrees. Alone, at the speed it gets "
+                        "by default; wins over wind_veer.",
                     },
                     "wind_speed_8000": {"type": "number", "description": "The 8000 m wind, m/s, set by hand."},
                     "wind_direction_8000": {
                         "type": "number",
-                        "description": "Where the 8000 m wind comes FROM, degrees.",
+                        "description": "Where the 8000 m wind comes FROM, degrees. Alone, at the speed it gets "
+                        "by default.",
                     },
                     "wind_direction": {
                         "type": "number",
@@ -322,7 +324,13 @@ def register_default_actions(catalog: ActionCatalog) -> None:
                         "items": {
                             "type": "object",
                             "properties": {
-                                "name": {"type": "string", "description": "As the cockpit shows it, unique."},
+                                "name": {
+                                    "type": "string",
+                                    "description": (
+                                        "As the cockpit shows it. Repeat it at the same place for a return to "
+                                        "the departure point (HOME, IP, TGT, HOME); never at another place."
+                                    ),
+                                },
                                 "x": {"type": "number"},
                                 "y": {"type": "number"},
                                 "lat": {"type": "number"},

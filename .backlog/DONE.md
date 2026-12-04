@@ -6,6 +6,54 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-CAMPAIGN-SIXTH-SERVER-FLIGHT](FIX-CAMPAIGN-SIXTH-SERVER-FLIGHT/PRD.md) · ✅
+
+What the 22/11 evening on the Campagne server showed: the capture shows the time left, no repair with an enemy convoy within `network.threat_radius`, an assault convoy gives up the enemies it pressed on in vain, a respawned aircraft keeps its callsign, a garrison's infantry holds one position near the centre, Menagh renamed Minakh in the campaign data (done on the server, 2026-11-23). One PR, merged in #1343 (2026-11-23), shipped in 6.39.1. Ticket 05 measured in DCS on 2026-12-04 (#1398): `Overlord 1` respawned through the bridge kept `Overlord1-1` and answered a picture. Closed 2026-12-04. Flight checks: each ticket's `## Flight check` section.
+
+### [FEAT-CAMPAIGN-IMPACT-LOG](FEAT-CAMPAIGN-IMPACT-LOG/PRD.md) · ✅
+
+Say where each bomb or missile ends, for any shooter, players included: "GBU-31 fired by X hit 12 m from Y" with the nearest campaign target and the distance, so a bomb that misses a building by 40 m is read as a miss and not as a tough building. Asked by David 2026-12-04, after the factory measure showed the damage is local. Also writes the factory measure into `known-limitations.yaml`. Closed 2026-12-04. Flight check: on a campaign server with debug on, drop one bomb on a building and one 100 m away; the two lines read about 0-10 m and about 100 m.
+
+### [FIX-CAMPAIGN-FACTORY-BUILDINGS](FIX-CAMPAIGN-FACTORY-BUILDINGS/PRD.md) · ✅
+
+The Al-Safira factory kept a building after 4 x 2000 lb (2026-12-03). Measured on 2026-12-04 through the bridge: every candidate building falls to a GBU-31(V)3/B, so no type is dropped; the survivor was most likely a miss, the damage being local to the model. Ticket 02 (change the defaults) won't fix.
+
+### [FIX-1271-STALE-KNEEBOARD-PAGES](FIX-1271-STALE-KNEEBOARD-PAGES/PRD.md) · ✅
+
+Issue #1271: with the presets or their kneeboard turned off, the presets pages of an earlier build stayed in the built mission. The build now removes the VEAF presets pages it no longer generates, never a page the mission maker added (option 1, David, 2026-12-03). One ticket, branch `fix/1271-stale-kneeboard-pages`.
+
+### [FIX-1270-EXTRACT-SCIENTIFIC-NOTATION](FIX-1270-EXTRACT-SCIENTIFIC-NOTATION/PRD.md) · ✅
+
+`mission extract` stops on `3E-05`, a number Lua and DCS accept, written with an uppercase exponent by a third-party tool (issue #1270). The bundled Lua reader now takes `E` as well as `e`; David chose to fix the reader (2026-12-03).
+
+### [FIX-1122-EDITOR-CLOSED-DYNAMIC-SLOTS](FIX-1122-EDITOR-CLOSED-DYNAMIC-SLOTS/PRD.md) · ✅
+
+Issue #1122 (tripack): dynamic slots unticked in the Mission Editor on a built mission came back at the next build, because `pipeline.warehouses` opens every base of a side declared with no `airports:` list. `extract` now records such a base under `<side>.exclude_airports` in `src/warehouses.yaml` and removes one ticked again, on a build output only (David's option 1, 2026-12-03). One ticket, branch `fix/1122-warehouses-keep-dynamic-slots`.
+
+### [FIX-1248-SBOM-BEST-EFFORT](FIX-1248-SBOM-BEST-EFFORT/PRD.md) · ✅
+
+Issue #1248: the release SBOM step sat between the publication and the `published-latest` move, with no `continue-on-error` and an unpinned `pip install cyclonedx-bom`; a failure would have left everyone on the previous version and skipped the kit and the Unix binaries. Now the last step, best effort, with `cyclonedx-bom` pinned in the dev group of `pyproject.toml` (David's option 1, 2026-12-03). One ticket, branch `fix/1248-sbom-best-effort`.
+
+### [FIX-1244-SET-ROUTE-RETURN-HOME](FIX-1244-SET-ROUTE-RETURN-HOME/PRD.md) · ✅
+
+Issue #1244: `set_route` refused HOME, IP, TGT, HOME. The refusal was already lifted by FIX-AUDIT-FINDINGS-2026-11 (#1236); the schema of a point's `name` still said "unique" and the MCP doc "a repeated name refused". Both now describe the return to the departure point, accepted without a warning as the build does, and one name at two places still refused.
+
+### [CHORE-SDB-MOD-REQUEST](CHORE-SDB-MOD-REQUEST/PRD.md) · ✅
+
+Rex asked twice (2026-11-22, 2026-12-02) for the Modern F-15E mod so the F-15E can carry GBU-39 SDBs on the campaign server. Measured 2026-12-03 in DCS 2.9.32.30490: one mod unit in a mission — a static object included — kills the join button for every client without the mod, and the SDBs only work in multiplayer with that object planted. David decided no on 2026-12-03, and both tickets are closed: the rule is recorded as a DCS trap, and Rex has his answer, posted as David.
+
+### [FIX-CAMPAIGN-BOMBER-CARPET](FIX-CAMPAIGN-BOMBER-CARPET/PRD.md) · ✅
+
+A bought bomber raid killed nothing (bombs on the runway, Rex 2026-11-29): the aim was the zone's centre, an airfield's runway. A raid now aims at the densest cluster of the garrison, and the log tells where each bomb falls and the garrison before and after. Flight check: the next raid on the server gives the per-bomb numbers (why 24 bombs left over 4.7 km); AttackGroup and JDAM stay open if the aim is not enough.
+
+### [FEAT-CAMPAIGN-AIR-THREAT](FEAT-CAMPAIGN-AIR-THREAT/PRD.md) · ✅
+
+Rex found the red air threat harmless. The log showed one red CAP of two MiG-29 at a time, engaging only inside its 22 km circle: a CAP now goes for a player within 30 km of its circle, `cap_per_players` 3 → 2 and `max_flights` 4 → 6, and a light sweep (L-39ZA with R-60M, a chance, a cooldown, paid from the stock) goes for helicopters and attack airplanes when no fighter is up. Closed 2026-12-01; the fight is a flight check.
+
+### [FIX-CAMPAIGN-REX-FIELD-REPORTS](FIX-CAMPAIGN-REX-FIELD-REPORTS/PRD.md) · ✅
+
+Two of Rex's reports of 2026-11-29: the vehicles of a zone garrison drive about their zone and scatter when attacked (`dynamic.garrison`, with a `static` option), and a captured airfield's dynamic slots spawned the red template (no waypoints, no presets) because the enemy side's default sweep re-linked the airfields the player side lists. Closed 2026-11-30; a flight check stays.
+
 ### [FEAT-MCP-EDIT-PROMPTS](FEAT-MCP-EDIT-PROMPTS/PRD.md) · ✅
 
 Nine MCP prompts to add one thing to an existing mission (QRA, combat zone, JTAC, ground group, tanker or AWACS, FARP, carrier group, on-demand CAP, static object), phase 2 of the MCP prompts; moving a group stays out. Closed 2026-11-30.

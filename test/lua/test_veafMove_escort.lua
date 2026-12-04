@@ -769,4 +769,74 @@ function TestVeafMoveAfacRecord:test_a_dynamic_afac_moved_carries_the_move_in_it
   )
 end
 
+-- ---------------------------------------------------------------------------
+-- TestVeafMoveEscortNamedByTheAsset -- DCS check of 2026-12-04 (R56)
+-- ---------------------------------------------------------------------------
+--- The Persian Gulf Open Training names Arco 1's escort `Arco 1 - Escort` and declares it in the asset's
+--- `linked`; veafMove only knew the `<name> escort` convention, and `dcs.log` read
+--- "Arco 1 escort not found for move tanker escort command". The escort stayed behind.
+TestVeafMoveEscortNamedByTheAsset = {}
+
+function TestVeafMoveEscortNamedByTheAsset:setUp()
+  dcs_mocks.reset()
+  self._assets = veafAssets
+  self._scheduleFunction = veaf.scheduleFunction
+  _runScheduledImmediately()
+  veafAssets = { assets = { ["Arco 1"] = { name = "Arco 1", linked = "Arco 1 - Escort" } } }
+end
+
+function TestVeafMoveEscortNamedByTheAsset:tearDown()
+  veafAssets = self._assets
+  veaf.scheduleFunction = self._scheduleFunction
+  dcs_mocks.reset()
+end
+
+function TestVeafMoveEscortNamedByTheAsset:test_the_escort_linked_to_the_asset_is_found()
+  _mission({ ["Arco 1 - Escort"] = _groupData(20, 11) })
+  luaunit.assertEquals(veafMove.escortGroupName("Arco 1"), "Arco 1 - Escort")
+end
+
+function TestVeafMoveEscortNamedByTheAsset:test_a_linked_group_with_no_escort_task_is_not_the_escort()
+  veafAssets.assets["Arco 1"].linked = { "Arco 1 - Decoy", "Arco 1 - Escort" }
+  _mission({ ["Arco 1 - Decoy"] = _groupData(30, nil), ["Arco 1 - Escort"] = _groupData(20, 11) })
+  luaunit.assertEquals(veafMove.escortGroupName("Arco 1"), "Arco 1 - Escort")
+end
+
+function TestVeafMoveEscortNamedByTheAsset:test_the_convention_still_wins()
+  _mission({ ["Arco 1 escort"] = _groupData(21, 11), ["Arco 1 - Escort"] = _groupData(20, 11) })
+  luaunit.assertEquals(veafMove.escortGroupName("Arco 1"), "Arco 1 escort")
+end
+
+function TestVeafMoveEscortNamedByTheAsset:test_no_asset_no_escort_gives_the_convention()
+  veafAssets = nil
+  _mission({})
+  luaunit.assertEquals(veafMove.escortGroupName("Arco 1"), "Arco 1" .. veafMove.EscortGroupNameSuffix)
+end
+
+function TestVeafMoveEscortNamedByTheAsset:test_the_linked_escort_task_is_repaired()
+  dcs_mocks.addGroup("Arco 1", { _id = 99 })
+  dcs_mocks.addGroup("Arco 1 - Escort", { _id = 20 })
+  _mission({ ["Arco 1 - Escort"] = _groupData(20, 11) })
+
+  luaunit.assertTrue(veafMove.reestablishEscortTask("Arco 1"))
+
+  local entry = dcs_mocks.tasksSet[#dcs_mocks.tasksSet]
+  luaunit.assertEquals(entry.group, "Arco 1 - Escort")
+  luaunit.assertEquals(entry.task.params.route.points[2].task.params.tasks[1].params.groupId, 99)
+end
+
+function TestVeafMoveEscortNamedByTheAsset:test_the_linked_escort_is_found_for_the_teleport()
+  dcs_mocks.addGroup("Arco 1", { _id = 99 })
+  -- not alive: teleportEscort stops at the live-group check, past the name it looked for
+  _mission({ ["Arco 1 - Escort"] = _groupData(20, 11) })
+  veafMove.teleportEscort("Arco 1", { x = 0, y = 0, alt = 6000, speed = 200 }, { x = -1000, y = 0, alt = 6000, speed = 200 })
+  local named = false
+  for _, line in ipairs(dcs_mocks.logs) do
+    if line.text:find("Arco 1 - Escort not found", 1, true) then
+      named = true
+    end
+  end
+  luaunit.assertTrue(named, "teleportEscort looked for another name")
+end
+
 os.exit(luaunit.LuaUnit.run())

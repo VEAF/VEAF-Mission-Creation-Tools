@@ -48,9 +48,9 @@ modules:
 | Champ | Type | Défaut | Description |
 |-------|------|--------|-------------|
 | `enabled` | booléen | `false` | Activer l'intégration Skynet |
-| `include_red_in_radio` | booléen | `false` | Ajouter l'état IADS rouge au menu radio F10 |
+| `include_red_in_radio` | booléen | `false` | Ajouter l'état IADS rouge au menu radio F10. Le menu, visible des deux camps, propose aussi la [vue carte de Skynet](https://veaf.github.io/Skynet-IADS/3.7.0/map-view/) |
 | `debug_red` | booléen | `false` | Debug verbeux Skynet pour la coalition rouge |
-| `include_blue_in_radio` | booléen | `false` | Ajouter l'état IADS bleu au menu radio F10 |
+| `include_blue_in_radio` | booléen | `false` | Ajouter l'état IADS bleu au menu radio F10. Le menu, visible des deux camps, propose aussi la [vue carte de Skynet](https://veaf.github.io/Skynet-IADS/3.7.0/map-view/) |
 | `debug_blue` | booléen | `false` | Debug verbeux Skynet pour la coalition bleue |
 | `dynamic_spawn` | booléen | `false` | Intégrer aussi les groupes apparus **en cours de mission** — voir [Apparitions en cours de mission](#dynamic-spawn) |
 | `spotter_network` | booléen | `false` | Activer le réseau de guetteurs — voir [Réseau de guetteurs](#spotter-network) |

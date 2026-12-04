@@ -28,6 +28,7 @@ from veaf_libs.base_worker import BaseWorker
 from veaf_libs.dcs_countries import country_id_for_name
 from veaf_libs.dcs_units_parser import parse_dcs_units
 from veaf_libs.i18n import t, tn
+from veaf_libs.injected_groups import TEMPLATE_SLOT_PASSWORD
 from veaf_libs.logger import logger
 from veaf_libs.progress import spinner_context
 
@@ -518,17 +519,6 @@ class AircraftGroupsYAMLValidator:
         return report
 
 
-# FIX-TEMPLATE-SLOTS-VISIBLE: locked slot password applied to injected templates,
-# as defence-in-depth on top of hiddenOnPlanner/hiddenOnMFD. DCS stores the slot
-# password as a non-reversible salted `salt:hash` at group level (the hashing
-# algorithm is not public, so we cannot generate one from a plaintext at build —
-# this constant is a fixed hash captured from the DCS Mission Editor). The
-# plaintext is the deliberately-trivial, throwaway word "motdepasse" — this is
-# not an access secret, it just stops a template slot being taken by accident
-# (and templates are already hidden from the briefing slot list anyway).
-_TEMPLATE_SLOT_PASSWORD = "PmJhVFN21Er:LOlEElfvfTfCCEQAkDRvYhpPnZZAzp88mgo_m5Twv0I"
-
-
 def _entries(container: object) -> list[dict]:
     """Return the dicts of a DCS sequence table, whether it is a list or a ``1..N`` dict.
 
@@ -911,7 +901,7 @@ class AircraftGroupsInjectorWorker(BaseWorker):
         prepared["hiddenOnMFD"] = True
         prepared["hidden"] = True
         prepared["lateActivation"] = True
-        prepared["password"] = _TEMPLATE_SLOT_PASSWORD
+        prepared["password"] = TEMPLATE_SLOT_PASSWORD
         if "groupId" in prepared:
             prepared["groupId"] = allocator.claim("group", prepared["groupId"])
         for unit in _group_units(prepared):

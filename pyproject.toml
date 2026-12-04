@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "veaf-tools"
-version = "6.41.0"
+version = "6.42.0"
 description = "A set of tools that help set up and run dynamic DCS World missions"
 authors = ["VEAF <https://www.veaf.org>"]
 license = "ISC"
@@ -54,8 +54,9 @@ mypy = ">=1.8"
 pytest = ">=8.0"
 pytest-cov = ">=5.0"
 types-PyYAML = ">=6.0"
-pypdf = ">=6,<7"
+pypdf = ">=7,<8"
 pytest-xdist = ">=3.6"
+cyclonedx-bom = "9.0.2"
 
 [tool.poetry.group.build.dependencies]
 # Build tools — not needed for the quality gate, only for creating the .exe

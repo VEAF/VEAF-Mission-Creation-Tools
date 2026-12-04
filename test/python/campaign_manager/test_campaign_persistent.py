@@ -111,6 +111,7 @@ class TestTheDynamicBlock:
                 "threat_radius": 4000,
             },
             "infantry_radius": 800,
+            "garrison": {"behaviour": "static", "wander_range": 300, "pause": 120, "disperse_seconds": 0},
             "demolition": {"troops": "Sapeurs", "range": 4000, "fuse": 90},
             "warehouse": {"enabled": False, "load": 5},
             "bombers": {"enabled": True, "seconds": 1800, "min_distance": 60000, "escort": True, "package_delay": 120},
@@ -142,6 +143,10 @@ class TestTheDynamicBlock:
             ({"economy": {"bank": 1}}, "dynamic.economy.bank"),
             ({"hunter": {"chance": 150}}, "dynamic.hunter.chance"),
             ({"intel": "yes"}, "dynamic.intel"),
+            ({"garrison": {"behaviour": "patrol"}}, "dynamic.garrison.behaviour"),
+            ({"garrison": {"wander_range": 0}}, "dynamic.garrison.wander_range"),
+            ({"garrison": {"pause": 0}}, "dynamic.garrison.pause"),
+            ({"garrison": {"disperse_seconds": -1}}, "dynamic.garrison.disperse_seconds"),
             ({"weather": 1}, "dynamic.weather"),
             ({"resources": {"start": -5}}, "dynamic.resources.start"),
             ({"resources": {"prices": {"T-72B": "cheap"}}}, "dynamic.resources.prices"),
@@ -212,6 +217,22 @@ class TestTheAircraft:
     def test_air_settings(self) -> None:
         air = _persistent(dynamic={"air": {"strike_seconds": 600, "max_flights": 2}}).dynamic["air"]
         assert (air["strike_seconds"], air["max_flights"]) == (600, 2)
+
+    def test_the_light_sweep_is_shipped_with_r60m_and_has_its_own_settings(self) -> None:
+        # FEAT-CAMPAIGN-AIR-THREAT 02
+        air = _persistent(dynamic={"air": {"sweep_chance": 50, "sweep_cooldown_seconds": 600}}).dynamic["air"]
+        assert (air["sweep_chance"], air["sweep_cooldown_seconds"]) == (50, 600)
+        sweep = air["red"]["sweep"]
+        assert sweep["type"] == "L-39ZA"
+        assert any(
+            "R_60" in str(pylon["CLSID"]) or "60" in str(pylon["CLSID"])
+            for pylon in sweep["payload"]["pylons"].values()
+        )
+
+    def test_a_sweep_chance_above_a_hundred_is_refused(self) -> None:
+        campaign, issues = _parse(head={"mode": "persistent"}, dynamic={"air": {"sweep_chance": 101}})
+        assert campaign is None
+        assert any("dynamic.air.sweep_chance" in m for m in _errors(issues))
 
 
 class TestTheDataTable:

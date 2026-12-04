@@ -127,6 +127,8 @@ veaf-tools mission export MaMission.miz --format yaml --output mission.yaml
 
 Extrait un fichier de mission .miz dans un dossier.
 
+Les groupes que le build a injectés depuis un catalogue d'avions (`spawnables.yaml`, `dynamic-slot-templates.yaml`, le vôtre ou celui livré) ne reviennent pas dans `src/mission/mission` : le build suivant les réinjecte. Pour modifier un de ces gabarits, modifiez-le dans le catalogue de la mission, pas dans l'éditeur de mission.
+
 | Nom | Type | Obligatoire | Description |
 |---|---|---|---|
 | `MISSION_NAME_OR_FILE` | `str` | non | Nom de mission ; extraira depuis la mission portant ce nom (fichier .miz le plus récent) ; peut être un fichier .miz. Défaut `mission.miz`. |

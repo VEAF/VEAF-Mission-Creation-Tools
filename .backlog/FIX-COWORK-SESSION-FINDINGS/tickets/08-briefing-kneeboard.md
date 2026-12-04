@@ -1,6 +1,6 @@
 # 08 — The briefing in the kneeboard
 
-Status: 🧑 waiting-human
+Status: ✅ done
 
 David: the briefing should also be in the kneeboard, as JPEG, the maps at least.
 
@@ -27,3 +27,10 @@ Done in the code: `mission_briefing/briefing_kneeboard.py` draws the pages at 15
 Known gap: an archive keeps a page a previous run wrote and this one no longer writes, until the next build.
 Tests: `test_briefing_kneeboard.py`, `test_the_kneeboard_pages_go_into_the_folder_and_every_archive`, `test_no_kneeboard_writes_none_and_removes_the_previous_pages`.
 Left: the check in DCS (David) — the pages show in a dynamic-slot AJS-37's kneeboard and one other type's, in order, readable, JPEG read like PNG.
+
+## Checked in DCS (2026-12-04)
+
+David's DCS 2.9.32, the Persian Gulf Open Training rebuilt from `develop` (6.41.0+20087877), single player.
+- F/A-18C (placed slot « Stennis F/A-18C #2 »): the briefing pages are there, in portrait, readable, in order.
+- F-14B (placed slot « Stennis F-14B #1 »): the same.
+- Not checked: a dynamic-slot AJS-37 — David has no AJS-37 module, and dynamic slots need server mode. The JPEG pages read like the PNG ones on two types; nothing type-specific is expected.

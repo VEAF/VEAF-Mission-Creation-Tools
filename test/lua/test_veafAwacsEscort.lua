@@ -281,6 +281,91 @@ function TestAwacsSpawn:test_the_spawn_command_hands_the_awacs_to_skynet()
   luaunit.assertEquals(added, { { network = "blue iads", group = "AWACS E-3A" } })
 end
 
+--- A group Skynet refuses says which of the two reasons it was (R-cargoships, 2026-12-04: the player read
+--- "network not found or group not supported" for cargo ships, whose network was there).
+local function refusedBySkynet(networkExists)
+  local originalSkynet = veafSkynet
+  veafSkynet = {
+    declareSpawn = function() end,
+    defaultIADS = { [tostring(coalition.side.BLUE)] = "blue iads" },
+    integratesDynamicSpawns = function()
+      return false
+    end,
+    addGroupToNetwork = function()
+      return false
+    end,
+    getIadsOfCoalition = function()
+      return networkExists and {} or nil
+    end,
+  }
+  -- the message is shown only to a player, who went through the security gate: let them through
+  local knownPilot = veafSpawn.SECURITY_CHECKS.KNOWN_PILOT
+  veafSpawn.SECURITY_CHECKS.KNOWN_PILOT = function()
+    return true
+  end
+  dcs_mocks.messages = {}
+  veafSpawn.executeCommand(SPOT, "_spawn awacs, side blue", coalition.side.BLUE, nil, false, nil, nil, nil, nil, nil, nil, false)
+  veafSpawn.SECURITY_CHECKS.KNOWN_PILOT = knownPilot
+  veafSkynet = originalSkynet
+end
+
+function TestAwacsSpawn:test_a_group_skynet_cannot_take_says_so()
+  refusedBySkynet(true)
+  luaunit.assertEquals(#dcs_mocks.messagesContaining("blue iads"), 1)
+  luaunit.assertEquals(#dcs_mocks.messagesContaining(veaf.t("spawn.iads_group_not_supported", "blue iads")), 1)
+end
+
+function TestAwacsSpawn:test_a_missing_network_says_so()
+  refusedBySkynet(false)
+  luaunit.assertEquals(#dcs_mocks.messagesContaining(veaf.t("spawn.iads_network_not_found", "blue iads")), 1)
+end
+
+--- R41 (2026-12-04): the `-awacs` A-50 read `getCallsign() == -1`, `dcs.log` logged
+--- `wMessage::buildSpeech()` the second it appeared, and an escort would not join it while it joined
+--- the editor's E-3A. A unit submitted without a callsign gets none (`aircraft-spawned-without-callsign-is-mute`).
+function TestAwacsSpawn:test_a_western_awacs_gets_an_awacs_callsign()
+  veafSpawn.spawnAwacs(SPOT, awacsOptions())
+  luaunit.assertEquals(submitted().units[1].callsign, { [1] = 1, [2] = 1, [3] = 1, name = "Overlord11" })
+end
+
+function TestAwacsSpawn:test_an_eastern_awacs_gets_a_numeric_callsign()
+  local options = awacsOptions()
+  options.country = "RUSSIA"
+  options.side = coalition.side.RED
+  veafSpawn.spawnAwacs(SPOT, options)
+  luaunit.assertEquals(submitted().units[1].callsign, 101)
+end
+
+--- A callsign already flying is not handed out twice: two AWACS answering to one name.
+local function airplaneCalled(name, callsign)
+  dcs_mocks.addGroup(name, {
+    getUnits = function()
+      return {
+        {
+          getCallsign = function()
+            return callsign
+          end,
+        },
+      }
+    end,
+  })
+end
+
+function TestAwacsSpawn:test_a_callsign_already_flying_is_not_handed_out_again()
+  airplaneCalled("Overlord 1", "Overlord1-1") -- what the demo's E-3A answers to `getCallsign`
+  veafSpawn.spawnAwacs(SPOT, awacsOptions())
+  luaunit.assertEquals(submitted().units[1].callsign, { [1] = 2, [2] = 1, [3] = 1, name = "Magic11" })
+end
+
+function TestAwacsSpawn:test_a_number_already_flying_is_not_handed_out_again()
+  airplaneCalled("A-50 editor", "101")
+  local options = awacsOptions()
+  options.country = "RUSSIA"
+  options.side = coalition.side.RED
+  veafSpawn.spawnAwacs(SPOT, options)
+  luaunit.assertEquals(submitted().units[1].callsign, 102)
+end
+
 function TestAwacsSpawn:test_awacs_types_match_the_dcs_awacs_attribute()
   -- `dcsUnits.yaml` lists four types with the `AWACS` attribute (2026-10-04); the Python side checks
   -- the fuel against it, this checks nothing was dropped from the table

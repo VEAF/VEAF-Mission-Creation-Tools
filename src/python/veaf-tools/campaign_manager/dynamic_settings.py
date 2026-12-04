@@ -25,7 +25,7 @@ from veaf_libs.mission_validator import ERROR, ValidationIssue
 from campaign_manager.models import COALITIONS
 
 #: The roles an aircraft is declared for, per side.
-AIR_ROLES: tuple[str, ...] = ("cap", "cas", "sead", "bomber")
+AIR_ROLES: tuple[str, ...] = ("cap", "cas", "sead", "bomber", "sweep")
 
 #: What each side flies when `dynamic.air` does not say: type, DCS loadout name, aircraft per flight.
 DEFAULT_AIR: dict[str, dict[str, dict[str, Any]]] = {
@@ -34,12 +34,15 @@ DEFAULT_AIR: dict[str, dict[str, dict[str, Any]]] = {
         "cas": {"type": "Su-25", "loadout": "FAB-250*4,UB-13*2,R-60M*2,Fuel*2", "count": 2},
         "sead": {"type": "MiG-27K", "loadout": "Kh-25MPU*2,R-60M*2,Fuel", "count": 2},
         "bomber": {"type": "Tu-22M3", "loadout": "FAB-500*33", "count": 1},
+        # the light sweep: a cheap aeroplane that goes for helicopters and attack airplanes when no fighter is up
+        "sweep": {"type": "L-39ZA", "loadout": "R-60Mx2", "count": 1},
     },
     "blue": {
         "cap": {"type": "F-15C", "loadout": "AIM-9*2,AIM-120*2,AIM-7*4,Fuel*3", "count": 2},
         "cas": {"type": "A-10C", "loadout": "AGM-65D*2,Mk-82*6,AIM-9*2,ECM", "count": 2},
         "sead": {"type": "FA-18C_hornet", "loadout": "AIM-9X*2, AIM-120C-5*2, AGM-88C*2, FUEL", "count": 2},
         "bomber": {"type": "B-1B", "loadout": "Mk-84*24", "count": 1},
+        "sweep": {"type": "L-39ZA", "loadout": "R-60Mx2", "count": 1},
     },
 }
 
@@ -62,6 +65,11 @@ def _flag(value: Any) -> bool:
 
 def _text(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
+
+
+def _behaviour(value: Any) -> bool:
+    """How a zone's garrison vehicles behave: they drive about the zone, or stay where they were drawn."""
+    return value in ("wander", "static")
 
 
 def _sides(value: Any) -> bool:
@@ -131,6 +139,7 @@ _SCHEMA: dict[str, Check | dict[str, Check]] = {
     "route_failure_seconds": _natural,
     "helicopter": _helicopters,
     "supply_crate": _text,
+    "garrison": {"behaviour": _behaviour, "wander_range": _positive, "pause": _positive, "disperse_seconds": _natural},
     "hunter": {"enabled": _flag, "ground_kills": _positive, "air_kills": _positive, "chance": _percent},
     "economy": {
         "start_credits": _natural,
@@ -211,6 +220,8 @@ _AIR_SETTINGS: dict[str, Check] = {
     "max_flights": _natural,
     "cap_per_players": _positive,
     "cap_helicopter_chance": _percent,
+    "sweep_chance": _percent,
+    "sweep_cooldown_seconds": _natural,
 }
 
 

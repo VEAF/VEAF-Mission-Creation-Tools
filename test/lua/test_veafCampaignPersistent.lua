@@ -753,7 +753,8 @@ end
 
 -- FIX-CAMPAIGN-SECOND-SERVER-FLIGHT 06: Hama's 42 units, its SA-5 battery included, in one go froze the server
 function TestCampaignDormancy:test_a_waking_garrison_comes_group_by_group_its_battery_last_never_split()
-  local data = persistentData({ wake_units_per_beat = 10 })
+  -- static: the 25 vehicles stay one DCS group, as the battery and its radar must
+  local data = persistentData({ wake_units_per_beat = 10, garrison = { behaviour = "static" } })
   data.zones[3].garrison = largeGarrison("Poti", 25, 6)
   veafCampaign.data = data
   veafCampaign.initialize()

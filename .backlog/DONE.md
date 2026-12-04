@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-CAMPAIGN-SIXTH-SERVER-FLIGHT](FIX-CAMPAIGN-SIXTH-SERVER-FLIGHT/PRD.md) · ✅
+
+What the 22/11 evening on the Campagne server showed: the capture shows the time left, no repair with an enemy convoy within `network.threat_radius`, an assault convoy gives up the enemies it pressed on in vain, a respawned aircraft keeps its callsign, a garrison's infantry holds one position near the centre, Menagh renamed Minakh in the campaign data (done on the server, 2026-11-23). One PR, merged in #1343 (2026-11-23), shipped in 6.39.1. Ticket 05 measured in DCS on 2026-12-04 (#1398): `Overlord 1` respawned through the bridge kept `Overlord1-1` and answered a picture. Closed 2026-12-04. Flight checks: each ticket's `## Flight check` section.
+
 ### [FEAT-CAMPAIGN-IMPACT-LOG](FEAT-CAMPAIGN-IMPACT-LOG/PRD.md) · ✅
 
 Say where each bomb or missile ends, for any shooter, players included: "GBU-31 fired by X hit 12 m from Y" with the nearest campaign target and the distance, so a bomb that misses a building by 40 m is read as a miss and not as a tough building. Asked by David 2026-12-04, after the factory measure showed the damage is local. Also writes the factory measure into `known-limitations.yaml`. Closed 2026-12-04. Flight check: on a campaign server with debug on, drop one bomb on a building and one 100 m away; the two lines read about 0-10 m and about 100 m.

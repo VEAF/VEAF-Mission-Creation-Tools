@@ -1,6 +1,6 @@
 # 05 — `-cargoships` spawns nothing, silently
 
-Status: 🧑 waiting-human — fixed on stubs, to check in DCS
+Status: ✅ done — checked in DCS 2026-12-04; the demo's workaround still to remove
 Type: fix
 Files: `src/scripts/veaf/veafShortcuts.lua` (`-cargoships`, `-escortedcargoships`, `-combatships`), `veafSpawn.lua` (`doSpawnGroup` for ship groups), `veaf-units.yaml` (`cargoships-nodef`), tests
 
@@ -22,3 +22,8 @@ Test on stubs: the generated group is submitted as a ship group at the requested
 ## Demo workaround to remove
 
 Two native cargo ships placed in the zone (`tools/gen_06_corrections.py`).
+
+## Checked in DCS (2026-12-04)
+
+Demo mission (6.41.0+d256a55f), `-cargoships` marker at sea: `[r]-Cargo ships with no defense#10445` created with its five ships (`dcs.log` 17:43:42), « est apparu » on screen.
+The IADS message that followed is FIX-DCS-CHECKS-2026-12-04 ticket 04.

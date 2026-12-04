@@ -542,7 +542,9 @@ function veafSpawn.executeCommand(
                     if not veafSkynet.getIadsOfCoalition(networkName, groupObject:getCoalition()) then
                       key = "spawn.iads_network_not_found"
                     end
-                    veaf.loggers.get(veafSpawn.Id):info("%s not added to IADS %s (%s)", veaf.p(groupObject:getName()), veaf.p(networkName), key)
+                    veaf.loggers
+                      .get(veafSpawn.Id)
+                      :info("%s not added to IADS %s (%s)", veaf.p(groupObject:getName()), veaf.p(networkName), key)
                     if not bypassSecurity then
                       trigger.action.outText(veaf.t(key, options.skynet), 15)
                     end

@@ -1120,7 +1120,8 @@ carried no callsign, so `veafAssets.respawn` submitted none.
 
 **What to do:** Submit the editor's callsign with each aircraft unit: a table for a western aircraft
 (`{ [1] = 1, [2] = 1, [3] = 1, name = "Magic11" }`), a number for an eastern one. VEAF's mission records carry it
-since FIX-CAMPAIGN-SIXTH-SERVER-FLIGHT, so a respawn or a teleport of a Mission Editor group keeps it.
+since FIX-CAMPAIGN-SIXTH-SERVER-FLIGHT, so a respawn or a teleport of a Mission Editor group keeps it; an AWACS
+spawned by `-awacs` gets the first free AWACS callsign since FIX-DCS-CHECKS-2026-12-04.
 
 *What it cost:* The campaign's AWACS answered no picture, bogey dope or "clean" for two evenings.
 
@@ -1375,6 +1376,21 @@ DCS window in front and uncovered, and returns it black on a capture of all scre
 
 *What it cost:* Before it, a recon run took the computer for its whole length: 203 Open Training photos were taken
 with the window in the background (2026-11-17).
+
+### A route pushed with `setTask` runs a waypoint's tasks only once the group reaches that waypoint, the first one included {#route-tasks-wait-for-their-waypoint}
+
+Measured **2026-12-04**.
+
+A tanker moved by `veafMove` (Arco 1, Persian Gulf Open Training, DCS 2.9.32) left DCS's native Tanker menu and came
+back, with its « on station » call, right after it flew past the first waypoint of its new route, about three
+minutes away: the Tanker task, the beacon and the unlimited fuel sat on that waypoint, as the Mission Editor puts
+them on the point the tanker starts from. Nothing fails; the tasks simply wait.
+
+**What to do:** Put the tasks that must run at once on a waypoint the group reaches at once: `veafMove.moveTanker` opens the moved
+route a minute of flight ahead of the tanker. Not on the aircraft itself: a waypoint inside its turn radius makes the
+AI circle to reach it.
+
+*What it cost:* Issue #1378: a player who called the tanker to him could not find it in the Tanker menu.
 
 ## Weather and wind {#weather}
 

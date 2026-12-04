@@ -59,6 +59,42 @@ R36 (the C-130 on Ramstein stand #111, 997 m out, reads `EQUIPMENT (AB_Ramstein)
 removed; GermanyCW turned out to have type-100 stands, so M2 was not needed. R4's answer — a C-130 on a
 `100` is moved up to 1 473 m away or seated inside a hangar — is in `known-limitations.yaml`.
 
+### R59. A moved tanker stays a tanker and takes its escort along; a `-awacs` AWACS has a callsign — **no pilot needed**
+
+[`FIX-DCS-CHECKS-2026-12-04`](.backlog/FIX-DCS-CHECKS-2026-12-04/PRD.md) tickets 01, 02 and 03, branch `fix/dcs-checks-2026-12-04` (issue #1378).
+On the mocks: the moved route opens a minute ahead of the tanker on a waypoint carrying its Tanker task, beacon and unlimited fuel; the escort linked as `Arco 1 - Escort` is found; a `-awacs` AWACS is submitted with a callsign.
+What the mocks cannot show: when DCS starts the Tanker task, whether the tanker flies its new first waypoint without circling, and whether an escort joins a spawned AWACS.
+
+**Prepare**: rebuild the Persian Gulf OT copy `D:\dev\_VEAF\tmp\dcs-checks-2026-12-04\M8-PersianGulf\` from this branch, and the demo mission's check copy `DCS-CHECKS-M1-Demo-FR.miz` too (bridge in both).
+
+1. Persian Gulf OT, slot « Stennis F/A-18C #2 » on deck, engines running. Take note of the UTC time at each step (`dcs.log`).
+   1. Native comms menu (`\`) → Tanker: Arco 1 is listed.
+   2. F10 → VEAF → DÉPLACER → « Arco 1 … — ouest - WEST ».
+   3. Open the native Tanker menu again **20 s** after the command, then **90 s** after.
+   4. F10 map: find Arco 1 and its escort.
+   5. `grep -i "escort" dcs.log` for the lines of the move.
+
+   | Seen | Means |
+   |---|---|
+   | Arco 1 in the Tanker menu at 90 s (or already at 20 s) | ticket 01 ✅ |
+   | Arco 1 still absent at 90 s, back after about 3 min | the Tanker task waits for a later waypoint: ticket 01 re-opened, note when it came back |
+   | Arco 1 circles near where it appeared before going to its race-track | the first waypoint is too close: ticket 01 re-opened, note the circle's size |
+   | The escort flies beside Arco 1 near its new race-track, no `not found` line | ticket 02 ✅ |
+   | `Arco 1 - Escort not found` or `carries no Escort task` in the log | ticket 02 re-opened, with the line |
+
+2. Demo mission, the A-10C II slot at Kutaisi. Through the bridge, `veafShortcuts.executeCommand` at sea west of Sukhumi:
+   1. `-awacs hdg 90, escort fox3` (red A-50, as on 2026-12-04). Read `Group.getByName("AWACS A-50"):getUnit(1):getCallsign()`.
+   2. Wait 3 min, then read the distance between the AWACS and `AWACS A-50 escort`, and whether the escort is in the air.
+   3. Same with `-awacs hdg 90, escort fox3, side blue` (a blue E-3A, `AWACS E-3A`).
+
+   | Seen | Means |
+   |---|---|
+   | callsign `101` (red) / `Overlord11` or the next free one (blue), no `buildSpeech` error at the spawn | ticket 03's fix holds |
+   | callsign `-1` | the callsign is not submitted: ticket 03 re-opened |
+   | both escorts within 2 NM of their AWACS after 3 min | ticket 03 ✅ and FEAT-AWACS-ESCORT-COMMANDS 04 can go on to R41 item 2 |
+   | the blue escort joins, the red one lands | not the callsign: a red escort will not escort a spawned A-50; new ticket, with both runs |
+   | both escorts land | not the callsign either: compare with `Overlord 1`'s escort (task, `groupId`, route) |
+
 ### R58. A menu reserved to one side is not shown to the other side's slot (#1317) — **no pilot needed**
 
 Branch `fix/1317-human-group-coalition`. `veafRadio` now records each human group's side from the birth event (`unitCoalition`); before, it stayed `nil` and every side guard let every group through. On the mocks: a blue and a red group get their side, and a blue per-pilot menu is rendered for the blue group only. What the mocks cannot show: what DCS hands over for a real slot, and for a dynamic slot.

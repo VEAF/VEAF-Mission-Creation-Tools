@@ -328,6 +328,65 @@ function veafMove._findOrbitTaskInPoint(point)
   return nil
 end
 
+--- Seconds of flight between a moved tanker and the waypoint carrying its tasks.
+veafMove.TANKER_TASKS_POINT_SECONDS = 60
+
+--- The waypoint a moved tanker's route opens on: a minute ahead of it, carrying every task its route had
+--- up to the orbit, the Orbit excepted, which stays on the refuelling leg.
+---
+--- #1378, measured in DCS on 2026-12-04 (R56): a tanker moved by `moveTanker` left DCS's native Tanker
+--- menu until it flew past its first waypoint, three minutes away, because its Tanker task sat on that
+--- waypoint — as the Mission Editor puts it, on the point the tanker starts from. A group runs a
+--- waypoint's tasks once it reaches it, so the tasks go on a waypoint it reaches at once.
+---
+--- Not on the tanker itself: a waypoint the AI has already passed or sits inside its turn radius makes it
+--- circle to reach it (the same reason `teleportEscort` offsets its first point). A minute of flight
+--- ahead, never beyond half way to the next waypoint, on the straight line to it.
+---
+--- The tasks are **moved**, not copied: a beacon or a Tanker task started twice is noise at best.
+---
+--- @param fromPoint table mission-table point `{ x, y }` the tanker flies from
+--- @param points table the route being rewritten, the tasks taken out of its waypoints up to `orbitIndex`
+--- @param orbitIndex number the waypoint carrying the Orbit
+--- @param alt number metres
+--- @param speed number m/s
+--- @return table the waypoint to insert first
+function veafMove._tankerTasksPoint(fromPoint, points, orbitIndex, alt, speed)
+  local tasks = {}
+  for index = 1, orbitIndex do
+    local container = points[index].task
+    if container and container.params and container.params.tasks then
+      local kept = {}
+      for _, task in ipairs(container.params.tasks) do
+        if task.id == "Orbit" then
+          task.number = #kept + 1
+          table.insert(kept, task)
+        else
+          task.number = #tasks + 1
+          table.insert(tasks, task)
+        end
+      end
+      container.params.tasks = kept
+    end
+  end
+
+  local towards = points[1]
+  local dx, dy = towards.x - fromPoint.x, towards.y - fromPoint.y
+  local legLength = math.sqrt(dx * dx + dy * dy)
+  local ahead = math.min(speed * veafMove.TANKER_TASKS_POINT_SECONDS, legLength / 2)
+  local ratio = legLength > 0 and ahead / legLength or 0
+  return {
+    x = fromPoint.x + dx * ratio,
+    y = fromPoint.y + dy * ratio,
+    alt = alt,
+    alt_type = towards.alt_type or "BARO",
+    speed = speed,
+    type = "Turning Point",
+    action = "Turning Point",
+    task = { id = "ComboTask", params = { tasks = tasks } },
+  }
+end
+
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 -- Change tanker mission parameters
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -606,6 +665,17 @@ function veafMove.moveTanker(eventPos, groupName, speed, alt, hdg, distance, tel
     point3.alt = endLegPoint.alt
     point3.speed = endLegPoint.speed
     veaf.loggers.get(veafMove.Id):trace("newpoint3=%s", veaf.lp(point3))
+  end
+
+  -- #1378: open the moved route on the tanker's tasks, right ahead of where it is about to fly from
+  local fromPoint = teleportPoint
+  if not teleport then
+    local leader = unitGroup:getUnit(1)
+    local position = leader and leader:getPoint()
+    fromPoint = position and { x = position.x, y = position.z }
+  end
+  if fromPoint then
+    table.insert(points, 1, veafMove._tankerTasksPoint(fromPoint, points, routeData.orbitIndex, alt, speed))
   end
 
   --actually move the group

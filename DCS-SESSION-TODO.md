@@ -436,6 +436,7 @@ The mocks prove what the watchdog hands to DCS; they cannot say whether DCS lets
   The single-waypoint route is not the cause: `Overlord 1 escort`, placed in the editor, also has one waypoint and follows its E-3A.
   **The discriminating run**: `veafSpawn.spawnEscort("fox3", "Overlord 1", …)` — same code, but escorting the editor's E-3A — joined it at FL300 within 2 min (1.1 NM and closing).
   So DCS refuses to escort the AWACS **spawned from its type** by `-awacs`, not the escort's task. No error in `dcs.log`.
+  A lead, not proven: the spawned A-50 has **no callsign** (`getCallsign()` answers `-1`), and `dcs.log` logs `Error in wMessage::buildSpeech(), event = wMsgFlightOnStation` at the second it appeared (17:57:24.723).
 - Item 2: not run, no escort to defend. Items 3 and 4: not run.
 
 

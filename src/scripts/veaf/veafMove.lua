@@ -770,6 +770,38 @@ function veafMove.findEscortTask(groupName_escort)
 end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- The name of a group's escort.
+--
+-- `<name> escort` (EscortGroupNameSuffix) when such a group is in the mission; otherwise the group the
+-- asset of that name declares in `linked` and that carries an Escort task. The Persian Gulf Open
+-- Training names Arco 1's escort `Arco 1 - Escort` and links it to the asset: moving the tanker logged
+-- "Arco 1 escort not found" and left the escort behind (DCS check of 2026-12-04, R56).
+--
+-- @param escorted_groupName, string, the escorted group
+-- @return string, the escort's name; the conventional one when nothing else is found, so that callers
+--         keep reporting what they looked for
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+function veafMove.escortGroupName(escorted_groupName)
+  local conventional = escorted_groupName .. veafMove.EscortGroupNameSuffix
+  if veaf.getGroupRecord(conventional) then
+    return conventional
+  end
+  if veafAssets and veafAssets.assets then
+    for _, asset in pairs(veafAssets.assets) do
+      if asset.name == escorted_groupName and asset.linked then
+        local linked = type(asset.linked) == "string" and { asset.linked } or asset.linked
+        for _, linkedGroup in pairs(linked) do
+          if veafMove.findEscortTask(linkedGroup) then
+            return linkedGroup
+          end
+        end
+      end
+    end
+  end
+  return conventional
+end
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
 -- Puts a group's escort back where the Mission Editor drew it, alongside the group itself.
 --
 -- Repairing the Escort task is not enough on its own. A respawn recreates the asset at its mission
@@ -790,7 +822,7 @@ end
 -- @return boolean, true when an escort was respawned; false when this group has no escort
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 function veafMove.respawnEscort(escorted_groupName)
-  local groupName_escort = escorted_groupName .. veafMove.EscortGroupNameSuffix
+  local groupName_escort = veafMove.escortGroupName(escorted_groupName)
 
   if not veaf.getGroupRecord(groupName_escort) then
     veaf.loggers.get(veafMove.Id):trace("respawnEscort: %s has no escort in the mission", escorted_groupName)
@@ -822,7 +854,7 @@ end
 -- @return boolean, true when a repair was scheduled; false when this group has no escort to repair
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 function veafMove.reestablishEscortTask(escorted_groupName, delay)
-  local groupName_escort = escorted_groupName .. veafMove.EscortGroupNameSuffix
+  local groupName_escort = veafMove.escortGroupName(escorted_groupName)
 
   if not Group.getByName(groupName_escort) then
     veaf.loggers.get(veafMove.Id):trace("reestablishEscortTask: %s has no escort", escorted_groupName)
@@ -889,7 +921,7 @@ function veafMove.teleportEscort(escorted_groupName, movePoint, teleportPoint)
 
   --verify the existence of the escort and proper configuration
   local escortedId = Group.getID(unitGroup) --this and only this serves as a groupID, what is given in EscortData does not correspond on the DCS side
-  local groupName_escort = escorted_groupName .. veafMove.EscortGroupNameSuffix --standardized escort groupName
+  local groupName_escort = veafMove.escortGroupName(escorted_groupName)
 
   if not Group.getByName(groupName_escort) then
     veaf.loggers.get(veafMove.Id):info(groupName_escort .. " not found for move tanker escort command")

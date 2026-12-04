@@ -281,6 +281,45 @@ function TestAwacsSpawn:test_the_spawn_command_hands_the_awacs_to_skynet()
   luaunit.assertEquals(added, { { network = "blue iads", group = "AWACS E-3A" } })
 end
 
+--- A group Skynet refuses says which of the two reasons it was (R-cargoships, 2026-12-04: the player read
+--- "network not found or group not supported" for cargo ships, whose network was there).
+local function refusedBySkynet(networkExists)
+  local originalSkynet = veafSkynet
+  veafSkynet = {
+    declareSpawn = function() end,
+    defaultIADS = { [tostring(coalition.side.BLUE)] = "blue iads" },
+    integratesDynamicSpawns = function()
+      return false
+    end,
+    addGroupToNetwork = function()
+      return false
+    end,
+    getIadsOfCoalition = function()
+      return networkExists and {} or nil
+    end,
+  }
+  -- the message is shown only to a player, who went through the security gate: let them through
+  local knownPilot = veafSpawn.SECURITY_CHECKS.KNOWN_PILOT
+  veafSpawn.SECURITY_CHECKS.KNOWN_PILOT = function()
+    return true
+  end
+  dcs_mocks.messages = {}
+  veafSpawn.executeCommand(SPOT, "_spawn awacs, side blue", coalition.side.BLUE, nil, false, nil, nil, nil, nil, nil, nil, false)
+  veafSpawn.SECURITY_CHECKS.KNOWN_PILOT = knownPilot
+  veafSkynet = originalSkynet
+end
+
+function TestAwacsSpawn:test_a_group_skynet_cannot_take_says_so()
+  refusedBySkynet(true)
+  luaunit.assertEquals(#dcs_mocks.messagesContaining("blue iads"), 1)
+  luaunit.assertEquals(#dcs_mocks.messagesContaining(veaf.t("spawn.iads_group_not_supported", "blue iads")), 1)
+end
+
+function TestAwacsSpawn:test_a_missing_network_says_so()
+  refusedBySkynet(false)
+  luaunit.assertEquals(#dcs_mocks.messagesContaining(veaf.t("spawn.iads_network_not_found", "blue iads")), 1)
+end
+
 --- R41 (2026-12-04): the `-awacs` A-50 read `getCallsign() == -1`, `dcs.log` logged
 --- `wMessage::buildSpeech()` the second it appeared, and an escort would not join it while it joined
 --- the editor's E-3A. A unit submitted without a callsign gets none (`aircraft-spawned-without-callsign-is-mute`).

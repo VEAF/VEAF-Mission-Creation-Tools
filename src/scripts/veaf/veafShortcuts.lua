@@ -1517,7 +1517,7 @@ function veafShortcuts.buildDefaultList()
     VeafAlias:new()
       :setName("-cargoships")
       :setDescription("Cargo ships")
-      :setVeafCommand("_spawn group, name cargoships-nodef, country RUSSIA, offroad, speed 60, skynet true")
+      :setVeafCommand("_spawn group, name cargoships-nodef, country RUSSIA, offroad, speed 60")
       :setBypassSecurity(false)
   )
   veafShortcuts.AddAlias(

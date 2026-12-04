@@ -132,6 +132,8 @@ The low-fuel return of an AI cow (2.1.1's actual fix) needs a cow flying for hou
 A copy of the Persian Gulf OT built from `develop` (6.41.0+20087877), in `D:\dev\_VEAF\tmp\dcs-checks-2026-12-04\M8-PersianGulf\`.
 
 - **#1250 (#1389), an upper wind's direction given alone** — a weather variant with `wind_speed: 5`, `wind_direction: 270`, `wind_direction_8000: 180` and no `wind_speed_8000`. Mission Editor, *Time and weather*, 2026-12-04: at 26000 ft 27 kt **blows to 0°** (from 180, applied), at 6600 ft 21 kt to 110°, at 33 ft 10 kt to 90°. ✅
+- **#1122 (#1395), a base closed in the Mission Editor after a build stays closed** — David unticked *Dynamic Spawn* on Ras Al Khaimah Intl (open in the build) and saved; `mission extract` logged it and wrote it under `blue.exclude_airports`; the rebuilt `.miz` has it `dynamicSpawn = false`, and the Mission Editor shows it unticked. ✅
+- **#1271 (#1394), stale presets kneeboard pages removed** — the same extract brought the 72 presets pages back into `src/mission/KNEEBOARD/`; with `pipeline.presets.kneeboards: false` the build logged « 73 pages de kneeboard d'un build précédent retirées », the `.miz` holds 0 presets or calibration page and its 38 briefing pages; in game (F/A-18C), the kneeboard shows the briefing pages and no presets nor calibration page. ✅
 
 ### R56. #1378 — a tanker moved by `veafMove` leaves DCS's native Tanker menu — **measured 2026-12-04**
 
@@ -162,6 +164,8 @@ Already measured on 2.9.31 (vehicles only): the fix does **not** resolve « kill
    - **No S_EVENT_KILL at all, only `S_EVENT_DEAD`**: the kill reaches the campaign through the DEAD path only; note which handlers see it.
 
 **(b) « Prepare Mission » and the radio presets — « Prepare Mission stores unchangeable radio presets ».** No pilot needed.
+
+**Not measured, dropped (David, 2026-12-04)**: « Prepare Mission » puts the player in the cockpit to set it up, so the check means reprogramming a channel at the UFC — cockpit work for a case VEAF does not meet, since the tools write the presets.
 
 1. Build any mission with a preset radio plan (the Open Training Caucasus does), open it in the Mission Editor.
 2. Run « Prepare Mission » (find its menu entry in the editor and say which one it was), save, open a client slot's radio page.

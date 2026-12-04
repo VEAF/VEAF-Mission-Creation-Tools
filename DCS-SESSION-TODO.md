@@ -428,6 +428,17 @@ The mocks prove what the watchdog hands to DCS; they cannot say whether DCS lets
 
 ### R41. `-awacs` and `-escort` — does the escort defend? — **no pilot needed for the AWACS half**
 
+**Measured 2026-12-04** on `DCS-CHECKS-M1-Demo-FR.miz` (6.41.0+d256a55f), bridge readings:
+
+- Item 1, the AWACS: ✅. `-awacs hdg 90, escort fox3` spawned a **red** `AWACS A-50` (red is the command's default side) at FL300, 294 kt, on its race-track (track 090, then turning back through 039, 339, 277); the message gave 251.000 MHz AM; Skynet logged it added to `red iads` with a 204 km radar range.
+- Item 1, the escort: ❌. `AWACS A-50 escort` (an F-15C, one aircraft) never joined: it went down and landed at Gudauta.
+  Three escorts respawned through the bridge did the same: `#2` with the `Escort` task also pushed by `controller:setTask`, `#3` with the group's main task forced to `Escort` (the clone keeps the template's, `Intercept`).
+  The single-waypoint route is not the cause: `Overlord 1 escort`, placed in the editor, also has one waypoint and follows its E-3A.
+  **The discriminating run**: `veafSpawn.spawnEscort("fox3", "Overlord 1", …)` — same code, but escorting the editor's E-3A — joined it at FL300 within 2 min (1.1 NM and closing).
+  So DCS refuses to escort the AWACS **spawned from its type** by `-awacs`, not the escort's task. No error in `dcs.log`.
+- Item 2: not run, no escort to defend. Items 3 and 4: not run.
+
+
 [`FEAT-AWACS-ESCORT-COMMANDS`](.backlog/FEAT-AWACS-ESCORT-COMMANDS/tickets/04-in-game-check.md) ticket 04.
 The mocks prove what is handed to DCS; three things only DCS can answer: whether an AWACS built from its type (no template, no callsign set) flies its race-track and answers on its frequency, whether the datalink and Skynet take it, and above all **whether an escort shoots** or only flies alongside — the defect David asked this lot not to ship.
 

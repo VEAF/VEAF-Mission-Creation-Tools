@@ -281,6 +281,52 @@ function TestAwacsSpawn:test_the_spawn_command_hands_the_awacs_to_skynet()
   luaunit.assertEquals(added, { { network = "blue iads", group = "AWACS E-3A" } })
 end
 
+--- R41 (2026-12-04): the `-awacs` A-50 read `getCallsign() == -1`, `dcs.log` logged
+--- `wMessage::buildSpeech()` the second it appeared, and an escort would not join it while it joined
+--- the editor's E-3A. A unit submitted without a callsign gets none (`aircraft-spawned-without-callsign-is-mute`).
+function TestAwacsSpawn:test_a_western_awacs_gets_an_awacs_callsign()
+  veafSpawn.spawnAwacs(SPOT, awacsOptions())
+  luaunit.assertEquals(submitted().units[1].callsign, { [1] = 1, [2] = 1, [3] = 1, name = "Overlord11" })
+end
+
+function TestAwacsSpawn:test_an_eastern_awacs_gets_a_numeric_callsign()
+  local options = awacsOptions()
+  options.country = "RUSSIA"
+  options.side = coalition.side.RED
+  veafSpawn.spawnAwacs(SPOT, options)
+  luaunit.assertEquals(submitted().units[1].callsign, 101)
+end
+
+--- A callsign already flying is not handed out twice: two AWACS answering to one name.
+local function airplaneCalled(name, callsign)
+  dcs_mocks.addGroup(name, {
+    getUnits = function()
+      return {
+        {
+          getCallsign = function()
+            return callsign
+          end,
+        },
+      }
+    end,
+  })
+end
+
+function TestAwacsSpawn:test_a_callsign_already_flying_is_not_handed_out_again()
+  airplaneCalled("Overlord 1", "Overlord1-1") -- what the demo's E-3A answers to `getCallsign`
+  veafSpawn.spawnAwacs(SPOT, awacsOptions())
+  luaunit.assertEquals(submitted().units[1].callsign, { [1] = 2, [2] = 1, [3] = 1, name = "Magic11" })
+end
+
+function TestAwacsSpawn:test_a_number_already_flying_is_not_handed_out_again()
+  airplaneCalled("A-50 editor", "101")
+  local options = awacsOptions()
+  options.country = "RUSSIA"
+  options.side = coalition.side.RED
+  veafSpawn.spawnAwacs(SPOT, options)
+  luaunit.assertEquals(submitted().units[1].callsign, 102)
+end
+
 function TestAwacsSpawn:test_awacs_types_match_the_dcs_awacs_attribute()
   -- `dcsUnits.yaml` lists four types with the `AWACS` attribute (2026-10-04); the Python side checks
   -- the fuel against it, this checks nothing was dropped from the table

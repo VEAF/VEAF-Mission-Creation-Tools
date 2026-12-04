@@ -127,6 +127,27 @@ Issue #1320, branch `fix/1320-farp-ctld2`. On the mocks: `-farp` registers a CTL
 
 The low-fuel return of an AI cow (2.1.1's actual fix) needs a cow flying for hours: it is not checked here.
 
+### R57. Three tool fixes merged on 2026-12-03, seen in DCS — **session of 2026-12-04**
+
+A copy of the Persian Gulf OT built from `develop` (6.41.0+20087877), in `D:\dev\_VEAF\tmp\dcs-checks-2026-12-04\M8-PersianGulf\`.
+
+- **#1250 (#1389), an upper wind's direction given alone** — a weather variant with `wind_speed: 5`, `wind_direction: 270`, `wind_direction_8000: 180` and no `wind_speed_8000`. Mission Editor, *Time and weather*, 2026-12-04: at 26000 ft 27 kt **blows to 0°** (from 180, applied), at 6600 ft 21 kt to 110°, at 33 ft 10 kt to 90°. ✅
+- **#1122 (#1395), a base closed in the Mission Editor after a build stays closed** — David unticked *Dynamic Spawn* on Ras Al Khaimah Intl (open in the build) and saved; `mission extract` logged it and wrote it under `blue.exclude_airports`; the rebuilt `.miz` has it `dynamicSpawn = false`, and the Mission Editor shows it unticked. ✅
+- **#1271 (#1394), stale presets kneeboard pages removed** — the same extract brought the 72 presets pages back into `src/mission/KNEEBOARD/`; with `pipeline.presets.kneeboards: false` the build logged « 73 pages de kneeboard d'un build précédent retirées », the `.miz` holds 0 presets or calibration page and its 38 briefing pages; in game (F/A-18C), the kneeboard shows the briefing pages and no presets nor calibration page. ✅
+
+### R56. #1378 — a tanker moved by `veafMove` leaves DCS's native Tanker menu — **measured 2026-12-04**
+
+Issue #1378 (Oulsky, Persian Gulf Open Training). Measured with David on 2026-12-04, DCS 2.9.32, the Persian Gulf OT rebuilt from `develop` (6.41.0+20087877), slot « Stennis F/A-18C #2 » on deck, engines running, COMM 1 on preset 4 (Arco 1, 291.0 AM):
+
+1. Native comms menu → Tanker, before the move: **Arco 1 listed**.
+2. F10 → VEAF → DÉPLACER → « Arco 1 … — ouest - WEST » (`dcs.log`, 17:08:59 UTC: `teleportEscort: Arco 1 escort not found for move tanker escort command` — the asset links `Arco 1 - Escort`).
+3. Tanker menu right after the move: **absent**; 4 minutes later: **absent**.
+4. F10 map: the aircraft reads `Arco1-1` (callsign kept).
+5. COMM 1 set by hand to 124.0 AM: **Arco 1 listed**.
+
+Reading, corrected by David the same day: DCS's native Tanker menu lists every tanker running its Tanker task **whatever the radio is tuned to** — the frequency only matters to be answered. So step 5 says nothing about the frequency: Arco 1 reappeared because step 5 came later than step 3. The tanker drops out of the menu for several minutes after the move (the recreated group has not yet resumed its Tanker task) — line « absent right after, present later » of the investigation's table, with a delay of several minutes.
+**Second run, a fresh mission, 2026-12-04**: move at 17:19:30 UTC (`dcs.log`); Arco 1 back in the Tanker menu, with the radio call « Arco1-1, on station at bullseye 238 for 100 at 18000 » (mission time 09:05:41), before 17:24:19 UTC — so under 4 min 49 s — **right after it passed its first waypoint**, the one the move put near the player. The Tanker task sits on that waypoint (the route's WP1 carries Tanker, Orbit, beacon, unlimited fuel); the teleported group only starts it once it flies past the point, about three minutes away by design (`moveTanker`). Not a frequency problem: the tanker is missing from the menu while it transits to its first waypoint. Separate defect: the escort is not moved (`Arco 1 escort not found`, the asset names it `Arco 1 - Escort`). Not written to the issue: waits for David's go.
+
 ### R55. Two DCS 2.9.31 fixes, still unmeasured on 2.9.32 — **a pilot for (a), none for (b)**
 
 [`CHORE-DCS-2932-DATA-REGEN`](.backlog/CHORE-DCS-2932-DATA-REGEN/PRD.md) 04. DCS 2.9.31 (build 29434) lists two fixes that touch what VMCT reads or writes; David runs DCS 2.9.32.30490 since 2026-11-26. Nothing is known yet: a measurement goes to `known-limitations.yaml` (`kind: dcs`, with its date and the value), no measurement, nothing is written.
@@ -143,6 +164,8 @@ Already measured on 2.9.31 (vehicles only): the fix does **not** resolve « kill
    - **No S_EVENT_KILL at all, only `S_EVENT_DEAD`**: the kill reaches the campaign through the DEAD path only; note which handlers see it.
 
 **(b) « Prepare Mission » and the radio presets — « Prepare Mission stores unchangeable radio presets ».** No pilot needed.
+
+**Not measured, dropped (David, 2026-12-04)**: « Prepare Mission » puts the player in the cockpit to set it up, so the check means reprogramming a channel at the UFC — cockpit work for a case VEAF does not meet, since the tools write the presets.
 
 1. Build any mission with a preset radio plan (the Open Training Caucasus does), open it in the Mission Editor.
 2. Run « Prepare Mission » (find its menu entry in the editor and say which one it was), save, open a client slot's radio page.
@@ -311,6 +334,14 @@ On the mocks: the tiers, the hysteresis, the marker and its security, the "Auto 
 
 ### R45. A convoy under fire, from the shipped build — **no pilot needed**
 
+**Measured 2026-12-04** on `DCS-CHECKS-M1-Demo-FR.miz` (6.41.0+d256a55f), the convoy spawned through the bridge (`veafShortcuts.executeCommand`) in the `Embuscade` zone, David in a blue A-10C II slot on the ground at Kutaisi:
+
+- `armor 1, defense 0` is not a weak convoy: it came with 4 IFV Warrior, saw one BMP-2 at a time, fought, and destroyed two of the three without calling.
+- Items 2 (`GROUNDAI.convoys`, outgunned fall back toward an airbase) and 3 (SRS voice): not run.
+- Item 1, the last point: ✅. `armor 0, defense 0` (no armoured vehicle) made contact at 18:35:15 UTC, fell back and held (`no contact for 60 s, holding`), set `calledForHelp`; David saw the *TROOPS IN CONTACT* message, the green smoke on the convoy and the red one on a BMP-2.
+- Item 4: ✅. With the renewal switched off through the bridge (`SMOKE_RENEW_PERIOD = 3600`), the green smoke set at 09:03:54 mission time went out at 09:09:07: **313 s**. `SMOKE_RENEW_PERIOD = 300` is already just below it, nothing to change; written to `known-limitations.yaml` (`a-smoke-lasts-five-minutes`).
+
+
 [`FEAT-CONVOY-UNDER-FIRE`](.backlog/FEAT-CONVOY-UNDER-FIRE/PRD.md), ticket 07.
 Already seen on 2026-10-08 with the module hot-loaded into a running mission (`D:\dev\_VEAF\tmp\dcs-session-2026-10-08-convoy\`, probes `p*.lua` through `fiddle.sh`): the watch made contact at 1.9 km before any shot, the trucks left at once and whole, the Bradleys closed in and destroyed a BMP-2 and a BTR-80 in 16 s from ~1.3 km without a loss, the convoy held after 60 s, and `resume` brought the trucks back.
 **Run again on the shipped build the same day**, the demo's `convoy-ambush` step (`recette_pont.py`, 2 checks, 0 failed): `-convoy, dest EMBUSCADE, side blue` was attached to the watch by the spawn itself, made contact, split, closed in and destroyed the three red vehicles without a loss (20 vehicles out of 20 intact), held, and `_gc convoy, resume` merged it back into one group. Items 1 and 5 below are done but for the text and the smokes, not looked at.
@@ -404,6 +435,18 @@ The mocks prove what the watchdog hands to DCS; they cannot say whether DCS lets
    - **To tune**: a CAP that gives up too early or too late — the cut-off (`veafSpawn.CAP_COLD_CUTOFF`) and the boundaries are estimates, change them through `fiddle.sh` on the live mission before changing the code.
 
 ### R41. `-awacs` and `-escort` — does the escort defend? — **no pilot needed for the AWACS half**
+
+**Measured 2026-12-04** on `DCS-CHECKS-M1-Demo-FR.miz` (6.41.0+d256a55f), bridge readings:
+
+- Item 1, the AWACS: ✅. `-awacs hdg 90, escort fox3` spawned a **red** `AWACS A-50` (red is the command's default side) at FL300, 294 kt, on its race-track (track 090, then turning back through 039, 339, 277); the message gave 251.000 MHz AM; Skynet logged it added to `red iads` with a 204 km radar range.
+- Item 1, the escort: ❌. `AWACS A-50 escort` (an F-15C, one aircraft) never joined: it went down and landed at Gudauta.
+  Three escorts respawned through the bridge did the same: `#2` with the `Escort` task also pushed by `controller:setTask`, `#3` with the group's main task forced to `Escort` (the clone keeps the template's, `Intercept`).
+  The single-waypoint route is not the cause: `Overlord 1 escort`, placed in the editor, also has one waypoint and follows its E-3A.
+  **The discriminating run**: `veafSpawn.spawnEscort("fox3", "Overlord 1", …)` — same code, but escorting the editor's E-3A — joined it at FL300 within 2 min (1.1 NM and closing).
+  So DCS refuses to escort the AWACS **spawned from its type** by `-awacs`, not the escort's task. No error in `dcs.log`.
+  A lead, not proven: the spawned A-50 has **no callsign** (`getCallsign()` answers `-1`), and `dcs.log` logs `Error in wMessage::buildSpeech(), event = wMsgFlightOnStation` at the second it appeared (17:57:24.723).
+- Item 2: not run, no escort to defend. Items 3 and 4: not run.
+
 
 [`FEAT-AWACS-ESCORT-COMMANDS`](.backlog/FEAT-AWACS-ESCORT-COMMANDS/tickets/04-in-game-check.md) ticket 04.
 The mocks prove what is handed to DCS; three things only DCS can answer: whether an AWACS built from its type (no template, no callsign set) flies its race-track and answers on its frequency, whether the datalink and Skynet take it, and above all **whether an escort shoots** or only flies alongside — the defect David asked this lot not to ship.

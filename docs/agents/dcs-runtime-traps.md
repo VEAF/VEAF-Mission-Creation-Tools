@@ -1254,6 +1254,20 @@ error.
 
 *What it cost:* The allied push of "Marteau du Golan" (2026-10-28) did not move during its first test.
 
+### A `trigger.action.smoke` lasts about 5 minutes, then goes out with no event {#a-smoke-lasts-five-minutes}
+
+Measured **2026-12-04**.
+
+A green smoke from `trigger.action.smoke`, set by a VEAF convoy calling for help on the demo mission
+(Caucasus, DCS 2.9.32), was seen by eye from 09:03:54 to 09:09:07 mission time: **313 s**. Nothing
+tells a script that it went out, and `trigger.action.smoke` takes no duration.
+
+**What to do:** Renew a smoke that must stay up a little under 313 s; the convoy watch does it every 300 s
+(`ConvoyUnitHandler.SMOKE_RENEW_PERIOD`).
+
+*What it cost:* Nothing broke; measured so the convoy's renewal period rests on a value rather than a guess
+(FEAT-CONVOY-UNDER-FIRE ticket 07, R45 item 4).
+
 ## Mission scripting {#scripting}
 
 ### A Lua file with more than 200 top-level locals is refused whole {#lua-chunk-over-200-locals-is-refused}

@@ -2501,3 +2501,19 @@ limitations:
     Before blaming a type, read the impact lines of the debug log (`[CAMPAIGN FLIGHT]`, `ends N m from <target>`): a bomb
     that ends beyond a few tens of metres from the model did nothing to it. Not measured: the other `Fortification`
     statics, and the number of bombs a building takes.
+
+- id: a-smoke-lasts-five-minutes
+  kind: dcs
+  area: ground-ai
+  title: "A `trigger.action.smoke` lasts about 5 minutes, then goes out with no event"
+  measured: "2026-12-04"
+  symptom: |
+    A green smoke from `trigger.action.smoke`, set by a VEAF convoy calling for help on the demo mission
+    (Caucasus, DCS 2.9.32), was seen by eye from 09:03:54 to 09:09:07 mission time: **313 s**. Nothing
+    tells a script that it went out, and `trigger.action.smoke` takes no duration.
+  workaround: |
+    Renew a smoke that must stay up a little under 313 s; the convoy watch does it every 300 s
+    (`ConvoyUnitHandler.SMOKE_RENEW_PERIOD`).
+  cost: |
+    Nothing broke; measured so the convoy's renewal period rests on a value rather than a guess
+    (FEAT-CONVOY-UNDER-FIRE ticket 07, R45 item 4).

@@ -127,6 +127,18 @@ Issue #1320, branch `fix/1320-farp-ctld2`. On the mocks: `-farp` registers a CTL
 
 The low-fuel return of an AI cow (2.1.1's actual fix) needs a cow flying for hours: it is not checked here.
 
+### R56. #1378 — a tanker moved by `veafMove` leaves DCS's native Tanker menu — **measured 2026-12-04**
+
+Issue #1378 (Oulsky, Persian Gulf Open Training). Measured with David on 2026-12-04, DCS 2.9.32, the Persian Gulf OT rebuilt from `develop` (6.41.0+20087877), slot « Stennis F/A-18C #2 » on deck, engines running, COMM 1 on preset 4 (Arco 1, 291.0 AM):
+
+1. Native comms menu → Tanker, before the move: **Arco 1 listed**.
+2. F10 → VEAF → DÉPLACER → « Arco 1 … — ouest - WEST » (`dcs.log`, 17:08:59 UTC: `teleportEscort: Arco 1 escort not found for move tanker escort command` — the asset links `Arco 1 - Escort`).
+3. Tanker menu right after the move: **absent**; 4 minutes later: **absent**.
+4. F10 map: the aircraft reads `Arco1-1` (callsign kept).
+5. COMM 1 set by hand to 124.0 AM: **Arco 1 listed**.
+
+Reading: the recreated group answers on 124.0, not on 291.0 — the `SetFrequency` given after `setTask` in `replaceMission` does not take (line « absent on 291, present on 124 » of the investigation's table). Not written to the issue: waits for David's go.
+
 ### R55. Two DCS 2.9.31 fixes, still unmeasured on 2.9.32 — **a pilot for (a), none for (b)**
 
 [`CHORE-DCS-2932-DATA-REGEN`](.backlog/CHORE-DCS-2932-DATA-REGEN/PRD.md) 04. DCS 2.9.31 (build 29434) lists two fixes that touch what VMCT reads or writes; David runs DCS 2.9.32.30490 since 2026-11-26. Nothing is known yet: a measurement goes to `known-limitations.yaml` (`kind: dcs`, with its date and the value), no measurement, nothing is written.

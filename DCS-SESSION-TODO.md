@@ -127,6 +127,12 @@ Issue #1320, branch `fix/1320-farp-ctld2`. On the mocks: `-farp` registers a CTL
 
 The low-fuel return of an AI cow (2.1.1's actual fix) needs a cow flying for hours: it is not checked here.
 
+### R57. Three tool fixes merged on 2026-12-03, seen in DCS — **session of 2026-12-04**
+
+A copy of the Persian Gulf OT built from `develop` (6.41.0+20087877), in `D:\dev\_VEAF\tmp\dcs-checks-2026-12-04\M8-PersianGulf\`.
+
+- **#1250 (#1389), an upper wind's direction given alone** — a weather variant with `wind_speed: 5`, `wind_direction: 270`, `wind_direction_8000: 180` and no `wind_speed_8000`. Mission Editor, *Time and weather*, 2026-12-04: at 26000 ft 27 kt **blows to 0°** (from 180, applied), at 6600 ft 21 kt to 110°, at 33 ft 10 kt to 90°. ✅
+
 ### R56. #1378 — a tanker moved by `veafMove` leaves DCS's native Tanker menu — **measured 2026-12-04**
 
 Issue #1378 (Oulsky, Persian Gulf Open Training). Measured with David on 2026-12-04, DCS 2.9.32, the Persian Gulf OT rebuilt from `develop` (6.41.0+20087877), slot « Stennis F/A-18C #2 » on deck, engines running, COMM 1 on preset 4 (Arco 1, 291.0 AM):

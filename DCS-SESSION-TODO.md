@@ -334,6 +334,14 @@ On the mocks: the tiers, the hysteresis, the marker and its security, the "Auto 
 
 ### R45. A convoy under fire, from the shipped build — **no pilot needed**
 
+**Measured 2026-12-04** on `DCS-CHECKS-M1-Demo-FR.miz` (6.41.0+d256a55f), the convoy spawned through the bridge (`veafShortcuts.executeCommand`) in the `Embuscade` zone, David in a blue A-10C II slot on the ground at Kutaisi:
+
+- `armor 1, defense 0` is not a weak convoy: it came with 4 IFV Warrior, saw one BMP-2 at a time, fought, and destroyed two of the three without calling.
+- Items 2 (`GROUNDAI.convoys`, outgunned fall back toward an airbase) and 3 (SRS voice): not run.
+- Item 1, the last point: ✅. `armor 0, defense 0` (no armoured vehicle) made contact at 18:35:15 UTC, fell back and held (`no contact for 60 s, holding`), set `calledForHelp`; David saw the *TROOPS IN CONTACT* message, the green smoke on the convoy and the red one on a BMP-2.
+- Item 4: ✅. With the renewal switched off through the bridge (`SMOKE_RENEW_PERIOD = 3600`), the green smoke set at 09:03:54 mission time went out at 09:09:07: **313 s**. `SMOKE_RENEW_PERIOD = 300` is already just below it, nothing to change; written to `known-limitations.yaml` (`a-smoke-lasts-five-minutes`).
+
+
 [`FEAT-CONVOY-UNDER-FIRE`](.backlog/FEAT-CONVOY-UNDER-FIRE/PRD.md), ticket 07.
 Already seen on 2026-10-08 with the module hot-loaded into a running mission (`D:\dev\_VEAF\tmp\dcs-session-2026-10-08-convoy\`, probes `p*.lua` through `fiddle.sh`): the watch made contact at 1.9 km before any shot, the trucks left at once and whole, the Bradleys closed in and destroyed a BMP-2 and a BTR-80 in 16 s from ~1.3 km without a loss, the convoy held after 60 s, and `resume` brought the trucks back.
 **Run again on the shipped build the same day**, the demo's `convoy-ambush` step (`recette_pont.py`, 2 checks, 0 failed): `-convoy, dest EMBUSCADE, side blue` was attached to the watch by the spawn itself, made contact, split, closed in and destroyed the three red vehicles without a loss (20 vehicles out of 20 intact), held, and `_gc convoy, resume` merged it back into one group. Items 1 and 5 below are done but for the text and the smokes, not looked at.

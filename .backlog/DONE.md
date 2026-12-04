@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FEAT-CAMPAIGN-IMPACT-LOG](FEAT-CAMPAIGN-IMPACT-LOG/PRD.md) · ✅
+
+Say where each bomb or missile ends, for any shooter, players included: "GBU-31 fired by X hit 12 m from Y" with the nearest campaign target and the distance, so a bomb that misses a building by 40 m is read as a miss and not as a tough building. Asked by David 2026-12-04, after the factory measure showed the damage is local. Also writes the factory measure into `known-limitations.yaml`. Closed 2026-12-04. Flight check: on a campaign server with debug on, drop one bomb on a building and one 100 m away; the two lines read about 0-10 m and about 100 m.
+
 ### [FIX-CAMPAIGN-FACTORY-BUILDINGS](FIX-CAMPAIGN-FACTORY-BUILDINGS/PRD.md) · ✅
 
 The Al-Safira factory kept a building after 4 x 2000 lb (2026-12-03). Measured on 2026-12-04 through the bridge: every candidate building falls to a GBU-31(V)3/B, so no type is dropped; the survivor was most likely a miss, the damage being local to the model. Ticket 02 (change the defaults) won't fix.

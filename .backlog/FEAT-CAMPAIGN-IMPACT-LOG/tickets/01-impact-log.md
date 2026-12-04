@@ -1,6 +1,6 @@
 # 01 — Log every bomb and missile impact with the nearest target and the distance
 
-Status: ⬜ ready
+Status: ✅ done
 Type: feature
 
 ## Read
@@ -21,6 +21,6 @@ The PRD of the lot. Code: `veafCampaignOps.trackBomb`, `onFlightEvent`, `describ
 
 A player's GBU-31 dropped on a campaign factory produces a log line with the nearest building and its distance; the line exists for AI bombers as before; with tests.
 
-## Flight check
+## Flight check (with players, does not block)
 
 On a campaign server with debug on: drop one bomb on a structure and one 100 m away; the two lines read ~0-10 m and ~100 m.

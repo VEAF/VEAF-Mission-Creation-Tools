@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-IMPACT-LOG — say where each bomb or missile ends, and how far from the nearest target
 
-Status: 🔄 in-progress
+Status: ✅ done
 
 Origin: David, 2026-12-04, after the factory measure (FIX-CAMPAIGN-FACTORY-BUILDINGS): a 2000 lb GBU-31(V)3/B destroys every candidate building, and the damage is local to the model (an explosion 10, 20 or 80 m from the centre of a Workshop A did nothing).
 So a bomb that "hit the factory" and left a building standing is, most likely, a bomb that fell beside it. Nothing in the log says by how much.

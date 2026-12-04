@@ -2464,3 +2464,40 @@ limitations:
     costs a slot; an object stays planted on the map in front of a client that does not know its type. Settling
     it needs two DCS clients, one with the mod and one without. Until then, treat a mod's static object as a hard
     requirement on every client, and weigh a weapon mod by the pilots it locks out, not by the one it arms.
+
+- id: static-building-life-and-local-blast
+  kind: dcs
+  area: spawning
+  title: "A static building has a fixed life, `trigger.action.explosion` removes 2.5 x `power` of it, and the blast only counts on the model"
+  measured: "2026-12-04"
+  symptom: |
+    Measured on David's DCS through the bridge (test mission `VEAF-Test-Usines`), `getLife()` of a fresh static:
+
+    | Type | Life | Explosion `power` that kills it, centred |
+    |---|---|---|
+    | Workshop A | 1600 | 700 (600 leaves 100) |
+    | Tech combine | 1000 | 400 |
+    | Tech hangar A | 500 | 200 |
+    | Warehouse | 400 | 200 (100 leaves 150) |
+    | Fuel tank | 5 | 100 or less |
+    | Tank | 5 | 100 or less |
+
+    `trigger.action.explosion` removes **2.5 x `power`** of life, the same factor for every type (8 steps, 100 to 800,
+    one fresh building and one fresh position per step; a destroyed building left in place spoils the next shot at
+    the same spot).
+
+    **The damage is local to the model.** An explosion 10, 20 or 80 m from the origin of a Workshop A did nothing, one
+    at 40 m did as much as one at the centre: the origin of a shape is not its middle, and the blast must land on the
+    model.
+
+    A real weapon, four AI F-16C with four `{GBU-31V3B}` each, task `Bombing` pushed through the controller: Workshop A,
+    Tech combine, Tech hangar A and Warehouse were all destroyed, confirmed in the game. No type of the campaign's
+    factories and depots resists a 2000 lb bomb.
+  cost: |
+    A report of 2026-12-03, a building at Al-Safira that "4 x 2000 lb did not destroy", was taken for a type too tough
+    for the campaign. It was most likely a miss. The campaign debug log now says where each bomb and missile ends and
+    how far from the nearest target (lot FEAT-CAMPAIGN-IMPACT-LOG).
+  workaround: |
+    Before blaming a type, read the impact lines of the debug log (`[CAMPAIGN FLIGHT]`, `ends N m from <target>`): a bomb
+    that ends beyond a few tens of metres from the model did nothing to it. Not measured: the other `Fortification`
+    statics, and the number of bombs a building takes.

@@ -1,6 +1,6 @@
 # 02 — Choose the factory and depot types from the measure
 
-Status: 🧑 waiting-human — waits for ticket 01's table
+Status: 🚫 wontfix (David, 2026-12-04) — ticket 01 found no type a 2000 lb bomb does not destroy; the default types stay
 Type: fix
 
 ## Read
@@ -22,6 +22,10 @@ Recorded buildings keep their type in the campaign save (`entry.structures[i].ty
 ## Done when
 
 The default types are the ones the measure says a 2000 lb bomb destroys; with tests.
+
+## Why not
+
+Ticket 01's table: all four buildings tried fall to a GBU-31(V)3/B. The WIP branch `fix/factory-drop-tech-combine` is not used.
 
 ## Flight check
 

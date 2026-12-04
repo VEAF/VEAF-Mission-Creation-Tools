@@ -1,6 +1,6 @@
 # FIX-CAMPAIGN-FACTORY-BUILDINGS — measure how much each factory building takes, then choose the types
 
-Status: 🧑 waiting-human — ticket 01's measure runs on David's DCS, through the bridge (planned for 2026-12-04)
+Status: ✅ done (2026-12-04) — measured: a 2000 lb GBU-31(V)3/B destroys every candidate; the default types stay, ticket 02 won't fix
 
 Origin: the Campagne evening of 2026-12-03. David dropped 4 x 2000 lb on the Al-Safira factory.
 The `dcs.log` shows one building lost at 20:53:34 UTC (`factory [Al-Safira]: a building destroyed, 2 of 3 standing`), then a second at 21:38:18 UTC (`1 of 3 standing`), 45 minutes later.
@@ -28,5 +28,5 @@ Ticket 02 reuses it after the measure; its `known-limitations.yaml` entry states
 
 | Ticket | What |
 |---|---|
-| [01](tickets/01-measure-the-buildings.md) | Measure what each building takes before it dies (🧑 David's DCS) |
-| [02](tickets/02-choose-the-types.md) | Choose the factory and depot types from the measure, and change the defaults |
+| [01](tickets/01-measure-the-buildings.md) | Measure what each building takes before it dies (✅ 2026-12-04) |
+| [02](tickets/02-choose-the-types.md) | Choose the factory and depot types from the measure, and change the defaults (🚫 no type to drop) |

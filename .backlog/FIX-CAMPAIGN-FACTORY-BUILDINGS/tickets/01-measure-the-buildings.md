@@ -1,6 +1,6 @@
 # 01 — Measure what each building takes before it dies
 
-Status: 🧑 waiting-human
+Status: ✅ done (2026-12-04)
 Type: investigation
 
 ## Read
@@ -26,6 +26,26 @@ The measure needs a running DCS with a mission loaded, so it is David's DCS thro
 ## Done when
 
 The ticket holds a measured table for every candidate building, and says which ones a 2000 lb bomb destroys.
+
+## Result (measured 2026-12-04, DCS on David's PC, test mission `VEAF-Test-Usines` with the bridge)
+
+Measured through `POST /api/exec`; nothing here is from the Campagne server log.
+
+| Type | Life (`getLife()`) | Explosion power that kills it (centred) | A 2000 lb GBU-31(V)3/B |
+|---|---|---|---|
+| Workshop A | 1600 | 700 (600 leaves 100) | destroyed |
+| Tech combine | 1000 | 400 | destroyed |
+| Tech hangar A | 500 | 200 | destroyed |
+| Warehouse | 400 | 200 (100 leaves 150) | destroyed |
+| Fuel tank | 5 | 100 or less | not tried |
+| Tank | 5 | 100 or less | not tried |
+
+- Life lost by `trigger.action.explosion` = 2.5 x `power`, the same factor for every type (8 steps, 100 to 800, one fresh building and one fresh position per step; a destroyed building left in place spoils the next shot at the same spot).
+- The damage is local: an explosion 10, 20 or 80 m from the centre of a Workshop A did nothing, one at 40 m did as much as one at the centre. The shape's origin is not its middle, and the blast must land on the model.
+- Real weapon: four AI F-16C each with 4 `{GBU-31V3B}`, task `Bombing` pushed through the controller (a route-point task alone dropped nothing; Mk-84 under the same task also hit, one Tech combine took 31 life from a first release). The four buildings were all destroyed, confirmed by David in the game. The count of bombs per building was not taken.
+- Not done: the other `Fortification` statics of `dcsUnits.yaml`; the `-shell` marker's equivalent power (it is a `_spawn bomb` of 2 to 5 shells, power 10 to 50, times `multiplier` 5 to 10, in a radius of 100 to 300 m: many small blasts, not one).
+
+Reading: no type resists a 2000 lb; the survivor reported at Al-Safira is better explained by bombs falling off the model than by a tough type. Ticket 02 closed without change.
 
 ## Flight check
 

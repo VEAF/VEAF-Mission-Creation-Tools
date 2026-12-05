@@ -260,12 +260,13 @@ end
 
 --- The shortest delay from a set of sources to every zone of a side, through the side's zones only.
 --- @param side string
---- @param sources table `{ { zone, kind } }`
---- @return table by zone name, `{ delay, source = zone name, kind }`
+--- @param sources table `{ { zone, kind, start } }`, `start` being the seconds the source waits before it sends anything
+--- @return table by zone name, `{ delay, start, source = zone name, kind }`
 function veafCampaignLogistics.shortestDelays(side, sources)
   local best, done = {}, {}
   for _, source in ipairs(sources) do
-    best[source.zone.name] = { delay = 0, source = source.zone.name, kind = source.kind }
+    local start = source.start or 0
+    best[source.zone.name] = { delay = start, start = start, source = source.zone.name, kind = source.kind }
   end
   while true do
     local current, currentName = nil, nil
@@ -283,19 +284,27 @@ function veafCampaignLogistics.shortestDelays(side, sources)
       if neighbour.entry.owner == side and not done[neighbour.name] then
         local delay = best[currentName].delay + veafCampaignLogistics.hopSeconds(current, neighbour)
         if not best[neighbour.name] or delay < best[neighbour.name].delay then
-          best[neighbour.name] = { delay = delay, source = best[currentName].source, kind = best[currentName].kind }
+          best[neighbour.name] = {
+            delay = delay,
+            start = best[currentName].start,
+            source = best[currentName].source,
+            kind = best[currentName].kind,
+          }
         end
       end
     end
   end
 end
 
---- The side's factories that make something: a building standing.
+--- The side's factories that make something: a building standing. A damaged factory starts late: `network.damaged_factory_seconds`
+--- for each building destroyed (FEAT-CAMPAIGN-SUPPLY-STAGING 02).
 local function workingFactories(side)
   local sources = {}
   for _, zone in ipairs(veafCampaign.zoneList) do
     if zone.placed and zone.entry.owner == side and zone:isFactory() and zone:structuresStanding() > 0 then
-      table.insert(sources, { zone = zone, kind = "factory" })
+      local standing, total = zone:structuresStanding()
+      local start = (total - standing) * veafCampaign.setting("network", "damaged_factory_seconds")
+      table.insert(sources, { zone = zone, kind = "factory", start = start })
     end
   end
   return sources
@@ -389,6 +398,20 @@ function veafCampaignLogistics.deliveriesUnderway(side)
   return count
 end
 
+--- Whether the source of a route that drives to a zone still holds its departure: a damaged factory sends nothing to its neighbours
+--- before the delay of its destroyed buildings has elapsed since its last loss (FEAT-CAMPAIGN-SUPPLY-STAGING 02).
+--- @param route table|nil the zone's route in `supplyDelays`
+--- @param zone table the zone the route is for
+--- @param now number the mission time
+--- @return boolean
+local function departureHeld(route, zone, now)
+  if not route or route.source == zone.name or (route.start or 0) <= 0 then
+    return false
+  end
+  local source = veafCampaign.zones[route.source]
+  return source ~= nil and source.lastLossAt ~= nil and now < source.lastLossAt + route.start
+end
+
 --- Order the deliveries the side's damaged zones need, paid at the order, on their way for the zone's delay
 --- (a zone no source reaches is not repaired, unless `network.isolated_seconds` is set), `network.max_deliveries` at once. Both sides,
 --- the players' too: many players never fly logistics, and the network keeps their zones alive; those who do
@@ -407,6 +430,7 @@ function veafCampaignLogistics.dispatchDeliveries(now)
         and zone:garrisonDamaged()
         and not deliveryUnderway(zone.name)
         and now >= (veafCampaignLogistics.retryAt[zone.name] or 0)
+        and not departureHeld(delays[zone.name], zone, now)
       then
         local route = delays[zone.name]
         -- a convoy carries a capped load from the zone that feeds this one; a zone fed by itself, or a cut-off one, has
@@ -431,10 +455,14 @@ function veafCampaignLogistics.dispatchDeliveries(now)
         elseif veafCampaignLogistics.pay(side, cost, "essential", "the supply of " .. zone.name, "reinforcement") then
           veafCampaign.forgetTold("cut off " .. zone.name)
           local delay = route and route.delay or isolated
+          if route and route.source == zone.name then
+            delay = delay + veafCampaign.setting("network", "staging_seconds") -- the floor: the time the convoy stands in view
+          end
           local delivery = {
             side = side,
             zone = zone.name,
             at = now + delay,
+            delay = delay,
             cost = cost,
             source = route and route.source,
           }
@@ -613,6 +641,19 @@ local function followConvoyDelivery(delivery, zone, now)
   return false
 end
 
+--- When a timer delivery is due: after its delay, which starts once its zone has been quiet for `network.under_fire_seconds`
+--- (model B, FEAT-CAMPAIGN-SUPPLY-STAGING 02): the quiet period and the delay add up.
+--- @param delivery table
+--- @return number the mission time
+function veafCampaignLogistics.dueAt(delivery)
+  local zone = veafCampaign.zones[delivery.zone]
+  local due = delivery.at
+  if zone and zone.lastLossAt then
+    due = math.max(due, zone.lastLossAt + veafCampaign.setting("network", "under_fire_seconds") + (delivery.delay or 0))
+  end
+  return due
+end
+
 --- Bring the deliveries that are due. A delivery that drives is due when its convoy arrives (`followConvoyDelivery`); the
 --- others, a timer, after their delay. A zone no longer the side's loses them; a zone that is under fire or besieged waits
 --- for them (`mustWait`); otherwise the zone gets back what the delivery pays for.
@@ -625,7 +666,7 @@ function veafCampaignLogistics.arriveDeliveries(now)
       if followConvoyDelivery(delivery, zone, now) then
         table.insert(underway, delivery)
       end
-    elseif delivery.at > now then
+    elseif veafCampaignLogistics.dueAt(delivery) > now then
       table.insert(underway, delivery)
     elseif not zone or zone.entry.owner ~= delivery.side then
       veafCampaignLogistics.counters.lost = veafCampaignLogistics.counters.lost + 1

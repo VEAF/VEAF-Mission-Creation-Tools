@@ -181,6 +181,8 @@ _SCHEMA: dict[str, Check | dict[str, Check]] = {
         "depot_store": _natural,
         "max_deliveries": _natural,
         "under_fire_seconds": _natural,
+        "damaged_factory_seconds": _natural,
+        "staging_seconds": _positive,
         "threat_radius": _natural,
         "depot_buildings": _positive,
         "depot_types": _statics,

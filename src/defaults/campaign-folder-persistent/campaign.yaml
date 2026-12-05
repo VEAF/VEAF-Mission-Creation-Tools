@@ -105,6 +105,9 @@ dynamic:
     # Uncomment to repair it anyway after this long, at the side's own cost:
     # isolated_seconds: 3600
     threat_radius: 5000   # no repair while an enemy convoy stands this near the zone's centre (metres)
+    under_fire_seconds: 300          # a delivery's delay starts once the zone has been quiet this long (a unit or a building lost resets it)
+    damaged_factory_seconds: 300     # a factory adds this per destroyed building to the start of its deliveries
+    staging_seconds: 120             # a zone that supplies itself shows a static convoy this long before its units come back
   demolition:
     troops: Sappers
   warehouse:

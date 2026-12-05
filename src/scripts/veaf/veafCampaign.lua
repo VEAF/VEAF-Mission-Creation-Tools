@@ -176,6 +176,10 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   factory = { buildings = 3, per_hour = 180, types = { "Workshop A", "Tech combine", "Tech hangar A" } },
   -- `under_fire_seconds`: a delivery waits this long after the zone's last loss: on 2026-11-17 Aleppo, attacked by
   -- a player's helicopter, was reinforced every 5 minutes and the players' Shilka was back 2 minutes after its death
+  -- FEAT-CAMPAIGN-SUPPLY-STAGING (David, 2026-12-05): a delivery's delay starts once the zone has been quiet for
+  -- `under_fire_seconds` (the two add up, they no longer overlap); a factory adds `damaged_factory_seconds` per destroyed
+  -- building to the start of every delivery it makes; a zone that supplies itself shows a static convoy for `staging_seconds`
+  -- before its units come back
   -- `threat_radius`: nor while an enemy convoy stands this near the zone's centre: on 2026-11-22 Menagh was repaired in a
   -- lull of its losses with the red assault 1.1 to 4.3 km out, and destroyed again at once
   -- a depot is a set of buildings (David, 2026-11-17): all destroyed, it is an ordinary node for `depot_rebuild_seconds`,
@@ -189,7 +193,9 @@ veafCampaign.DYNAMIC_DEFAULTS = {
     convoy_units = 6,
     depot_store = 4,
     max_deliveries = 3,
-    under_fire_seconds = 600,
+    under_fire_seconds = 300,
+    damaged_factory_seconds = 300,
+    staging_seconds = 120,
     threat_radius = 5000,
     depot_buildings = 3,
     depot_types = { "Warehouse", "Fuel tank", "Tank" },

@@ -173,7 +173,9 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   -- start, background and factory output raised on 2026-11-17: on the first server evening red ran dry after
   -- 1 h 20 (no raid, SEAD or CAP), its two garrisons taken by helicopter having cost it 128 points of 225
   resources = { enabled = true, start = 1000, background_per_hour = 60, reserve = 100, prices = {} },
-  factory = { buildings = 3, per_hour = 180, types = { "Workshop A", "Tech combine", "Tech hangar A" } },
+  -- `rebuild_seconds`: a destroyed building stays destroyed this long, a supply helicopter notwithstanding
+  -- (FEAT-CAMPAIGN-SUPPLY-STAGING 03)
+  factory = { buildings = 3, per_hour = 180, types = { "Workshop A", "Tech combine", "Tech hangar A" }, rebuild_seconds = 1800 },
   -- `under_fire_seconds`: a delivery waits this long after the zone's last loss: on 2026-11-17 Aleppo, attacked by
   -- a player's helicopter, was reinforced every 5 minutes and the players' Shilka was back 2 minutes after its death
   -- FEAT-CAMPAIGN-SUPPLY-STAGING (David, 2026-12-05): a delivery's delay starts once the zone has been quiet for
@@ -1958,6 +1960,7 @@ function VeafCampaignZone:onStructureLost(index)
     return
   end
   structure.alive = false
+  structure.down_seconds = 0 -- counts, with the campaign's clock, towards `factory.rebuild_seconds`
   self.lastLossAt = timer.getTime() -- a building lost is under fire too (FEAT-CAMPAIGN-SUPPLY-STAGING 04)
   veafCampaign.structureIndex[veafCampaign.structureName(self, index)] = nil
   veafCampaign.counters.structuresLost = veafCampaign.counters.structuresLost + 1
@@ -1980,16 +1983,60 @@ function VeafCampaignZone:onStructureLost(index)
   veafCampaign.notify("structure_lost", self, index)
 end
 
---- Rebuild the factory's first destroyed building: what a supply delivery does once the garrison is whole.
---- A depot's buildings come back only all together, after their delay (`followDepot`).
+--- Count the time each destroyed building of a factory has been down, towards `factory.rebuild_seconds`: the campaign's clock,
+--- saved with the zone (FEAT-CAMPAIGN-SUPPLY-STAGING 03).
+--- @param elapsed number seconds since the last call
+function VeafCampaignZone:followFactory(elapsed)
+  if not self:isFactory() then
+    return
+  end
+  for _, structure in ipairs(self.entry.structures or {}) do
+    if not structure.alive then
+      structure.down_seconds = (structure.down_seconds or 0) + elapsed
+    end
+  end
+end
+
+--- Whether a destroyed building has been down for `factory.rebuild_seconds`: a delivery may rebuild it.
+--- @param structure table
+--- @return boolean
+local function structureRebuildable(structure)
+  return not structure.alive and (structure.down_seconds or 0) >= veafCampaign.setting("factory", "rebuild_seconds")
+end
+
+--- Whether a factory has a destroyed building a delivery may rebuild now.
+--- @return boolean
+function VeafCampaignZone:hasBuildingToRebuild()
+  if not self:isFactory() then
+    return false
+  end
+  for _, structure in ipairs(self.entry.structures or {}) do
+    if structureRebuildable(structure) then
+      return true
+    end
+  end
+  return false
+end
+
+--- Whether a delivery could repair something of the zone now: a garrison unit, or a building past its delay. A building still
+--- in its delay is damage no helicopter can mend: none is sent for it.
+--- @return boolean
+function VeafCampaignZone:isRepairable()
+  return self:garrisonDamaged() or self:hasBuildingToRebuild()
+end
+
+--- Rebuild the factory's first destroyed building that has been down long enough (`factory.rebuild_seconds`): what a supply
+--- delivery does once the garrison is whole, one building per delivery. A depot's buildings come back only all together, after their
+--- delay (`followDepot`).
 --- @return boolean whether one was rebuilt
 function VeafCampaignZone:repairStructure()
   if not self:isFactory() then
     return false
   end
   for index, structure in ipairs(self.entry.structures or {}) do
-    if not structure.alive then
+    if structureRebuildable(structure) then
       structure.alive = true
+      structure.down_seconds = nil
       self:spawnStructure(index)
       veafCampaign.counters.reinforcements = veafCampaign.counters.reinforcements + 1
       veaf.loggers.get(veafCampaign.Id):info("factory [%s]: building #%d rebuilt", self.name, index)
@@ -2183,6 +2230,13 @@ function VeafCampaignZone:capturedBy(side, how)
     end
     veafCampaign.payGarrison(self, side, how == "helicopter" and veafCampaign.setting("helicopter_garrison") or nil)
     self:startSpawning() -- Afrin's 24 units at once on 2026-11-17: spread like a wake (ticket 06)
+  end
+  if self:isFactory() then
+    for _, structure in ipairs(self.entry.structures or {}) do
+      if not structure.alive then
+        structure.down_seconds = 0 -- a captor does not rebuild at once a factory it took in ruins
+      end
+    end
   end
   if self:hasStructures() then
     self:spawnStructures() -- what stands of it now works for its new owner
@@ -5115,6 +5169,7 @@ function veafCampaign.beat()
       zone:continueSpawning()
       zone:wanderGarrison(now)
       zone:followDepot(veafCampaign.BEAT_SECONDS)
+      zone:followFactory(veafCampaign.BEAT_SECONDS)
       zone:checkCapture(veafCampaign.BEAT_SECONDS)
       if veafCampaign.isPersistent() and not veafCampaign.over then
         veafCampaign.collectDeliveries(zone)

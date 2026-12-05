@@ -580,7 +580,7 @@ Les bâtiments d'une usine se tirent une fois, au premier démarrage : `factory.
 Ce sont des statics : ils restent dans le monde même quand la zone dort.
 La carte compte ceux qui tiennent, « usine 2/3 ».
 On les détruit à la bombe ou avec l'[équipe de démolition](#demolition) ; une usine se prend aussi comme n'importe quelle zone, et ce qui en tient travaille alors pour son nouveau camp.
-Une livraison (caisse, troupes, hélicoptère) dans une usine dont la garnison est complète relève un bâtiment.
+Une livraison (caisse, troupes, hélicoptère) dans une usine dont la garnison est complète relève un bâtiment, **mais pas avant que celui-ci soit détruit depuis `factory.rebuild_seconds` (1800 s)** de temps de mission : le compte est propre à chaque bâtiment, sauvegardé avec la zone, et repart de zéro à la capture. Un hélicoptère qui se pose avant ce délai ravitaille la garnison et rien d'autre, et aucun n'est envoyé pour un bâtiment qui ne peut pas encore être relevé. Un bâtiment par livraison.
 
 Un dépôt a lui aussi ses bâtiments, tirés de la même façon : `network.depot_buildings` (3) parmi `network.depot_types` (`Warehouse`, `Fuel tank`, `Tank`) ; la carte dit « dépôt 2/3 ».
 Tant qu'un de ses bâtiments tient, c'est un dépôt : il garde sa réserve, raccourcit les sauts et peut se ravitailler lui-même.
@@ -909,7 +909,7 @@ Une ligne `KO` suffit à dire où regarder.
 | `tasks` | voir [les tâches](#tasks) | `count`, `refresh_seconds`, `air_kills`, `rewards` (`attack`, `capture`, `resupply`, `air`, `intercept`) |
 | `intel` | voir [le renseignement](#intel) | `hidden`, `seconds`, `overflight_altitude`, `spy_troops`, `spy_range` |
 | `resources` | voir [les ressources](#resources) | `enabled` (true), `start` (1000), `background_per_hour` (60), `reserve` (100), `prices` |
-| `factory` | voir [les usines](#zone-kinds) | `buildings` (3), `per_hour` (180), `types` |
+| `factory` | voir [les usines](#zone-kinds) | `buildings` (3), `per_hour` (180), `types`, `rebuild_seconds` (1800) |
 | `network` | voir [le réseau](#network) | `hop_seconds` (600), `convoy_units` (6), `isolated_seconds` (absent), `depot_store` (4), `max_deliveries` (3), `under_fire_seconds` (300), `damaged_factory_seconds` (300), `staging_seconds` (120), `threat_radius` (5000), `depot_buildings` (3), `depot_types`, `depot_rebuild_seconds` (2700) |
 | `demolition` | voir [la démolition](#demolition) | `troops` (`Sappers`), `range` (5000), `fuse` (120) |
 | `warehouse` | voir [les stocks](#warehouses) | `enabled` (true), `load` (10) |

@@ -251,6 +251,21 @@ function TestCampaignHelicopters:test_then_the_most_damaged_zone()
   luaunit.assertEquals({ target.name, kind }, { "Zugdidi", "resupply" })
 end
 
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 03: no 15-point helicopter for a building that cannot be rebuilt yet
+function TestCampaignHelicopters:test_a_zone_whose_only_damage_is_buildings_in_their_delay_gets_no_helicopter()
+  start()
+  veafCampaign.zones["Poti"].entry.owner = "blue"
+  local zugdidi = veafCampaign.zones["Zugdidi"]
+  zugdidi.entry.kind = "factory"
+  zugdidi:drawStructures()
+  zugdidi:onStructureLost(1)
+  luaunit.assertNil(veafCampaignOps.supplyTarget("red"))
+  luaunit.assertFalse(zugdidi:isRepairable())
+  -- the zone is chosen by the strength of its garrison, as before: a lost unit makes it a target again
+  zugdidi.entry.garrison = garrison("Zugdidi", { 1 })
+  luaunit.assertEquals(veafCampaignOps.supplyTarget("red").name, "Zugdidi")
+end
+
 function TestCampaignHelicopters:test_it_flies_the_transport_job_from_the_nearest_own_zone()
   start()
   local record = veafCampaignOps.sendHelicopter("red", veafCampaign.zones["Poti"], "capture")

@@ -580,7 +580,7 @@ A factory's buildings are drawn once, at the first start: `factory.buildings` (3
 They are statics: they stay in the world even while the zone sleeps.
 The map counts those standing, "factory 2/3".
 They are destroyed by bombs or by the [demolition team](#demolition); a factory is also captured like any other zone, and what stands of it then works for its new side.
-A delivery (crate, troops, helicopter) to a factory whose garrison is whole rebuilds one building.
+A delivery (crate, troops, helicopter) to a factory whose garrison is whole rebuilds one building, **but not before it has been destroyed for `factory.rebuild_seconds` (1800 s)** of mission time: the count belongs to each building, is saved with the zone, and restarts from zero at the capture. A helicopter that lands before that delay supplies the garrison and nothing else, and none is sent for a building that cannot be rebuilt yet. One building per delivery.
 
 A depot has buildings too, drawn the same way: `network.depot_buildings` (3) among `network.depot_types` (`Warehouse`, `Fuel tank`, `Tank`); the map says "depot 2/3".
 While one of its buildings stands it is a depot: it keeps its store, shortens the hops and may supply itself.
@@ -909,7 +909,7 @@ A `KO` line is enough to know where to look.
 | `tasks` | see [the tasks](#tasks) | `count`, `refresh_seconds`, `air_kills`, `rewards` (`attack`, `capture`, `resupply`, `air`, `intercept`) |
 | `intel` | see [intelligence](#intel) | `hidden`, `seconds`, `overflight_altitude`, `spy_troops`, `spy_range` |
 | `resources` | see [the resources](#resources) | `enabled` (true), `start` (1000), `background_per_hour` (60), `reserve` (100), `prices` |
-| `factory` | see [the factories](#zone-kinds) | `buildings` (3), `per_hour` (180), `types` |
+| `factory` | see [the factories](#zone-kinds) | `buildings` (3), `per_hour` (180), `types`, `rebuild_seconds` (1800) |
 | `network` | see [the network](#network) | `hop_seconds` (600), `convoy_units` (6), `isolated_seconds` (absent), `depot_store` (4), `max_deliveries` (3), `under_fire_seconds` (300), `damaged_factory_seconds` (300), `staging_seconds` (120), `threat_radius` (5000), `depot_buildings` (3), `depot_types`, `depot_rebuild_seconds` (2700) |
 | `demolition` | see [demolition](#demolition) | `troops` (`Sappers`), `range` (5000), `fuse` (120) |
 | `warehouse` | see [the stocks](#warehouses) | `enabled` (true), `load` (10) |

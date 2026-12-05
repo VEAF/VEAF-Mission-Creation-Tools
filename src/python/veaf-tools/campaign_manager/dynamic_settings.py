@@ -173,7 +173,7 @@ _SCHEMA: dict[str, Check | dict[str, Check]] = {
         "reserve": _natural,
         "prices": _counts,
     },
-    "factory": {"buildings": _positive, "per_hour": _natural, "types": _statics},
+    "factory": {"buildings": _positive, "per_hour": _natural, "types": _statics, "rebuild_seconds": _natural},
     "network": {
         "hop_seconds": _positive,
         "isolated_seconds": _positive,

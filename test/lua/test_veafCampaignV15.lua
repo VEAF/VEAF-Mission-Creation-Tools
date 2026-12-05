@@ -323,12 +323,92 @@ function TestCampaignFactory:test_a_delivery_rebuilds_a_building_once_the_garris
   start()
   local factory = veafCampaign.zones["Tkvarcheli"]
   factory.entry.structures[1].alive = false
+  factory.entry.structures[1].down_seconds = veafCampaign.setting("factory", "rebuild_seconds")
   factory.entry.garrison = garrison("Tkvarcheli", { 1 })
   luaunit.assertTrue(veafCampaign.deliver(factory, "red", "helicopter"))
   luaunit.assertFalse(factory.entry.structures[1].alive) -- the garrison first
   luaunit.assertTrue(veafCampaign.deliver(factory, "red", "helicopter"))
   luaunit.assertTrue(factory.entry.structures[1].alive)
   luaunit.assertFalse(veafCampaign.deliver(factory, "red", "helicopter")) -- nothing left to bring
+end
+
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 03: a destroyed building stays destroyed at least `factory.rebuild_seconds`
+function TestCampaignFactory:test_a_building_destroyed_starts_its_count_and_the_setting_defaults_to_30_minutes()
+  start()
+  local factory = veafCampaign.zones["Tkvarcheli"]
+  luaunit.assertEquals(veafCampaign.setting("factory", "rebuild_seconds"), 1800)
+  factory:onStructureLost(2)
+  luaunit.assertEquals(factory.entry.structures[2].down_seconds, 0)
+  factory:followFactory(600)
+  factory:followFactory(600)
+  luaunit.assertEquals(factory.entry.structures[2].down_seconds, 1200)
+  luaunit.assertNil(factory.entry.structures[1].down_seconds, "a standing building counts nothing")
+end
+
+function TestCampaignFactory:test_a_helicopter_that_lands_early_supplies_the_garrison_and_rebuilds_nothing()
+  start()
+  local factory = veafCampaign.zones["Tkvarcheli"]
+  factory:onStructureLost(1)
+  factory.lastLossAt = nil -- the quiet period is another rule
+  factory:followFactory(1799)
+  luaunit.assertFalse(veafCampaign.deliver(factory, "red", "helicopter"), "nothing to bring back, no building ready")
+  luaunit.assertFalse(factory.entry.structures[1].alive)
+  factory.entry.garrison = garrison("Tkvarcheli", { 1 })
+  luaunit.assertTrue(veafCampaign.deliver(factory, "red", "helicopter"), "the garrison comes back")
+  luaunit.assertFalse(factory.entry.structures[1].alive)
+end
+
+function TestCampaignFactory:test_after_the_delay_one_building_is_rebuilt_per_delivery()
+  start()
+  local factory = veafCampaign.zones["Tkvarcheli"]
+  factory:onStructureLost(1)
+  factory:onStructureLost(3)
+  factory.lastLossAt = nil -- the quiet period is another rule
+  factory:followFactory(1800)
+  luaunit.assertTrue(veafCampaign.deliver(factory, "red", "helicopter"))
+  luaunit.assertTrue(factory.entry.structures[1].alive)
+  luaunit.assertFalse(factory.entry.structures[3].alive, "one building per delivery")
+  luaunit.assertNil(factory.entry.structures[1].down_seconds)
+  luaunit.assertTrue(veafCampaign.deliver(factory, "red", "helicopter"))
+  luaunit.assertTrue(factory.entry.structures[3].alive)
+end
+
+function TestCampaignFactory:test_the_count_survives_the_save_and_does_not_run_while_the_mission_does_not()
+  memoryFileSystem(self)
+  start()
+  local factory = veafCampaign.zones["Tkvarcheli"]
+  factory:onStructureLost(2)
+  factory:followFactory(1700)
+  luaunit.assertTrue(veafCampaign.writeState())
+  start()
+  luaunit.assertEquals(veafCampaign.zones["Tkvarcheli"].entry.structures[2].down_seconds, 1700)
+  luaunit.assertFalse(veafCampaign.zones["Tkvarcheli"]:hasBuildingToRebuild())
+  veafCampaign.zones["Tkvarcheli"]:followFactory(100)
+  luaunit.assertTrue(veafCampaign.zones["Tkvarcheli"]:hasBuildingToRebuild())
+end
+
+function TestCampaignFactory:test_the_zone_s_buildings_still_in_their_delay_are_no_repair_to_fly()
+  start()
+  local factory = veafCampaign.zones["Tkvarcheli"]
+  factory:onStructureLost(1)
+  luaunit.assertTrue(factory:isDamaged())
+  luaunit.assertFalse(factory:isRepairable(), "only buildings in their delay")
+  factory:followFactory(1800)
+  luaunit.assertTrue(factory:isRepairable())
+  factory.entry.structures[1].alive = true
+  factory.entry.garrison = garrison("Tkvarcheli", { 1 })
+  luaunit.assertTrue(factory:isRepairable(), "a garrison unit is always one")
+end
+
+function TestCampaignFactory:test_a_capture_restarts_the_counters()
+  start({ resources = { enabled = false } })
+  local factory = veafCampaign.zones["Tkvarcheli"]
+  factory:onStructureLost(3)
+  factory:followFactory(1800)
+  factory:becomeNeutral()
+  factory:capturedBy("blue")
+  luaunit.assertEquals(factory.entry.structures[3].down_seconds, 0)
+  luaunit.assertFalse(factory:hasBuildingToRebuild(), "a captor does not rebuild at once a factory taken in ruins")
 end
 
 function TestCampaignFactory:test_its_buildings_survive_the_save()

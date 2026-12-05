@@ -378,7 +378,7 @@ function veafCampaignOps.supplyTarget(side)
     if
       zone.placed
       and zone.entry.owner == side
-      and zone:isDamaged()
+      and zone:isRepairable()
       and not helicopterUnderway(side, zone.name)
       and not veafCampaign.givenUp("helicopter", side, zone.name)
     then

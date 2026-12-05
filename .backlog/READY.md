@@ -27,3 +27,7 @@ The compact guide section `combat-zone-vs-qra`, read alone, is 7 785 characters 
 ### [FEAT-CAMPAIGN-BOT-PLUGIN](FEAT-CAMPAIGN-BOT-PLUGIN/PRD.md) · ⬜
 
 A DCSServerBot plugin serves the persistent-campaign map data (the `sitac` block of `persistent.state`, Foothold saves if cheap) through the bot's existing `/serverapi` REST API, so the VEAF website can draw the SITAC and gate it by Discord role itself (David, 2026-12-05). Replaces `foothold-sitac` as the data gateway once the website page lives. Four tickets in three repositories: the plugin in the bot fork, the Caddyfile lines in VEAF-Servers, the website page, an optional Foothold adapter.
+
+### [FEAT-CAMPAIGN-SUPPLY-STAGING](FEAT-CAMPAIGN-SUPPLY-STAGING/PRD.md) · ⬜
+
+Nothing reappears in a campaign zone unseen, and a damaged factory repairs slowly. After the Al-Safira garrison came back by a timer under the strafing aircraft (2026-12-05): a zone that supplies itself gets a static, hot convoy and a two-minute warning to the players instead of a timer; the delay starts after a quiet period of 300 s and grows by 5 min per destroyed factory building; a destroyed building stays down 30 minutes, helicopters included; one rule (under fire, enemy convoy, enemy on the ground) decides whether a zone can be supplied, for the network, helicopters, crates and troops; `world.removeJunk` clears the wreck before a unit is brought back. Asked by David 2026-12-05; one PR.

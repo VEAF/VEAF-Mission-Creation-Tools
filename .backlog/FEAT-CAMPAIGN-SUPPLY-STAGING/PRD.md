@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SUPPLY-STAGING — nothing reappears in a zone unseen, and a damaged factory repairs slowly
 
-Status: 🔄 in progress
+Status: 🧑 waiting-human
 
 Origin: David, 2026-12-05, flying the Campagne server ("Bouclier de l'Oronte").
 The Al-Safira garrison (a factory zone) was brought back 5 to 10 minutes after its factory was bombed and a red supply helicopter shot down.

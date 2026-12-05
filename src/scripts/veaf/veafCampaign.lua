@@ -1595,11 +1595,31 @@ end
 --- Metres between two neighbouring places a unit brought back can take: wider than a vehicle's wreck.
 veafCampaign.WRECK_CLEARANCE = 12
 
+--- Radius, in metres, of the sphere `world.removeJunk` clears around the place where a unit died: a vehicle's wreck, never the
+--- whole zone, which would also clear the destroyed buildings (the proof of a bombing) and the players' wrecks.
+veafCampaign.WRECK_CLEAR_RADIUS = 15
+
+--- Clear the wreck of a unit about to be brought back: `world.removeJunk` in a small sphere centred on the place where it died, else
+--- on its recorded place (FEAT-CAMPAIGN-SUPPLY-STAGING 05).
+--- @param unit table the unit's record, `{ x, z, diedX, diedZ, ... }`
+--- @return number the wrecks cleared, 0 when the call is unavailable or fails
+function veafCampaign.clearWreck(unit)
+  local x, z = unit.diedX or unit.x, unit.diedZ or unit.z
+  local ok, count = pcall(function()
+    return world.removeJunk({
+      id = world.VolumeType.SPHERE,
+      params = { point = veaf.placePointOnLand({ x = x, y = 0, z = z }), radius = veafCampaign.WRECK_CLEAR_RADIUS },
+    })
+  end)
+  unit.diedX, unit.diedZ = nil, nil
+  return ok and tonumber(count) or 0
+end
+
 --- Move a unit about to be brought back off the wreck it left (FEAT-CAMPAIGN-SUPPLY-CONVOYS 01, Rex 2026-11-29: "les groupes
 --- réparés réapparaissent sur les carcasses"). Each time takes the next place of a spiral around the unit's first one, so
 --- that a unit destroyed and brought back again never lands on an earlier wreck either, nor wanders off the zone. The
---- place is recorded: the unit stands there from now on, and the save keeps it. Whether `world.removeJunk` would clear
---- a ground wreck is not measured, this does not depend on it.
+--- place is recorded: the unit stands there from now on, and the save keeps it. Only the fallback since
+--- FEAT-CAMPAIGN-SUPPLY-STAGING 05: `reinforce` clears the wreck (`clearWreck`) and uses this when that cleared nothing.
 --- @param unit table the unit's record, `{ x, z, ... }`; gets `homeX`, `homeZ` and `revives`
 function veafCampaign.moveAsideOfWreck(unit)
   unit.homeX = unit.homeX or unit.x
@@ -1633,13 +1653,23 @@ function VeafCampaignZone:reinforce(points)
       end
       return a.index < b.index
     end)
-    local revived, spent, airDefence = {}, 0, false
+    local revived, spent, airDefence, cleared = {}, 0, false, 0
     for _, candidate in ipairs(dead) do
       if points == nil or spent + candidate.price <= points then
         local unit = group.units[candidate.index]
         unit.alive = true
         unit.missiles = nil
-        veafCampaign.moveAsideOfWreck(unit)
+        local wrecks = veafCampaign.clearWreck(unit) -- before the unit is spawned
+        cleared = cleared + wrecks
+        if wrecks > 0 then
+          -- the wreck is gone: the unit stands where it stood before, not on the spiral of an earlier fallback
+          if unit.homeX then
+            unit.x, unit.z = unit.homeX, unit.homeZ
+            unit.homeX, unit.homeZ, unit.revives = nil, nil, nil
+          end
+        else
+          veafCampaign.moveAsideOfWreck(unit)
+        end
         spent = spent + candidate.price
         table.insert(revived, candidate.index)
         airDefence = airDefence or veafCampaign.reserveCategory(unit.type) == "air_defense"
@@ -1658,6 +1688,7 @@ function VeafCampaignZone:reinforce(points)
         end
       end
       veafCampaign.counters.reinforcements = veafCampaign.counters.reinforcements + 1
+      veaf.loggers.get(veafCampaign.Id):info("zone [%s]: %d wreck(s) cleared for %d unit(s) brought back", self.name, cleared, #revived)
       veaf.loggers
         .get(veafCampaign.Id)
         :info("zone [%s]: group [%s] reinforced, %d of %d dead unit(s) back, %d point(s)", self.name, group.name, #revived, #dead, spent)
@@ -1687,13 +1718,16 @@ end
 --- Record the loss of one garrison unit; a zone left without any turns neutral.
 --- @param groupIndex number the group, in the zone's garrison
 --- @param unitIndex number the unit, in its group
-function VeafCampaignZone:onUnitLost(groupIndex, unitIndex)
+function VeafCampaignZone:onUnitLost(groupIndex, unitIndex, point)
   local group = self.entry.garrison and self.entry.garrison[groupIndex]
   local unit = group and group.units[unitIndex]
   if not unit or not unit.alive then
     return -- already recorded: DCS sends both a dead and a lost event for the same unit
   end
   unit.alive = false
+  if point then
+    unit.diedX, unit.diedZ = point.x, point.z -- where the wreck is: a vehicle that wandered is not at its recorded place
+  end
   self.lastLossAt = timer.getTime() -- under fire: no delivery reinforces it for a while (ticket 03)
   if self:countUnits() == 0 then
     self:becomeNeutral()
@@ -5326,6 +5360,22 @@ function veafCampaign.readPlayerKill(event)
   }
 end
 
+--- Where a unit that just died stands, from the event's initiator or the unit itself; nil when DCS no longer says.
+--- @param event table
+--- @param name string the unit's name
+--- @return table|nil `{ x, z }`
+function veafCampaign.deathPoint(event, name)
+  for _, object in ipairs({ event and event.initiator or {}, event and event.dcsInitiator or {}, Unit.getByName(name) or {} }) do
+    if type(object.getPoint) == "function" then
+      local ok, point = pcall(object.getPoint, object)
+      if ok and type(point) == "table" and point.x and point.z then
+        return { x = point.x, z = point.z }
+      end
+    end
+  end
+  return nil
+end
+
 --- A unit died or was lost: if it is a garrison unit, record it.
 function veafCampaign.onUnitDead(event)
   local name = veafEventHandler.unitNameFromEvent(event)
@@ -5335,7 +5385,7 @@ function veafCampaign.onUnitDead(event)
   local where = name and veafCampaign.unitIndex[name]
   if where then
     veafCampaign.counters.eventsHandled = veafCampaign.counters.eventsHandled + 1
-    where.zone:onUnitLost(where.group, where.unit)
+    where.zone:onUnitLost(where.group, where.unit, veafCampaign.deathPoint(event, name))
     where.zone:draw()
   end
   local building = name and veafCampaign.structureIndex[name]

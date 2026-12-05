@@ -11,15 +11,16 @@ The PRD of the lot, and FEAT-CAMPAIGN-BOT-PLUGIN (the plugin as merged, bot PR #
 ## To do
 
 - **`public`** reaches the parity of the current SITAC: zones, connections, front, territory **and** convoys, sides (stock, credits), players, support. Compare field by field with what `foothold-sitac` serves for a campaign (its `veaf_campaign.py` adapter) and list the gaps closed.
-- **`advanced`** (new): `public` plus the `units` key written by ticket 01 of this lot.
-- **`full`** stays the whole block and is the game master's level; **no new write route**, and nothing is built for actions: the name is only reserved.
+- **`advanced`** (new): `public` plus the `units` key written by ticket 01 of this lot, **with the enemy units tagged `detected = false` removed** (and the tag itself dropped from what leaves).
+- **Resources and supply** (ticket 05 of this lot): `public` keeps only the **blue** stock and credits (drop the red stock that `sides` carries today); `advanced` adds the **blue** `supply` (routes, deliveries and their phase); `full` carries both sides' stock and `supply`.
+- **`full`** is the game master's level: the whole block, **every enemy unit included**, tagged. **No write route**, and nothing is built for actions (a smoke, later): only the level exists.
 - The key of the REST API chooses nothing: the **website** sends the view it grants its user, and the bot refuses a view above what its key may ask for if the plugin already has such a notion; otherwise note that the website is trusted, as it is for the other bot routes.
-- Tests for each view (what is present, what is absent: `units` absent from `public`), and the route list in the docs of the plugin.
+- Tests for each view (what is present, what is absent: `units` absent from `public`, undetected enemy units absent from `advanced` and present in `full`), and the route list in the docs of the plugin.
 - Redeploying the bot is David's; say in the PR what to restart.
 
 ## Done when
 
-`public` returns what the SITAC shows, `advanced` adds the units, `full` the rest; with tests.
+`public` returns what the SITAC shows, `advanced` adds the detected units, `full` every unit and the rest; with tests.
 
 ## Flight check (David, does not block)
 

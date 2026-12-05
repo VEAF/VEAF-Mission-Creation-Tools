@@ -14,7 +14,12 @@ Three levels on the website map, each a Discord role (the website already maps a
    Which units: **c**, the players' side units, plus the enemy units the campaign **already considers detected**. Nothing new is invented for detection: it is what the campaign already uses to hide a garrison (`veafCampaign.isRevealed(zone)`, `intel.seconds`, the overflight or spies) and what it already tells the players about convoys.
    - Blue: every garrison unit of every blue zone, blue convoys with their route.
    - Red: the garrison units of a zone that is **revealed now** (not the others), and red convoys as the players are told of them. **No red aircraft in this version** (no detection exists for them; they would need a rule of their own).
-3. **Game master**: everything of the state file, and later actions on the mission. **Only the role name is reserved now; nothing is built for it**, no write route.
+3. **Game master**: everything of the state file, **including every enemy unit, detected or not** (an option the advanced level does not have). Later, actions the game master can trigger on the mission (a smoke, for example). **Only the role name and the full view are built now; no action and no write route.**
+5. **Resources and supply, by level** (David, 2026-12-05, second message):
+   - **Visitor** (the "normal pilots"): the resources of the **players' side only** (blue). Today the `sitac` block's `sides` carries the stock of both sides, so the red stock must **not** reach the `public` view, which is a deliberate difference from the old SITAC.
+   - **Advanced pilot**: on top, the **blue supply network**: where each supply stands (waiting for calm, leaving, on the road or in the air, convoy staged, ETA) and each zone's route and delay.
+   - **Game master**: the same for **both sides**, so the enemy's resources and the state of the enemy's supply routes too.
+4. **Coordinates on click** (all levels): clicking a unit or a point of the map gives its coordinates, **valid in DCS**, in degrees-minutes-seconds with decimals or in MGRS. A unit's coordinates follow the visibility of the unit: a visitor, who sees no unit, gets only map points.
 
 The data gateway stays the DCSServerBot plugin (lot FEAT-CAMPAIGN-BOT-PLUGIN, merged, not yet deployed): the bot filters by level, the website picks the view from the user's role. The file the bot reads is not public; the filtering is the bot's job.
 
@@ -29,14 +34,17 @@ The data gateway stays the DCSServerBot plugin (lot FEAT-CAMPAIGN-BOT-PLUGIN, me
 | # | Ticket | Repository |
 |---|---|---|
 | 01 | [A `units` block in the `sitac` block](tickets/01-units-block.md) | VMCT (this one) |
+| 05 | [A `supply` block: stocks, routes, deliveries and their phase](tickets/05-supply-block.md) | VMCT (this one), after FEAT-CAMPAIGN-SUPPLY-STAGING |
 | 02 | [Three views in the bot plugin, `public` at SITAC parity](tickets/02-bot-views.md) | `VEAF/DCSServerBot` |
 | 03 | [Role ladder and unit layer on the website page](tickets/03-site-levels.md) | `VEAF/website-2026` |
+| 04 | [Coordinates on click, DMS and MGRS, checked against DCS](tickets/04-click-coordinates.md) | `VEAF/website-2026` (and one measure in DCS) |
 
-Ticket 01 first: 02 and 03 read what it writes.
+Tickets 01 and 05 (VMCT) first: 02 and 03 read what they write; 05 waits for FEAT-CAMPAIGN-SUPPLY-STAGING. Ticket 04 needs a measure in DCS (the conversion), which is David's DCS through the bridge.
 
 ## Open
 
-- Red aircraft are out of this version. If wanted, they need their own rule (what makes a flight detected).
+- Red aircraft are out of this version, for the advanced level. The game master sees every unit the campaign tracks. If the advanced level should see aircraft, it needs its own rule (what makes a flight detected).
+- The number of MGRS digits (1 m is 5 + 5), to settle with the DCS measure of ticket 04.
 - The size of the `units` block: measured in ticket 01, with a ceiling; if it is too heavy it moves to a file of its own beside the state.
 
 ## One lot, one PR per repository

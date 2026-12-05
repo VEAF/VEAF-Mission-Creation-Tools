@@ -10,9 +10,10 @@ The PRD of the lot, and FEAT-CAMPAIGN-BOT-PLUGIN ticket 03 (the website page as 
 
 ## To do
 
-- Replace the single role by a **ladder**: `ROLE_CAMPAIGN_MAP` (visitor level) stays, add `ROLE_CAMPAIGN_ADVANCED`, and **reserve** `ROLE_CAMPAIGN_GAMEMASTER` without any behaviour. The table that maps a Discord role to a site role already takes one line per Discord role: no schema change expected; confirm and say so.
+- Replace the single role by a **ladder**: `ROLE_CAMPAIGN_MAP` (visitor level) stays, add `ROLE_CAMPAIGN_ADVANCED`, and add `ROLE_CAMPAIGN_GAMEMASTER`, which asks the bot for the `full` view (all units, detected or not); no action and no button for it yet. The table that maps a Discord role to a site role already takes one line per Discord role: no schema change expected; confirm and say so.
 - The server picks the view from the **highest** campaign role of the user (`public`, `advanced`) and asks the bot for it; the browser never chooses the view.
 - The map draws the `units` layer for the advanced level: unit places by side and type, convoy routes. Layer control as the territory and front already have; the visitor level gets no such layer and no trace of it in the page's data.
+- The page shows the **resources** the view carries (blue only for a visitor), and for the advanced level a **supply panel**: each blue route with its delay, each delivery with its phase and ETA; the game master gets both sides.
 - Tests: a visitor never receives `units`; an advanced user does; a user with several roles gets the highest.
 - Redeploying the site is David's (`./update.sh`, migration if one is added); say it in the PR.
 

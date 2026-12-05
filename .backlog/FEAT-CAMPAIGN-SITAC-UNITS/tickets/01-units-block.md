@@ -12,7 +12,7 @@ The PRD of the lot. Code: `veafCampaign.sitacTable` and its helpers (`sitacSuppo
 
 - A `units` key in the `sitac` block, a list of `{ side, kind, type, group, lat, lon, zone }` (and `route` for a convoy: the points it follows, as `[lat, lon]` pairs):
   - every **living** garrison unit of every **blue** zone;
-  - the living garrison units of a **red** zone only while `isRevealed(zone)` is true; a zone not revealed contributes nothing, not even a count;
+  - the living garrison units of **every red zone**, each tagged `detected = isRevealed(zone)` at the time of the save: the game master sees them all, the advanced level only those tagged `detected`, and the **bot** does that filtering (the state file is not public). Same tag on convoys, from what the players are told;
   - convoys of both sides as the players are told of them, with their route (the same axis the F10 map draws);
   - **no aircraft** of either side in this version.
 - Garrison units are written at their **current** position (they wander and scatter), not at home.
@@ -22,8 +22,8 @@ The PRD of the lot. Code: `veafCampaign.sitacTable` and its helpers (`sitacSuppo
 
 ## Done when
 
-A state file written by a running campaign carries `units`, with the blue garrisons, the revealed red garrisons and the convoys with their routes, and nothing of a red zone that is not revealed; with tests for each of the three cases and the size measure written down.
+A state file written by a running campaign carries `units`, with the blue garrisons, the revealed red garrisons and the convoys with their routes, and every red garrison tagged `detected` or not by its zone's reveal; with tests for each of the three cases and the size measure written down.
 
 ## Flight check (with players, does not block)
 
-After a save: `units` lists the blue garrisons; overfly a red zone to reveal it, wait a save, its units appear; wait for the reveal to end, they disappear.
+After a save: `units` lists the blue garrisons; overfly a red zone to reveal it, wait a save, its units read `detected = true`; wait for the reveal to end, they read `false`.

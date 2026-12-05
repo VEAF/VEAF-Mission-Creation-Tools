@@ -19,7 +19,9 @@ Three levels on the website map, each a Discord role (the website already maps a
    - **Visitor** (the "normal pilots"): the resources of the **players' side only** (blue). Today the `sitac` block's `sides` carries the stock of both sides, so the red stock must **not** reach the `public` view, which is a deliberate difference from the old SITAC.
    - **Advanced pilot**: on top, the **blue supply network**: where each supply stands (waiting for calm, leaving, on the road or in the air, convoy staged, ETA) and each zone's route and delay.
    - **Game master**: the same for **both sides**, so the enemy's resources and the state of the enemy's supply routes too.
-4. **Coordinates on click** (all levels): clicking a unit or a point of the map gives its coordinates, **valid in DCS**, in degrees-minutes-seconds with decimals or in MGRS. A unit's coordinates follow the visibility of the unit: a visitor, who sees no unit, gets only map points.
+4. **Coordinates on click** (all levels), in two steps (David, 2026-12-05):
+   - **First**, a click on a **unit or a zone** shows its coordinates, in degrees-minutes-seconds with decimals and in MGRS. They are **DCS's own**: the latitude and longitude come from `coord.LOtoLL` as already written, and the MGRS string is written by VMCT from `coord.LLtoMGRS`, so the site converts nothing but a cut into degrees, minutes and seconds. No measure is needed. A unit's coordinates follow the visibility of the unit.
+   - **Later**, on David's PC, a measure of DCS's conversion, then a click on an **arbitrary point** of the map gives its coordinates (ticket 06).
 
 The data gateway stays the DCSServerBot plugin (lot FEAT-CAMPAIGN-BOT-PLUGIN, merged, not yet deployed): the bot filters by level, the website picks the view from the user's role. The file the bot reads is not public; the filtering is the bot's job.
 
@@ -37,14 +39,15 @@ The data gateway stays the DCSServerBot plugin (lot FEAT-CAMPAIGN-BOT-PLUGIN, me
 | 05 | [A `supply` block: stocks, routes, deliveries and their phase](tickets/05-supply-block.md) | VMCT (this one), after FEAT-CAMPAIGN-SUPPLY-STAGING |
 | 02 | [Three views in the bot plugin, `public` at SITAC parity](tickets/02-bot-views.md) | `VEAF/DCSServerBot` |
 | 03 | [Role ladder and unit layer on the website page](tickets/03-site-levels.md) | `VEAF/website-2026` |
-| 04 | [Coordinates on click, DMS and MGRS, checked against DCS](tickets/04-click-coordinates.md) | `VEAF/website-2026` (and one measure in DCS) |
+| 04 | [Coordinates of a unit or a zone on click, DMS and MGRS](tickets/04-click-coordinates.md) | `VEAF/website-2026` (MGRS written by ticket 01) |
+| 06 | [Coordinates of any point on click, after a measure in DCS](tickets/06-click-any-point.md) | `VEAF/website-2026`, with a measure on David's PC |
 
-Tickets 01 and 05 (VMCT) first: 02 and 03 read what they write; 05 waits for FEAT-CAMPAIGN-SUPPLY-STAGING. Ticket 04 needs a measure in DCS (the conversion), which is David's DCS through the bridge.
+Tickets 01 and 05 (VMCT) first: 02 and 03 read what they write; 05 waits for FEAT-CAMPAIGN-SUPPLY-STAGING. Ticket 06 alone needs a measure in DCS (the conversion), which is David's DCS through the bridge.
 
 ## Open
 
 - Red aircraft are out of this version, for the advanced level. The game master sees every unit the campaign tracks. If the advanced level should see aircraft, it needs its own rule (what makes a flight detected).
-- The number of MGRS digits (1 m is 5 + 5), to settle with the DCS measure of ticket 04.
+- The number of MGRS digits: 1 m is 5 + 5; ticket 01 writes that, ticket 06's measure confirms it.
 - The size of the `units` block: measured in ticket 01, with a ceiling; if it is too heavy it moves to a file of its own beside the state.
 
 ## One lot, one PR per repository

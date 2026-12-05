@@ -1,29 +1,26 @@
-# 04 — Coordinates on click, DMS and MGRS, checked against DCS
+# 04 — Coordinates of a unit or a zone on click, DMS and MGRS
 
 Status: ⬜ ready
 Type: feature
-Repository: `VEAF/website-2026` (the map page of ticket 03), with one measure in DCS
+Repository: `VEAF/website-2026` (the map page of ticket 03); needs the `mgrs` key of ticket 01
 
 ## Read
 
-The PRD of the lot, decision 4. The map is Leaflet over latitude and longitude that VMCT writes with `coord.LOtoLL` (`veafCampaign.sitacTable`); DCS has its own conversions (`coord.LOtoLL`, `coord.LLtoMGRS`).
-
-## The risk
-
-The coordinates must be **valid in DCS**: a pilot types them into the aircraft or reads them on the F10 map. A standard WGS84 to MGRS library may differ from DCS's own conversion, by metres or more, on a theatre; nothing here says it does not. So the conversion is **measured first**, not assumed.
+The PRD of the lot, decision 4, first step. The coordinates of a unit or a zone are **DCS's own**: `lat` and `lon` are written by VMCT from `coord.LOtoLL`, and `mgrs` from `coord.LLtoMGRS` (ticket 01). Nothing is measured and nothing is converted by a library: this is why this step has no DCS to wait for.
 
 ## To do
 
-- **Measure (David's DCS through the bridge, `POST /api/exec`; a session without DCS cannot):** on the Syria mission, for 20 or more points spread over the map, read `coord.LOtoLL` and `coord.LLtoMGRS` from DCS; compute the same with the site's conversion (latitude and longitude to degrees-minutes-seconds and to MGRS); write the table of differences in this ticket (the maximum, in metres). If the largest difference is above 1 m, say which part of the conversion DCS does differently and match it.
-- Clicking a **unit** shows its coordinates; clicking an **empty point** shows that point's; both in **degrees, minutes, seconds with decimals** (for example `N 36°11'23.45" E 037°09'46.12"`) and in **MGRS** (grid zone, square, easting, northing, with the digits the measure says DCS prints), one click to copy each.
-- A unit's coordinates follow its visibility (ticket 03): the visitor level has no unit to click, only map points.
-- Tests: the conversion against the measured table (a few points as fixtures), the display formats, the copy.
+- Clicking a **unit** or a **zone** opens a small panel with its name or type, and its coordinates in two forms, each copied in one click:
+  - **degrees, minutes, seconds with decimals**, cut from `lat` and `lon` (for example `N 36°11'23.45" E 037°09'46.12"`; two decimals on the seconds, hemisphere letter, three-digit longitude degrees as DCS prints them);
+  - **MGRS**, the `mgrs` string as written.
+- The coordinates of a unit follow its visibility (ticket 03): the visitor level has no unit to click, only zones.
+- Tests: the cut into degrees, minutes and seconds on a few points (rounding at 59.995 seconds, negative values, the hemisphere), the display of the written MGRS, the copy.
 - Redeploying the site is David's; say it in the PR.
 
 ## Done when
 
-A click gives DMS and MGRS that, typed in DCS, land on the same point to the metre; the measured table is in this ticket; with tests.
+A click on a unit or a zone gives DMS and the written MGRS; the DMS agrees with the `lat` and `lon` to the displayed precision; with tests.
 
 ## Flight check (David, does not block)
 
-Click a point on the site, type the MGRS in an aircraft or on the F10 map: it is where the site said.
+Click a zone, type its MGRS in an aircraft or read it on the F10 map: it is the zone's centre.

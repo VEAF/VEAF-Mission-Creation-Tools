@@ -201,6 +201,26 @@ veafCampaignOps.BOMB_TRACK_STEP = 0.5
 veafCampaignOps.BOMB_TRACK_MAX = 120
 --- Metres: a weapon that ends nearer than this to a campaign target is said to have ended on it.
 veafCampaignOps.IMPACT_TARGET_RADIUS = 300
+--- Seconds after a weapon ends before the life of the targets around it is read: DCS applies a blast's damage a moment
+--- after the end of the weapon, so a read at the instant of the end may show the life from before it.
+veafCampaignOps.IMPACT_LIFE_DELAY = 2
+--- How many targets one impact line lists; the rest is counted ("… and N more"). A CBU on a garrison has dozens.
+veafCampaignOps.IMPACT_LIST_CAP = 12
+--- Seconds during which a unit recorded dead still counts as a target of an impact: its death is processed at the
+--- blast, before the end of the weapon is seen.
+veafCampaignOps.IMPACT_LOSS_WINDOW = 5
+--- When each unit or building last died, by its DCS name (tells a unit lost to this bomb from an old wreck).
+veafCampaignOps.lastDeath = {}
+--- The life of a building when it stands, per type: DCS gives a static's life left (`getLife`) and no initial life.
+--- Measured 2026-12-04 (FIX-CAMPAIGN-FACTORY-BUILDINGS ticket 01).
+veafCampaignOps.STRUCTURE_LIFE = {
+  ["Workshop A"] = 1600,
+  ["Tech combine"] = 1000,
+  ["Tech hangar A"] = 500,
+  ["Warehouse"] = 400,
+  ["Fuel tank"] = 5,
+  ["Tank"] = 5,
+}
 
 --- Seconds during which a flight just spawned counts as up even when DCS does not answer it by name yet
 --- (2026-11-16: a CAP spawned on its parking was taken for lost the next beat, and a second one sent and paid).
@@ -2434,6 +2454,137 @@ function veafCampaignOps.describeWeaponEnd(point)
   return string.format("%s, no target within %d m", text, veafCampaignOps.IMPACT_TARGET_RADIUS)
 end
 
+--- Whether a unit or building recorded as dead still counts as a target of an impact that has just happened.
+local function diedJustNow(name)
+  local when = veafCampaignOps.lastDeath[name]
+  return when ~= nil and timer.getTime() - when <= veafCampaignOps.IMPACT_LOSS_WINDOW
+end
+
+--- The life left of a DCS unit as a percent of its initial life, or "dead" or "life ?".
+--- @param unit table|nil the DCS unit (nil: it is not in the world)
+--- @return string
+local function unitLifeText(unit)
+  if not unit then
+    return "dead"
+  end
+  local okExist, exists = pcall(unit.isExist, unit)
+  if not (okExist and exists) then
+    return "dead"
+  end
+  local okLife, life = pcall(unit.getLife, unit)
+  if not (okLife and type(life) == "number") then
+    return "life ?"
+  end
+  if life < 1 then
+    return "dead"
+  end
+  local okInitial, initial = false, nil
+  if unit.getLife0 then
+    okInitial, initial = pcall(unit.getLife0, unit)
+  end
+  if not (okInitial and type(initial) == "number" and initial > 0) then
+    return "life ?"
+  end
+  return string.format("%d%%", math.floor(100 * life / initial + 0.5))
+end
+
+--- The life left of a standing building: DCS gives the life left of a static and no initial life, so the percent is
+--- told against the measured life of its type (`STRUCTURE_LIFE`), and says so.
+--- @param name string the static's DCS name
+--- @param structureType string
+--- @return string
+local function structureLifeText(name, structureType)
+  local okStatic, static = pcall(StaticObject.getByName, name)
+  if not (okStatic and static) then
+    return "dead"
+  end
+  local okExist, exists = pcall(static.isExist, static)
+  if not (okExist and exists) then
+    return "dead"
+  end
+  local okLife, life = pcall(static.getLife, static)
+  if not (okLife and type(life) == "number") then
+    return "life ?"
+  end
+  if life < 1 then
+    return "dead"
+  end
+  local initial = veafCampaignOps.STRUCTURE_LIFE[structureType]
+  if not initial then
+    return string.format("life ? (%d left)", math.floor(life))
+  end
+  return string.format("%d%% of %d (table)", math.floor(100 * life / initial + 0.5), initial)
+end
+
+--- Every target within `radius` of a point, nearest first: standing buildings, garrison units, convoy units — and
+--- those that died a moment ago (the blast being told). Each carries `read()`, which tells its life when asked.
+--- @param point table `{ x, z }`
+--- @param radius number
+--- @return table list of `{ label, zone, distance, read }`
+function veafCampaignOps.targetsNear(point, radius)
+  local found = {}
+  local function consider(label, zone, x, z, read)
+    local d = distance2d(point, { x = x, z = z })
+    if d <= radius then
+      table.insert(found, { label = label, zone = zone, distance = d, read = read })
+    end
+  end
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    if zone.placed then
+      for index, structure in ipairs(zone.entry.structures or {}) do
+        local name = veafCampaign.structureName(zone, index)
+        if structure.alive or diedJustNow(name) then
+          consider(tostring(structure.type), zone.name, structure.x, structure.z, function()
+            return structureLifeText(name, structure.type)
+          end)
+        end
+      end
+      for _, group in ipairs(zone.entry.garrison or {}) do
+        for index, unit in ipairs(group.units) do
+          local name = veafCampaign.unitName(group, index)
+          if unit.alive or diedJustNow(name) then
+            consider(tostring(unit.type), zone.name, unit.x, unit.z, function()
+              return unitLifeText(Unit.getByName(name))
+            end)
+          end
+        end
+      end
+    end
+  end
+  for _, record in ipairs(veafCampaign.convoys) do
+    for _, unit in ipairs(veafCampaign.convoyUnits(record)) do
+      local ok, position = pcall(unit.getPoint, unit)
+      if ok and type(position) == "table" then
+        local ok2, typeName = pcall(unit.getTypeName, unit)
+        local to = record.to and string.format(" of the convoy to [%s]", record.to) or " of a convoy"
+        consider((ok2 and typeName or "unit") .. to, nil, position.x, position.z, function()
+          return unitLifeText(unit)
+        end)
+      end
+    end
+  end
+  table.sort(found, function(a, b)
+    return a.distance < b.distance
+  end)
+  return found
+end
+
+--- One line: the targets around an impact, nearest first, each with its distance and its life now (capped).
+--- @param targets table from `targetsNear`
+--- @return string
+function veafCampaignOps.describeLifeAfter(targets)
+  local parts = {}
+  for index, target in ipairs(targets) do
+    if index > veafCampaignOps.IMPACT_LIST_CAP then
+      table.insert(parts, string.format("… and %d more", #targets - veafCampaignOps.IMPACT_LIST_CAP))
+      break
+    end
+    local zone = target.zone and string.format(" in [%s]", target.zone) or ""
+    table.insert(parts, string.format("%s%s %d m %s", target.label, zone, math.floor(target.distance), target.read()))
+  end
+  return table.concat(parts, ", ")
+end
+
 --- Follow a released weapon to where it ends, then hand `onEnd` its last point: the shot is logged where the aircraft
 --- was, which tells nothing about the impact (2026-11-29: 24 Mk-84 left over 4.7 km of track, the runway hit, no unit
 --- killed).
@@ -2503,6 +2654,19 @@ local function trackShot(event, flight, shooter)
       )
     else
       veafCampaign.debug("FLIGHT", "%s fired by %s ends %s", weaponName, who, veafCampaignOps.describeWeaponEnd(last))
+      -- the life is read once, a moment after the end: the blast's damage is not applied at the instant of the end
+      local targets = veafCampaignOps.targetsNear(last, veafCampaignOps.IMPACT_TARGET_RADIUS)
+      if #targets > 0 then
+        veaf.scheduleFunction(function()
+          veafCampaign.debug(
+            "FLIGHT",
+            "%s fired by %s, life after the blast: %s",
+            weaponName,
+            who,
+            veafCampaignOps.describeLifeAfter(targets)
+          )
+        end, nil, timer.getTime() + veafCampaignOps.IMPACT_LIFE_DELAY)
+      end
     end
   end)
 end
@@ -2523,6 +2687,7 @@ function veafCampaignOps.onFlightEvent(event)
   end
   if type(dead) == "string" then
     veafCampaignOps.deaths[dead:match("^(.-) #%d+$") or dead] = true
+    veafCampaignOps.lastDeath[dead] = timer.getTime()
   end
   if not veafCampaign.debugging() then
     return

@@ -2412,6 +2412,182 @@ function TestCampaignDebugLog:test_a_convoy_unit_is_a_target()
   luaunit.assertEquals(#logged("ends 100 m from BMP-2 of the convoy to [Poti]"), 1)
 end
 
+-- FEAT-CAMPAIGN-IMPACT-LOG ticket 03: every unit within 300 m of an impact, with its life after the blast
+
+--- A garrison of Poti: one T-72B per distance (metres east of the zone's centre), named `g #n`.
+local function garrisonAt(distances)
+  local poti = veafCampaign.zones["Poti"]
+  local units = {}
+  for _, d in ipairs(distances) do
+    table.insert(units, { type = "T-72B", x = poti.entry.x + d, z = 0, heading = 0, alive = true })
+  end
+  poti.entry.garrison = { { name = "g", units = units } }
+  return poti
+end
+
+--- Make DCS answer for the garrison unit `name`: `life` of `life0` (life0 nil: it cannot be read).
+local function liveUnitNamed(name, life, life0)
+  dcs_mocks.addUnit(name, {
+    getLife = function()
+      return life
+    end,
+    getLife0 = life0 and function()
+      return life0
+    end or nil,
+  })
+end
+
+--- The weapon falls on Poti's centre; the clock is moved past the delayed life read.
+local function bombFallsAtPoti(poti)
+  shotBy(weaponAt({ x = poti.entry.x, z = 0 }))
+  dcs_mocks.runScheduled(1001 + veafCampaignOps.IMPACT_LIFE_DELAY + 1)
+end
+
+function TestCampaignDebugLog:test_every_unit_within_the_radius_is_listed_nearest_first_with_its_life_percent()
+  start()
+  local poti = garrisonAt({ 80, 30 })
+  liveUnitNamed("g #1", 40, 100)
+  liveUnitNamed("g #2", 73, 100)
+  bombFallsAtPoti(poti)
+  local lines = logged("GBU-31(V)3/B fired by Viper #1 (player), life after the blast: ")
+  luaunit.assertEquals(#lines, 1)
+  luaunit.assertStrContains(lines[1], "T-72B in [Poti] 30 m 73%, T-72B in [Poti] 80 m 40%")
+end
+
+function TestCampaignDebugLog:test_the_radius_edge_is_in_and_beyond_it_is_out()
+  start()
+  local poti = garrisonAt({ 300, 301 })
+  liveUnitNamed("g #1", 100, 100)
+  liveUnitNamed("g #2", 100, 100)
+  bombFallsAtPoti(poti)
+  local lines = logged("life after the blast: ")
+  luaunit.assertEquals(#lines, 1)
+  luaunit.assertStrContains(lines[1], "300 m 100%")
+  luaunit.assertNil(string.find(lines[1], "301 m", 1, true))
+end
+
+function TestCampaignDebugLog:test_the_list_is_capped_and_says_how_many_more()
+  start()
+  local distances = {}
+  for i = 1, 15 do
+    distances[i] = i * 10
+    liveUnitNamed("g #" .. i, 100, 100)
+  end
+  local poti = garrisonAt(distances)
+  bombFallsAtPoti(poti)
+  local lines = logged("life after the blast: ")
+  luaunit.assertEquals(#lines, 1)
+  luaunit.assertStrContains(lines[1], "120 m 100%")
+  luaunit.assertNil(string.find(lines[1], "130 m", 1, true))
+  luaunit.assertStrContains(lines[1], "… and 3 more")
+end
+
+function TestCampaignDebugLog:test_a_unit_that_is_gone_or_dead_at_the_read_says_dead()
+  start()
+  local poti = garrisonAt({ 10, 20 })
+  -- `g #1` is not in the world any more; `g #2` is there with no life left
+  liveUnitNamed("g #2", 0, 100)
+  bombFallsAtPoti(poti)
+  local lines = logged("life after the blast: ")
+  luaunit.assertStrContains(lines[1], "10 m dead, T-72B in [Poti] 20 m dead")
+end
+
+function TestCampaignDebugLog:test_a_life_that_cannot_be_read_is_not_guessed()
+  start()
+  local poti = garrisonAt({ 10 })
+  liveUnitNamed("g #1", 55, nil)
+  bombFallsAtPoti(poti)
+  local lines = logged("life after the blast: ")
+  luaunit.assertStrContains(lines[1], "10 m life ?")
+  luaunit.assertNil(string.find(lines[1], "%%"))
+end
+
+function TestCampaignDebugLog:test_a_building_life_is_read_against_the_measured_table()
+  start()
+  local factory = veafCampaign.zones["Tkvarcheli"]
+  local building = factory.entry.structures[1]
+  local unknown = factory.entry.structures[2]
+  building.type, unknown.type = "Tech hangar A", "Some Other Shape"
+  local saved = StaticObject.getByName
+  StaticObject.getByName = function(name)
+    local life = (name == veafCampaign.structureName(factory, 1)) and 150 or 90
+    return {
+      isExist = function()
+        return true
+      end,
+      getLife = function()
+        return life
+      end,
+    }
+  end
+  shotBy(weaponAt({ x = building.x, z = building.z }))
+  dcs_mocks.runScheduled(1001 + veafCampaignOps.IMPACT_LIFE_DELAY + 1)
+  StaticObject.getByName = saved
+  local lines = logged("life after the blast: ")
+  luaunit.assertEquals(#lines, 1)
+  luaunit.assertStrContains(lines[1], "Tech hangar A in [Tkvarcheli] 0 m 30% of 500 (table)")
+  if math.sqrt((unknown.x - building.x) ^ 2 + (unknown.z - building.z) ^ 2) <= veafCampaignOps.IMPACT_TARGET_RADIUS then
+    luaunit.assertStrContains(lines[1], "Some Other Shape in [Tkvarcheli]")
+    luaunit.assertStrContains(lines[1], "life ? (90 left)")
+  end
+end
+
+function TestCampaignDebugLog:test_the_life_is_read_once_after_the_end_not_at_the_end()
+  start()
+  local poti = garrisonAt({ 10 })
+  liveUnitNamed("g #1", 100, 100)
+  local before = 0
+  for _ in pairs(dcs_mocks.scheduledTasks) do
+    before = before + 1
+  end
+  shotBy(weaponAt({ x = poti.entry.x, z = 0 }))
+  luaunit.assertEquals(#logged("ends 10 m from T-72B in [Poti]"), 1)
+  luaunit.assertEquals(#logged("life after the blast"), 0)
+  local pending, lifeRead = {}, nil
+  for _, task in pairs(dcs_mocks.scheduledTasks) do
+    table.insert(pending, task)
+  end
+  for _, task in ipairs(pending) do
+    if not task.done and task.time >= timer.getTime() + veafCampaignOps.IMPACT_LIFE_DELAY - 0.01 then
+      lifeRead = (lifeRead or 0) + 1
+    end
+  end
+  luaunit.assertEquals(lifeRead, 1)
+  dcs_mocks.runScheduled(1001 + veafCampaignOps.IMPACT_LIFE_DELAY + 1)
+  luaunit.assertEquals(#logged("life after the blast"), 1)
+  dcs_mocks.runScheduled(1100)
+  luaunit.assertEquals(#logged("life after the blast"), 1)
+end
+
+function TestCampaignDebugLog:test_a_unit_killed_by_the_blast_is_listed_dead_but_an_old_wreck_is_not()
+  start()
+  local poti = garrisonAt({ 10, 20 })
+  -- g #1 was killed earlier in the session, g #2 by this very bomb (the death is processed at the blast)
+  poti.entry.garrison[1].units[1].alive = false
+  poti.entry.garrison[1].units[2].alive = false
+  veafCampaignOps.lastDeath["g #1"] = 1000 - 600
+  veafCampaignOps.lastDeath["g #2"] = 1000.9
+  bombFallsAtPoti(poti)
+  local lines = logged("life after the blast: ")
+  luaunit.assertEquals(#lines, 1)
+  luaunit.assertStrContains(lines[1], "T-72B in [Poti] 20 m dead")
+  luaunit.assertNil(string.find(lines[1], "10 m", 1, true))
+end
+
+function TestCampaignDebugLog:test_no_life_line_when_nothing_stands_within_the_radius()
+  start()
+  shotBy(weaponAt({ x = -90000, z = -90000 }))
+  luaunit.assertEquals(#logged("life after the blast"), 0)
+  luaunit.assertEquals(#logged("no target within 300 m"), 1)
+end
+
+function TestCampaignDebugLog:test_the_life_line_is_silent_when_debugging_is_off()
+  start({ debug = false })
+  local poti = garrisonAt({ 10 })
+  bombFallsAtPoti(poti)
+  luaunit.assertEquals(#logged("life after the blast"), 0)
+end
+
 function TestCampaignDebugLog:test_beyond_the_radius_no_target_is_named_and_the_nearest_zone_is()
   start()
   shotBy(weaponAt({ x = -90000, z = -90000 }))

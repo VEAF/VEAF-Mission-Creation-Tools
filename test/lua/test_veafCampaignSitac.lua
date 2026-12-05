@@ -273,6 +273,170 @@ function TestCampaignSitac:test_a_convoy_under_way_gives_its_side_route_and_unit
   luaunit.assertEquals(sitac.convoys, { { side = "blue", from = "Minakh", to = "Kafr Naya", units = 2 } })
 end
 
+-- ---------------------------------------------------------------------------
+-- The `units` block (FEAT-CAMPAIGN-SITAC-UNITS 01)
+-- ---------------------------------------------------------------------------
+
+--- The block's units of that kind, in order.
+local function sitacUnits(sitac, kind)
+  local list = {}
+  for _, unit in ipairs(sitac.units) do
+    if unit.kind == kind then
+      table.insert(list, unit)
+    end
+  end
+  return list
+end
+
+function TestCampaignSitac:test_every_zone_carries_the_mgrs_dcs_computes()
+  local sitac = veafCampaign.stateTable().sitac
+  for _, entry in ipairs(sitac.zones) do
+    luaunit.assertEquals(entry.mgrs, "37S BV 12345 67890")
+  end
+end
+
+function TestCampaignSitac:test_blue_garrison_units_are_listed_and_always_detected()
+  local sitac = veafCampaign.stateTable().sitac
+  local units = {}
+  for _, unit in ipairs(sitacUnits(sitac, "garrison")) do
+    if unit.zone == "Minakh" then
+      table.insert(units, unit)
+    end
+  end
+  luaunit.assertEquals(#units, 3)
+  luaunit.assertEquals(units[1].side, "blue")
+  luaunit.assertEquals(units[1].type, "T-72B")
+  luaunit.assertEquals(units[1].group, "Minakh garrison")
+  luaunit.assertEquals(units[1].mgrs, "37S BV 12345 67890")
+  luaunit.assertTrue(units[1].detected)
+  luaunit.assertNil(units[1].route)
+  -- the unit's own record (x = 10, z = 20), not its zone's centre
+  luaunit.assertAlmostEquals(units[1].lat, 36.0001, 1e-9)
+  luaunit.assertAlmostEquals(units[1].lon, 37.0002, 1e-9)
+end
+
+function TestCampaignSitac:test_a_dead_garrison_unit_is_left_out()
+  veafCampaign.zones["Kafr Naya"].entry.garrison = garrison("Kafr Naya", 2)
+  local count = 0
+  for _, unit in ipairs(sitacUnits(veafCampaign.stateTable().sitac, "garrison")) do
+    if unit.zone == "Kafr Naya" then
+      count = count + 1
+      luaunit.assertEquals(unit.type, "Ural-375")
+    end
+  end
+  luaunit.assertEquals(count, 1)
+end
+
+function TestCampaignSitac:test_red_garrison_units_are_tagged_with_the_reveal_of_their_zone()
+  dcs_mocks.currentTime = 100
+  veafCampaign.zones["Kafr Naya"].revealedUntil = 500
+  local units = sitacUnits(veafCampaign.stateTable().sitac, "garrison")
+  local seen = {}
+  for _, unit in ipairs(units) do
+    if unit.side == "red" then
+      seen[unit.zone] = unit.detected
+    end
+  end
+  luaunit.assertEquals(seen, { ["Kafr Naya"] = true, Anadan = false })
+  -- the reveal ends: the same units read false at the next save
+  dcs_mocks.currentTime = 600
+  for _, unit in ipairs(sitacUnits(veafCampaign.stateTable().sitac, "garrison")) do
+    if unit.zone == "Kafr Naya" then
+      luaunit.assertFalse(unit.detected)
+    end
+  end
+end
+
+function TestCampaignSitac:test_a_neutral_zone_has_no_unit_in_the_block()
+  veafCampaign.zones["Tal Rifaat"].entry.garrison = garrison("Tal Rifaat")
+  for _, unit in ipairs(veafCampaign.stateTable().sitac.units) do
+    luaunit.assertNotEquals(unit.zone, "Tal Rifaat")
+  end
+end
+
+function TestCampaignSitac:test_a_convoy_lists_its_vehicles_and_its_route_on_the_first_one()
+  local saved = veafCampaign.convoyUnits
+  veafCampaign.convoyUnits = function()
+    local function vehicle(typeName, x)
+      return {
+        getTypeName = function()
+          return typeName
+        end,
+        getPoint = function()
+          return { x = x, y = 0, z = 10000 }
+        end,
+      }
+    end
+    return { vehicle("M-1 Abrams", 20000), vehicle("M-2 Bradley", 20100) }
+  end
+  veafCampaign.convoys = {
+    {
+      name = "convoy 1",
+      side = "blue",
+      from = "Minakh",
+      to = "Kafr Naya",
+      alive = { "M-1 Abrams", "M-2 Bradley" },
+      absorbed = {},
+      axisFrom = { x = 0, y = 0, z = 0 },
+      axisTo = { x = 50000, y = 0, z = 0 },
+    },
+  }
+  local convoy = sitacUnits(veafCampaign.stateTable().sitac, "convoy")
+  veafCampaign.convoyUnits = saved
+  luaunit.assertEquals(#convoy, 2)
+  luaunit.assertEquals(convoy[1].side, "blue")
+  luaunit.assertEquals(convoy[1].type, "M-1 Abrams")
+  luaunit.assertEquals(convoy[1].group, "convoy 1")
+  luaunit.assertEquals(convoy[1].zone, "Kafr Naya")
+  luaunit.assertTrue(convoy[1].detected)
+  luaunit.assertEquals(convoy[1].mgrs, "37S BV 12345 67890")
+  luaunit.assertAlmostEquals(convoy[1].lat, 36.2, 1e-9)
+  luaunit.assertEquals(convoy[1].route, { { 36, 37 }, { 36.5, 37 } })
+  luaunit.assertNil(convoy[2].route)
+end
+
+function TestCampaignSitac:test_a_red_convoy_is_detected_once_the_players_were_told()
+  local saved = veafCampaign.convoyUnits
+  veafCampaign.convoyUnits = function()
+    return {
+      {
+        getTypeName = function()
+          return "T-72B"
+        end,
+        getPoint = function()
+          return { x = 1, y = 0, z = 1 }
+        end,
+      },
+    }
+  end
+  local record = {
+    name = "convoy 2",
+    side = "red",
+    from = "Anadan",
+    to = "Tal Rifaat",
+    alive = { "T-72B" },
+    absorbed = {},
+    axisFrom = { x = 0, y = 0, z = 0 },
+    axisTo = { x = 1, y = 0, z = 1 },
+  }
+  veafCampaign.convoys = { record }
+  luaunit.assertFalse(sitacUnits(veafCampaign.stateTable().sitac, "convoy")[1].detected)
+  record.reported = true
+  luaunit.assertTrue(sitacUnits(veafCampaign.stateTable().sitac, "convoy")[1].detected)
+  veafCampaign.convoyUnits = saved
+end
+
+function TestCampaignSitac:test_an_ended_convoy_is_not_listed()
+  local saved = veafCampaign.convoyUnits
+  veafCampaign.convoyUnits = function()
+    error("an ended convoy must not be read")
+  end
+  veafCampaign.convoys =
+    { { name = "convoy 3", side = "blue", from = "Minakh", to = "Kafr Naya", alive = {}, absorbed = {}, ended = true } }
+  luaunit.assertEquals(sitacUnits(veafCampaign.stateTable().sitac, "convoy"), {})
+  veafCampaign.convoyUnits = saved
+end
+
 function TestCampaignSitac:test_each_side_has_its_credits_and_stock()
   veafCampaignEconomy = { credits = 1915 }
   veafCampaignLogistics = {

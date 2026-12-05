@@ -4330,6 +4330,77 @@ function veafCampaign.sitacSupport()
   return list
 end
 
+--- The MGRS string DCS computes for a point, to 1 m: grid zone, 100 km square, easting and northing, 5 + 5 digits.
+--- @param lat number
+--- @param lon number
+--- @return string for example `37S BV 12345 67890`
+local function mgrsOf(lat, lon)
+  return veafGeo.toStringMGRS(coord.LLtoMGRS(lat, lon), 5)
+end
+
+--- A sitac unit: its side, kind (`garrison` or `convoy`), type, group, position (lat, lon and MGRS), zone, and whether
+--- the players' side knows of it (FEAT-CAMPAIGN-SITAC-UNITS 01).
+local function sitacUnit(side, kind, unitType, group, point, zoneName, detected)
+  local lat, lon = coord.LOtoLL({ x = point.x, y = 0, z = point.z })
+  return {
+    side = side,
+    kind = kind,
+    type = unitType,
+    group = group,
+    lat = lat,
+    lon = lon,
+    mgrs = mgrsOf(lat, lon),
+    zone = zoneName,
+    detected = detected,
+  }
+end
+
+--- The units a web map can place, rebuilt at every save (FEAT-CAMPAIGN-SITAC-UNITS 01): the living garrison units of
+--- every zone held by a side, at their current position, and the vehicles of every convoy under way, the first of each
+--- carrying its `route` (the F10 axis, as `[lat, lon]` pairs). `detected` is true for the players' side; for the other
+--- side, a garrison's is its zone's reveal now and a convoy's is whether the players were told of it. No aircraft. The
+--- reader (the bot) filters by access level: the state file is not public.
+--- @return table a list
+function veafCampaign.sitacUnits()
+  local units = {}
+  local own = veafCampaign.playerSide()
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    local entry = zone.entry
+    if veafCampaign.SIDES[entry.owner] ~= nil then
+      local detected = entry.owner == own or veafCampaign.isRevealed(zone)
+      for _, group in ipairs(entry.garrison or {}) do
+        for _, unit in ipairs(group.units or {}) do
+          if unit.alive and unit.x and unit.z then
+            table.insert(units, sitacUnit(entry.owner, "garrison", unit.type, group.name, unit, zone.name, detected))
+          end
+        end
+      end
+    end
+  end
+  for _, record in ipairs(veafCampaign.convoys) do
+    if not record.ended then
+      local detected = record.side == own or record.reported == true
+      local route
+      if record.axisFrom and record.axisTo then
+        local function latLon(p)
+          local lat, lon = coord.LOtoLL({ x = p.x, y = 0, z = p.z })
+          return { lat, lon }
+        end
+        route = { latLon(record.axisFrom), latLon(record.axisTo) }
+      end
+      for _, vehicle in ipairs(veafCampaign.convoyUnits(record)) do
+        local point = pointOf(vehicle)
+        if point then
+          local unit = sitacUnit(record.side, "convoy", vehicle:getTypeName(), record.name, point, record.to, detected)
+          unit.route, route = route, nil
+          table.insert(units, unit)
+        end
+      end
+    end
+  end
+  return units
+end
+
 --- What a web map outside DCS needs to draw the campaign (FEAT-CAMPAIGN-SITAC-STATE): positions in lat/lon,
 --- kinds, links, and counts only. The garrison's composition stays out: the intelligence rule hides it until
 --- the zone is reconnoitred, and the map is public. Rebuilt at every save; the reload never reads it.
@@ -4364,6 +4435,7 @@ function veafCampaign.sitacTable()
         kind = entry.kind or (entry.airbase and "airfield" or "outpost"),
         lat = lat,
         lon = lon,
+        mgrs = mgrsOf(lat, lon),
         owner = entry.owner,
         garrison = garrison,
         capture = entry.capture and { side = entry.capture.side, seconds = entry.capture.seconds } or nil,
@@ -4428,6 +4500,7 @@ function veafCampaign.sitacTable()
     missions = veafCampaignEconomy and veafCampaignEconomy.sitacTasks and veafCampaignEconomy.sitacTasks() or {},
     support = veafCampaign.sitacSupport(),
     bullseye = veafCampaign.sitacBullseye(),
+    units = veafCampaign.sitacUnits(),
   }
 end
 

@@ -314,6 +314,10 @@ sitac = {
 - `territory` gives each zone's **cell** (the tinted territory of the F10 map): `zone`, `owner` and `polygon`, a list of `{ lat, lon }` points (Leaflet's order). The cells come from the same computation as the front; their outer edge is the box around the zones, widened by `territory.margin`.
 - `convoys` keeps only the assault convoys still on the road; `units` counts their vehicles alive.
 - `sides` gives the players' side's credits and each side's resources, when they are counted.
+- `units` lists the units the map can place: `{ side, kind, type, group, lat, lon, mgrs, zone, detected }`, plus `route` on the first vehicle of each convoy.
+  `kind` is `garrison` (a living unit of the garrison of a zone held by a side, at its **current** position, not at its home point; a neutral zone has none) or `convoy` (a vehicle of a convoy under way; `zone` is its destination, `route` the two ends of the axis the F10 map draws, as `[lat, lon]` pairs). No aircraft.
+  `detected` is true for the players' side; for the other side it is the zone's reveal at the time of the save (garrison) or whether the players were told of the convoy. The file is not public: the bot filters by access level.
+- `mgrs`, on every unit and every entry of `zones`, is the string DCS computes with `coord.LLtoMGRS` to 1 m (grid zone, 100 km square, then easting and northing as 5 + 5 digits), for example `37S BV 12345 67890`: the site displays it without converting anything.
 
 The next five lists use the **field names of Foothold's save**, so that the sitac shows them as it shows Foothold's.
 They are as fresh as the save: one every `state_write_seconds` (60 s) of simulation, and none while the server is paused.

@@ -1,0 +1,26 @@
+# 02 — Three views in the bot plugin, `public` at SITAC parity
+
+Status: ⬜ ready
+Type: feature
+Repository: `VEAF/DCSServerBot` (fork, branch `veaf-3.0.5`, plugin `campaign`)
+
+## Read
+
+The PRD of the lot, and FEAT-CAMPAIGN-BOT-PLUGIN (the plugin as merged, bot PR #4). The plugin serves `/serverapi/campaign/list` and `/serverapi/campaign/sitac` with a `view` of `public` or `full`, filtering the `sitac` block of `persistent.state`.
+
+## To do
+
+- **`public`** reaches the parity of the current SITAC: zones, connections, front, territory **and** convoys, sides (stock, credits), players, support. Compare field by field with what `foothold-sitac` serves for a campaign (its `veaf_campaign.py` adapter) and list the gaps closed.
+- **`advanced`** (new): `public` plus the `units` key written by ticket 01 of this lot.
+- **`full`** stays the whole block and is the game master's level; **no new write route**, and nothing is built for actions: the name is only reserved.
+- The key of the REST API chooses nothing: the **website** sends the view it grants its user, and the bot refuses a view above what its key may ask for if the plugin already has such a notion; otherwise note that the website is trusted, as it is for the other bot routes.
+- Tests for each view (what is present, what is absent: `units` absent from `public`), and the route list in the docs of the plugin.
+- Redeploying the bot is David's; say in the PR what to restart.
+
+## Done when
+
+`public` returns what the SITAC shows, `advanced` adds the units, `full` the rest; with tests.
+
+## Flight check (David, does not block)
+
+With the bot restarted: the three views answer on `/serverapi/campaign/sitac`, and only `advanced` and `full` carry `units`.

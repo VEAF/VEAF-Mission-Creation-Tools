@@ -1,0 +1,25 @@
+# 03 — Role ladder and unit layer on the website page
+
+Status: ⬜ ready
+Type: feature
+Repository: `VEAF/website-2026` (FastAPI, Vue 3, Discord OAuth, `page.discord_roles`, `PageAccessChecker`)
+
+## Read
+
+The PRD of the lot, and FEAT-CAMPAIGN-BOT-PLUGIN ticket 03 (the website page as merged, website PR #227: the map reads the bot through `dcsbot.py`, access by the site role `ROLE_CAMPAIGN_MAP`).
+
+## To do
+
+- Replace the single role by a **ladder**: `ROLE_CAMPAIGN_MAP` (visitor level) stays, add `ROLE_CAMPAIGN_ADVANCED`, and **reserve** `ROLE_CAMPAIGN_GAMEMASTER` without any behaviour. The table that maps a Discord role to a site role already takes one line per Discord role: no schema change expected; confirm and say so.
+- The server picks the view from the **highest** campaign role of the user (`public`, `advanced`) and asks the bot for it; the browser never chooses the view.
+- The map draws the `units` layer for the advanced level: unit places by side and type, convoy routes. Layer control as the territory and front already have; the visitor level gets no such layer and no trace of it in the page's data.
+- Tests: a visitor never receives `units`; an advanced user does; a user with several roles gets the highest.
+- Redeploying the site is David's (`./update.sh`, migration if one is added); say it in the PR.
+
+## Done when
+
+A visitor sees the map at the SITAC's parity; a user with the advanced role also sees the units and the routes; nobody else does; with tests.
+
+## Flight check (David, does not block)
+
+With a Discord account in the advanced role: the units layer shows; with an account without it: it does not.

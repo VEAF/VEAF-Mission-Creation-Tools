@@ -4220,8 +4220,75 @@ local function supportKind(unit)
   return nil
 end
 
+--- The most waypoints of a support aircraft's route the sitac block carries (it is rewritten every minute).
+veafCampaign.SITAC_MAX_ROUTE_POINTS = 40
+
+--- The planned route of each support aircraft, by group name, read once: `{ route, orbit }`, or `false` when the
+--- mission holds none. The route is the Mission Editor's, static: it never moves with the aircraft.
+veafCampaign.supportRoutes = {}
+
+--- A Mission Editor waypoint in the sitac's shape. The editor's `y` is the runtime `z`.
+local function routePoint(point)
+  local latitude, longitude = coord.LOtoLL({ x = point.x, y = 0, z = point.y })
+  return { latitude = latitude, longitude = longitude, altitude = point.alt, speed = point.speed }
+end
+
+--- The planned route of a support aircraft and its orbit, from its Mission Editor group (FEAT-CAMPAIGN-SITAC-ROUTES).
+--- `orbit` is there when a waypoint carries an Orbit task: its `pattern`, `altitude` and `speed`, and `points`, the
+--- waypoint holding the task and, for a `Race-Track`, the next one (DCS flies the leg between the two).
+--- @param name string the group's name
+--- @return table|false `{ route = list of points, orbit = table|nil }`, or false when the mission has no route for it
+local function plannedRoute(name)
+  local cached = veafCampaign.supportRoutes[name]
+  if cached ~= nil then
+    return cached
+  end
+  local ok, data = pcall(veaf.getGroupData, name)
+  local points = ok and type(data) == "table" and data.route and data.route.points
+  local planned = false
+  if type(points) == "table" and #points > 0 then
+    planned = { route = {} }
+    for index, point in ipairs(points) do
+      if index <= veafCampaign.SITAC_MAX_ROUTE_POINTS then
+        table.insert(planned.route, routePoint(point))
+      end
+      local tasks = not planned.orbit and point.task and point.task.params and point.task.params.tasks
+      for _, task in pairs(tasks or {}) do
+        if task.id == "Orbit" and task.params then
+          local following = task.params.pattern == "Race-Track" and points[index + 1] or nil
+          planned.orbit = {
+            pattern = task.params.pattern,
+            altitude = task.params.altitude,
+            speed = task.params.speed,
+            points = { routePoint(point), following and routePoint(following) or nil },
+          }
+          break
+        end
+      end
+    end
+  end
+  veafCampaign.supportRoutes[name] = planned
+  return planned
+end
+
+--- The bullseye of each side the mission declares one for, as `{ latitude, longitude }` (the mission table's vec2:
+--- its `y` is the runtime `z`). A side with none is left out.
+--- @return table `{ blue = ..., red = ... }`
+function veafCampaign.sitacBullseye()
+  local bullseye = {}
+  for side in pairs(veafCampaign.SIDES) do
+    local vec2 = veaf.getBullseye and veaf.getBullseye(side)
+    if type(vec2) == "table" and vec2.x and vec2.y then
+      local latitude, longitude = coord.LOtoLL({ x = vec2.x, y = 0, z = vec2.y })
+      bullseye[side] = { latitude = latitude, longitude = longitude }
+    end
+  end
+  return bullseye
+end
+
 --- The players' side's AWACS and tankers the SUPPORT module holds (FIX-CAMPAIGN-THIRD-SERVER-FLIGHT 06): where each
---- flies now, its kind, frequency (MHz) and TACAN; one that is gone is listed by its name, `alive = false`.
+--- flies now, its kind, frequency (MHz) and TACAN; one that is gone is listed by its name, `alive = false`. A flying
+--- one also carries its planned `route` and `orbit` when the mission has them (FEAT-CAMPAIGN-SITAC-ROUTES).
 --- @return table a list, in the module's order
 function veafCampaign.sitacSupport()
   local list = {}
@@ -4243,6 +4310,7 @@ function veafCampaign.sitacSupport()
       if okSide and side == veafCampaign.SIDES[own] then
         local radio = veaf.getTankerData and veaf.getTankerData(name) or {}
         local tacan = radio.tankerTacanChannel and (tostring(radio.tankerTacanChannel) .. (radio.tankerTacanMode or "")) or nil
+        local planned = plannedRoute(name)
         table.insert(
           list,
           placed({
@@ -4252,6 +4320,8 @@ function veafCampaign.sitacSupport()
             frequency = radio.tankerFrequency,
             tacan = tacan,
             alive = true,
+            route = planned and planned.route or nil,
+            orbit = planned and planned.orbit or nil,
           }, point)
         )
       end
@@ -4357,6 +4427,7 @@ function veafCampaign.sitacTable()
     ejectedPilots = veafCampaign.sitacEjectedPilots(),
     missions = veafCampaignEconomy and veafCampaignEconomy.sitacTasks and veafCampaignEconomy.sitacTasks() or {},
     support = veafCampaign.sitacSupport(),
+    bullseye = veafCampaign.sitacBullseye(),
   }
 end
 

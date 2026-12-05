@@ -296,9 +296,13 @@ sitac = {
   },
   support = {
     { name = "Arco", kind = "tanker_boom", side = "blue", latitude = 36.20, longitude = 36.60, altitude = 7620,
-      frequency = 252.5, tacan = "51Y", alive = true },
+      frequency = 252.5, tacan = "51Y", alive = true,
+      route = { { latitude = 36.0, longitude = 37.0, altitude = 3000, speed = 150 } },
+      orbit = { pattern = "Race-Track", altitude = 7620, speed = 210,
+        points = { { latitude = 36.1, longitude = 37.2 }, { latitude = 36.1, longitude = 37.6 } } } },
     { name = "Overlord", alive = false },
   },
+  bullseye = { blue = { latitude = 36.5, longitude = 37.2 }, red = { latitude = 35.9, longitude = 37.3 } },
 }
 ```
 
@@ -321,6 +325,8 @@ They are as fresh as the save: one every `state_write_seconds` (60 s) of simulat
 - `ejectedPilots`: the players' side's pilots on the ground the CSAR waits to rescue, AI included; `lostCredits` gives the credits he carried, lost at the ejection (a rescue does not give them back). A pilot picked up leaves the list.
 - `missions`: the [task board](#tasks), with the title the F10 menu gives; `description` gives an air superiority task's progress; `kind`, `zone` and `reward` on top of Foothold's.
 - `support`: the players' side's [AWACS and tankers](#support), where they fly, with their kind (`awacs`, `tanker_boom`, `tanker_basket`, `tanker_both`, `tanker`), their frequency in MHz and their TACAN; one destroyed has only its name and `alive = false`.
+  One in flight also carries `route`, its waypoints **as planned** in the editor (`latitude`, `longitude`, `altitude` in metres, `speed` in m/s), and `orbit` when a waypoint holds an Orbit task: `pattern` (`Race-Track` or `Circle`), `altitude`, `speed` and `points`, one point for a `Circle`, two for a `Race-Track` (the waypoint holding the task and the next one: DCS flies the leg between the two). This is the editor's plan, static: it follows neither the aircraft nor an orbit the support module moved. It is read once per aircraft, capped at 40 waypoints, and absent when the mission has none.
+- `bullseye`: the bullseye of each side the mission declares one for, `{ latitude, longitude }`; a side with none is absent.
 
 The enemy's units, zone by zone, are never there: that is the [intelligence](#intel) rule.
 

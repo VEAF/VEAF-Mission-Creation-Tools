@@ -19,6 +19,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **The `sitac` block carries the territory borders, like the F10 map** (FEAT-CAMPAIGN-SITAC-BORDERS, David, 2026-12-05): `front` lists the front-line segments and `territory` each zone's cell with its owner, all as `[lat, lon]` points, from the same geometry the F10 map draws (no second computation). Public-safe: owners and geometry only. The drawing is a follow-up in `foothold-sitac`.
 
+- **The `sitac` block carries the bullseye and the support aircraft's routes** (FEAT-CAMPAIGN-SITAC-ROUTES, David, 2026-12-05): `bullseye` gives each side's bullseye as `{ latitude, longitude }`, and each flying tanker or AWACS in `support` gains `route` (its planned Mission Editor waypoints) and `orbit` (Race-Track or Circle, with its points, altitude and speed). The route is the planned one, read once per aircraft and capped at 40 waypoints. The drawing is a follow-up in `foothold-sitac`.
+
 ## [6.42.0] — 2026-12-04
 
 - **The vehicles of a zone's garrison drive about it and scatter when attacked** (FIX-CAMPAIGN-REX-FIELD-REPORTS 01, Rex's report of 2026-11-29): armour, artillery and lorries of a persistent campaign's zones now move to a random point of their zone every ten minutes or so, in platoons, and use DCS's "disperse on attack" when hit; infantry, air defence and the SAM sites under Skynet stay put. The new `dynamic.garrison` block chooses `behaviour: wander` (default) or `static`, and the range, the pause and the dispersal time. What the campaign records does not depend on where a vehicle stands: sleep, wake, repair and capture work as before. Not measured in game: a flight check stays.

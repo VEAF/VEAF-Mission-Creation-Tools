@@ -460,6 +460,8 @@ function veafCampaignLogistics.dispatchDeliveries(now)
           local staged = (route == nil or route.source == zone.name) and veaf.addGroup ~= nil
           if staged then
             delay = delay + veafCampaign.setting("network", "staging_seconds")
+          elseif route and route.source ~= zone.name and not drives then
+            delay = delay - (route.start or 0) -- the departure was held for the slope already (`departureHeld`)
           end
           local delivery = {
             side = side,

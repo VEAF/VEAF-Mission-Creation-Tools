@@ -979,6 +979,16 @@ function TestCampaignNetwork:test_a_damaged_factory_sends_nothing_to_its_neighbo
   luaunit.assertEquals(#veafCampaignLogistics.deliveries, 1)
 end
 
+function TestCampaignNetwork:test_a_timer_delivery_does_not_count_the_slope_twice()
+  network({ network = { convoy_units = 0 } })
+  local tkvarcheli = veafCampaign.zones["Tkvarcheli"]
+  destroyBuildings(tkvarcheli, 1)
+  tkvarcheli.lastLossAt = 1000
+  veafCampaign.zones["Zugdidi"].entry.garrison = garrison("Zugdidi", { 1 })
+  veafCampaignLogistics.dispatchDeliveries(1300)
+  luaunit.assertEquals(veafCampaignLogistics.deliveries[1].at, 1300 + 600, "the hop only: the slope was waited before the order")
+end
+
 function TestCampaignNetwork:test_a_factory_with_no_building_is_still_no_source()
   network()
   destroyBuildings(veafCampaign.zones["Tkvarcheli"], 3)
@@ -1042,6 +1052,29 @@ function TestCampaignNetwork:test_an_enemy_ground_unit_in_the_zone_holds_the_sup
   local ok, reason = veafCampaign.canBeSupplied(senaki, "red")
   luaunit.assertFalse(ok)
   luaunit.assertEquals(reason, "enemy_on_ground")
+end
+
+function TestCampaignNetwork:test_an_enemy_crate_in_the_zone_holds_nothing()
+  network()
+  local crate = enemyOnTheGround(coalition.side.BLUE)
+  crate.getName = function()
+    return "a crate"
+  end
+  CTLDCrateManager = {
+    getInstance = function()
+      return { crates = { ["a crate"] = {} } }
+    end,
+  }
+  local searchObjects = world.searchObjects
+  world.searchObjects = function(category, _, visit)
+    if category == Object.Category.STATIC then
+      visit(crate)
+    end
+  end
+  local ok = veafCampaign.canBeSupplied(veafCampaign.zones["Senaki"], "red")
+  world.searchObjects = searchObjects
+  CTLDCrateManager = nil
+  luaunit.assertTrue(ok)
 end
 
 function TestCampaignNetwork:test_aircraft_overhead_and_friends_hold_nothing()

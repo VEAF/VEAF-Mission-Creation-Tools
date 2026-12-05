@@ -346,9 +346,13 @@ end
 
 --- Whether an enemy ground unit stands in a zone: a capture helicopter does not land among them (FEAT-CAMPAIGN-SUPPLY-STAGING 04).
 local function enemyOnTheGround(zone, side)
-  local _, groundForces = zone:sidesPresent()
   local enemySide = veafCampaign.SIDES[veafCampaign.enemyOf(side)]
-  return enemySide ~= nil and groundForces[enemySide] == true
+  for _, holder in ipairs(enemySide and zone:groundHolders() or {}) do
+    if holder.side == enemySide and not holder.helicopter and not holder.static then
+      return true
+    end
+  end
+  return false
 end
 
 --- Where a side's helicopter goes: first a neutral zone connected to one of the side's, to capture it;

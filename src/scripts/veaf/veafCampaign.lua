@@ -2150,7 +2150,10 @@ function VeafCampaignZone:groundHolders()
     return function(object)
       if object and veafCampaign.holdsGround(object, isStatic) then
         local helicopter = not isStatic and object:getDesc().category == Unit.Category.HELICOPTER
-        table.insert(holders, { object = object, side = object:getCoalition(), name = tostring(object:getName()), helicopter = helicopter })
+        table.insert(
+          holders,
+          { object = object, side = object:getCoalition(), name = tostring(object:getName()), helicopter = helicopter, static = isStatic }
+        )
       end
       return true
     end
@@ -3809,10 +3812,12 @@ function veafCampaign.canBeSupplied(zone, side, now)
   if enemy then
     return false, "enemy_convoy", enemy
   end
-  local _, groundForces = zone:sidesPresent()
   local enemySide = veafCampaign.SIDES[veafCampaign.enemyOf(side)]
-  if enemySide and groundForces[enemySide] then
-    return false, "enemy_on_ground"
+  for _, holder in ipairs(enemySide and zone:groundHolders() or {}) do
+    -- a vehicle or troops: not a landed helicopter, nor a crate someone left
+    if holder.side == enemySide and not holder.helicopter and not holder.static then
+      return false, "enemy_on_ground"
+    end
   end
   return true
 end

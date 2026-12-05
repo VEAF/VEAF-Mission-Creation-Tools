@@ -344,6 +344,13 @@ function veafCampaignOps.helicoptersOut(side)
   return count
 end
 
+--- Whether an enemy ground unit stands in a zone: a capture helicopter does not land among them (FEAT-CAMPAIGN-SUPPLY-STAGING 04).
+local function enemyOnTheGround(zone, side)
+  local _, groundForces = zone:sidesPresent()
+  local enemySide = veafCampaign.SIDES[veafCampaign.enemyOf(side)]
+  return enemySide ~= nil and groundForces[enemySide] == true
+end
+
 --- Where a side's helicopter goes: first a neutral zone connected to one of the side's, to capture it;
 --- else the side's most damaged zone, to reinforce it. A zone a helicopter of the side already flies to
 --- is left out.
@@ -357,6 +364,7 @@ function veafCampaignOps.supplyTarget(side)
       and zone.entry.owner == "neutral"
       and not helicopterUnderway(side, zone.name)
       and not veafCampaign.givenUp("helicopter", side, zone.name)
+      and not enemyOnTheGround(zone, side)
     then
       for _, neighbour in ipairs(veafCampaign.neighbours(zone.name)) do
         if neighbour.entry.owner == side then
@@ -703,6 +711,12 @@ function veafCampaignOps.followHelicopter(record, now)
   if landedHere and target.entry.owner == record.side then
     if record.kind == "capture" then
       finish(record, "captured") -- consumed by the capture, as Foothold's
+    elseif not veafCampaign.canBeSupplied(target, record.side, now) then
+      -- under fire or with an enemy on the ground: it waits on the ground and retries at each beat, until its timeout
+      -- (FEAT-CAMPAIGN-SUPPLY-STAGING 04)
+      if now - record.startedAt >= (record.timeout or veafCampaign.setting("helicopter_timeout")) then
+        finish(record, "failed")
+      end
     else
       veafCampaign.deliver(target, record.side, "helicopter")
       record.unloadUntil = now + veafCampaignOps.UNLOAD_SECONDS

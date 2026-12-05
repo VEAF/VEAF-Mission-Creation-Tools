@@ -212,6 +212,36 @@ function TestCampaignHelicopters:test_a_neutral_zone_bordered_comes_first()
   luaunit.assertEquals({ target.name, kind }, { "Poti", "capture" })
 end
 
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 04: the capture helicopter does not land on a neutral zone where an enemy stands
+function TestCampaignHelicopters:test_no_capture_helicopter_for_a_neutral_zone_where_an_enemy_stands()
+  start()
+  dcs_mocks.searchObjectsObjects = {
+    {
+      isExist = function()
+        return true
+      end,
+      getLife = function()
+        return 10
+      end,
+      isActive = function()
+        return true
+      end,
+      getCoalition = function()
+        return BLUE
+      end,
+      getName = function()
+        return "a blue tank"
+      end,
+      getDesc = function()
+        return { category = Unit.Category.GROUND_UNIT }
+      end,
+    },
+  }
+  luaunit.assertNil(veafCampaignOps.supplyTarget("red"))
+  dcs_mocks.searchObjectsObjects = {}
+  luaunit.assertEquals(veafCampaignOps.supplyTarget("red").name, "Poti")
+end
+
 function TestCampaignHelicopters:test_then_the_most_damaged_zone()
   start()
   veafCampaign.zones["Poti"].entry.owner = "blue"
@@ -323,6 +353,39 @@ function TestCampaignHelicopters:test_landed_in_a_damaged_friendly_zone_it_reinf
   luaunit.assertNil(record.done)
   veafCampaignOps.followHelicopter(record, 130)
   luaunit.assertEquals(record.outcome, "delivered")
+end
+
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 04: a helicopter landed in a zone under fire waits, and fails at its timeout
+function TestCampaignHelicopters:test_a_helicopter_landed_in_a_zone_under_fire_waits_and_retries()
+  start()
+  local zugdidi = veafCampaign.zones["Zugdidi"]
+  zugdidi.entry.garrison = garrison("Zugdidi", { 1 })
+  local record = veafCampaignOps.sendHelicopter("red", zugdidi, "resupply")
+  flying(record.name, { x = 150010 }, false)
+  zugdidi.lastLossAt = 90
+  veafCampaignOps.followHelicopter(record, 100)
+  luaunit.assertTrue(zugdidi:garrisonDamaged(), "nothing returns under fire")
+  luaunit.assertNil(record.unloadUntil)
+  luaunit.assertNil(record.done)
+  veafCampaignOps.followHelicopter(record, 200)
+  luaunit.assertTrue(zugdidi:garrisonDamaged())
+  timer.setTime(800) -- calm: the hold of `under_fire_seconds` is over
+  veafCampaignOps.followHelicopter(record, 800)
+  luaunit.assertFalse(zugdidi:garrisonDamaged())
+  luaunit.assertNotNil(record.unloadUntil)
+end
+
+function TestCampaignHelicopters:test_a_held_helicopter_fails_at_its_timeout()
+  start()
+  local zugdidi = veafCampaign.zones["Zugdidi"]
+  zugdidi.entry.garrison = garrison("Zugdidi", { 1 })
+  local record = veafCampaignOps.sendHelicopter("red", zugdidi, "resupply")
+  flying(record.name, { x = 150010 }, false)
+  zugdidi.lastLossAt = 1e9 -- always under fire
+  veafCampaignOps.followHelicopter(record, 100)
+  luaunit.assertNil(record.done)
+  veafCampaignOps.followHelicopter(record, record.startedAt + record.timeout)
+  luaunit.assertEquals(record.outcome, "failed")
 end
 
 -- FIX-CAMPAIGN-FIFTH-SERVER-FLIGHT 04: on 2026-11-22, Bassel Al-Assad -> Jisr al-Shughur, 57 km at 40 m/s, some 24 minutes

@@ -835,6 +835,86 @@ function TestCampaignNetwork:test_a_delivery_waits_while_the_zone_is_under_fire(
   luaunit.assertEquals(#veafCampaignLogistics.deliveries, 0)
 end
 
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 04: one rule decides whether a zone can be supplied
+local function enemyOnTheGround(side, options)
+  options = options or {}
+  return {
+    isExist = function()
+      return true
+    end,
+    getLife = function()
+      return 10
+    end,
+    isActive = function()
+      return true
+    end,
+    inAir = function()
+      return options.inAir == true
+    end,
+    getName = function()
+      return options.name or "an enemy"
+    end,
+    getCoalition = function()
+      return side
+    end,
+    getDesc = function()
+      return { category = options.category or Unit.Category.GROUND_UNIT }
+    end,
+  }
+end
+
+function TestCampaignNetwork:test_a_building_lost_holds_the_supply_like_a_unit()
+  network()
+  local tkvarcheli = veafCampaign.zones["Tkvarcheli"]
+  luaunit.assertTrue(veafCampaign.canBeSupplied(tkvarcheli, "red"))
+  timer.setTime(1000)
+  tkvarcheli:onStructureLost(1)
+  luaunit.assertEquals(tkvarcheli.lastLossAt, 1000)
+  timer.setTime(1100)
+  local ok, reason = veafCampaign.canBeSupplied(tkvarcheli, "red")
+  luaunit.assertFalse(ok)
+  luaunit.assertEquals(reason, "under_fire")
+  timer.setTime(1700)
+  luaunit.assertTrue(veafCampaign.canBeSupplied(tkvarcheli, "red"))
+end
+
+function TestCampaignNetwork:test_an_enemy_ground_unit_in_the_zone_holds_the_supply()
+  network()
+  local senaki = veafCampaign.zones["Senaki"]
+  dcs_mocks.searchObjectsObjects = { enemyOnTheGround(coalition.side.BLUE) }
+  local ok, reason = veafCampaign.canBeSupplied(senaki, "red")
+  luaunit.assertFalse(ok)
+  luaunit.assertEquals(reason, "enemy_on_ground")
+end
+
+function TestCampaignNetwork:test_aircraft_overhead_and_friends_hold_nothing()
+  network()
+  local senaki = veafCampaign.zones["Senaki"]
+  dcs_mocks.searchObjectsObjects = {
+    enemyOnTheGround(coalition.side.BLUE, { category = Unit.Category.AIRPLANE, inAir = true }),
+    enemyOnTheGround(coalition.side.BLUE, { category = Unit.Category.HELICOPTER, inAir = true }),
+    enemyOnTheGround(coalition.side.RED),
+  }
+  luaunit.assertTrue(veafCampaign.canBeSupplied(senaki, "red"))
+end
+
+function TestCampaignNetwork:test_a_delivery_waits_while_an_enemy_stands_on_the_ground_said_once()
+  network()
+  local senaki = veafCampaign.zones["Senaki"]
+  senaki.entry.garrison = garrison("Senaki", { 1 })
+  veafCampaignLogistics.dispatchDeliveries(0)
+  dcs_mocks.searchObjectsObjects = { enemyOnTheGround(coalition.side.BLUE) }
+  dcs_mocks.logs = {}
+  veafCampaignLogistics.arriveDeliveries(1200)
+  veafCampaignLogistics.arriveDeliveries(1300)
+  luaunit.assertTrue(senaki:garrisonDamaged())
+  luaunit.assertEquals(#veafCampaignLogistics.deliveries, 1)
+  luaunit.assertEquals(#dcs_mocks.findLog("the red supply for %[Senaki%] waits: an enemy unit stands in the zone"), 1, "said once")
+  dcs_mocks.searchObjectsObjects = {}
+  veafCampaignLogistics.arriveDeliveries(1400)
+  luaunit.assertFalse(senaki:garrisonDamaged())
+end
+
 -- FIX-CAMPAIGN-SIXTH-SERVER-FLIGHT 02: on 2026-11-22 Menagh was repaired in a lull of its losses while the red assault
 -- convoy stood 1.1 to 4.3 km out, and destroyed again at once
 local function enemyConvoyAt(name, side, point)

@@ -499,34 +499,34 @@ function veafCampaignLogistics.enemyAtTheGates(zone, side)
   return nearest
 end
 
---- Whether a delivery that is due waits: its zone lost a unit less than `network.under_fire_seconds` ago (ticket 03), or an
---- enemy convoy stands within `network.threat_radius` of it (`enemyAtTheGates`). Said once each, in the log.
+--- Whether a delivery that is due waits: `veafCampaign.canBeSupplied` refuses its zone (FEAT-CAMPAIGN-SUPPLY-STAGING 04), the one rule of
+--- the network, the helicopters, the crates and the troops. Said once for each reason, in the log.
 --- @param delivery table
 --- @param zone table the zone it is for
 --- @param now number the mission time
 --- @return boolean
 local function mustWait(delivery, zone, now)
-  if zone.lastLossAt and now - zone.lastLossAt < veafCampaign.setting("network", "under_fire_seconds") then
-    if not delivery.held then
-      delivery.held = true
+  local ok, reason, detail = veafCampaign.canBeSupplied(zone, delivery.side, now)
+  if ok then
+    return false
+  end
+  delivery.told = delivery.told or {}
+  if not delivery.told[reason] then
+    delivery.told[reason] = true
+    if reason == "under_fire" then
       logger():info(
-        "the %s supply for [%s] waits: the zone lost a unit %d s ago, under fire",
+        "the %s supply for [%s] waits: the zone lost a unit or a building %d s ago, under fire",
         delivery.side,
         delivery.zone,
-        math.floor(now - zone.lastLossAt)
+        detail
       )
+    elseif reason == "enemy_convoy" then
+      logger():info("the %s supply for [%s] waits: an enemy convoy %.1f km away", delivery.side, delivery.zone, detail / 1000)
+    else
+      logger():info("the %s supply for [%s] waits: an enemy unit stands in the zone", delivery.side, delivery.zone)
     end
-    return true
   end
-  local enemy = veafCampaignLogistics.enemyAtTheGates(zone, delivery.side)
-  if enemy then
-    if not delivery.heldByEnemy then
-      delivery.heldByEnemy = true
-      logger():info("the %s supply for [%s] waits: an enemy convoy %.1f km away", delivery.side, delivery.zone, enemy / 1000)
-    end
-    return true
-  end
-  return false
+  return true
 end
 
 --- Bring what a delivery pays for, `points`, to its zone; the points the zone does not spend — all of them when nothing is

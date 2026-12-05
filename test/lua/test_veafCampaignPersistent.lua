@@ -1529,6 +1529,51 @@ function TestCampaignDeliveries:test_a_jtac_team_is_not_a_delivery()
   luaunit.assertFalse(veafCampaign.collectDeliveries(veafCampaign.zones["Kobuleti"]))
 end
 
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 04: a crate or troops cannot reinforce a zone under fire or with an enemy on the ground
+function TestCampaignDeliveries:test_a_crate_is_kept_while_the_zone_is_under_fire()
+  dcs_mocks.searchObjectsObjects = { staticAt("crate 1") }
+  veafCampaign.zones["Kobuleti"].lastLossAt = timer.getTime()
+  luaunit.assertFalse(veafCampaign.collectDeliveries(veafCampaign.zones["Kobuleti"]))
+  luaunit.assertEquals(self.destroyedCrates, {}, "the crate is not consumed")
+  luaunit.assertTrue(veafCampaign.zones["Kobuleti"]:strengthPercent() < 100)
+  veafCampaign.zones["Kobuleti"].lastLossAt = nil
+  luaunit.assertTrue(veafCampaign.collectDeliveries(veafCampaign.zones["Kobuleti"]))
+end
+
+function TestCampaignDeliveries:test_troops_are_kept_while_an_enemy_stands_on_the_ground()
+  local enemy = {
+    isExist = function()
+      return true
+    end,
+    getLife = function()
+      return 10
+    end,
+    isActive = function()
+      return true
+    end,
+    getCoalition = function()
+      return RED
+    end,
+    getName = function()
+      return "an enemy tank"
+    end,
+    getDesc = function()
+      return { category = Unit.Category.GROUND_UNIT }
+    end,
+  }
+  dcs_mocks.searchObjectsObjects = { troopUnit("Rifle squad-12"), enemy }
+  luaunit.assertFalse(veafCampaign.collectDeliveries(veafCampaign.zones["Kobuleti"]))
+  luaunit.assertTrue(veafCampaign.zones["Kobuleti"]:strengthPercent() < 100)
+  dcs_mocks.searchObjectsObjects = { troopUnit("Rifle squad-12") }
+  luaunit.assertTrue(veafCampaign.collectDeliveries(veafCampaign.zones["Kobuleti"]))
+end
+
+function TestCampaignDeliveries:test_deliver_itself_refuses_a_zone_that_cannot_be_supplied()
+  veafCampaign.zones["Kobuleti"].lastLossAt = timer.getTime()
+  luaunit.assertFalse(veafCampaign.deliver(veafCampaign.zones["Kobuleti"], "blue", "helicopter"))
+  luaunit.assertTrue(veafCampaign.zones["Kobuleti"]:strengthPercent() < 100)
+end
+
 function TestCampaignDeliveries:test_a_zone_with_nothing_missing_takes_no_delivery()
   veafCampaign.zones["Kobuleti"]:reinforce()
   dcs_mocks.searchObjectsObjects = { staticAt("crate 1") }

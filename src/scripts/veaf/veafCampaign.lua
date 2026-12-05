@@ -1952,6 +1952,7 @@ function VeafCampaignZone:onStructureLost(index)
     return
   end
   structure.alive = false
+  self.lastLossAt = timer.getTime() -- a building lost is under fire too (FEAT-CAMPAIGN-SUPPLY-STAGING 04)
   veafCampaign.structureIndex[veafCampaign.structureName(self, index)] = nil
   veafCampaign.counters.structuresLost = veafCampaign.counters.structuresLost + 1
   local standing, total = self:structuresStanding()
@@ -3694,6 +3695,34 @@ local function reinforceFromStock(zone, side, how)
   return reinforced
 end
 
+--- The one rule that decides whether a zone can be supplied, whatever supplies it (FEAT-CAMPAIGN-SUPPLY-STAGING 04): the
+--- network, a helicopter, a crate or troops. Refused when the zone lost a unit or a building less than
+--- `network.under_fire_seconds` ago, when an enemy convoy stands within `network.threat_radius` of its centre, or when an
+--- enemy ground unit stands in the zone. Aircraft overhead and landed helicopters never count: one A-10 in orbit must not
+--- freeze the supplies by itself.
+--- @param zone table
+--- @param side string the side that supplies
+--- @param now number|nil the mission time; the clock by default
+--- @return boolean true when the zone can be supplied
+--- @return string|nil the reason it cannot: "under_fire", "enemy_convoy" or "enemy_on_ground"
+--- @return number|nil seconds since the last loss, or metres to the nearest enemy convoy
+function veafCampaign.canBeSupplied(zone, side, now)
+  now = now or timer.getTime()
+  if zone.lastLossAt and now - zone.lastLossAt < veafCampaign.setting("network", "under_fire_seconds") then
+    return false, "under_fire", math.floor(now - zone.lastLossAt)
+  end
+  local enemy = veafCampaignLogistics and veafCampaignLogistics.enemyAtTheGates and veafCampaignLogistics.enemyAtTheGates(zone, side)
+  if enemy then
+    return false, "enemy_convoy", enemy
+  end
+  local _, groundForces = zone:sidesPresent()
+  local enemySide = veafCampaign.SIDES[veafCampaign.enemyOf(side)]
+  if enemySide and groundForces[enemySide] then
+    return false, "enemy_on_ground"
+  end
+  return true
+end
+
 --- A supply delivery reached a zone of its side: the zone is reinforced, and everyone who should hear of
 --- it does. Nothing happens to a zone with nothing missing. The units brought back are paid from the side's stock
 --- (`reinforceFromStock`), whatever delivered them: a helicopter, a crate or troops.
@@ -3702,8 +3731,26 @@ end
 --- @param how string "crate", "troops" or "helicopter"
 --- @return boolean true when the zone was reinforced
 function veafCampaign.deliver(zone, side, how)
+  if zone.entry.owner ~= side then
+    return false
+  end
+  local ok, reason = veafCampaign.canBeSupplied(zone, side)
+  if not ok then
+    veafCampaign.debugOnce(
+      "deliver " .. zone.name .. " " .. how,
+      reason,
+      "SUPPLY",
+      "the %s of the %s is refused at [%s]: %s",
+      how,
+      side,
+      zone.name,
+      reason
+    )
+    return false
+  end
+  veafCampaign.forgetTold("deliver " .. zone.name .. " " .. how)
   -- the garrison first; a factory whose garrison is whole gets a building back (ticket 11)
-  if zone.entry.owner ~= side or not (reinforceFromStock(zone, side, how) or zone:repairStructure()) then
+  if not (reinforceFromStock(zone, side, how) or zone:repairStructure()) then
     return false
   end
   veafCampaign.announce(side, side, veaf.t("campaign.zone_reinforced", veafCampaign.zoneTitle(zone.name)), 15)

@@ -274,6 +274,10 @@ sitac = {
       garrison = { alive = 5, total = 6 }, structures = { standing = 2, total = 3 }, awake = false },
   },
   connections = { { "Minakh", "Tal Rifaat" }, { "Tal Rifaat", "Kafr Naya" } },
+  front = { { { 36.46, 37.02 }, { 36.46, 37.20 } } }, -- [lat, lon] of the two ends of each border segment
+  territory = {
+    { zone = "Minakh", owner = "blue", polygon = { { 36.60, 36.90 }, { 36.60, 37.20 }, { 36.46, 37.20 }, { 36.46, 36.90 } } },
+  },
   convoys = { { side = "blue", from = "Minakh", to = "Tal Rifaat", units = 4 } },
   sides = { blue = { credits = 1915, resources = 600 }, red = { resources = 250 } },
   players = {
@@ -302,6 +306,8 @@ sitac = {
 - `garrison` ne donne que des **nombres** d'unités vivantes et totales, jamais leur type : la composition reste cachée tant que la zone n'est pas reconnue, et la carte est publique. Une zone neutre n'en a pas.
 - `capture` n'apparaît que pendant une capture ; `structures`, que pour une usine ou un dépôt qui a des bâtiments.
 - `awake` est faux pour une zone en sommeil.
+- `front` est la **ligne de front** telle que la carte F10 la trace : une liste de segments, chacun `{ { lat, lon }, { lat, lon } }`, les arêtes entre les cellules de zones de camps différents. La liste est vide quand un seul camp tient toutes les zones.
+- `territory` donne la **cellule** de chaque zone (le territoire teinté de la carte F10) : `zone`, `owner` et `polygon`, une liste de points `{ lat, lon }` (l'ordre de Leaflet). Les cellules viennent du même calcul que le front ; leur bord extérieur est la boîte qui entoure les zones, élargie de `territory.margin`.
 - `convoys` ne garde que les convois d'assaut encore en route ; `units` compte leurs véhicules vivants.
 - `sides` donne les crédits du camp des joueurs et les ressources de chaque camp, quand elles sont comptées.
 

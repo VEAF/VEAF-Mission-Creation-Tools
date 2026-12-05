@@ -468,4 +468,100 @@ function TestCampaignSitac:test_the_support_aircraft_are_placed_with_their_kind_
   luaunit.assertEquals(support[4], { name = "Shell", alive = false })
 end
 
+--- The sorted latitudes of a front segment's two ends: with the test's projection, a vertical bisector is a latitude.
+local function segmentLatitudes(segment)
+  local lats = { segment[1][1], segment[2][1] }
+  table.sort(lats)
+  return lats
+end
+
+function TestCampaignSitac:test_the_front_is_the_edges_between_cells_of_different_owners()
+  local sitac = veafCampaign.stateTable().sitac
+  -- blue | red | neutral | red, a zone every 50 km: three borders, midway between the zones
+  luaunit.assertEquals(#sitac.front, 3)
+  local latitudes = {}
+  for _, segment in ipairs(sitac.front) do
+    local lats = segmentLatitudes(segment)
+    -- a border is a straight line: both ends on the same bisector
+    luaunit.assertAlmostEquals(lats[1], lats[2], 1e-9)
+    table.insert(latitudes, lats[1])
+  end
+  table.sort(latitudes)
+  luaunit.assertAlmostEquals(latitudes[1], 36.25, 1e-9)
+  luaunit.assertAlmostEquals(latitudes[2], 36.75, 1e-9)
+  luaunit.assertAlmostEquals(latitudes[3], 37.25, 1e-9)
+end
+
+function TestCampaignSitac:test_a_front_end_is_a_latitude_longitude_pair()
+  local segment = veafCampaign.stateTable().sitac.front[1]
+  luaunit.assertEquals(#segment, 2)
+  for _, point in ipairs(segment) do
+    luaunit.assertEquals(#point, 2)
+    luaunit.assertIsNumber(point[1])
+    luaunit.assertIsNumber(point[2])
+  end
+end
+
+function TestCampaignSitac:test_there_is_no_front_when_one_owner_holds_every_zone()
+  for _, name in ipairs({ "Minakh", "Kafr Naya", "Tal Rifaat", "Anadan" }) do
+    veafCampaign.zones[name].entry.owner = "blue"
+  end
+  luaunit.assertEquals(veafCampaign.stateTable().sitac.front, {})
+end
+
+function TestCampaignSitac:test_the_front_follows_a_change_of_owner()
+  luaunit.assertEquals(#veafCampaign.stateTable().sitac.front, 3)
+  veafCampaign.zones["Kafr Naya"].entry.owner = "blue"
+  -- blue blue | neutral | red
+  luaunit.assertEquals(#veafCampaign.stateTable().sitac.front, 2)
+end
+
+function TestCampaignSitac:test_each_zone_has_its_cell_with_its_owner()
+  local territory = veafCampaign.stateTable().sitac.territory
+  local owners, names = {}, {}
+  for _, cell in ipairs(territory) do
+    table.insert(names, cell.zone)
+    table.insert(owners, cell.owner)
+    luaunit.assertTrue(#cell.polygon >= 3)
+    for _, point in ipairs(cell.polygon) do
+      luaunit.assertEquals(#point, 2)
+    end
+  end
+  luaunit.assertEquals(names, { "Minakh", "Kafr Naya", "Tal Rifaat", "Anadan" })
+  luaunit.assertEquals(owners, { "blue", "red", "neutral", "red" })
+end
+
+function TestCampaignSitac:test_a_cell_holds_its_zone_centre()
+  local territory = veafCampaign.stateTable().sitac.territory
+  local cell = territory[2] -- Kafr Naya, at x = 50 km: from 25 km to 75 km, so 36.25 to 36.75
+  local minLat, maxLat = math.huge, -math.huge
+  for _, point in ipairs(cell.polygon) do
+    minLat, maxLat = math.min(minLat, point[1]), math.max(maxLat, point[1])
+  end
+  luaunit.assertAlmostEquals(minLat, 36.25, 1e-9)
+  luaunit.assertAlmostEquals(maxLat, 36.75, 1e-9)
+end
+
+function TestCampaignSitac:test_the_front_and_the_cells_come_from_one_computation()
+  veafCampaign.stateTable()
+  local calls = 0
+  local voronoi = veafCampaign.voronoiCells
+  veafCampaign.voronoiCells = function(...)
+    calls = calls + 1
+    return voronoi(...)
+  end
+  local ok, err = pcall(veafCampaign.stateTable)
+  veafCampaign.voronoiCells = voronoi
+  luaunit.assertTrue(ok, tostring(err))
+  -- nothing changed since the first call: the cache answers both
+  luaunit.assertEquals(calls, 0)
+end
+
+function TestCampaignSitac:test_the_borders_say_nothing_of_the_garrisons()
+  local sitac = veafCampaign.stateTable().sitac
+  local text = veafCampaign.serialize({ front = sitac.front, territory = sitac.territory })
+  luaunit.assertNotStrContains(text, "T-72B")
+  luaunit.assertNotStrContains(text, "garrison")
+end
+
 os.exit(luaunit.LuaUnit.run())

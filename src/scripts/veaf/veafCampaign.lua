@@ -4306,6 +4306,24 @@ function veafCampaign.sitacTable()
   for _, connection in ipairs(veafCampaign.data.connections or {}) do
     table.insert(connections, { connection[1], connection[2] })
   end
+  -- the borders, the way the F10 map draws them: the same geometry, as [lat, lon] pairs (Leaflet's order)
+  local function latLon(p)
+    local lat, lon = coord.LOtoLL({ x = p.x, y = 0, z = p.z })
+    return { lat, lon }
+  end
+  local geometry = veafCampaign.territoryGeometry()
+  local front = {}
+  for _, segment in ipairs(geometry.segments) do
+    table.insert(front, { latLon(segment.a), latLon(segment.b) })
+  end
+  local territory = {}
+  for _, cell in ipairs(geometry.cells) do
+    local polygon = {}
+    for _, vertex in ipairs(cell.polygon) do
+      table.insert(polygon, latLon(vertex))
+    end
+    table.insert(territory, { zone = cell.zone, owner = cell.owner, polygon = polygon })
+  end
   local convoys = {}
   for _, record in ipairs(veafCampaign.convoys) do
     if not record.ended then
@@ -4329,6 +4347,8 @@ function veafCampaign.sitacTable()
     updated = timer.getTime(),
     zones = zones,
     connections = connections,
+    front = front,
+    territory = territory,
     convoys = convoys,
     sides = sides,
     -- what Foothold's save gives its sitac, by its names (FIX-CAMPAIGN-THIRD-SERVER-FLIGHT 02 to 06)
@@ -4776,23 +4796,25 @@ function veafCampaign.zoneReach(zone)
   return 0
 end
 
---- The front line, as the territory draws it on the F10 map: the edges between the Voronoi cells of zones
---- of different owners. Recomputed only when an owner changed.
---- @return table segments `{ { a = { x, z }, b = { x, z } } }`
-function veafCampaign.frontSegments()
-  local sites, owners = {}, {}
+--- The territory as the F10 map draws it: the front line (the edges between the Voronoi cells of zones of
+--- different owners) and the cells themselves. Computed once, and again only when an owner changed.
+--- @return table `{ signature, segments = { { a = { x, z }, b = { x, z } } }, cells = { { zone, owner, polygon = { { x, z } } } } }`
+function veafCampaign.territoryGeometry()
+  local sites, owners, names = {}, {}, {}
   for _, zone in ipairs(veafCampaign.zoneList) do
     if zone.placed then
       table.insert(sites, { x = zone.entry.x, z = zone.entry.z })
       table.insert(owners, zone.entry.owner)
+      table.insert(names, zone.name)
     end
   end
   local signature = table.concat(owners, "|")
   if veafCampaign.frontCache and veafCampaign.frontCache.signature == signature then
-    return veafCampaign.frontCache.segments
+    return veafCampaign.frontCache
   end
-  local segments = {}
+  local segments, cells = {}, {}
   for index, cell in ipairs(veafCampaign.voronoiCells(sites, veafCampaign.setting("territory", "margin"))) do
+    table.insert(cells, { zone = names[index], owner = owners[index], polygon = cell })
     for k, vertex in ipairs(cell) do
       local other = vertex.edge
       if other and other > index and owners[other] ~= owners[index] then
@@ -4800,8 +4822,15 @@ function veafCampaign.frontSegments()
       end
     end
   end
-  veafCampaign.frontCache = { signature = signature, segments = segments }
-  return segments
+  veafCampaign.frontCache = { signature = signature, segments = segments, cells = cells }
+  return veafCampaign.frontCache
+end
+
+--- The front line, as the territory draws it on the F10 map: the edges between the Voronoi cells of zones
+--- of different owners. Recomputed only when an owner changed.
+--- @return table segments `{ { a = { x, z }, b = { x, z } } }`
+function veafCampaign.frontSegments()
+  return veafCampaign.territoryGeometry().segments
 end
 
 --- How far a zone's centre is from the front line, in metres; math.huge when there is no front.

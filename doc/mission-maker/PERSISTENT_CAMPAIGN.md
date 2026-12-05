@@ -826,6 +826,8 @@ Pendant la mise au point, `dynamic.debug` (activé par défaut) écrit dans `dcs
 | `[CAMPAIGN SHOP]` | chaque achat de la [boutique](#shop) : l'article, la zone, le prix et le solde ; pour un [renfort de zone](#upgrades), le groupe posé et ses unités |
 | `[CAMPAIGN STATUS]` | toutes les `debug_status_seconds` (300 s) : par camp, zones, stock et production, livraisons en route, vols en l'air, raid en cours, et les crédits des joueurs |
 
+En mode debug, une seconde ligne `[CAMPAIGN FLIGHT]` suit chaque impact de bombe ou de missile : `… fired by X, life after the blast: Tech hangar A in [Al-Safira] 47 m 30% of 500 (table), T-72B in [Poti] 80 m dead`. Elle liste tous les bâtiments, unités de garnison et unités de convoi à 300 m ou moins du point d'impact, du plus proche au plus loin, avec leur vie restante en pourcentage de leur vie initiale, lue **une seule fois, 2 s après la fin de l'arme** (le dégât d'un souffle n'est pas appliqué à l'instant de la fin). La liste s'arrête à **12 cibles**, puis `… and N more` : un CBU sur une garnison en touche des dizaines. `dead` : l'unité n'existe plus ou n'a plus de vie ; `life ?` : sa vie ne se lit pas. DCS ne donne pas la vie initiale d'un bâtiment : son pourcentage est calculé sur la vie mesurée de son type (`(table)`), et un type inconnu affiche `life ? (N left)`. Aucune ligne n'est écrite sans cible à 300 m, et rien n'est envoyé aux joueurs.
+
 `debug: false` l'éteint, une fois la campagne sûre.
 
 Les gains de crédits s'écrivent, eux, que `debug` soit activé ou non :

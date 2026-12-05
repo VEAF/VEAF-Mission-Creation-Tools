@@ -826,6 +826,8 @@ While the campaign is being tuned, `dynamic.debug` (on by default) writes in `dc
 | `[CAMPAIGN SHOP]` | each purchase in the [shop](#shop): the item, the zone, the price and the balance; for a [zone upgrade](#upgrades), the group placed and its units |
 | `[CAMPAIGN STATUS]` | every `debug_status_seconds` (300 s): per side, zones, stock and production, deliveries on their way, flights up, raid out, and the players' credits |
 
+In debug mode, a second `[CAMPAIGN FLIGHT]` line follows each bomb or missile impact: `… fired by X, life after the blast: Tech hangar A in [Al-Safira] 47 m 30% of 500 (table), T-72B in [Poti] 80 m dead`. It lists every building, garrison unit and convoy unit within 300 m of the impact, nearest first, with the life left as a percent of the initial life, read **once, 2 s after the weapon ends** (a blast's damage is not applied at the instant of the end). The list stops at **12 targets**, then `… and N more`: a CBU on a garrison hits dozens. `dead`: the unit no longer exists or has no life left; `life ?`: its life cannot be read. DCS gives no initial life for a building: its percent is told against the measured life of its type (`(table)`), and an unknown type shows `life ? (N left)`. No line is written when no target is within 300 m, and nothing is sent to the players.
+
 `debug: false` turns it off, once the campaign is trusted.
 
 The credits earned are written whether `debug` is on or not:

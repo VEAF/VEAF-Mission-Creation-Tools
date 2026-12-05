@@ -12,7 +12,7 @@ What the 22/11 evening on the Campagne server showed: the capture shows the time
 
 ### [FEAT-CAMPAIGN-IMPACT-LOG](FEAT-CAMPAIGN-IMPACT-LOG/PRD.md) · ✅
 
-Say where each bomb or missile ends, for any shooter, players included: "GBU-31 fired by X hit 12 m from Y" with the nearest campaign target and the distance, so a bomb that misses a building by 40 m is read as a miss and not as a tough building. Asked by David 2026-12-04, after the factory measure showed the damage is local. Also writes the factory measure into `known-limitations.yaml`. Closed 2026-12-04. Flight check: on a campaign server with debug on, drop one bomb on a building and one 100 m away; the two lines read about 0-10 m and about 100 m.
+Say where each bomb or missile ends, for any shooter, players included: "GBU-31 fired by X hit 12 m from Y" with the nearest campaign target and the distance, so a bomb that misses a building by 40 m is read as a miss and not as a tough building. Asked by David 2026-12-04, after the factory measure showed the damage is local. Also writes the factory measure into `known-limitations.yaml`. Closed 2026-12-04. Flight check: on a campaign server with debug on, drop one bomb on a building and one 100 m away; the two lines read about 0-10 m and about 100 m. Ticket 03 (2026-12-05): a second line per impact lists every target within 300 m with its life after the blast, in percent. Flight check: after a campaign evening, a bomb dropped near the Al-Safira Tech hangar A shows its percent life in `dcs.log`; the 2 s read delay is unmeasured and may need raising.
 
 ### [FIX-CAMPAIGN-FACTORY-BUILDINGS](FIX-CAMPAIGN-FACTORY-BUILDINGS/PRD.md) · ✅
 

@@ -2535,3 +2535,19 @@ limitations:
   cost: |
     Nothing broke; measured so the convoy's renewal period rests on a value rather than a guess
     (FEAT-CONVOY-UNDER-FIRE ticket 07, R45 item 4).
+
+- id: campaign-staged-convoy-engine-heat-unverified
+  kind: tool
+  area: runtime
+  title: "The campaign's staged supply convoy is not known to be hot in a targeting pod"
+  symptom: |
+    A campaign zone that supplies itself shows a static convoy of trucks next to its buildings for
+    `network.staging_seconds` before its units come back (FEAT-CAMPAIGN-SUPPLY-STAGING 01). The design
+    wants the trucks **hot** — engines running, so a targeting pod sees them in infrared — but the code
+    only spawns them as a stationary AI group, switched on (`Controller:setOnOff(true)`). No DCS
+    option or task known to this repository makes a stationary ground group keep its engines running,
+    and no measurement was made: the trucks may look like cold parked vehicles in a pod.
+  workaround: |
+    The pilots find the convoy by eye, by the message to the players' side, or by the zone's buildings.
+    To be measured in game (look at the convoy in a targeting pod in infrared); if cold, try a route
+    with a slow move task on the group, and record the value here.

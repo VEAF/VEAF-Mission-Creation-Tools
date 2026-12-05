@@ -2369,6 +2369,10 @@ veaf.i18nCatalog = {
     fr = "%s se rapproche, nouvelle orbite au %03d à %d nautiques du bullseye : la voie est libre depuis un moment. Fréquence inchangée.",
     en = "%s moves closer, new orbit %03d for %d nm from the bullseye: the way has been clear for a while. Same frequency.",
   },
+  ["campaign.network.staged"] = {
+    fr = "Ravitaillement de %s dans %d min : convoi repéré.",
+    en = "Supply of %s in %d minutes, convoy spotted.",
+  },
   ["campaign.network.arrived"] = {
     fr = "%s est renforcée par le réseau d'approvisionnement.",
     en = "%s is reinforced by the supply network.",

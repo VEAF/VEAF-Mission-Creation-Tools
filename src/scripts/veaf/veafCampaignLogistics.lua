@@ -455,14 +455,18 @@ function veafCampaignLogistics.dispatchDeliveries(now)
         elseif veafCampaignLogistics.pay(side, cost, "essential", "the supply of " .. zone.name, "reinforcement") then
           veafCampaign.forgetTold("cut off " .. zone.name)
           local delay = route and route.delay or isolated
-          if route and route.source == zone.name then
-            delay = delay + veafCampaign.setting("network", "staging_seconds") -- the floor: the time the convoy stands in view
+          -- nothing reappears by a timer: a zone that supplies itself, or one repaired anyway for lack of a source, gets a static
+          -- convoy that stands in view for `network.staging_seconds`, the floor of its delay (FEAT-CAMPAIGN-SUPPLY-STAGING 01)
+          local staged = (route == nil or route.source == zone.name) and veaf.addGroup ~= nil
+          if staged then
+            delay = delay + veafCampaign.setting("network", "staging_seconds")
           end
           local delivery = {
             side = side,
             zone = zone.name,
             at = now + delay,
             delay = delay,
+            staged = staged or nil,
             cost = cost,
             source = route and route.source,
           }
@@ -654,6 +658,141 @@ function veafCampaignLogistics.dueAt(delivery)
   return due
 end
 
+--- The living vehicles of a staged convoy.
+--- @param stage table `{ name, sent }`
+--- @return number
+local function stagedAlive(stage)
+  local group = Group.getByName(stage.name)
+  if not group then
+    return 0
+  end
+  local ok, units = pcall(group.getUnits, group)
+  local alive = 0
+  for _, unit in ipairs(ok and units or {}) do
+    if unit:isExist() and unit:getLife() >= 1 then
+      alive = alive + 1
+    end
+  end
+  return alive
+end
+
+--- Take a staged convoy out of the world. It is no convoy of the campaign's: nothing watches it, so this reads as no loss.
+local function removeStaged(stage)
+  local group = Group.getByName(stage.name)
+  if group then
+    pcall(group.destroy, group)
+  end
+end
+
+--- Make a staged convoy's vehicles run their engines, so that a targeting pod sees them hot. NOT MEASURED in DCS: all that is known is
+--- that an AI group is switched on; whether a stationary one keeps its engines running is the flight check of
+--- FEAT-CAMPAIGN-SUPPLY-STAGING 01.
+local function keepEnginesRunning(group)
+  local spawned = Group.getByName(group.name)
+  if spawned then
+    pcall(function()
+      spawned:getController():setOnOff(true)
+    end)
+  end
+end
+
+--- Spawn a delivery's static convoy next to its zone's buildings: trucks, one for each unit missing, at most `network.convoy_units`
+--- (6 when that is 0), the types a supply convoy is made of and none of the units it carries. No marker, no record in the campaign's
+--- convoys: the players have to find it.
+--- @param delivery table
+--- @param zone table
+--- @param now number the mission time
+--- @return table|nil `{ name, sent, endAt }`, nil when it could not be spawned
+local function spawnStagedConvoy(delivery, zone, now)
+  local coalitionId = veafCampaign.SIDES[delivery.side]
+  local trucks = veafCasMission.TRANSPORT_TYPES[coalitionId][veaf.config.era][0]
+  local cap = veafCampaign.setting("network", "convoy_units") or 0
+  local count = math.max(1, math.min(#missingUnits(zone), cap > 0 and cap or 6))
+  local center = zone:structuresCenter()
+  local spot = veaf.findSpawnPoint(center, 250, 15) or { x = center.x + 60, y = 0, z = center.z }
+  local name = veafCampaign.uniqueConvoyName(zone.name .. " supply staging")
+  local units = {}
+  for index = 1, count do
+    table.insert(units, {
+      x = spot.x + (index - 1) * 12,
+      y = spot.z,
+      type = trucks[math.random(#trucks)],
+      name = string.format("%s #%d", name, index),
+      speed = 0,
+      skill = "Random",
+      heading = 0,
+    })
+  end
+  veaf.addGroup({ country = veaf.getCountryForCoalition(coalitionId), category = "GROUND_UNIT", name = name, hidden = false, units = units })
+  keepEnginesRunning({ name = name })
+  local stage = { name = name, sent = count, endAt = now + veafCampaign.setting("network", "staging_seconds") }
+  if stagedAlive(stage) == 0 then
+    logger():error("the staged convoy [%s] for [%s] has no vehicle in the world", name, zone.name)
+    return nil
+  end
+  logger():info("%s staged convoy [%s] for [%s]: %d truck(s) at x=%d z=%d", delivery.side, name, zone.name, count, spot.x, spot.z)
+  return stage
+end
+
+--- Follow a delivery that is staged: once its zone is calm and its delay has elapsed but for the staging, a static convoy stands
+--- next to the zone's buildings and the players' side is told; after `network.staging_seconds` the convoy is removed and the zone
+--- reinforced in proportion to the vehicles that survive. All of them destroyed, the delivery is lost. A zone attacked meanwhile
+--- waits for a new calm, the convoy staying where it is. (FEAT-CAMPAIGN-SUPPLY-STAGING 01)
+--- @param delivery table
+--- @param zone table|nil the zone it is for
+--- @param now number the mission time
+--- @return boolean true while it is still on its way
+local function followStagedDelivery(delivery, zone, now)
+  local stage = delivery.stage
+  if not zone or zone.entry.owner ~= delivery.side then
+    if stage then
+      removeStaged(stage)
+    end
+    veafCampaignLogistics.counters.lost = veafCampaignLogistics.counters.lost + 1
+    veafCampaign.debug("SUPPLY", "the %s supply for [%s] is lost", delivery.side, delivery.zone)
+    logger():info("the %s supply for [%s] is lost: the zone is no longer theirs", delivery.side, delivery.zone)
+    return false
+  end
+  if not stage then
+    local staging = veafCampaign.setting("network", "staging_seconds")
+    if now < veafCampaignLogistics.dueAt(delivery) - staging or mustWait(delivery, zone, now) then
+      return true
+    end
+    stage = spawnStagedConvoy(delivery, zone, now)
+    if not stage then
+      veafCampaignLogistics.credit(delivery.side, delivery.cost or 0, "refund")
+      veafCampaignLogistics.retryAt[delivery.zone] = now + veafCampaign.setting("network", "hop_seconds")
+      return false
+    end
+    delivery.stage = stage
+    if veafCampaign.playerSide() then
+      veafCampaign.announce(
+        veafCampaign.playerSide(),
+        veafCampaign.playerSide(),
+        veaf.t("campaign.network.staged", veafCampaign.zoneTitle(zone.name), math.ceil(staging / 60)),
+        20
+      )
+    end
+    return true
+  end
+  local alive = stagedAlive(stage)
+  if alive == 0 then
+    removeStaged(stage)
+    veafCampaignLogistics.retryAt[delivery.zone] = now + veafCampaign.setting("network", "hop_seconds")
+    veafCampaignLogistics.counters.lost = veafCampaignLogistics.counters.lost + 1
+    veafCampaign.debug("SUPPLY", "the %s staged convoy for [%s] is destroyed", delivery.side, delivery.zone)
+    logger():info("the %s staged convoy for [%s] was destroyed: %d point(s) lost", delivery.side, delivery.zone, delivery.cost or 0)
+    return false
+  end
+  if now < stage.endAt or mustWait(delivery, zone, now) then
+    return true
+  end
+  local worth = veafCampaign.convoyWorth(delivery.cost, stage.sent, alive)
+  removeStaged(stage)
+  bringBack(delivery, zone, worth)
+  return false
+end
+
 --- Bring the deliveries that are due. A delivery that drives is due when its convoy arrives (`followConvoyDelivery`); the
 --- others, a timer, after their delay. A zone no longer the side's loses them; a zone that is under fire or besieged waits
 --- for them (`mustWait`); otherwise the zone gets back what the delivery pays for.
@@ -662,7 +801,11 @@ function veafCampaignLogistics.arriveDeliveries(now)
   local underway = {}
   for _, delivery in ipairs(veafCampaignLogistics.deliveries) do
     local zone = veafCampaign.zones[delivery.zone]
-    if delivery.convoy then
+    if delivery.staged then
+      if followStagedDelivery(delivery, zone, now) then
+        table.insert(underway, delivery)
+      end
+    elseif delivery.convoy then
       if followConvoyDelivery(delivery, zone, now) then
         table.insert(underway, delivery)
       end

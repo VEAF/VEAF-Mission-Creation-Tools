@@ -296,9 +296,13 @@ sitac = {
   },
   support = {
     { name = "Arco", kind = "tanker_boom", side = "blue", latitude = 36.20, longitude = 36.60, altitude = 7620,
-      frequency = 252.5, tacan = "51Y", alive = true },
+      frequency = 252.5, tacan = "51Y", alive = true,
+      route = { { latitude = 36.0, longitude = 37.0, altitude = 3000, speed = 150 } },
+      orbit = { pattern = "Race-Track", altitude = 7620, speed = 210,
+        points = { { latitude = 36.1, longitude = 37.2 }, { latitude = 36.1, longitude = 37.6 } } } },
     { name = "Overlord", alive = false },
   },
+  bullseye = { blue = { latitude = 36.5, longitude = 37.2 }, red = { latitude = 35.9, longitude = 37.3 } },
 }
 ```
 
@@ -321,6 +325,8 @@ Elles sont aussi fraîches que la sauvegarde : une toutes les `state_write_secon
 - `ejectedPilots` : les pilotes du camp des joueurs au sol qu'attend le CSAR, IA comprise ; `lostCredits` donne les crédits qu'il transportait, perdus à l'éjection (un sauvetage ne les rend pas). Un pilote récupéré quitte la liste.
 - `missions` : le [tableau des tâches](#tasks), avec le titre que donne le menu F10 ; `description` donne l'avancement d'une tâche de supériorité aérienne ; `kind`, `zone` et `reward` en plus de Foothold.
 - `support` : les [AWACS et ravitailleurs](#support) du camp des joueurs, là où ils volent, avec leur sorte (`awacs`, `tanker_boom`, `tanker_basket`, `tanker_both`, `tanker`), leur fréquence en MHz et leur TACAN ; un appareil détruit n'a que son nom et `alive = false`.
+  Un appareil en vol porte aussi `route`, ses waypoints **prévus** dans l'éditeur (`latitude`, `longitude`, `altitude` en mètres, `speed` en m/s), et `orbit` quand un waypoint porte une tâche Orbit : `pattern` (`Race-Track` ou `Circle`), `altitude`, `speed` et `points`, un seul point pour un `Circle`, deux pour un `Race-Track` (le waypoint de la tâche et le suivant : DCS vole le tronçon entre les deux). C'est le plan de l'éditeur, statique : il ne suit ni l'appareil, ni une orbite que le module de soutien a déplacée. Il est lu une fois par appareil, limité à 40 waypoints ; absent quand la mission n'en a pas.
+- `bullseye` : le bullseye de chaque camp que la mission en déclare un, `{ latitude, longitude }` ; un camp sans bullseye est absent.
 
 Les unités ennemies, zone par zone, n'y sont jamais : c'est la règle du [renseignement](#intel).
 

@@ -151,6 +151,7 @@ function TestCampaignSitac:setUp()
     csar = csar,
     getPlayers = coalition.getPlayers,
     getTankerData = veaf.getTankerData,
+    getGroupData = veaf.getGroupData,
   }
   veafEventHandler.callbacks = {}
   land.getSurfaceType = function()
@@ -163,6 +164,10 @@ function TestCampaignSitac:setUp()
   env.mission = { theatre = "Syria" }
   veafCampaignEconomy, veafCampaignLogistics = nil, nil
   veafSupport, csar = nil, nil
+  veaf.getGroupData = function()
+    return nil
+  end
+  veafCampaign.supportRoutes = {}
   memoryFileSystem(self)
   veafCampaign.listeners = {}
   veafCampaign.saveParts = {}
@@ -179,6 +184,8 @@ function TestCampaignSitac:tearDown()
   veafCampaignEconomy, veafCampaignLogistics = self.saved.economy, self.saved.logistics
   veafSupport, csar = self.saved.support, self.saved.csar
   coalition.getPlayers, veaf.getTankerData = self.saved.getPlayers, self.saved.getTankerData
+  veaf.getGroupData = self.saved.getGroupData
+  veafCampaign.supportRoutes = {}
   veafCampaign.data = nil
   veafCampaign.listeners = {}
   veafCampaign.saveParts = {}
@@ -565,3 +572,137 @@ function TestCampaignSitac:test_the_borders_say_nothing_of_the_garrisons()
 end
 
 os.exit(luaunit.LuaUnit.run())
+
+-- ---------------------------------------------------------------------------
+-- FEAT-CAMPAIGN-SITAC-ROUTES: the bullseye and the support aircraft's planned routes
+-- ---------------------------------------------------------------------------
+
+--- A Mission Editor waypoint (`y` is the runtime `z`), carrying an Orbit task when `orbit` is given.
+local function waypoint(x, y, alt, speed, orbit)
+  local point = { x = x, y = y, alt = alt, speed = speed }
+  if orbit then
+    point.task = { id = "ComboTask", params = { tasks = { { id = "Orbit", params = orbit } } } }
+  end
+  return point
+end
+
+--- Hands the SUPPORT module `names` as its assets, and each of them a group record with these route points.
+local function supportWithRoutes(routes)
+  local names = {}
+  for name in pairs(routes) do
+    table.insert(names, name)
+  end
+  table.sort(names)
+  veafSupport = {
+    setting = function(key)
+      return key == "assets" and names or nil
+    end,
+  }
+  veaf.getGroupData = function(name)
+    return routes[name] and { route = { points = routes[name] } } or nil
+  end
+end
+
+function TestCampaignSitac:test_the_bullseye_of_each_side_the_mission_declares_is_written_as_lat_lon()
+  env.mission = {
+    theatre = "Syria",
+    coalition = { blue = { bullseye = { x = 50000, y = 20000 } }, red = { bullseye = { x = -10000, y = 30000 } } },
+  }
+  local bullseye = veafCampaign.stateTable().sitac.bullseye
+  -- the mission table's `y` is the runtime `z`: it is the longitude's axis
+  luaunit.assertAlmostEquals(bullseye.blue.latitude, 36.5, 1e-9)
+  luaunit.assertAlmostEquals(bullseye.blue.longitude, 37.2, 1e-9)
+  luaunit.assertAlmostEquals(bullseye.red.latitude, 35.9, 1e-9)
+  luaunit.assertAlmostEquals(bullseye.red.longitude, 37.3, 1e-9)
+end
+
+function TestCampaignSitac:test_a_side_with_no_bullseye_is_left_out()
+  luaunit.assertEquals(veafCampaign.stateTable().sitac.bullseye, {})
+  env.mission = { theatre = "Syria", coalition = { blue = { bullseye = { x = 0, y = 0 } }, red = {} } }
+  local bullseye = veafCampaign.stateTable().sitac.bullseye
+  luaunit.assertNotNil(bullseye.blue)
+  luaunit.assertNil(bullseye.red)
+end
+
+function TestCampaignSitac:test_a_tanker_carries_its_route_and_its_race_track()
+  supportWithRoutes({
+    Arco = {
+      waypoint(0, 0, 3000, 150),
+      waypoint(10000, 20000, 7000, 200, { pattern = "Race-Track", altitude = 7620, speed = 210 }),
+      waypoint(10000, 60000, 7000, 200),
+      waypoint(0, 80000, 3000, 150),
+    },
+  })
+  veafCampaignEconomy = { BOOM_TANKERS = { ["KC-135"] = true }, BASKET_TANKERS = {} }
+  groupOf("Arco", flying("KC-135", 0, 7000, { attributes = { Tankers = true } }))
+  local arco = veafCampaign.stateTable().sitac.support[1]
+  luaunit.assertEquals(#arco.route, 4)
+  luaunit.assertAlmostEquals(arco.route[2].latitude, 36.1, 1e-9)
+  luaunit.assertAlmostEquals(arco.route[2].longitude, 37.2, 1e-9)
+  luaunit.assertEquals({ arco.route[2].altitude, arco.route[2].speed }, { 7000, 200 })
+  luaunit.assertEquals(arco.orbit.pattern, "Race-Track")
+  luaunit.assertEquals({ arco.orbit.altitude, arco.orbit.speed }, { 7620, 210 })
+  -- a race-track flies from the waypoint carrying the task to the next one
+  luaunit.assertEquals(#arco.orbit.points, 2)
+  luaunit.assertAlmostEquals(arco.orbit.points[1].longitude, 37.2, 1e-9)
+  luaunit.assertAlmostEquals(arco.orbit.points[2].longitude, 37.6, 1e-9)
+end
+
+function TestCampaignSitac:test_an_awacs_circle_is_one_point()
+  supportWithRoutes({
+    Overlord = {
+      waypoint(0, 0, 5000, 150),
+      waypoint(10000, 20000, 9000, 180, { pattern = "Circle", altitude = 9000, speed = 180 }),
+      waypoint(0, 80000, 5000, 150),
+    },
+  })
+  groupOf("Overlord", flying("E-3A", 50000, 9000, { attributes = { AWACS = true } }))
+  local overlord = veafCampaign.stateTable().sitac.support[1]
+  luaunit.assertEquals(overlord.orbit.pattern, "Circle")
+  luaunit.assertEquals(#overlord.orbit.points, 1)
+  luaunit.assertAlmostEquals(overlord.orbit.points[1].latitude, 36.1, 1e-9)
+  luaunit.assertEquals(#overlord.route, 3)
+end
+
+function TestCampaignSitac:test_a_route_with_no_orbit_has_no_orbit_block()
+  supportWithRoutes({ Arco = { waypoint(0, 0, 3000, 150), waypoint(10000, 20000, 3000, 150) } })
+  groupOf("Arco", flying("KC-135", 0, 7000, { attributes = { Tankers = true } }))
+  local arco = veafCampaign.stateTable().sitac.support[1]
+  luaunit.assertEquals(#arco.route, 2)
+  luaunit.assertNil(arco.orbit)
+end
+
+function TestCampaignSitac:test_a_mission_with_no_route_for_the_asset_writes_neither()
+  supportWithRoutes({})
+  veafSupport.setting = function(key)
+    return key == "assets" and { "Arco" } or nil
+  end
+  groupOf("Arco", flying("KC-135", 0, 7000, { attributes = { Tankers = true } }))
+  local arco = veafCampaign.stateTable().sitac.support[1]
+  luaunit.assertEquals(arco.name, "Arco")
+  luaunit.assertNil(arco.route)
+  luaunit.assertNil(arco.orbit)
+end
+
+function TestCampaignSitac:test_a_support_that_is_gone_carries_no_route()
+  supportWithRoutes({ Shell = { waypoint(0, 0, 3000, 150), waypoint(10000, 20000, 3000, 150) } })
+  luaunit.assertEquals(veafCampaign.stateTable().sitac.support, { { name = "Shell", alive = false } })
+end
+
+function TestCampaignSitac:test_the_route_is_read_once_and_capped()
+  local points = {}
+  for i = 1, 100 do
+    table.insert(points, waypoint(i * 1000, 0, 3000, 150))
+  end
+  supportWithRoutes({ Arco = points })
+  local reads = 0
+  local read = veaf.getGroupData
+  veaf.getGroupData = function(name)
+    reads = reads + 1
+    return read(name)
+  end
+  groupOf("Arco", flying("KC-135", 0, 7000, { attributes = { Tankers = true } }))
+  luaunit.assertEquals(#veafCampaign.stateTable().sitac.support[1].route, veafCampaign.SITAC_MAX_ROUTE_POINTS)
+  veafCampaign.stateTable()
+  luaunit.assertEquals(reads, 1)
+end

@@ -10,6 +10,10 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 The SITAC web map shows the territory borders like the F10 map (David, 2026-12-05): the `sitac` block gains `front` (border segments) and `territory` (each zone's cell and owner) as `[lat, lon]` points, from the F10 map's own geometry. This repository only; the drawing in `foothold-sitac` is a follow-up.
 
+### [FEAT-CAMPAIGN-SITAC-ROUTES](FEAT-CAMPAIGN-SITAC-ROUTES/PRD.md) · 🔄
+
+The SITAC web map shows the bullseye and the tankers' and AWACS's planned tracks like the F10 map (David, 2026-12-05): the `sitac` block gains `bullseye` per side, and each flying support gains `route` and `orbit` (Race-Track or Circle) read once from its Mission Editor group. This repository only; the drawing in `foothold-sitac` is a follow-up.
+
 ### [CHORE-BUMP-SKYNET-AND-CTLD](CHORE-BUMP-SKYNET-AND-CTLD/PRD.md) · 🔄
 
 The vendored Skynet is still 3.5.0 while upstream is at 3.7.0, and CTLD is 2.1.0 against 2.1.1 — both open in the drift watch issue #1256 since 2026-11-30. Not a mechanical bump: 3.6.0 changes how the network wakes and how HARM defence behaves, so it owes an in-game check. Third ticket is the answer owed to Flogas, who released both versions, asked David about the VMCT integration on 2026-11-08 and has had no reply (noted 2026-12-03).

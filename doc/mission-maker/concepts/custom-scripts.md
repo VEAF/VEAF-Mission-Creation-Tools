@@ -67,7 +67,7 @@ charger. C'est à votre `mission-script.lua` de faire le `dofile`.
 ## Un fichier que le build a généré {#generated-artifacts}
 
 Certains `.lua` de `src/scripts/` ne viennent de personne : c'est le build qui les fabrique et les
-injecte dans la mission à chaque construction. Ils atterrissent dans le dossier de mission après
+injecte dans la mission à chaque construction. Ils se retrouvent dans le dossier de mission après
 l'extraction d'une mission déjà construite.
 
 | Fichier | Ce que c'est | Où se modifie le contenu |

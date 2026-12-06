@@ -68,7 +68,7 @@ exactement pareil.
 
 **C'est le préfixe du nom qui décide de la famille**, pas le fichier. Un groupe d'aéronefs nommé
 `veafSpawn-…` va dans `spawnables.yaml` ; un groupe marqué `dynSpawnTemplate: true` va dans
-`dynamic-slot-templates.yaml` — et le marqueur `dynSpawnTemplate` gagne contre le préfixe si un
+`dynamic-slot-templates.yaml` — et le marqueur `dynSpawnTemplate` l'emporte sur le préfixe si un
 groupe porte les deux.
 
 **Le camp du groupe compte aussi.** Un `-cap` ou un `-afac` ne tire que parmi les groupes

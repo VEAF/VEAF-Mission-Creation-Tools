@@ -10,7 +10,7 @@ Contient **le catalogue de traductions** des messages que les scripts VEAF affic
 **263 clés**, chacune en français et en anglais. Le français est la langue par défaut
 (`veaf.I18N_DEFAULT_LANGUAGE`).
 
-Ce module ne contient que les données. La fonction de recherche, `veaf.t(key, ...)`, vit dans
+Ce module ne contient que les données. La fonction de recherche, `veaf.t(key, ...)`, se trouve dans
 `veaf.lua` — et c'est délibéré : elle doit rester disponible même si le catalogue n'est pas chargé.
 
 Page destinée aux **développeurs**.

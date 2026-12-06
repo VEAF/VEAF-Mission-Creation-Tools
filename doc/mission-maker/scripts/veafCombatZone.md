@@ -8,7 +8,7 @@
 
 ## Objectif
 
-Définit des zones de combat nommées dans l'éditeur de mission que les joueurs peuvent activer et désactiver via le menu radio F10. Chaque zone suit l'état des unités ennemies, déclenche des événements de completion d'objectif, supporte la notation et peut contenir plusieurs groupes d'unités avec des règles de spawn.
+Définit des zones de combat nommées dans l'éditeur de mission que les joueurs peuvent activer et désactiver via le menu radio F10. Chaque zone suit l'état des unités ennemies, déclenche des événements quand un objectif est atteint, gère la notation et peut contenir plusieurs groupes d'unités avec des règles de spawn.
 
 ---
 
@@ -26,7 +26,7 @@ Définit des zones de combat nommées dans l'éditeur de mission que les joueurs
 veafCombatZone.initialize()
 ```
 
-Les zones individuelles sont créées et initialisées séparément (voir ci-dessous).
+Chaque zone est créée et initialisée séparément (voir ci-dessous).
 
 ---
 
@@ -72,7 +72,7 @@ modules:
 | Champ | Type | Défaut | Description |
 |-------|------|--------|-------------|
 | `event_message_combatzonecomplete` | string \| null | *(défaut module)* | Message diffusé quand une zone se termine. `null` le supprime. |
-| `watchdog_check_interval` | entier | `60` | Secondes entre les sondages du watchdog |
+| `watchdog_check_interval` | entier | `60` | Secondes entre deux vérifications du watchdog |
 | `radio_menu_name` | string | `"COMBAT ZONES"` | Libellé du menu de premier niveau F10 |
 | `combat_zone_menu_name` | string | *(défaut)* | Libellé du sous-menu des opérations de zone |
 | `operation_menu_name` | string | *(défaut)* | Libellé du sous-menu des opérations |
@@ -97,14 +97,14 @@ modules:
 | `enemy_coalition` | `RED` \| `BLUE` | `RED` | Non | Coalition **hostile** : ses unités sont celles qu'il faut détruire pour terminer la zone, et celles que le rapport F10 annonce comme « ennemis ». `BLUE` pour une zone jouée **côté rouge** (voir ci-dessous) |
 | `radio_menu_coalition` | `RED` \| `BLUE` \| `ALL` | *(camp qui joue la zone)* | Non | Coalition à qui le menu F10 de la zone est proposé. Par défaut : le camp opposé à `enemy_coalition`. `ALL` le montre aux deux camps (voir ci-dessous) |
 | `active_at_start` | booléen | `false` | Non | Active automatiquement la zone au démarrage de la mission (`veafCombatZone.ActivateZone` après `initialize()`) |
-| `chained_zones` | string[] | `[]` | Non | Noms des zones à déclencher à la completion |
+| `chained_zones` | string[] | `[]` | Non | Noms des zones à déclencher quand celle-ci se termine |
 | `chained_delay` | entier | `0` | Non | Secondes avant le déclenchement des zones chaînées |
 | `includes` | string[] | `[]` | Non | Zones dont celle-ci emprunte les éléments : les activer avec elle, transitivement. Voir [ci-dessous](#includes) |
 | `scenery_targets` | entier[] | `[]` | Non | Identifiants d'**objets de la carte** (ponts, bâtiments de la carte) qu'il faut aussi détruire pour terminer la zone. Voir [ci-dessous](#scenery-targets) |
 
 ### `rename_units_sequentially` — garder les noms d'unités d'origine {#rename-units}
 
-À l'apparition d'un groupe, une zone de combat renomme ses unités en séquence. C'est utile sur une carte terminée — les noms deviennent lisibles et cohérents — et **gênant pendant la mise au point** d'un `.miz` : le nom que vous avez donné à l'unité dans l'éditeur de mission a disparu, et vous ne pouvez plus la retrouver dans les journaux.
+À l'apparition d'un groupe, une zone de combat renomme ses unités en séquence. C'est utile sur une mission terminée — les noms deviennent lisibles et cohérents — et **gênant pendant la mise au point** d'un `.miz` : le nom que vous avez donné à l'unité dans l'éditeur de mission a disparu, et vous ne pouvez plus la retrouver dans les journaux.
 
 ```yaml
 combat_zones:
@@ -179,7 +179,7 @@ zones créées ; `includes` génère exactement ces appels, clôture transitive 
 
 Quand sa dernière tâche est terminée, l'opération annonce à tous les joueurs « L'opération … est
 terminée ». L'activer active **toutes** ses zones d'un coup : `dependencies` ordonne les tâches, pas
-l'apparition des unités — un objectif qui ne doit apparaître qu'après un autre en est une
+l'apparition des unités — un objectif qui ne doit apparaître qu'après un autre se déclare dans
 [`chained_zones`](#configuration-missionyaml).
 
 ### Des objets de la carte comme cibles — `scenery_targets` {#scenery-targets}
@@ -200,7 +200,7 @@ La zone ne se termine alors qu'une fois ces objets détruits **et** ses propres 
 (une zone qui ne contient que le pont se termine sur le pont seul). Les destructions sont enregistrées
 depuis le début de la mission : un objet détruit avant l'activation de la zone compte. C'est aussi
 pourquoi une telle zone **ne se rejoue pas** : réactivée, elle retrouve son pont détruit et se termine
-aussitôt. Le rapport F10 de la zone compte les objets de la carte qui restent à détruire, à part de ses
+aussitôt. Le rapport F10 de la zone compte les objets de la carte qui restent à détruire, séparément de ses
 unités ; une zone qui en [inclut](#includes) une autre attend aussi ses objets.
 
 Les identifiants n'existent que dans DCS : [`veaf-tools dcs scenery-objects`](../../CLI_REFERENCE.md#scenery-objects)
@@ -254,7 +254,7 @@ accepte aussi la chaîne `"blue"` / `"red"`.
 ### À qui le menu F10 est-il proposé ? {#f10-menu-audience}
 
 Le menu F10 d'une zone n'est pas seulement de la lecture : c'est par lui qu'on **active** la
-zone, qu'on demande son état, qu'on tire la fumée. Il est donc proposé au **camp qui joue la
+zone, qu'on demande son état, qu'on demande la fumée. Il est donc proposé au **camp qui joue la
 zone**, c'est-à-dire l'opposé de `enemy_coalition` :
 
 | `enemy_coalition` | Menu F10 visible par |
@@ -291,7 +291,7 @@ Côté Lua : `VeafCombatZone:setRadioMenuCoalition(coalition.side.RED)` ou `"all
 
 Placez toutes les unités qui doivent apparaître dans la zone directement dans l'éditeur de mission DCS, à l'intérieur de la trigger zone, **et nommez leurs groupes en commençant par le nom de la zone** — c'est [la règle du préfixe](#zone-membership), la seule qui décide de ce que la zone contient. Au démarrage de la mission, VEAF les retire toutes — la zone est vide. Quand un joueur active la zone via le menu F10, toutes les unités réapparaissent à des positions aléatoires dans le rayon de la zone. Quand toutes les unités ennemies sont détruites, la zone est marquée comme terminée (un callback optionnel se déclenche, les zones chaînées optionnelles s'activent).
 
-Cette approche vous donne une conception entièrement visuelle dans l'éditeur tout en gardant la zone inactive au démarrage de la mission.
+Vous concevez ainsi tout visuellement dans l'éditeur, tout en gardant la zone inactive au démarrage de la mission.
 
 ### Mise en place dans l'éditeur de mission DCS
 
@@ -399,7 +399,7 @@ Les noms d'unités et de groupes dans l'éditeur de mission DCS peuvent porter d
 
 ### `#spawnradius` — la dispersion par défaut {#spawn-radius}
 
-Sans tag, un groupe apparaît **dispersé de 50 m** autour de sa position enregistrée, et un objet statique apparaît **exactement** sur la sienne. La dispersion existe pour qu'un groupe ne réapparaisse pas deux fois au même mètre près ; un statique, lui, est souvent posé à un endroit précis (un parking, un quai) où le déplacer n'aurait pas de sens.
+Sans tag, un groupe apparaît **dispersé de 50 m** autour de sa position enregistrée, et un objet statique apparaît **exactement** sur la sienne. La dispersion existe pour qu'un groupe ne réapparaisse pas deux fois exactement au même endroit ; un statique, lui, est souvent posé à un endroit précis (un parking, un quai) où le déplacer n'aurait pas de sens.
 
 | Ce que vous écrivez | Ce que le groupe reçoit |
 |---|---|
@@ -410,7 +410,7 @@ Sans tag, un groupe apparaît **dispersé de 50 m** autour de sa position enregi
 Une unité `#command=` n'est **jamais** dispersée, avec ou sans défaut : la commande s'exécute *à sa position*, donc la déplacer déplacerait ce qu'elle fait apparaître. Un `#spawnradius=` écrit explicitement s'y applique tout de même.
 
 !!! warning "Ce comportement change les missions existantes"
-    De mars 2023 à la 6.15.14 le défaut de 50 m était **inatteignable** : la constante existait, le code censé l'appliquer ne s'exécutait jamais, et tous les groupes d'une zone de combat apparaissaient exactement sur leur position enregistrée. Une mission construite pendant ces trois ans verra donc ses groupes bouger d'une cinquantaine de mètres. Si un placement était volontairement précis, écrivez `#spawnradius=0`.
+    De mars 2023 à la 6.15.14, le défaut de 50 m était **inatteignable** : la constante existait, le code censé l'appliquer ne s'exécutait jamais, et tous les groupes d'une zone de combat apparaissaient exactement sur leur position enregistrée. Une mission construite pendant ces trois ans verra donc ses groupes bouger d'une cinquantaine de mètres. Si un placement était volontairement précis, écrivez `#spawnradius=0`.
 
 #### Le premier point de passage suit le groupe {#waypoint-follows-group}
 
@@ -418,7 +418,7 @@ Un groupe dispersé n'apparaît plus sur son premier point de passage, et c'est 
 
 **Le reste du tracé ne bouge pas.** Vous avez posé vos points de passage sur des routes, des ponts, des cols ; les décaler de cinquante mètres au hasard les mettrait à côté, et le tracé serait différent à chaque activation. Un groupe part donc de l'endroit où il apparaît et rejoint la route que vous avez dessinée.
 
-Avant la 6.15.20, le premier point restait à la position d'éditeur : un convoi dispersé revenait d'abord le chercher, en parcourant une patte que personne n'avait dessinée. Visible surtout depuis la 6.15.15, qui a rendu la dispersion de 50 m effective.
+Avant la 6.15.20, le premier point restait à la position d'éditeur : un convoi dispersé revenait d'abord le chercher, en parcourant un tronçon que personne n'avait dessinée. Visible surtout depuis la 6.15.15, qui a rendu la dispersion de 50 m effective.
 
 #### Un groupe à cheval sur le bord de la zone {#group-straddling-the-edge}
 
@@ -453,17 +453,17 @@ Les sources sont lues dans un ordre fixe :
 1. le nom du **groupe** ;
 2. les noms des **unités**, par ordre **alphabétique**.
 
-La première valeur trouvée pour un tag l'emporte. Si une source suivante annonce une valeur *différente* pour le même tag, elle est ignorée et le log l'écrit — deux camions du même convoi portant `#alarm=0` et `#alarm=2` ne tirent pas à pile ou face, l'un gagne et vous êtes prévenu. Répéter la *même* valeur sur plusieurs unités ne produit aucun message : c'est la façon ordinaire de faire.
+La première valeur trouvée pour un tag l'emporte. Si une source suivante annonce une valeur *différente* pour le même tag, elle est ignorée et le log le signale — deux camions du même convoi portant `#alarm=0` et `#alarm=2` ne tirent pas à pile ou face, l'un gagne et vous êtes prévenu. Répéter la *même* valeur sur plusieurs unités ne produit aucun message : c'est la façon ordinaire de faire.
 
 !!! note "`#command` fait exception"
-    `#command` reste attaché à l'objet qui le porte : chaque unité qui en porte un devient un déclencheur distinct, ce qui permet à un groupe de transporter plusieurs commandes. Posé sur le nom du **groupe**, il fait de ce groupe un **unique** déclencheur, pas un par unité.
+    `#command` reste attaché à l'objet qui le porte : chaque unité qui en porte un devient un déclencheur distinct, ce qui permet à un groupe de porter plusieurs commandes. Posé sur le nom du **groupe**, il fait de ce groupe un **unique** déclencheur, pas un par unité.
 
 !!! warning "Avant la 6.15.14"
     Seuls les tags portés par l'unité que le moteur rencontrait la première comptaient, et ceux posés sur un nom de groupe étaient ignorés en silence. L'ordre de rencontre n'étant pas garanti, un tag posé sur un camion donné fonctionnait ou non sans raison visible.
 
 ### `#alarm` — faire tenir sa position à un groupe {#alarm-state}
 
-L'état d'alerte terrestre décide de deux choses à la fois, et les deux comptent : un groupe en **ROUGE** s'arrête et se déploie — radars allumés, prêt à tirer — tandis qu'en **AUTO** il roule et laisse DCS élever son alerte à la détection. Juste pour une batterie SAM dans un cas, juste pour un convoi dans l'autre, et jamais le même.
+L'état d'alerte terrestre décide de deux choses à la fois, et les deux comptent : un groupe en **ROUGE** s'arrête et se déploie — radars allumés, prêt à tirer — tandis qu'en **AUTO** il roule et laisse DCS relever son niveau d'alerte à la détection. Juste pour une batterie SAM dans un cas, juste pour un convoi dans l'autre, et jamais le même.
 
 **La zone choisit donc selon la nature du groupe**, sans que vous ayez à le dire :
 
@@ -480,7 +480,7 @@ CZ-Alpha-SUPPLY-CONVOY            ← AUTO, sans rien écrire
 CZ-Alpha-SA6-AMBUSH #alarm=0      ← discrète volontairement
 ```
 
-Une valeur illisible ou hors bornes (`#alarm=7`, `#alarm=x`) retombe sur ROUGE et l'écrit dans le log, plutôt que de faire échouer la zone.
+Une valeur illisible ou hors bornes (`#alarm=7`, `#alarm=x`) retombe sur ROUGE et le signale dans le log, plutôt que de faire échouer la zone.
 
 !!! note "Uniquement pour les groupes de mission"
     Le tag s'applique aux groupes que la zone fait apparaître elle-même. Sur une unité `#command=`, passez l'état d'alerte dans la commande (`-spawn ..., alarm 2`), l'apparition étant gérée par l'interpréteur de marqueurs VEAF.
@@ -494,7 +494,7 @@ Ces deux tags répondent à deux questions différentes, et il faut choisir laqu
 
 `#spawnchance=N` est une **probabilité**, tirée une fois par groupe à l'activation de la zone. `#spawnchance=50` fait apparaître le groupe une fois sur deux ; `#spawnchance=0` ne le fait jamais apparaître ; sans tag, il apparaît toujours (le défaut est 100).
 
-`#spawncount=N`, associé à `#spawngroup`, est une **garantie de nombre** : « exactement N de ces groupes-là, à chaque fois ». La zone tire au sort qui, puis retire tant qu'il faut pour atteindre N — donc `#spawnchance` n'y décide plus que *lesquels*, plus *combien*.
+`#spawncount=N`, associé à `#spawngroup`, est une **garantie de nombre** : « exactement N de ces groupes-là, à chaque fois ». La zone tire au sort qui, puis refait le tirage autant qu'il faut pour atteindre N — donc `#spawnchance` n'y décide plus que *lesquels*, plus *combien*.
 
 ```
 CZ-Alpha-SA6-A #spawngroup="CZ-Alpha-SAM" #spawncount=2
@@ -513,7 +513,7 @@ Sans `#spawngroup`, **chaque groupe est seul dans le sien** : sa probabilité es
     Si deux membres d'un même groupe d'apparition déclarent des nombres **différents**, **le plus élevé l'emporte**, et le log dit lequel a été retenu. La règle ne dépend pas de l'ordre des groupes dans l'éditeur — c'est précisément cet ordre qui causait l'ancien défaut — et un `#spawncount` est une garantie : la plus grande des deux promesses est celle qui tient les deux. Répéter le *même* nombre n'est pas une contradiction et ne produit aucun message.
 
 !!! warning "Ceci change les missions existantes"
-    Jusqu'à la 6.17.0 incluse, `#spawnchance` ne pouvait **pas** empêcher une apparition. La zone retirait jusqu'à dix fois et forçait le tirage au dernier essai, si bien qu'un groupe seul finissait toujours par apparaître : le tag ne changeait que le *moment*, jamais l'*issue*. Même `#spawnchance=0` apparaissait. Les retirages et le tirage forcé sont désormais réservés à un `#spawncount` réellement écrit, où ils tiennent une promesse de nombre. **Une mission en service qui utilise `#spawnchance` va donc faire apparaître moins de groupes qu'avant** — c'est le comportement annoncé depuis toujours par cette page. Si un groupe doit apparaître à coup sûr, retirez son tag ou écrivez `#spawnchance=100`.
+    Jusqu'à la 6.17.0 incluse, `#spawnchance` ne pouvait **pas** empêcher une apparition. La zone refaisait le tirage jusqu'à dix fois et forçait le tirage au dernier essai, si bien qu'un groupe seul finissait toujours par apparaître : le tag ne changeait que le *moment*, jamais l'*issue*. Même `#spawnchance=0` apparaissait. Les nouveaux tirages et le tirage forcé sont désormais réservés à un `#spawncount` réellement écrit, où ils tiennent une promesse de nombre. **Une mission en service qui utilise `#spawnchance` va donc faire apparaître moins de groupes qu'avant** — c'est le comportement annoncé depuis toujours par cette page. Si un groupe doit apparaître à coup sûr, retirez son tag ou écrivez `#spawnchance=100`.
 
 ### Exemple pratique — embuscade MANPADS
 
@@ -583,7 +583,7 @@ mission:
 Les noms deviennent alors `<nom de la zone> [r] <nom réel>#<id>`. Le tag de coalition et l'identifiant
 restent dans les deux cas.
 
-> Le champ n'existe que depuis la 6.15.34. Avant, le réglage n'était atteignable que par
+> Le champ n'existe que depuis la 6.15.34. Avant, le réglage n'était accessible que par
 > `module_settings: { veaf.HideNamesFromSpawnedGroups: false }`, ce qui marche toujours.
 
 ---
@@ -602,10 +602,10 @@ restent dans les deux cas.
 
 À l'activation d'une zone, un groupe qui ne dit rien est dispersé autour de sa position. C'est
 souhaitable pour un convoi, mais pas pour une batterie posée dans les emplacements bétonnés que la
-carte fournit : quelques dizaines de mètres suffisent à mettre un lanceur sur le merlon au lieu
-d'être dedans.
+carte fournit : quelques dizaines de mètres suffisent à poser un lanceur sur le merlon plutôt
+qu'à l'intérieur.
 
-Trois niveaux, du plus précis au plus général — le premier trouvé gagne :
+Trois niveaux, du plus précis au plus général — le premier trouvé l'emporte :
 
 | Niveau | Où l'écrire | Portée |
 |--------|-------------|--------|
@@ -638,7 +638,7 @@ COMBATZONE:
 
 ## Définir une zone
 
-Dans le cas le plus courant, les éléments sont peuplés automatiquement à partir des unités placées dans la trigger zone DCS via `:addZoneElementsFromZoneNamed(...)` :
+Dans le cas le plus courant, les éléments sont créés automatiquement à partir des unités placées dans la trigger zone DCS via `:addZoneElementsFromZoneNamed(...)` :
 
 ```lua
 local strikeZone = VeafCombatZone:new()
@@ -670,7 +670,7 @@ strikeZone:addZoneElement(element)
 | `:setBriefing(text)` | Texte complet du briefing |
 | `:setOnCompletedHook(fn)` | Callback quand tous les ennemis sont détruits |
 | `:addZoneElement(element)` | Ajouter un élément à la zone |
-| `:addZoneElementsFromZoneNamed(zoneName)` | Peupler les éléments depuis les unités d'une trigger zone |
+| `:addZoneElementsFromZoneNamed(zoneName)` | Créer les éléments à partir des unités d'une trigger zone |
 | `:addSpawnedGroup(groupOrName)` | Déclarer un groupe déjà apparu comme appartenant à la zone |
 | `:setActive(bool)` | Activer la zone au démarrage |
 | `:setTraining(bool)` | Mode entraînement |
@@ -716,8 +716,8 @@ strikeZone:addZoneElement(element)
 | `:setRadioMenuPrefix(text)` | Préfixe affiché devant le nom de la zone dans le menu |
 | `:setRadioGroupName(name)` | Regrouper cette zone (et toutes celles portant le même nom) sous un sous-menu radio commun |
 | `:setEnableSmokeAndFlare(bool)` | Activer/désactiver les demandes de fumée et fusée (défaut : `true`) |
-| `:setShowUnitsList(bool)` | Inclure la liste des unités restantes dans le message info (défaut : `true`) |
-| `:setShowZonePositionInfo(bool)` | Inclure les coordonnées et la météo dans le message info (défaut : `true`) |
+| `:setShowUnitsList(bool)` | Inclure la liste des unités restantes dans le message d'infos (défaut : `true`) |
+| `:setShowZonePositionInfo(bool)` | Inclure les coordonnées et la météo dans le message d'infos (défaut : `true`) |
 
 ### Nettoyage des carcasses
 
@@ -731,7 +731,7 @@ Par défaut, à la désactivation d'une zone, les carcasses et cadavres sont aut
 
 ## Opérations (zones groupées)
 
-Plusieurs zones peuvent être regroupées dans une **Opération** qui se complète quand toutes les zones filles sont terminées :
+Plusieurs zones peuvent être regroupées dans une **Opération** qui se termine quand toutes les zones filles sont terminées :
 
 ```lua
 local operation = VeafCombatOperation:new()
@@ -744,7 +744,7 @@ operation:addTaskingOrder(bravoZone, { "OP-THUNDER-ALPHA" })  -- débloquée apr
 operation:initialize()
 ```
 
-`VeafCombatOperation = VeafCombatZone:new()` — l'opération étend `VeafCombatZone`. Les tâches sont ajoutées avec `:addTaskingOrder(zone, requiredComplete)`, où `zone` est une `VeafCombatZone` et `requiredComplete` la liste optionnelle des noms de zones devant être terminées avant que celle-ci soit activée. L'opération apparaît dans le menu radio comme une seule entrée.
+`VeafCombatOperation = VeafCombatZone:new()` — l'opération hérite de `VeafCombatZone`. Les tâches sont ajoutées avec `:addTaskingOrder(zone, requiredComplete)`, où `zone` est une `VeafCombatZone` et `requiredComplete` la liste optionnelle des noms de zones devant être terminées avant que celle-ci soit activée. L'opération apparaît dans le menu radio comme une seule entrée.
 
 Son menu propose les infos, le briefing de chaque tâche active et, comme celui d'une zone, la commande **Activer la zone** (ou **Désactiver la zone** quand elle tourne — le libellé est celui des zones).
 Cette commande est sécurisée, sauf en mode entraînement, et absente quand l'activation par les joueurs est coupée (`disableUserActivation()`).
@@ -774,7 +774,7 @@ Quand plusieurs zones chaînées sont définies, **une seule est tirée au hasar
 
 | Méthode | Description |
 |---------|-------------|
-| `:addChainedCombatZone(name)` | Ajouter une zone à déclencher après la complétion |
+| `:addChainedCombatZone(name)` | Ajouter une zone à déclencher quand celle-ci est terminée |
 | `:setChainedCombatZonesDelay(s)` | Secondes à attendre avant le chaînage (défaut : 0) |
 
 ---
@@ -818,5 +818,5 @@ C'est bavard : réservez-le à une session que vous surveillez, puis remettez `f
 
 ## Voir aussi
 
-- [veafCasMission](veafCasMission.md) — zones CAS générées (sans groupes pré-placés)
+- [veafCasMission](veafCasMission.md) — zones CAS générées (sans groupes placés à l'avance)
 - [Référence API Lua](../../LUA_API_REFERENCE.md) — API complète de `veafCombatZone`

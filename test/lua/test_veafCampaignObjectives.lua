@@ -372,4 +372,96 @@ function TestObjectives:test_the_situation_report_ticks_what_is_met()
   luaunit.assertStrContains(text, "- [ ] capture Senaki")
 end
 
+-- ---------------------------------------------------------------------------
+-- The result file (ticket 02)
+-- ---------------------------------------------------------------------------
+
+local RESULT = "C:\\Saved Games\\DCS\\Missions\\Saves\\Objectives\\persistent.result"
+
+--- Read the result file the way the tools do: it must end with its keyword, and it is a plain table.
+local function readResult(self)
+  local content = self.files[RESULT]
+  luaunit.assertNotNil(content, "no result file")
+  luaunit.assertStrContains(content, "\n" .. veafCampaign.RESULT_KEYWORD .. "\n")
+  return assert(loadstring(content))()
+end
+
+function TestObjectives:test_a_victory_leaves_a_result_file_with_what_the_campaign_needs()
+  start({ DESTROY_POTI, CAPTURE_SENAKI })
+  veafCampaign.zones["Senaki"].entry.owner = "blue"
+  destroyBuildings("Poti")
+  luaunit.assertEquals(veafCampaign.over, "victory")
+  local result = readResult(self)
+  luaunit.assertEquals(result.campaign, "Objectives")
+  luaunit.assertEquals(result.mission, 1)
+  luaunit.assertEquals(result.outcome, "victory")
+  luaunit.assertEquals(result.player_side, "blue")
+  luaunit.assertItemsEquals(result.zones_held, { "Kobuleti", "Senaki" })
+  luaunit.assertEquals(result.owners.Poti, "red")
+  luaunit.assertEquals(result.factories_destroyed, { "Poti" })
+  luaunit.assertEquals(result.depots_destroyed, {})
+  luaunit.assertEquals(#result.objectives, 2)
+  luaunit.assertEquals(result.objectives[1].kind, "destroy")
+  luaunit.assertTrue(result.objectives[1].met)
+end
+
+function TestObjectives:test_a_defeat_leaves_a_result_file_too()
+  start({ { kind = "spare", zones = { "Senaki" } }, DESTROY_POTI })
+  veafCampaign.zones["Senaki"]:onUnitLost(1, 1)
+  veafCampaignObjectives.evaluate()
+  local result = readResult(self)
+  luaunit.assertEquals(result.outcome, "defeat")
+  luaunit.assertTrue(result.objectives[1].failed)
+end
+
+function TestObjectives:test_a_reset_leaves_no_result_and_covers_none()
+  start({ DESTROY_POTI })
+  veafCampaign.endCampaign("victory")
+  local before = self.files[RESULT]
+  luaunit.assertNotNil(before)
+  veafCampaign.over = nil
+  veafCampaign.endCampaign("reset")
+  luaunit.assertEquals(self.files[RESULT], before)
+end
+
+function TestObjectives:test_a_mission_without_objectives_leaves_a_result_too()
+  start(nil)
+  for _, name in ipairs({ "Senaki", "Poti", "Zugdidi" }) do
+    veafCampaign.zones[name].entry.owner = "blue"
+  end
+  veafCampaign.checkOutcome()
+  luaunit.assertEquals(#readResult(self).objectives, 0)
+end
+
+function TestObjectives:test_a_sanitized_install_writes_no_result_and_does_not_fail()
+  start({ DESTROY_POTI })
+  veafCampaign.fileSystem = function()
+    return nil, nil, nil
+  end
+  luaunit.assertFalse(veafCampaign.writeResult("victory"))
+end
+
+-- ---------------------------------------------------------------------------
+-- The save of mission N is not the start of mission N+1
+-- ---------------------------------------------------------------------------
+
+function TestObjectives:test_a_save_of_another_mission_of_the_campaign_is_not_applied()
+  start({ CAPTURE_SENAKI })
+  veafCampaign.zones["Kobuleti"].entry.owner = "red"
+  veafCampaign.writeState()
+  veafCampaign.data = missionData({ CAPTURE_SENAKI })
+  veafCampaign.data.mission = 2
+  veafCampaign.initialize()
+  luaunit.assertEquals(veafCampaign.loadResult, "other")
+  luaunit.assertEquals(veafCampaign.zones["Kobuleti"].entry.owner, "blue")
+end
+
+function TestObjectives:test_a_save_of_the_same_mission_is_applied()
+  start({ CAPTURE_SENAKI })
+  veafCampaign.zones["Kobuleti"].entry.owner = "red"
+  veafCampaign.writeState()
+  start({ CAPTURE_SENAKI })
+  luaunit.assertEquals(veafCampaign.loadResult, "loaded")
+end
+
 os.exit(luaunit.LuaUnit.run())

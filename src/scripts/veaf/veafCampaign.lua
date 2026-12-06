@@ -5551,6 +5551,10 @@ function veafCampaign.applySave(state)
   if state.campaign ~= data.campaign or state.format_version ~= data.format_version then
     return false, "other"
   end
+  -- a campaign of chained missions keeps one name: the save of mission N is not the start of mission N+1
+  if state.mission ~= nil and data.mission ~= nil and state.mission ~= data.mission then
+    return false, "other"
+  end
   local known = {}
   for _, entry in ipairs(data.zones) do
     known[entry.name] = true
@@ -5657,12 +5661,93 @@ function veafCampaign.checkOutcome()
   return outcome
 end
 
---- End the campaign: "victory", "defeat", or "reset" by an admin.
+--- The comment a whole result file ends with: a file without it was cut short, and the tools refuse it.
+veafCampaign.RESULT_KEYWORD = "-- VEAF-RESULT-COMPLETE"
+
+--- The file a finished mission leaves for the campaign tools (FEAT-CAMPAIGN-CHAINED-MISSIONS ticket 02), next to the
+--- save: it is not the save, so a reset of the server never touches it.
+--- @return string
+function veafCampaign.resultFileName()
+  return "persistent.result"
+end
+
+--- What a finished mission tells the campaign tools: who held what, which factories and depots are down, which
+--- objectives were met. Small, unlike the save: a few dozen names, never a unit.
+--- @param outcome string "victory" or "defeat"
+--- @return table
+function veafCampaign.resultTable(outcome)
+  local data = veafCampaign.data
+  local result = {
+    format_version = 1,
+    campaign = data.campaign,
+    mission = data.mission,
+    outcome = outcome,
+    simulation_time = timer.getTime(),
+    player_side = veafCampaign.playerSide(),
+    zones_held = {},
+    owners = {},
+    factories_destroyed = {},
+    depots_destroyed = {},
+    objectives = {},
+  }
+  local player = veafCampaign.playerSide()
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    result.owners[zone.name] = zone.entry.owner
+    if zone.entry.owner == player then
+      table.insert(result.zones_held, zone.name)
+    end
+    if zone:hasStructures() then
+      local standing, total = zone:structuresStanding()
+      if total > 0 and standing == 0 then
+        table.insert(zone:isDepot() and result.depots_destroyed or result.factories_destroyed, zone.name)
+      end
+    end
+  end
+  if veafCampaignObjectives and veafCampaignObjectives.active then
+    for index, objective in ipairs(veafCampaignObjectives.list()) do
+      local state = veafCampaignObjectives.states[index] or {}
+      table.insert(result.objectives, {
+        kind = objective.kind,
+        zones = objective.zones,
+        count = state.count,
+        met = state.met == true,
+        failed = state.failed == true,
+      })
+    end
+  end
+  return result
+end
+
+--- Write the result file of a finished mission, keyword last. Written in one go: a write cut short leaves no keyword,
+--- and the tools refuse the file rather than half-read it.
+--- @param outcome string "victory" or "defeat"
+--- @return boolean true when written
+function veafCampaign.writeResult(outcome)
+  local fsIo, fsLfs = writableFileSystem()
+  if not fsIo then
+    return false
+  end
+  local path = saveFolder(fsLfs) .. veafCampaign.resultFileName()
+  local content = "return " .. veafCampaign.serialize(veafCampaign.resultTable(outcome)) .. "\n" .. veafCampaign.RESULT_KEYWORD .. "\n"
+  local ok, problem = writeFile(fsIo, path, "w", content)
+  if not ok then
+    veaf.loggers.get(veafCampaign.Id):error("cannot write the mission result to %s: %s", path, tostring(problem))
+    return false
+  end
+  veaf.loggers.get(veafCampaign.Id):info("the mission result is written to %s (%s)", path, outcome)
+  return true
+end
+
+--- End the campaign: "victory", "defeat", or "reset" by an admin. A victory or a defeat leaves its result file; a reset
+--- is no end of mission and leaves none, so it never covers the result of a mission not recorded yet.
 function veafCampaign.endCampaign(outcome)
   veafCampaign.over = outcome
   veaf.loggers.get(veafCampaign.Id):info("the campaign ends: %s", outcome)
   trigger.action.outText(veaf.t("campaign.outcome." .. outcome), 60)
   veafCampaign.notify("outcome", outcome)
+  if outcome == "victory" or outcome == "defeat" then
+    veafCampaign.writeResult(outcome)
+  end
   veafCampaign.writeState()
 end
 

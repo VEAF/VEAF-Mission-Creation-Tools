@@ -1,4 +1,4 @@
-# FEAT-CAMPAIGN-SUPPLY-DOC — a page for the staged resupply and the rebuilding
+# FEAT-CAMPAIGN-SUPPLY-DOC — the persistent campaign documentation set
 
 Status: 🔄 in-progress
 
@@ -6,7 +6,7 @@ Origin: David, 2026-12-06. The staged resupply (FEAT-CAMPAIGN-SUPPLY-STAGING, FE
 
 ## Scope
 
-A page "Resupply and rebuilding" in `doc/mission-maker/`, French and English, linked from `PERSISTENT_CAMPAIGN`, in the `nav` with its translation: the three ways to resupply, the one rule `canBeSupplied`, the delays (7 / 12 / 17 minutes), the 30-minute factory building, the units that come back where they died, the convoys in waves, the settings with their defaults, and what is measured against what is still to check in game. Every value read from `veafCampaign.lua`, not from the status document.
+The documentation of the persistent campaign as a set (David, 2026-12-06: "complete, on several axes"), French and English, in a "Persistent campaign" section of the nav: overview, set up, how it works, resupply and rebuilding, pilot guide, administer. `PERSISTENT_CAMPAIGN` is kept whole as the reference (every anchor linked from elsewhere stays) and points to the guided pages; nothing is moved out of it. Every value read from `veafCampaign*.lua`, not from the status document. Two static SVGs, localised, and Mermaid diagrams.
 
 The page on www.veaf.org that explains the dynamic campaign to players lives in the `VEAF-Servers` repository and links here.
 
@@ -14,7 +14,7 @@ The page on www.veaf.org that explains the dynamic campaign to players lives in 
 
 | # | Ticket | Status |
 |---|--------|--------|
-| 01 | [The documentation page, fr and en](tickets/01-doc-page.md) | 🔄 |
+| 01 | [The documentation set, fr and en](tickets/01-doc-page.md) | 🔄 |
 
 ## Definition of Done
 

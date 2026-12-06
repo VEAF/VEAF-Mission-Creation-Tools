@@ -66,7 +66,7 @@ connections:
 ```
 
 A complete, ready-to-copy example ships with the tools: `src/defaults/campaign-folder-persistent/campaign.yaml`.
-The full syntax is in [Declare a persistent campaign](../PERSISTENT_CAMPAIGN.en.md#declare).
+The full syntax is in [Declaring a persistent campaign](../PERSISTENT_CAMPAIGN.en.md#declare).
 
 ### Zones and their kinds {#zones}
 
@@ -114,10 +114,10 @@ Resupply settings are in [Resupply and rebuilding](supply.en.md#settings).
 ## What `campaign next` prepares for you {#what-next-does}
 
 - **Slots**: the player side's `airports:` list, with **every airfield of the campaign**, whatever its side at the start. An airfield captured in flight then offers its slots.
-- **Waypoints**: one per zone, at the centre, numbered. Players read them in the situation, the shop and every announcement. See [One waypoint per zone](../PERSISTENT_CAMPAIGN.en.md#waypoints).
+- **Waypoints**: one per zone, at the centre, numbered. Players read them in the situation, the shop and every announcement. See [A waypoint per zone](../PERSISTENT_CAMPAIGN.en.md#waypoints).
 - **The radio plan**: airfield VHF, AWACS and tanker UHF. See [The radio plan](../PERSISTENT_CAMPAIGN.en.md#radio-plan).
 - **CTLD crates and troops**: the "Zone supplies" crate, the "Spy" team and the "Sappers".
-- **The theatre dossier and the kneeboard**: the pilots' briefing, drawn from `briefing.yaml`. See [The theatre dossier](../PERSISTENT_CAMPAIGN.en.md#theatre-dossier).
+- **The theatre dossier and the kneeboard**: the pilots' briefing, drawn from `briefing.yaml`. See [The theatre dossier and the kneeboard](../PERSISTENT_CAMPAIGN.en.md#theatre-dossier).
 - **The "fog of war" F10 view**: a pilot sees only the enemies their side has detected.
 
 Weather, date and time are **not** fixed: the server sets them (with RealWeather), because a campaign lasts weeks.
@@ -148,7 +148,7 @@ campaign:
 ```
 
 The build then writes `Campagne_Oronte.miz`, and a redeployment simply replaces the file.
-See [The mission file name](../PERSISTENT_CAMPAIGN.en.md#mission-file).
+See [The mission's file name](../PERSISTENT_CAMPAIGN.en.md#mission-file).
 
 ## Put the mission on the server {#publish}
 

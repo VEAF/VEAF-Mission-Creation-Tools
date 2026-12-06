@@ -4,6 +4,9 @@
 > Tout est bâti sur les outils et les scripts VEAF, sans Moose.
 > C'est l'autre mode de la [campagne multi-missions](CAMPAIGN.md) : même `campaign.yaml`, mêmes zones, mêmes garnisons, mais la campagne avance pendant le vol et non entre deux missions.
 
+> Cette page est la **référence** : toutes les clés et tous les détails.
+> Pour une lecture guidée, partez de la [vue d'ensemble](persistent-campaign/overview.md) : [mettre en place](persistent-campaign/setup.md), [comment ça marche](persistent-campaign/how-it-works.md), [ravitaillement et reconstruction](persistent-campaign/supply.md), [guide du pilote](persistent-campaign/pilot-guide.md), [administrer](persistent-campaign/admin.md).
+
 ## Ce que voient les joueurs {#players}
 
 - **La carte F10** montre chaque zone en cercle de la couleur de son camp, son nom, le numéro de son [waypoint](#waypoints) et l'état de sa garnison, et les liaisons entre zones.

@@ -189,4 +189,4 @@ Two points are not yet measured in game:
   This is a known limit, not measured.
 - **Clearing wrecks on the ground** with `world.removeJunk`: the call is made and logged, but nobody has checked that it clears a ground wreck on the server.
 
-The general list is in [What remains to check in game](../PERSISTENT_CAMPAIGN.en.md#to-verify).
+The general list is in [Still to check in game](../PERSISTENT_CAMPAIGN.en.md#to-verify).

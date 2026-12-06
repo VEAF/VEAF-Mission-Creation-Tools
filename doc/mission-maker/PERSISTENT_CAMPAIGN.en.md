@@ -4,6 +4,9 @@
 > Built on the VEAF tools and scripts alone, without Moose.
 > It is the other mode of the [multi-mission campaign](CAMPAIGN.en.md): same `campaign.yaml`, same zones, same garrisons, but the campaign moves during the flight rather than between two missions.
 
+> This page is the **reference**: every key and every detail.
+> For a guided read, start from the [overview](persistent-campaign/overview.en.md): [set up](persistent-campaign/setup.en.md), [how it works](persistent-campaign/how-it-works.en.md), [resupply and rebuilding](persistent-campaign/supply.en.md), [pilot guide](persistent-campaign/pilot-guide.en.md), [administer](persistent-campaign/admin.en.md).
+
 ## What the players see {#players}
 
 - **The F10 map** shows each zone as a circle in its owner's colour, with its name, the number of its [waypoint](#waypoints) and its garrison's state, and the connections between zones.

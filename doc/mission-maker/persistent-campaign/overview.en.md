@@ -81,4 +81,4 @@ The persistent campaign takes its gameplay from Foothold (zones, shop, credits) 
 
 The "Bouclier de l'Oronte" campaign (northern Syria) has run permanently since November 2026 on the "VEAF (www.veaf.org) [fr] - Campagne" server.
 Several evenings of flying corrected the first draft: the AI's economy, convoys, air defence, resupply.
-The list of what is only written and tested outside DCS is in [What remains to check in game](../PERSISTENT_CAMPAIGN.en.md#to-verify).
+The list of what is only written and tested outside DCS is in [Still to check in game](../PERSISTENT_CAMPAIGN.en.md#to-verify).

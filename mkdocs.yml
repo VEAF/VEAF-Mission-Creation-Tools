@@ -123,6 +123,12 @@ plugins:
             Multi-mission campaign: Campagne multi-missions
             Persistent campaign: Campagne persistante
             Resupply and rebuilding: Ravitaillement et reconstruction
+            Persistent campaign overview: Campagne persistante, vue d'ensemble
+            Setting up a persistent campaign: Mettre en place une campagne persistante
+            How a persistent campaign works: Comment fonctionne une campagne persistante
+            Persistent campaign pilot guide: Guide du pilote d'une campagne persistante
+            Administering a persistent campaign: Administrer une campagne persistante
+            Persistent campaign reference: Campagne persistante, référence
             Training versions, one per role: Versions d'entraînement par rôle
             Ground AI (veafGroundAI): IA au sol (veafGroundAI)
             Security & permissions (veafSecurity): Sécurité & permissions (veafSecurity)
@@ -180,8 +186,14 @@ nav:
     - Porting a mission with its own script layer: mission-maker/custom-script-layer.md
     - Foothold moulinette: mission-maker/FOOTHOLD.md
     - Multi-mission campaign: mission-maker/CAMPAIGN.md
-    - Persistent campaign: mission-maker/PERSISTENT_CAMPAIGN.md
-    - Resupply and rebuilding: mission-maker/CAMPAIGN_SUPPLY.md
+    - Persistent campaign:
+      - Persistent campaign overview: mission-maker/persistent-campaign/overview.md
+      - Setting up a persistent campaign: mission-maker/persistent-campaign/setup.md
+      - How a persistent campaign works: mission-maker/persistent-campaign/how-it-works.md
+      - Resupply and rebuilding: mission-maker/persistent-campaign/supply.md
+      - Persistent campaign pilot guide: mission-maker/persistent-campaign/pilot-guide.md
+      - Administering a persistent campaign: mission-maker/persistent-campaign/admin.md
+      - Persistent campaign reference: mission-maker/PERSISTENT_CAMPAIGN.md
     - Training versions, one per role: mission-maker/TRAINING_VERSIONS.md
     - Read the DCS logs: mission-maker/LOGS.md
     - Editor tips: mission-maker/EDITOR_TIPS.md

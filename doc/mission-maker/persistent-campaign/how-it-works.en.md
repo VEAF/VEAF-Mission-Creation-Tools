@@ -17,7 +17,7 @@ Each zone has a side (blue, red or neutral), a garrison, and links to its neighb
 - A garrison's vehicles move about their zone from time to time, in platoons, and scatter when attacked. Infantry, air defence and buildings stay put.
 - An ejected pilot is nobody's enemy: they neither hold nor contest a zone, and stop no convoy.
 
-The detail is in [What players see](../PERSISTENT_CAMPAIGN.en.md#players).
+The detail is in [What the players see](../PERSISTENT_CAMPAIGN.en.md#players).
 
 ## Sleep and wake-up {#dormancy}
 
@@ -48,7 +48,7 @@ The red side plays alone (set by `attacks`):
 - **It takes neutral zones by helicopter**, and resupplies its damaged zones by helicopter every 10 minutes (`supply_seconds`).
 - **It remembers its failures.** After two helicopters or convoys fail in a row toward the same zone, it sends nothing there for an hour.
 
-See [A front that moves by itself](../PERSISTENT_CAMPAIGN.en.md#front).
+See [A front that moves on its own](../PERSISTENT_CAMPAIGN.en.md#front).
 
 ## The economy: resources, factories, credits {#economy}
 
@@ -97,7 +97,7 @@ See [AWACS and tankers](../PERSISTENT_CAMPAIGN.en.md#support).
 
 Both sides' SAMs run under Skynet: a red site shuts down under an anti-radiation missile, then lights up again.
 Long-range SAMs are rare (two per side at most), and the CAP and strikes steer around them.
-See [SAMs under Skynet](../PERSISTENT_CAMPAIGN.en.md#skynet).
+See [SAM sites under Skynet](../PERSISTENT_CAMPAIGN.en.md#skynet).
 
 ## Intelligence {#intel}
 
@@ -128,4 +128,4 @@ It is announced to everyone, and the campaign starts again from zero at the next
 
 Every AI decision is written to `dcs.log` with its reason: `[CAMPAIGN DECISION]`, `[CAMPAIGN FLIGHT]`, `[CAMPAIGN SUPPLY]`, `[CAMPAIGN STATUS]`…
 Credit gains are always written, with an end-of-session summary (`CREDITS SUMMARY`, `ECONOMY SUMMARY`).
-See [The tuning log](../PERSISTENT_CAMPAIGN.en.md#debug-log).
+See [The debugging log](../PERSISTENT_CAMPAIGN.en.md#debug-log).

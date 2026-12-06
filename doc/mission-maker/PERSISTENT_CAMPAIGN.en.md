@@ -504,7 +504,7 @@ The players' coalition has an account, saved with the campaign: `economy.start_c
 | Gain | Setting | Default |
 |---|---|---|
 | a player destroys a ground unit | `economy.kill_ground` | 10 |
-| a player destroys a SAM (a unit the ranking counts as `SAM`: DCS attribute `SAM related` or `Air Defence`) | `economy.kill_sam` | 30 |
+| a player destroys a SAM (a unit the ranking counts as `SAM`: DCS attribute `SAM related` or `Air Defence`; a MANPAD shooter (Igla, Stinger) or its command post counts, although they are infantry too) | `economy.kill_sam` | 30 |
 | a player shoots down an aeroplane or a helicopter | `economy.kill_air` | 50 |
 | a player destroys a building of an enemy zone (a [factory](#zone-kinds), a depot) | `economy.kill_building` | 100 |
 | a pilot brings downed pilots the CSAR module set down back to the MASH, per pilot, to that pilot | `economy.rescue` | 200 |

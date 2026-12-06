@@ -43,7 +43,8 @@ Nothing was run in DCS: the code is tested with mocks only.
 - **Errors**: any failure of a batch (open, write, close, or an error raised while rendering) closes the drain, leaves the slot without keyword, logs once until a save succeeds, and sets `nextStateWrite` to now so the next beat starts a new snapshot. A sanitized install says so once and starts nothing, as before.
 - **Setting**: `save_batch_units` (50) in `DYNAMIC_DEFAULTS`, the `dynamic:` schema of the tools and `src/defaults/campaign-folder-persistent/campaign.yaml` (the dynamic settings are not generated into `mission.yaml`). The ticket's `save.batch_units` became `save_batch_units`, next to `save_seconds`, the existing flat key.
 - **Unchanged**: episodic campaigns (`mission-NN.state`, temporary then rename or double write) and the Python `campaign apply` that reads them.
-- Tests: `test/lua/test_veafCampaignSaveSlots.lua` (32 tests).
+- **`sitac.player_side`** (David, 2026-12-06, for the bot's PR 5 and website-2026 PR 237): `sitacTable` writes `player_side = veafCampaign.playerSide()` at the top level of the block (not in `sides`), so the drain and the one-go write both carry it.
+- Tests: `test/lua/test_veafCampaignSaveSlots.lua` (34 tests).
 
 Still to do: the measure above (snapshot tick and one batch of 50, through the bridge), which sets the default `save_batch_units`; and ticket 02 (the bot) before deploying.
 

@@ -4735,6 +4735,8 @@ function veafCampaign.sitacTable(withoutUnits)
     theatre = env.mission and env.mission.theatre,
     campaign = veafCampaign.data.campaign,
     updated = timer.getTime(),
+    -- which side the readers show as the players' (David, 2026-12-06): absent means blue to them
+    player_side = veafCampaign.playerSide(),
     zones = zones,
     connections = connections,
     front = front,

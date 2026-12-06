@@ -279,6 +279,7 @@ The mission never reads this block back: it is computed again at every save.
 ```lua
 sitac = {
   theatre = "Syria", campaign = "Bouclier de l'Oronte", updated = 5432.1, -- simulation time, in seconds
+  player_side = "blue",
   zones = {
     { name = "Minakh", waypoint = 3, kind = "airfield", lat = 36.52, lon = 37.04, owner = "blue",
       garrison = { alive = 9, total = 12 }, awake = true },
@@ -327,6 +328,7 @@ sitac = {
 - `front` is the **front line** as the F10 map draws it: a list of segments, each `{ { lat, lon }, { lat, lon } }`, the edges between the cells of zones of different owners. It is empty when one side holds every zone.
 - `territory` gives each zone's **cell** (the tinted territory of the F10 map): `zone`, `owner` and `polygon`, a list of `{ lat, lon }` points (Leaflet's order). The cells come from the same computation as the front; their outer edge is the box around the zones, widened by `territory.margin`.
 - `convoys` keeps only the assault convoys still on the road; `units` counts their vehicles alive.
+- `player_side` says which side is the players' (`"blue"` or `"red"`, the `player_side` of `campaign.yaml`): the bot and the website use it to choose the stock, the units and the supply they show the public; when it is absent they take blue.
 - `sides` gives the players' side's credits and each side's resources, when they are counted.
 - `units` lists the units the map can place: `{ side, kind, type, group, lat, lon, mgrs, zone, detected }`, plus `route` on the first vehicle of each convoy.
   `kind` is `garrison` (a living unit of the garrison of a zone held by a side, at its **current** position in the world when its zone is awake; at its recorded point when the zone sleeps or the unit is not in the world yet; a neutral zone has none) or `convoy` (a vehicle of a convoy under way; `zone` is its destination, `route` the two ends of the axis the F10 map draws, as `[lat, lon]` pairs). No aircraft.

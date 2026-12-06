@@ -341,6 +341,28 @@ function TestCampaignSaveDrain:test_the_supply_block_is_built_by_the_drain_not_b
   luaunit.assertEquals(written.sitac.supply, { blue = { stock = 600 }, red = { stock = 250 } })
 end
 
+function TestCampaignSaveDrain:test_the_sitac_block_names_the_players_side_blue_by_default()
+  start(self)
+  local sitac = veafCampaign.stateTable().sitac
+  luaunit.assertEquals(sitac.player_side, "blue")
+  luaunit.assertNil(sitac.sides.player_side)
+end
+
+function TestCampaignSaveDrain:test_a_red_campaign_writes_red_as_the_players_side_in_the_drained_file()
+  local data = persistentData({ save_batch_units = 2 })
+  data.player_side = "red"
+  veafCampaign.data = data
+  veafCampaign.initialize()
+  veafCampaign.startSave()
+  drainFor(5)
+  local written = load(self.files[SLOT_A])
+  luaunit.assertEquals(written.sitac.player_side, "red")
+  luaunit.assertNil(written.sitac.sides.player_side)
+  -- and in the one-go write too
+  veafCampaign.writeState()
+  luaunit.assertEquals(load(self.files[SLOT_B]).sitac.player_side, "red")
+end
+
 function TestCampaignSaveDrain:test_a_drain_holds_the_state_of_its_snapshot()
   start(self, { save_batch_units = 1 })
   veafCampaign.startSave()

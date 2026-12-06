@@ -63,7 +63,7 @@ Ensemble complet d'outils pour créer des missions [DCS World](https://www.digit
 
 </div>
 
-Tout le reste du créateur de missions est dans le [guide du créateur de missions](mission-maker/README.md) ; pour contribuer aux outils, voyez le [guide du développeur](developer/README.md).
+Tout le reste, côté créateur de missions, est dans le [guide du créateur de missions](mission-maker/README.md) ; pour contribuer aux outils, voyez le [guide du développeur](developer/README.md).
 
 ---
 

@@ -22,7 +22,7 @@ est faite, les scripts VEAF n'appellent plus MiST et il n'est plus injecté par 
 **Outillage assisté par IA.** Décrire une mission en français ou en anglais et obtenir son
 `mission.yaml` avec ses spawns et ses zones — au *design-time*, avec l'outillage IA du créateur de
 mission plutôt que sur une infrastructure VEAF. Un serveur MCP livre déjà l'édition d'un `.miz` et la
-mutation de ce qu'il contient. Plus loin sur le même axe, un maître du jeu qui improvise une campagne
+modification de ce qu'il contient. Plus loin sur le même axe, un maître du jeu qui improvise une campagne
 en direct pendant que le joueur vole.
 
 **Le pont DCS.** Finir l'intégration de `veaf-dcs-bridge`, la liaison entre un DCS en cours

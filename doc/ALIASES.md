@@ -49,7 +49,7 @@ Le niveau tiré est lui-même décalé de ±1 une fois sur cinq dans chaque sens
 | `-sa18` | Escouade MANPAD SA-18 |
 | `-sa18s` | Escouade MANPAD SA-18S |
 | `-insurgent_manpad` | Escouade MANPAD SA-18 d'insurgés |
-| `-manpads` | Multiples SA-18S dispersés sur un large rayon (3–6 unités) |
+| `-manpads` | Plusieurs SA-18S dispersés sur un large rayon (3–6 unités) |
 | `-shilka` | AAA ZSU-23-4 Shilka |
 | `-zu23` | ZU-23 sur camion Ural |
 
@@ -120,9 +120,9 @@ Matériel allemand de 1944–45, pour une mission avec `mission.era: WW2`. Les a
 | `-convoy` | Convoi dynamique (nécessite `, dest NOMPOINT`) |
 | `-hv_convoy_red` | Convoi d'attaque rouge haute valeur (avec Scud) |
 | `-attack_convoy_red` | Convoi d'attaque rouge |
-| `-QRC_red` | Convoi de Réaction Rapide rouge |
+| `-QRC_red` | Convoi de réaction rapide rouge |
 | `-civilian_convoy_red` | Convoi civil rouge |
-| `-QRC_blue` | Convoi de Réaction Rapide bleu |
+| `-QRC_blue` | Convoi de réaction rapide bleu |
 
 ## Artillerie
 
@@ -170,10 +170,10 @@ le nombre d'obus, le rayon et la puissance sont tirés au hasard dans une fourch
 |-------|-------------|
 | `-jtac` | JTAC humvee |
 | `-afac` | AFAC MQ-9 Reaper |
-| `-afachere` | Déplacer l'AFAC à la position (nécessite nom de groupe) |
+| `-afachere` | Déplacer l'AFAC à la position (nécessite un nom de groupe) |
 | `-cargo` | Cargo pour élingage (bleu) |
-| `-refuel` | Groupe ravitaillement US |
-| `-tankerhere` | Déplacer le ravitailleur à la position (nécessite nom de groupe) |
+| `-refuel` | Groupe de ravitaillement US |
+| `-tankerhere` | Déplacer le ravitailleur à la position (nécessite un nom de groupe) |
 | `-tanker` | Alias pour `-tankerhere` |
 | `-tankerlow` | Placer le ravitailleur le plus proche à FL120 / 200 KIAS |
 | `-tankerhigh` | Placer le ravitailleur le plus proche à FL220 / 300 KIAS |
@@ -196,8 +196,8 @@ le nombre d'obus, le rayon et la puissance sont tirés au hasard dans une fourch
 
 | Alias | Description |
 |-------|-------------|
-| `-cap` | CAP dynamique (nécessite nom d'appareil) |
-| `-awacs` | AWACS en hippodrome depuis le marqueur, dans Skynet et liaison de données allumée ; `escort <template>` ajoute une escorte |
+| `-cap` | CAP dynamique (nécessite un nom d'appareil) |
+| `-awacs` | AWACS en hippodrome depuis le marqueur, intégré à Skynet, liaison de données allumée ; `escort <template>` ajoute une escorte |
 | `-escort` | Escorte de chasse pour l'avion ami ou neutre le plus proche du marqueur (template en option) |
 | `-airstart` | Démarrer une mission de combat (nécessite un nom) |
 | `-airstop` | Arrêter une mission de combat (nécessite un nom) |
@@ -230,7 +230,7 @@ le nombre d'obus, le rayon et la puissance sont tirés au hasard dans une fourch
 | `-logout` | Reverrouiller le système |
 
 > 🔐 `-login` et `-logout` pilotent l'authentification VEAF (`_auth`). `-login` attend le mot de
-> passe à la suite, **sans virgule** : `-login monmotdepasse`. Elles portent `:setHidden(true)`, ce qui les
+> passe à la suite, **sans virgule** : `-login monmotdepasse`. Ils portent `:setHidden(true)`, ce qui les
 > retire de la liste que l'action MCP `list_shortcuts` sert à une IA — on ne propose pas une commande
 > d'authentification à un assistant qui construit une mission.
 

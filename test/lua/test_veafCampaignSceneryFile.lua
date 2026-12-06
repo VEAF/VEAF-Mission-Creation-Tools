@@ -427,11 +427,44 @@ end
 function TestCampaignSceneryInState:test_a_stale_file_of_another_campaign_does_not_count_as_on_disk()
   self.files[SLOT_A] = (completeSlot(3, "blue"):gsub('%["format_version"%]=1,', '["format_version"]=1,["reset"]=true,'))
   self.files[SCEN_A] = sceneryFile(4, { 21, 22 })
+  self.failPath = "persistent.scenery" -- the file cannot be rewritten: it stays the other campaign's
   start(self) -- declares 11, 12, 13
-  -- a state saved before the first beat has rewritten the stale file
   veafCampaign.startSave()
+  drainFor(0.05)
+  luaunit.assertEquals(idsOf(load(self.files[SCEN_A]).scenery_destroyed), { 21, 22 })
   drainFor(30)
   luaunit.assertEquals(idsOf(load(self.files[SLOT_B]).scenery_destroyed), { 11, 12, 13 })
+end
+
+function TestCampaignSceneryInState:test_the_state_carries_the_scenery_again_between_a_fall_and_the_end_of_its_drain()
+  self.files[SLOT_A] = completeSlot(3, "blue")
+  self.files[SCEN_A] = sceneryFile(4, { 1, 2 })
+  startBare()
+  fall(500)
+  veafCampaign.startSave() -- a destruction waits for the next beat
+  drainFor(1)
+  luaunit.assertEquals(idsOf(load(self.files[SLOT_B]).scenery_destroyed), { 1, 2, 500 })
+  -- and with the scenery drain open
+  dcs_mocks.currentTime = dcs_mocks.currentTime + 10
+  veafCampaign.beat()
+  luaunit.assertNotNil(veafCampaign.sceneryDrain)
+  drainFor(30)
+  luaunit.assertNil(veafCampaign.sceneryDrain)
+  veafCampaign.startSave()
+  drainFor(30)
+  luaunit.assertNil(load(self.files[SLOT_A]).scenery_destroyed)
+end
+
+function TestCampaignSceneryInState:test_a_legacy_state_reloaded_still_carries_the_scenery_in_a_state_saved_before_the_beat()
+  self.files[SLOT_A] =
+    'return {campaign="Caucasus Front",format_version=1,zones={Senaki={owner="blue"}},scenery_destroyed={{id=7,x=1,z=2},{id=8,x=3,z=4}}}'
+  startBare()
+  veafCampaign.startSave()
+  luaunit.assertNil(self.files[SCEN_A])
+  drainFor(0.05)
+  luaunit.assertEquals(idsOf(veafCampaign.data.scenery_destroyed), { 7, 8 })
+  drainFor(30)
+  luaunit.assertEquals(idsOf(load(self.files[SLOT_B]).scenery_destroyed), { 7, 8 })
 end
 
 function TestCampaignSceneryInState:test_a_campaign_with_nothing_destroyed_carries_no_key_at_all()
@@ -515,11 +548,23 @@ function TestCampaignScenerySlots:test_a_fresh_start_ignores_a_stale_scenery_fil
   luaunit.assertEquals(veafCampaign.loadResult, "fresh")
   -- the stale file (1, 2) is not read: the declared scenery is what the campaign starts with
   luaunit.assertEquals(idsOf(veafCampaign.data.scenery_destroyed), { 11, 12, 13 })
-  luaunit.assertTrue(veafCampaign.sceneryDirty)
-  veafCampaign.data.scenery_destroyed = {} -- as a real persistent campaign declares none
-  beatAndDrain()
+  -- and the file is rewritten at once, before any beat, with that scenery
   luaunit.assertEquals(keywordOf(self.files[SCEN_B]), 5)
-  luaunit.assertEquals(#load(self.files[SCEN_B]).scenery_destroyed, 0)
+  luaunit.assertEquals(idsOf(load(self.files[SCEN_B]).scenery_destroyed), { 11, 12, 13 })
+  luaunit.assertNotEquals(veafCampaign.sceneryDirty, true)
+end
+
+function TestCampaignScenerySlots:test_a_start_from_the_declared_state_rewrites_a_stale_file_before_any_beat()
+  -- the state is of another campaign: the file next to it is too, and a reload must never read it back
+  self.files[SLOT_A] = (completeSlot(3, "blue"):gsub("Caucasus Front", "Other campaign"))
+  self.files[SCEN_A] = sceneryFile(4, { 1, 2 })
+  startBare()
+  luaunit.assertEquals(veafCampaign.loadResult, "other")
+  self.failPath = "persistent.scenery" -- the disk refuses it from now on
+  veafCampaign.writeState()
+  veafCampaign.initialize() -- the next start reloads the state just written
+  luaunit.assertEquals(veafCampaign.loadResult, "loaded")
+  luaunit.assertEquals(#veafCampaign.data.scenery_destroyed, 0)
 end
 
 function TestCampaignScenerySlots:test_an_unreadable_state_starts_from_the_declared_scenery_like_the_rest()
@@ -528,8 +573,6 @@ function TestCampaignScenerySlots:test_an_unreadable_state_starts_from_the_decla
   start(self)
   luaunit.assertEquals(veafCampaign.loadResult, "unreadable")
   luaunit.assertEquals(idsOf(veafCampaign.data.scenery_destroyed), { 11, 12, 13 })
-  luaunit.assertTrue(veafCampaign.sceneryDirty)
-  beatAndDrain()
   luaunit.assertEquals(idsOf(load(self.files[SCEN_B]).scenery_destroyed), { 11, 12, 13 })
 end
 

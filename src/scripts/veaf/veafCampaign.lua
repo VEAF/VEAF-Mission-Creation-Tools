@@ -4971,6 +4971,7 @@ local STATE_CHANNEL = {
   drain = "drain",
   failed = "saveFailureReported",
   counter = "stateWrites",
+  label = "campaign state",
   names = function()
     return veafCampaign.slotNames()
   end,
@@ -4982,6 +4983,7 @@ local SCENERY_CHANNEL = {
   drain = "sceneryDrain",
   failed = "sceneryFailureReported",
   counter = "sceneryWrites",
+  label = "destroyed scenery",
   names = function()
     return veafCampaign.sceneryNames()
   end,
@@ -5158,7 +5160,7 @@ local function saveFailed(path, problem, channel)
   end
   if not veafCampaign[channel.failed] then
     veafCampaign[channel.failed] = true
-    veaf.loggers.get(veafCampaign.Id):error("cannot write the campaign state to %s: %s", path, tostring(problem))
+    veaf.loggers.get(veafCampaign.Id):error("cannot write the %s to %s: %s", channel.label, path, tostring(problem))
   end
 end
 
@@ -5272,10 +5274,15 @@ end
 
 --- Whether the scenery file holds the destroyed scenery of this campaign, so that the state may leave it out: the
 --- reload found a whole slot with everything in it, or a write of this mission went through, and none has failed
---- since. A whole slot of an earlier campaign, or one that lacks what the state or the mission declares, does not count.
+--- since, and nothing waits to be written (a destruction not drained yet, a drain open). A whole slot of an earlier
+--- campaign, or one that lacks what the state or the mission declares, does not count. So the state carries the
+--- scenery again for the few seconds between a fall and the end of the drain that writes it.
 --- @return boolean
 function veafCampaign.sceneryWhole()
-  return veafCampaign.sceneryCovered == true and not veafCampaign.sceneryFailureReported
+  return veafCampaign.sceneryCovered == true
+    and not veafCampaign.sceneryFailureReported
+    and not veafCampaign.sceneryDirty
+    and not veafCampaign.sceneryDrain
 end
 
 --- The work a list of destroyed scenery records is written in: the header (with the `seq`), a record each, then the
@@ -5369,7 +5376,10 @@ function veafCampaign.loadScenery(result, state)
   local statuses = channelStatuses(fsIo, veafCampaign.stateFolder(fsLfs.writedir()), SCENERY_CHANNEL)
   rememberSlots(statuses, SCENERY_CHANNEL)
   if result ~= "loaded" then
+    -- the file holds another campaign's scenery, and a later reload would read it back: rewritten now, in one go,
+    -- not at the first beat
     veafCampaign.sceneryDirty = (statuses[1].exists or statuses[2].exists) or nil
+    writeSceneryNow()
     return
   end
   local best

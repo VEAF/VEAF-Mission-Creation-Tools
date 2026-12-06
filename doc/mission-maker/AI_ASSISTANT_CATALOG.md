@@ -274,7 +274,7 @@ L'IA la construit de bout en bout avec les actions ci-dessus ; la page de la cam
 
 *Campagne (dossier) · ⭐* — L'IA charge les consignes VEAF de la campagne persistante, livrées avec les outils, et pose ses questions une par une : la carte et l'époque, votre camp, le front et ses zones, les usines et les dépôts, les SAM.
 Elle part de l'exemple livré, écrit `campaign.yaml`, prépare la mission template avec son AWACS et ses deux ravitailleurs, vérifie jusqu'à zéro avertissement, écrit les axes d'effort du briefing, prépare puis construit la mission.
-Elle vous rend le `.miz` à mettre sur le serveur, le dossier de théâtre et les pages de planchette pour les pilotes, et ce que le serveur doit avoir.
+Elle vous livre le `.miz` à mettre sur le serveur, le dossier de théâtre et les pages de planchette pour les pilotes, et ce que le serveur doit avoir.
 
 > 💬 *« Crée une campagne persistante sur la Syrie : les bleus tiennent la côte, les rouges l'intérieur. »* · *« Ajoute une zone à Hama dans la campagne, et reconstruis la mission. »* · *« Les pilotes trouvent l'ennemi trop passif : qu'est-ce qu'on peut régler ? »*
 
@@ -482,7 +482,7 @@ un repère connu.
 ### Écrire le plan de vol des joueurs {#set-route}
 
 *Recette (dossier) · ⭐* — La route que portent les avions des joueurs, en un appel : les points dans l'ordre (lieu ou coordonnées), chacun posé au sol, les noms vérifiés — deux lieux du même nom ne se distinguent ni dans le cockpit ni au briefing, alors que le même nom au même lieu est un retour au point de départ (HOME, IP, TGT, HOME) — et le plan qui les donne aux appareils choisis.
-Il rend le cap magnétique et la distance de chaque branche, pour le briefing et les étiquettes F10, et nomme tout plan du fichier qui l'emporterait encore sur lui.
+Il donne le cap magnétique et la distance de chaque branche, pour le briefing et les étiquettes F10, et nomme tout plan du fichier qui l'emporterait encore sur lui.
 
 > 💬 *« La route de Lion : feet wet au large d'Anaklia, push, IP, le dépôt, egress, feet dry. »*
 

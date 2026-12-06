@@ -67,7 +67,7 @@ The game under way lives in the server's save, and does not change.
 ## Declaring a persistent campaign {#declare}
 
 It is a [multi-mission campaign](CAMPAIGN.en.md#declare) `campaign.yaml` with `mode: persistent`, and, when needed, a `dynamic:` block.
-The objectives and the number of missions play no part: winning is holding every zone.
+The number of missions plays no part. The objectives, if any, decide the victory: see [the mission's objectives](#objectives). With none, winning is holding every zone.
 
 ```yaml
 campaign:
@@ -238,6 +238,45 @@ medium_range_sams: { per_side: 3, min_spacing: 60000 }
 zones:
   - { name: Hama, at: { airfield: Hama }, size: airfield, side: red, medium_range_sam: true }
 ```
+
+## The mission's objectives {#objectives}
+
+A persistent mission can have objectives besides its zones.
+With none, it is won when the enemy holds no zone left.
+With objectives, it is won when **all** of them are met.
+It is lost when you hold no zone left, or when an objective to spare is touched.
+
+```yaml
+campaign:
+  objectives:
+    - destroy: { zone: Tkibuli, kind: factory }   # every building of the factory
+    - capture: [Senaki]                           # the players hold the zone
+    - intercept_convoys: 3                        # three enemy convoys destroyed
+    - intercept_raids: 1                          # one bomber raid shot down
+    - destroy_battery: Kutaisi                    # the zone's long-range battery
+    - spare: Poti                                 # cause no loss in this zone
+```
+
+| Objective | Met when | Final? |
+|---|---|---|
+| `destroy` | Every building of the factory or depot is destroyed (`kind: factory` or `depot`) | Yes: a rebuilt factory does not take the objective back |
+| `capture` | The players hold every zone named | No: a zone retaken by the enemy is not held any more |
+| `intercept_convoys` | The number of enemy convoys destroyed is reached | Yes |
+| `intercept_raids` | The number of enemy raids shot down is reached | Yes |
+| `destroy_battery` | The long-range battery's group is destroyed, or the zone lost its whole garrison | Yes |
+| `spare` | No unit and no building of the zone is lost | The failure is final and loses the mission |
+
+`campaign validate` refuses an objective the mission cannot measure.
+A `destroy` without `kind: factory` or `depot` is refused: the mission does not measure the destruction of a garrison.
+A `destroy_battery` on a zone without `long_range_sam: true` is refused too.
+The `intercept_convoys`, `intercept_raids`, `destroy_battery` and `spare` objectives exist in a persistent campaign only.
+
+A met objective is announced to the players by a radio message.
+The *Campaign* radio menu, *Situation* entry, lists the objectives: `[x]` met, `[ ]` to do, `[!]` failed, with the count of convoys and raids.
+The state of the objectives is written into the [save](#save): a server restart does not reset them.
+The mission briefing lists the objectives.
+
+Known limits: the objective is not drawn on the F10 map yet, and a precise bridge or building cannot be an objective (its DCS id is only found in game).
 
 ## The save {#save}
 

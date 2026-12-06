@@ -1,6 +1,6 @@
 # 01 — Objectives in a persistent mission
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 
 Give a persistent mission objectives, evaluated in Lua at runtime (there is no `apply` in persistent mode). Today they are parsed and ignored.
 
@@ -11,3 +11,7 @@ Give a persistent mission objectives, evaluated in Lua at runtime (there is no `
 - Briefing and documentation: the list of objectives with zooms (the mechanism already exists for the multi-mission mode).
 
 Done when: a persistent mission with two objectives (one destruction, one capture) is won when both are met and not before, the state survives a reload, and the objectives appear in the briefing; tests cover each type, success and failure.
+
+Implemented 2026-12-06: `veafCampaignObjectives.lua` (six kinds: `destroy` of a factory or depot, `capture`, `intercept_convoys`, `intercept_raids`, `destroy_battery`, `spare`), parser and validation in `campaign_manager.py`, briefing, radio situation report, save part, docs (`PERSISTENT_CAMPAIGN#objectives`). Left to a later lot, as the ticket allowed: a precise bridge or building, a ship in port, aircraft destroyed on the ground, command post, high-value target, hold for N minutes, escort, CSAR, sappers; the objective is not drawn on the F10 map.
+
+Flight check: a mission of two objectives (a destroyed factory and a captured zone) flown on an Oronte-like sector: both announced, mission won only when both are met, a server restart in between keeps them. David's checkpoint "after 01".

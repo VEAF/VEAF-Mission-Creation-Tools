@@ -67,7 +67,7 @@ La partie en cours, elle, vit dans la sauvegarde du serveur, et ne change pas.
 ## Déclarer une campagne persistante {#declare}
 
 C'est un `campaign.yaml` de [campagne multi-missions](CAMPAIGN.md#declare) avec `mode: persistent`, et, au besoin, un bloc `dynamic:`.
-Les objectifs et le nombre de missions n'y servent pas : la victoire, c'est de tenir toutes les zones.
+Le nombre de missions n'y sert pas. Les objectifs, au choix, décident de la victoire : voir [les objectifs de la mission](#objectives). Sans objectif, la victoire, c'est de tenir toutes les zones.
 
 ```yaml
 campaign:
@@ -238,6 +238,45 @@ medium_range_sams: { per_side: 3, min_spacing: 60000 }
 zones:
   - { name: Hama, at: { airfield: Hama }, size: airfield, side: red, medium_range_sam: true }
 ```
+
+## Les objectifs de la mission {#objectives}
+
+Une mission persistante peut avoir des objectifs, en plus de ses zones.
+Sans objectif, elle se gagne quand l'ennemi ne tient plus aucune zone.
+Avec des objectifs, elle se gagne quand **tous** les objectifs sont atteints.
+Elle se perd quand vous ne tenez plus aucune zone, ou quand un objectif à épargner est touché.
+
+```yaml
+campaign:
+  objectives:
+    - destroy: { zone: Tkibuli, kind: factory }   # tous les bâtiments de l'usine
+    - capture: [Senaki]                           # la zone est tenue par les joueurs
+    - intercept_convoys: 3                        # trois convois ennemis détruits
+    - intercept_raids: 1                          # un raid de bombardiers abattu
+    - destroy_battery: Kutaisi                    # la batterie longue portée de la zone
+    - spare: Poti                                 # aucune perte à causer dans cette zone
+```
+
+| Objectif | Atteint quand | Définitif ? |
+|---|---|---|
+| `destroy` | Tous les bâtiments de l'usine ou du dépôt sont détruits (`kind: factory` ou `depot`) | Oui : une usine reconstruite ne reprend pas l'objectif |
+| `capture` | Les joueurs tiennent chaque zone nommée | Non : une zone reprise par l'ennemi n'est plus tenue |
+| `intercept_convoys` | Le nombre de convois ennemis détruits est atteint | Oui |
+| `intercept_raids` | Le nombre de raids ennemis abattus est atteint | Oui |
+| `destroy_battery` | Le groupe de la batterie longue portée est détruit, ou la zone a perdu toute sa garnison | Oui |
+| `spare` | Aucune unité ni aucun bâtiment de la zone n'est perdu | L'échec est définitif et fait perdre la mission |
+
+`campaign validate` refuse un objectif que la mission ne sait pas mesurer.
+Un `destroy` sans `kind: factory` ou `depot` est refusé : la mission ne mesure pas la destruction d'une garnison.
+Un `destroy_battery` sur une zone sans `long_range_sam: true` est refusé aussi.
+Les objectifs `intercept_convoys`, `intercept_raids`, `destroy_battery` et `spare` n'existent que dans une campagne persistante.
+
+Un objectif atteint est annoncé aux joueurs par un message radio.
+Le menu radio *Campagne*, rubrique *Situation*, liste les objectifs : `[x]` atteint, `[ ]` à faire, `[!]` manqué, avec le compte des convois et des raids.
+L'état des objectifs est écrit dans la [sauvegarde](#save) : un redémarrage du serveur ne les remet pas à zéro.
+Le briefing de la mission liste les objectifs.
+
+Limites connues : l'objectif n'est pas encore dessiné sur la carte F10, et un pont ou un bâtiment précis n'est pas un objectif possible (son identifiant DCS ne se trouve qu'en jeu).
 
 ## La sauvegarde {#save}
 

@@ -2045,6 +2045,16 @@ veaf.i18nCatalog = {
   ["campaign.situation.objectives"] = { fr = "Objectifs :", en = "Objectives:" },
   ["campaign.objective.capture"] = { fr = "- prendre %s", en = "- capture %s" },
   ["campaign.objective.destroy"] = { fr = "- détruire %s", en = "- destroy %s" },
+  ["campaign.objective.intercept_convoys"] = { fr = "intercepter %d convoi(s) ennemi(s)", en = "intercept %d enemy convoy(s)" },
+  ["campaign.objective.intercept_raids"] = { fr = "abattre %d raid(s) de bombardiers", en = "shoot down %d bomber raid(s)" },
+  ["campaign.objective.destroy_battery"] = {
+    fr = "détruire la batterie longue portée de %s",
+    en = "destroy the long-range battery of %s",
+  },
+  ["campaign.objective.spare"] = { fr = "épargner %s (aucune perte à y causer)", en = "spare %s (cause no loss there)" },
+  ["campaign.objective.progress"] = { fr = " (%d sur %d)", en = " (%d of %d)" },
+  ["campaign.objective.met"] = { fr = "Objectif atteint : %s", en = "Objective met: %s" },
+  ["campaign.objective.failed"] = { fr = "Objectif manqué : %s", en = "Objective failed: %s" },
   ["campaign.counters"] = {
     fr = "Campagne : %d battements, %d zones visitées, %d dessins, %d unités apparues, %d pertes traitées, %d écritures d'état",
     en = "Campaign: %d beats, %d zones visited, %d drawings, %d units spawned, %d losses handled, %d state writes",

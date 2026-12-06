@@ -2995,6 +2995,7 @@ function veafCampaign.refreshConvoy(record)
     record.ended = true
     removeAxis(record)
     veaf.loggers.get(veafCampaign.Id):info("%s convoy [%s] to [%s] destroyed", record.kind or "assault", record.name, record.to)
+    veafCampaign.notify("convoy_destroyed", record)
   end
 end
 
@@ -3997,8 +3998,12 @@ function veafCampaign.situationText(side)
   end
   if data.objectives and #data.objectives > 0 then
     table.insert(lines, veaf.t("campaign.situation.objectives"))
-    for _, objective in ipairs(data.objectives) do
-      table.insert(lines, veaf.t("campaign.objective." .. objective.kind, table.concat(objective.zones, ", ")))
+    for index, objective in ipairs(data.objectives) do
+      if veafCampaignObjectives and veafCampaignObjectives.active then
+        table.insert(lines, veafCampaignObjectives.situationLine(index))
+      else
+        table.insert(lines, veaf.t("campaign.objective." .. objective.kind, table.concat(objective.zones, ", ")))
+      end
     end
   end
   return table.concat(lines, "\n")
@@ -6275,7 +6280,7 @@ function veafCampaign.initialize()
   veafCampaign.drawTerritory()
   if veafCampaign.isPersistent() then
     -- logistics first: the others pay their sorties and purchases from what it loaded
-    for _, name in ipairs({ "veafCampaignLogistics", "veafCampaignOps", "veafCampaignEconomy" }) do
+    for _, name in ipairs({ "veafCampaignLogistics", "veafCampaignOps", "veafCampaignEconomy", "veafCampaignObjectives" }) do
       local module = _G[name] -- by name: a module left out of the mission is skipped, not the end of the list
       if module and module.initialize then
         local ok, problem = pcall(module.initialize)

@@ -2252,6 +2252,7 @@ function veafCampaignOps.followRaid(raid, now)
     if raid.outcome == "destroyed" then
       veafCampaignOps.counters.raidsDestroyed = veafCampaignOps.counters.raidsDestroyed + 1
       logger():info("bomber raid [%s] on [%s] destroyed", raid.name, raid.target)
+      veafCampaign.notify("raid_destroyed", raid)
     else
       logger():info(
         "bomber raid [%s] on [%s] gone: the group no longer exists and no death of it was seen (an abort, removed by DCS?)",

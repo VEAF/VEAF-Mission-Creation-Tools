@@ -45,7 +45,7 @@ Then you build the mission in `missions\mission-01\mission` like any VEAF missio
 ## Describe the campaign: `campaign.yaml` {#campaign-yaml}
 
 It is the `campaign.yaml` of a multi-mission campaign, with `mode: persistent` and, if needed, a `dynamic:` block.
-Objectives are not used: victory is holding every zone.
+Objectives are optional: without them, victory is holding every zone. With them, see [the mission's objectives](../PERSISTENT_CAMPAIGN.en.md#objectives).
 
 ```yaml
 campaign:

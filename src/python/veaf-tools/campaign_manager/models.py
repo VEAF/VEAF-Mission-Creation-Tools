@@ -170,14 +170,25 @@ class CampaignZone:
         return self.display_name or self.name
 
 
+#: The objective kinds only a persistent mission judges, in Lua at run time (FEAT-CAMPAIGN-CHAINED-MISSIONS 01), with
+#: how each is written in `campaign.yaml`: a count (`intercept_convoys: 3`) or a zone's name (`spare: Poti`).
+PERSISTENT_OBJECTIVE_KINDS: tuple[str, ...] = ("intercept_convoys", "intercept_raids", "destroy_battery", "spare")
+
+#: The zone kinds a persistent `destroy` objective can measure: it counts the buildings of a factory or a depot.
+DESTROYABLE_ZONE_KINDS: tuple[str, ...] = ("factory", "depot")
+
+
 @dataclass(frozen=True)
 class Objective:
     """What winning means, one condition at a time."""
 
     kind: str
-    """``capture`` (every zone owned by the player side) or ``destroy`` (the zone's garrison gone)."""
+    """``capture`` (every zone owned by the player side), ``destroy`` (the zone's garrison gone, or in a persistent
+    mission the buildings of its factory or depot), or one of `PERSISTENT_OBJECTIVE_KINDS`."""
     zones: tuple[str, ...]
     target_kind: str | None = None
+    count: int | None = None
+    """How many convoys or raids to intercept, for ``intercept_convoys`` and ``intercept_raids``."""
 
 
 @dataclass(frozen=True)

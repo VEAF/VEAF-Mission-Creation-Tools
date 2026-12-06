@@ -27,7 +27,7 @@ from veaf_mission_mcp.mission_settings import set_briefing
 
 from campaign_manager.briefing_prose import BriefingProse, MissionPage
 from campaign_manager.mission_conditions import MissionConditions, set_conditions
-from campaign_manager.models import COALITIONS, CampaignDefinition, CampaignState
+from campaign_manager.models import COALITIONS, CampaignDefinition, CampaignState, Objective
 from campaign_manager.objective_waypoints import flight_plan_numbers, write_objective_waypoints, zone_waypoint_numbers
 from campaign_manager.radio_plan import write_campaign_radio_plan
 from campaign_manager.turn_manager import describe_change, enemy_of, evaluate_objectives, garrison_strength, outcome
@@ -145,13 +145,28 @@ def mission_data(
         "assault_seconds": campaign.rules.assault_seconds,
         "intel_seconds": campaign.rules.intel_seconds,
         "state_write_seconds": campaign.state_write_seconds,
-        "objectives": [{"kind": o.kind, "zones": list(o.zones)} for o in campaign.objectives],
+        "objectives": [_objective_data(o) for o in campaign.objectives],
         "zones": zones,
         "connections": [list(connection) for connection in campaign.connections],
         "sides": {side: _side_data(campaign, state, side) for side in COALITIONS},
         "scenery_destroyed": state.scenery_destroyed,
         **_persistent_data(campaign),
     }
+
+
+def _objective_data(objective: Objective) -> dict[str, Any]:
+    """An objective as the runtime reads it: its kind, its zones, and its count when it has one.
+
+    Args:
+        objective: One of the campaign's objectives.
+
+    Returns:
+        Plain data; a count only for the objectives that count.
+    """
+    entry: dict[str, Any] = {"kind": objective.kind, "zones": list(objective.zones)}
+    if objective.count is not None:
+        entry["count"] = objective.count
+    return entry
 
 
 def _side_data(campaign: CampaignDefinition, state: CampaignState, side: str) -> dict[str, Any]:
@@ -191,6 +206,20 @@ def _persistent_data(campaign: CampaignDefinition) -> dict[str, Any]:
         "player_side": campaign.player_side,
         "dynamic": campaign.dynamic,
     }
+
+
+def objective_label(campaign: CampaignDefinition, objective: Objective) -> str:
+    """Say an objective in the current language, the zones by the name the players read.
+
+    Args:
+        campaign: The validated campaign.
+        objective: One of its objectives.
+
+    Returns:
+        The objective as a short phrase.
+    """
+    labels = ", ".join(campaign.zone(name).label for name in objective.zones)
+    return t(f"campaign.objective.{objective.kind}", zones=labels, count=objective.count)
 
 
 def strategic_situation(campaign: CampaignDefinition, state: CampaignState) -> str:
@@ -246,13 +275,17 @@ def strategic_situation(campaign: CampaignDefinition, state: CampaignState) -> s
             lines.append(t("campaign.briefing.enemy_zone", zone=zone.label, strength=strength))
     lines += ["", t("campaign.briefing.objectives")]
     if persistent:
-        # the runtime judges a persistent campaign on the zones held only: its objectives decide nothing
-        lines.append(t("campaign.briefing.outcome.persistent"))
+        if not campaign.objectives:
+            # no objective declared: the runtime judges the mission on the zones held only
+            lines.append(t("campaign.briefing.outcome.persistent"))
+            return "\n".join(lines) + "\n"
+        # the runtime judges the objectives as it flies (FEAT-CAMPAIGN-CHAINED-MISSIONS 01): none is met before the first flight
+        lines += [f"- {objective_label(campaign, objective)}" for objective in campaign.objectives]
+        lines.append(t("campaign.briefing.outcome.persistent_objectives"))
         return "\n".join(lines) + "\n"
     for objective, met in evaluate_objectives(campaign, state):
         mark = "[x]" if met else "[ ]"
-        labels = ", ".join(campaign.zone(name).label for name in objective.zones)
-        lines.append(f"{mark} {t(f'campaign.objective.{objective.kind}', zones=labels)}")
+        lines.append(f"{mark} {objective_label(campaign, objective)}")
     left = max(campaign.missions - state.mission, 0)
     lines.append(t(f"campaign.briefing.outcome.{outcome(campaign, state)}", left=left))
     return "\n".join(lines) + "\n"

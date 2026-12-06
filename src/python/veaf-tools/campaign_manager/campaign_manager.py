@@ -40,8 +40,10 @@ from campaign_manager.models import (
     DEFAULT_SIZE_CLASSES,
     DEFAULT_START_TIME,
     DEFAULT_STATE_WRITE_SECONDS,
+    DESTROYABLE_ZONE_KINDS,
     ERAS,
     MODES,
+    PERSISTENT_OBJECTIVE_KINDS,
     RESERVE_CATEGORIES,
     SIDES,
     SIZE_PARAMETER_RANGES,
@@ -599,15 +601,19 @@ def _unreachable(zones: list[str], connections: list[tuple[str, str]]) -> list[s
 
 
 def _parse_objectives(
-    raw: Any, declared: list[str], zones: dict[str, CampaignZone], issues: list[ValidationIssue]
+    raw: Any, declared: list[str], zones: dict[str, CampaignZone], issues: list[ValidationIssue], mode: str = "episodic"
 ) -> list[Objective]:
     """Read `campaign.objectives`, warning when there is none.
+
+    A persistent campaign's objectives are judged in Lua at run time (FEAT-CAMPAIGN-CHAINED-MISSIONS 01): they add
+    the kinds of `PERSISTENT_OBJECTIVE_KINDS`, and refuse what the runtime cannot measure.
 
     Args:
         raw: The list as loaded, or ``None``.
         declared: Every zone name declared, valid or not.
         zones: The valid zones, by name.
         issues: Where every problem found is appended.
+        mode: The campaign's mode.
 
     Returns:
         The valid objectives, in declaration order.
@@ -620,6 +626,7 @@ def _parse_objectives(
         return objectives
     if not raw:
         issues.append(ValidationIssue(WARNING, t("campaign.issue.no_objectives")))
+    persistent = mode == "persistent"
     for index, entry in enumerate(raw, start=1):
         objective: Objective | None = None
         if isinstance(entry, dict) and len(entry) == 1:
@@ -628,6 +635,11 @@ def _parse_objectives(
                 objective = Objective("capture", tuple(str(zone) for zone in value))
             elif kind == "destroy" and isinstance(value, dict) and value.get("zone"):
                 objective = Objective("destroy", (str(value["zone"]),), value.get("kind"))
+            elif kind in PERSISTENT_OBJECTIVE_KINDS:
+                if not persistent:
+                    issues.append(_error("objective_persistent_only", kind=kind, index=index))
+                    continue
+                objective = _parse_persistent_objective(str(kind), value)
         if objective is None:
             issues.append(_error("bad_objective", index=index))
             continue
@@ -642,9 +654,47 @@ def _parse_objectives(
             if zone in zones and zones[zone].kind != objective.target_kind:
                 issues.append(_error("objective_kind_mismatch", zone=zone, kind=objective.target_kind))
                 known = False
+        if known and persistent and objective.kind == "destroy" and objective.target_kind not in DESTROYABLE_ZONE_KINDS:
+            # a persistent `destroy` counts the buildings of a factory or a depot: a garrison is not measured
+            issues.append(_error("objective_not_measurable", zone=objective.zones[0]))
+            known = False
         if known:
             objectives.append(objective)
     return objectives
+
+
+def _parse_persistent_objective(kind: str, value: Any) -> Objective | None:
+    """Read the value of a persistent-only objective.
+
+    Args:
+        kind: One of `PERSISTENT_OBJECTIVE_KINDS`.
+        value: What follows the key: a positive whole number of convoys or raids, or a zone's name.
+
+    Returns:
+        The objective, or ``None`` when the value does not fit the kind.
+    """
+    if kind in ("intercept_convoys", "intercept_raids"):
+        if isinstance(value, int) and not isinstance(value, bool) and value >= 1:
+            return Objective(kind, (), count=value)
+        return None
+    if isinstance(value, str) and value:
+        return Objective(kind, (value,))
+    return None
+
+
+def _check_objectives(campaign: CampaignDefinition, issues: list[ValidationIssue]) -> None:
+    """Refuse an objective the zone it names cannot meet: a battery that no zone holds.
+
+    Args:
+        campaign: The campaign, parsed.
+        issues: Where every problem found is appended.
+    """
+    for objective in campaign.objectives:
+        if objective.kind != "destroy_battery":
+            continue
+        zone = campaign.zone(objective.zones[0])
+        if not campaign.has_long_range_sam(zone):
+            issues.append(_error("objective_no_battery", zone=zone.name))
 
 
 def _parse_mission_file(raw: Any, mode: str, issues: list[ValidationIssue]) -> str | None:
@@ -762,7 +812,7 @@ def parse_campaign(raw: Any) -> tuple[CampaignDefinition | None, list[Validation
     if unreachable:
         issues.append(_error("disconnected", zones=", ".join(unreachable)))
 
-    objectives = _parse_objectives(head.get("objectives"), declared, zones, issues)
+    objectives = _parse_objectives(head.get("objectives"), declared, zones, issues, mode)
     if mode == "persistent":
         # a persistent campaign is won by holding every zone: no objective is not a campaign that cannot end
         no_objectives = t("campaign.issue.no_objectives")
@@ -798,6 +848,7 @@ def parse_campaign(raw: Any) -> tuple[CampaignDefinition | None, list[Validation
         medium_range_sam_spacing=medium_range_sam_spacing,
     )
     _check_sam_batteries(campaign, issues)
+    _check_objectives(campaign, issues)
     if any(issue.level == ERROR for issue in issues):
         return None, issues
     return campaign, issues

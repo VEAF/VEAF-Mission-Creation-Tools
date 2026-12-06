@@ -27,3 +27,20 @@ The PRD of the lot and `.backlog/FEAT-CAMPAIGN-SAVE-INCREMENTAL/PRD.md`. Code: `
 ## Done when
 
 `persistent.state` carries no scenery once the scenery file is whole, the scenery file is written only after a destruction (or a migration/reset), a kill during its drain leaves the other slot whole, and a legacy state reloads its scenery.
+
+## Delivered (2026-12-06, branch `claude/campaign-scenery-save-da3245`)
+
+Nothing was run in DCS: the code is tested with mocks only (`test/lua/test_veafCampaignSceneryFile.lua`, 25 tests).
+
+- **Channels.** The slot code of FEAT-CAMPAIGN-SAVE-INCREMENTAL (`slotStatus`, `rememberSlots`, `nextSlot`, `saveDone`, `saveFailed`, `writeBatch`, `drainTick`) takes a channel (state or scenery) instead of assuming the state: same ranks, `seq`, keyword and batches, kept on `veafCampaign` under their own keys (`sceneryRanks`, `scenerySeq`, `sceneryDrain`). The state's own behaviour is unchanged (its 34 tests pass untouched).
+- **Event.** `veafMissionDb.addSceneryListener(name, fn)`, called by `recordDestroyedScenery` after it records; the campaign's listener raises `veafCampaign.sceneryDirty`. The beat starts `startSceneryDrain` when the flag is up and no scenery drain is open; the flag falls when the drain starts and is raised again by a destruction during it (the next beat drains again, into the other slot) or by a failed write.
+- **Files.** `persistent.scenery` / `persistent.scenery.b`: `return {["seq"]=N,["scenery_destroyed"]={...}}` then `-- VEAF-STATE-COMPLETE N`. The reload (`loadScenery`, called by `loadSave`) takes the newest complete slot and merges by id what the state holds (a legacy state) and the data table declares.
+- **State.** `saveWork` leaves the key out once a scenery slot is complete on disk (`sceneryOnDisk`), and always when the list is empty. Episodic campaigns (`stateTable`, `mission-NN.state`) keep it: the Python tools read it.
+- **Synchronous end.** `writeState` of a persistent campaign writes the scenery first (`writeSceneryNow`, one go, an open drain given up), then the state; `endCampaign` and `onMissionEnd` go through it.
+- **Measured** on `C:\Users\David\AppData\Local\Temp\camp3` (the Campagne save of 2026-12-06): `persistent.state` 972 206 bytes, of which the `scenery_destroyed` block 768 096 (11 204 records); without it **204 106 bytes (−79 %)**. The scenery file is ~768 KB, written only after a destruction. The state's 972 KB is larger than the PRD's 853 KB because FEAT-CAMPAIGN-SITAC-UNITS added its `units` block since; the "about 85 KB" of the PRD predates it.
+
+### Not proven
+
+- Nothing in this repository **uses** the reloaded scenery list to re-destroy objects: `applySave` puts it in `data.scenery_destroyed`, `destroyedScenery()` writes it back, and `veafMissionDb.destroyedScenery` (what `veaf.isSceneryDestroyed` and the combat zones read) is not refilled from it. The PRD's "the mission re-destroys each object" is not in the code. Not touched here (out of scope); to look at if a destroyed building is expected to stay down after a restart.
+- The scenery drain's weight per tick (`save_batch_units` = 50 records, 0.05 s) is the state's setting, not measured in game: 11 000 records take about 11 s.
+- A kill during a scenery drain leaves the other slot whole (tested on the in-memory file system, not in DCS).

@@ -251,12 +251,29 @@ Une sauvegarde va toujours dans le **plus ancien** des deux fichiers : l'autre r
 Un fichier entier finit par une ligne `-- VEAF-STATE-COMPLETE <n>`, où `<n>` est le numéro de la sauvegarde, écrit aussi en tête du fichier ; un fichier sans cette ligne a été coupé.
 La fin de la campagne et la fin de la mission écrivent leur sauvegarde d'un seul coup, de la même façon.
 
+Le **décor détruit** (les bâtiments et les poteaux tombés) a son fichier à part, lui aussi en deux exemplaires :
+
+```text
+<Saved Games>\DCS\Missions\Saves\<nom de la campagne>\persistent.scenery
+<Saved Games>\DCS\Missions\Saves\<nom de la campagne>\persistent.scenery.b
+```
+
+Sur une campagne qui a duré, c'est l'essentiel du poids de la sauvegarde (plus de dix mille objets, près de 800 Ko), et il ne change que lorsqu'un objet tombe.
+La mission ne l'écrit donc **que si un objet est tombé** depuis la dernière écriture, au tick suivant (10 s au plus), sans attendre les 60 s : une rafale de destructions coûte une seule écriture.
+Il suit les mêmes règles que l'état : deux fichiers tour à tour, le plus ancien réécrit, une ligne `-- VEAF-STATE-COMPLETE <n>` pour dire qu'un fichier est entier, et la fin de la mission l'écrit d'un seul coup.
+`persistent.state` ne le porte plus : il tombe d'environ 850 Ko à moins de 100 Ko.
+Tant qu'aucun des deux fichiers du décor n'est entier sur le disque, l'état le porte encore : rien ne dépend d'un fichier pas encore écrit.
+
 Au démarrage, la mission lit le plus récent des deux fichiers **entiers**, et le journal dit lequel.
 Un `persistent.state` écrit avant cette version, sans cette ligne, n'est lu que si aucun des deux fichiers n'est entier ; la sauvegarde suivante le remplace.
 Le `persistent.state.tmp` laissé par ces versions reste le dernier recours tant qu'aucun des deux fichiers n'est entier ; la mission repart alors de lui et écrit d'abord dans `persistent.state.b`. Dès qu'un fichier est entier, il n'est plus lu : on peut le supprimer.
 
-**Sauvegarder une campagne** : copiez **les deux** fichiers, `persistent.state` et `persistent.state.b`.
-Remettez-les côte à côte dans le dossier de la campagne ; la mission choisit elle-même celui qui est entier.
+Au même démarrage, la mission lit le plus récent des deux fichiers **entiers** du décor.
+Un `persistent.state` d'avant ces fichiers, qui porte encore le décor, est lu une fois et fusionné par identifiant avec eux ; la première écriture le met dans `persistent.scenery`.
+Une campagne qui repart de zéro (remise à zéro, aucun état, autre campagne) ignore ces fichiers et les réécrit vides.
+
+**Sauvegarder une campagne** : copiez **les quatre** fichiers, `persistent.state`, `persistent.state.b`, `persistent.scenery` et `persistent.scenery.b`.
+Remettez-les côte à côte dans le dossier de la campagne ; la mission choisit elle-même ceux qui sont entiers.
 
 Ce que la sauvegarde relue rend : chaque zone reprend son camp, sa garnison avec ses pertes et sa capture en cours, une usine ses bâtiments debout ou détruits, un aérodrome ses stocks d'armement ; les crédits, les ressources de chaque camp et le renseignement en cours reviennent aussi.
 Une zone ajoutée à `campaign.yaml` depuis part de son état déclaré ; une zone retirée est ignorée, et le journal le dit.

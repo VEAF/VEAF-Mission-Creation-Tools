@@ -251,12 +251,29 @@ A save is always written to the **older** of the two files, so the other one sta
 A whole file ends with a line `-- VEAF-STATE-COMPLETE <n>`, where `<n>` is the save's number, also written at the top of the file; a file without that line was cut short.
 The end of the campaign and the end of the mission write their save in one go, the same way.
 
+The **destroyed scenery** (the buildings and poles that fell) has a file of its own, also in two copies:
+
+```text
+<Saved Games>\DCS\Missions\Saves\<campaign name>\persistent.scenery
+<Saved Games>\DCS\Missions\Saves\<campaign name>\persistent.scenery.b
+```
+
+On a campaign that has run for a while it is most of the save's weight (over ten thousand objects, close to 800 KB), and it changes only when an object falls.
+So the mission writes it **only when an object has fallen** since the last write, on the next tick (10 s at most), without waiting for the 60 s: a burst of destructions costs one write.
+It follows the state's rules: two files in turn, the older one rewritten, a `-- VEAF-STATE-COMPLETE <n>` line to say a file is whole, and the end of the mission writes it in one go.
+`persistent.state` no longer carries it: it falls from about 850 KB to under 100 KB.
+As long as neither scenery file is whole on disk, the state still carries the scenery: nothing depends on a file not written yet.
+
 At start the mission reads the newer of the two **whole** files, and the log says which one.
 A `persistent.state` written before this version, without that line, is read only when neither file is whole; the next save replaces it.
 The `persistent.state.tmp` left by those versions stays the last resort while neither file is whole; the mission then resumes from it and writes `persistent.state.b` first. Once a file is whole it is no longer read: it can be deleted.
 
-**Backing up a campaign**: copy **both** files, `persistent.state` and `persistent.state.b`.
-Put them back side by side in the campaign's folder; the mission picks the whole one itself.
+At the same start the mission reads the newer of the two **whole** scenery files.
+A `persistent.state` from before these files, still carrying the scenery, is read once and merged by id with them; the first write puts it in `persistent.scenery`.
+A campaign that starts afresh (reset, no state, another campaign) ignores these files and rewrites them empty.
+
+**Backing up a campaign**: copy **all four** files, `persistent.state`, `persistent.state.b`, `persistent.scenery` and `persistent.scenery.b`.
+Put them back side by side in the campaign's folder; the mission picks the whole ones itself.
 
 What the save read back restores: each zone takes back its owner, its garrison with its losses and its capture in progress, a factory its buildings standing or destroyed, an airfield its weapon stocks; the credits, each side's resources and the current intelligence come back too.
 A zone added to `campaign.yaml` since starts from its declared state; a zone removed is ignored, and the log says so.

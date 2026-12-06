@@ -332,6 +332,40 @@ function TestCampaignFactory:test_a_delivery_rebuilds_a_building_once_the_garris
   luaunit.assertFalse(veafCampaign.deliver(factory, "red", "helicopter")) -- nothing left to bring
 end
 
+-- FIX-CAMPAIGN-REBUILD-ANNOUNCE: the enemy hears of a rebuilt factory building, not of a garrison mended
+function TestCampaignFactory:test_a_rebuilt_factory_building_is_announced_to_the_enemy_as_intelligence()
+  start()
+  local factory = veafCampaign.zones["Tkvarcheli"]
+  factory.entry.structures[1].alive = false
+  factory.entry.structures[1].down_seconds = veafCampaign.setting("factory", "rebuild_seconds")
+  dcs_mocks.messages = {}
+  luaunit.assertTrue(veafCampaign.deliver(factory, "red", "helicopter"))
+  local toEnemy, toRed = {}, {}
+  for _, message in ipairs(dcs_mocks.messages) do
+    if message.target == BLUE then
+      table.insert(toEnemy, message.text)
+    elseif message.target == RED then
+      table.insert(toRed, message.text)
+    end
+  end
+  luaunit.assertEquals(#toRed, 1, "the side that delivers keeps its own announcement")
+  luaunit.assertEquals(#toEnemy, 1)
+  luaunit.assertStrContains(toEnemy[1], veaf.t("campaign.speaker.intel"))
+  luaunit.assertStrContains(toEnemy[1], veaf.t("campaign.factory_rebuilt_enemy", veafCampaign.zoneTitle("Tkvarcheli"), 3, 3))
+end
+
+function TestCampaignFactory:test_a_garrison_mended_alone_tells_the_enemy_nothing()
+  start()
+  local factory = veafCampaign.zones["Tkvarcheli"]
+  factory.entry.garrison = garrison("Tkvarcheli", { 1 })
+  dcs_mocks.messages = {}
+  luaunit.assertTrue(veafCampaign.deliver(factory, "red", "helicopter"))
+  for _, message in ipairs(dcs_mocks.messages) do
+    luaunit.assertNotEquals(message.target, BLUE)
+  end
+  luaunit.assertEquals(#dcs_mocks.messagesContaining(veafCampaign.zoneTitle("Tkvarcheli")), 1)
+end
+
 -- FEAT-CAMPAIGN-SUPPLY-STAGING 03: a destroyed building stays destroyed at least `factory.rebuild_seconds`
 function TestCampaignFactory:test_a_building_destroyed_starts_its_count_and_the_setting_defaults_to_30_minutes()
   start()

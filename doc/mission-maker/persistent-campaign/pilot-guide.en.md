@@ -135,7 +135,7 @@ The details, with the delays, are in [Resupply and rebuilding](supply.en.md).
 - **Factories.** Destroying their buildings, by bomb or with the sappers, deprives the enemy of production. It commits less CAP, fewer strikes and fewer reinforcements.
 - **Sappers.** Drop the CTLD "Sappers" group within 5 km of an enemy factory's buildings: it walks there, places its charges, and they blow 2 minutes later. Each building destroyed earns 100 credits.
 - **Convoys.** An enemy convoy is announced when it leaves, with its axis on the map: it is a target. Destroyed on the way, it resupplies nothing.
-- **Enemy resupply and capture helicopters** are announced too: intercept them.
+- **Enemy resupply and capture helicopters** are announced too: intercept them. When one of them rebuilds a factory building, the "Intelligence" announcement tells you when it arrives.
 - **Bomber raids** are announced. The SEAD leaves first, the bomber follows, then leaves by the cleared axis: that is your interception window.
 
 ## Carrying ordnance {#warehouse}

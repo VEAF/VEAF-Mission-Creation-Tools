@@ -135,7 +135,7 @@ Les détails, avec les délais, sont dans [Ravitaillement et reconstruction](sup
 - **Les usines.** Détruire leurs bâtiments, à la bombe ou avec les sapeurs, prive l'ennemi de production. Il engage moins de CAP, de frappes et de renforts.
 - **Les sapeurs.** Déposez le groupe CTLD « Sappers » à moins de 5 km des bâtiments d'une usine ennemie : il y marche, pose ses charges, et elles sautent 2 minutes plus tard. Chaque bâtiment détruit rapporte 100 crédits.
 - **Les convois.** Un convoi ennemi est annoncé à son départ, avec son axe sur la carte : c'est une cible. Détruit en route, il ne ravitaille rien.
-- **Les hélicoptères de ravitaillement et de capture ennemis** sont annoncés aussi : interceptez-les.
+- **Les hélicoptères de ravitaillement et de capture ennemis** sont annoncés aussi : interceptez-les. Quand l'un d'eux reconstruit un bâtiment d'usine, l'annonce « Renseignement » vous le dit à son arrivée.
 - **Les raids de bombardiers** sont annoncés. La SEAD part la première, le bombardier la suit, puis repart par l'axe dégagé : c'est votre fenêtre d'interception.
 
 ## Transporter de l'armement {#warehouse}

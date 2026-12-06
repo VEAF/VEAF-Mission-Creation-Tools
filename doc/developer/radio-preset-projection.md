@@ -78,8 +78,8 @@ Déclarées par radio physique (index 1-based, ordre des specs / du `.miz`) dans
 | Primitive | Effet |
 |---|---|
 | `rotate_last_to_head: true` | **Rotation « canal 0 »** : la dernière entrée de la liste passe en tête (slot 1), le reste suit en 2..N. Le kneeboard numérote les slots à partir de **00**, comme le sélecteur (slot 13 = canal 12). |
-| `keyed_groups: {block_size, bases}` | **Mapping par clé** (ADR 0012) : plusieurs rôles partagent une radio, chaque canal placé par sa **clé** (Group = `base + clé`, slot = `((Group − min_base) mod block_size) + 1`). Trous préservés, débordement rebouclé sur le slot 1 (le Group 100 du Viggen recycle le 20ᵉ canal de `primary_2`). Une clé au-delà de la part du rôle (`block_size / nb_rôles`) est droppée + `WARNING`. |
-| `trailing_specials: [{…}, …]` | **Canaux spéciaux en fin de radio.** Chaque entrée est soit une **constante d'airframe** `{freq, mod}` (ex. E/F/G du Viggen), soit **issue du plan** `{priority: N}` — la fréquence vient du canal marqué `priority: N` (toujours AM ; slot vide si absent). `label` optionnel = nom pilote (Sp1, H…). Surchargeable via `presets_assignments`. |
+| `keyed_groups: {block_size, bases}` | **Mapping par clé** (ADR 0012) : plusieurs rôles partagent une radio, chaque canal placé par sa **clé** (Group = `base + clé`, slot = `((Group − min_base) mod block_size) + 1`). Trous préservés, débordement rebouclé sur le slot 1 (le Group 100 du Viggen recycle le 20ᵉ canal de `primary_2`). Une clé au-delà de la part du rôle (`block_size / nb_rôles`) est écartée, avec un `WARNING`. |
+| `trailing_specials: [{…}, …]` | **Canaux spéciaux en fin de radio.** Chaque entrée est soit une **constante de l'appareil** `{freq, mod}` (ex. E/F/G du Viggen), soit **issue du plan** `{priority: N}` — la fréquence vient du canal marqué `priority: N` (toujours AM ; slot vide si absent). `label` optionnel = nom pilote (Sp1, H…). Surchargeable via `presets_assignments`. |
 | `reserved_head_slots: [idx, …]` | **Slot(s) de tête réservé(s)** alimentés par un index de la liste (slot « M » / « C »). `[20]` = dernière entrée déplacée en tête ; `[1, 20]` = 1re dupliquée en tête puis dernière déplacée. Un index au-delà d'une liste plus courte prend la **dernière** entrée de la liste : le slot existe dans le cockpit quelle que soit la longueur de la liste. `head_labels: [C, M]` nomme les slots de tête sur le kneeboard ; les presets qui suivent sont numérotés à partir de 01. Exclusif avec `rotate_last_to_head`. |
 | `capacity: <int>` | **Capacité physique** de la radio : les canaux au-delà de ce numéro d'emplacement sont retirés, et le build donne un seul `WARNING` récapitulatif, la ligne par radio passant en debug (FIX-RADIO-CAPACITY-FOLLOWUP). La même coupe s'applique aux presets de `presets_assignments`, sur une copie. Sans elle, la radio prend le nombre de canaux de la table `panelRadio` de son module, lu dans le datamine (`channels` de `dcs-radio-specs.yaml`), y compris sous le défaut par bande (FEAT-RADIO-CAPACITY-ALL-TYPES). |
 
@@ -114,15 +114,15 @@ pourquoi de chaque choix) vit directement dans
 Deux attributs facultatifs, posés par le mission-maker sur une entrée du plan
 (`channel_lists`) :
 
-- **`priority: N`** — rang d'importance. **Universel** : le canal est stabiloté
+- **`priority: N`** — rang d'importance. **Universel** : le canal est surligné
   sur toute planchette (marqueur `Pn` + cellules Name/Freq en orange). **Routage
   Viggen** : les priorités 1-4 remplissent FR22 Special 1/2/3 + FR24 H (bande
   selon le rôle : `primary_1`→UHF, `primary_2`→VHF ; toujours AM). Une seule
   entrée par valeur ; `priority` n'est **pas** lu depuis `channels_collection`.
-- **`color: <nom|#RRGGBBAA>`** — regroupe visuellement des canaux en colorisant
+- **`color: <nom|#RRGGBBAA>`** — regroupe visuellement des canaux en colorant
   la cellule **CH** (texte auto-contrasté). Accepté dans `channel_lists` **et**
   `channels_collection` (l'entrée du plan surcharge la définition). Un nom
-  inconnu → `WARNING` + canal non colorisé. Décoratif, sans effet sur le packing.
+  inconnu → `WARNING` + canal non coloré. Décoratif, sans effet sur le packing.
 
 ## Planchettes par type (ADR 0012)
 
@@ -136,7 +136,7 @@ Remplace l'ancien dossier générique `KNEEBOARD/IMAGES/`.
 
 La page fait toujours **1536 × 2304**, du 2:3 : DCS étire l'image pour remplir la fenêtre de la planchette (`KNEEBOARD/indicator/init.lua`, coordonnées de texture 0..1), et la planchette du cockpit mesure 0,142 × 0,214.
 Le titre est le nom lisible du type (`name` des specs). Chaque radio est un bloc titré par sa position et le poste des specs (`COMM 1: ARC-210` devient `1. COMM 1 · ARC-210`) ; `kneeboard_title` dans `dcs-radio-layouts.yaml` le remplace (l'AJS-37 : `FR22 / FR24`).
-Un bloc s'arrête à son dernier slot, libellés compris, et les blocs s'écoulent en deux colonnes (`_paginate_blocks`) : un bloc passe entier à la colonne suivante quand il y tient, seul un bloc plus haut qu'une colonne est coupé, et le surplus va sur `presets_2.png`.
+Un bloc s'arrête à son dernier slot, libellés compris, et les blocs se répartissent sur deux colonnes (`_paginate_blocks`) : un bloc passe entier à la colonne suivante quand il y tient, seul un bloc plus haut qu'une colonne est coupé, et le surplus va sur `presets_2.png`.
 Pour l'AJS-37, la colonne CH affiche les **libellés pilote** (`100`-`139` puis `Sp1/Sp2/Sp3/E/F/G/H`).
 Toute mission qui a des planchettes reçoit aussi `KNEEBOARD/IMAGES/00-veaf-calibration.png`, la mire qui sert à remettre une fenêtre redimensionnée au 2:3.
 

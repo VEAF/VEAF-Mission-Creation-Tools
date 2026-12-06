@@ -58,9 +58,9 @@ Quatre règles, et rien d'autre :
 
 1. Le bloc est délimité par `=== VEAF-LOGS REPORT BEGIN ===` et `=== VEAF-LOGS REPORT END ===`.
    Il **arrive au milieu d'autre chose** : un lecteur cherche ces deux lignes, il ne suppose pas que
-   le bloc commence à la première ligne. Il est habituellement entouré d'une barrière de code
+   le bloc commence à la première ligne. Il est habituellement placé dans un bloc de code
    ` ```text ` ; les trois accents graves qui pourraient se trouver dans le contenu sont remplacés
-   par trois apostrophes, faute de quoi ils fermeraient la barrière trop tôt.
+   par trois apostrophes, faute de quoi ils fermeraient le bloc de code trop tôt.
 2. Entre les deux délimiteurs, et **en dehors des sections**, chaque ligne est `clef: valeur`, sur
    le premier `:`, sur une seule ligne. Même règle que pour le bloc de `doctor`, et pour la même
    raison : une valeur multi-lignes reviendrait sous la forme de deux champs, dont un que personne
@@ -97,9 +97,9 @@ peut pas** contenir. Un rapport où `catalogue.uncatalogued` vaut 0 et où `exce
 
 ## Ce qui se passe quand ça ne rentre pas {#truncation}
 
-Le bloc est construit pour tenir dans un message Discord — 2 000 caractères, barrière de code
-comprise. L'extrait complet en fait plus de dix fois autant : mesuré le 05/09/2026 sur un `dcs.log`
-de 11,1 Mo (87 989 entrées), l'extrait par défaut se rend en ~16 000 caractères.
+Le bloc est construit pour tenir dans un message Discord — 2 000 caractères, délimiteurs du bloc de code
+compris. L'extrait complet en fait plus de dix fois autant : mesuré le 05/09/2026 sur un `dcs.log`
+de 11,1 Mo (87 989 entrées), l'extrait par défaut fait ~16 000 caractères.
 
 L'ordre de retrait est donc fixe, et il est asymétrique. On retire, dans cet ordre, jusqu'à ce que
 l'extrait dispose d'environ 500 caractères — puis, si le bloc ne rentre toujours pas, on continue
@@ -116,11 +116,11 @@ rapport que personne ne peut reconstituer après coup.
 
 Deux de ces placements sont mesurés plutôt que devinés, sur le rapport réel du 05/09/2026 :
 
-- Les traces de pile de `doctor` occupaient ~1 500 des 1 988 caractères disponibles, et poussaient
-  dehors l'extrait, le catalogue **et** les propositions. Une trace de pile d'un autre outil vaut
+- Les traces de pile de `doctor` occupaient ~1 500 des 1 988 caractères disponibles, et en
+  chassaient l'extrait, le catalogue **et** les propositions. Une trace de pile d'un autre outil vaut
   moins, dans un rapport sur un journal DCS, que les lignes qu'on vient signaler.
 - `catalogue` passe avant l'extrait parce que ses identifiants sont **déjà** dans le champ
-  `catalogue.matched`, et que leur texte est à une recherche de `rules.json` ; les lignes du journal,
+  `catalogue.matched`, et que leur texte se retrouve par une simple recherche dans `rules.json` ; les lignes du journal,
   elles, n'existent nulle part ailleurs.
 
 Le champ `truncated` nomme ce qui est parti à chaque étape, et `excerpt (réduit)` quand l'extrait a
@@ -130,7 +130,7 @@ complet chez celui qui le reçoit : il n'y en a donc pas.
 
 Quand l'extrait est réduit, `excerpt.shown` et `excerpt.omitted` sont **recalculés** : les champs
 décrivent le bloc, pas l'analyse dont il sort. Un consommateur lit ce champ précisément pour ne pas
-avoir à compter, et n'a donc aucun moyen d'attraper l'écart.
+avoir à compter, et n'a donc aucun moyen de repérer l'écart.
 
 Ce champ est **dans** le bloc qu'il décrit, donc l'écrire change la longueur dont il a été tiré.
 C'est mesuré, pas théorique : sur 240 tailles balayées sur le `dcs.log` réel, 30 blocs revenaient

@@ -1,6 +1,6 @@
 # Harnais de fumée — vérifier VEAF dans un vrai DCS
 
-`poetry run test-lua` tourne contre `test/lua/dcs_mocks.lua`, un DCS que **nous avons écrit**. Il ne
+`poetry run test-lua` tourne sur `test/lua/dcs_mocks.lua`, un DCS que **nous avons écrit**. Il ne
 peut donc confirmer que ce que nous croyions déjà. Tout ce qui le dépasse finissait dans une file
 d'attente : quelqu'un devait piloter.
 
@@ -8,7 +8,7 @@ Ce harnais exécute des assertions **à l'intérieur d'un DCS qui tourne**, sans
 
 ## Ce qu'il ne sera jamais
 
-**Une porte CI.** Les runners GitHub n'ont ni DCS, ni licence, ni GPU. C'est un outil **local**, lancé
+**Un contrôle bloquant de la CI.** Les runners GitHub n'ont ni DCS, ni licence, ni GPU. C'est un outil **local**, lancé
 par qui possède une installation.
 
 ## Prérequis
@@ -54,7 +54,7 @@ qui vaut le détour :
   bien les événements ».
 - À **`(-50000, -50000)`**, au-dessus de l'eau, **DCS perd silencieusement les événements de mort.**
 
-Un harnais qui poserait ses unités de test « quelque part de vide » verrait les kills ne pas remonter
+Un harnais qui poserait ses unités de test « quelque part de vide » verrait les événements de mort ne pas remonter
 et conclurait que le code est cassé. C'est une journée perdue sur un non-bug, et ça ne se déduit pas.
 
 > ⚠️ **Ces coordonnées ne sont pas encore vérifiées ici.** Elles viennent de leur dépôt, et ce dépôt a
@@ -82,14 +82,14 @@ Le bridge renvoie `tostring(result ~= nil and result or "")` :
 
 Corollaire pratique : **taguez** vos valeurs (`count:10` plutôt que `10`, un mot plutôt qu'un booléen),
 pour que « j'ai demandé, il n'y a rien » (`count:0`) reste distinct de « la réponse a été détruite »
-(`''`). Un test balaie toutes les vérifications contre `''` : une attente que `''` satisfait est une
+(`''`). Un test confronte toutes les vérifications à `''` : une attente que `''` satisfait est une
 attente incapable de distinguer un succès d'une valeur perdue.
 
 Un piège à connaître : les extraits renvoient des **sentinelles** (`veaf-absent`, `no-singleton`,
-`not-a-table`, `raised: …`) plutôt que de lever, pour qu'un prérequis manquant soit lisible. Ce sont
+`not-a-table`, `raised: …`) plutôt que de lever une erreur, pour qu'un prérequis manquant soit lisible. Ce sont
 des chaînes **non vides, donc vraies** — une attente écrite avec un simple test de vérité passe donc
-exactement dans le cas qu'elle devait attraper. Un test balaie toutes les vérifications contre toutes
-les sentinelles, et contre la forme d'une erreur Lua (`:1: attempt to …`), que `net.dostring_in` rend
+exactement dans le cas qu'elle devait détecter. Un test confronte toutes les vérifications à toutes
+les sentinelles, et à la forme d'une erreur Lua (`:1: attempt to …`), que `net.dostring_in` rend
 comme un résultat ordinaire.
 
 ## Les vérifications CSAR sur l'eau {#csar-over-water}
@@ -102,8 +102,8 @@ relire la position, demander ce qu'il y a dessous.
 Les deux vérifications posent des questions différentes, et c'est le but :
 
 - **en haute mer** — le cas signalé ;
-- **près d'une côte** — le cas intéressant. `FEAT-SCENERY-AWARE-SPAWN` a doté `veaf.findSpawnPoint` de
-  la conscience du terrain ; la vraie question est de savoir si CSAR passe par là. Un succès au large
+- **près d'une côte** — le cas intéressant. `FEAT-SCENERY-AWARE-SPAWN` a appris à `veaf.findSpawnPoint`
+  à tenir compte du terrain ; la vraie question est de savoir si CSAR passe par là. Un succès au large
   avec un échec près de la côte signifierait que CSAR a son propre chemin de placement.
 
 Aucune coordonnée n'est écrite en dur : la vérification s'ancre sur le premier aérodrome et balaye

@@ -190,7 +190,7 @@ Pour tester une modification d'un module VEAF, il reste le [mode développeur](G
 
 ## Ce qui a été vérifié {#what-was-checked}
 
-Le script de démarrage ci-dessus, extrait tel quel de cette page, a été exécuté avec l'interpréteur Lua 5.1 livré avec DCS (`bin\luae.exe`), avec des `env`, `trigger`, `timer`, `missionCommands` et `lfs` simulés, contre le vrai `dcs-hotload.lua` 3.1.0 et contre un faux qui lève une erreur :
+Le script de démarrage ci-dessus, extrait tel quel de cette page, a été exécuté avec l'interpréteur Lua 5.1 livré avec DCS (`bin\luae.exe`), avec des `env`, `trigger`, `timer`, `missionCommands` et `lfs` simulés, avec le vrai `dcs-hotload.lua` 3.1.0 puis avec un faux qui lève une erreur :
 
 | Cas | Résultat attendu et obtenu |
 |---|---|

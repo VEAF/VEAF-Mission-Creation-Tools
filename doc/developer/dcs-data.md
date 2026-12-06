@@ -47,7 +47,7 @@ commande et committez le diff.
 
 ### Artefacts purs vs hybrides
 
-- **`dcs-countries.yaml`** est un artefact **pur** — 100 % output du générateur.
+- **`dcs-countries.yaml`** est un artefact **pur** — 100 % produit par le générateur.
   Ne jamais l'éditer à la main ; la CI échoue s'il dérive du générateur.
 - **`dcsUnits.yaml`** et le **`dcsUnits.lua`** rendu sont **purs** eux aussi (voir
   [La base des unités](#la-base-des-unités)). Les deux sont gardés par la CI :
@@ -65,7 +65,7 @@ commande et committez le diff.
 ## La table des pays
 
 `src/python/veaf-tools/veaf_libs/data/dcs-countries.yaml` associe chaque pays DCS
-à son id numérique, matché par nom canonique, nom d'affichage de l'éditeur
+à son id numérique, retrouvé par nom canonique, nom d'affichage de l'éditeur
 (ex. `CJTF Blue`) et code court. Elle est lue au design-time par
 `veaf_libs.dcs_countries.country_id_for_name()` — notamment par l'injecteur
 d'appareils, qui doit poser un `country.id` valide sur tout pays qu'il
@@ -127,7 +127,7 @@ naval_statics:              # statiques offshore posés sur l'eau (liste curée)
 - offshore WindTurbine
 ```
 
-`dcsUnits.lua` rend cette table runtime épurée — clé par `type`, un seul `kind`
+`dcsUnits.lua` est le rendu épuré de cette table pour le runtime — clé par `type`, un seul `kind`
 et une map `attribute` (Skynet s'appuie sur `SAM SR` / `EWR`) :
 
 ```lua
@@ -144,8 +144,8 @@ dcsUnits.DcsUnitsDatabase = {
 Le runtime lit `type`, `name`, `description`, `category`, `kind` et `attribute` ;
 `veafUnits.processUnit` reconvertit `kind` en les flags
 `naval`/`air`/`infantry`/`vehicle`/`static` attendus par le reste du code. Le
-fichier Lua est **exclu de `stylua`** (`.styluaignore`) car son formatage est un
-output déterministe du générateur.
+fichier Lua est **exclu de `stylua`** (`.styluaignore`) car son formatage est produit
+de façon déterministe par le générateur.
 
 `shape_name` n'est pas rendu dans le Lua : il sert au design time. `add_group` l'écrit sur
 un statique, et `validate` signale un statique qui n'en a pas alors que son type en a un.
@@ -163,7 +163,7 @@ Deux choses absentes du datamine sont gérées explicitement dans
   quelles pour que la migration ne perde jamais une unité.
 - **`NAVAL_STATICS`** — la courte liste de statiques offshore (`Oil platform`, …).
   Le datamine n'a pas de flag fiable (`isPutToWater` est faux même pour
-  l'éolienne offshore), donc la liste est curée ici.
+  l'éolienne offshore), donc la liste est tenue à la main ici.
 
 Quand DCS livre une unité absente du datamine, ou un nouveau statique offshore,
 ajoutez-le à la constante correspondante.
@@ -239,8 +239,8 @@ ne contiennent que `{id, name, lat, lon, coalition}`.
 
 Le dump garde **toutes** les clés que chaque emplacement porte, aplaties d'un niveau et en chaînes de
 caractères : le schéma de l'API livré ici déclare quatre champs alors qu'un fichier de mission en
-prouve davantage, donc la forme vient du runtime et non du schéma. Un test épingle qu'un champ futur
-inconnu survit à la lecture. Un théâtre qui ne renvoie aucun emplacement est une donnée, pas un
+montre davantage, donc la forme vient du runtime et non du schéma. Un test vérifie qu'un champ inconnu
+à venir survit à la lecture. Un théâtre qui ne renvoie aucun emplacement est une donnée, pas un
 échec.
 
 Pas gardé par la CI, comme les autres tables dépendantes du runtime. Le mode opératoire côté

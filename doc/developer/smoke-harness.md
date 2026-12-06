@@ -1,4 +1,4 @@
-# Harnais de fumée — vérifier VEAF dans un vrai DCS
+# Smoke tests — vérifier VEAF dans un vrai DCS
 
 `poetry run test-lua` tourne sur `test/lua/dcs_mocks.lua`, un DCS que **nous avons écrit**. Il ne
 peut donc confirmer que ce que nous croyions déjà. Tout ce qui le dépasse finissait dans une file

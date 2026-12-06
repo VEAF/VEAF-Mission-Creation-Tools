@@ -103,7 +103,7 @@ autres passent par le défaut par bande.
 | **Mi-24P** | 2 (R-863 V/UHF + R-828 FM) | Radio 1 `primary_1` avec **rotation canal 0** ; radio 2 `fm_substitute` standard. Capacités 20 et 10. |
 | **CH-47Fbl1** | 3 (ARC-186 + ARC-164 + ARC-201D) | Radio 1 `fm_substitute` **avec rotation** (bande AM secondaire trompe le classement par bande → entrée explicite requise) ; radio 2 `primary_1` avec rotation ; radio 3 `fm_secondary`. Capacités 20, 20 et 10. |
 | **OH58D** | 4 (UHF, VHF, FM1, FM2) | Radios 1-2 : slot « M » réservé (`reserved_head_slots: [20]`). Radios 3-4 : slots « C » + « M » (`[1, 20]`). Capacités 20, 20, 21 et 21 : plus de presets FM fait planter le client au spawn. |
-| **AJS37** (Viggen) | 1 (V/UHF, 47 slots) | **`keyed_groups`** (bloc Groups 100-139 : `primary_1` clés 1-20 → 101-120, `primary_2` clés 1-20 → 121-139 + recyclage du Group 100) + **7 `trailing_specials`** slots 41-47 : Sp1/Sp2/Sp3 + H **issus du plan** (`priority` 1-4), E/F/G **en dur**. Casse volontairement l'iso-fonctionnalité ADR 0003 (slot 1 = 20ᵉ de `primary_2`, plus un mannequin). |
+| **AJS37** (Viggen) | 1 (V/UHF, 47 slots) | **`keyed_groups`** (bloc Groups 100-139 : `primary_1` clés 1-20 → 101-120, `primary_2` clés 1-20 → 121-139 + recyclage du Group 100) + **7 `trailing_specials`** slots 41-47 : Sp1/Sp2/Sp3 + H **issus du plan** (`priority` 1-4), E/F/G **en dur**. Casse volontairement l'iso-fonctionnalité ADR 0003 (slot 1 = 20ᵉ de `primary_2`, et non un canal factice). |
 
 Le détail slot-par-slot de chaque type (avec les commentaires expliquant le
 pourquoi de chaque choix) vit directement dans

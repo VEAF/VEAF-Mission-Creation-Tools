@@ -25,7 +25,7 @@ Gère les opérations de récupération sur porte-avions. Quand les joueurs déc
 veafCarrierOperations.initialize()
 ```
 
-Il n'existe pas d'API d'enregistrement par porte-avions. À l'`initialize()`, le module parcourt tous les groupes de la mission et enregistre automatiquement tout groupe contenant un type d'unité porte-avions connu (voir [Types de porte-avions supportés](#types-de-porte-avions-supportés)). Sa route initiale, son camp et ses données ATC (TACAN/ICLS/LINK4/ACLS/tour, lues dans les tâches programmées du porte-avions) sont relevés à ce moment-là. Il suffit de placer un groupe porte-avions dans l'éditeur de mission — aucun appel de script n'est nécessaire.
+Il n'existe pas d'API d'enregistrement par porte-avions. À l'`initialize()`, le module parcourt tous les groupes de la mission et enregistre automatiquement tout groupe contenant un type d'unité porte-avions connu (voir [Types de porte-avions pris en charge](#supported-carrier-types)). Sa route initiale, son camp et ses données ATC (TACAN/ICLS/LINK4/ACLS/tour, lues dans les tâches programmées du porte-avions) sont relevés à ce moment-là. Il suffit de placer un groupe porte-avions dans l'éditeur de mission — aucun appel de script n'est nécessaire.
 
 > Le module gère aussi deux groupes de soutien optionnels (hélicoptère de sauvetage et ravitailleur de récupération), eux aussi détectés par leur nom — voir [Pedro et ravitailleur S3B](#pedro-et-ravitailleur-s3b).
 
@@ -74,7 +74,7 @@ modules:
 
 ---
 
-## Types de porte-avions supportés
+## Types de porte-avions pris en charge {#supported-carrier-types}
 
 Le module connaît l'angle du pont oblique de tous les porte-avions DCS standard :
 

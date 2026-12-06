@@ -1201,7 +1201,7 @@ Si le journal montre une erreur que vous ne vous expliquez pas, [Obtenir de l'ai
 ## Ressources
 
 - [Référence des scripts](scripts/README.md) — tous les scripts avec les détails de configuration
-- [Référence CLI](../CLI_REFERENCE.md) — les 37 commandes de `veaf-tools`, arguments et options
+- [Référence CLI](../CLI_REFERENCE.md) — les 45 commandes de `veaf-tools`, arguments et options
 - [Référence API Lua](../LUA_API_REFERENCE.md) — documentation complète de l'API Lua
 - [Mission de démo v6](https://github.com/VEAF/VEAF-Demo-Mission-v6) — chaque fonctionnalité en jeu, avec une visite guidée ([voir plus haut](#demo-mission))
 - [Discord VEAF](https://www.veaf.org/discord) — aide communautaire

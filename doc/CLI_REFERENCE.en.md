@@ -1,6 +1,6 @@
 # CLI reference — `veaf-tools`
 
-All **44 `veaf-tools` commands**, with their arguments and **every** option. This is a reference
+All **45 `veaf-tools` commands**, with their arguments and **every** option. This is a reference
 page: it says what each command accepts, not how to take a mission from start to finish. For that,
 read the [mission maker's guide](mission-maker/GUIDE.en.md), which tells the story in order, and the
 [pipeline reference](PIPELINE_REFERENCE.en.md), which details each build step.
@@ -159,7 +159,7 @@ An unreadable line (a file cut short by a crash) is skipped and counted.
 | `--json` | `boolean` | `false` | Print the recap as JSON. |
 
 ```powershell
-.eaf-tools.exe mission combat-log veaf-combat-log-20261029-211814.jsonl
+.\veaf-tools.exe mission combat-log veaf-combat-log-20261029-211814.jsonl
 ```
 
 *Flat alias: `veaf-tools combat-log`*
@@ -541,7 +541,7 @@ veaf-tools content inject-weather MaMission
 
 ## Campaign — `veaf-tools campaign`
 
-A [multi-mission campaign](mission-maker/CAMPAIGN.en.md) is run with these four commands, in the order `init`, then `next` and `apply` for every mission.
+A [multi-mission campaign](mission-maker/CAMPAIGN.en.md) is run with these five commands, in the order `init`, then `next` and `apply` for every mission.
 
 ### `veaf-tools campaign init` {#campaign-init}
 

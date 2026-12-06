@@ -148,7 +148,7 @@ veaf.loggers.setBaseLevel("info")  -- Défaut global
 
 **Module ID :** `VEAF`
 
-**Objectif :** Bibliothèque racine fournissant les utilitaires de base, constantes et système de logger
+**Objectif :** Bibliothèque racine : fonctions d'usage général, constantes et logger
 
 #### Constantes
 
@@ -4438,10 +4438,10 @@ end, {unitName = "Viper 1-1"}, veafRadio.USAGE_ForAll)
 
 ## Historique des versions
 
-- **v1.57.0** (veaf.lua) — Derniers utilitaires de base
-- **v1.59.3** (veafSpawn.lua) — Dernier système de spawn
-- **v2.2.1** (veafCombatMission.lua) — Dernier système de mission
-- **v1.15.3** (veafCasMission.lua) — Dernier système CAS
+- **v1.57.0** (veaf.lua) — Dernière version de la bibliothèque racine
+- **v1.59.3** (veafSpawn.lua) — Dernière version du système de spawn
+- **v2.2.1** (veafCombatMission.lua) — Dernière version du système de mission
+- **v1.15.3** (veafCasMission.lua) — Dernière version du système CAS
 
 ---
 

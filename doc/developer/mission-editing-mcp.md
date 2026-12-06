@@ -134,7 +134,7 @@ Une invite **ne recopie pas** le prompt de mission : elle renvoie un court messa
 - **`campagne_persistante`** est une **vraie campagne** de plusieurs missions, jouées soir après soir, chacune une étape (`campaign_next`). Aucun prompt de mission ne décrit ses étapes : le message porte lui-même le déroulé (`campaign_init` avec l'exemple `multi-mission`, `campaign_validate`, `campaign_next`) et demande une mission à la fois. C'est le seul des quatre sans prompt de mission derrière.
 
 - Un argument est une réponse **fermée** que le prompt de mission pose **en premier** (la carte, l'époque, le gabarit, le camp, le nom). Ce qui demande une discussion ou un tableau à valider reste au prompt : le scénario et les objectifs, le front et les zones d'une mission dynamique, les escortes, la mission dont s'inspirer.
-- **Ni date, ni heure, ni météo** : aucun des trois prompts ne les demande (le scénario les propose ; l'Open Training tire la date de l'époque ; une mission dynamique n'en fixe aucune, le serveur la règle à chaque chargement).
+- **Ni date, ni heure, ni météo** : aucun des quatre prompts ne les demande (le scénario les propose ; l'Open Training tire la date de l'époque ; une mission dynamique n'en fixe aucune, le serveur la règle à chaque chargement).
 - Les descriptions d'arguments sont en français, un pilote les lit. `langue` vaut `fr` ou `en` (une autre valeur est refusée) et choisit la langue du prompt de mission et de la mission.
 - Un champ facultatif laissé vide (chaîne vide ou espaces, ce que certains clients envoient) vaut un champ absent. Sans `dossier`, le message dit au modèle de demander où créer la mission : rien n'est inventé.
 - Un argument obligatoire absent est refusé par le serveur (erreur interne côté client).

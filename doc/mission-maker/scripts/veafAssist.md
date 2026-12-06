@@ -45,7 +45,7 @@ Deux comportements qu'il vaut mieux connaître d'avance :
 - **Les étapes déjà faites sont cochées au démarrage.** Vous pouvez lancer l'assistance en cours de
   route : ce que vous avez déjà réglé n'est pas redemandé.
 - **Une étape peut être passée.** Si une étape refuse de se valider — une fenêtre de tolérance mal
-  mesurée, par exemple —, `Passer cette étape` évite de rester bloqué.
+  mesurée, par exemple —, `ASSISTANCE : PASSER L'ÉTAPE` évite de rester bloqué.
 
 Une étape **passée** apparaît cochée comme les autres sur l'image ; c'est le message texte qui vous le
 signale sur le moment. L'image est le tableau de bord, les textes portent les événements.

@@ -6,7 +6,7 @@ Cette page couvre les **sections de premier niveau** de `mission.yaml`. La confi
 
 ---
 
-## Comprendre le paysage des fichiers YAML
+## Les deux familles de fichiers YAML d'une mission
 
 Un dossier de mission VEAF utilise **deux catégories distinctes** de fichiers YAML. Comprendre cette distinction vous aide à savoir quel fichier modifier pour une tâche donnée.
 

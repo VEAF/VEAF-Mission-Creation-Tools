@@ -706,7 +706,7 @@ strikeZone:addZoneElement(element)
 - **Fumée** — marquer la zone avec de la fumée (délai applicable)
 - **Fusée éclairante** — marquer la zone avec des fusées
 
-> **Sécurité :** par défaut, les commandes d'activation/désactivation sont sécurisées : le groupe agit au niveau de son occupant le moins gradé (voir [veafSecurity](veafSecurity.md)). Seul le [mode entraînement](#mode-entraînement) supprime cette restriction. Les demandes d'infos, fumée et fusée sont toujours accessibles à tous.
+> **Sécurité :** par défaut, les commandes d'activation/désactivation sont sécurisées : le groupe agit au niveau de son occupant le moins gradé (voir [veafSecurity](veafSecurity.md)). Seul le [mode entraînement](#training-mode) supprime cette restriction. Les demandes d'infos, fumée et fusée sont toujours accessibles à tous.
 
 ### Options du menu radio
 
@@ -779,7 +779,7 @@ Quand plusieurs zones chaînées sont définies, **une seule est tirée au hasar
 
 ---
 
-## Mode entraînement
+## Mode entraînement {#training-mode}
 
 Mettre une zone en mode entraînement change deux choses :
 

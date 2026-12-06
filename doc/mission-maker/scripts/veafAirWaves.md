@@ -216,7 +216,7 @@ modules:
 | `:setZoneCenterFromCoordinates(coords)` | Centre de la zone depuis une chaîne de coordonnées |
 | `:setZoneRadius(m)` | Rayon de la zone en mètres (avec un centre) |
 | `:setDescription(text)` | Libellé pour les messages et les logs |
-| `:addWave(...)` | Ajouter une vague — voir [Définition d'une vague](#définition-dune-vague) |
+| `:addWave(...)` | Ajouter une vague — voir [Définition d'une vague](#wave-definition) |
 | `:resetWaves()` | Vider toutes les vagues ajoutées (utile après `veaf.deepCopy`) |
 | `:addPlayerCoalition(side)` | Ajouter une coalition dont les joueurs comptent (ex : `coalition.side.BLUE`) |
 | `:setRespawnRadius(m)` | Rayon de dispersion des spawns (défaut : 250 m) |
@@ -254,7 +254,7 @@ modules:
 
 ---
 
-## Définition d'une vague
+## Définition d'une vague {#wave-definition}
 
 `addWave(...)` accepte plusieurs formes — de la plus simple à la plus puissante :
 

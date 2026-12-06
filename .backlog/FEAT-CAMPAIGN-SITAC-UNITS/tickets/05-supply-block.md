@@ -1,6 +1,6 @@
 # 05 — A `supply` block: stocks, routes, deliveries and their phase
 
-Status: ⬜ ready
+Status: ✅ done (PR open, to review)
 Type: feature
 Repository: VMCT (this one). Written **after** FEAT-CAMPAIGN-SUPPLY-STAGING, whose delivery phases it reports.
 
@@ -26,3 +26,19 @@ A state written by a running campaign carries `supply` for both sides with stock
 ## Flight check (with players, does not block)
 
 After a save during a delivery: the delivery appears in `supply` with its phase, and its phase changes at the next save.
+
+## Delivered (2026-12-06)
+
+Code: `veafCampaignLogistics.sitacSupply(side)` (with `deliveryPhase`), called by `veafCampaign.sitacSupply()` into `sitacTable`; `veafCampaign.convoyAxis(record)` is now the one place the F10 axis becomes `[lat, lon]` pairs, shared by `units` and `supply`, so a convoy's `route` is the same in both. A staged convoy's record now keeps `spot`, where it stands.
+
+Shape decisions the ticket left open:
+
+- A zone no source reaches is a route `{ zone, cut_off = true }`, with no `source`, `kind` or `delay`.
+- `how` is `convoy`, `staged` or `helicopter`. Phases: `waiting_calm`, `waiting_delay`, `staged`, `on_road`; `in_the_air` and `landed` for a helicopter.
+- A helicopter carries no `cost` (its record holds none) and no `eta`. A road convoy's `eta` is the straight line from its lead vehicle to the zone at `assault_speed`: an under-estimate. `waiting_calm` has an `eta` only when the hold is a recent loss; for an enemy near or on the ground it has none.
+- A helicopter's `route` is the line from its source zone's centre to the target zone's centre (it takes off within 600 m of that centre; the exact start is not kept).
+- A delivery not started runs from its source to its zone as two points, not through the hops in between (`supplyDelays` keeps the source, not the path).
+
+### Size measure
+
+No Campagne-server state file is available here; measured with `veafCampaign.serialize` on a mock of five zones (one factory), with the short coordinates of the mock: **a factory 50 bytes, a route 77, a delivery with a two-point route 133, a helicopter 113**; the whole block, two sides, one convoy and one helicopter: **785 bytes**. Real coordinates run to 17 digits: add about 60 bytes per delivery (four coordinates). A campaign of 15 zones a side, 3 factories, `max_deliveries` (3) convoys and `max_helicopters` (2) in the air: **about 15 x 80 + 3 x 50 + 5 x 200 = 2.4 KB per side, under 5 KB for the block**, against the 14.5 KB `sitac` block and the 842 KB state. To confirm on a real state: read the `supply` size of a file written by the Campagne server.

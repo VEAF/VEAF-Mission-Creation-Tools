@@ -318,6 +318,16 @@ sitac = {
   `kind` is `garrison` (a living unit of the garrison of a zone held by a side, at its **current** position, not at its home point; a neutral zone has none) or `convoy` (a vehicle of a convoy under way; `zone` is its destination, `route` the two ends of the axis the F10 map draws, as `[lat, lon]` pairs). No aircraft.
   `detected` is true for the players' side; for the other side it is the zone's reveal at the time of the save (garrison) or whether the players were told of the convoy. The file is not public: the bot filters by access level.
 - `mgrs`, on every unit and every entry of `zones`, is the string DCS computes with `coord.LLtoMGRS` to 1 m (grid zone, 100 km square, then easting and northing as 5 + 5 digits), for example `37S BV 12345 67890`: the site displays it without converting anything.
+- `supply` gives, **per side** (`blue`, `red`), the supply network: `{ stock, per_hour, factories, routes, deliveries }`.
+  `stock` and `per_hour` are the resource points and the production per hour; `sides[side].resources` stays as it is for the other readers.
+  `factories` lists the side's factories: `{ zone, standing, total }` (buildings standing and total).
+  `routes` gives, for each zone of the side, `{ zone, source, kind, delay }`: the zone that supplies it, its kind (`factory` or `depot`) and the delay in **seconds**; a zone no source reaches is `{ zone, cut_off = true }`, with no source.
+  `deliveries` lists what is on its way: `{ zone, source, how, phase, eta, cost, route }`.
+  `how` is `convoy`, `staged` (a static convoy standing in view) or `helicopter` (a supply helicopter, with no `cost` or `eta`).
+  `phase` is `waiting_calm` (the zone cannot be supplied: under fire, an enemy convoy near, an enemy on the ground), `waiting_delay` (the delay is running), `staged`, `on_road`, or `in_the_air` / `landed` for a helicopter.
+  `eta` is the time left in **seconds** when it can be told (on the road, it is the straight line to the zone at `assault_speed`: an under-estimate); `cost` is the resource points the delivery was paid.
+  `route` is the path, as `[lat, lon]` pairs: a convoy on the road follows the same axis as its entry in `units`; a helicopter, the line from the zone it took off from to the zone it supplies; a staged convoy, the point where it stands; a delivery waiting for calm or for its delay, the line from its source to the zone (one point for a zone that supplies itself).
+  The lists have **no hole**, so that they stay lists once the bot converts them to JSON.
 
 The next five lists use the **field names of Foothold's save**, so that the sitac shows them as it shows Foothold's.
 They are as fresh as the save: one every `state_write_seconds` (60 s) of simulation, and none while the server is paused.

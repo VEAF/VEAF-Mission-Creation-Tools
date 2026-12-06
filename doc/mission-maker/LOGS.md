@@ -310,7 +310,7 @@ reformuler.
 Le bouton **Préparer un rapport** assemble en un bloc la sortie de
 `veaf-tools doctor`, l'extrait borné et caviardé, les motifs du catalogue et ce
 que l'analyse a conclu — y compris ce qu'elle n'a pas su expliquer — et le met
-dans le presse-papier, prêt à coller dans `#support` ou dans une issue.
+dans le presse-papiers, prêt à coller dans `#support` ou dans une issue.
 
 C'est un **collage**, pas un envoi : rien ne part tout seul. Le bloc est taillé
 pour tenir dans un message Discord ; quand tout ne rentre pas, il annonce ce

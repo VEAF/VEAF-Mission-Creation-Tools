@@ -68,7 +68,7 @@ normal, pas une panne.
 
 ## Préparer un signalement {#report}
 
-Le bouton **Préparer un rapport**, dans la même fenêtre, met dans le presse-papier un bloc qui
+Le bouton **Préparer un rapport**, dans la même fenêtre, met dans le presse-papiers un bloc qui
 contient d'un coup : la description de votre machine et de votre installation, l'extrait du journal,
 et ce que l'analyse a conclu — y compris ce qu'elle n'a pas su expliquer.
 

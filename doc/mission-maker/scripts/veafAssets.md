@@ -27,7 +27,7 @@ Gère les ressources persistantes d'une mission — ravitailleurs, AWACS, JTAC. 
 veafAssets.initialize()
 ```
 
-Doit être appelé après avoir défini `veafAssets.Assets`.
+Appelez-le après avoir défini `veafAssets.Assets`.
 
 ---
 
@@ -58,12 +58,12 @@ modules:
 | `assets[].sort` | entier | `0` | Non | Ordre de tri dans le menu F10 (croissant) |
 | `assets[].name` | string | — | Oui | Identifiant interne |
 | `assets[].description` | string | — | Oui | Libellé affiché dans le menu F10 |
-| `assets[].information` | string | — | Non | Texte d'info affiché aux joueurs — utiliser du YAML entre guillemets simples `'ligne1\nligné2'` ou `"ligne1\\nligne2"` (double-quoté) pour obtenir un `\n` Lua valide |
+| `assets[].information` | string | — | Non | Texte d'info affiché aux joueurs — utiliser du YAML entre guillemets simples `'ligne1\nligne2'` ou `"ligne1\\nligne2"` (entre guillemets doubles) pour obtenir un `\n` Lua valide |
 | `assets[].linked` | string | `null` | Non | Nom d'un groupe à faire réapparaître en même temps que la ressource. ⚠️ Ce n'est **pas** ce qui déclare une escorte — voir [Escorter une ressource](#escorting-an-asset) |
 | `assets[].jtac` | nombre | `null` | Non | Code laser : la ressource est un JTAC qui illumine automatiquement avec ce code (nécessite CTLD) |
-| `assets[].freq` | nombre | `null` | Non | Fréquence de remplacement pour l'affichage infos (MHz) |
+| `assets[].freq` | nombre | `null` | Non | Fréquence de remplacement pour l'affichage des infos (MHz) |
 | `assets[].mod` | string | `null` | Non | Modulation radio de remplacement (`AM` ou `FM`) |
-| `assets[].coalition` | string | — | Non | `BLUE` ou `RED` : l'entrée n'apparaît que dans le menu Assets de ce camp ; absente, chez les deux. Avec le rouge jouable, la fréquence d'un ravitailleur rouge ne s'affiche plus chez les bleus |
+| `assets[].coalition` | string | — | Non | `BLUE` ou `RED` : l'entrée n'apparaît que dans le menu Assets de ce camp ; absente, chez les deux. Quand le camp rouge est jouable, la fréquence d'un ravitailleur rouge ne s'affiche plus chez les bleus |
 
 > Le groupe DCS référencé par `name` doit exister dans l'éditeur de mission.
 
@@ -139,7 +139,7 @@ dans l'éditeur de mission, comme d'habitude. Le reste est automatique.
 ### Ce que fait une réapparition à une escorte {#respawn-and-escorts}
 
 Faire réapparaître une ressource (**F10 → MOYENS → Réapparition de …**) fait **aussi réapparaître son
-escorte**, puis répare la tâche `Escort`. Les deux moitiés sont nécessaires, et aucune ne remplace
+escorte**, puis répare la tâche `Escort`. Les deux gestes sont nécessaires, et aucune ne remplace
 l'autre :
 
 - **L'escorte revient avec sa protégée**, parce que la ressource, elle, réapparaît là où l'éditeur de
@@ -164,7 +164,7 @@ aussi.
 
 **Symptôme si le nom ne suit pas la convention** : l'escorte décolle avec sa protégée, tient un
 moment, puis **part atterrir au bout d'une dizaine de minutes**. Ce n'est pas un abandon de l'IA :
-c'est une escorte dont la tâche pointe vers un groupe qui n'existe plus, qui vole donc sa route
+c'est une escorte dont la tâche pointe vers un groupe qui n'existe plus, qui suit donc sa route
 jusqu'au bout puis rentre.
 
 ---

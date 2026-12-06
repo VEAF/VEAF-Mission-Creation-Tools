@@ -13,7 +13,7 @@ Que construisez-vous ? Choisissez l'étape qui correspond.
 | Étape | Modules | Objectif |
 |-------|---------|----------|
 | **Fondation** | `veaf.lua`, `veafMarkers`, [veafRadio](veafRadio.md), [veafInterpreter](veafInterpreter.md), [veafCommands](veafCommands.md), [veafI18n](veafI18n.md), [veafUnits](veafUnits.md), `veafEventHandler`, `veafCacheManager` | Infrastructure de base (toujours chargée) |
-| **Mise en place** | [veafSecurity](veafSecurity.md), [veafNamedPoints](veafNamedPoints.md), [veafAirbases](veafAirbases.md) | Contrôle d'accès, positions carte, données de bases |
+| **Mise en place** | [veafSecurity](veafSecurity.md), [veafNamedPoints](veafNamedPoints.md), [veafAirbases](veafAirbases.md) | Contrôle d'accès, positions sur la carte, données des bases aériennes |
 | **Spawning** | [veafSpawn](veafSpawn.md), [veafMove](veafMove.md), [veafGroundAI](veafGroundAI.md) | Permettre aux joueurs de créer, déplacer et piloter des unités |
 | **Types de mission** | [veafCasMission](veafCasMission.md), [veafCombatMission](veafCombatMission.md), [veafCombatZone](veafCombatZone.md), [veafTransportMission](veafTransportMission.md), [veafQraManager](veafQraManager.md), [veafAirWaves](veafAirWaves.md), [veafCampaign](veafCampaign.md) | Scénarios de gameplay structurés |
 | **Assets & services** | [veafAssets](veafAssets.md), [veafCarrierOperations](veafCarrierOperations.md), [veafGrass](veafGrass.md), [veafWeather](veafWeather.md) | Ravitailleurs/AWACS/porte-avions gérés, météo |
@@ -30,11 +30,11 @@ Que vivront vos joueurs ?
 |---------------|--------|-----------------|
 | Place un marqueur avec `_spawn ...` | [veafSpawn](veafSpawn.md) | Des unités apparaissent à la position du marqueur |
 | Place un marqueur avec `_cas` | [veafCasMission](veafCasMission.md) | Zone de cibles aléatoire générée |
-| Ouvre F10 → ZONES DE COMBAT → Activer la zone | [veafCombatZone](veafCombatZone.md) | Zone de combat pré-construite activée |
+| Ouvre F10 → ZONES DE COMBAT → Activer la zone | [veafCombatZone](veafCombatZone.md) | Zone de combat prédéfinie activée |
 | Entre dans une zone de vagues aériennes | [veafAirWaves](veafAirWaves.md) | Combat aérien par vagues lancé |
 | Ouvre F10 → MOYENS → [ressource] | [veafAssets](veafAssets.md) | Info, respawn |
 | Ouvre F10 → OPS PORTE-AVIONS → Start carrier air operations for 45 minutes | [veafCarrierOperations](veafCarrierOperations.md) | Le porte-avions se met face au vent |
-| Entre dans une zone protégée | [veafQraManager](veafQraManager.md) | Intercepteurs IA décollent |
+| Entre dans une zone protégée | [veafQraManager](veafQraManager.md) | Des intercepteurs IA décollent |
 | Tape `_auth elevate` | [veafSecurity](veafSecurity.md) | Le groupe monte au niveau du demandeur pendant 2 minutes |
 | Vole dans une zone sanctuaire | [veafSanctuary](veafSanctuary.md) | Missiles hostiles neutralisés |
 
@@ -44,7 +44,7 @@ Quelle est la fréquence d'utilisation de ce module ?
 
 | Fréquence | Modules |
 |-----------|---------|
-| **Essentiel** (quasi toute mission) | [veafSpawn](veafSpawn.md), [veafAssets](veafAssets.md), [veafNamedPoints](veafNamedPoints.md), [veafSecurity](veafSecurity.md) |
+| **Essentiel** (presque toutes les missions) | [veafSpawn](veafSpawn.md), [veafAssets](veafAssets.md), [veafNamedPoints](veafNamedPoints.md), [veafSecurity](veafSecurity.md) |
 | **Courant** (la plupart des missions de combat) | [veafCasMission](veafCasMission.md), [veafCombatZone](veafCombatZone.md), [veafAirWaves](veafAirWaves.md), [veafCarrierOperations](veafCarrierOperations.md) |
 | **Situationnel** (scénarios spécifiques) | [veafQraManager](veafQraManager.md), [veafTransportMission](veafTransportMission.md), [veafMove](veafMove.md), [veafGrass](veafGrass.md), [veafWeather](veafWeather.md), [veafAirbases](veafAirbases.md) |
 | **Spécialisé** (configurations avancées) | [veafMissileGuardian](veafMissileGuardian.md), [veafSanctuary](veafSanctuary.md), [veafSkynetIadsHelper](veafSkynetIadsHelper.md), [veafCampaign](veafCampaign.md) |
@@ -82,7 +82,7 @@ Les modules qui ne sont pas initialisés (`initialize()`) ne consomment aucune r
 |--------|---------|------|
 | [veafSanctuary](veafSanctuary.md) | `veafSanctuary.lua` | Zones protégées qui détruisent automatiquement les unités intruses |
 | [veafSupport](veafSupport.md) | `veafSupport.lua` | AWACS et ravitailleurs tenus hors des défenses ennemies, déplacés et annoncés |
-| [veafMissileGuardian](veafMissileGuardian.md) | `veafMissileGuardian.lua` | Intercepte des missiles entrants spécifiques pour protéger des ressources |
+| [veafMissileGuardian](veafMissileGuardian.md) | `veafMissileGuardian.lua` | Intercepte certains missiles entrants pour protéger des ressources |
 
 ---
 
@@ -91,7 +91,7 @@ Les modules qui ne sont pas initialisés (`initialize()`) ne consomment aucune r
 | Module | Fichier | Rôle |
 |--------|---------|------|
 | [veafSkynetIadsHelper](veafSkynetIadsHelper.md) | `veafSkynetIadsHelper.lua` | Configure Skynet IADS depuis les données de groupes VEAF |
-| `veafSkynetIadsMonitor.lua` | — | Surveille la santé de Skynet IADS et envoie des alertes radio |
+| `veafSkynetIadsMonitor.lua` | — | Surveille l'état de Skynet IADS et envoie des alertes radio |
 | `veafRemote.lua` | — | Pont avec le hook serveur VEAF : droits des joueurs et commandes du chat |
 
 ---
@@ -116,26 +116,26 @@ VEAF SPAWN : paramètre(s) inconnu(s), commande abandonnée : 'headng' (vouliez-
 
 Refuser plutôt qu'exécuter est délibéré : une option inconnue ne fait rien, donc la commande ferait apparaître ou déplacerait autre chose que ce que vous avez demandé — sans que rien ne vous le dise. Le marqueur reste en place, vous corrigez et vous replacez.
 
-S'applique aux commandes de **`SPAWN`, `CASMISSION`, `MOVE`, `RADIO`, `TRANSPORTMISSION`, `GROUNDAI`** (ordres d'artillerie compris). Le nom affiché est celui que le module utilise aussi comme préfixe dans le log DCS, pour que le message et le log se recoupent.
+La vérification s'applique aux commandes de **`SPAWN`, `CASMISSION`, `MOVE`, `RADIO`, `TRANSPORTMISSION`, `GROUNDAI`** (ordres d'artillerie compris). Le nom affiché est celui que le module utilise aussi comme préfixe dans le log DCS, pour que le message et le log se recoupent.
 
 !!! note "Les alias sont exclus"
-    Un alias (`-sa6`, `-samsr`) transporte les paramètres de la commande qu'il déploie, et non les siens : la vérification y signalerait des options parfaitement valides. Les fautes de frappe dans un alias sont donc attrapées par la commande finale, pas par l'alias.
+    Un alias (`-sa6`, `-samsr`) porte les paramètres de la commande qu'il produit, et non les siens : la vérification y signalerait des options parfaitement valides. Les fautes de frappe dans un alias sont donc attrapées par la commande finale, pas par l'alias.
 
 !!! tip "Ordres d'artillerie : le séparateur est le point-virgule"
-    Un ordre d'artillerie voyage comme **valeur** d'une clé `order`, dans un marqueur déjà découpé sur la virgule — d'où le `;` : `aim; shells 10; radius 50`. Si vous mettez une virgule, la vérification vous le dit maintenant, au lieu de perdre silencieusement le reste de l'ordre.
+    Un ordre d'artillerie est passé comme **valeur** d'une clé `order`, dans un marqueur déjà découpé sur la virgule — d'où le `;` : `aim; shells 10; radius 50`. Si vous mettez une virgule, la vérification vous le signale désormais, au lieu de perdre sans rien dire le reste de l'ordre.
 
 ## Raccourcis (Aliases)
 
 | Module | Fichier | Description |
 |--------|---------|-------------|
-| [veafShortcuts](veafShortcuts.md) | `veafShortcuts.lua` | Aliases courts (`-sa6`, `-shilka`, `-destroy`, etc.) pour les commandes marqueur — [voir la liste complète](veafShortcuts.md) |
-| `veafTime.lua` | — | Utilitaires de temps mission |
+| [veafShortcuts](veafShortcuts.md) | `veafShortcuts.lua` | Alias courts (`-sa6`, `-shilka`, `-destroy`, etc.) pour les commandes marqueur — [voir la liste complète](veafShortcuts.md) |
+| `veafTime.lua` | — | Utilitaires pour le temps de la mission |
 
 ---
 
 ## Modules de données
 
-Ce sont des fichiers de données pures — aucune initialisation nécessaire.
+Ce sont de purs fichiers de données — aucune initialisation nécessaire.
 
 | Module | Contenu |
 |--------|---------|

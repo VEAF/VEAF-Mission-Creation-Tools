@@ -30,6 +30,7 @@ The investigation of that evening (log of the Campagne server, state file, code)
 6. **A destroyed factory building stays destroyed at least 30 minutes**, even when a helicopter supplies the zone. Helicopters may still rebuild a building, after that delay. A zone taken before the end is not rebuilt.
 7. **One rule decides whether a zone can be supplied**, for all four circuits (network, helicopter, crates, troops): refused when the zone lost a unit **or a building** less than `under_fire_seconds` ago, when an enemy convoy is within `network.threat_radius`, or when an enemy **ground** unit is in the zone. Aircraft overhead do not count: one A-10 in orbit must not freeze supplies by itself.
 8. **Wrecks**: `world.removeJunk` replaces the 12 m spiral that moves a revived unit aside of its wreck. David confirmed the technique works (Open Training tools: `veafCombatZone`, `enableJunkCleanup`, junk cleanup since #271); no test mission is needed.
+9. **A helicopter is sent to rebuild a factory building even when the garrison is whole** (David, 2026-12-06): once a building's 30 minutes have elapsed, its zone becomes a helicopter target (AI, purchase and tasks alike) although nothing else is damaged. Today a zone whose only damage is a building is never a target.
 
 ## Open (does not block the lot)
 
@@ -45,6 +46,7 @@ The investigation of that evening (log of the Campagne server, state file, code)
 | 03 | [A destroyed factory building takes at least 30 minutes to be rebuilt](tickets/03-rebuild-delay.md) |
 | 04 | [One rule decides whether a zone can be supplied](tickets/04-can-be-supplied.md) |
 | 05 | [Clear the wreck with `world.removeJunk` before a unit is brought back](tickets/05-remove-junk.md) |
+| 06 | [A helicopter is sent to rebuild a factory building even when the garrison is whole](tickets/06-helicopter-rebuilds-a-factory.md) |
 
 ## Out of scope
 

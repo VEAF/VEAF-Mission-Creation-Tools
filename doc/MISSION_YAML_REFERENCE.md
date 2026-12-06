@@ -1,6 +1,6 @@
 # Référence mission.yaml
 
-`mission.yaml` est le fichier de configuration optionnel de build-time pour veaf-tools. Placez-le à la racine de votre dossier mission, à côté de `veaf-tools-updater.exe`. S'il est absent, `veaf-tools mission build` fonctionne avec les paramètres par défaut.
+`mission.yaml` est le fichier de configuration facultatif que veaf-tools lit au moment du build. Placez-le à la racine de votre dossier mission, à côté de `veaf-tools-updater.exe`. S'il est absent, `veaf-tools mission build` fonctionne avec les paramètres par défaut.
 
 Cette page couvre les **sections de premier niveau** de `mission.yaml`. La configuration des modules Lua individuels est documentée dans la page de chaque module (voir l'[index par module](#index-par-module) ci-dessous).
 
@@ -24,7 +24,7 @@ Ces fichiers pilotent les étapes **d'injection au moment du build** que `veaf-t
 | `spawn-groups.yaml` | `spawn_data` | Base de données de spawn pour `_spawn unit` / `_spawn group` — **optionnel** : l'étape s'exécute toujours, les données du framework étant embarquées, et ce fichier ne fait que les compléter |
 | `versions.yaml` | `weather` | Génère une variante `.miz` par preset météo |
 
-Ces fichiers **ne sont pas** chargés à l'exécution dans DCS — ils sont consommés par `veaf-tools mission build` puis compilés dans le `.miz`.
+Ces fichiers **ne sont pas** chargés à l'exécution dans DCS — ils sont lus par `veaf-tools mission build` puis compilés dans le `.miz`.
 
 ### Catégorie B — Configuration des modules runtime (ce fichier)
 
@@ -109,7 +109,7 @@ Causes fréquentes :
 
 ### `global_log_level`
 
-Force un niveau de log sur tous les modules VEAF. Supprimer avant de déployer aux joueurs.
+Force un niveau de log sur tous les modules VEAF. À supprimer avant de livrer la mission aux joueurs.
 
 ```yaml
 global_log_level: debug     # error | warning | info | debug | trace
@@ -151,7 +151,7 @@ mission:
 | `date_suffix` | booléen | `true` | Non | `false` : le `.miz` construit s'appelle `<nom>.miz`, sans date — voir la note de nommage ci-dessous |
 | `silence_atc_on_all_airbases` | booléen | `false` | Non | Option globale : coupe l'ATC DCS sur tous les aérodromes (émet `veaf.silenceAtcOnAllAirbases()`). `convert-v5` la migre depuis un appel actif et annote sa provenance |
 | `language` | string | *langue des outils* | Non | Langue des messages VEAF affichés en jeu (`fr` \| `en`) ; émise dans `veaf-config.lua` comme `veaf.config.language` et lue par `veaf.t()`. Si absent, le build utilise la langue des outils (`--lang` > `VEAF_LANG` > config utilisateur > locale OS > `en`) |
-| `third_party_mods` | liste de strings | `[]` | Non | Mods DCS **tiers** (avions payants/communautaires) à rendre **non bloquants** : leurs identifiants sont retirés de la table `requiredModules` du `.miz` au build, si bien qu'un pilote qui ne possède pas le mod peut quand même **charger** la mission (le slot correspondant est simplement indisponible). La liste est **unie** à une liste VEAF par défaut couvrant les mods courants (Hercules, UH-60L, A-4E-C, T-45, AM2, SU-30/FlankerEx, Bronco-OV-10A) — n'y déclarer que les mods non déjà pris en charge. À ne pas confondre avec les *Modules* VEAF (bloc `modules:`, qui sont des capacités, pas des add-ons DCS) |
+| `third_party_mods` | liste de strings | `[]` | Non | Mods DCS **tiers** (avions payants/communautaires) à rendre **non bloquants** : leurs identifiants sont retirés de la table `requiredModules` du `.miz` au build, si bien qu'un pilote qui ne possède pas le mod peut quand même **charger** la mission (le slot correspondant est simplement indisponible). La liste est **fusionnée** avec une liste VEAF par défaut couvrant les mods courants (Hercules, UH-60L, A-4E-C, T-45, AM2, SU-30/FlankerEx, Bronco-OV-10A) — n'y déclarer que les mods non déjà pris en charge. À ne pas confondre avec les *Modules* VEAF (bloc `modules:`, qui sont des capacités, pas des add-ons DCS) |
 | `ground_control` | dictionnaire | *absent* | Non | Slots des rôles sans avion et conduite des véhicules — voir [ci-dessous](#ground-control) |
 | `forced_options` | dictionnaire | *absent* | Non | Options imposées à tous les joueurs (étiquettes, vue F10…) — voir [ci-dessous](#forced-options) |
 
@@ -178,7 +178,7 @@ mission:
 Deux règles pour choisir le code :
 
 - ce doit être **un aérodrome du théâtre** (n'importe lequel ; un grand vaut mieux) ;
-- il doit avoir une **station METAR vivante**. Vérifiez-le avant de vous y fier : une station peut
+- il doit avoir une **station METAR active**. Vérifiez-le avant de vous y fier : une station peut
   exister *et* être périmée, ce qui est pire que pas de météo réelle du tout, puisque la mission
   annonce alors une météo « réelle » vieille de plusieurs jours. Contrôle en une ligne :
 
@@ -304,7 +304,7 @@ security:
 | Champ | Type | Défaut | Requis | Description |
 |-------|------|--------|--------|-------------|
 | `disabled` | booléen | `false` | Non | `true` = aucun mot de passe requis |
-| `password_hashes` | string[] | `[]` | Non | Hashes **SHA-1** donnant l'accès joueur. Émis aux niveaux **L1 et L9**, pour que le mot de passe ouvre l'authentification par marqueur et les spawns sensibles, pas seulement les portes L9 |
+| `password_hashes` | string[] | `[]` | Non | Hashes **SHA-1** donnant l'accès joueur. Émis aux niveaux **L1 et L9**, pour que le mot de passe ouvre l'authentification par marqueur et les spawns sensibles, pas seulement les contrôles L9 |
 | `password_mm_hashes` | string[] | `[]` | Non | Hashes **SHA-1** donnant l'accès Mission Master (table dédiée, sans cascade de niveaux) |
 
 > **SHA-1, pas SHA-256.** `veafSecurity._checkPassword` hashe ce que tape le joueur avec
@@ -318,7 +318,7 @@ security:
 
 ### `settings:`
 
-Paires clé-valeur arbitraires injectées dans la mission sous forme `veaf.config.CLÉ = valeur`. Utilisez ceci pour passer des constantes spécifiques à la mission aux scripts Lua.
+Paires clé-valeur arbitraires injectées dans la mission sous forme `veaf.config.CLÉ = valeur`. Elles servent à passer des constantes spécifiques à la mission aux scripts Lua.
 
 ```yaml
 settings:
@@ -420,8 +420,8 @@ VEAF génère les affectations `csar.xxx = value` et l'appel `csar.initialize()`
 
 CTLD 2 se configure **hors de `mission.yaml`**, dans un fichier `ctld-config.yaml` placé à côté et édité avec `ctld-tools.exe`. Un bloc `settings:` sous `CTLD` est **refusé par `validate`** : il n'était plus lu, et le laisser passer en silence est précisément le défaut que ce changement supprime. En dehors de l'interrupteur, `mission.yaml` ne porte que des clés lues par **VEAF au runtime**, jamais par le moteur CTLD :
 
-- `manage_logistics` (booléen, défaut `true`) — avec elle active, le build **ajoute** les porte-avions et dépôts de munitions FARP que VEAF a toujours reconnus aux listes `logisticUnitTypes` / `troopZoneShipTypes` de votre `ctld-config.yaml` ; il ajoute, il ne remplace pas.
-- `manage_airbase_logistics` (booléen, défaut `true`) — VEAF enregistre **chaque aérodrome de la carte** comme zone logistique CTLD et la tient à jour (deux classes, deux minutes d'occupation au sol pour un champ neutre ou capturé). À `false`, rien n'est enregistré et le journal dit que la fonctionnalité a été explicitement désactivée.
+- `manage_logistics` (booléen, défaut `true`) — quand elle est active, le build **ajoute** les porte-avions et dépôts de munitions FARP que VEAF a toujours reconnus aux listes `logisticUnitTypes` / `troopZoneShipTypes` de votre `ctld-config.yaml` ; il ajoute, il ne remplace pas.
+- `manage_airbase_logistics` (booléen, défaut `true`) — VEAF enregistre **chaque aérodrome de la carte** comme zone logistique CTLD et la tient à jour (deux classes, deux minutes d'occupation au sol pour un terrain neutre ou capturé). À `false`, rien n'est enregistré et le journal dit que la fonctionnalité a été explicitement désactivée.
 - `airbase_logistics_radius` (nombre supérieur à 0, défaut `250`) — rayon, en mètres, de la zone logistique et du cercle vert dessinés autour de chaque aérodrome. Une seule valeur pour tous les terrains : à régler sur le plus grand terrain d'où partent les transports (1 100 m pour une grande base comme Ramstein, mesuré le 2026-10-03).
 - `airbase_occupation_radius` (nombre supérieur à 0, défaut `2000`) — rayon, en mètres, sondé autour de l'aérodrome pour l'occupation au sol.
 - `airbase_logistics_tick` (nombre supérieur à 0, défaut `30`) — période de réévaluation, en secondes.
@@ -447,7 +447,7 @@ Voir [Intégration CTLD et CSAR](mission-maker/GUIDE.md#ctld-and-csar-integratio
 
 ### `veaf_tools:`
 
-Contrainte de compatibilité de version pour `veaf-tools-updater.exe`. Le metteur à jour ignore les versions qui ne correspondent pas.
+Contrainte de compatibilité de version pour `veaf-tools-updater.exe`. L'outil de mise à jour ignore les versions qui ne correspondent pas.
 
 ```yaml
 veaf_tools:
@@ -565,9 +565,9 @@ modules:
 >
 > `Coalition red has no territory zones and/or controls no airfields. Please add zone with a name starting with REDFOR…`
 >
-> Ce n'est **pas un bug VEAF** : c'est un prérequis de design de TUM. Pour l'utiliser, créez dans l'éditeur de mission une zone dont le nom commence par `BLUFOR` et une autre commençant par `REDFOR`, chacune contenant **au moins un aérodrome**, plus au moins une autre zone de mission. N'activez `TUM` que pour une mission de type TUM.
+> Ce n'est **pas un bug VEAF** : c'est un prérequis de conception de TUM. Pour l'utiliser, créez dans l'éditeur de mission une zone dont le nom commence par `BLUFOR` et une autre commençant par `REDFOR`, chacune contenant **au moins un aérodrome**, plus au moins une autre zone de mission. N'activez `TUM` que pour une mission de type TUM.
 >
-> **Opt-in (comme `MIST`, contrairement aux autres scripts communautaires).** TUM est **désactivé par défaut** : une mission vanilla, une mission fraîchement convertie depuis la v5, ou un bloc `modules:` qui ne mentionne pas `TUM` le laissent **éteint**. Seul un `TUM: true` explicite l'active. `MIST` est opt-in lui aussi, pour une autre raison (voir la note ci-dessus) ; les autres scripts communautaires sont *opt-out* (actifs sauf si vous les passez à `false`). Quand `TUM: true`, le build appelle automatiquement `TUM.initialize()` au démarrage — vous n'avez rien à ajouter dans `mission-script.lua`.
+> **Opt-in (comme `MIST`, contrairement aux autres scripts communautaires).** TUM est **désactivé par défaut** : une mission standard, une mission fraîchement convertie depuis la v5, ou un bloc `modules:` qui ne mentionne pas `TUM` le laissent **éteint**. Seul un `TUM: true` explicite l'active. `MIST` est opt-in lui aussi, pour une autre raison (voir la note ci-dessus) ; les autres scripts communautaires sont *opt-out* (actifs sauf si vous les passez à `false`). Quand `TUM: true`, le build appelle automatiquement `TUM.initialize()` au démarrage — vous n'avez rien à ajouter dans `mission-script.lua`.
 
 **IDs de modules VEAF :**
 
@@ -606,7 +606,7 @@ Les clés propres à un module sont décrites sur sa page. Deux exemples souvent
 
 ### `modules.RADIO.user_menus` — menus radio F10 en YAML
 
-Depuis ADR 0011, un créateur de mission peut déclarer un menu radio F10 personnalisé (notamment pour le Mission Master) **entièrement en YAML**, sans écrire de Lua, sous `modules.RADIO.user_menus`.
+Depuis l'ADR 0011, un créateur de mission peut déclarer un menu radio F10 personnalisé (notamment pour le Mission Master) **entièrement en YAML**, sans écrire de Lua, sous `modules.RADIO.user_menus`.
 
 ```yaml
 modules:
@@ -672,12 +672,12 @@ Un script déclaré ici est inclus dans le `.miz` **sans** déclencher de warnin
 |-------|------|---------|-------------|
 | `generate_load_trigger` | `bool` | `true` | Défaut global : générer un trigger DCS pour tous les scripts de la liste |
 | `scripts[].path` | `string` | *(requis)* | Chemin vers le fichier, relatif au dossier de mission (ex : `src/scripts/FgMission.lua`) |
-| `scripts[].generate_load_trigger` | `bool` | *(défaut global)* | Override par script ; si absent, le défaut global s'applique |
+| `scripts[].generate_load_trigger` | `bool` | *(défaut global)* | Surcharge par script ; si absent, le défaut global s'applique |
 | `scripts[].delay_seconds` | `number` | *(aucun)* | Charge ce script **après** ce délai (en secondes) au lieu du chargement groupé. Voir ci-dessous |
 
 **Comportement de chargement**
 
-- `generate_load_trigger: true` (défaut) → le script est chargé au démarrage de la mission, dans les **deux** modes de chargement : en build **statique** il est embarqué dans le `.miz` et chargé par le trigger VEAF de chargement des scripts de mission ; en build **dynamique** il est chargé depuis le disque par le `veafDynamicConfig.lua` généré. Le même flag pilote les deux modes — il n'y a pas de flag par-mode.
+- `generate_load_trigger: true` (défaut) → le script est chargé au démarrage de la mission, dans les **deux** modes de chargement : en build **statique** il est embarqué dans le `.miz` et chargé par le trigger VEAF de chargement des scripts de mission ; en build **dynamique** il est chargé depuis le disque par le `veafDynamicConfig.lua` généré. Le même flag pilote les deux modes — il n'y a pas de flag par mode.
 - `generate_load_trigger: false` → le script est tout de même injecté dans le `.miz` mais **aucun** chargement n'est généré dans l'un ou l'autre mode ; c'est `mission-script.lua` (ou un autre script) qui doit le charger via `dofile`.
 
 **Ordre de chargement** : les scripts de mission se chargent toujours dans l'ordre `veaf-config.lua` → `mission-script.lua` → vos `custom_scripts` (dans l'ordre de déclaration). Un script custom peut donc compter sur la config VEAF et sur `mission-script.lua` déjà chargés.
@@ -731,7 +731,7 @@ n'exister que dans l'un des deux.
 `convert-other` **détecte** ces délais dans la mission d'origine et écrit `delay_seconds:` tout seul :
 une mission adoptée reproduit donc l'étalement de l'amont sans que vous ayez à le remarquer.
 
-**Un script dans une seule variante (ex. un script de debug dynamique-seul)**
+**Un script dans une seule variante (ex. un script de debug réservé au mode dynamique)**
 
 `generate_load_trigger` est un flag unique — il ne distingue pas statique et dynamique. Pour charger un script dans une seule variante (un utilitaire de debug que vous voulez **uniquement** dans votre build dynamique local de dev, jamais dans la distribution statique), utilisez un [profil de build](#profiles) plutôt qu'un flag par script :
 
@@ -750,11 +750,11 @@ profiles:
         - path: src/scripts/FgDebug.lua      # sans le flag : chargé en DEV
 ```
 
-Buildez la variante dev avec `veaf-tools mission build --profile DEV` (elle charge `FgMission.lua` + `FgDebug.lua`) ; le build par défaut ne charge que `FgMission.lua`.
+Construisez la variante dev avec `veaf-tools mission build --profile DEV` (elle charge `FgMission.lua` + `FgDebug.lua`) ; le build par défaut ne charge que `FgMission.lua`.
 
 > ⚠️ **Déclarer le script dans le profil seulement ne suffit pas** : un fichier `.lua` de `src/scripts/` que `custom_scripts:` ne déclare pas est chargé quand même, avec un warning au build. C'est pourquoi la base déclare `FgDebug.lua` avec `generate_load_trigger: false`. Le build par défaut l'embarque quand même dans le `.miz`, mais ne le charge dans aucun des deux modes.
 
-> ⚠️ **Piège** : le deep-merge des profils **remplace les listes, il ne les concatène pas** (voir [`profiles:`](#profiles)). Le `custom_scripts.scripts` du profil doit donc **répéter** les scripts de base et ajouter celui spécifique à la variante — sinon les scripts de base sont perdus dans ce profil.
+> ⚠️ **Piège** : le deep-merge des profils **remplace les listes, il ne les concatène pas** (voir [`profiles:`](#profiles)). Le `custom_scripts.scripts` du profil doit donc **répéter** les scripts de base et ajouter celui qui est propre à la variante — sinon les scripts de base sont perdus dans ce profil.
 
 ---
 
@@ -785,7 +785,7 @@ pipeline:
 ```
 
 Le catalogue livré de l'étape `dynamic_slot_templates` n'injecte que les templates des coalitions qui ont au moins une base à slots dynamiques (une base dont l'entrepôt dit `dynamicSpawn`, ou une coalition que `warehouses.yaml` déclare) : les autres ne serviraient à personne.
-Ton propre fichier est injecté tel quel ; quand l'entrepôt source ne se lit pas, rien n'est écarté. Une coalition qui prend une base en jeu (capture) a besoin des siens dès le départ :
+Votre propre fichier est injecté tel quel ; quand l'entrepôt source ne se lit pas, rien n'est écarté. Une coalition qui prend une base en jeu (capture) a besoin des siens dès le départ :
 
 ```yaml
 pipeline:
@@ -848,14 +848,14 @@ profiles:
 
 ### `profiles:` {#profiles}
 
-Profils de build nommés. Chaque profil est un ensemble de surcharges qui fusionnent en profondeur sur la `mission.yaml` de base lorsque vous passez `--profile <nom>` à `veaf-tools mission build`. Les clés absentes du profil conservent leur valeur de base. Les listes sont remplacées intégralement, pas concaténées. La clé `profiles:` elle-même n'est jamais transmise au générateur Lua ni au pipeline.
+Profils de build nommés. Chaque profil est un ensemble de surcharges qui fusionnent en profondeur sur le `mission.yaml` de base lorsque vous passez `--profile <nom>` à `veaf-tools mission build`. Les clés absentes du profil conservent leur valeur de base. Les listes sont remplacées intégralement, pas concaténées. La clé `profiles:` elle-même n'est jamais transmise au générateur Lua ni au pipeline.
 
 | Champ | Type | Description |
 |-------|------|-------------|
 | `profiles.<nom>` | `dict` | N'importe quelle clé de premier niveau de `mission.yaml` (ex : `global_log_level`, `security`, `pipeline`) |
 
 **Règles de fusion**
-- Les dicts imbriqués sont fusionnés récursivement (seules les clés spécifiées sont surchargées).
+- Les dictionnaires imbriqués sont fusionnés récursivement (seules les clés spécifiées sont surchargées).
 - Les valeurs scalaires et les listes sont remplacées en totalité ; pour les zones de combat, voir [`zone_edits`](#profile-zone-edits).
 - `profiles:` est retiré de la config effective — il n'est jamais passé au générateur Lua ni au pipeline.
 
@@ -873,7 +873,7 @@ profiles:
       weather: true
 ```
 
-Usage :
+Utilisation :
 
 ```powershell
 .\veaf-tools.exe mission build --profile TEST
@@ -1029,7 +1029,7 @@ cette page y figure exactement une fois.
 | [`modules.RADIO.user_menus`](#modulesradiouser_menus--menus-radio-f10-en-yaml) | Menus radio F10 déclarés en YAML |
 | `modules.SHORTCUTS` | [veafShortcuts](mission-maker/scripts/veafShortcuts.md) |
 | `modules.ASSIST` | [veafAssist](mission-maker/scripts/veafAssist.md) |
-| [`modules.CTLD` / `modules.CSAR`](#third-party-modules) | Transport de cargaison et récupération de pilote (sidecars tiers) |
+| [`modules.CTLD` / `modules.CSAR`](#third-party-modules) | Transport de cargaison et récupération de pilote (scripts tiers) |
 
 ### Pipeline de build
 
@@ -1045,7 +1045,7 @@ cette page y figure exactement une fois.
 | [`build:`](#build) | Mode développeur et chemin des scripts |
 | `build.dev_mode` | Utiliser le bundle Lua local au lieu des scripts publiés |
 | `build.scripts_path` | Chemin vers un clone local de VEAF-Mission-Creation-Tools |
-| [`profiles:`](#profiles) | Profils de build nommés (surcharges deep-merge pour `--profile`) |
+| [`profiles:`](#profiles) | Profils de build nommés (surcharges fusionnées en profondeur, pour `--profile`) |
 | [`build_variants:`](#build-variants) | Produire une variante `.miz` par profil nommé |
 | [`training:`](#training) | Versions d'entraînement par rôle, construites avec la mission |
 
@@ -1072,5 +1072,5 @@ cette page y figure exactement une fois.
 ## Voir aussi
 
 - [Référence Pipeline](PIPELINE_REFERENCE.md) — schémas YAML pour presets, waypoints, spawnables, dynamic-slot-templates, warehouses, spawn-groups, versions
-- [Guide mission maker](mission-maker/GUIDE.md) — workflow complet
-- [Référence API Lua](LUA_API_REFERENCE.md) — API de chaînes de constructeurs Lua pour usage avancé
+- [Guide du créateur de mission](mission-maker/GUIDE.md) — workflow complet
+- [Référence API Lua](LUA_API_REFERENCE.md) — API Lua de constructeurs chaînés, pour un usage avancé

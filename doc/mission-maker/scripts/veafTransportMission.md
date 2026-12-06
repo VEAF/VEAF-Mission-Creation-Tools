@@ -8,7 +8,7 @@
 
 ## Objectif
 
-Crée une mission d'entraînement au transport et à la logistique en hélicoptère, pilotée par un marqueur sur la carte F10. Quand un marqueur `_transport` est posé, le module fait apparaître le cargo à récupérer près d'un point nommé de départ, un groupe ami qui attend ce cargo sur la zone de livraison (sous le marqueur), et optionnellement des défenses anti-aériennes ennemies le long de la route.
+Crée une mission d'entraînement au transport et à la logistique en hélicoptère, pilotée par un marqueur sur la carte F10. Quand un marqueur `_transport` est posé, le module fait apparaître le cargo à récupérer près d'un point nommé de départ, un groupe ami qui attend ce cargo sur la zone de livraison (sous le marqueur), et, en option, des défenses anti-aériennes ennemies le long de la route.
 
 ---
 
@@ -41,7 +41,7 @@ veafTransportMission.initialize()
 
 ## Commande par marqueur
 
-Posez un marqueur sur la carte F10 et tapez `_transport` dans son texte, suivi optionnellement de paramètres séparés par des virgules.
+Posez un marqueur sur la carte F10 et tapez `_transport` dans son texte, suivi, si besoin, de paramètres séparés par des virgules.
 
 ```text
 _transport, size 3, defense 2, from FARP London
@@ -61,14 +61,14 @@ _transport, size 3, defense 2, from FARP London
 
 ## Menu radio F10
 
-Le menu **TRANSPORT MISSION** expose toujours :
+Le menu **TRANSPORT MISSION** propose toujours :
 
 - **HELP** — rappel d'utilisation
 
 Une fois une mission générée, il ajoute :
 
 - **Drop zone information** — nombre d'unités amies sur la zone de livraison, ainsi que ses coordonnées (Lat/Lon, MGRS, relèvement/distance depuis le bullseye), altitude et vent
-- **Skip current objective** — annule la mission en cours et nettoie
+- **Skip current objective** — annule la mission en cours et fait le ménage
 - **Drop zone markers** (sous-menu)
   - **Request smoke on drop zone** — fumigène vert sur la zone de livraison
   - **Request illumination flare over drop zone**

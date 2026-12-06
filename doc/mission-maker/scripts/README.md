@@ -124,7 +124,7 @@ La vérification s'applique aux commandes de **`SPAWN`, `CASMISSION`, `MOVE`, `R
 !!! tip "Ordres d'artillerie : le séparateur est le point-virgule"
     Un ordre d'artillerie est passé comme **valeur** d'une clé `order`, dans un marqueur déjà découpé sur la virgule — d'où le `;` : `aim; shells 10; radius 50`. Si vous mettez une virgule, la vérification vous le signale désormais, au lieu de perdre sans rien dire le reste de l'ordre.
 
-## Raccourcis (Aliases)
+## Raccourcis (alias)
 
 | Module | Fichier | Description |
 |--------|---------|-------------|

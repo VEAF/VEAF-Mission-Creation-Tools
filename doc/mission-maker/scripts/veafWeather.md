@@ -20,7 +20,7 @@ Les rapports sont générés au format METAR, lisible par un pilote.
 ## Dépendances
 
 - `veafRadio` — menu météo optionnel
-- `veafNamedPoints` — pour les rapports météo basés sur la localisation
+- `veafNamedPoints` — pour les rapports météo liés à une position
 
 ---
 
@@ -69,7 +69,7 @@ versions:
 
 ## Rapport météo au runtime
 
-Obtenir un rapport météo pour une position (un `vec3`) :
+Pour obtenir un rapport météo à une position (un `vec3`) :
 
 ```lua
 local report = veafWeatherData.getWeatherString(position)
@@ -81,7 +81,7 @@ Les arguments suivants sont optionnels : `getWeatherString(vec3, dcsElementName,
 ### Unités du QNH {#qnh-units}
 
 Le QNH et le QFE s'affichent toujours **en hPa et en inHg**, quel que soit l'appareil ou le théâtre : à l'accueil de slot, dans le rapport météo, dans l'ATIS (y compris celui d'un porte-avions) et dans la météo d'une zone de combat.
-Un pilote cale son altimètre dans l'unité qu'il prend, sans conversion : `1013Hpa|29.91inHg`.
+Un pilote cale son altimètre dans l'unité qu'il utilise, sans conversion : `1013Hpa|29.91inHg`.
 Les appareils de l'Est (MiG, Su, hélicoptères russes…), un porte-avions russe et la météo d'une zone de combat ont en plus le mmHg : `1013Hpa|29.91inHg|760mmHg`.
 
 Le système d'unités choisi pour l'appareil change toujours le vent, la visibilité et les altitudes ; il ne retire plus aucune unité de pression.
@@ -107,11 +107,11 @@ Ces commandes sont aussi accessibles depuis le chat multijoueur (avec le hook se
 
 Le brouillard peut être contrôlé en cours de mission — utile pour l'immersion, les scénarios d'entraînement ou les événements scriptés.
 
-> ⚠️ **Dépendant de la carte/version DCS** : le contrôle du brouillard utilise l'API moderne de DCS (`world.weather.setFogThickness` / `setFogAnimation`). Il est vérifié fonctionnel sur le **Caucase**. Si le brouillard ne change pas en jeu sur une carte donnée, c'est une **limitation de DCS** (support du brouillard variable selon la carte/version), pas un bug de VEAF.
+> ⚠️ **Dépendant de la carte/version DCS** : le contrôle du brouillard utilise l'API moderne de DCS (`world.weather.setFogThickness` / `setFogAnimation`). Son fonctionnement est vérifié sur le **Caucase**. Si le brouillard ne change pas en jeu sur une carte donnée, c'est une **limitation de DCS** (prise en charge du brouillard variable selon la carte/version), pas un bug de VEAF.
 
 ### Constantes prédéfinies
 
-Trois familles de brouillard sont disponibles. S'active avec `:activate()` :
+Trois familles de brouillard sont disponibles. Chacune s'active avec `:activate()` :
 
 **Brouillard dynamique** — recalcule la densité périodiquement selon les conditions météo :
 
@@ -175,7 +175,7 @@ L'ATIS, le rapport météo et la LASTE demandent le vent à DCS (`atmosphere.get
 
 | Réglage | Défaut | Rôle |
 |---|---|---|
-| `veafWeather.MaxWindTopFeet` | `2000` | Hauteur sol jusqu'où le vent max est cherché |
+| `veafWeather.MaxWindTopFeet` | `2000` | Hauteur au-dessus du sol jusqu'à laquelle le vent max est cherché |
 | `veafWeather.MaxWindStepFeet` | `100` | Pas d'échantillonnage |
 | `veafWeather.MaxWindShowAboveSurfaceKnots` | `5` | Écart au vent au sol à partir duquel la ligne s'affiche |
 | `veafWeather.announceGusts` | `false` | Annoncer les rafales |
@@ -252,7 +252,7 @@ Tour 260.000 UHF / 131.000 VHF / 40.400 FM — TACAN 16X
 ```
 
 Les scripts de mission n'ont aucun moyen de demander ces fréquences à DCS : elles viennent d'une table livrée avec les scripts (`veafAirfieldFrequencies.lua`), relevée dans DCS et régénérée par `veaf-build update-dcs-data --airfield-freqs`.
-Un porte-avions, une FARP ou un terrain absent de la table n'ont pas de ligne du tout, plutôt qu'une ligne vide ou inventée.
+Un porte-avions, un FARP ou un terrain absent de la table n'ont pas de ligne du tout, plutôt qu'une ligne vide ou inventée.
 
 Si le plan radio de la mission donne au terrain **son propre canal** — une entrée de la collection `bases` de `src/presets.yaml` —, et que ce canal diffère de la tour DCS, une seconde ligne le donne, sous le titre que le pilote lit dans ses presets :
 

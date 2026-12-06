@@ -11,7 +11,7 @@ Deux rôles, tous deux au service de `veafSpawn` :
 1. **La base de données des groupes et des unités VEAF** — c'est elle qui fait que `-sa6` désigne une
    batterie SA-6 complète, avec ses lanceurs, son radar et son ravitaillement, plutôt qu'un seul
    véhicule.
-2. **Le placement au sol** — quand un groupe apparaît, ce module décide où chaque véhicule se pose,
+2. **Le placement au sol** — quand un groupe apparaît, ce module décide où chaque véhicule se place,
    en grille, autour du point demandé.
 
 Page destinée aux **développeurs**. Un créateur de mission passe par les alias, documentés dans
@@ -47,7 +47,7 @@ empêche un char d'apparaître dans l'eau. Depuis `FEAT-SCENERY-AWARE-SPAWN`, la
 correct passe par `veaf.findSpawnPoint`, qui sait aussi éviter les villages et les forêts.
 
 Pour un aéronef, la règle porte sur l'altitude : une position **sous le relief** est refusée, et la
-commande annonce qu'elle n'a pas trouvé de place. Une position posée au sol reste acceptée, ce qui est
+commande annonce qu'elle n'a pas trouvé de place. Une position au niveau du sol reste acceptée, ce qui est
 le cas d'un aéronef créé en tant qu'objet statique. Si une apparition d'aéronef échoue là où elle
 passait avant, c'est l'altitude demandée qu'il faut regarder.
 

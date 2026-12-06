@@ -50,7 +50,7 @@ Chaque moyen est un groupe posé dans l'éditeur, avec une **orbite** dans sa ro
 | `min_advance` | 30000 | mètres dont une orbite doit être plus proche pour valoir une avancée |
 | `leg` | 30 | nautiques de l'hippodrome, posé en travers de l'axe |
 | `sam_reach_floor` | 15000 | mètres : dans une mission seule, un missile qui porte moins loin n'est pas une menace |
-| `awacs_standoff` | 100000 | mètres dont un AWACS se tient du centre de chaque menace, quelle que soit sa portée ; pas les ravitailleurs |
+| `awacs_standoff` | 100000 | distance en mètres à laquelle un AWACS se tient du centre de chaque menace, quelle que soit sa portée ; pas les ravitailleurs |
 
 ## Ce qui reste à vérifier en jeu {#to-verify}
 

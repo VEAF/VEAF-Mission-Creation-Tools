@@ -253,7 +253,7 @@ The end of the campaign and the end of the mission write their save in one go, t
 
 At start the mission reads the newer of the two **whole** files, and the log says which one.
 A `persistent.state` written before this version, without that line, is read only when neither file is whole; the next save replaces it.
-The `persistent.state.tmp` left by those versions is no longer read once a file is whole: it can be deleted.
+The `persistent.state.tmp` left by those versions stays the last resort while neither file is whole; the mission then resumes from it and writes `persistent.state.b` first. Once a file is whole it is no longer read: it can be deleted.
 
 **Backing up a campaign**: copy **both** files, `persistent.state` and `persistent.state.b`.
 Put them back side by side in the campaign's folder; the mission picks the whole one itself.

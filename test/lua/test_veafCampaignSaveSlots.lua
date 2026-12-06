@@ -483,10 +483,47 @@ end
 function TestCampaignSaveReload:test_a_cut_slot_is_never_read_as_a_legacy_file()
   -- it loads, but carries a seq and no keyword: a drain cut short, not a file of before the slots
   self.files[SLOT_A] = 'return {["seq"]=2,["campaign"]="Caucasus Front",["format_version"]=1,["zones"]={["Senaki"]={["owner"]="blue"}}}'
-  self.files[SLOT_A .. ".tmp"] = 'return {campaign="Caucasus Front",format_version=1,zones={Senaki={owner="neutral"}}}'
   start(self)
   luaunit.assertEquals(veafCampaign.loadResult, "unreadable")
   luaunit.assertEquals(veafCampaign.zones["Senaki"].entry.owner, "red")
+end
+
+local LEGACY_TMP = 'return {campaign="Caucasus Front",format_version=1,zones={Senaki={owner="neutral"}}}'
+
+function TestCampaignSaveReload:test_with_no_complete_slot_the_legacy_temporary_is_read_even_under_a_cut_slot()
+  self.files[SLOT_A] = 'return {["seq"]=2,["campaign"]="Caucasus Front",["format_version"]=1,["zones"]={["Senaki"]={["owner"]="blue"}}}'
+  self.files[SLOT_A .. ".tmp"] = LEGACY_TMP
+  start(self)
+  luaunit.assertEquals(veafCampaign.loadResult, "loaded")
+  luaunit.assertEquals(veafCampaign.zones["Senaki"].entry.owner, "neutral")
+end
+
+function TestCampaignSaveReload:test_a_campaign_resumed_from_its_temporary_survives_a_first_save_cut_short()
+  -- the upgrade: persistent.state cut short (#1146), only its legacy temporary whole
+  self.files[SLOT_A] = 'return {campaign="Caucasus Fr'
+  self.files[SLOT_A .. ".tmp"] = LEGACY_TMP
+  start(self, { save_batch_units = 2 })
+  luaunit.assertEquals(veafCampaign.zones["Senaki"].entry.owner, "neutral")
+  local untouched = self.files[SLOT_A]
+  -- the first save, killed during its drain: it went to the second slot, never over persistent.state
+  veafCampaign.startSave()
+  drainFor(0.1)
+  luaunit.assertNotNil(self.files[SLOT_B])
+  luaunit.assertNil(keywordOf(self.files[SLOT_B]))
+  luaunit.assertEquals(self.files[SLOT_A], untouched)
+  veafCampaign.drain = nil -- the process is gone
+  veafCampaign.data = persistentData()
+  veafCampaign.initialize()
+  luaunit.assertEquals(veafCampaign.loadResult, "loaded")
+  luaunit.assertEquals(veafCampaign.zones["Senaki"].entry.owner, "neutral")
+end
+
+function TestCampaignSaveReload:test_a_campaign_resumed_from_its_temporary_writes_the_second_slot_first()
+  self.files[SLOT_A .. ".tmp"] = LEGACY_TMP
+  start(self)
+  veafCampaign.writeState()
+  luaunit.assertNil(self.files[SLOT_A])
+  luaunit.assertEquals(keywordOf(self.files[SLOT_B]), 1)
 end
 
 function TestCampaignSaveReload:test_with_neither_slot_the_campaign_is_fresh()

@@ -253,7 +253,7 @@ La fin de la campagne et la fin de la mission écrivent leur sauvegarde d'un seu
 
 Au démarrage, la mission lit le plus récent des deux fichiers **entiers**, et le journal dit lequel.
 Un `persistent.state` écrit avant cette version, sans cette ligne, n'est lu que si aucun des deux fichiers n'est entier ; la sauvegarde suivante le remplace.
-Le `persistent.state.tmp` laissé par ces versions n'est plus lu dès qu'un fichier est entier : on peut le supprimer.
+Le `persistent.state.tmp` laissé par ces versions reste le dernier recours tant qu'aucun des deux fichiers n'est entier ; la mission repart alors de lui et écrit d'abord dans `persistent.state.b`. Dès qu'un fichier est entier, il n'est plus lu : on peut le supprimer.
 
 **Sauvegarder une campagne** : copiez **les deux** fichiers, `persistent.state` et `persistent.state.b`.
 Remettez-les côte à côte dans le dossier de la campagne ; la mission choisit elle-même celui qui est entier.

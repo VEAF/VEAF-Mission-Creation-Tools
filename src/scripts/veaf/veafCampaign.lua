@@ -5276,9 +5276,9 @@ end
 
 --- Read the save of a persistent campaign (FEAT-CAMPAIGN-SAVE-INCREMENTAL 01): of its two slots, the newest complete
 --- one, a slot being whole only when it ends with the keyword of its own `seq`. With no complete slot, a file of
---- before the slots (neither `seq` nor keyword) in `persistent.state`, else its temporary of #1146, written whole
---- before it; a slot cut short is never read. Says which file it used and why. What the slots hold is remembered: the
---- next save goes to the older one.
+--- before the slots (neither `seq` nor keyword) in `persistent.state`, else its temporary of #1146 (`.tmp`, whatever
+--- `persistent.state` holds), after which the first save goes to the second slot; a slot cut short is never read.
+--- Says which file it used and why. What the slots hold is remembered: the next save goes to the older one.
 --- @return table|nil the saved state
 --- @return string|nil why there is none: "no-io", "none" or "unreadable"
 function veafCampaign.readSave()
@@ -5307,14 +5307,20 @@ function veafCampaign.readSave()
     logger:info("no complete slot (%s is %s): %s, a file of before the slots, is read", names[2], slotWord(statuses[2]), names[1])
     return first.state
   end
-  local temporary = { exists = false }
-  if first.seq == nil then
-    -- not a slot cut short: a file of before the slots, cut short while its complete temporary was there (#1146)
-    temporary = slotStatus(fsIo, folder .. names[1] .. ".tmp")
-    if temporary.legacy then
-      logger:warn("the campaign's save is %s: its temporary is used instead", first.exists and "unreadable" or "missing")
-      return temporary.state
-    end
+  -- the last resort, whatever `persistent.state` holds: the temporary of a version before the slots (#1146). A first
+  -- save cut short over a `persistent.state` that was already cut must not hide it
+  local temporary = slotStatus(fsIo, folder .. names[1] .. ".tmp")
+  if temporary.legacy then
+    logger:warn(
+      "no complete slot (%s is %s, %s is %s): its temporary is used instead",
+      names[1],
+      slotWord(first),
+      names[2],
+      slotWord(statuses[2])
+    )
+    -- and the first save goes to the second slot, never over `persistent.state`
+    veafCampaign.slotRanks = { 0, -1 }
+    return temporary.state
   end
   if not (first.exists or statuses[2].exists or temporary.exists) then
     return nil, "none"

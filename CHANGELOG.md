@@ -51,6 +51,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **The French documentation is proofread** (David, 2026-12-06): about 90 pages under `doc/` reread for spelling, agreements, punctuation and English calques (« rend » for returns, « supporte » for supports, « se pose » for lands, « porte » for gate…); trade terms stay in English, code and anchors are untouched, and the pages of the campaign supply documentation are left out.
 
+- **A destroyed MANPAD pays as a SAM, not as infantry** (FIX-CAMPAIGN-MANPAD-KILL-REWARD, David, 2026-12-06): an Igla or Stinger shooter (attribute `MANPADS`) or its C2 post (`MANPADS AUX`) is ranked `SAM` and pays `economy.kill_sam` (30) instead of `kill_ground` (10, half of it held until landing: the "+5" David saw). Ordinary infantry is unchanged.
+
 ## [6.42.0] — 2026-12-04
 
 - **The vehicles of a zone's garrison drive about it and scatter when attacked** (FIX-CAMPAIGN-REX-FIELD-REPORTS 01, Rex's report of 2026-11-29): armour, artillery and lorries of a persistent campaign's zones now move to a random point of their zone every ten minutes or so, in platoons, and use DCS's "disperse on attack" when hit; infantry, air defence and the SAM sites under Skynet stay put. The new `dynamic.garrison` block chooses `behaviour: wander` (default) or `static`, and the range, the pause and the dispersal time. What the campaign records does not depend on where a vehicle stands: sleep, wake, repair and capture work as before. Not measured in game: a flight check stays.

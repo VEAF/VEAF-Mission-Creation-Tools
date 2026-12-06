@@ -16,8 +16,8 @@
    - [veaf.lua](#veaflua) — Utilitaires de base et logger
    - [veafEventHandler.lua](#veafeventhandlerlua) — Gestion des événements
    - [veafMarkers.lua](#veafmarkerslua) — Système de marqueurs carte
-   - [veafCommands.lua](#veafcommandslua) — Dispatching central des commandes
-   - [veafInterpreter.lua](#veafinterpreterlua) — Parsing de commandes
+   - [veafCommands.lua](#veafcommandslua) — Aiguillage central des commandes
+   - [veafInterpreter.lua](#veafinterpreterlua) — Analyse des commandes
 4. [Gestion des unités et groupes](#gestion-des-unités-et-groupes)
    - [veafSpawnParser.lua](#veafspawnparserlua) — Parseur de commandes spawn
    - [veafSpawn.lua](#veafspawnlua) — Spawn dynamique
@@ -50,7 +50,7 @@ Les modules Lua VEAF (Virtual European Air Force) fournissent un framework compl
 - **33+ modules Lua** fournissant des fonctionnalités runtime
 - **Architecture événementielle** utilisant le système d'événements DCS World
 - **Conception modulaire** permettant une utilisation sélective des modules
-- **Logging extensif** avec niveaux configurables
+- **Logs détaillés** avec niveaux configurables
 - **Système de sécurité** pour un accès contrôlé
 - **Intégration menus radio** via le menu F10
 - **Commandes par marqueur** via les marqueurs carte
@@ -81,7 +81,7 @@ Les modules doivent être chargés dans l'ordre de dépendance :
     coalition.side = { NEUTRAL = 0, RED = 1, BLUE = 2 }
     ```
 
-    Une inversion de ces valeurs n'est attrapée par rien : du code écrit d'après un mauvais
+    Une inversion de ces valeurs n'est détectée par aucun contrôle : du code écrit d'après un mauvais
     tableau compile, s'exécute, et vise silencieusement **le camp adverse**.
 
 
@@ -423,7 +423,7 @@ Place un point sur la surface terrestre (ajuste l'altitude Y).
 Cherche un point d'apparition au sol acceptable près d'un centre. Là où `placePointOnLand`
 déplace un point **verticalement**, celle-ci en **cherche** un.
 
-La recherche dégrade en trois paliers bornés :
+La recherche se dégrade en trois paliers bornés :
 
 1. **Tous les critères, dégagement du décor inclus** — via le singleton DCS `Disposition`, qui
    rend des points à l'écart des bâtiments et des forêts.
@@ -445,7 +445,7 @@ La recherche dégrade en trois paliers bornés :
 - `veaf.doNotAvoidScenery` (défaut `false`) — à `true`, saute le palier 1
 
 > **Note :** `Disposition` est une API DCS **native mais non documentée**, absente de
-> `dcs-world-schema`. L'appel est gardé et protégé par `pcall` : si le singleton est absent de
+> `dcs-world-schema`. L'appel est précédé d'un test et protégé par `pcall` : si le singleton est absent de
 > cette version de DCS ou de cette carte, la recherche passe au palier 2 au lieu d'échouer.
 
 ##### `veafUnits.settleGroup(units, honourDeclaredPosition)`
@@ -537,11 +537,11 @@ Parse une latitude/longitude depuis une chaîne.
 
 **Paramètres :**
 
-- `value` (string) — Chaîne Lat/Lon (plusieurs formats supportés)
+- `value` (string) — Chaîne Lat/Lon (plusieurs formats acceptés)
 
 **Retourne :** `table` — `{lat=number, lon=number}` ou nil
 
-**Formats supportés :**
+**Formats acceptés :**
 
 - DMS : `N 43°15'30" E 005°45'20"`
 - Décimal : `43.258333, 5.755556`
@@ -599,7 +599,7 @@ Obtient la position moyenne d'un groupe par son nom.
 
 ##### `veaf.moveGroupAt(groupName, leadUnitName, heading, speed, timeInSeconds, endPosition, pMiddlePointDistance)`
 
-Déplace un groupe dans une direction et à une vitesse spécifiques.
+Déplace un groupe dans une direction et à une vitesse données.
 
 **Paramètres :**
 
@@ -638,7 +638,7 @@ Prépare un groupe terrestre au combat.
 
 **Retourne :** Rien
 
-**Description :** Met le groupe en état prêt au combat, disperse optionnellement les unités.
+**Description :** Met le groupe en état prêt au combat et, si demandé, disperse les unités.
 
 ##### `veaf.getGroupsOfCoalition(coa)`
 
@@ -799,7 +799,7 @@ Obtient les données ATC d'un porte-avions.
 **Paramètres :**
 
 - `carrierGroupName` (string) — Nom du groupe porte-avions
-- `carrierUnitName` (string, optionnel) — Nom d'unité spécifique
+- `carrierUnitName` (string, optionnel) — Nom d'une unité précise
 
 **Retourne :** `table` — Données ATC
 
@@ -1163,7 +1163,7 @@ rejeter : un mission maker qui saisit une valeur absurde obtient la borne, pas u
 
 ##### `veaf.endMissionAt(endTimeHour, endTimeMinute, checkIntervalInSeconds, checkMessage, ...)`
 
-Planifie la fin de mission à une heure spécifique.
+Planifie la fin de mission à une heure précise.
 
 **Paramètres :**
 
@@ -1171,7 +1171,7 @@ Planifie la fin de mission à une heure spécifique.
 - `endTimeMinute` (number) — Minute (0-59)
 - `checkIntervalInSeconds` (number) — Fréquence de vérification
 - `checkMessage` (string, optionnel) — Message à afficher
-- Paramètres additionnels pour le formatage du message
+- Paramètres supplémentaires pour le formatage du message
 
 **Retourne :** Rien
 
@@ -1868,7 +1868,7 @@ Exécute une commande depuis le chemin interpréteur (noms d'unités). La coalit
 
 ##### `veafCommands.dispatchMarker(eventPos, event)`
 
-Gère un événement de modification de marqueur. Inverse la coalition (les événements marqueur rapportent le côté du poseur, pas celui de la cible), appelle tous les handlers enregistrés par ordre de priorité, et supprime le marqueur en cas de succès.
+Gère un événement de modification de marqueur. Inverse la coalition (les événements marqueur rapportent le camp du poseur, pas celui de la cible), appelle tous les handlers enregistrés par ordre de priorité, et supprime le marqueur en cas de succès.
 
 **Paramètres :**
 
@@ -2194,7 +2194,7 @@ Spawne une unité individuelle.
 - `code` (number, optionnel) — Code laser/TACAN
 - `freq` (number, optionnel) — Fréquence radio
 - `mod` (string, optionnel) — Modulation radio
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 - `hiddenOnMFD` (boolean, optionnel) — Masquer du MFD
 
 **Retourne :** `table` — Info du groupe spawné
@@ -2227,7 +2227,7 @@ Spawne un groupe prédéfini.
 - `hdg` (number, optionnel) — Cap
 - `spacing` (number, optionnel) — Espacement des unités
 - `groupName` (string, optionnel) — Nom de groupe forcé
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 - `hasDest` (vec3, optionnel) — Destination de déplacement
 - `hiddenOnMFD` (boolean, optionnel) — Masquer du MFD
 
@@ -2257,7 +2257,7 @@ Spawne un groupe d'infanterie avec paramètres.
 - `defense` (number) — Niveau de défense 0-5
 - `armor` (number) — Niveau de blindage 0-5
 - `size` (number) — Taille 0-5 (affecte le nombre d'unités)
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 - `hiddenOnMFD` (boolean, optionnel) — Masquer du MFD
 
 **Retourne :** `table` — Info du groupe
@@ -2331,7 +2331,7 @@ Spawne un convoi de véhicules avec waypoints.
 - `defense` (number) — Niveau de défense 0-5
 - `size` (number) — Taille 0-5
 - `armor` (number) — Niveau de blindage 0-5
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 - `hiddenOnMFD` (boolean, optionnel) — Masquer du MFD
 
 **Retourne :** `table` — Info du convoi
@@ -2389,7 +2389,7 @@ Spawne un vol CAP avec orbite de patrouille.
 - `speed` (number) — Vitesse (nœuds)
 - `capRadius` (number) — Rayon de la zone défendue, centrée au milieu de la branche (milles nautiques, 60 par défaut)
 - `skill` (string) — Niveau de compétence
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 - `hiddenOnMFD` (boolean, optionnel) — Masquer du MFD
 
 **Retourne :** `table` — Info du vol CAP
@@ -2397,7 +2397,7 @@ Spawne un vol CAP avec orbite de patrouille.
 **Description :**
 
 - Spawne l'appareil à la position
-- Crée une orbite racetrack à l'emplacement spécifié
+- Crée une orbite racetrack à l'emplacement indiqué
 - Démarre un watchdog pour surveiller et engager les cibles
 
 **Exemple :**
@@ -2424,7 +2424,7 @@ Spawne un contrôleur aérien avancé en vol (AFAC).
 - `mod` (string) — "AM" ou "FM"
 - `code` (number) — Code laser (ex : 1688)
 - `immortal` (boolean) — Indicateur invulnérable
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 - `hiddenOnMFD` (boolean, optionnel) — Masquer du MFD
 
 **Retourne :** `table` — Info AFAC
@@ -2461,7 +2461,7 @@ Renvoie aussi l'angle en degrés (nil sans vitesse).
 
 ##### `veafSpawn.spreadCapTargets(unitNames, targets)`
 
-Répartit les cibles (triées, la plus prioritaire d'abord) entre les avions de la CAP, en tournant.
+Répartit les cibles (triées, la plus prioritaire d'abord) entre les avions de la CAP, à tour de rôle.
 Renvoie une table nom d'avion → id de cible, vide avec une seule cible ou un seul avion.
 
 #### Cargo et logistique
@@ -2479,7 +2479,7 @@ Spawne un cargo CTLD.
 - `weightBias` (number, optionnel) — Préférence de poids (0-1)
 - `cargoSmoke` (boolean) — Ajouter un marqueur fumée
 - `unitName` (string, optionnel) — Nom du cargo
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 - `hiddenOnMFD` (boolean, optionnel) — Masquer du MFD
 
 **Retourne :** `table` — Info du cargo
@@ -2512,7 +2512,7 @@ Spawne un point d'armement et de ravitaillement avancé (FARP).
 - `side` (coalition) — Coalition
 - `hdg` (number, optionnel) — Cap
 - `spacing` (number) — Espacement des unités
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 - `hiddenOnMFD` (boolean, optionnel) — Masquer du MFD
 - `noFarpMarkers` (boolean, optionnel) — Ne pas créer de marqueurs
 - `code` (number, optionnel) — Code TACAN
@@ -2594,7 +2594,7 @@ Tire des fusées éclairantes de signalisation.
 
 ##### `veafSpawn.spawnIlluminationFlare(spawnSpot, radius, steps, power, height, heading, distance, speed)`
 
-Crée un patron d'illumination par fusées éclairantes.
+Crée un schéma d'éclairement par fusées éclairantes.
 
 **Paramètres :**
 
@@ -2667,13 +2667,13 @@ Supprime un dessin de la carte.
 
 ##### `veafSpawn.destroy(spawnSpot, radius, unitName)`
 
-Détruit les unités dans une zone ou une unité spécifique.
+Détruit les unités dans une zone, ou une unité précise.
 
 **Paramètres :**
 
 - `spawnSpot` (vec3) — Position
-- `radius` (number) — Rayon de recherche (0 pour unité spécifique)
-- `unitName` (string, optionnel) — Nom d'unité spécifique
+- `radius` (number) — Rayon de recherche (0 pour une unité précise)
+- `unitName` (string, optionnel) — Nom de l'unité visée
 
 **Retourne :** Rien
 
@@ -2694,7 +2694,7 @@ Téléporte un groupe à une position.
 
 - `spawnSpot` (vec3) — Destination
 - `name` (string) — Nom du groupe
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 
 **Retourne :** Rien
 
@@ -3238,7 +3238,7 @@ Active une mission.
 **Paramètres :**
 
 - `name` (string) — Nom de la mission
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 - `unitName` (string, optionnel) — Unité recevant les messages
 
 **Retourne :** Rien
@@ -3262,7 +3262,7 @@ Active une mission par index.
 **Paramètres :**
 
 - `number` (number) — Index de la mission
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 
 **Retourne :** Rien
 
@@ -3273,7 +3273,7 @@ Désactive une mission.
 **Paramètres :**
 
 - `name` (string) — Nom de la mission
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 - `unitName` (string, optionnel) — Unité recevant les messages
 
 **Retourne :** Rien
@@ -3724,7 +3724,7 @@ Canal que le plan radio de la mission donne au terrain (collection `bases` de `s
 
 ##### `veafCarrierOperations.startCarrierOperations(parameters)`
 
-Démarre les opérations de recovery du porte-avions.
+Démarre les opérations de récupération du porte-avions.
 
 **Paramètres :**
 
@@ -3993,7 +3993,7 @@ Transmet un message via SRS.
 - `name` (string) — Nom/indicatif de la transmission
 - `coalition` (coalition, optionnel) — Coalition
 - `position` (vec3, optionnel) — Origine de la transmission
-- `quiet` (boolean, optionnel) — Supprimer la confirmation
+- `quiet` (boolean, optionnel) — Masquer la confirmation
 
 **Retourne :** Rien
 
@@ -4189,7 +4189,7 @@ Désactive le brouillard existant éventuel puis active l'objet de brouillard fo
 
 **Retourne :** L'objet brouillard activé
 
-**Constantes de brouillard pré-définies :** `veafWeather.FOG_DYNAMIC_HEAVY`, `FOG_DYNAMIC_MEDIUM`, `FOG_DYNAMIC_SPARSE`, `FOG_STATIC_HEAVY`, `FOG_STATIC_MEDIUM`, `FOG_STATIC_MEDIUM_LOW`, `FOG_STATIC_SPARSE`, `FOG_STATIC_SPARSE_LOW`, `FOG_STATIC_NO`.
+**Constantes de brouillard prédéfinies :** `veafWeather.FOG_DYNAMIC_HEAVY`, `FOG_DYNAMIC_MEDIUM`, `FOG_DYNAMIC_SPARSE`, `FOG_STATIC_HEAVY`, `FOG_STATIC_MEDIUM`, `FOG_STATIC_MEDIUM_LOW`, `FOG_STATIC_SPARSE`, `FOG_STATIC_SPARSE_LOW`, `FOG_STATIC_NO`.
 
 ---
 

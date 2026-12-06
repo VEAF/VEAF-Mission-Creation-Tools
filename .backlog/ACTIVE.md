@@ -20,6 +20,10 @@ The vendored Skynet is still 3.5.0 while upstream is at 3.7.0, and CTLD is 2.1.0
 
 ## 🧑 Waiting for a human
 
+### [FEAT-CAMPAIGN-SUPPLY-STAGING](FEAT-CAMPAIGN-SUPPLY-STAGING/PRD.md) · 🧑
+
+Nothing reappears in a campaign zone unseen, and a damaged factory repairs slowly. After the Al-Safira garrison came back by a timer under the strafing aircraft (2026-12-05): a zone that supplies itself gets a static, hot convoy and a two-minute warning to the players instead of a timer; the delay starts after a quiet period of 300 s and grows by 5 min per destroyed factory building; a destroyed building stays down 30 minutes, helicopters included; one rule (under fire, enemy convoy, enemy on the ground) decides whether a zone can be supplied, for the network, helicopters, crates and troops; `world.removeJunk` clears the wreck before a unit is brought back. Asked by David 2026-12-05; one PR. All five tickets are implemented and tested in Lua; what needs DCS (hot convoy, `removeJunk`, delays, the 5 min slope) is a flight check for David, and the PR awaits his review.
+
 ### [FIX-DCS-CHECKS-2026-12-04](FIX-DCS-CHECKS-2026-12-04/PRD.md) · 🧑
 
 What David's in-game checks of 2026-12-04 found (#1398): a tanker moved by `veafMove` left DCS's Tanker menu until past its first waypoint (#1378), its escort linked as `Arco 1 - Escort` was not moved, the `-awacs` AWACS had no callsign and its escort would not join it, and `-cargoships` asked Skynet for cargo ships with no radar. One PR. Waits for R59 in `DCS-SESSION-TODO.md` (no pilot needed).

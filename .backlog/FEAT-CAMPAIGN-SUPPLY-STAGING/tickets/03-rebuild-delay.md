@@ -1,6 +1,6 @@
 # 03 — A destroyed factory building takes at least 30 minutes to be rebuilt
 
-Status: ⬜ ready
+Status: ✅ done
 Type: feature
 
 ## Read

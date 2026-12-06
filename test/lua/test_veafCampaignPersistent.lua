@@ -933,6 +933,138 @@ function TestCampaignReinforce:test_a_unit_brought_back_does_not_stand_on_its_wr
   luaunit.assertEquals({ unit.homeX, unit.homeZ }, { 10, 20 }, "its first place is kept")
 end
 
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 05: the wreck is cleared with `world.removeJunk`, then the unit stands where it stood
+--- Record what `world.removeJunk` is asked and in which order with the spawn; `cleared` is what it answers.
+local function junkSpy(self, cleared)
+  self.events, self.junk = {}, {}
+  self.savedRemoveJunk, self.savedAddGroup = world.removeJunk, veaf.addGroup
+  local this = self
+  world.removeJunk = function(volume)
+    table.insert(this.events, "clear")
+    table.insert(this.junk, volume)
+    return cleared
+  end
+  local addGroup = veaf.addGroup
+  veaf.addGroup = function(group)
+    table.insert(this.events, "spawn")
+    return addGroup(group)
+  end
+end
+
+local function junkRestore(self)
+  world.removeJunk, veaf.addGroup = self.savedRemoveJunk or world.removeJunk, self.savedAddGroup or veaf.addGroup
+end
+
+function TestCampaignReinforce:test_the_real_place_of_a_death_is_recorded()
+  local data = persistentData()
+  data.zones[2].garrison = garrison("Senaki", {})
+  veafCampaign.data = data
+  veafCampaign.initialize()
+  veafCampaign.zones["Senaki"]:spawnGroup(1) -- indexes its units
+  veafCampaign.onUnitDead({
+    initiator = {
+      unitName = veafCampaign.unitName(veafCampaign.zones["Senaki"].entry.garrison[1], 1),
+      getPoint = function()
+        return { x = 333, y = 5, z = 444 }
+      end,
+    },
+  })
+  local unit = veafCampaign.zones["Senaki"].entry.garrison[1].units[1]
+  luaunit.assertFalse(unit.alive)
+  luaunit.assertEquals({ unit.diedX, unit.diedZ }, { 333, 444 })
+end
+
+function TestCampaignReinforce:test_a_unit_whose_death_place_is_unknown_is_still_lost()
+  local data = persistentData()
+  data.zones[2].garrison = garrison("Senaki", {})
+  veafCampaign.data = data
+  veafCampaign.initialize()
+  veafCampaign.zones["Senaki"]:spawnGroup(1)
+  veafCampaign.onUnitDead({ initiator = { unitName = veafCampaign.unitName(veafCampaign.zones["Senaki"].entry.garrison[1], 1) } })
+  local unit = veafCampaign.zones["Senaki"].entry.garrison[1].units[1]
+  luaunit.assertFalse(unit.alive)
+  luaunit.assertNil(unit.diedX)
+end
+
+function TestCampaignReinforce:test_the_wreck_is_cleared_in_a_small_sphere_where_the_unit_died_before_it_is_spawned()
+  junkSpy(self, 1)
+  local data = persistentData()
+  data.zones[2].garrison = garrison("Senaki", { 1 })
+  veafCampaign.data = data
+  veafCampaign.initialize()
+  local senaki = veafCampaign.zones["Senaki"]
+  senaki.awake = true
+  local unit = senaki.entry.garrison[1].units[1]
+  unit.diedX, unit.diedZ = 500, 600 -- a vehicle that drove away from its recorded place
+  self.events = {}
+  senaki:reinforce()
+  junkRestore(self)
+  luaunit.assertEquals(self.events, { "clear", "spawn" }, "clear, then spawn")
+  luaunit.assertEquals(#self.junk, 1)
+  luaunit.assertEquals(self.junk[1].id, world.VolumeType.SPHERE)
+  luaunit.assertEquals(self.junk[1].params.radius, veafCampaign.WRECK_CLEAR_RADIUS)
+  luaunit.assertTrue(veafCampaign.WRECK_CLEAR_RADIUS <= 20, "a small sphere, never the whole zone")
+  luaunit.assertEquals({ self.junk[1].params.point.x, self.junk[1].params.point.z }, { 500, 600 })
+  luaunit.assertNil(unit.diedX, "the death is forgotten once its wreck is cleared")
+end
+
+function TestCampaignReinforce:test_a_unit_brought_back_after_its_wreck_was_cleared_stands_where_it_stood()
+  junkSpy(self, 1)
+  local data = persistentData()
+  data.zones[2].garrison = garrison("Senaki", { 1 })
+  veafCampaign.data = data
+  veafCampaign.initialize()
+  local senaki = veafCampaign.zones["Senaki"]
+  senaki.awake = true
+  local unit = senaki.entry.garrison[1].units[1]
+  unit.homeX, unit.homeZ, unit.revives, unit.x, unit.z = 10, 20, 2, 40, 50 -- drifted by an earlier fallback
+  senaki:reinforce()
+  junkRestore(self)
+  local added = dcs_mocks.groupsAdded[1].group
+  luaunit.assertEquals({ added.units[1].x, added.units[1].y }, { 10, 20 })
+  luaunit.assertEquals({ unit.x, unit.z }, { 10, 20 })
+  luaunit.assertNil(unit.revives)
+end
+
+function TestCampaignReinforce:test_the_unit_aside_of_its_wreck_is_the_fallback_when_nothing_was_cleared()
+  junkSpy(self, 0)
+  local data = persistentData()
+  data.zones[2].garrison = garrison("Senaki", { 1 })
+  veafCampaign.data = data
+  veafCampaign.initialize()
+  local senaki = veafCampaign.zones["Senaki"]
+  senaki.awake = true
+  senaki:reinforce()
+  junkRestore(self)
+  local added = dcs_mocks.groupsAdded[1].group
+  luaunit.assertTrue(distance(added.units[1].x, added.units[1].y, 10, 20) >= 10)
+end
+
+function TestCampaignReinforce:test_the_number_of_wrecks_cleared_is_logged()
+  junkSpy(self, 2)
+  local data = persistentData()
+  data.zones[2].garrison = garrison("Senaki", { 1, 3 })
+  veafCampaign.data = data
+  veafCampaign.initialize()
+  dcs_mocks.logs = {}
+  veafCampaign.zones["Senaki"]:reinforce()
+  junkRestore(self)
+  luaunit.assertEquals(#dcs_mocks.findLog("4 wreck%(s%) cleared for 2 unit%(s%) brought back"), 1)
+end
+
+function TestCampaignReinforce:test_a_removeJunk_that_fails_is_no_reason_not_to_bring_the_unit_back()
+  junkSpy(self, 0)
+  world.removeJunk = function()
+    error("no junk today")
+  end
+  local data = persistentData()
+  data.zones[2].garrison = garrison("Senaki", { 1 })
+  veafCampaign.data = data
+  veafCampaign.initialize()
+  luaunit.assertTrue(veafCampaign.zones["Senaki"]:reinforce())
+  junkRestore(self)
+end
+
 function TestCampaignReinforce:test_a_unit_destroyed_again_is_brought_back_on_neither_wreck()
   local data = persistentData()
   data.zones[2].garrison = garrison("Senaki", { 1 })
@@ -1527,6 +1659,51 @@ end
 function TestCampaignDeliveries:test_a_jtac_team_is_not_a_delivery()
   dcs_mocks.searchObjectsObjects = { troopUnit("JTAC Group-14") }
   luaunit.assertFalse(veafCampaign.collectDeliveries(veafCampaign.zones["Kobuleti"]))
+end
+
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 04: a crate or troops cannot reinforce a zone under fire or with an enemy on the ground
+function TestCampaignDeliveries:test_a_crate_is_kept_while_the_zone_is_under_fire()
+  dcs_mocks.searchObjectsObjects = { staticAt("crate 1") }
+  veafCampaign.zones["Kobuleti"].lastLossAt = timer.getTime()
+  luaunit.assertFalse(veafCampaign.collectDeliveries(veafCampaign.zones["Kobuleti"]))
+  luaunit.assertEquals(self.destroyedCrates, {}, "the crate is not consumed")
+  luaunit.assertTrue(veafCampaign.zones["Kobuleti"]:strengthPercent() < 100)
+  veafCampaign.zones["Kobuleti"].lastLossAt = nil
+  luaunit.assertTrue(veafCampaign.collectDeliveries(veafCampaign.zones["Kobuleti"]))
+end
+
+function TestCampaignDeliveries:test_troops_are_kept_while_an_enemy_stands_on_the_ground()
+  local enemy = {
+    isExist = function()
+      return true
+    end,
+    getLife = function()
+      return 10
+    end,
+    isActive = function()
+      return true
+    end,
+    getCoalition = function()
+      return RED
+    end,
+    getName = function()
+      return "an enemy tank"
+    end,
+    getDesc = function()
+      return { category = Unit.Category.GROUND_UNIT }
+    end,
+  }
+  dcs_mocks.searchObjectsObjects = { troopUnit("Rifle squad-12"), enemy }
+  luaunit.assertFalse(veafCampaign.collectDeliveries(veafCampaign.zones["Kobuleti"]))
+  luaunit.assertTrue(veafCampaign.zones["Kobuleti"]:strengthPercent() < 100)
+  dcs_mocks.searchObjectsObjects = { troopUnit("Rifle squad-12") }
+  luaunit.assertTrue(veafCampaign.collectDeliveries(veafCampaign.zones["Kobuleti"]))
+end
+
+function TestCampaignDeliveries:test_deliver_itself_refuses_a_zone_that_cannot_be_supplied()
+  veafCampaign.zones["Kobuleti"].lastLossAt = timer.getTime()
+  luaunit.assertFalse(veafCampaign.deliver(veafCampaign.zones["Kobuleti"], "blue", "helicopter"))
+  luaunit.assertTrue(veafCampaign.zones["Kobuleti"]:strengthPercent() < 100)
 end
 
 function TestCampaignDeliveries:test_a_zone_with_nothing_missing_takes_no_delivery()

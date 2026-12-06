@@ -1,6 +1,6 @@
 # 06 — A helicopter is sent to rebuild a factory building even when the garrison is whole
 
-Status: ⬜ ready (after ticket 03)
+Status: ✅ done
 Type: feature
 
 ## Read
@@ -25,3 +25,7 @@ A factory with one building destroyed for more than 30 minutes and a whole garri
 ## Flight check (with players, does not block)
 
 Destroy one building of a factory and leave the garrison whole; after 30 minutes of mission time a red helicopter takes off for the zone and the building comes back.
+
+## Delivered (2026-12-06)
+
+In PR #1408 (commit `b46628a8`). `isRepairable()` was already the right test; the bug was the later filter on `strengthPercent() < 100`. New helper `veafCampaign.repairTarget(side, skip)` (most damaged garrison first, then a factory with a rebuildable building; the neutral capture stays first); `supplyTarget`, the task creation and the purchase of a "resupply" helicopter go through it or `isRepairable()`. `collectDeliveries` (crates, troops) still tests `isDamaged()`: not one of the three callers, and `deliver` refuses a building still inside its delay anyway. Six tests; the flight check is not done.

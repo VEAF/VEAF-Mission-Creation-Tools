@@ -2423,6 +2423,53 @@ function TestCampaignGroundKill:test_a_garrison_sam_found_by_the_campaign_alone_
   luaunit.assertEquals(veafCampaignEconomy.sitacStats()["Zip"].SAM, 1)
 end
 
+-- FIX-CAMPAIGN-MANPAD-KILL-REWARD: a MANPAD shooter is an Infantry unit and a SAM, and pays as a SAM
+local MANPAD_SHOOTER = { Infantry = true, MANPADS = true, ["SAM related"] = true, ["Air Defence"] = true }
+local MANPAD_COMM = { Infantry = true, ["MANPADS AUX"] = true, ["SAM related"] = true, ["Air Defence"] = true }
+
+function TestCampaignGroundKill:test_a_manpad_shooter_found_by_name_pays_as_a_sam()
+  veafCampaignEconomy.onKill(killOf("Igla #1", MANPAD_SHOOTER))
+  local zip = veafCampaignEconomy.sitacStats()["Zip"]
+  luaunit.assertEquals(zip.SAM, 1)
+  luaunit.assertNil(zip.Infantry)
+  luaunit.assertEquals(#loggedLines("CREDITS Zip +30 (kill)"), 1)
+end
+
+function TestCampaignGroundKill:test_a_manpad_comm_post_pays_as_a_sam_too()
+  veafCampaignEconomy.onKill(killOf("Igla comm #1", MANPAD_COMM))
+  luaunit.assertEquals(veafCampaignEconomy.sitacStats()["Zip"].SAM, 1)
+end
+
+function TestCampaignGroundKill:test_a_manpad_shooter_gone_by_name_pays_as_a_sam()
+  veafCampaignEconomy.onKill(goneKill("Igla #2", { side = RED, attributes = MANPAD_SHOOTER }))
+  local zip = veafCampaignEconomy.sitacStats()["Zip"]
+  luaunit.assertEquals(zip.SAM, 1)
+  luaunit.assertNil(zip.Infantry)
+  luaunit.assertEquals(#loggedLines("CREDITS Zip +30 (kill)"), 1)
+end
+
+function TestCampaignGroundKill:test_a_manpad_shooter_found_by_its_type_pays_as_a_sam()
+  Unit.getDescByName = function(typeName)
+    return { attributes = typeName == "SA-18 Igla-S manpad" and MANPAD_SHOOTER or {} }
+  end
+  local event = goneKill("Senaki garrison #1")
+  event.dcsTarget = nil
+  veafCampaign.unitIndex["Senaki garrison #1"] = { zone = veafCampaign.zones["Senaki"], group = 1, unit = 1 }
+  veafCampaign.zones["Senaki"].entry.garrison = garrison("Senaki", nil, { "SA-18 Igla-S manpad" })
+  veafCampaignEconomy.onKill(event)
+  luaunit.assertEquals(veafCampaignEconomy.sitacStats()["Zip"].SAM, 1)
+  luaunit.assertEquals(#loggedLines("CREDITS Zip +30 (kill)"), 1)
+end
+
+function TestCampaignGroundKill:test_an_ordinary_infantryman_stays_infantry()
+  veafCampaignEconomy.onKill(killOf("Rifleman #1", { Infantry = true }))
+  veafCampaignEconomy.onKill(goneKill("Rifleman #2", { side = RED, attributes = { Infantry = true } }))
+  local zip = veafCampaignEconomy.sitacStats()["Zip"]
+  luaunit.assertEquals(zip.Infantry, 2)
+  luaunit.assertNil(zip.SAM)
+  luaunit.assertEquals(#loggedLines("CREDITS Zip +10 (kill)"), 2)
+end
+
 function TestCampaignGroundKill:test_an_assault_convoy_found_by_the_campaign_alone_is_counted()
   table.insert(veafCampaign.convoys, { name = "Senaki - Poti assault", side = "red" })
   veafCampaignEconomy.onKill(goneKill("Senaki - Poti assault #3"))

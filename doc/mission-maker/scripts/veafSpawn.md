@@ -76,7 +76,7 @@ Un **avion** ne peut pas être créé ainsi (la commande le refuse) : passez par
 _spawn group, name [NOM_GROUPE]
 ```
 
-L'alias de groupe doit exister dans la **base de spawn** : celle intégrée (ex. `sa2`, `sa3`, …) ou votre `src/spawn-groups.yaml` optionnel qui l'étend/la surcharge. La base vit en YAML et est injectée dans le `.miz` au build (pas de Lua à éditer). Voir [Référence Pipeline — données de spawn](../../PIPELINE_REFERENCE.md).
+L'alias de groupe doit exister dans la **base de spawn** : celle intégrée (ex. `sa2`, `sa3`, …) ou votre `src/spawn-groups.yaml` optionnel qui la complète ou la remplace. La base est écrite en YAML et est injectée dans le `.miz` au build (pas de Lua à éditer). Voir [Référence Pipeline — données de spawn](../../PIPELINE_REFERENCE.md).
 
 > **Une faute de frappe annule la commande.** Si un paramètre n'est pas reconnu (ex. `headng` au lieu de `heading`), le spawn n'est **pas** effectué et le pilote reçoit un indice (*vouliez-vous dire « heading » ?*). Corrigez le texte du marqueur et réessayez.
 
@@ -145,11 +145,11 @@ L'aspect de la cible compte aussi : à distance égale, un avion qui vient vers 
 Un avion qui s'éloigne à plus de 40 km de la patrouille n'est pas engagé du tout : elle reste sur sa zone au lieu de le poursuivre.
 Face à plusieurs cibles, chaque avion de la patrouille reçoit la sienne, les plus prioritaires d'abord ; face à une seule, tous vont dessus.
 
-Pour retirer une patrouille, poser un marqueur `_destroy, radius <mètres>` sur elle (voir [Détruire des unités](#destroy)) ; tout ce qui se trouve dans le cercle disparaît avec elle, au sol comme en vol.
+Pour retirer une patrouille, posez un marqueur `_destroy, radius <mètres>` sur elle (voir [Détruire des unités](#destroy)) ; tout ce qui se trouve dans le cercle disparaît avec elle, au sol comme en vol.
 
-Une patrouille faite à partir d'un modèle de groupe dont le premier point de route ne porte aucune
-consigne vole sans les réglages voulus par l'auteur du modèle (radar, ECM, règles d'engagement). Le cas
-est signalé dans le journal DCS, avec le nom du modèle en cause.
+Une patrouille faite à partir d'un template de groupe dont le premier point de route ne porte aucune
+consigne vole sans les réglages voulus par l'auteur du template (radar, ECM, règles d'engagement). Le cas
+est signalé dans le journal DCS, avec le nom du template en cause.
 
 ### Faire apparaître un AWACS {#awacs}
 
@@ -178,7 +178,7 @@ L'escorte d'un AWACS s'appelle `<nom de l'AWACS> escort`.
 Un AWACS apparu en cours de mission n'a pas de fiche dans l'éditeur : `_move` et le menu des ressources ne savent ni le déplacer ni le faire réapparaître, lui ou son escorte.
 
 > ⚠️ Un AWACS ajouté à Skynet couvre les sites SAM de son camp et les garde sous le contrôle du réseau.
-> Le lot `INVESTIGATE-SKYNET-AWACS-BLIND` enquête sur des A-50 enrôlés qui n'ont vu aucun contact pendant toute une session.
+> Le lot `INVESTIGATE-SKYNET-AWACS-BLIND` enquête sur des A-50 intégrés au réseau qui n'ont vu aucun contact pendant toute une session.
 > Si les SAM de votre mission restent éteints avec un AWACS en l'air, essayez `skynet false`.
 
 ### Faire apparaître une escorte {#escort}
@@ -199,7 +199,7 @@ Ses règles d'engagement sont mises à « tir sur les cibles désignées » apr�
 
 **Pour escorter son propre avion, le menu F10 suffit** : *F10 → VEAF → APPARITION → +Escorte-moi (fox3)* ou *(fox2)* (le `+` marque une commande protégée).
 La commande demande le même niveau que `-escort` (pilote connu).
-Un refus dit pourquoi : aucun modèle d'escorte pour votre camp, ou une escorte qui n'a pas pu apparaître ; le journal DCS le note aussi.
+Un refus dit pourquoi : aucun template d'escorte pour votre camp, ou une escorte qui n'a pas pu apparaître ; le journal DCS le note aussi.
 Une mission peut changer les entrées proposées en remplaçant `veafSpawn.EscortRadioMenuTemplates` (par défaut `{ "fox3", "fox2" }`).
 
 ### Faire apparaître un AFAC/JTAC
@@ -220,7 +220,7 @@ _spawn afac, name A-10C, freq 133.0, mod AM, laser 1688, alt 15000
 
 ### Faire apparaître un convoi
 
-Placer deux marqueurs : un avec la commande (départ), un comme destination.
+Placez deux marqueurs : un avec la commande (départ), un comme destination.
 
 ```
 _spawn convoy, dest [NOM_MARQUEUR_DEST], speed 50, defense 2, armor 2, size 3
@@ -320,7 +320,7 @@ La balise est posée **exactement là où vous avez déposé le marqueur**, sans
 commandes qui font apparaître des groupes.
 
 !!! note "Les fréquences sont choisies par CTLD, pas par vous"
-    CTLD les tire de ses propres réserves pour éviter les collisions entre balises, et n'expose aucun
+    CTLD les tire de ses propres réserves pour éviter les collisions entre balises, et n'offre aucun
     moyen d'en demander une précise. C'est pourquoi la commande **vous les annonce** au lieu de les
     accepter en paramètre : une balise dont personne ne connaît la fréquence ne sert à rien.
 
@@ -372,7 +372,7 @@ _teleport, name "Viper Flight"
 
 ## Véhicules chauds à l'apparition {#warm-start}
 
-Tout véhicule sol que les scripts VEAF font apparaître — commande de marqueur, zone de combat, convoi, réapparition d'un groupe de l'éditeur — part **moteur chaud** : il a une signature infrarouge dès sa première seconde et se voit au pod de désignation. C'est l'option **COLD AT START** de l'éditeur, laissée décochée, comme l'éditeur la laisse par défaut.
+Tout véhicule terrestre que les scripts VEAF font apparaître — commande de marqueur, zone de combat, convoi, réapparition d'un groupe de l'éditeur — part **moteur chaud** : il a une signature infrarouge dès sa première seconde et se voit au pod de désignation. C'est l'option **COLD AT START** de l'éditeur, laissée décochée, comme l'éditeur la laisse par défaut.
 
 Pour un véhicule froid, cochez **COLD AT START** sur l'unité dans l'éditeur de mission : une réapparition garde ce choix.
 
@@ -392,7 +392,7 @@ Le fichier utilise le **schéma DCS complet** des groupes d'aéronefs (`airplane
 veaf-tools content extract-aircraft-groups --kind spawnable
 ```
 
-Les **modèles de slot dynamique** (`dynSpawnTemplate = true`, slots Dynamic Slots DCS) sont une famille distincte, dans `src/dynamic-slot-templates.yaml` (étape `dynamic_slot_templates`) — voir l'[ADR 0002](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/docs/adr/0002-aircraft-group-injection-sort-criteria.md).
+Les **templates de slot dynamique** (`dynSpawnTemplate = true`, slots Dynamic Slots DCS) sont une famille distincte, dans `src/dynamic-slot-templates.yaml` (étape `dynamic_slot_templates`) — voir l'[ADR 0002](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/docs/adr/0002-aircraft-group-injection-sort-criteria.md).
 
 ---
 

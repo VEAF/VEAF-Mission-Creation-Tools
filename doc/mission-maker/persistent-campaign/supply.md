@@ -75,6 +75,8 @@ Pour une usine qui se ravitaille elle-même, la livraison arrive, après sa **de
 
 La pente de 5 minutes par bâtiment est une première valeur, à régler sur le serveur.
 
+![Trois frises : 7, 12 ou 17 minutes selon le nombre de bâtiments d'usine debout](../../assets/img/mission-maker/campaign-supply-delays.fr.svg)
+
 Pour une zone nourrie par une autre, le délai est la somme des sauts le long des liaisons : `network.hop_seconds` (10 minutes) par saut, la moitié pour un saut qui touche un dépôt.
 Le départ du convoi suit la règle de l'usine abîmée ci-dessus.
 

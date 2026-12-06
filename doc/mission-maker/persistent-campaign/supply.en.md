@@ -75,6 +75,8 @@ For a factory that supplies itself, the delivery arrives, after its **last loss*
 
 The 5-minute slope per building is a first value, to be tuned on the server.
 
+![Three timelines: 7, 12 or 17 minutes depending on how many factory buildings stand](../../assets/img/mission-maker/campaign-supply-delays.en.svg)
+
 For a zone fed by another one, the delay is the sum of the hops along the links: `network.hop_seconds` (10 minutes) per hop, half of it for a hop that touches a depot.
 The convoy's departure follows the damaged-factory rule above.
 

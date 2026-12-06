@@ -184,7 +184,7 @@ PAGES_BY_TITLE: Final[dict[str, dict[str, str]]] = {
         "veafsanctuary — zones protégées": "mission-maker/scripts/veafSanctuary.md",
         "veafsecurity — permissions par rôle": "mission-maker/scripts/veafSecurity.md",
         "veafserverhook — hook serveur veaf": "mission-maker/scripts/veafServerHook.md",
-        "veafshortcuts — aliases de marqueurs": "mission-maker/scripts/veafShortcuts.md",
+        "veafshortcuts — alias de marqueurs": "mission-maker/scripts/veafShortcuts.md",
         "veafskynetiadshelper — intégration skynet iads": "mission-maker/scripts/veafSkynetIadsHelper.md",
         "veafspawn — apparition dynamique d'unités": "mission-maker/scripts/veafSpawn.md",
         "veafsupport — awacs et ravitailleurs hors de portée": "mission-maker/scripts/veafSupport.md",

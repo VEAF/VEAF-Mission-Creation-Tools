@@ -975,20 +975,25 @@ function veafCampaignLogistics.sitacSupply(side)
     end
   end
   for _, record in ipairs(veafCampaignOps and veafCampaignOps.helicopters or {}) do
-    if record.side == side and not record.done then
-      local from, to = veafCampaign.zones[record.from], veafCampaign.zones[record.to]
+    -- a capture helicopter takes a zone, it supplies nothing
+    if record.side == side and record.kind == "resupply" and not record.done then
       local route = {}
-      if from then
-        table.insert(route, veafCampaign.latLonPair(from:getCenter()))
+      local from, to = veafCampaign.zones[record.from], veafCampaign.zones[record.to]
+      local start = record.start or (from and from:getCenter())
+      local landing = record.landing or (to and to:getCenter())
+      if start then
+        table.insert(route, veafCampaign.latLonPair(start))
       end
-      if to then
-        table.insert(route, veafCampaign.latLonPair(to:getCenter()))
+      if landing then
+        table.insert(route, veafCampaign.latLonPair(landing))
       end
       table.insert(deliveries, {
         zone = record.to,
         source = record.from,
         how = "helicopter",
         phase = record.landedAt and "landed" or "in_the_air",
+        eta = veafCampaignOps.helicopterSecondsLeft(record),
+        cost = record.cost,
         route = route,
       })
     end

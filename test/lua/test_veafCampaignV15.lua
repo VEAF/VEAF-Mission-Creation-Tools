@@ -3460,26 +3460,70 @@ function TestCampaignSitacSupply:test_a_road_convoy_takes_the_axis_of_its_entry_
   luaunit.assertEquals(delivery.route, fromUnits)
 end
 
-function TestCampaignSitacSupply:test_a_supply_helicopter_flies_from_its_zone_to_the_zone_it_supplies()
+--- A supply helicopter's record as `sendHelicopter` writes it, its group flying at x = 20000.
+local function helicopterRecord(fields)
+  local record = {
+    name = "blue supply Poti",
+    side = "blue",
+    from = "Kobuleti",
+    to = "Poti",
+    kind = "resupply",
+    startedAt = 0,
+    cost = 15,
+    start = { x = 10, z = 5 },
+    landing = { x = 50000, z = 0 },
+    speed = 40,
+  }
+  for key, value in pairs(fields or {}) do
+    record[key] = value
+  end
+  dcs_mocks.addGroup(record.name, {
+    getUnits = function()
+      return { unitAt({ x = 20000, z = 0 }, { inAir = true }) }
+    end,
+  })
+  return record
+end
+
+function TestCampaignSitacSupply:test_a_supply_helicopter_flies_from_its_takeoff_point_to_the_zone_it_supplies()
   start()
-  local record = { name = "blue supply Poti", side = "blue", from = "Kobuleti", to = "Poti", kind = "reinforce", startedAt = 0 }
-  veafCampaignOps.helicopters = { record, { name = "red supply", side = "red", from = "Senaki", to = "Zugdidi", done = true } }
+  local record = helicopterRecord()
+  veafCampaignOps.helicopters =
+    { record, { name = "red supply", side = "red", from = "Senaki", to = "Zugdidi", kind = "resupply", done = true } }
   local delivery = supplyOf("blue").deliveries[1]
   luaunit.assertEquals(delivery.how, "helicopter")
   luaunit.assertEquals(delivery.phase, "in_the_air")
   luaunit.assertEquals({ delivery.zone, delivery.source }, { "Poti", "Kobuleti" })
-  luaunit.assertEquals(delivery.route, { pair(0), pair(50000) })
-  luaunit.assertNil(delivery.eta)
+  luaunit.assertEquals(delivery.route, { pair(10, 5), pair(50000) }, "from where it took off, not from the zone's centre")
+  luaunit.assertEquals(delivery.cost, 15)
+  luaunit.assertEquals(delivery.eta, 750, "30 km left at 40 m/s")
   luaunit.assertEquals(#supplyOf("blue").deliveries, 1)
   luaunit.assertEquals(#supplyOf("red").deliveries, 0, "a finished helicopter is not listed")
   record.landedAt = 90
-  luaunit.assertEquals(supplyOf("blue").deliveries[1].phase, "landed")
+  delivery = supplyOf("blue").deliveries[1]
+  luaunit.assertEquals(delivery.phase, "landed")
+  luaunit.assertEquals(delivery.eta, 0)
+end
+
+function TestCampaignSitacSupply:test_a_helicopter_that_cannot_be_read_has_no_eta()
+  start()
+  veafCampaignOps.helicopters = { helicopterRecord({ name = "gone" }) }
+  dcs_mocks.removeGroup("gone")
+  local delivery = supplyOf("blue").deliveries[1]
+  luaunit.assertNil(delivery.eta)
+  luaunit.assertEquals(delivery.cost, 15)
+end
+
+function TestCampaignSitacSupply:test_a_capture_helicopter_is_no_supply()
+  start()
+  veafCampaignOps.helicopters = { helicopterRecord({ kind = "capture", to = "Senaki" }) }
+  luaunit.assertEquals(supplyOf("blue").deliveries, {})
 end
 
 function TestCampaignSitacSupply:test_every_list_is_a_sequence_with_no_hole_also_once_written()
   senakiNeedsConvoys(self)
   veafCampaignLogistics.dispatchDeliveries(0)
-  veafCampaignOps.helicopters = { { name = "h", side = "blue", from = "Kobuleti", to = "Poti", startedAt = 0 } }
+  veafCampaignOps.helicopters = { helicopterRecord() }
   local sitac = veafCampaign.stateTable().sitac
   local reloaded = assert(loadstring("return " .. veafCampaign.serialize(sitac)))()
   for _, block in ipairs({ sitac.supply, reloaded.supply }) do

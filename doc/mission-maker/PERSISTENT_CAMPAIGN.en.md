@@ -323,10 +323,10 @@ sitac = {
   `factories` lists the side's factories: `{ zone, standing, total }` (buildings standing and total).
   `routes` gives, for each zone of the side, `{ zone, source, kind, delay }`: the zone that supplies it, its kind (`factory` or `depot`) and the delay in **seconds**; a zone no source reaches is `{ zone, cut_off = true }`, with no source.
   `deliveries` lists what is on its way: `{ zone, source, how, phase, eta, cost, route }`.
-  `how` is `convoy`, `staged` (a static convoy standing in view) or `helicopter` (a supply helicopter, with no `cost` or `eta`).
+  `how` is `convoy`, `staged` (a static convoy standing in view) or `helicopter` (a supply helicopter; a capture helicopter is not listed).
   `phase` is `waiting_calm` (the zone cannot be supplied: under fire, an enemy convoy near, an enemy on the ground), `waiting_delay` (the delay is running), `staged`, `on_road`, or `in_the_air` / `landed` for a helicopter.
-  `eta` is the time left in **seconds** when it can be told (on the road, it is the straight line to the zone at `assault_speed`: an under-estimate); `cost` is the resource points the delivery was paid.
-  `route` is the path, as `[lat, lon]` pairs: a convoy on the road follows the same axis as its entry in `units`; a helicopter, the line from the zone it took off from to the zone it supplies; a staged convoy, the point where it stands; a delivery waiting for calm or for its delay, the line from its source to the zone (one point for a zone that supplies itself).
+  `eta` is the time left in **seconds** when it can be told (on the road, it is the straight line to the zone at `assault_speed`: an under-estimate; for a helicopter, the distance left to its landing spot at its cruise speed, 0 once landed); `cost` is the resource points the delivery was paid.
+  `route` is the path, as `[lat, lon]` pairs: a convoy on the road follows the same axis as its entry in `units`; a helicopter, the line from its exact take-off point to its landing spot in the zone it supplies; a staged convoy, the point where it stands; a delivery waiting for calm or for its delay, the line from its source to the zone (one point for a zone that supplies itself).
   The lists have **no hole**, so that they stay lists once the bot converts them to JSON.
 
 The next five lists use the **field names of Foothold's save**, so that the sitac shows them as it shows Foothold's.

@@ -22,7 +22,7 @@ Définit des zones qui protègent une coalition : toute unité d'une autre coali
 veafSanctuary.initialize()
 ```
 
-Puis définir les zones :
+Définissez ensuite les zones :
 
 ```lua
 local zone = VeafSanctuaryZone:new()
@@ -67,7 +67,7 @@ modules:
 |-------|------|--------|--------|-------------|
 | `enabled` | booléen | `true` | Non | Activer ou désactiver le module |
 | `logLevel` | string | *(global)* | Non | Surcharge du niveau de log par module |
-| `sanctuary_zones` | objet[] | `[]` | Non | Liste des zones sanctuary |
+| `sanctuary_zones` | objet[] | `[]` | Non | Liste des zones sanctuaires |
 | `sanctuary_zones[].name` | string | — | Oui | Identifiant interne |
 | `sanctuary_zones[].polygon_units` | string[] | — | Un des deux | Noms d'unités DCS définissant le périmètre du polygone |
 | `sanctuary_zones[].trigger_zone` | string | — | Un des deux | Nom d'une zone de déclenchement de la mission : le sanctuaire est son cercle (centre et rayon). Exactement un de `trigger_zone` et `polygon_units` : les deux, ou aucun, sont refusés au build ; une zone absente de la mission est une erreur de `validate` |
@@ -97,7 +97,7 @@ modules:
 
 ## Méthodes du builder
 
-Les zones sont construites avec `VeafSanctuaryZone:new()` puis enregistrées via `veafSanctuary.addZone(zone)`. Chaque setter retourne la zone, ce qui permet le chaînage.
+Les zones sont construites avec `VeafSanctuaryZone:new()` puis enregistrées via `veafSanctuary.addZone(zone)`. Chaque setter renvoie la zone, ce qui permet le chaînage.
 
 | Méthode | Description |
 |---------|-------------|
@@ -125,7 +125,7 @@ Les zones sont construites avec `VeafSanctuaryZone:new()` puis enregistrées via
 - Une zone se définit par polygone, par cercle (position + rayon) ou depuis une zone de trigger DCS (`addZoneFromTriggerZone`)
 - Par défaut, aucune destruction instantanée : `delay_instant` vaut -1 (désactivé) ; l'escalade avertissement → défenses → destruction suit les délais configurés
 - Fonctionne pour les aéronefs et les unités terrestres
-- N'affecte pas la coalition qui possède le sanctuary
+- N'affecte pas la coalition qui possède le sanctuaire
 
 ---
 

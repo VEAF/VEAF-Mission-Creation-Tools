@@ -58,7 +58,7 @@ Chaque commande sécurisée déclare son palier en littéral au moment de son en
 
 ## Définir les mots de passe
 
-Les mots de passe sont stockés sous forme de hachages SHA-1 pour la sécurité. Utiliser la fonction intégrée `sha1` :
+Les mots de passe sont stockés sous forme de hachages SHA-1 pour la sécurité. Utilisez la fonction intégrée `sha1` :
 
 ```lua
 -- Dans mission-script.lua (après chargement de veafSecurity)
@@ -78,7 +78,7 @@ veafSecurity.password_L1[sha1.hex("monMotDePasseMembreDeConfiance")] = true
 > VEAF, qui est publié dans un dépôt public : la mission resterait ouverte avec le mot de passe
 > par défaut.
 
-> Ne pas committer de mots de passe en clair dans les fichiers de mission. Utiliser uniquement des hachages.
+> Ne committez pas de mots de passe en clair dans les fichiers de mission. Utilisez uniquement des hachages.
 
 ---
 
@@ -148,7 +148,7 @@ veaf.SecurityDisabled = true
 
 Cela contourne toutes les vérifications de sécurité globalement.
 
-!!! warning "`veafSecurity.SecurityDisabled` : ancienne orthographe, encore honorée"
+!!! warning "`veafSecurity.SecurityDisabled` : ancienne orthographe, encore acceptée"
     Les missions écrites avant juin 2026 utilisent `veafSecurity.SecurityDisabled` (avec le préfixe
     du module). Ce nom a été retiré par erreur : il était considéré comme jamais assigné, alors
     qu'il s'agit d'un réglage **de mission** — les seuls endroits qui l'assignent sont donc les

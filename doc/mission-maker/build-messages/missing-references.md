@@ -159,7 +159,7 @@ sans `shape_name` n'est pas créé du tout. Dans une zone de combat, l'objectif 
 en jeu, et la zone tire ses éléments parmi ce qui reste.
 
 **D'où ça vient.** L'éditeur écrit toujours ce champ ; il manque sur un statique posé par un outil.
-Les actions MCP l'écrivent depuis FIX-IN-GAME-TEST-FINDINGS ; ce message attrape les missions
+Les actions MCP l'écrivent depuis FIX-IN-GAME-TEST-FINDINGS ; ce message repère les missions
 construites avant.
 
 **Les issues.** Ajouter `shape_name` sur l'unité avec la valeur donnée, ou replacer le statique dans

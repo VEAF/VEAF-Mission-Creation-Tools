@@ -26,8 +26,8 @@ build ne sait pas ce que vous en voulez.
 > mission.yaml pour supprimer cet avertissement.
 
 **Lisez bien la deuxième phrase : le fichier *est* embarqué.** Rien n'est laissé de côté, rien
-n'est perdu. Le build vous signale seulement qu'il le charge sans savoir quand vous vouliez qu'il
-le soit.
+n'est perdu. Le build vous signale seulement qu'il le charge sans savoir à quel moment vous voulez qu'il
+soit chargé.
 
 **Comment le reproduire.** Déposez n'importe quel `.lua` dans `src/scripts/` sans le déclarer, et
 reconstruisez.

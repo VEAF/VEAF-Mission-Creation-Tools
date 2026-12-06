@@ -3323,4 +3323,277 @@ function TestCampaignEconomySummary:test_the_enemy_flights_and_helicopters_book_
   luaunit.assertEquals(spent.helicopter.amount, 15)
 end
 
+-- ---------------------------------------------------------------------------
+-- The `supply` block of the sitac block (FEAT-CAMPAIGN-SITAC-UNITS 05)
+-- ---------------------------------------------------------------------------
+TestCampaignSitacSupply = {
+  setUp = function(self)
+    TestCampaignStaging.setUp(self)
+    self.LOtoLL = coord.LOtoLL
+    -- one degree of latitude per 100 km north, of longitude per 100 km east, from 36N 37E
+    coord.LOtoLL = function(point)
+      return 36 + point.x / 100000, 37 + point.z / 100000, 0
+    end
+  end,
+  tearDown = function(self)
+    coord.LOtoLL = self.LOtoLL
+    dcs_mocks.currentTime = 0
+    veafCampaignOps.helicopters = {}
+    TestCampaignStaging.tearDown(self)
+  end,
+}
+
+local function supplyOf(side)
+  return veafCampaign.stateTable().sitac.supply[side]
+end
+
+--- A point of the map as the block writes it.
+local function pair(x, z)
+  return { 36 + x / 100000, 37 + (z or 0) / 100000 }
+end
+
+--- Whether a table is a sequence with no hole: the keys are 1..n and nothing else.
+local function isSequence(list)
+  local count = 0
+  for _ in pairs(list) do
+    count = count + 1
+  end
+  return count == #list
+end
+
+function TestCampaignSitacSupply:test_both_sides_are_present_with_their_stock_and_production()
+  start()
+  veafCampaignLogistics.stocks.blue, veafCampaignLogistics.stocks.red = 700, 250
+  local supply = veafCampaign.stateTable().sitac.supply
+  luaunit.assertEquals(supply.blue.stock, 700)
+  luaunit.assertEquals(supply.red.stock, 250)
+  luaunit.assertEquals(supply.red.per_hour, math.floor(veafCampaignLogistics.productionPerHour("red")))
+  luaunit.assertTrue(supply.red.per_hour > supply.blue.per_hour, "red owns the factory")
+  luaunit.assertEquals(supply.blue.deliveries, {})
+  luaunit.assertEquals(supply.red.deliveries, {})
+end
+
+function TestCampaignSitacSupply:test_a_factory_is_listed_with_its_buildings_standing()
+  start()
+  local structures = veafCampaign.zones["Tkvarcheli"].entry.structures
+  structures[1].alive = false
+  luaunit.assertEquals(supplyOf("red").factories, { { zone = "Tkvarcheli", standing = #structures - 1, total = #structures } })
+  luaunit.assertEquals(supplyOf("blue").factories, {})
+end
+
+function TestCampaignSitacSupply:test_a_route_gives_its_source_kind_and_delay_in_seconds()
+  start()
+  local routes = supplyOf("red").routes
+  luaunit.assertEquals(routes[1], { zone = "Senaki", source = "Tkvarcheli", kind = "factory", delay = 1200 })
+  luaunit.assertEquals(routes[2], { zone = "Zugdidi", source = "Tkvarcheli", kind = "factory", delay = 600 })
+  luaunit.assertEquals(routes[3], { zone = "Tkvarcheli", source = "Tkvarcheli", kind = "factory", delay = 0 })
+end
+
+function TestCampaignSitacSupply:test_a_zone_no_source_reaches_is_listed_as_cut_off()
+  start()
+  destroyAllBuildingsOf("Tkvarcheli")
+  for _, side in ipairs({ "red", "blue" }) do
+    for _, route in ipairs(supplyOf(side).routes) do
+      luaunit.assertEquals(route, { zone = route.zone, cut_off = true })
+    end
+  end
+  luaunit.assertEquals(#supplyOf("blue").routes, 2, "Kobuleti and Poti, the zones of the side only")
+end
+
+function TestCampaignSitacSupply:test_a_delivery_still_waiting_for_its_delay_runs_from_its_source_to_its_zone()
+  start()
+  veafCampaign.zones["Zugdidi"].entry.garrison = garrison("Zugdidi", { 1 })
+  veafCampaignLogistics.dispatchDeliveries(0)
+  dcs_mocks.currentTime = 100
+  local delivery = supplyOf("red").deliveries[1]
+  luaunit.assertEquals(delivery.zone, "Zugdidi")
+  luaunit.assertEquals(delivery.source, "Tkvarcheli")
+  luaunit.assertEquals(delivery.how, "timer")
+  luaunit.assertEquals(delivery.phase, "waiting_delay")
+  luaunit.assertEquals(delivery.eta, 500)
+  luaunit.assertEquals(delivery.cost, veafCampaignLogistics.deliveries[1].cost)
+  luaunit.assertEquals(delivery.route, { pair(200000), pair(150000) })
+  luaunit.assertEquals(#supplyOf("blue").deliveries, 0, "the other side's list is its own")
+end
+
+function TestCampaignSitacSupply:test_a_delivery_waiting_for_calm_says_so_with_the_time_left()
+  factoryUnderStaging()
+  dcs_mocks.currentTime = 1100 -- the zone lost a unit at 1000: calm at 1300, due at 1300 + 120 s of staging
+  local delivery = supplyOf("red").deliveries[1]
+  luaunit.assertEquals(delivery.phase, "waiting_calm")
+  luaunit.assertEquals(delivery.eta, 320)
+  luaunit.assertEquals(delivery.how, "timer", "nothing stands yet: only the delay")
+  luaunit.assertEquals(delivery.cost, 6)
+  luaunit.assertEquals(delivery.route, { pair(200000) }, "a zone that supplies itself: one point")
+end
+
+function TestCampaignSitacSupply:test_a_staged_convoy_is_the_point_where_it_stands()
+  factoryUnderStaging()
+  veafCampaignLogistics.arriveDeliveries(1300)
+  dcs_mocks.currentTime = 1350
+  local delivery = supplyOf("red").deliveries[1]
+  luaunit.assertEquals(delivery.how, "staged")
+  luaunit.assertEquals(delivery.phase, "staged")
+  luaunit.assertEquals(delivery.eta, 70)
+  luaunit.assertEquals(#delivery.route, 1)
+  local unit = self.staged[1].group.units[1]
+  luaunit.assertEquals(delivery.route[1], pair(unit.x, unit.y))
+end
+
+function TestCampaignSitacSupply:test_a_zone_that_supplies_itself_is_a_timer_until_its_convoy_stands()
+  factoryUnderStaging()
+  luaunit.assertEquals(supplyOf("red").deliveries[1].how, "timer")
+  veafCampaignLogistics.arriveDeliveries(1300)
+  luaunit.assertEquals(supplyOf("red").deliveries[1].how, "staged")
+end
+
+function TestCampaignSitacSupply:test_a_cut_off_zone_repaired_anyway_is_a_timer_with_the_real_record_shape()
+  start({ network = { convoy_units = 0 } })
+  veafCampaign.zones["Zugdidi"].entry.garrison = garrison("Zugdidi", { 1 })
+  veafCampaignLogistics.dispatchDeliveries(0)
+  local record = veafCampaignLogistics.deliveries[1]
+  luaunit.assertNil(record.convoy)
+  luaunit.assertNil(record.stage)
+  local delivery = supplyOf("red").deliveries[1]
+  luaunit.assertEquals(delivery.how, "timer")
+  luaunit.assertEquals(delivery.phase, "waiting_delay")
+end
+
+function TestCampaignSitacSupply:test_a_staged_convoy_held_for_lack_of_calm_reads_waiting_calm()
+  local tkvarcheli = factoryUnderStaging()
+  veafCampaignLogistics.arriveDeliveries(1300)
+  dcs_mocks.currentTime = 1419
+  luaunit.assertEquals(supplyOf("red").deliveries[1].phase, "staged")
+  tkvarcheli.lastLossAt = 1350 -- attacked meanwhile: the units wait, the convoy stays
+  dcs_mocks.currentTime = 1420
+  local delivery = supplyOf("red").deliveries[1]
+  luaunit.assertEquals(delivery.phase, "waiting_calm")
+  luaunit.assertNil(delivery.eta)
+  luaunit.assertEquals(delivery.how, "staged", "the convoy is still there")
+  luaunit.assertEquals(#delivery.route, 1)
+end
+
+function TestCampaignSitacSupply:test_a_convoy_that_arrived_but_is_held_reads_waiting_calm()
+  local senaki = senakiNeedsConvoys(self)
+  veafCampaignLogistics.dispatchDeliveries(0)
+  convoyTo(self, senaki:getCenter())
+  luaunit.assertEquals(supplyOf("red").deliveries[1].phase, "on_road", "arrived, nothing holds it: next beat")
+  luaunit.assertEquals(supplyOf("red").deliveries[1].eta, 0)
+  senaki.lastLossAt = 0
+  dcs_mocks.currentTime = 100
+  local delivery = supplyOf("red").deliveries[1]
+  luaunit.assertEquals(delivery.phase, "waiting_calm")
+  luaunit.assertNil(delivery.eta)
+  luaunit.assertEquals(delivery.how, "convoy")
+end
+
+function TestCampaignSitacSupply:test_a_road_convoy_takes_the_axis_of_its_entry_in_units()
+  local senaki = senakiNeedsConvoys(self)
+  veafCampaignLogistics.dispatchDeliveries(0)
+  convoyTo(self, { x = 150000, z = 0 }) -- 50 km from Senaki, at 40 km/h
+  local sitac = veafCampaign.stateTable().sitac
+  local delivery = sitac.supply.red.deliveries[1]
+  luaunit.assertEquals(delivery.phase, "on_road")
+  luaunit.assertEquals(delivery.how, "convoy")
+  luaunit.assertEquals(delivery.eta, 4500)
+  luaunit.assertEquals(delivery.cost, veafCampaignLogistics.deliveries[1].cost)
+  luaunit.assertEquals(delivery.route, { pair(200000), pair(senaki:getCenter().x) })
+  local fromUnits
+  for _, unit in ipairs(sitac.units) do
+    if unit.kind == "convoy" and unit.route then
+      fromUnits = unit.route
+    end
+  end
+  luaunit.assertEquals(delivery.route, fromUnits)
+end
+
+--- A supply helicopter's record as `sendHelicopter` writes it, its group flying at x = 20000.
+local function helicopterRecord(fields)
+  local record = {
+    name = "blue supply Poti",
+    side = "blue",
+    from = "Kobuleti",
+    to = "Poti",
+    kind = "resupply",
+    startedAt = 0,
+    cost = 15,
+    start = { x = 10, z = 5 },
+    landing = { x = 50000, z = 0 },
+    speed = 40,
+  }
+  for key, value in pairs(fields or {}) do
+    record[key] = value
+  end
+  dcs_mocks.addGroup(record.name, {
+    getUnits = function()
+      return { unitAt({ x = 20000, z = 0 }, { inAir = true }) }
+    end,
+  })
+  return record
+end
+
+function TestCampaignSitacSupply:test_a_supply_helicopter_flies_from_its_takeoff_point_to_the_zone_it_supplies()
+  start()
+  local record = helicopterRecord()
+  veafCampaignOps.helicopters =
+    { record, { name = "red supply", side = "red", from = "Senaki", to = "Zugdidi", kind = "resupply", done = true } }
+  local delivery = supplyOf("blue").deliveries[1]
+  luaunit.assertEquals(delivery.how, "helicopter")
+  luaunit.assertEquals(delivery.phase, "in_the_air")
+  luaunit.assertEquals({ delivery.zone, delivery.source }, { "Poti", "Kobuleti" })
+  luaunit.assertEquals(delivery.route, { pair(10, 5), pair(50000) }, "from where it took off, not from the zone's centre")
+  luaunit.assertEquals(delivery.cost, 15)
+  luaunit.assertEquals(delivery.eta, 750, "30 km left at 40 m/s")
+  luaunit.assertEquals(#supplyOf("blue").deliveries, 1)
+  luaunit.assertEquals(#supplyOf("red").deliveries, 0, "a finished helicopter is not listed")
+  record.landedAt = 90
+  delivery = supplyOf("blue").deliveries[1]
+  luaunit.assertEquals(delivery.phase, "landed")
+  luaunit.assertEquals(delivery.eta, 0)
+end
+
+function TestCampaignSitacSupply:test_a_helicopter_that_cannot_be_read_has_no_eta()
+  start()
+  veafCampaignOps.helicopters = { helicopterRecord({ name = "gone" }) }
+  dcs_mocks.removeGroup("gone")
+  local delivery = supplyOf("blue").deliveries[1]
+  luaunit.assertNil(delivery.eta)
+  luaunit.assertEquals(delivery.cost, 15)
+end
+
+function TestCampaignSitacSupply:test_a_capture_helicopter_is_no_supply()
+  start()
+  veafCampaignOps.helicopters = { helicopterRecord({ kind = "capture", to = "Senaki" }) }
+  luaunit.assertEquals(supplyOf("blue").deliveries, {})
+end
+
+function TestCampaignSitacSupply:test_every_list_is_a_sequence_with_no_hole_also_once_written()
+  senakiNeedsConvoys(self)
+  veafCampaignLogistics.dispatchDeliveries(0)
+  veafCampaignOps.helicopters = { helicopterRecord() }
+  local sitac = veafCampaign.stateTable().sitac
+  local reloaded = assert(loadstring("return " .. veafCampaign.serialize(sitac)))()
+  for _, block in ipairs({ sitac.supply, reloaded.supply }) do
+    for _, side in ipairs({ "blue", "red" }) do
+      local supply = block[side]
+      for _, name in ipairs({ "factories", "routes", "deliveries" }) do
+        luaunit.assertTrue(isSequence(supply[name]), side .. "." .. name)
+      end
+      for _, delivery in ipairs(supply.deliveries) do
+        luaunit.assertTrue(isSequence(delivery.route))
+      end
+    end
+  end
+  luaunit.assertEquals(#reloaded.supply.red.deliveries, 1)
+end
+
+function TestCampaignSitacSupply:test_the_block_leaves_the_sides_as_they_were()
+  start()
+  veafCampaignLogistics.stocks.blue, veafCampaignLogistics.stocks.red = 700, 250
+  local sides = veafCampaign.stateTable().sitac.sides
+  luaunit.assertEquals(sides.blue.resources, 700)
+  luaunit.assertEquals(sides.red, { resources = 250 })
+  luaunit.assertNil(sides.blue.supply)
+end
+
 os.exit(luaunit.LuaUnit.run())

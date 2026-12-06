@@ -4536,6 +4536,24 @@ function veafCampaign.sitacUnitOf(record)
   }
 end
 
+--- A point of the map as a `[lat, lon]` pair, the order a web map takes.
+--- @param p table a point with `x` and `z`
+--- @return table `{ lat, lon }`
+function veafCampaign.latLonPair(p)
+  local lat, lon = coord.LOtoLL({ x = p.x, y = 0, z = p.z })
+  return { lat, lon }
+end
+
+--- A convoy's axis, the line the F10 map draws, as two `[lat, lon]` pairs; nil when the record has none.
+--- @param record table the convoy's record
+--- @return table|nil
+function veafCampaign.convoyAxis(record)
+  if record.axisFrom and record.axisTo then
+    return { veafCampaign.latLonPair(record.axisFrom), veafCampaign.latLonPair(record.axisTo) }
+  end
+  return nil
+end
+
 --- The units a web map can place, read as they stand, with no conversion (FEAT-CAMPAIGN-SAVE-INCREMENTAL 01): the
 --- living garrison units of every zone held by a side and the vehicles of every convoy under way, each with its map
 --- `x`/`z`. A garrison unit of an awake zone is where it **is** in the world (its mobile platoons drive about without
@@ -4578,6 +4596,7 @@ function veafCampaign.sitacUnitRecords()
   for _, record in ipairs(veafCampaign.convoys) do
     if not record.ended then
       local detected = record.side == own or record.reported == true
+      -- raw points: converted with the unit, in the drain (`sitacUnitOf`)
       local route
       if record.axisFrom and record.axisTo then
         route = { { x = record.axisFrom.x, z = record.axisFrom.z }, { x = record.axisTo.x, z = record.axisTo.z } }
@@ -4613,6 +4632,20 @@ function veafCampaign.sitacUnits()
     table.insert(units, veafCampaign.sitacUnitOf(record))
   end
   return units
+end
+
+--- The supply network of each side, rebuilt at every save (FEAT-CAMPAIGN-SITAC-UNITS 05): stock, production, factories, each
+--- zone's route and the deliveries under way with their phase and path. Written by `veafCampaignLogistics.sitacSupply`; a campaign
+--- without logistics has none. The reader (the bot) filters by access level: the state file is not public.
+--- @return table by side, or empty
+function veafCampaign.sitacSupply()
+  local supply = {}
+  if veafCampaignLogistics and veafCampaignLogistics.active and veafCampaignLogistics.sitacSupply then
+    for side in pairs(veafCampaign.SIDES) do
+      supply[side] = veafCampaignLogistics.sitacSupply(side)
+    end
+  end
+  return supply
 end
 
 --- What a web map outside DCS needs to draw the campaign (FEAT-CAMPAIGN-SITAC-STATE): positions in lat/lon,
@@ -4716,6 +4749,7 @@ function veafCampaign.sitacTable(withoutUnits)
     support = veafCampaign.sitacSupport(),
     bullseye = veafCampaign.sitacBullseye(),
     units = not withoutUnits and veafCampaign.sitacUnits() or nil,
+    supply = veafCampaign.sitacSupply(),
   }
 end
 
@@ -5033,7 +5067,9 @@ function veafCampaign.saveWork(snapshot)
     end)
   end
   add(1, function()
-    -- the block but its units, built now: the units below are those of the snapshot
+    -- the block but its units, built now, `supply` included: it converts its routes to lat/lon (`coord`) and its
+    -- `eta` and `phase` read the clock, so it is built here, in one batch, not in the snapshot tick. The units below
+    -- are those of the snapshot
     local block = veafCampaign.sitacTable(true)
     local keys = {}
     for key in pairs(block) do

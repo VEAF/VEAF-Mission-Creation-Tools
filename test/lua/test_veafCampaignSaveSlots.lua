@@ -319,6 +319,28 @@ function TestCampaignSaveDrain:test_the_drain_writes_the_state_in_several_ticks_
   luaunit.assertTrue(veafCampaign.lastWriteOk)
 end
 
+function TestCampaignSaveDrain:test_the_supply_block_is_built_by_the_drain_not_by_the_snapshot()
+  start(self, { save_batch_units = 2 })
+  local saved, calls = veafCampaignLogistics, 0
+  veafCampaignLogistics = {
+    active = true,
+    stock = function()
+      return 100
+    end,
+    sitacSupply = function(side)
+      calls = calls + 1
+      return { stock = side == "blue" and 600 or 250 }
+    end,
+  }
+  veafCampaign.startSave()
+  local atSnapshot = calls
+  drainFor(5)
+  veafCampaignLogistics = saved
+  luaunit.assertEquals(atSnapshot, 0)
+  local written = load(self.files[SLOT_A])
+  luaunit.assertEquals(written.sitac.supply, { blue = { stock = 600 }, red = { stock = 250 } })
+end
+
 function TestCampaignSaveDrain:test_a_drain_holds_the_state_of_its_snapshot()
   start(self, { save_batch_units = 1 })
   veafCampaign.startSave()

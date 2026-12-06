@@ -1,6 +1,6 @@
 # 01 — Staged convoy replaces the timer for a zone that supplies itself
 
-Status: ⬜ ready
+Status: ✅ done
 Type: feature
 
 ## Read

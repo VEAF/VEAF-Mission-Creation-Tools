@@ -48,7 +48,7 @@ Tickets 01 and 05 (VMCT) first: 02 and 03 read what they write; 05 waits for FEA
 
 - Red aircraft are out of this version, for the advanced level. The game master sees every unit the campaign tracks. If the advanced level should see aircraft, it needs its own rule (what makes a flight detected).
 - The number of MGRS digits: 1 m is 5 + 5; ticket 01 writes that, ticket 06's measure confirms it.
-- The size of the `units` block: measured in ticket 01, with a ceiling; if it is too heavy it moves to a file of its own beside the state.
+- The size of the `units` block: **no ceiling** (David, 2026-12-06: the 100 KB figure was an unmeasured guess). The whole state is written, whatever its size, a batch per tick, by [FEAT-CAMPAIGN-SAVE-INCREMENTAL](../FEAT-CAMPAIGN-SAVE-INCREMENTAL/PRD.md); the `sitac` block stays inside the state. Measured the same day: the state is 853 KB, of which `scenery_destroyed` 768 KB, `zones` 68 KB, `sitac` 14.5 KB before this lot adds about 122 KB.
 
 ## One lot, one PR per repository
 

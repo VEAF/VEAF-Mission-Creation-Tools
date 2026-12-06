@@ -323,12 +323,92 @@ function TestCampaignFactory:test_a_delivery_rebuilds_a_building_once_the_garris
   start()
   local factory = veafCampaign.zones["Tkvarcheli"]
   factory.entry.structures[1].alive = false
+  factory.entry.structures[1].down_seconds = veafCampaign.setting("factory", "rebuild_seconds")
   factory.entry.garrison = garrison("Tkvarcheli", { 1 })
   luaunit.assertTrue(veafCampaign.deliver(factory, "red", "helicopter"))
   luaunit.assertFalse(factory.entry.structures[1].alive) -- the garrison first
   luaunit.assertTrue(veafCampaign.deliver(factory, "red", "helicopter"))
   luaunit.assertTrue(factory.entry.structures[1].alive)
   luaunit.assertFalse(veafCampaign.deliver(factory, "red", "helicopter")) -- nothing left to bring
+end
+
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 03: a destroyed building stays destroyed at least `factory.rebuild_seconds`
+function TestCampaignFactory:test_a_building_destroyed_starts_its_count_and_the_setting_defaults_to_30_minutes()
+  start()
+  local factory = veafCampaign.zones["Tkvarcheli"]
+  luaunit.assertEquals(veafCampaign.setting("factory", "rebuild_seconds"), 1800)
+  factory:onStructureLost(2)
+  luaunit.assertEquals(factory.entry.structures[2].down_seconds, 0)
+  factory:followFactory(600)
+  factory:followFactory(600)
+  luaunit.assertEquals(factory.entry.structures[2].down_seconds, 1200)
+  luaunit.assertNil(factory.entry.structures[1].down_seconds, "a standing building counts nothing")
+end
+
+function TestCampaignFactory:test_a_helicopter_that_lands_early_supplies_the_garrison_and_rebuilds_nothing()
+  start()
+  local factory = veafCampaign.zones["Tkvarcheli"]
+  factory:onStructureLost(1)
+  factory.lastLossAt = nil -- the quiet period is another rule
+  factory:followFactory(1799)
+  luaunit.assertFalse(veafCampaign.deliver(factory, "red", "helicopter"), "nothing to bring back, no building ready")
+  luaunit.assertFalse(factory.entry.structures[1].alive)
+  factory.entry.garrison = garrison("Tkvarcheli", { 1 })
+  luaunit.assertTrue(veafCampaign.deliver(factory, "red", "helicopter"), "the garrison comes back")
+  luaunit.assertFalse(factory.entry.structures[1].alive)
+end
+
+function TestCampaignFactory:test_after_the_delay_one_building_is_rebuilt_per_delivery()
+  start()
+  local factory = veafCampaign.zones["Tkvarcheli"]
+  factory:onStructureLost(1)
+  factory:onStructureLost(3)
+  factory.lastLossAt = nil -- the quiet period is another rule
+  factory:followFactory(1800)
+  luaunit.assertTrue(veafCampaign.deliver(factory, "red", "helicopter"))
+  luaunit.assertTrue(factory.entry.structures[1].alive)
+  luaunit.assertFalse(factory.entry.structures[3].alive, "one building per delivery")
+  luaunit.assertNil(factory.entry.structures[1].down_seconds)
+  luaunit.assertTrue(veafCampaign.deliver(factory, "red", "helicopter"))
+  luaunit.assertTrue(factory.entry.structures[3].alive)
+end
+
+function TestCampaignFactory:test_the_count_survives_the_save_and_does_not_run_while_the_mission_does_not()
+  memoryFileSystem(self)
+  start()
+  local factory = veafCampaign.zones["Tkvarcheli"]
+  factory:onStructureLost(2)
+  factory:followFactory(1700)
+  luaunit.assertTrue(veafCampaign.writeState())
+  start()
+  luaunit.assertEquals(veafCampaign.zones["Tkvarcheli"].entry.structures[2].down_seconds, 1700)
+  luaunit.assertFalse(veafCampaign.zones["Tkvarcheli"]:hasBuildingToRebuild())
+  veafCampaign.zones["Tkvarcheli"]:followFactory(100)
+  luaunit.assertTrue(veafCampaign.zones["Tkvarcheli"]:hasBuildingToRebuild())
+end
+
+function TestCampaignFactory:test_the_zone_s_buildings_still_in_their_delay_are_no_repair_to_fly()
+  start()
+  local factory = veafCampaign.zones["Tkvarcheli"]
+  factory:onStructureLost(1)
+  luaunit.assertTrue(factory:isDamaged())
+  luaunit.assertFalse(factory:isRepairable(), "only buildings in their delay")
+  factory:followFactory(1800)
+  luaunit.assertTrue(factory:isRepairable())
+  factory.entry.structures[1].alive = true
+  factory.entry.garrison = garrison("Tkvarcheli", { 1 })
+  luaunit.assertTrue(factory:isRepairable(), "a garrison unit is always one")
+end
+
+function TestCampaignFactory:test_a_capture_restarts_the_counters()
+  start({ resources = { enabled = false } })
+  local factory = veafCampaign.zones["Tkvarcheli"]
+  factory:onStructureLost(3)
+  factory:followFactory(1800)
+  factory:becomeNeutral()
+  factory:capturedBy("blue")
+  luaunit.assertEquals(factory.entry.structures[3].down_seconds, 0)
+  luaunit.assertFalse(factory:hasBuildingToRebuild(), "a captor does not rebuild at once a factory taken in ruins")
 end
 
 function TestCampaignFactory:test_its_buildings_survive_the_save()
@@ -830,9 +910,199 @@ function TestCampaignNetwork:test_a_delivery_waits_while_the_zone_is_under_fire(
   veafCampaignLogistics.arriveDeliveries(1200)
   luaunit.assertTrue(senaki:garrisonDamaged())
   luaunit.assertEquals(#veafCampaignLogistics.deliveries, 1, "kept, not lost")
-  veafCampaignLogistics.arriveDeliveries(1600)
+  -- model B: the zone's delay (1200 s) starts once it has been quiet for `under_fire_seconds` (300 s)
+  veafCampaignLogistics.arriveDeliveries(2499)
+  luaunit.assertTrue(senaki:garrisonDamaged())
+  veafCampaignLogistics.arriveDeliveries(2500)
   luaunit.assertFalse(senaki:garrisonDamaged())
   luaunit.assertEquals(#veafCampaignLogistics.deliveries, 0)
+end
+
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 02: the delay starts after the quiet period, and grows with the buildings destroyed
+local function destroyBuildings(zone, count)
+  for index = 1, count do
+    zone.entry.structures[index].alive = false
+  end
+end
+
+--- Tkvarcheli, the factory that supplies itself, loses `destroyed` buildings and a unit at t = 1000; the delivery's due time.
+local function selfSuppliedDue(destroyed)
+  local tkvarcheli = veafCampaign.zones["Tkvarcheli"]
+  tkvarcheli.entry.garrison = garrison("Tkvarcheli", { 1 })
+  destroyBuildings(tkvarcheli, destroyed)
+  tkvarcheli.lastLossAt = 1000
+  veafCampaignLogistics.dispatchDeliveries(1000)
+  local delivery = veafCampaignLogistics.deliveries[1]
+  luaunit.assertEquals(delivery.zone, "Tkvarcheli")
+  return veafCampaignLogistics.dueAt(delivery) - 1000
+end
+
+function TestCampaignNetwork:test_a_factory_that_supplies_itself_waits_7_12_or_17_minutes_after_its_last_loss()
+  network()
+  luaunit.assertEquals(selfSuppliedDue(0), 7 * 60, "3 of 3 standing")
+  network()
+  luaunit.assertEquals(selfSuppliedDue(1), 12 * 60, "2 of 3 standing")
+  network()
+  luaunit.assertEquals(selfSuppliedDue(2), 17 * 60, "1 of 3 standing")
+end
+
+function TestCampaignNetwork:test_the_quiet_period_and_the_delay_add_up_they_do_not_overlap()
+  network({ network = { under_fire_seconds = 300, staging_seconds = 120 } })
+  luaunit.assertEquals(selfSuppliedDue(0), 420)
+  network({ network = { under_fire_seconds = 600, staging_seconds = 120 } })
+  luaunit.assertEquals(selfSuppliedDue(0), 720)
+end
+
+function TestCampaignNetwork:test_the_slope_is_a_setting()
+  network({ network = { damaged_factory_seconds = 60 } })
+  luaunit.assertEquals(selfSuppliedDue(2), 300 + 120 + 2 * 60)
+end
+
+function TestCampaignNetwork:test_the_slope_is_added_to_every_route_from_a_damaged_factory()
+  network()
+  destroyBuildings(veafCampaign.zones["Tkvarcheli"], 1)
+  local delays = veafCampaignLogistics.supplyDelays("red")
+  luaunit.assertEquals(delays["Tkvarcheli"].delay, 300)
+  luaunit.assertEquals(delays["Zugdidi"].delay, 300 + 600)
+  luaunit.assertEquals(delays["Senaki"].delay, 300 + 1200)
+end
+
+function TestCampaignNetwork:test_a_damaged_factory_sends_nothing_to_its_neighbours_before_the_slope_has_elapsed()
+  network()
+  local tkvarcheli = veafCampaign.zones["Tkvarcheli"]
+  destroyBuildings(tkvarcheli, 1)
+  tkvarcheli.lastLossAt = 1000
+  veafCampaign.zones["Zugdidi"].entry.garrison = garrison("Zugdidi", { 1 })
+  veafCampaignLogistics.dispatchDeliveries(1200)
+  luaunit.assertEquals(#veafCampaignLogistics.deliveries, 0, "the factory's departure is held by the slope")
+  veafCampaignLogistics.dispatchDeliveries(1300)
+  luaunit.assertEquals(#veafCampaignLogistics.deliveries, 1)
+end
+
+function TestCampaignNetwork:test_a_timer_delivery_does_not_count_the_slope_twice()
+  network({ network = { convoy_units = 0 } })
+  local tkvarcheli = veafCampaign.zones["Tkvarcheli"]
+  destroyBuildings(tkvarcheli, 1)
+  tkvarcheli.lastLossAt = 1000
+  veafCampaign.zones["Zugdidi"].entry.garrison = garrison("Zugdidi", { 1 })
+  veafCampaignLogistics.dispatchDeliveries(1300)
+  luaunit.assertEquals(veafCampaignLogistics.deliveries[1].at, 1300 + 600, "the hop only: the slope was waited before the order")
+end
+
+function TestCampaignNetwork:test_a_factory_with_no_building_is_still_no_source()
+  network()
+  destroyBuildings(veafCampaign.zones["Tkvarcheli"], 3)
+  luaunit.assertNil(veafCampaignLogistics.supplyDelays("red")["Senaki"])
+end
+
+function TestCampaignNetwork:test_the_network_text_shows_the_slope()
+  network()
+  destroyBuildings(veafCampaign.zones["Tkvarcheli"], 1)
+  luaunit.assertStrContains(veafCampaignLogistics.networkText("red"), "Zugdidi")
+  luaunit.assertStrContains(veafCampaignLogistics.networkText("red"), "15 min")
+end
+
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 04: one rule decides whether a zone can be supplied
+local function enemyOnTheGround(side, options)
+  options = options or {}
+  return {
+    isExist = function()
+      return true
+    end,
+    getLife = function()
+      return 10
+    end,
+    isActive = function()
+      return true
+    end,
+    inAir = function()
+      return options.inAir == true
+    end,
+    getName = function()
+      return options.name or "an enemy"
+    end,
+    getCoalition = function()
+      return side
+    end,
+    getDesc = function()
+      return { category = options.category or Unit.Category.GROUND_UNIT }
+    end,
+  }
+end
+
+function TestCampaignNetwork:test_a_building_lost_holds_the_supply_like_a_unit()
+  network()
+  local tkvarcheli = veafCampaign.zones["Tkvarcheli"]
+  luaunit.assertTrue(veafCampaign.canBeSupplied(tkvarcheli, "red"))
+  timer.setTime(1000)
+  tkvarcheli:onStructureLost(1)
+  luaunit.assertEquals(tkvarcheli.lastLossAt, 1000)
+  timer.setTime(1100)
+  local ok, reason = veafCampaign.canBeSupplied(tkvarcheli, "red")
+  luaunit.assertFalse(ok)
+  luaunit.assertEquals(reason, "under_fire")
+  timer.setTime(1700)
+  luaunit.assertTrue(veafCampaign.canBeSupplied(tkvarcheli, "red"))
+end
+
+function TestCampaignNetwork:test_an_enemy_ground_unit_in_the_zone_holds_the_supply()
+  network()
+  local senaki = veafCampaign.zones["Senaki"]
+  dcs_mocks.searchObjectsObjects = { enemyOnTheGround(coalition.side.BLUE) }
+  local ok, reason = veafCampaign.canBeSupplied(senaki, "red")
+  luaunit.assertFalse(ok)
+  luaunit.assertEquals(reason, "enemy_on_ground")
+end
+
+function TestCampaignNetwork:test_an_enemy_crate_in_the_zone_holds_nothing()
+  network()
+  local crate = enemyOnTheGround(coalition.side.BLUE)
+  crate.getName = function()
+    return "a crate"
+  end
+  CTLDCrateManager = {
+    getInstance = function()
+      return { crates = { ["a crate"] = {} } }
+    end,
+  }
+  local searchObjects = world.searchObjects
+  world.searchObjects = function(category, _, visit)
+    if category == Object.Category.STATIC then
+      visit(crate)
+    end
+  end
+  local ok = veafCampaign.canBeSupplied(veafCampaign.zones["Senaki"], "red")
+  world.searchObjects = searchObjects
+  CTLDCrateManager = nil
+  luaunit.assertTrue(ok)
+end
+
+function TestCampaignNetwork:test_aircraft_overhead_and_friends_hold_nothing()
+  network()
+  local senaki = veafCampaign.zones["Senaki"]
+  dcs_mocks.searchObjectsObjects = {
+    enemyOnTheGround(coalition.side.BLUE, { category = Unit.Category.AIRPLANE, inAir = true }),
+    enemyOnTheGround(coalition.side.BLUE, { category = Unit.Category.HELICOPTER, inAir = true }),
+    enemyOnTheGround(coalition.side.RED),
+  }
+  luaunit.assertTrue(veafCampaign.canBeSupplied(senaki, "red"))
+end
+
+function TestCampaignNetwork:test_a_delivery_waits_while_an_enemy_stands_on_the_ground_said_once()
+  network()
+  local senaki = veafCampaign.zones["Senaki"]
+  senaki.entry.garrison = garrison("Senaki", { 1 })
+  veafCampaignLogistics.dispatchDeliveries(0)
+  dcs_mocks.searchObjectsObjects = { enemyOnTheGround(coalition.side.BLUE) }
+  dcs_mocks.logs = {}
+  veafCampaignLogistics.arriveDeliveries(1200)
+  veafCampaignLogistics.arriveDeliveries(1300)
+  luaunit.assertTrue(senaki:garrisonDamaged())
+  luaunit.assertEquals(#veafCampaignLogistics.deliveries, 1)
+  luaunit.assertEquals(#dcs_mocks.findLog("the red supply for %[Senaki%] waits: an enemy unit stands in the zone"), 1, "said once")
+  dcs_mocks.searchObjectsObjects = {}
+  veafCampaignLogistics.arriveDeliveries(1400)
+  luaunit.assertFalse(senaki:garrisonDamaged())
 end
 
 -- FIX-CAMPAIGN-SIXTH-SERVER-FLIGHT 02: on 2026-11-22 Menagh was repaired in a lull of its losses while the red assault
@@ -921,7 +1191,7 @@ function TestCampaignNetwork:test_a_zone_cut_off_waits_the_isolated_delay_when_t
   end
   veafCampaign.zones["Senaki"].entry.garrison = garrison("Senaki", { 1 })
   veafCampaignLogistics.dispatchDeliveries(0)
-  luaunit.assertEquals(veafCampaignLogistics.deliveries[1].at, 3600)
+  luaunit.assertEquals(veafCampaignLogistics.deliveries[1].at, 3600 + 120, "the isolated delay, then the staging")
 end
 
 function TestCampaignNetwork:test_the_players_zones_are_reinforced_too()
@@ -929,7 +1199,7 @@ function TestCampaignNetwork:test_the_players_zones_are_reinforced_too()
   veafCampaign.zones["Poti"].entry.garrison = garrison("Poti", { 1 })
   veafCampaignLogistics.dispatchDeliveries(0)
   luaunit.assertEquals(veafCampaignLogistics.deliveries[1].zone, "Poti")
-  luaunit.assertEquals(veafCampaignLogistics.deliveries[1].at, 3600) -- blue has no factory: cut off
+  luaunit.assertEquals(veafCampaignLogistics.deliveries[1].at, 3600 + 120) -- blue has no factory: cut off
 end
 
 function TestCampaignNetwork:test_the_players_zones_are_cut_off_like_the_others()
@@ -989,6 +1259,173 @@ end
 -- ---------------------------------------------------------------------------
 -- Supply convoys (FEAT-CAMPAIGN-SUPPLY-CONVOYS 03): a delivery drives from its source zone
 -- ---------------------------------------------------------------------------
+local function destroyAllBuildingsOf(name)
+  for _, structure in ipairs(veafCampaign.zones[name].entry.structures) do
+    structure.alive = false
+  end
+end
+
+-- ---------------------------------------------------------------------------
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 01: the staged convoy replaces the timer of a zone that supplies itself
+-- ---------------------------------------------------------------------------
+TestCampaignStaging = {
+  setUp = function(self)
+    setUpSuite(self)
+    self.addGroup = veaf.addGroup
+    self.staged = {}
+    local this = self
+    veaf.addGroup = function(group)
+      local alive = {}
+      for index, unit in ipairs(group.units) do
+        alive[index] = unitAt({ x = unit.x, z = unit.y }, { type = unit.type })
+      end
+      local record = { group = group, alive = alive, destroyed = false }
+      table.insert(this.staged, record)
+      dcs_mocks.addGroup(group.name, {
+        getUnits = function()
+          return record.alive
+        end,
+        destroy = function()
+          record.destroyed = true
+          dcs_mocks.removeGroup(group.name)
+        end,
+      })
+    end
+  end,
+  tearDown = function(self)
+    veaf.addGroup = self.addGroup
+    tearDownSuite(self)
+  end,
+}
+
+--- Tkvarcheli (a factory that supplies itself) lost a unit and all its quiet time starts at t = 1000: the convoy is due at 1300
+--- (300 s of quiet), its units at 1420 (120 s of staging).
+local function factoryUnderStaging(dead)
+  start()
+  local tkvarcheli = veafCampaign.zones["Tkvarcheli"]
+  tkvarcheli.entry.garrison = garrison("Tkvarcheli", dead or { 1 })
+  tkvarcheli.lastLossAt = 1000
+  veafCampaignLogistics.dispatchDeliveries(1000)
+  return tkvarcheli
+end
+
+function TestCampaignStaging:test_nothing_is_spawned_before_the_quiet_period_and_the_delay_are_over()
+  factoryUnderStaging()
+  luaunit.assertEquals(veafCampaignLogistics.deliveries[1].staged, true)
+  veafCampaignLogistics.arriveDeliveries(1299)
+  luaunit.assertEquals(#self.staged, 0)
+end
+
+function TestCampaignStaging:test_a_static_convoy_of_trucks_stands_next_to_the_buildings_and_the_players_are_told()
+  local tkvarcheli = factoryUnderStaging()
+  local convoysBefore = #veafCampaign.convoys
+  veafCampaignLogistics.arriveDeliveries(1300)
+  luaunit.assertEquals(#self.staged, 1)
+  local group = self.staged[1].group
+  luaunit.assertEquals(group.category, "GROUND_UNIT")
+  luaunit.assertEquals(group.country, veaf.getCountryForCoalition(coalition.side.RED))
+  local trucks = veafCasMission.TRANSPORT_TYPES[coalition.side.RED][veaf.config.era][0]
+  for _, unit in ipairs(group.units) do
+    luaunit.assertTrue(table.concat(trucks, "|"):find(unit.type, 1, true) ~= nil, unit.type .. " is a truck")
+    luaunit.assertEquals(unit.speed, 0)
+  end
+  luaunit.assertEquals(#group.units, 1, "one vehicle for the one unit missing")
+  local center = tkvarcheli:structuresCenter()
+  local unit = group.units[1]
+  luaunit.assertTrue(math.sqrt((unit.x - center.x) ^ 2 + (unit.y - center.z) ^ 2) <= 300, "next to the buildings")
+  luaunit.assertEquals(#veafCampaign.convoys, convoysBefore, "no convoy record: nothing watches it, nothing marks it")
+  local told = dcs_mocks.messagesContaining("Supply of Tkvarcheli in 2 minutes, convoy spotted")
+  luaunit.assertEquals(#told, 1)
+  luaunit.assertEquals(told[1].target, coalition.side.BLUE, "the players' side hears it")
+  luaunit.assertNil(string.find(told[1].text, "T%-72B"), "no composition of the garrison")
+  luaunit.assertTrue(tkvarcheli:garrisonDamaged())
+  veafCampaignLogistics.arriveDeliveries(1310)
+  luaunit.assertEquals(#self.staged, 1, "spawned once")
+end
+
+function TestCampaignStaging:test_after_the_staging_the_convoy_is_removed_and_the_zone_reinforced()
+  local tkvarcheli = factoryUnderStaging()
+  veafCampaignLogistics.arriveDeliveries(1300)
+  veafCampaignLogistics.arriveDeliveries(1419)
+  luaunit.assertTrue(tkvarcheli:garrisonDamaged())
+  luaunit.assertFalse(self.staged[1].destroyed)
+  veafCampaignLogistics.arriveDeliveries(1420)
+  luaunit.assertFalse(tkvarcheli:garrisonDamaged())
+  luaunit.assertTrue(self.staged[1].destroyed, "taken away")
+  luaunit.assertEquals(#veafCampaignLogistics.deliveries, 0)
+  luaunit.assertEquals(veafCampaignLogistics.counters.arrived, 1)
+  luaunit.assertEquals(veafCampaignLogistics.counters.lost, 0, "its removal is no loss")
+end
+
+function TestCampaignStaging:test_a_convoy_destroyed_in_its_staging_loses_the_delivery()
+  local tkvarcheli = factoryUnderStaging()
+  veafCampaignLogistics.arriveDeliveries(1300)
+  self.staged[1].alive = {}
+  veafCampaignLogistics.arriveDeliveries(1350)
+  luaunit.assertTrue(tkvarcheli:garrisonDamaged())
+  luaunit.assertEquals(#veafCampaignLogistics.deliveries, 0)
+  luaunit.assertEquals(veafCampaignLogistics.counters.lost, 1)
+  luaunit.assertEquals(veafCampaignLogistics.retryAt["Tkvarcheli"], 1350 + veafCampaign.setting("network", "hop_seconds"))
+  veafCampaignLogistics.dispatchDeliveries(1400)
+  luaunit.assertEquals(#veafCampaignLogistics.deliveries, 0, "not ordered again at once")
+end
+
+function TestCampaignStaging:test_the_zone_gets_back_what_the_surviving_vehicles_are_worth()
+  local tkvarcheli = factoryUnderStaging({ 1, 2 }) -- a T-72B (6 points) and a BMP-2 (4 points)
+  veafCampaignLogistics.arriveDeliveries(1300)
+  luaunit.assertEquals(#self.staged[1].group.units, 2)
+  table.remove(self.staged[1].alive, 2) -- one truck of two destroyed
+  veafCampaignLogistics.arriveDeliveries(1420)
+  local alive, total = tkvarcheli:countUnits()
+  luaunit.assertEquals({ alive, total }, { 2, 3 }, "half of 10 points: the BMP-2 only, the T-72B stays dead")
+end
+
+function TestCampaignStaging:test_a_loss_during_the_staging_holds_the_units_back_the_convoy_stays()
+  local tkvarcheli = factoryUnderStaging()
+  veafCampaignLogistics.arriveDeliveries(1300)
+  tkvarcheli.lastLossAt = 1350 -- the zone is attacked meanwhile
+  veafCampaignLogistics.arriveDeliveries(1420)
+  luaunit.assertTrue(tkvarcheli:garrisonDamaged())
+  luaunit.assertFalse(self.staged[1].destroyed, "still there, still a target")
+  veafCampaignLogistics.arriveDeliveries(1649)
+  luaunit.assertTrue(tkvarcheli:garrisonDamaged())
+  veafCampaignLogistics.arriveDeliveries(1650)
+  luaunit.assertFalse(tkvarcheli:garrisonDamaged())
+  luaunit.assertTrue(self.staged[1].destroyed)
+end
+
+function TestCampaignStaging:test_a_zone_lost_meanwhile_takes_the_convoy_away_and_gets_nothing()
+  local tkvarcheli = factoryUnderStaging()
+  veafCampaignLogistics.arriveDeliveries(1300)
+  tkvarcheli.entry.owner = "blue"
+  veafCampaignLogistics.arriveDeliveries(1350)
+  luaunit.assertTrue(self.staged[1].destroyed)
+  luaunit.assertEquals(veafCampaignLogistics.counters.lost, 1)
+  luaunit.assertEquals(#veafCampaignLogistics.deliveries, 0)
+end
+
+function TestCampaignStaging:test_a_zone_cut_off_that_is_repaired_anyway_is_staged_too()
+  start({ network = { isolated_seconds = 600 } })
+  destroyAllBuildingsOf("Tkvarcheli")
+  local senaki = veafCampaign.zones["Senaki"]
+  senaki.entry.garrison = garrison("Senaki", { 1 })
+  veafCampaignLogistics.dispatchDeliveries(0)
+  luaunit.assertEquals(veafCampaignLogistics.deliveries[1].staged, true)
+  veafCampaignLogistics.arriveDeliveries(599)
+  luaunit.assertEquals(#self.staged, 0)
+  veafCampaignLogistics.arriveDeliveries(600)
+  luaunit.assertEquals(#self.staged, 1)
+  veafCampaignLogistics.arriveDeliveries(600 + 120)
+  luaunit.assertFalse(senaki:garrisonDamaged())
+end
+
+function TestCampaignStaging:test_a_zone_that_a_convoy_reaches_by_road_is_not_staged()
+  start()
+  veafCampaign.zones["Zugdidi"].entry.garrison = garrison("Zugdidi", { 1 })
+  veafCampaignLogistics.dispatchDeliveries(0)
+  luaunit.assertNil(veafCampaignLogistics.deliveries[1].staged)
+end
+
 TestCampaignSupplyConvoys = { setUp = setUpSuite, tearDown = tearDownSuite }
 
 function TestCampaignSupplyConvoys:test_a_convoy_carries_the_cheapest_dead_up_to_its_cap()
@@ -1267,7 +1704,7 @@ function TestCampaignSupplyConvoys:test_a_factory_repairing_itself_has_nothing_t
   veafCampaignLogistics.dispatchDeliveries(0)
   luaunit.assertEquals(#self.spawns, 0)
   luaunit.assertNil(veafCampaignLogistics.deliveries[1].convoy)
-  luaunit.assertEquals(veafCampaignLogistics.deliveries[1].at, 0)
+  luaunit.assertEquals(veafCampaignLogistics.deliveries[1].at, veafCampaign.setting("network", "staging_seconds"), "the floor")
 end
 
 function TestCampaignSupplyConvoys:test_a_cap_of_zero_keeps_the_timed_delivery()

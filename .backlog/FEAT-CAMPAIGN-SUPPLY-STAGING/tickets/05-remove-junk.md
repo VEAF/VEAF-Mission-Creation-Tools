@@ -1,6 +1,6 @@
 # 05 — Clear the wreck with `world.removeJunk` before a unit is brought back
 
-Status: ⬜ ready
+Status: ✅ done
 Type: feature
 
 ## Read

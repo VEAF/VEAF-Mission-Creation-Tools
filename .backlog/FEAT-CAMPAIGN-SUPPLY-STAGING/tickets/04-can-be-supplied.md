@@ -1,6 +1,6 @@
 # 04 — One rule decides whether a zone can be supplied
 
-Status: ⬜ ready
+Status: ✅ done
 Type: feature
 
 ## Read

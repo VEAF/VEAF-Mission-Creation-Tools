@@ -6,6 +6,10 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
+### [FEAT-CAMPAIGN-SUPPLY-DOC](FEAT-CAMPAIGN-SUPPLY-DOC/PRD.md) · 🔄
+
+A documentation page, French and English, for the staged resupply and the rebuilding of factory buildings (David, 2026-12-06): the three ways to resupply, the one `canBeSupplied` rule, the delays, the 30-minute building, the convoys in waves, the settings. Values read from the code.
+
 ### [FEAT-CAMPAIGN-SITAC-BORDERS](FEAT-CAMPAIGN-SITAC-BORDERS/PRD.md) · 🔄
 
 The SITAC web map shows the territory borders like the F10 map (David, 2026-12-05): the `sitac` block gains `front` (border segments) and `territory` (each zone's cell and owner) as `[lat, lon]` points, from the F10 map's own geometry. This repository only; the drawing in `foothold-sitac` is a follow-up.

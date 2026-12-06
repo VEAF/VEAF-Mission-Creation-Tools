@@ -733,6 +733,8 @@ Credits stay the players': what they buy does not come out of the resources, and
 
 ## The supply network {#network}
 
+> A step-by-step explanation, with diagrams: [Resupply and rebuilding](CAMPAIGN_SUPPLY.en.md).
+
 A side's factories feed its zones hop by hop, along the connections, and only through the side's zones: an enemy or neutral zone cuts the path, and the rest of the network is served by a detour, later.
 
 - **A hop** from one zone to the next takes `network.hop_seconds` (600 s); **a hop that touches a depot** half of it: factory → base → base is two full hops, factory → depot → base one.

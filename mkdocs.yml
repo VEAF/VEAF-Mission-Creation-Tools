@@ -122,6 +122,7 @@ plugins:
             Combat log (veafCombatLog): Journal de combat (veafCombatLog)
             Multi-mission campaign: Campagne multi-missions
             Persistent campaign: Campagne persistante
+            Resupply and rebuilding: Ravitaillement et reconstruction
             Training versions, one per role: Versions d'entraînement par rôle
             Ground AI (veafGroundAI): IA au sol (veafGroundAI)
             Security & permissions (veafSecurity): Sécurité & permissions (veafSecurity)
@@ -180,6 +181,7 @@ nav:
     - Foothold moulinette: mission-maker/FOOTHOLD.md
     - Multi-mission campaign: mission-maker/CAMPAIGN.md
     - Persistent campaign: mission-maker/PERSISTENT_CAMPAIGN.md
+    - Resupply and rebuilding: mission-maker/CAMPAIGN_SUPPLY.md
     - Training versions, one per role: mission-maker/TRAINING_VERSIONS.md
     - Read the DCS logs: mission-maker/LOGS.md
     - Editor tips: mission-maker/EDITOR_TIPS.md

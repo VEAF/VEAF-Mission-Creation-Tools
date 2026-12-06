@@ -157,7 +157,7 @@ Voir [Le nom du fichier de la mission](../PERSISTENT_CAMPAIGN.md#mission-file).
 3. Donnez aux pilotes le dossier de théâtre (PDF) et la planchette.
 
 Pour la sauvegarde, les fichiers du serveur et le bot, voir [Administrer](admin.md).
-Une campagne déjà en cours garde ce que sa sauvegarde a tiré : une zone ajoutée prend son état déclaré, une zone retirée est ignorée.
+Une campagne déjà en cours garde ce que sa sauvegarde a déjà fixé : une zone ajoutée prend son état déclaré, une zone retirée est ignorée.
 
 ## Contrôler avant de voler {#self-check}
 

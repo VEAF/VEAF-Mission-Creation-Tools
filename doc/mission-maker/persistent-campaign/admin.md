@@ -46,11 +46,11 @@ Une victoire ou une défaite fait la même chose.
 
 Avec `mission_file` (un nom de fichier fixe), un redéploiement remplace simplement le `.miz` : la configuration du serveur n'a pas à changer.
 
-Une campagne déjà en cours garde ce que sa sauvegarde a tiré :
+Une campagne déjà en cours garde ce que sa sauvegarde a déjà fixé :
 
 - une zone ajoutée à `campaign.yaml` prend son état déclaré ;
 - une zone retirée est ignorée, et le journal le dit ;
-- une garnison déjà tirée garde sa composition : pour la tirer de nouveau avec de nouvelles règles, il faut une remise à zéro.
+- une garnison déjà générée garde sa composition : pour la générer de nouveau avec de nouvelles règles, il faut une remise à zéro.
 
 La vérification refuse une zone ajoutée après le démarrage tant que le fichier `campaign-state.yaml` du dossier de la campagne existe. Pour une campagne persistante, il ne garde rien d'utile : supprimez-le.
 

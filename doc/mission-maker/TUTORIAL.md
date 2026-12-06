@@ -371,7 +371,7 @@ Copy-Item src\presets.yaml.bak src\presets.yaml -Force
 ```
 
 !!! note "La façon dont les vrais projets font ça"
-    Copier un fichier avant de le modifier marche, mais ça ne passe pas l'échelle : au bout de
+    Copier un fichier avant de le modifier marche, mais ça ne passe pas à l'échelle : au bout de
     quelques semaines, une mission est faite d'une dizaine de fichiers qui évoluent ensemble, et
     « revenir à avant-hier » devient impossible à la main. Les outils de **gestion de versions**
     répondent exactement à ça : ils gardent l'historique complet du dossier, permettent de comparer
@@ -436,7 +436,7 @@ Puis la boucle habituelle :
 ```
 
 `validate` vous dira si `CZ-Alpha` n'existe pas dans la mission — c'est exactement le genre d'erreur
-qu'il est là pour attraper.
+qu'il est là pour repérer.
 
 **Comment savoir, avant de lancer DCS** : deux signes, dans cet ordre.
 

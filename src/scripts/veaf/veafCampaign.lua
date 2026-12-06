@@ -459,6 +459,24 @@ function veafCampaign.setting(key, sub)
   return defaults and defaults[sub]
 end
 
+--- A setting that may differ per side: a number for both, or `{ blue = n, red = n }` (`resources.start`,
+--- `resources.background_per_hour`, FEAT-CAMPAIGN-CHAINED-MISSIONS 04). A side the table leaves out has the default.
+--- @param key string
+--- @param sub string
+--- @param side string `blue` or `red`
+--- @return any
+function veafCampaign.sideSetting(key, sub, side)
+  local value = veafCampaign.setting(key, sub)
+  if type(value) ~= "table" then
+    return value
+  end
+  if value[side] ~= nil then
+    return value[side]
+  end
+  local defaults = veafCampaign.DYNAMIC_DEFAULTS[key]
+  return defaults and defaults[sub]
+end
+
 --- Whether `side` is in a setting that lists sides (`attacks`, `supply`).
 function veafCampaign.sideListed(key, side)
   for _, listed in ipairs(veafCampaign.setting(key) or {}) do
@@ -6297,6 +6315,10 @@ function veafCampaign.initialize()
   if type(data) ~= "table" or type(data.zones) ~= "table" then
     veaf.loggers.get(veafCampaign.Id):warn("no campaign data in this mission; the campaign module does nothing")
     return false
+  end
+  if veafCasMission and veafCasMission.applyTypeTables then
+    -- the garrisons are drawn from the tables the campaign declares, when it declares some
+    veafCasMission.applyTypeTables(data.garrison_types)
   end
   if veafCampaign.isPersistent() then
     veafCampaign.loadResult = veafCampaign.loadSave()

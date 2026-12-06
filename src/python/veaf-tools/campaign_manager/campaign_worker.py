@@ -28,6 +28,7 @@ from campaign_manager.mission_conditions import folder_date
 from campaign_manager.mission_deck import MissionDeckReport, mission_deck
 from campaign_manager.mission_picture import find_built_mission, read_mission_picture
 from campaign_manager.models import CampaignDefinition, CampaignState, Objective
+from campaign_manager.national_economy import NationalEconomy, national_economy, with_national_economy
 from campaign_manager.next_mission import BRIEFING_LANGUAGES, NextMissionReport, prepare_next_mission
 from campaign_manager.objective_waypoints import flight_plan_numbers
 from campaign_manager.registry import (
@@ -226,7 +227,13 @@ class CampaignWorker:
 
     def _chain(
         self, campaign: CampaignDefinition, result: Path | None
-    ) -> tuple[list[ValidationIssue], CampaignDefinition | None, CampaignState | None, CampaignRegistry | None]:
+    ) -> tuple[
+        list[ValidationIssue],
+        CampaignDefinition | None,
+        CampaignState | None,
+        CampaignRegistry | None,
+        NationalEconomy | None,
+    ]:
         """Cut a campaign of chained missions down to the mission being built.
 
         The registry says which mission that is: the one after the last finished. A result file, when given, finishes
@@ -237,31 +244,34 @@ class CampaignWorker:
             result: The result file of the mission just finished, or ``None``.
 
         Returns:
-            Every issue found, then the campaign as the coming mission sees it, its starting state and the registry
-            including the result; all ``None`` when any issue is an error.
+            Every issue found, then the campaign as the coming mission sees it, its starting state, the registry
+            including the result and the enemy's economy computed for the mission; all ``None`` when any issue is an
+            error.
         """
         registry, issues = load_registry(self.folder / REGISTRY_FILE, campaign.name)
         if registry is None:
-            return issues, None, None, None
+            return issues, None, None, None, None
         if result is not None:
             finished, read_issues = read_result(result)
             if finished is None:
-                return issues + read_issues, None, None, None
+                return issues + read_issues, None, None, None, None
             if registry.current > len(campaign.sectors):
-                return [*issues, ValidationIssue(ERROR, t("campaign.issue.chain_finished"))], None, None, None
+                return [*issues, ValidationIssue(ERROR, t("campaign.issue.chain_finished"))], None, None, None, None
             recorded, record_issues = record_result(registry, finished, campaign.sectors[registry.current - 1].name)
             if recorded is None:
-                return issues + record_issues, None, None, None
+                return issues + record_issues, None, None, None, None
             if finished.outcome == "defeat":
                 # a lost mission is played again: it is recorded, and the next one is the same sector
                 recorded.missions.pop()
             registry = recorded
         if registry.current > len(campaign.sectors):
-            return [*issues, ValidationIssue(ERROR, t("campaign.issue.chain_finished"))], None, None, None
+            return [*issues, ValidationIssue(ERROR, t("campaign.issue.chain_finished"))], None, None, None, None
         view = mission_view(campaign, registry.current)
+        economy = national_economy(campaign, registry, view)
+        view = with_national_economy(view, economy, campaign)
         state = initial_state(view)
         state.mission = registry.current - 1
-        return issues, view, state, registry
+        return issues, view, state, registry, economy
 
     def next(
         self, players: tuple[int, int] | None = None, result: Path | None = None
@@ -280,8 +290,9 @@ class CampaignWorker:
         if campaign is None:
             return issues, None
         registry: CampaignRegistry | None = None
+        economy: NationalEconomy | None = None
         if campaign.sectors:
-            chain_issues, view, state, registry = self._chain(campaign, result)
+            chain_issues, view, state, registry, economy = self._chain(campaign, result)
             if view is None or state is None:
                 return issues + chain_issues, None
             issues = issues + chain_issues
@@ -344,7 +355,10 @@ class CampaignWorker:
         if registry is not None and result is not None:
             save_registry(registry, self.folder / REGISTRY_FILE)
         return issues, replace(
-            report, deck=deck.path if deck else None, mission_deck=deck.mission_deck if deck else None
+            report,
+            deck=deck.path if deck else None,
+            mission_deck=deck.mission_deck if deck else None,
+            economy=economy,
         )
 
     def briefing(self) -> tuple[list[ValidationIssue], DeckReport | None]:
@@ -359,7 +373,7 @@ class CampaignWorker:
         if campaign is None:
             return issues, None
         if campaign.sectors:
-            chain_issues, view, chained, _ = self._chain(campaign, None)
+            chain_issues, view, chained, _, _ = self._chain(campaign, None)
             if view is None or chained is None:
                 return issues + chain_issues, None
             campaign, state = view, chained

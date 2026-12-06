@@ -321,6 +321,33 @@ Sans `--result`, il reconstruit la mission en cours.
 - La mission suivante repart de l'état déclaré dans `campaign.yaml` : seule la tête de pont garde ce que les joueurs ont pris. C'est vous qui arrêtez la mission finie et lancez la suivante sur le serveur.
 - Le fichier de mission porte le numéro de la mission : `Campagne_02` pour `mission_file: Campagne`.
 
+### L'économie de la nation {#national-economy}
+
+Une mission d'un enchaînement ne tient que les usines de son secteur, mais l'ennemi a toutes celles de la campagne.
+À chaque `campaign next`, l'outil **calcule** le stock de départ et la production de fond de l'ennemi d'après les usines qu'il lui reste.
+Avec `F` les usines que l'ennemi déclare dans toute la campagne, `D` celles que le registre dit détruites, `b` la production de fond par heure, `p` ce qu'une usine produit par heure (`factory.per_hour`) et `s` le stock de départ :
+
+| Grandeur | Calcul |
+|---|---|
+| Capacité de la nation | `b + p × F` |
+| Ce qu'elle produit maintenant | `b + p × (F − D)` |
+| Cible | le plus grand de « ce qu'elle produit maintenant » et `floor` × la capacité |
+| Stock de départ de la mission | `s` × cible ÷ capacité, arrondi |
+| Production de fond de la mission | cible − `p` × les usines ennemies de la mission, arrondi |
+
+La production de fond d'une mission porte les usines de la nation que la mission ne contient pas : le runtime ajoute, lui, la production des usines du secteur.
+Sans usine détruite, l'économie est celle que la campagne déclare, quel que soit le secteur.
+
+```yaml
+economy:
+  floor: 0.3        # 30 % de la capacité au minimum, par défaut
+```
+
+- Le plancher (`floor`, de 0 à 1) ne joue que si les joueurs ont détruit presque toute la nation : la mission reste jouable.
+- Chaque mission doit contenir au moins une usine ennemie : `campaign validate` refuse un secteur sans usine, parce que les joueurs doivent avoir une usine à détruire.
+- `resources.start` et `resources.background_per_hour` acceptent aussi un nombre par camp : `{ blue: 800, red: 300 }`. Le camp des joueurs garde ce que la campagne déclare.
+- `campaign next` affiche l'économie calculée, et l'action MCP la rend dans `economy`.
+
 ## La sauvegarde {#save}
 
 La mission écrit son état toutes les `save_seconds` (60 s) et en fin de mission, tour à tour dans l'un de deux fichiers :
@@ -1031,6 +1058,39 @@ Les gains de crédits s'écrivent, eux, que `debug` soit activé ou non :
 
 F10 → Autres → VEAF → Campagne → **Auto-contrôle (admin)** affiche une ligne `OK` ou `KO` par mécanisme : zones placées, sauvegarde relue et écrite, issue, dormance, captures, usines, territoire, ressources des deux camps, réseau (livraisons et zones coupées), spawns payants, sapeurs, entrepôts, hélicoptères, aviation, bombardiers, crédits, tâches, renseignement.
 Une ligne `KO` suffit à dire où regarder.
+
+## Une armée qui n'est pas celle du runtime {#garrison-types}
+
+Le runtime tire la garnison d'une zone dans des tables écrites par camp et par époque : le camp bleu est occidental, le camp rouge est de l'ex-Pacte de Varsovie.
+Une campagne dont le camp rouge est Israël, ou une autre armée occidentale, déclare ses propres tables dans `garrison_types`.
+Le bloc est lu comme `dynamic.air` : `campaign validate` refuse un type que le runtime ne sait pas faire apparaître.
+
+```yaml
+garrison_types:
+  red:
+    armor:                              # par niveau de blindage, de 1 à 5
+      3: [Merkava_Mk4]
+      5: [Merkava_Mk4, "M-1 Abrams"]
+    infantry_ifv: { 0: [Land_Rover_109_S3] }   # le véhicule de l'infanterie, niveaux de 0 à 5
+    infantry: ["Soldier M4 GRG"]
+    long_range_sam: [patriot]           # alias de groupes de veaf-units.yaml
+    medium_range_sam: [hawk, nasams]
+    air_defense_like: blue              # la défense sol-air courte portée du camp bleu
+```
+
+| Clé | Contenu | Remplace |
+|---|---|---|
+| `armor` | Une liste de types par niveau (1 à 5) | Les blindés des garnisons et des escortes |
+| `infantry_ifv` | Une liste de types par niveau (0 à 5) | Le véhicule qui accompagne l'infanterie |
+| `infantry` | Une liste de types | Les fantassins |
+| `long_range_sam` | Des alias de groupes | Les batteries longue portée (`long_range_sam: true` d'une zone) |
+| `medium_range_sam` | Des alias de groupes | Les batteries moyenne portée (`medium_range_sam` d'une zone) |
+| `air_defense_like` | `blue` ou `red` | La défense courte portée : le camp tire les lignes de l'autre camp |
+
+- Seule l'époque de la campagne (`era`) est remplacée. Ce que le bloc ne nomme pas reste comme le runtime l'a écrit.
+- Le bloc ne vaut que pour une campagne `persistent`. Une campagne épisodique reçoit un avertissement.
+- Un camp qui n'a pas d'équivalent exact doit le dire aux joueurs : DCS n'a ni Iron Dome, ni David's Sling, ni Arrow. Le Patriot, le Hawk ou le NASAMS les remplacent, et le briefing le précise.
+- Limite : la défense courte portée est écrite dans le code par camp. `air_defense_like` choisit les lignes de l'autre camp, il ne permet pas de nommer chaque type.
 
 ## Tous les réglages {#settings}
 

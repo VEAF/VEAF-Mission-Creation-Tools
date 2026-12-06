@@ -23,7 +23,7 @@ from veaf_libs.i18n import t
 from veaf_libs.mission_validator import ERROR, WARNING, ValidationIssue
 
 SECTORS: list[dict[str, Any]] = [
-    {"name": "Coast", "zones": ["Kobuleti", "Senaki"], "objectives": [{"capture": ["Senaki"]}]},
+    {"name": "Coast", "zones": ["Kobuleti", "Senaki", "Poti works"], "objectives": [{"capture": ["Senaki"]}]},
     {
         "name": "North",
         "zones": ["Gudauta depot"],
@@ -40,6 +40,11 @@ def _raw(sectors: Any = None, **head: Any) -> dict[str, Any]:
     for zone in raw["zones"]:
         if zone["name"] == "Gudauta depot":
             zone["kind"] = "factory"
+    # each mission holds an enemy factory (ticket 04)
+    raw["zones"].append(
+        {"name": "Poti works", "at": {"lat": 42.2, "lon": 41.7}, "size": "outpost", "side": "red", "kind": "factory"}
+    )
+    raw["connections"].append(["Senaki", "Poti works"])
     return raw
 
 
@@ -179,8 +184,8 @@ class TestTheSectors:
 class TestTheMissionView:
     def test_the_first_mission_holds_its_own_zones_only(self) -> None:
         view = mission_view(_campaign(), 1)
-        assert [zone.name for zone in view.zones] == ["Kobuleti", "Senaki"]
-        assert view.connections == (("Kobuleti", "Senaki"),)
+        assert [zone.name for zone in view.zones] == ["Kobuleti", "Senaki", "Poti works"]
+        assert view.connections == (("Kobuleti", "Senaki"), ("Senaki", "Poti works"))
         assert view.sectors == ()
         assert [o.zones for o in view.objectives] == [("Senaki",)]
 

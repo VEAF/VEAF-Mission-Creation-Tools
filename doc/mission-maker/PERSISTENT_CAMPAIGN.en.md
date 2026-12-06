@@ -321,6 +321,33 @@ Without `--result`, it builds the mission being played again.
 - The next mission starts from the state declared in `campaign.yaml`: only the bridgehead keeps what the players took. You stop the finished mission and start the next one on the server.
 - The mission file carries the mission number: `Campagne_02` for `mission_file: Campagne`.
 
+### The nation's economy {#national-economy}
+
+A mission of a chain only holds the factories of its sector, but the enemy has all those of the campaign.
+At every `campaign next`, the tool **computes** the enemy's starting stock and background production from the factories it has left.
+With `F` the factories the enemy declares in the whole campaign, `D` those the registry says are destroyed, `b` the background production an hour, `p` what a factory makes an hour (`factory.per_hour`) and `s` the starting stock:
+
+| Quantity | Computation |
+|---|---|
+| The nation's capacity | `b + p × F` |
+| What it makes now | `b + p × (F − D)` |
+| Target | the greater of "what it makes now" and `floor` × the capacity |
+| The mission's starting stock | `s` × target ÷ capacity, rounded |
+| The mission's background production | target − `p` × the enemy factories of the mission, rounded |
+
+A mission's background production carries the nation's factories the mission does not hold: the runtime adds the production of the sector's own factories itself.
+With no factory destroyed, the economy is the one the campaign declares, whatever the sector.
+
+```yaml
+economy:
+  floor: 0.3        # at least 30% of the capacity, the default
+```
+
+- The floor (`floor`, from 0 to 1) only acts when the players destroyed almost the whole nation: the mission stays playable.
+- Every mission must hold at least one enemy factory: `campaign validate` refuses a sector without one, because the players must have a factory to destroy.
+- `resources.start` and `resources.background_per_hour` also take a number per side: `{ blue: 800, red: 300 }`. The players' side keeps what the campaign declares.
+- `campaign next` prints the computed economy, and the MCP action returns it in `economy`.
+
 ## The save {#save}
 
 The mission writes its state every `save_seconds` (60 s) and at mission end, in turn to one of two files:
@@ -1031,6 +1058,39 @@ The credits earned are written whether `debug` is on or not:
 
 F10 → Other → VEAF → Campaign → **Self-check (admin)** prints one `OK` or `KO` line per mechanism: zones placed, save read and written, outcome, dormancy, captures, factories, territory, both sides' resources, network (deliveries and zones cut off), paid spawns, sappers, warehouses, helicopters, air, bombers, credits, tasks, intelligence.
 A `KO` line is enough to know where to look.
+
+## An army that is not the runtime's {#garrison-types}
+
+The runtime draws a zone's garrison from tables written per side and era: blue is Western, red is former Warsaw Pact.
+A campaign whose red side is Israel, or another Western army, declares its own tables in `garrison_types`.
+The block is read like `dynamic.air`: `campaign validate` refuses a type the runtime cannot spawn.
+
+```yaml
+garrison_types:
+  red:
+    armor:                              # per armour level, 1 to 5
+      3: [Merkava_Mk4]
+      5: [Merkava_Mk4, "M-1 Abrams"]
+    infantry_ifv: { 0: [Land_Rover_109_S3] }   # the infantry's vehicle, levels 0 to 5
+    infantry: ["Soldier M4 GRG"]
+    long_range_sam: [patriot]           # group aliases of veaf-units.yaml
+    medium_range_sam: [hawk, nasams]
+    air_defense_like: blue              # blue's short-range air defence
+```
+
+| Key | Holds | Replaces |
+|---|---|---|
+| `armor` | A list of types per level (1 to 5) | The armour of garrisons and escorts |
+| `infantry_ifv` | A list of types per level (0 to 5) | The vehicle that goes with the infantry |
+| `infantry` | A list of types | The foot soldiers |
+| `long_range_sam` | Group aliases | Long-range batteries (a zone's `long_range_sam: true`) |
+| `medium_range_sam` | Group aliases | Medium-range batteries (a zone's `medium_range_sam`) |
+| `air_defense_like` | `blue` or `red` | Short-range air defence: the side draws the other side's lines |
+
+- Only the campaign's own era (`era`) is replaced. What the block does not name stays as the runtime has it.
+- The block only applies to a `persistent` campaign. An episodic one gets a warning.
+- A side with no exact equivalent must tell the players: DCS has no Iron Dome, no David's Sling, no Arrow. The Patriot, the Hawk or the NASAMS stand in for them, and the briefing says so.
+- Limit: short-range air defence is written into the code per side. `air_defense_like` picks the other side's lines, it does not let you name each type.
 
 ## Every setting {#settings}
 

@@ -28,6 +28,7 @@ from veaf_mission_mcp.mission_settings import set_briefing
 from campaign_manager.briefing_prose import BriefingProse, MissionPage
 from campaign_manager.mission_conditions import MissionConditions, set_conditions
 from campaign_manager.models import COALITIONS, CampaignDefinition, CampaignState, Objective
+from campaign_manager.national_economy import NationalEconomy
 from campaign_manager.objective_waypoints import flight_plan_numbers, write_objective_waypoints, zone_waypoint_numbers
 from campaign_manager.radio_plan import write_campaign_radio_plan
 from campaign_manager.turn_manager import describe_change, enemy_of, evaluate_objectives, garrison_strength, outcome
@@ -79,6 +80,8 @@ class NextMissionReport:
     interpreter_commands: list[str] = field(default_factory=list)
     """The `#veafInterpreter` commands a persistent campaign's mission holds: they spawn afresh at every
     restart, outside the save."""
+    economy: NationalEconomy | None = None
+    """The enemy's economy computed for a chained mission from the factories the players destroyed before."""
     slot_airbases: list[str] = field(default_factory=list)
     """The airfields a persistent campaign's `warehouses.yaml` lists for the player side: every airfield zone,
     whatever its owner, so one captured in flight has its slots ready."""
@@ -201,11 +204,14 @@ def _persistent_data(campaign: CampaignDefinition) -> dict[str, Any]:
     """
     if campaign.mode != "persistent":
         return {}
-    return {
+    data: dict[str, Any] = {
         "persistent": True,
         "player_side": campaign.player_side,
         "dynamic": campaign.dynamic,
     }
+    if campaign.garrison_types:
+        data["garrison_types"] = campaign.garrison_types
+    return data
 
 
 def objective_label(campaign: CampaignDefinition, objective: Objective) -> str:

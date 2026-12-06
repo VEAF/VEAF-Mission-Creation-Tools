@@ -118,6 +118,9 @@ DEFAULT_SIZE_CLASSES: dict[str, SizeClass] = {
     "airfield": SizeClass("airfield", size=1, defense=5, armor=2),
 }
 
+#: The share of the enemy nation's capacity a chained mission's economy never falls below (`economy.floor`).
+DEFAULT_ECONOMY_FLOOR = 0.3
+
 #: How many zones of a declared side may hold a long-range SAM, by default.
 DEFAULT_LONG_RANGE_SAM_CAP = 2
 
@@ -244,6 +247,10 @@ class CampaignDefinition:
     """The mission's file name, without `.miz` and with no date (`campaign.mission_file`), or ``None`` for the computed one."""
     dynamic: dict[str, Any] = field(default_factory=dict)
     """The live play's settings (`dynamic:`), checked, with the aircraft resolved to payloads."""
+    economy_floor: float = DEFAULT_ECONOMY_FLOOR
+    """The share of the enemy's capacity its economy never falls below in a chained mission (`economy.floor`)."""
+    garrison_types: dict[str, Any] = field(default_factory=dict)
+    """The tables the garrisons are drawn from instead of the runtime's (`garrison_types:`), checked."""
     declared_reserves: tuple[str, ...] = ()
     """The coalitions `sides:` gives a reserve to. A persistent campaign's other side draws for free."""
     long_range_sam_cap: int = DEFAULT_LONG_RANGE_SAM_CAP

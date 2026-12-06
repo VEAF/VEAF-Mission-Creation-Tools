@@ -119,6 +119,19 @@ def campaign_next(
                     weather=f"{weather['cloud_type']}, {weather['wind_direction']:03.0f}° / {weather['wind_speed']} m/s",
                 )
             )
+        if report.economy:
+            economy = report.economy
+            console.print(
+                t(
+                    "cmd.campaign_next.economy",
+                    side=economy.side,
+                    destroyed=economy.destroyed,
+                    factories=economy.factories,
+                    start=economy.start,
+                    background=economy.background_per_hour,
+                    floor=" (floor)" if economy.floor_applied else "",
+                )
+            )
         if report.deck:
             console.print(t("cmd.campaign_briefing.done", path=report.deck, pdf=report.deck.with_suffix(".pdf")))
         if report.mission_deck:

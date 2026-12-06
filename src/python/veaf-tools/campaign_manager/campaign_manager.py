@@ -27,11 +27,13 @@ from veaf_libs.magnetic import ground_distance_m
 from veaf_libs.mission_validator import ERROR, WARNING, ValidationIssue
 
 from campaign_manager.dynamic_settings import parse_dynamic
+from campaign_manager.garrison_types import parse_garrison_types
 from campaign_manager.mission_conditions import start_seconds
 from campaign_manager.models import (
     BRIDGEHEAD_RANGE,
     COALITIONS,
     DEFAULT_CAPTURE_SECONDS,
+    DEFAULT_ECONOMY_FLOOR,
     DEFAULT_LONG_RANGE_SAM_CAP,
     DEFAULT_LONG_RANGE_SAM_SPACING,
     DEFAULT_MEDIUM_RANGE_SAM_CAP,
@@ -63,6 +65,7 @@ from campaign_manager.models import (
     ZoneLocation,
     ZoneState,
 )
+from campaign_manager.national_economy import enemy_factories
 from campaign_manager.sectors import mission_view
 
 
@@ -701,6 +704,25 @@ def _check_objectives(campaign: CampaignDefinition, issues: list[ValidationIssue
             issues.append(_error("objective_no_battery", zone=zone.name))
 
 
+def _parse_economy_floor(raw: Any, issues: list[ValidationIssue]) -> float:
+    """Read `economy.floor`: the share of the enemy's capacity a chained mission's economy never falls below.
+
+    Args:
+        raw: The `economy` block as loaded, or ``None``.
+        issues: Where every problem found is appended.
+
+    Returns:
+        The floor, from 0 to 1; the default when the block does not set it.
+    """
+    if raw is None:
+        return DEFAULT_ECONOMY_FLOOR
+    floor: Any = raw.get("floor", DEFAULT_ECONOMY_FLOOR) if isinstance(raw, dict) and set(raw) <= {"floor"} else None
+    if floor is None or not _is_number(floor) or not 0 <= floor <= 1:
+        issues.append(_error("bad_economy_floor"))
+        return DEFAULT_ECONOMY_FLOOR
+    return float(floor)
+
+
 def _parse_sectors(
     raw: Any, mode: str, declared: list[str], zones: dict[str, CampaignZone], issues: list[ValidationIssue]
 ) -> list[Sector]:
@@ -820,6 +842,8 @@ def _check_missions(campaign: CampaignDefinition, issues: list[ValidationIssue])
     for mission in range(1, len(campaign.sectors) + 1):
         view = mission_view(campaign, mission)
         found: list[ValidationIssue] = []
+        if not enemy_factories(view):
+            found.append(_error("sector_no_factory", sector=campaign.sectors[mission - 1].name))
         _check_sam_batteries(view, found)
         _check_objectives(view, found)
         unreachable = _unreachable([zone.name for zone in view.zones], list(view.connections))
@@ -910,6 +934,10 @@ def parse_campaign(raw: Any) -> tuple[CampaignDefinition | None, list[Validation
         issues.append(_error("unknown_mode", mode=mode, known=", ".join(MODES)))
     mission_file = _parse_mission_file(head.get("mission_file"), mode, issues)
     dynamic = parse_dynamic(raw.get("dynamic"), issues)
+    garrison_types = parse_garrison_types(raw.get("garrison_types"), issues)
+    economy_floor = _parse_economy_floor(raw.get("economy"), issues)
+    if garrison_types and mode != "persistent":
+        issues.append(ValidationIssue(WARNING, t("campaign.issue.garrison_types_persistent_only")))
     raw_sides = raw.get("sides")
     declared_reserves = tuple(side for side in COALITIONS if isinstance(raw_sides, dict) and side in raw_sides)
     capture_seconds = _parse_seconds(head, "capture_seconds", DEFAULT_CAPTURE_SECONDS, issues)
@@ -985,6 +1013,8 @@ def parse_campaign(raw: Any) -> tuple[CampaignDefinition | None, list[Validation
         mode=mode,
         mission_file=mission_file,
         dynamic=dynamic,
+        garrison_types=garrison_types,
+        economy_floor=economy_floor,
         declared_reserves=declared_reserves,
         long_range_sam_cap=long_range_sam_cap,
         long_range_sam_spacing=long_range_sam_spacing,

@@ -173,12 +173,12 @@ def campaign_next(
             fetched from the server: it is recorded and the next sector is built.
 
     Returns:
-        ``{mission, folder, created, airbases, conditions, briefing_deck, mission_deck,
+        ``{mission, folder, created, airbases, conditions, economy, briefing_deck, mission_deck,
         strategic_situation}``: the folder to design the mission in; the date, start time and weather
         fixed in a folder created now (``None`` on a refresh, which keeps them); the strategic briefing
         deck written next to it (``None`` when `briefing.yaml` has an error) and the mission's own
         briefing (``None`` until the mission is built); and the factual part of its strategic briefing
-        in each language.
+        in each language. ``economy`` is the enemy's economy computed for a chained mission, ``None`` otherwise.
 
     Raises:
         ValueError: The campaign is invalid, not started, has no mission template, or `players` is not a
@@ -208,6 +208,20 @@ def campaign_next(
                 "weather": report.conditions.weather,
             }
             if report.conditions
+            else None
+        ),
+        "economy": (
+            {
+                "side": report.economy.side,
+                "factories": report.economy.factories,
+                "destroyed": report.economy.destroyed,
+                "in_mission": report.economy.in_mission,
+                "share": round(report.economy.share, 3),
+                "floor_applied": report.economy.floor_applied,
+                "start": report.economy.start,
+                "background_per_hour": report.economy.background_per_hour,
+            }
+            if report.economy
             else None
         ),
         "briefing_deck": str(report.deck) if report.deck else None,

@@ -220,7 +220,7 @@ end
 --- @param side string
 --- @return number points per hour
 function veafCampaignLogistics.productionPerHour(side)
-  local total = veafCampaign.setting("resources", "background_per_hour")
+  local total = veafCampaign.sideSetting("resources", "background_per_hour", side)
   local perFactory = veafCampaign.setting("factory", "per_hour")
   for _, zone in ipairs(veafCampaign.zoneList) do
     if zone.placed and zone.entry.owner == side and zone:isFactory() then
@@ -1674,7 +1674,7 @@ function veafCampaignLogistics.initialize()
     unloads = 0,
   }
   for _, side in ipairs(SIDE_NAMES) do
-    veafCampaignLogistics.stocks[side] = veafCampaign.setting("resources", "start")
+    veafCampaignLogistics.stocks[side] = veafCampaign.sideSetting("resources", "start", side)
   end
   veafCampaignLogistics.load(veafCampaign.savedPart("logistics"))
   veafCampaign.saveParts.logistics = { save = veafCampaignLogistics.save }

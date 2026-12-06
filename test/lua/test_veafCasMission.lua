@@ -1129,4 +1129,146 @@ function TestVeafCasMissionNewerShortRange:test_the_cold_war_swaps_them_like_the
   luaunit.assertEquals(swaps["CHAP_PantsirS1"], "ZSU-23-4 Shilka")
 end
 
+-- ---------------------------------------------------------------------------
+-- TestVeafCasMissionTypeTables: a campaign's `garrison_types` replace the tables a garrison is drawn from
+-- (FEAT-CAMPAIGN-CHAINED-MISSIONS 05)
+-- ---------------------------------------------------------------------------
+TestVeafCasMissionTypeTables = {}
+
+function TestVeafCasMissionTypeTables:setUp()
+  local function copy(value)
+    if type(value) ~= "table" then
+      return value
+    end
+    local out = {}
+    for key, inner in pairs(value) do
+      out[key] = copy(inner)
+    end
+    return out
+  end
+  self.saved = {}
+  for _, name in ipairs({
+    "ARMOR_TYPES",
+    "INFANTRY_TYPES",
+    "INFANTRY_IFV_TYPES",
+    "LONG_RANGE_AIR_DEFENSE_GROUPS",
+    "MEDIUM_RANGE_AIR_DEFENSE_GROUPS",
+  }) do
+    self.saved[name] = copy(veafCasMission[name])
+  end
+  self.era = veaf.config.era
+  veaf.config.era = veaf.ERA.MODERN
+end
+
+function TestVeafCasMissionTypeTables:tearDown()
+  for name, value in pairs(self.saved) do
+    veafCasMission[name] = value
+  end
+  veafCasMission.AIR_DEFENSE_STYLE = {}
+  veaf.config.era = self.era
+end
+
+function TestVeafCasMissionTypeTables:test_a_level_of_armour_is_replaced_and_the_others_kept()
+  local before = veafCasMission.ARMOR_TYPES[veafCasMission.SIDE_RED][veaf.ERA.MODERN][2]
+  local changed = veafCasMission.applyTypeTables({ red = { armor = { [5] = { "Merkava_Mk4", "M-1 Abrams" } } } })
+  luaunit.assertTrue(changed)
+  luaunit.assertEquals(veafCasMission.ARMOR_TYPES[veafCasMission.SIDE_RED][veaf.ERA.MODERN][5], { "Merkava_Mk4", "M-1 Abrams" })
+  luaunit.assertEquals(veafCasMission.ARMOR_TYPES[veafCasMission.SIDE_RED][veaf.ERA.MODERN][2], before)
+end
+
+function TestVeafCasMissionTypeTables:test_the_other_side_is_left_alone()
+  local blue = veafCasMission.ARMOR_TYPES[veafCasMission.SIDE_BLUE][veaf.ERA.MODERN][5]
+  veafCasMission.applyTypeTables({ red = { armor = { [5] = { "Merkava_Mk4" } } } })
+  luaunit.assertEquals(veafCasMission.ARMOR_TYPES[veafCasMission.SIDE_BLUE][veaf.ERA.MODERN][5], blue)
+end
+
+function TestVeafCasMissionTypeTables:test_only_the_missions_era_is_replaced()
+  local coldWar = veafCasMission.ARMOR_TYPES[veafCasMission.SIDE_RED][veaf.ERA.COLD_WAR][5]
+  veafCasMission.applyTypeTables({ red = { armor = { [5] = { "Merkava_Mk4" } } } })
+  luaunit.assertEquals(veafCasMission.ARMOR_TYPES[veafCasMission.SIDE_RED][veaf.ERA.COLD_WAR][5], coldWar)
+end
+
+function TestVeafCasMissionTypeTables:test_infantry_ifv_and_batteries_are_replaced()
+  veafCasMission.applyTypeTables({
+    red = {
+      infantry = { "Soldier M4 GRG" },
+      infantry_ifv = { [0] = { "Land_Rover_109_S3" } },
+      long_range_sam = { "patriot" },
+      medium_range_sam = { "hawk", "nasams" },
+    },
+  })
+  local red, era = veafCasMission.SIDE_RED, veaf.ERA.MODERN
+  luaunit.assertEquals(veafCasMission.INFANTRY_TYPES[red][era], { "Soldier M4 GRG" })
+  luaunit.assertEquals(veafCasMission.INFANTRY_IFV_TYPES[red][era][0], { "Land_Rover_109_S3" })
+  luaunit.assertEquals(veafCasMission.LONG_RANGE_AIR_DEFENSE_GROUPS[red][era], { "patriot" })
+  luaunit.assertEquals(veafCasMission.MEDIUM_RANGE_AIR_DEFENSE_GROUPS[red][era], { "hawk", "nasams" })
+end
+
+--- Run `body` with `veafUnits.findGroup` recording the aliases asked for and answering an empty group.
+local function recordingGroups(body)
+  local asked = {}
+  local saved = veafUnits.findGroup
+  veafUnits.findGroup = function(alias)
+    table.insert(asked, alias)
+    return { units = {}, description = "", groupName = "" }
+  end
+  local ok, err = pcall(body, asked)
+  veafUnits.findGroup = saved
+  if not ok then
+    error(err, 0)
+  end
+end
+
+function TestVeafCasMissionTypeTables:test_a_long_range_battery_is_drawn_from_the_declared_aliases()
+  veafCasMission.applyTypeTables({ red = { long_range_sam = { "patriot" } } })
+  recordingGroups(function(asked)
+    local group = veafCasMission.generateLongRangeAirDefenseGroup("Battery", veafCasMission.SIDE_RED)
+    luaunit.assertNotNil(group)
+    luaunit.assertEquals(group.groupName, "Battery")
+    luaunit.assertEquals(asked, { "patriot" })
+  end)
+end
+
+function TestVeafCasMissionTypeTables:test_an_armour_platoon_is_drawn_from_the_declared_types()
+  veafCasMission.applyTypeTables({ red = { armor = { [3] = { "Merkava_Mk4" } } } })
+  local found = {}
+  for _, unit in ipairs(veafCasMission.generateArmorPlatoon("A", 0, 3, veafCasMission.SIDE_RED, 4).units) do
+    found[unit[1]] = true
+  end
+  luaunit.assertTrue(found["Merkava_Mk4"] ~= nil, "no declared type in the platoon")
+  luaunit.assertNil(found["T-72B"])
+end
+
+function TestVeafCasMissionTypeTables:test_a_side_can_draw_the_other_sides_short_range_air_defence()
+  veafCasMission.applyTypeTables({ red = { air_defense_like = "blue" } })
+  luaunit.assertEquals(veafCasMission.AIR_DEFENSE_STYLE[veafCasMission.SIDE_RED], veafCasMission.SIDE_BLUE)
+  recordingGroups(function(asked)
+    veafCasMission.generateAirDefenseGroup("AD", 5, veafCasMission.SIDE_RED)
+    luaunit.assertNotEquals(#asked, 0)
+    for _, alias in ipairs(asked) do
+      luaunit.assertStrContains(alias, "BLUE")
+    end
+  end)
+end
+
+function TestVeafCasMissionTypeTables:test_without_it_red_draws_its_own_short_range_air_defence()
+  recordingGroups(function(asked)
+    veafCasMission.generateAirDefenseGroup("AD", 5, veafCasMission.SIDE_RED)
+    for _, alias in ipairs(asked) do
+      luaunit.assertStrContains(alias, "RED")
+    end
+  end)
+end
+
+function TestVeafCasMissionTypeTables:test_no_spec_changes_nothing()
+  luaunit.assertFalse(veafCasMission.applyTypeTables(nil))
+  luaunit.assertFalse(veafCasMission.applyTypeTables({}))
+  luaunit.assertFalse(veafCasMission.applyTypeTables({ red = { armor = { [5] = {} }, long_range_sam = {} } }))
+end
+
+function TestVeafCasMissionTypeTables:test_an_unknown_side_or_level_is_ignored()
+  luaunit.assertFalse(veafCasMission.applyTypeTables({ green = { armor = { [5] = { "Merkava_Mk4" } } } }))
+  luaunit.assertFalse(veafCasMission.applyTypeTables({ red = { armor = { high = { "Merkava_Mk4" } } } }))
+end
+
 os.exit(luaunit.LuaUnit.run())

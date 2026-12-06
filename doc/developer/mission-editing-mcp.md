@@ -18,7 +18,7 @@ vocabulaire.
 
 Deux familles d'actions, volontairement séparées :
 
-- **Action editor-parity** — mute directement les tables Lua brutes du `.miz` source, exactement
+- **Action editor-parity** — modifie directement les tables Lua brutes du `.miz` source, exactement
   comme un Mission Maker le ferait à la main dans l'éditeur DCS (ajouter un groupe, un trigger,
   une zone). Ne passe jamais par `mission.yaml`. C'est tout le périmètre de ce serveur en v1.
 - **Action VMCT** — passe par le pipeline déclaratif `mission.yaml` existant (`inject_presets`,
@@ -78,7 +78,7 @@ fixe, à l'image du serveur MCP `dcs-bridge` (pont vers une mission qui tourne) 
 | Outil MCP | Rôle |
 |-----------|------|
 | `capabilities()` | Identité du serveur (nom, version). |
-| `list_catalog(full=False, offset=0)` | Liste les actions enregistrées en `{name, summary}` — la première phrase de la description, une quinzaine de ko pour toutes ; `full=true` rend chaque `description` et `parameters_schema`. En profil compact : un seul objet `{name: summary}`, résumés coupés à 60 caractères (6 458 caractères en tout pour 77 actions ; une liste de `{name, summary}` en faisait 7 921, et l'action suivante l'aurait coupée), et `full=true` par pages, `{actions, total, next_offset}`. `describe_action` en donne une en entier. |
+| `list_catalog(full=False, offset=0)` | Liste les actions enregistrées en `{name, summary}` — la première phrase de la description, une quinzaine de ko pour toutes ; `full=true` renvoie chaque `description` et `parameters_schema`. En profil compact : un seul objet `{name: summary}`, résumés coupés à 60 caractères (6 458 caractères en tout pour 77 actions ; une liste de `{name, summary}` en faisait 7 921, et l'action suivante l'aurait coupée), et `full=true` par pages, `{actions, total, next_offset}`. `describe_action` en donne une en entier. |
 | `describe_action(name)` | Détaille le schéma JSON des paramètres d'une action. |
 | `run_action(name, params)` | Exécute une action enregistrée. |
 
@@ -101,18 +101,18 @@ Le gros du gain vient de la section `recipe` du guide : les appels d'une mission
 
 Dans les deux profils :
 
-- `list_catalog`, `describe_action` et `run_action` répondent un seul bloc texte de JSON compact, sans copie `structuredContent` : `mcp` indentait chaque objet et rendait une liste en un bloc par élément. Le contenu est le même.
+- `list_catalog`, `describe_action` et `run_action` répondent par un seul bloc texte de JSON compact, sans copie `structuredContent` : `mcp` indentait chaque objet et rendait une liste en un bloc par élément. Le contenu est le même.
 - `adapt_scaffold` adapte le squelette en un appel : le modèle ne lit plus `src/presets.yaml` (48 777 octets).
-- `build_mission` rend son journal sans les lignes de progression ni le chemin du dossier ; la sortie brute est dans `build.log`.
+- `build_mission` renvoie son journal sans les lignes de progression ni le chemin du dossier ; la sortie brute est dans `build.log`.
 
 En profil compact seulement :
 
 - Une réponse de plus de 8 000 caractères (un schéma : 16 000) est remplacée par `{truncated, total_chars, shown_chars, how_to_read_the_rest, head}` : son début, et la façon propre à l'action de lire la suite. À 16 000, un seul `describe_units` sans filtre ajoutait 9 500 tokens et faisait déborder 65 536 tokens de contexte juste après le build. Sous 8 000, la réponse par défaut du guide (7 515) et sa section `combat-zone-vs-qra` (7 549) seraient coupées elles-mêmes.
 - Une demande explicite de tout n'est pas coupée : `describe_authoring_guide` avec `section: all`, `describe_mission_prompt` avec `part: all`.
 - Le guide et les prompts de mission se lisent par sections, la liste des limitations par identifiants, et `read_mission_file` par tranches de 6 000 caractères au plus.
-- La réponse par défaut du guide s'ouvre sur `start_here` : une demande qui dit ce que la mission contient est une mission simple, quel que soit le mot employé (« entraînement »…), et suit la recette ; un prompt de mission ne se charge que si l'utilisateur le veut, avec son poids. Le mot « entraînement » avait fait charger le prompt Open Training (77 622 caractères) et rien construire.
+- La réponse par défaut du guide s'ouvre sur `start_here` : une demande qui dit ce que la mission contient est une mission simple, quel que soit le mot employé (« entraînement »…), et suit la recette ; un prompt de mission ne se charge que si l'utilisateur le veut, avec son poids. Le mot « entraînement » avait fait charger le prompt Open Training (77 622 caractères) sans rien construire.
 - `list_catalog` résume `describe_mission_prompt` et `describe_authoring_guide` pour orienter le modèle vers la recette, et `list_payloads` donne les noms d'armement sans les CLSID (464 caractères au lieu de 6 424 pour le MiG-29A).
-- `build_mission` retire aussi de son journal les lignes d'étape sans information (fichier lu, écrit, YAML valide), reconnues par leurs clés de traduction ; `inspect_built_mission` compte les types de slots et les jeux de presets au lieu de les lister (`detail: true` les rend). Trois builds et trois inspections d'un essai répétaient ces listes.
+- `build_mission` retire aussi de son journal les lignes d'étape sans information (fichier lu, écrit, YAML valide), reconnues par leurs clés de traduction ; `inspect_built_mission` compte les types de slots et les jeux de presets au lieu de les lister (`detail: true` les liste). Trois builds et trois inspections d'un essai répétaient ces listes.
 - Dans les deux profils, un paramètre inventé courant est lu comme celui que l'action publie : `type_contains` pour `name_contains`, `which` pour `file`.
 
 ### Prompts MCP (lot FEAT-MCP-PROMPTS) {#mcp-prompts}
@@ -235,7 +235,7 @@ ticket qui les demandait :
   niveaux d'IA ; `Client` et `Player` sont des **slots humains**. Franchir cette limite dans un sens
   ajoute une place à la liste multijoueur, dans l'autre la supprime — le bug pour lequel
   `FIX-TEMPLATE-SLOTS-VISIBLE` a été ouvert. Les deux sens sont donc refusés en nommant la raison,
-  au lieu d'être honorés comme un réglage de compétence.
+  au lieu d'être acceptés comme un réglage de compétence.
 - **L'indicatif d'un appareil n'est pas un champ simple.** C'est une table
   `{1: famille, 2: vol, 3: numéro, name: "Colt11"}` où `name` est le mot de la famille suivi des deux
   indices (`{1:1, 2:1, 3:2}` se lit `Enfield12`). Écrire `name` seul désynchronise ce que DCS annonce
@@ -249,7 +249,7 @@ ticket qui les demandait :
   DCS recalcule le cap depuis le premier segment de la route à la sauvegarde, donc le cap posé a une
   durée de vie d'une sauvegarde (`FIX-MCP-EDITOR-ROUNDTRIP`, mesuré 2026-08-15). Pour orienter un
   appareil en vol, on règle la route, pas le cap. Le cap est **quand même écrit** — l'avertissement
-  informe, il ne refuse pas ; un appareil parké ou une unité au sol ne déclenchent pas l'avertissement.
+  informe, il ne refuse pas ; un appareil garé ou une unité au sol ne déclenchent pas l'avertissement.
 
 Ce que l'action **ne valide pas**, faute des données pour le faire : le CLSID d'une arme face à
 l'appareil qui la porte, et une livrée face aux peintures installées. DCS retire silencieusement une
@@ -285,7 +285,7 @@ groupe, ce sont des unités **en formation** plus éventuellement une **route**.
 s'applique donc à *toutes* les unités, *tous* les points de passage **et** l'ancre `x`/`y` du groupe,
 d'un seul vecteur : autrement la formation se déforme, ou la route se détache des unités auxquelles
 elle appartient — et aucun des deux ne se voit avant qu'on vole la mission. Le test du cisaillement
-(déplacer les unités en laissant les points de passage) est écrit pour tomber sur toute
+(déplacer les unités en laissant les points de passage) est écrit pour échouer avec toute
 implémentation qui l'oublierait, et ça a été vérifié en cassant volontairement la translation.
 
 Le vecteur vient de **l'offset géodésique** de `FEAT-GEO-PLACEMENT`
@@ -360,7 +360,7 @@ Chaque signature a été lue dans une vraie mission, et trois sont des pièges :
   (`"Air;Cruise missiles;"`) à côté du tableau `targetTypes` ; n'écrire que le tableau laisse la mission
   porter deux versions de la même décision.
 - **`SetFrequency` et `SwitchWaypoint` ne sont pas des tâches** mais des *actions*, portées dans une
-  enveloppe `WrappedAction`. Écrite comme une tâche nue, DCS l'ignore.
+  enveloppe `WrappedAction`. Si elle est écrite comme une tâche nue, DCS l'ignore.
 
 Deux détails mesurés qui n'étaient pas dans le ticket : `type` et `action` d'un point de passage sont
 une **paire** (« Land » va avec « Landing »), et un point ajouté **hérite** de l'altitude et de la
@@ -424,7 +424,7 @@ sauvegarde. L'action **ne refuse donc pas** au-delà de quatre ; l'avertissement
 connue (on ne peut pas éditer la forme à la main dans l'éditeur), plus un risque inconnu.
 
 Deux refus que le ticket laissait ouverts, décidés ici : un **lien vers une unité inexistante** est
-refusé plutôt qu'averti (une zone liée à rien ne suit simplement jamais rien, sans bruit), et une
+refusé plutôt que signalé (une zone liée à rien ne suit simplement jamais rien, sans bruit), et une
 **collision de nom** est refusée (les zones sont référencées par nom depuis `mission.yaml`).
 
 ```json
@@ -455,7 +455,7 @@ Un dessin écrit en coordonnées absolues atterrit à des centaines de kilomètr
 d'erreur** — la même classe de panne silencieuse que confondre le `{x=nord, y=est}` de la table de
 mission avec un vec3 d'exécution (voir `docs/agents/dcs-coordinates.md`). Les actions prennent donc les
 coordonnées **absolues** dont l'appelant dispose et font l'ancrage elles-mêmes. Le bénéfice apparaît
-dans `edit_map_drawing` : déplacer un dessin, c'est déplacer son ancre, et la forme suit gratuitement.
+dans `edit_map_drawing` : déplacer un dessin, c'est déplacer son ancre, et la forme suit d'elle-même.
 
 **Six formes sont livrées parce que six formes ont été mesurées** : `Line` (avec `lineMode`
 `segment` ou `segments`, et `closed` pour une forme qui se referme), `Polygon` en mode `rect`
@@ -476,7 +476,7 @@ pas dans l'éditeur DCS.
 Il vaut pour toutes les formes sauf `textbox`, qui le refuse ; un nom hors liste est refusé avec la liste.
 Mesuré dans `me_draw_panel.lua` de l'éditeur : la mission ne stocke que le nom du style, l'éditeur en déduit la texture au chargement — un nom inconnu l'y ferait échouer.
 
-La **couche** est un paramètre de première classe, jamais une valeur par défaut : un dessin sur la
+La **couche** est un paramètre à part entière, jamais une valeur par défaut : un dessin sur la
 mauvaise couche est invisible pour les pilotes qui en ont besoin et visible pour ceux qui ne devraient
 pas le voir.
 
@@ -513,11 +513,11 @@ collision sur la même seconde est désambiguïsée (`-2`, `-3`, ...), jamais si
 }
 ```
 
-- `units` — le serveur ne fait **aucune** curation de catalogue d'unités : les types DCS
+- `units` — le serveur ne fait **aucune** sélection dans le catalogue d'unités : les types DCS
   concrets (`T-72B`, `BTR-80`...) sont la décision de l'appelant (LLM), pas de cette action.
   Chaque unité peut porter un `name` explicite (sinon auto-nommée). C'est **là** qu'on pose un
   marqueur de combat zone (le runtime les lit sur le **nom d'unité**) : `#command`, `#spawngroup`,
-  `#spawnradius`, `#spawncount`, `#spawnchance`, `#spawndelay`, `#alarm`. L'idiome classique = un groupe
+  `#spawnradius`, `#spawncount`, `#spawnchance`, `#spawndelay`, `#alarm`. Le procédé classique = un groupe
   « fausse unité » dont le nom est `#command="-armor ..."` (alias `list_shortcuts`) : à
   l'activation de la zone, il spawne le groupe décrit. Ex. `units: [{"type": "Soldier M4",
   "name": "#command=\"-armor, spawnRadius 300\""}]`.
@@ -527,7 +527,7 @@ collision sur la même seconde est désambiguïsée (`-2`, `-3`, ...), jamais si
 - **Un nom déjà pris est refusé**, nom de groupe comme nom d'unité, en citant le groupe qui le porte.
   DCS ne refuse pas deux objets du même nom : `Group.getByName` en renvoie un des deux sans rien dire, et tout ce qui désigne un groupe par son nom (QRA, combat zone, `remove_group`) se trompe de groupe.
   Vaut pour toutes les actions qui créent un groupe (`add_air_group`, `add_player_slot`, `create_qra`…), qui passent par la même insertion.
-- Les `groupId`/`unitId` sont toujours frais (`mission_tools.group_insertion.max_ids`), y compris
+- Les `groupId`/`unitId` sont toujours neufs (`mission_tools.group_insertion.max_ids`), y compris
   sur une mission aux plages d'ids déjà trouées.
 
 **Intentions de nommage (vague 6).** L'appelant exprime l'*intention* et `add_group` produit un
@@ -605,7 +605,7 @@ pas produire et sans laquelle une mission bâtie de zéro n'est pas jouable. Sau
 ### `add_air_group` (lot FEAT-MCP-MUTATION-ACTIONS, ticket 09)
 
 Écriture. Pose un **vol** (un ou plusieurs appareils) au parking en **résolvant lui-même les places**
-depuis un **nom** d'aérodrome — le cas *« un deux-ship de F-16 à Incirlik »* que `add_player_slot` (un
+depuis un **nom** d'aérodrome — le cas *« une patrouille de deux F-16 à Incirlik »* que `add_player_slot` (un
 appareil, place fournie) ne couvre pas. Sauvegarde horodatée avant écriture. Cible un dossier (durable)
 ou un `.miz` (transitoire).
 
@@ -619,12 +619,12 @@ ou un `.miz` (transitoire).
 ```
 
 - **Résolution des places.** Le nom d'aérodrome est résolu en id (`veaf_libs.dcs_airdromes`), puis en
-  places libres via la capture allégée bundlée (`veaf_libs.dcs_parking`, générée par
+  places libres via la capture allégée embarquée (`veaf_libs.dcs_parking`, générée par
   `veaf-build update-dcs-data --parking`). L'action prend `count` places libres, **les plus proches de
   la piste d'abord**, et pose chaque appareil à la **position exacte** du stand.
 - **`parking_id` = `parking`.** Établi en jeu le 2026-08-15 : `parking` est le `Term_Index` de la
   capture, l'appareil se cale sur la position exacte, et le `parking_id` propre à l'éditeur — absent de
-  la capture — n'est **pas** porteur. Il est donc écrit égal à `parking`.
+  la capture — n'a **pas** d'effet. Il est donc écrit égal à `parking`.
 - **Seuls les types de terminal 68, 72 et 104** sont proposés comme parking — le masque
   `FighterAircraft` (244) de DCS lui-même. Le `100` (SmallSizeFighter) est exclu volontairement : DCS
   le documente comme une place étroite réservée aux petits appareils, et il ne débloque aucun
@@ -662,7 +662,7 @@ dossier (durable) ou un `.miz` (transitoire), sauvegarde horodatée avant écrit
 {"target": "chemin/vers/dossier-mission", "group_name": "Texaco"}
 ```
 
-- **Renumérote ce qu'il laisse derrière.** C'est la raison d'être de l'action : supprimer un bloc Lua
+- **Renumérote ce qu'il laisse derrière lui.** C'est la raison d'être de l'action : supprimer un bloc Lua
   à la main laisse la liste englobante numérotée `1,3,4`, ce que Lua charge sans broncher et sur quoi
   le **build** meurt (`AttributeError: 'int' object has no attribute 'get'`), à une ligne qui ne
   désigne pas l'édition. Trois builds corrompus le 2026-08-18 venaient de là — et la rustine de
@@ -677,14 +677,14 @@ dossier (durable) ou un `.miz` (transitoire), sauvegarde horodatée avant écrit
 - **Un nom porté par plusieurs groupes est refusé**, en listant leurs `groupId` : `group_id` désigne celui à retirer, l'autre reste.
   Avant, l'action les retirait tous et n'en annonçait qu'un.
 - **Nomme ce qu'il casse, sans refuser** — le créateur de mission veut peut-être précisément ça :
-  une combat zone qui capture le groupe par préfixe de nom, une tâche `Escort` qui pointe son
+  une combat zone qui capture le groupe par préfixe de nom, une tâche `Escort` qui pointe vers son
   `groupId` (y compris imbriquée dans un `ComboTask`, la forme réelle de DCS), et une entrée
   `modules.ASSETS.assets` de `mission.yaml` qui le nomme. Cette dernière n'est vérifiable que sur une
   cible **dossier** : un `.miz` ne porte pas de `mission.yaml`.
 
 ### `validate_group_name` (vague 6)
 
-Lecture seule. Contrôle un nom proposé contre les motifs réservés (préfixes
+Lecture seule. Confronte un nom proposé aux motifs réservés (préfixes
 `veafSpawn-`/`OnDemand-`/`VEAF-placeholder-`, marqueurs `#veafInterpreter[...]`/`#command=`,
 syntaxe de déploiement QRA, noms CAS fixes) et, avec `miz_path`, le **piège de capture combat
 zone** (nom commençant par une trigger-zone existante). `expected_combat_zone` supprime
@@ -698,7 +698,7 @@ l'avertissement pour la zone intentionnellement visée. Partage le module
 ### `add_trigger_zone` (vague 2)
 
 Écriture. Insère une **zone de déclenchement circulaire** nommée dans `mission.triggers.zones`,
-avec un `zoneId` frais, en place et sauvegardée d'abord. C'est la zone qu'une combat zone VEAF
+avec un `zoneId` neuf, en place et sauvegardée d'abord. C'est la zone qu'une combat zone VEAF
 référence : combinée à `add_group`, elle permet de poser une combat zone complète (la trigger
 zone que `group_validation` exige + les groupes à l'intérieur). Pas de déduplication.
 
@@ -859,7 +859,7 @@ Chacune est la commande `veaf-tools campaign` correspondante (`campaign_manager.
   FEAT-OBJECTIVE-MISSION-V2 : une carte « zone des combats » (`render_overview_map(combat_area=True)`, `docs/maps/combat-area.png`, aussi image de briefing DCS) suit la carte générale ; les cartes du kneeboard sont tournées axe d'attaque vers le haut (`attack_axis_rotation`, cap vrai de la base aux objectifs), flèche nord sur chacune ; `code_words` (`word`, `meaning`, `who`) fait une page « Mots-codes » après le déploiement, et une page de kneeboard.
   FIX-BRIEFING-PARITY-MARTEAU : la carte générale cadre le théâtre (bases, ravitailleurs, AWACS, centres des QRA, lignes dessinées sur la carte par le camp des joueurs), les QRA en tirets orange, la portée d'un SAM en contour sur une teinte légère ; un objectif porte le nom du point du plan de vol qui le couvre (`objective_waypoint`), la route hélicos est verte en tirets ; la zone des combats ajoute les unités au sol alliées, le JTAC (groupe nommé `JTAC…`), les axes des groupes routés et la portée sur l'étiquette de chaque menace (`ground_picture`). Une cible est une unité quand ses unités portent un nom donné par l'auteur, sinon son type ou la famille de sa commande de spawn VEAF, avec son rôle (attributs DCS) et son bullseye ; `objectives[].flights` donne le « Pour : » d'un objectif. Avec une opération dans `mission.yaml`, ses tâches sont les objectifs principaux, les autres secondaires, une zone enchaînée nulle part. Avec `flights`, le plan de fréquences et la carte de vol des planchettes suivent les types que volent les vols, un bloc par plan radio. PDF aligné à gauche ; ATO, déploiement (`<quand> — <qui> : <quoi>`) et mots-codes en tableaux. `waypoint_notes` accepte `{"plane": {…}, "helicopter": {…}}` ; `kneeboard_replace` retire les pages de planchette qui ne sont pas de l'outil (dossier → `.veaf-backups/kneeboard-<date>/`, et chaque `.miz`).
   FIX-BRIEFING-PARITY-MARTEAU-2 : la carte générale dessine et cadre les bases de départ (en slots dynamiques, celles des vols de `flights`, positions de `airdrome-positions.yaml`) et les terrains ennemis, le niveau de vol des ravitailleurs, et laisse de côté une ligne dessinée qui ne fait que retracer une route ; chaque route part de la base de ses vols. La zone des combats nomme les objectifs comme le plan de vol et n'a plus les arcs QRA ; une clé plus haute que 40 % de la carte passe sur deux colonnes, dans le coin que les étiquettes laissent libre, au-dessus de l'échelle et du crédit. Un bloc de fréquences dit quels vols le portent sur quelle radio. `objectives[].status` (`main`, `secondary`, `prerequisite`) l'emporte sur l'opération. La carte de vol des planchettes est un tableau avec l'altitude. L'ATO donne le niveau des ravitailleurs ; `support` (`callsign`, `role`, `frequency`, `details`) y ajoute un JTAC, le fat cow, un GCI.
-  FIX-BRIEFING-MAGNETIC-HEADINGS : tous les caps et gisements bullseye que le briefing imprime sont magnétiques, `°M`, comme les lisent les cockpits (le manuel du F-16C donne le bullseye « in degrees magnetic » ; le F/A-18C affiche du magnétique sauf TRUE choisi sur le HSI) : le cap vrai sur l'ellipsoïde WGS84 moins la déclinaison du World Magnetic Model au mois et à l'année de la mission, le modèle qu'utilise DCS (`veaf_libs/magnetic.py`). Ils étaient pris sur la grille DCS, qui n'est ni l'un ni l'autre : 6,9 degrés d'écart sur le Golan. Le cap d'un porte-avions et celui d'une photo de reco sont sur la grille dans la mission et dans la fiche, comme les tiennent l'éditeur de mission et la caméra DCS : ils sont tournés en magnétique là où ils se trouvent, dans les légendes et sur le bandeau de la photo (dont la rose pointe le nord vrai, comme les cartes). Les distances sont mesurées sur l'ellipsoïde WGS84, plus sur la grille, qui les gonflait de son échelle (0,1 % sur le Golan, 1 % à Tbilissi).
+  FIX-BRIEFING-MAGNETIC-HEADINGS : tous les caps et gisements bullseye que le briefing imprime sont magnétiques, `°M`, comme les lisent les cockpits (le manuel du F-16C donne le bullseye « in degrees magnetic » ; le F/A-18C affiche du magnétique sauf TRUE choisi sur le HSI) : le cap vrai sur l'ellipsoïde WGS84 moins la déclinaison du World Magnetic Model au mois et à l'année de la mission, le modèle qu'utilise DCS (`veaf_libs/magnetic.py`). Ils étaient pris sur la grille DCS, qui n'est ni l'un ni l'autre : 6,9 degrés d'écart sur le Golan. Le cap d'un porte-avions et celui d'une photo de reco sont sur la grille dans la mission et dans la fiche, comme les tiennent l'éditeur de mission et la caméra DCS : ils sont tournés en magnétique là où ils se trouvent, dans les légendes et sur le bandeau de la photo (dont la rose pointe le nord vrai, comme les cartes). Les distances sont mesurées sur l'ellipsoïde WGS84, et non plus sur la grille, qui les gonflait de son échelle (0,1 % sur le Golan, 1 % à Tbilissi).
   **Photos de reconnaissance** (`mission_briefing/briefing_recon.py`) — l'interface que le lot en jeu remplit : un dossier (`recon_folder`, relatif au dossier de mission ou absolu ; `docs/recon/` par défaut, ignoré s'il n'existe pas) de paires `<stem>.jpg` (ou `.jpeg`) + `<stem>.json`, UTF-8 :
 - `build_mission_promotion(mission_path, title, event, tagline, pitch, program, practical, aircraft, closing, calendar_url, briefing_url, recon_folder, side)` — l'annonce d'une mission construite (FEAT-OBJECTIVE-MISSION-V2) : `docs/poster.jpg` (1920 × 1080), `docs/calendar-banner.jpg` (2400 × 432, le 5,55:1 du calendrier VEAF) et `docs/discord-post.md`, refusé au-delà des 2 000 caractères de Discord (`mission_briefing/mission_promotion.py`). Fond : la première photo de reco (par `order`) étalonnée, ou la carte ; la carte « zone des combats » de `build_mission_briefing` et la photo épinglées. Les lignes pratiques du message viennent du `.miz` construit (théâtre, moment de la journée, ciel, bases à slots dynamiques ou vols). `event` (date et heure locales) et les liens sont des paramètres, jamais inventés : absents, c'est dit dans `warnings`. Le résultat rend le texte (`discord_post`, `discord_chars`).
 
@@ -883,7 +883,7 @@ Chacune est la commande `veaf-tools campaign` correspondante (`campaign_manager.
   d'avant (première famille libre) et un avertissement qui dit pourquoi. Un vol d'IA à tâche de combat
   (`Escort`, `CAP`, `CAS`, `SEAD`…) sans `pylons` est signalé (ticket 01).
 - `set_unit_properties` : `callsign.name` sans chiffres est complété (`Texaco` → `Texaco21`) ; `pylons`
-  prend `{station: CLSID}` comme `{station: {CLSID: …}}` et refuse tout autre valeur en nommant la
+  prend `{station: CLSID}` comme `{station: {CLSID: …}}` et refuse toute autre valeur en nommant la
   station (ticket 02).
 - `create_qra` n'écrit plus `simple_groups` quand `groups_by_enemy_count` est donné : à côté de paliers,
   ils ne décollent jamais (ticket 03, mesuré dans `test_veafQraManager.lua`).
@@ -972,7 +972,7 @@ Quatrième famille — la première vraiment **VMCT** : éditer le **source déc
 `mission.yaml` (ce que le build consomme pour *générer* le `.miz`), au lieu de patcher un
 artefact déjà construit. Brique commune : `mission_tools.mission_yaml_editor` (mode round-trip
 `ruamel.yaml`) qui **préserve commentaires, ordre des clés et mise en forme** — indispensable
-pour un fichier source très commenté, édité à la main et tenu en lockstep avec le défaut livré.
+pour un fichier source très commenté, édité à la main et tenu aligné sur le défaut livré.
 Sauvegarde horodatée avant chaque écriture.
 
 ### `describe_mission_config`
@@ -1006,7 +1006,7 @@ est **remplacée si présente, insérée sinon**. Pas de déduplication.
 ### Parité recette / construit (vague 7)
 
 Chaque réglage éditable sur le `veaf-config.lua` construit (vague 3) a son pendant **source**
-`mission.yaml`, pour que les deux cibles soient joignables. Actions séparées (cohérent avec
+`mission.yaml`, pour que les deux cibles soient accessibles. Actions séparées (cohérent avec
 `set_mission_module`), sur la brique `mission_yaml_editor` :
 
 | Réglage | Recette (`mission.yaml`) | Construit (`veaf-config.lua`) |
@@ -1047,7 +1047,7 @@ Lecture seule. Types d'unités DCS depuis la base générée, filtrables par `ca
 
 Lecture seule, sans mission. Les pays DCS en `{id, name, short?}`, par id, depuis `veaf_libs/data/dcs-countries.yaml` : le `country_id` et le `country_name` que prennent `add_group`, `add_air_group`, `add_farp` et les composites.
 `name_contains` cherche dans le nom, le nom de l'éditeur de mission et le code court.
-Faute d'action, une IA lisait le fichier dans le dossier dépaqueté de l'exécutable.
+Faute d'action, une IA lisait le fichier dans le dossier décompressé de l'exécutable.
 
 ```json
 {"name_contains": "turk"}
@@ -1084,7 +1084,7 @@ Chaque entrée porte une `era`, lue dans ce qu'elle fait apparaître et jamais s
 (`veaf_libs/shortcut_eras.py`) : `follows_era` (`-aaa`, `-samSR`, `-samLR`, `-samVLR`, `-armor`,
 `-infantry`, `-transport`, `-combat`, `-convoy`, `-cas` : les unités viennent de tables indexées par
 `mission.era`), `ww2` (`-freya`, `-wurzburg`, `-flak88`, `-lefh`, `-pak40`, `-wespe`), `post_ww2` (du
-matériel fixe d'une époque postérieure : `-ewr`, `-arty`, `-sa6`…), `era_free` (n'apparaît rien) ou
+matériel fixe d'une époque postérieure : `-ewr`, `-arty`, `-sa6`…), `era_free` (rien n'apparaît) ou
 `unknown` (`-jtac`, `-afac`, `-cargo` : non mesuré, donc non affirmé). `era` (`WW2`, `COLD_WAR`, `MODERN`)
 garde ce qui vaut d'être proposé dans une mission de cette époque. `validate` avertit d'un `#command` ou
 d'un `#veafInterpreter` à raccourci `post_ww2` dans une mission WW2.
@@ -1136,7 +1136,7 @@ Sans `mission_path`, elle lit le gabarit livré avec les outils — ce que `scaf
 `edit_mission_file` remplace un passage exact (`search` / `replace`), refusé s'il apparaît zéro ou plusieurs fois, ou si le résultat ne se relit plus en YAML ; sauvegarde avant écriture.
 Un `search` vide crée un fichier atteignable qui n'existe pas encore (rend `{file, created: true}`), et n'en écrase jamais un.
 Un dossier de campagne — `campaign.yaml` sans `mission.yaml` — donne `campaign.yaml` et `briefing.yaml`, rien d'autre : sans eux, une IA partie de l'exemple de `campaign_init` ne pouvait pas le réécrire (lot FEAT-PERSISTENT-CAMPAIGN-AI).
-Les fins de ligne sont comparées normalisées, et le fichier garde les siennes : un passage recopié avec `\n` depuis un fichier CRLF était « introuvable » (FIX-OPENCODE-TEST-FINDINGS).
+Les fins de ligne sont comparées après normalisation, et le fichier garde les siennes : un passage recopié avec `\n` depuis un fichier CRLF était « introuvable » (FIX-OPENCODE-TEST-FINDINGS).
 Implémentation : `veaf_mission_mcp/mission_files.py`.
 
 ```json
@@ -1232,7 +1232,7 @@ Il connaît aussi les scripts communautaires que le build embarque (CTLD, CSAR, 
 ## Composites — une passe, deux mondes (vague 8)
 
 Actions haut niveau qui posent une **fonctionnalité complète** en un appel, sur un **dossier de
-mission** : elles éditent la **source durable** (le `src/mission/` exploité — zones/groupes — via
+mission** : elles éditent la **source durable** (le `src/mission/` décompressé — zones/groupes — via
 `mission_folder`, **et** `mission.yaml`), sans déclencher de build (un `veaf-tools mission build` ultérieur
 produit le `.miz`). Elles orchestrent les primitives des vagues 1-7 (`insert_trigger_zone`,
 `insert_group_into_content`, l'éditeur `mission.yaml`). Implémentation : `veaf_mission_mcp/composites.py`.
@@ -1268,7 +1268,7 @@ Un intercepteur **décolle de la piste** par défaut : celle de `airfield`, sino
 ### `create_cap_mission`
 
 Groupe template **Late Activation** nommé `OnDemand-<nom>` + entrée `cap_missions[]`
-(`group_name: <nom>`, sans préfixe — le build résout vers le groupe `OnDemand-`). Le premier point
+(`group_name: <nom>`, sans préfixe — le build en déduit le groupe `OnDemand-`). Le premier point
 porte la tâche `EngageTargets` (cibles `Air`) que l'éditeur ajoute de lui-même à une tâche CAP, numérotée
 **avant** l'orbite : sans elle, le vol patrouille et n'engage jamais.
 
@@ -1301,7 +1301,7 @@ ferait un Mission Maker à sa première installation.
 ```
 
 - **Refuse un dossier non vide** — le scaffolding n'initialise qu'un dossier vide.
-- `template` — `minimal` / `standard` / `full`. Le tier interactif `custom` n'est **pas** supporté
+- `template` — `minimal` / `standard` / `full`. Le tier interactif `custom` n'est **pas** pris en charge
   ici (son sélecteur TUI n'a pas de TTY sous un sous-processus) ; c'est au LLM appelant de **poser
   la question du template** au Mission Maker et de le passer en paramètre.
 - `theatre` — optionnel ; relayé à `prepare --theatre` pour déposer une **mission vierge
@@ -1417,11 +1417,11 @@ index.
 ### `geocode`
 
 Lecture seule (lot `FEAT-GEO-PLACEMENT`). Résout un **nom de lieu réel** en coordonnées DCS pour le
-théâtre de la mission — les cartes DCS étant le monde réel projeté. Géocodeur **enfichable** :
+théâtre de la mission — les cartes DCS étant le monde réel projeté. Géocodeur **interchangeable** :
 OpenStreetMap Nominatim par défaut (gratuit, sans clé ; attribution © OpenStreetMap requise), Google
 Maps si `GOOGLE_MAPS_API_KEY` est défini. `bearing`+`distance_km` optionnels (« à 10 km au nord de
 X »). Renvoie `{found, display_name, latlon, xy, in_theatre_bounds, warnings}` — approximatif, à
-confirmer visuellement ; les lieux nommés marchent, le terrain vague non. Sans mission, `theatre` nomme la carte.
+confirmer visuellement ; les lieux nommés marchent, un relief sans nom non. Sans mission, `theatre` nomme la carte.
 
 ```json
 {"mission_path": "…", "query": "Kobuleti", "bearing": 0, "distance_km": 10}
@@ -1431,13 +1431,13 @@ confirmer visuellement ; les lieux nommés marchent, le terrain vague non. Sans 
 
 Les actions précédentes créent, orientent et éditent un **dossier de mission**, mais rien ne
 produisait le `.miz` jouable — le maker lançait `veaf-tools mission build` à la main. La vague 11 rend le
-serveur **autonome de bout en bout** : dossier vide → scaffold → blank théâtre → composites/placement
+serveur **autonome de bout en bout** : dossier vide → scaffold → mission vierge du théâtre → composites/placement
 → **validation → build → `.miz` jouable**, sans quitter l'assistant.
 
 ### `validate_mission`
 
-Lecture seule. Lint d'un **dossier** avant build : réutilise `veaf_libs.mission_validator` en
-process. Renvoie `{ok, errors[], warnings[]}` (`ok = false` dès qu'une erreur). À lancer avant
+Lecture seule. Lint d'un **dossier** avant build : réutilise `veaf_libs.mission_validator` dans
+le même processus. Renvoie `{ok, errors[], warnings[]}` (`ok = false` dès qu'il y a une erreur). À lancer avant
 `build_mission`.
 
 ```json

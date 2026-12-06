@@ -1,6 +1,6 @@
 # 01 — A `units` block in the `sitac` block
 
-Status: ⬜ ready
+Status: 🔄 in-progress (PR open, to review)
 Type: feature
 Repository: VMCT (this one)
 
@@ -28,3 +28,16 @@ A state file written by a running campaign carries `units`, with the blue garris
 ## Flight check (with players, does not block)
 
 After a save: `units` lists the blue garrisons; overfly a red zone to reveal it, wait a save, its units read `detected = true`; wait for the reveal to end, they read `false`.
+
+## Delivered (2026-12-05)
+
+Shape written: one entry per living garrison unit, and **one entry per convoy vehicle** (the first of each convoy carries `route`, the F10 axis as two `[lat, lon]` pairs, so the route is not repeated per vehicle). A convoy vehicle's `zone` is its destination; a neutral zone's garrison is not listed; a red convoy is `detected` once `record.reported` (the players were told). `mgrs` goes through `veafGeo.toStringMGRS(coord.LLtoMGRS(lat, lon), 5)`.
+
+### Size measure
+
+No Campagne-server state file is available from the cloud session, so this is **per unit**, measured with `veafCampaign.serialize` on entries with full-precision coordinates: **about 215 bytes per unit** (route: about 90 more, once per convoy). Added size = 215 bytes x (living garrison units + convoy vehicles).
+The ceiling of 100 KB is reached at **about 465 units**: a campaign with more living units than that exceeds it. The unit count of the live state is the thing to read on the server (the state is 842 KB today); if it is over, the next step of the ticket applies (round `lat`/`lon` to 5 decimals, about 20 bytes per unit saved, then drop `group`/`zone`, then a file of its own). Not done here: nothing to decide it on.
+
+### Cost of the MGRS conversion
+
+One `coord.LLtoMGRS` call per unit and per zone at every save (one per minute of mission time). In the test harness the mock costs 0.003 s per 2000 conversions, which says nothing of DCS's own cost: **to measure in game** (time `veafCampaign.sitacTable()` on a campaign server).

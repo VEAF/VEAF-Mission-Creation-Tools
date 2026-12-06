@@ -314,6 +314,10 @@ sitac = {
 - `territory` donne la **cellule** de chaque zone (le territoire teinté de la carte F10) : `zone`, `owner` et `polygon`, une liste de points `{ lat, lon }` (l'ordre de Leaflet). Les cellules viennent du même calcul que le front ; leur bord extérieur est la boîte qui entoure les zones, élargie de `territory.margin`.
 - `convoys` ne garde que les convois d'assaut encore en route ; `units` compte leurs véhicules vivants.
 - `sides` donne les crédits du camp des joueurs et les ressources de chaque camp, quand elles sont comptées.
+- `units` liste les unités que la carte peut placer : `{ side, kind, type, group, lat, lon, mgrs, zone, detected }`, et `route` en plus sur le premier véhicule de chaque convoi.
+  `kind` vaut `garrison` (unité vivante de la garnison d'une zone tenue par un camp, à sa position **actuelle**, pas à son point d'origine ; une zone neutre n'en a pas) ou `convoy` (un véhicule d'un convoi en route ; `zone` est sa destination, `route` les deux extrémités de l'axe que trace la carte F10, en paires `[lat, lon]`). Aucun aéronef.
+  `detected` est vrai pour le camp des joueurs ; pour l'autre camp, c'est la révélation de la zone au moment de la sauvegarde (garnison) ou le fait que les joueurs aient été prévenus du convoi. Le fichier n'est pas public : c'est le bot qui filtre selon le niveau d'accès.
+- `mgrs`, sur chaque unité et chaque entrée de `zones`, est la chaîne que DCS calcule avec `coord.LLtoMGRS` au mètre (zone de grille, carré de 100 km, puis easting et northing sur 5 + 5 chiffres), par exemple `37S BV 12345 67890` : le site l'affiche sans rien convertir.
 
 Les cinq listes suivantes reprennent les **noms de champs de la sauvegarde Foothold**, pour que la sitac les affiche comme elle affiche Foothold.
 Elles sont aussi fraîches que la sauvegarde : une toutes les `state_write_seconds` (60 s) de simulation, et rien pendant une pause du serveur.

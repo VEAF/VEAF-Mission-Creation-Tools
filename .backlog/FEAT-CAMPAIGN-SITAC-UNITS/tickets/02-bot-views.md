@@ -25,3 +25,10 @@ The PRD of the lot, and FEAT-CAMPAIGN-BOT-PLUGIN (the plugin as merged, bot PR #
 ## Flight check (David, does not block)
 
 With the bot restarted: the three views answer on `/serverapi/campaign/sitac`, and only `advanced` and `full` carry `units`.
+
+## Review findings to apply (2026-12-06, review of bot #5)
+
+- **Whitelists, not removals.** `units` and `supply.blue` pass at the advanced level by removing a key (`detected`) or in bulk; a key VMCT adds later would leave. Write the advanced view as a **whitelist** of keys per unit and per delivery, as the README says (David, "OK avec tes recommandations").
+- `supply` leaves the **public** view altogether.
+- A `units` list with holes in the Lua table becomes a dict in `lua_to_json` and the advanced view answers `[]`: say so in the PR; the writer (ticket 01) must write lists with no holes.
+- The key `points` of a delivery is now `cost`, and a `route` path is added (ticket 05): the whitelist carries both.

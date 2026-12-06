@@ -266,6 +266,45 @@ function TestCampaignHelicopters:test_a_zone_whose_only_damage_is_buildings_in_t
   luaunit.assertEquals(veafCampaignOps.supplyTarget("red").name, "Zugdidi")
 end
 
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 06: a factory whose garrison is whole gets a helicopter for a building past its delay
+local function brokenFactory(name, down)
+  local zone = veafCampaign.zones[name]
+  zone.entry.kind = "factory"
+  zone:drawStructures()
+  zone:onStructureLost(1)
+  zone.lastLossAt = nil -- the quiet period is another rule
+  zone:followFactory(down)
+  return zone
+end
+
+function TestCampaignHelicopters:test_a_whole_garrison_with_a_building_past_its_delay_is_a_target()
+  start()
+  veafCampaign.zones["Poti"].entry.owner = "blue"
+  local zugdidi = brokenFactory("Zugdidi", 1800)
+  luaunit.assertFalse(zugdidi:garrisonDamaged())
+  local target, kind = veafCampaignOps.supplyTarget("red")
+  luaunit.assertEquals({ target.name, kind }, { "Zugdidi", "resupply" })
+end
+
+function TestCampaignHelicopters:test_a_building_one_second_short_of_its_delay_is_no_target()
+  start()
+  veafCampaign.zones["Poti"].entry.owner = "blue"
+  brokenFactory("Zugdidi", 1799)
+  luaunit.assertNil(veafCampaignOps.supplyTarget("red"))
+end
+
+function TestCampaignHelicopters:test_the_order_is_capture_then_the_damaged_garrison_then_the_factory()
+  start()
+  local zugdidi = brokenFactory("Zugdidi", 1800)
+  luaunit.assertEquals(veafCampaignOps.supplyTarget("red").name, "Poti", "the neutral capture first")
+  veafCampaign.zones["Poti"].entry.owner = "blue"
+  luaunit.assertEquals(veafCampaignOps.supplyTarget("red").name, "Zugdidi", "the factory when nothing else is damaged")
+  veafCampaign.zones["Senaki"].entry.garrison = garrison("Senaki", { 1 })
+  local target, kind = veafCampaignOps.supplyTarget("red")
+  luaunit.assertEquals({ target.name, kind }, { "Senaki", "resupply" }, "a damaged garrison before a rebuild")
+  luaunit.assertTrue(zugdidi:isRepairable())
+end
+
 function TestCampaignHelicopters:test_it_flies_the_transport_job_from_the_nearest_own_zone()
   start()
   local record = veafCampaignOps.sendHelicopter("red", veafCampaign.zones["Poti"], "capture")
@@ -330,6 +369,26 @@ local function flying(name, point, inAir)
       return { unitAt(point, { inAir = inAir }) }
     end,
   })
+end
+
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 06: the helicopter rebuilds one building per visit; the next goes once its own delay is over
+function TestCampaignHelicopters:test_it_rebuilds_one_building_per_visit_and_the_next_waits_for_its_own_delay()
+  start()
+  veafCampaign.zones["Poti"].entry.owner = "blue"
+  local zugdidi = brokenFactory("Zugdidi", 1800)
+  zugdidi:onStructureLost(2)
+  zugdidi.lastLossAt = nil
+  local record = veafCampaignOps.sendHelicopter("red", zugdidi, "resupply")
+  flying(record.name, { x = 150010 }, false)
+  veafCampaignOps.followHelicopter(record, 100)
+  luaunit.assertTrue(zugdidi.entry.structures[1].alive, "the building past its delay is rebuilt")
+  luaunit.assertFalse(zugdidi.entry.structures[2].alive, "one building per visit")
+  luaunit.assertFalse(zugdidi:isRepairable(), "the second building has not waited its own 30 minutes")
+  veafCampaignOps.followHelicopter(record, 230)
+  luaunit.assertEquals(record.outcome, "delivered")
+  luaunit.assertNil(veafCampaignOps.supplyTarget("red"), "no next helicopter yet")
+  zugdidi:followFactory(1800)
+  luaunit.assertEquals(veafCampaignOps.supplyTarget("red").name, "Zugdidi", "the next one, for the next building")
 end
 
 function TestCampaignHelicopters:test_landed_back_away_from_its_zone_it_has_failed_at_once()
@@ -918,6 +977,24 @@ function TestCampaignShop:setUp()
     end,
   }
   start({ economy = { start_credits = 100 }, air = {} })
+end
+
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 06: the shop sells a resupply helicopter for a building past its delay, never before
+function TestCampaignShop:test_a_resupply_helicopter_is_sold_for_a_building_past_its_delay_only()
+  veafCampaignEconomy.credits = 1000
+  veafCampaign.zones["Senaki"].entry.owner = "blue" -- the helicopter needs a zone of ours to take off from
+  local kobuleti = veafCampaign.zones["Kobuleti"]
+  kobuleti.entry.kind = "factory"
+  kobuleti:drawStructures()
+  kobuleti:onStructureLost(1)
+  kobuleti.lastLossAt = nil
+  kobuleti:followFactory(1799)
+  luaunit.assertFalse(kobuleti:garrisonDamaged())
+  luaunit.assertFalse(veafCampaignEconomy.buy({ "resupply", "Kobuleti" }), "a building still inside its delay")
+  luaunit.assertEquals(veafCampaignEconomy.credits, 1000, "nothing charged")
+  kobuleti:followFactory(1)
+  luaunit.assertTrue(veafCampaignEconomy.buy({ "resupply", "Kobuleti" }), "past its delay, the garrison whole")
+  luaunit.assertEquals(veafCampaignEconomy.credits, 1000 - veafCampaignEconomy.price("resupply"))
 end
 
 function TestCampaignShop:test_kills_captures_and_deliveries_earn_credits()
@@ -1550,6 +1627,35 @@ function TestCampaignTasks:test_the_board_is_drawn_from_the_situation()
   end
   -- blue borders no enemy zone yet: capture Poti, resupply Kobuleti, air superiority
   luaunit.assertEquals(kinds, { "capture:Poti", "resupply:Kobuleti", "air:nil" })
+end
+
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 06: a "resupply" task for a building past its delay, none before; done once rebuilt
+function TestCampaignTasks:test_a_resupply_task_is_posted_for_a_building_past_its_delay_only()
+  start({ air = {} })
+  veafCampaign.zones["Poti"].entry.owner = "blue"
+  local kobuleti = veafCampaign.zones["Kobuleti"]
+  kobuleti.entry.kind = "factory"
+  kobuleti:drawStructures()
+  kobuleti:onStructureLost(1)
+  kobuleti.lastLossAt = nil
+  kobuleti:followFactory(1799)
+  luaunit.assertFalse(kobuleti:garrisonDamaged())
+  local function resupplies()
+    local zones = {}
+    for _, candidate in ipairs(veafCampaignEconomy.candidateTasks()) do
+      if candidate.kind == "resupply" then
+        table.insert(zones, candidate.zone)
+      end
+    end
+    return zones
+  end
+  luaunit.assertEquals(resupplies(), {}, "still inside its delay")
+  kobuleti:followFactory(1)
+  luaunit.assertEquals(resupplies(), { "Kobuleti" })
+  veafCampaignEconomy.post({ kind = "resupply", zone = "Kobuleti" })
+  luaunit.assertNil(veafCampaignEconomy.taskState(veafCampaignEconomy.tasks[1]))
+  luaunit.assertTrue(kobuleti:repairStructure())
+  luaunit.assertEquals(veafCampaignEconomy.taskState(veafCampaignEconomy.tasks[1]), "done")
 end
 
 function TestCampaignTasks:test_a_task_done_pays_and_frees_its_place()

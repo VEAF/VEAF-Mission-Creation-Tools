@@ -939,7 +939,7 @@ veafCampaignEconomy.effects = {
     return sent ~= nil, "campaign.shop.refused_spawn"
   end,
   resupply = function(zone)
-    if not zone:isDamaged() then
+    if not zone:isRepairable() then
       return false, "campaign.shop.refused_nothing"
     end
     local sent = veafCampaignOps.sendHelicopter(veafCampaign.playerSide(), zone, "resupply")
@@ -1451,18 +1451,9 @@ function veafCampaignEconomy.candidateTasks()
   if capture then
     table.insert(candidates, { kind = "capture", zone = capture.name })
   end
-  local worst, worstStrength = nil, 100
-  for _, zone in ipairs(veafCampaign.zoneList) do
-    if
-      zone.placed
-      and zone.entry.owner == own
-      and zone:isDamaged()
-      and not zonePosted(zone.name)
-      and zone:strengthPercent() < worstStrength
-    then
-      worst, worstStrength = zone, zone:strengthPercent()
-    end
-  end
+  local worst = veafCampaign.repairTarget(own, function(zone)
+    return zonePosted(zone.name)
+  end)
   if worst then
     table.insert(candidates, { kind = "resupply", zone = worst.name })
   end
@@ -1526,7 +1517,7 @@ function veafCampaignEconomy.taskState(task)
   elseif task.kind == "capture" then
     return (zone.entry.owner == own and "done") or (zone.entry.owner ~= "neutral" and "withdrawn") or nil
   elseif task.kind == "resupply" then
-    return (zone.entry.owner ~= own and "withdrawn") or (not zone:isDamaged() and "done") or nil
+    return (zone.entry.owner ~= own and "withdrawn") or (not zone:isRepairable() and "done") or nil
   end
   return nil
 end

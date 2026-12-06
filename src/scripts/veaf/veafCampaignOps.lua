@@ -377,21 +377,9 @@ function veafCampaignOps.supplyTarget(side)
       end
     end
   end
-  local worst, worstStrength = nil, 100
-  for _, zone in ipairs(veafCampaign.zoneList) do
-    if
-      zone.placed
-      and zone.entry.owner == side
-      and zone:isRepairable()
-      and not helicopterUnderway(side, zone.name)
-      and not veafCampaign.givenUp("helicopter", side, zone.name)
-    then
-      local strength = zone:strengthPercent()
-      if strength < worstStrength then
-        worst, worstStrength = zone, strength
-      end
-    end
-  end
+  local worst = veafCampaign.repairTarget(side, function(zone)
+    return helicopterUnderway(side, zone.name) or veafCampaign.givenUp("helicopter", side, zone.name)
+  end)
   if worst then
     return worst, "resupply"
   end

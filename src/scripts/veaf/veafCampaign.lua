@@ -3870,6 +3870,25 @@ function VeafCampaignZone:isDamaged()
   return self:garrisonDamaged() or (self:isFactory() and standing < buildings)
 end
 
+--- The zone of a side a supply helicopter should go to: the most damaged garrison first, then, among zones whose garrison is whole,
+--- a factory with a building past its rebuild delay (FEAT-CAMPAIGN-SUPPLY-STAGING 06). `isRepairable` is the one test of "worth
+--- a helicopter": the AI (`veafCampaignOps.supplyTarget`) and the tasks (`veafCampaignEconomy`) both choose through here.
+--- @param side string
+--- @param skip function|nil called with a zone, true to leave it out (a helicopter already flies there, a task is posted...)
+--- @return table|nil the zone
+function veafCampaign.repairTarget(side, skip)
+  local worst, worstStrength = nil, 101
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    if zone.placed and zone.entry.owner == side and zone:isRepairable() and not (skip and skip(zone)) then
+      local strength = zone:strengthPercent()
+      if strength < worstStrength then
+        worst, worstStrength = zone, strength
+      end
+    end
+  end
+  return worst
+end
+
 --- The CTLD 2 crate of that name, as its manager keeps it, or nil.
 local function ctldCrate(name)
   if not (CTLDCrateManager and CTLDCrateManager.getInstance) then

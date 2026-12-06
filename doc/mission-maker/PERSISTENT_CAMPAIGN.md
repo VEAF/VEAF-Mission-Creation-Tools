@@ -265,6 +265,7 @@ Il suit les mêmes règles que l'état : deux fichiers tour à tour, le plus anc
 `persistent.state` ne le porte plus : sur la sauvegarde de la campagne Bouclier de l'Oronte, il tombe de 972 Ko à 204 Ko.
 L'état le porte encore tant que le fichier du décor n'est pas connu entier : à la reprise, il faut qu'un fichier entier contienne tout ; sinon, il faut qu'une écriture de cette mission ait abouti, sans échec depuis.
 Un fichier d'une autre campagne, ou qui ne contient pas tout, ne compte pas.
+L'état regrossit donc quelques secondes après une chute, le temps que le fichier du décor soit entier : l'état est de nouveau petit à la sauvegarde suivante.
 
 Au démarrage, la mission lit le plus récent des deux fichiers **entiers**, et le journal dit lequel.
 Un `persistent.state` écrit avant cette version, sans cette ligne, n'est lu que si aucun des deux fichiers n'est entier ; la sauvegarde suivante le remplace.
@@ -273,7 +274,7 @@ Le `persistent.state.tmp` laissé par ces versions reste le dernier recours tant
 Au même démarrage, la mission lit le plus récent des deux fichiers **entiers** du décor.
 Un `persistent.state` d'avant ces fichiers, qui porte encore le décor, est lu une fois et fusionné par identifiant avec eux ; la première écriture le met dans `persistent.scenery`.
 Une campagne qui repart de son état déclaré (remise à zéro, aucun état, autre campagne, état illisible) ignore ces fichiers : elle repart du décor déclaré.
-Si les fichiers existent, la mission les réécrit au premier tick avec ce décor et ce qui tombe ensuite.
+Si les fichiers existent, la mission les réécrit tout de suite, d'un seul coup, au chargement, avec ce décor ; ce qui tombe ensuite s'y ajoute comme d'habitude.
 
 **Sauvegarder une campagne** : copiez **les quatre** fichiers, `persistent.state`, `persistent.state.b`, `persistent.scenery` et `persistent.scenery.b`.
 Remettez-les côte à côte dans le dossier de la campagne ; la mission choisit elle-même ceux qui sont entiers.

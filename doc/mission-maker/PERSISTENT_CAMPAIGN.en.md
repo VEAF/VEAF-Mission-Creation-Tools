@@ -265,6 +265,7 @@ It follows the state's rules: two files in turn, the older one rewritten, a `-- 
 `persistent.state` no longer carries it: on the Bouclier de l'Oronte campaign's save it falls from 972 KB to 204 KB.
 The state still carries it until the scenery file is known whole: at the reload a whole file must hold everything; otherwise a write of this mission must have gone through, with no failure since.
 A file of another campaign, or one that lacks something, does not count.
+So the state grows back for a few seconds after a fall, until the scenery file is whole: it is small again at the next save.
 
 At start the mission reads the newer of the two **whole** files, and the log says which one.
 A `persistent.state` written before this version, without that line, is read only when neither file is whole; the next save replaces it.
@@ -273,7 +274,7 @@ The `persistent.state.tmp` left by those versions stays the last resort while ne
 At the same start the mission reads the newer of the two **whole** scenery files.
 A `persistent.state` from before these files, still carrying the scenery, is read once and merged by id with them; the first write puts it in `persistent.scenery`.
 A campaign that starts from its declared state (reset, no state, another campaign, unreadable state) ignores these files: it starts from the declared scenery.
-If the files exist, the mission rewrites them on the first tick with that scenery and whatever falls afterwards.
+If the files exist, the mission rewrites them at once, in one go, at the reload, with that scenery; whatever falls afterwards is added as usual.
 
 **Backing up a campaign**: copy **all four** files, `persistent.state`, `persistent.state.b`, `persistent.scenery` and `persistent.scenery.b`.
 Put them back side by side in the campaign's folder; the mission picks the whole ones itself.

@@ -344,6 +344,21 @@ function veafCampaignOps.helicoptersOut(side)
   return count
 end
 
+--- The seconds a supply helicopter still has to fly to its landing spot: the distance left at its cruise speed, 0 once it has landed;
+--- nil when it cannot be told (the helicopter is gone, or the record has no landing spot).
+--- @param record table the helicopter's record
+--- @return number|nil
+function veafCampaignOps.helicopterSecondsLeft(record)
+  if record.landedAt then
+    return 0
+  end
+  local unit = liveUnit(record.name)
+  if not (unit and record.landing and record.speed and record.speed > 0) then
+    return nil
+  end
+  return math.floor(distance2d(unit:getPoint(), record.landing) / record.speed + 0.5)
+end
+
 --- Whether an enemy ground unit stands in a zone: a capture helicopter does not land among them (FEAT-CAMPAIGN-SUPPLY-STAGING 04).
 local function enemyOnTheGround(zone, side)
   local enemySide = veafCampaign.SIDES[veafCampaign.enemyOf(side)]
@@ -569,6 +584,12 @@ function veafCampaignOps.sendHelicopter(side, target, kind)
     kind = kind,
     startedAt = timer.getTime(),
     timeout = veafCampaignOps.helicopterTimeout(distance),
+    -- what the sitac block's supply list tells (FEAT-CAMPAIGN-SITAC-UNITS 05): the price, the take-off point, the landing spot
+    -- and the cruise speed in m/s the timeout assumes
+    cost = veafCampaign.unitPrice(typeName),
+    start = { x = start.x, z = start.z },
+    landing = { x = center.x, z = center.z },
+    speed = veafAircraftSpawn.HELICOPTER_SPEED or 40,
   }
   table.insert(veafCampaignOps.helicopters, record)
   veafCampaignOps.counters.helicoptersSent = veafCampaignOps.counters.helicoptersSent + 1

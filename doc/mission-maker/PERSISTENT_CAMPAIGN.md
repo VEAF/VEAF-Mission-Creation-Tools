@@ -318,6 +318,16 @@ sitac = {
   `kind` vaut `garrison` (unité vivante de la garnison d'une zone tenue par un camp, à sa position **actuelle**, pas à son point d'origine ; une zone neutre n'en a pas) ou `convoy` (un véhicule d'un convoi en route ; `zone` est sa destination, `route` les deux extrémités de l'axe que trace la carte F10, en paires `[lat, lon]`). Aucun aéronef.
   `detected` est vrai pour le camp des joueurs ; pour l'autre camp, c'est la révélation de la zone au moment de la sauvegarde (garnison) ou le fait que les joueurs aient été prévenus du convoi. Le fichier n'est pas public : c'est le bot qui filtre selon le niveau d'accès.
 - `mgrs`, sur chaque unité et chaque entrée de `zones`, est la chaîne que DCS calcule avec `coord.LLtoMGRS` au mètre (zone de grille, carré de 100 km, puis easting et northing sur 5 + 5 chiffres), par exemple `37S BV 12345 67890` : le site l'affiche sans rien convertir.
+- `supply` donne, **par camp** (`blue`, `red`), le réseau d'approvisionnement : `{ stock, per_hour, factories, routes, deliveries }`.
+  `stock` et `per_hour` sont les points de ressources et la production par heure ; `sides[camp].resources` reste tel quel pour les autres lecteurs.
+  `factories` liste les usines du camp : `{ zone, standing, total }` (bâtiments debout et total).
+  `routes` donne, pour chaque zone du camp, `{ zone, source, kind, delay }` : la zone qui l'approvisionne, son type (`factory` ou `depot`) et le délai en **secondes** ; une zone qu'aucune source n'atteint est `{ zone, cut_off = true }`, sans source.
+  `deliveries` liste ce qui est en route : `{ zone, source, how, phase, eta, cost, route }`.
+  `how` vaut `convoy` (un convoi routier existe), `staged` (un convoi statique se tient en vue), `timer` (rien de physique n'existe, seulement le délai : zone isolée, ou zone qui se ravitaille elle-même avant que son convoi n'apparaisse) ou `helicopter` (hélicoptère de ravitaillement ; un hélicoptère de capture n'est pas listé).
+  `phase` vaut `waiting_calm` (la zone ne peut pas être approvisionnée : attaquée, convoi ennemi proche, ennemi au sol), `waiting_delay` (le délai court), `staged`, `on_road`, ou `in_the_air` / `landed` pour un hélicoptère.
+  `eta` est le temps restant en **secondes**, quand on peut le dire (sur la route, c'est la ligne droite jusqu'à la zone à `assault_speed` : une sous-estimation ; pour un hélicoptère, la distance restante jusqu'à son point d'atterrissage à sa vitesse de croisière, 0 une fois posé) ; `cost` est le nombre de points de ressources que la livraison a coûté.
+  `route` est le chemin, en paires `[lat, lon]` : un convoi sur la route suit le même axe que son entrée dans `units` ; un hélicoptère, la ligne de son point de décollage exact à son point d'atterrissage dans la zone qu'il ravitaille ; un convoi statique, le point où il se tient ; une livraison qui attend la fin du calme ou du délai, la ligne de sa source à la zone (un seul point pour une zone qui se ravitaille elle-même).
+  Les listes n'ont **aucun trou**, pour rester des listes une fois converties en JSON par le bot.
 
 Les cinq listes suivantes reprennent les **noms de champs de la sauvegarde Foothold**, pour que la sitac les affiche comme elle affiche Foothold.
 Elles sont aussi fraîches que la sauvegarde : une toutes les `state_write_seconds` (60 s) de simulation, et rien pendant une pause du serveur.

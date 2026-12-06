@@ -727,7 +727,12 @@ local function spawnStagedConvoy(delivery, zone, now)
   end
   veaf.addGroup({ country = veaf.getCountryForCoalition(coalitionId), category = "GROUND_UNIT", name = name, hidden = false, units = units })
   keepEnginesRunning({ name = name })
-  local stage = { name = name, sent = count, endAt = now + veafCampaign.setting("network", "staging_seconds") }
+  local stage = {
+    name = name,
+    sent = count,
+    endAt = now + veafCampaign.setting("network", "staging_seconds"),
+    spot = { x = spot.x, z = spot.z },
+  }
   if stagedAlive(stage) == 0 then
     logger():error("the staged convoy [%s] for [%s] has no vehicle in the world", name, zone.name)
     return nil
@@ -863,6 +868,154 @@ function veafCampaignLogistics.networkText(side)
     end
   end
   return table.concat(lines, "\n")
+end
+
+--- The seconds a delivery still has to wait, whole and never negative.
+local function secondsUntil(at, now)
+  return math.max(0, math.floor(at - now + 0.5))
+end
+
+--- Where a delivery stands in its journey, for the web map (FEAT-CAMPAIGN-SITAC-UNITS 05): `waiting_calm` while its zone cannot be
+--- supplied (under fire, an enemy convoy near, an enemy on the ground), `waiting_delay` while the supply delay runs, `staged` once its
+--- convoy stands in view, `on_road` while a convoy drives. `eta` is the seconds left when it can be told: for a road convoy, the
+--- straight line to its zone at `assault_speed` (an under-estimate); none while the zone cannot be supplied for a reason other than a
+--- recent loss.
+--- @param delivery table
+--- @param zone table|nil the zone it is for
+--- @param now number the mission time
+--- @return string phase
+--- @return number|nil eta seconds
+function veafCampaignLogistics.deliveryPhase(delivery, zone, now)
+  if delivery.stage then
+    -- the convoy stands, but its units wait for calm once the staging is over
+    if now >= delivery.stage.endAt and zone and not veafCampaign.canBeSupplied(zone, delivery.side, now) then
+      return "waiting_calm", nil
+    end
+    return "staged", secondsUntil(delivery.stage.endAt, now)
+  end
+  if delivery.convoy then
+    local lead = veafCampaign.convoyUnits(delivery.convoy)[1]
+    if not (lead and zone) then
+      return "on_road", nil
+    end
+    -- arrived: it brings its units at the next beat, unless the zone cannot be supplied
+    if veafCampaignLogistics.convoyArrived(delivery.convoy, zone) then
+      if veafCampaign.canBeSupplied(zone, delivery.side, now) then
+        return "on_road", 0
+      end
+      return "waiting_calm", nil
+    end
+    local point, center = lead:getPoint(), zone:getCenter()
+    local metres = math.sqrt((point.x - center.x) ^ 2 + (point.z - center.z) ^ 2)
+    return "on_road", math.floor(metres / (veafCampaign.setting("assault_speed") / 3.6) + 0.5)
+  end
+  local due = veafCampaignLogistics.dueAt(delivery)
+  if zone then
+    local ok, reason = veafCampaign.canBeSupplied(zone, delivery.side, now)
+    if not ok then
+      return "waiting_calm", reason == "under_fire" and secondsUntil(due, now) or nil
+    end
+  end
+  return "waiting_delay", secondsUntil(due, now)
+end
+
+--- A delivery's path as `[lat, lon]` pairs: a staged convoy's is the one point where it stands; a road convoy's the axis the F10 map
+--- draws, the same as its entry in `units`; a delivery not yet started runs from its source to its zone, a zone that supplies itself
+--- being one point.
+--- @param delivery table
+--- @param zone table|nil
+--- @return table
+local function deliveryRoute(delivery, zone)
+  if delivery.stage and delivery.stage.spot then
+    return { veafCampaign.latLonPair(delivery.stage.spot) }
+  end
+  local axis = delivery.convoy and veafCampaign.convoyAxis(delivery.convoy)
+  if axis then
+    return axis
+  end
+  local source = delivery.source and delivery.source ~= delivery.zone and veafCampaign.zones[delivery.source]
+  local route = {}
+  if source then
+    table.insert(route, veafCampaign.latLonPair(source:getCenter()))
+  end
+  if zone then
+    table.insert(route, veafCampaign.latLonPair(zone:getCenter()))
+  end
+  return route
+end
+
+--- One side's supply network as the state file's `sitac` block carries it (FEAT-CAMPAIGN-SITAC-UNITS 05): `{ stock, per_hour,
+--- factories = { { zone, standing, total } }, routes = { { zone, source, kind, delay } }, deliveries = { { zone, source, how,
+--- phase, eta, cost, route } } }`. Delays and ETAs are seconds, `cost` the resource points the delivery was paid, `route` its path
+--- as `[lat, lon]` pairs. A zone no source reaches is a route with `cut_off = true` and no source. The deliveries are the network's
+--- (`how` = `convoy` when a road convoy exists, `staged` when a staged convoy stands, `timer` when nothing physical exists, only the delay) and the side's supply helicopters (`how` = `helicopter`, phase
+--- `in_the_air` or `landed`). Every list is a sequence with no hole, so that it survives a conversion to JSON.
+--- @param side string "blue" or "red"
+--- @return table
+function veafCampaignLogistics.sitacSupply(side)
+  local now = timer.getTime()
+  local delays = veafCampaignLogistics.supplyDelays(side)
+  local factories, routes, deliveries = {}, {}, {}
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    if zone.placed and zone.entry.owner == side then
+      if zone:isFactory() then
+        local standing, total = zone:structuresStanding()
+        table.insert(factories, { zone = zone.name, standing = standing, total = total })
+      end
+      local route = delays[zone.name]
+      if route then
+        table.insert(routes, { zone = zone.name, source = route.source, kind = route.kind, delay = math.floor(route.delay) })
+      else
+        table.insert(routes, { zone = zone.name, cut_off = true })
+      end
+    end
+  end
+  for _, delivery in ipairs(veafCampaignLogistics.deliveries) do
+    if delivery.side == side then
+      local zone = veafCampaign.zones[delivery.zone]
+      local phase, eta = veafCampaignLogistics.deliveryPhase(delivery, zone, now)
+      table.insert(deliveries, {
+        zone = delivery.zone,
+        source = delivery.source,
+        how = delivery.stage and "staged" or delivery.convoy and "convoy" or "timer",
+        phase = phase,
+        eta = eta,
+        cost = delivery.cost,
+        route = deliveryRoute(delivery, zone),
+      })
+    end
+  end
+  for _, record in ipairs(veafCampaignOps and veafCampaignOps.helicopters or {}) do
+    -- a capture helicopter takes a zone, it supplies nothing
+    if record.side == side and record.kind == "resupply" and not record.done then
+      local route = {}
+      local from, to = veafCampaign.zones[record.from], veafCampaign.zones[record.to]
+      local start = record.start or (from and from:getCenter())
+      local landing = record.landing or (to and to:getCenter())
+      if start then
+        table.insert(route, veafCampaign.latLonPair(start))
+      end
+      if landing then
+        table.insert(route, veafCampaign.latLonPair(landing))
+      end
+      table.insert(deliveries, {
+        zone = record.to,
+        source = record.from,
+        how = "helicopter",
+        phase = record.landedAt and "landed" or "in_the_air",
+        eta = veafCampaignOps.helicopterSecondsLeft(record),
+        cost = record.cost,
+        route = route,
+      })
+    end
+  end
+  return {
+    stock = math.floor(veafCampaignLogistics.stock(side)),
+    per_hour = math.floor(veafCampaignLogistics.productionPerHour(side)),
+    factories = factories,
+    routes = routes,
+    deliveries = deliveries,
+  }
 end
 
 --- Radio command: the players' side's supply network.

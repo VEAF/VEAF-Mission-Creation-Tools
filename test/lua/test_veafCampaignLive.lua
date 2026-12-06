@@ -319,6 +319,17 @@ function TestCampaignHelicopters:test_it_flies_the_transport_job_from_the_neares
   luaunit.assertEquals(told[1].target, coalition.side.BLUE)
 end
 
+-- FEAT-CAMPAIGN-SITAC-UNITS 05: the record keeps what the supply block needs, and the flight itself is unchanged
+function TestCampaignHelicopters:test_the_record_keeps_its_cost_takeoff_point_landing_spot_and_speed()
+  start()
+  local record = veafCampaignOps.sendHelicopter("red", veafCampaign.zones["Poti"], "capture")
+  luaunit.assertEquals(record.cost, veafCampaign.unitPrice("Mi-8MT"))
+  luaunit.assertEquals(record.speed, veafAircraftSpawn.HELICOPTER_SPEED or 40)
+  local group = self.helicopters[1].group.units[1]
+  luaunit.assertEquals({ record.start.x, record.start.z }, { group.x, group.y }, "where it was put in the world")
+  luaunit.assertEquals(record.landing.x, veafNamedPoints.getPoint("CAMPAIGN SUPPLY Poti").x)
+end
+
 -- FIX-CAMPAIGN-SECOND-SERVER-FLIGHT 04: four Mi-8 sent to Afrin's centre, a town, turned back at once
 function TestCampaignHelicopters:test_a_town_zone_is_landed_in_on_a_clear_spot_an_airfield_on_its_field()
   start()

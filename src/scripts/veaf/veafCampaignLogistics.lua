@@ -887,12 +887,23 @@ end
 --- @return number|nil eta seconds
 function veafCampaignLogistics.deliveryPhase(delivery, zone, now)
   if delivery.stage then
+    -- the convoy stands, but its units wait for calm once the staging is over
+    if now >= delivery.stage.endAt and zone and not veafCampaign.canBeSupplied(zone, delivery.side, now) then
+      return "waiting_calm", nil
+    end
     return "staged", secondsUntil(delivery.stage.endAt, now)
   end
   if delivery.convoy then
     local lead = veafCampaign.convoyUnits(delivery.convoy)[1]
     if not (lead and zone) then
       return "on_road", nil
+    end
+    -- arrived: it brings its units at the next beat, unless the zone cannot be supplied
+    if veafCampaignLogistics.convoyArrived(delivery.convoy, zone) then
+      if veafCampaign.canBeSupplied(zone, delivery.side, now) then
+        return "on_road", 0
+      end
+      return "waiting_calm", nil
     end
     local point, center = lead:getPoint(), zone:getCenter()
     local metres = math.sqrt((point.x - center.x) ^ 2 + (point.z - center.z) ^ 2)
@@ -937,7 +948,7 @@ end
 --- factories = { { zone, standing, total } }, routes = { { zone, source, kind, delay } }, deliveries = { { zone, source, how,
 --- phase, eta, cost, route } } }`. Delays and ETAs are seconds, `cost` the resource points the delivery was paid, `route` its path
 --- as `[lat, lon]` pairs. A zone no source reaches is a route with `cut_off = true` and no source. The deliveries are the network's
---- (`how` = `convoy`, or `staged` for a convoy standing in view) and the side's supply helicopters (`how` = `helicopter`, phase
+--- (`how` = `convoy` when a road convoy exists, `staged` when a staged convoy stands, `timer` when nothing physical exists, only the delay) and the side's supply helicopters (`how` = `helicopter`, phase
 --- `in_the_air` or `landed`). Every list is a sequence with no hole, so that it survives a conversion to JSON.
 --- @param side string "blue" or "red"
 --- @return table
@@ -966,7 +977,7 @@ function veafCampaignLogistics.sitacSupply(side)
       table.insert(deliveries, {
         zone = delivery.zone,
         source = delivery.source,
-        how = delivery.stage and "staged" or "convoy",
+        how = delivery.stage and "staged" or delivery.convoy and "convoy" or "timer",
         phase = phase,
         eta = eta,
         cost = delivery.cost,

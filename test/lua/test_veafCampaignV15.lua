@@ -3408,7 +3408,7 @@ function TestCampaignSitacSupply:test_a_delivery_still_waiting_for_its_delay_run
   local delivery = supplyOf("red").deliveries[1]
   luaunit.assertEquals(delivery.zone, "Zugdidi")
   luaunit.assertEquals(delivery.source, "Tkvarcheli")
-  luaunit.assertEquals(delivery.how, "convoy")
+  luaunit.assertEquals(delivery.how, "timer")
   luaunit.assertEquals(delivery.phase, "waiting_delay")
   luaunit.assertEquals(delivery.eta, 500)
   luaunit.assertEquals(delivery.cost, veafCampaignLogistics.deliveries[1].cost)
@@ -3422,7 +3422,7 @@ function TestCampaignSitacSupply:test_a_delivery_waiting_for_calm_says_so_with_t
   local delivery = supplyOf("red").deliveries[1]
   luaunit.assertEquals(delivery.phase, "waiting_calm")
   luaunit.assertEquals(delivery.eta, 320)
-  luaunit.assertEquals(delivery.how, "convoy", "nothing stands yet")
+  luaunit.assertEquals(delivery.how, "timer", "nothing stands yet: only the delay")
   luaunit.assertEquals(delivery.cost, 6)
   luaunit.assertEquals(delivery.route, { pair(200000) }, "a zone that supplies itself: one point")
 end
@@ -3438,6 +3438,53 @@ function TestCampaignSitacSupply:test_a_staged_convoy_is_the_point_where_it_stan
   luaunit.assertEquals(#delivery.route, 1)
   local unit = self.staged[1].group.units[1]
   luaunit.assertEquals(delivery.route[1], pair(unit.x, unit.y))
+end
+
+function TestCampaignSitacSupply:test_a_zone_that_supplies_itself_is_a_timer_until_its_convoy_stands()
+  factoryUnderStaging()
+  luaunit.assertEquals(supplyOf("red").deliveries[1].how, "timer")
+  veafCampaignLogistics.arriveDeliveries(1300)
+  luaunit.assertEquals(supplyOf("red").deliveries[1].how, "staged")
+end
+
+function TestCampaignSitacSupply:test_a_cut_off_zone_repaired_anyway_is_a_timer_with_the_real_record_shape()
+  start({ network = { convoy_units = 0 } })
+  veafCampaign.zones["Zugdidi"].entry.garrison = garrison("Zugdidi", { 1 })
+  veafCampaignLogistics.dispatchDeliveries(0)
+  local record = veafCampaignLogistics.deliveries[1]
+  luaunit.assertNil(record.convoy)
+  luaunit.assertNil(record.stage)
+  local delivery = supplyOf("red").deliveries[1]
+  luaunit.assertEquals(delivery.how, "timer")
+  luaunit.assertEquals(delivery.phase, "waiting_delay")
+end
+
+function TestCampaignSitacSupply:test_a_staged_convoy_held_for_lack_of_calm_reads_waiting_calm()
+  local tkvarcheli = factoryUnderStaging()
+  veafCampaignLogistics.arriveDeliveries(1300)
+  dcs_mocks.currentTime = 1419
+  luaunit.assertEquals(supplyOf("red").deliveries[1].phase, "staged")
+  tkvarcheli.lastLossAt = 1350 -- attacked meanwhile: the units wait, the convoy stays
+  dcs_mocks.currentTime = 1420
+  local delivery = supplyOf("red").deliveries[1]
+  luaunit.assertEquals(delivery.phase, "waiting_calm")
+  luaunit.assertNil(delivery.eta)
+  luaunit.assertEquals(delivery.how, "staged", "the convoy is still there")
+  luaunit.assertEquals(#delivery.route, 1)
+end
+
+function TestCampaignSitacSupply:test_a_convoy_that_arrived_but_is_held_reads_waiting_calm()
+  local senaki = senakiNeedsConvoys(self)
+  veafCampaignLogistics.dispatchDeliveries(0)
+  convoyTo(self, senaki:getCenter())
+  luaunit.assertEquals(supplyOf("red").deliveries[1].phase, "on_road", "arrived, nothing holds it: next beat")
+  luaunit.assertEquals(supplyOf("red").deliveries[1].eta, 0)
+  senaki.lastLossAt = 0
+  dcs_mocks.currentTime = 100
+  local delivery = supplyOf("red").deliveries[1]
+  luaunit.assertEquals(delivery.phase, "waiting_calm")
+  luaunit.assertNil(delivery.eta)
+  luaunit.assertEquals(delivery.how, "convoy")
 end
 
 function TestCampaignSitacSupply:test_a_road_convoy_takes_the_axis_of_its_entry_in_units()

@@ -34,8 +34,9 @@ Code: `veafCampaignLogistics.sitacSupply(side)` (with `deliveryPhase`), called b
 Shape decisions the ticket left open:
 
 - A zone no source reaches is a route `{ zone, cut_off = true }`, with no `source`, `kind` or `delay`.
-- `how` is `convoy`, `staged` or `helicopter`. Phases: `waiting_calm`, `waiting_delay`, `staged`, `on_road`; `in_the_air` and `landed` for a helicopter.
+- `how` takes four values: `convoy` (a road convoy exists), `staged` (a staged convoy stands), `helicopter`, and `timer` (David, 2026-12-06: nothing physical exists, only the delay, so the map can say it is not a convoy: a zone repaired with no convoy, or a zone that supplies itself before its staged convoy appears). Phases: `waiting_calm`, `waiting_delay`, `staged`, `on_road`; `in_the_air` and `landed` for a helicopter.
 - A supply helicopter (only `resupply` records; a `capture` helicopter takes a zone and supplies nothing, so it is not listed) carries `cost`, `eta` and `route`. Its record (`sendHelicopter`) now keeps `cost` (the unit price paid, as `paidSortie` pays it), `start` (where it was put in the world), `landing` (the spot it was sent to) and `speed` (the m/s its timeout assumes); how it is paid and flown is unchanged. `eta` is the distance from the helicopter to its landing spot over `speed` (0 once landed, absent only when the helicopter cannot be read); `route` runs from the exact take-off point to the landing spot.
+- A staged convoy whose staging is over but whose zone cannot be supplied reads `waiting_calm` (no `eta`), its convoy still standing; a road convoy that has arrived reads `on_road` with `eta` 0, or `waiting_calm` when the zone cannot be supplied.
 - A road convoy's `eta` is the straight line from its lead vehicle to the zone at `assault_speed`: an under-estimate. `waiting_calm` has an `eta` only when the hold is a recent loss; for an enemy near or on the ground it has none.
 - A delivery not started runs from its source to its zone as two points, not through the hops in between (`supplyDelays` keeps the source, not the path).
 

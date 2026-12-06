@@ -259,10 +259,12 @@ Le **décor détruit** (les bâtiments et les poteaux tombés) a son fichier à 
 ```
 
 Sur une campagne qui a duré, c'est l'essentiel du poids de la sauvegarde (plus de dix mille objets, près de 800 Ko), et il ne change que lorsqu'un objet tombe.
-La mission ne l'écrit donc **que si un objet est tombé** depuis la dernière écriture, au tick suivant (10 s au plus), sans attendre les 60 s : une rafale de destructions coûte une seule écriture.
+La mission ne l'écrit donc **que si un objet est tombé** depuis la dernière écriture, sans attendre les 60 s : l'écriture commence au tick suivant (10 s au plus) et dure quelques secondes.
+Une rafale dans un même tick coûte une seule écriture ; sous destruction continue, le fichier est entier une vingtaine de secondes après la chute, et la mission en réécrit un autre dès qu'un objet de plus est tombé.
 Il suit les mêmes règles que l'état : deux fichiers tour à tour, le plus ancien réécrit, une ligne `-- VEAF-STATE-COMPLETE <n>` pour dire qu'un fichier est entier, et la fin de la mission l'écrit d'un seul coup.
-`persistent.state` ne le porte plus : il tombe d'environ 850 Ko à moins de 100 Ko.
-Tant qu'aucun des deux fichiers du décor n'est entier sur le disque, l'état le porte encore : rien ne dépend d'un fichier pas encore écrit.
+`persistent.state` ne le porte plus : sur la sauvegarde de la campagne Bouclier de l'Oronte, il tombe de 972 Ko à 204 Ko.
+L'état le porte encore tant que le fichier du décor n'est pas connu entier : à la reprise, il faut qu'un fichier entier contienne tout ; sinon, il faut qu'une écriture de cette mission ait abouti, sans échec depuis.
+Un fichier d'une autre campagne, ou qui ne contient pas tout, ne compte pas.
 
 Au démarrage, la mission lit le plus récent des deux fichiers **entiers**, et le journal dit lequel.
 Un `persistent.state` écrit avant cette version, sans cette ligne, n'est lu que si aucun des deux fichiers n'est entier ; la sauvegarde suivante le remplace.
@@ -270,7 +272,8 @@ Le `persistent.state.tmp` laissé par ces versions reste le dernier recours tant
 
 Au même démarrage, la mission lit le plus récent des deux fichiers **entiers** du décor.
 Un `persistent.state` d'avant ces fichiers, qui porte encore le décor, est lu une fois et fusionné par identifiant avec eux ; la première écriture le met dans `persistent.scenery`.
-Une campagne qui repart de zéro (remise à zéro, aucun état, autre campagne) ignore ces fichiers et les réécrit vides.
+Une campagne qui repart de son état déclaré (remise à zéro, aucun état, autre campagne, état illisible) ignore ces fichiers : elle repart du décor déclaré.
+Si les fichiers existent, la mission les réécrit au premier tick avec ce décor et ce qui tombe ensuite.
 
 **Sauvegarder une campagne** : copiez **les quatre** fichiers, `persistent.state`, `persistent.state.b`, `persistent.scenery` et `persistent.scenery.b`.
 Remettez-les côte à côte dans le dossier de la campagne ; la mission choisit elle-même ceux qui sont entiers.

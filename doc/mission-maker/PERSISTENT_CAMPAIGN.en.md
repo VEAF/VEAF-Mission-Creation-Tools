@@ -259,10 +259,12 @@ The **destroyed scenery** (the buildings and poles that fell) has a file of its 
 ```
 
 On a campaign that has run for a while it is most of the save's weight (over ten thousand objects, close to 800 KB), and it changes only when an object falls.
-So the mission writes it **only when an object has fallen** since the last write, on the next tick (10 s at most), without waiting for the 60 s: a burst of destructions costs one write.
+So the mission writes it **only when an object has fallen** since the last write, without waiting for the 60 s: the write starts on the next tick (10 s at most) and lasts a few seconds.
+A burst inside one tick costs one write; under continuous destruction the file is whole about twenty seconds after the fall, and the mission rewrites another as soon as one more object has fallen.
 It follows the state's rules: two files in turn, the older one rewritten, a `-- VEAF-STATE-COMPLETE <n>` line to say a file is whole, and the end of the mission writes it in one go.
-`persistent.state` no longer carries it: it falls from about 850 KB to under 100 KB.
-As long as neither scenery file is whole on disk, the state still carries the scenery: nothing depends on a file not written yet.
+`persistent.state` no longer carries it: on the Bouclier de l'Oronte campaign's save it falls from 972 KB to 204 KB.
+The state still carries it until the scenery file is known whole: at the reload a whole file must hold everything; otherwise a write of this mission must have gone through, with no failure since.
+A file of another campaign, or one that lacks something, does not count.
 
 At start the mission reads the newer of the two **whole** files, and the log says which one.
 A `persistent.state` written before this version, without that line, is read only when neither file is whole; the next save replaces it.
@@ -270,7 +272,8 @@ The `persistent.state.tmp` left by those versions stays the last resort while ne
 
 At the same start the mission reads the newer of the two **whole** scenery files.
 A `persistent.state` from before these files, still carrying the scenery, is read once and merged by id with them; the first write puts it in `persistent.scenery`.
-A campaign that starts afresh (reset, no state, another campaign) ignores these files and rewrites them empty.
+A campaign that starts from its declared state (reset, no state, another campaign, unreadable state) ignores these files: it starts from the declared scenery.
+If the files exist, the mission rewrites them on the first tick with that scenery and whatever falls afterwards.
 
 **Backing up a campaign**: copy **all four** files, `persistent.state`, `persistent.state.b`, `persistent.scenery` and `persistent.scenery.b`.
 Put them back side by side in the campaign's folder; the mission picks the whole ones itself.

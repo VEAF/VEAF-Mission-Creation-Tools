@@ -1,0 +1,131 @@
+# Comment fonctionne une campagne persistante
+
+> Cette page explique ce que la campagne fait pendant qu'on vole, mécanisme par mécanisme.
+> Elle donne le principe et les valeurs par défaut qui comptent.
+> Chaque mécanisme renvoie à la [référence](../PERSISTENT_CAMPAIGN.md) pour ses clés.
+> Les valeurs par défaut sont celles du code ; elles se règlent dans le bloc `dynamic:` de `campaign.yaml`.
+
+## Les zones et leur camp {#zones}
+
+Une campagne est un réseau de **zones** : aérodromes, avant-postes, usines, dépôts.
+Chaque zone a un camp (bleu, rouge ou neutre), une garnison, et des liaisons avec ses voisines.
+
+- Une zone dont la garnison est détruite devient **neutre**. Elle ne change jamais de camp d'un coup.
+- On prend une zone neutre en y tenant le terrain : unités au sol d'un seul camp, sans ennemi dans la zone.
+  Le temps de prise est de `capture_seconds` (120 s). Avec des hélicoptères posés seuls, il est de `helicopter_capture_seconds` (600 s), et la garnison reste symbolique.
+- La nouvelle garnison apparaît aussitôt, et un aérodrome pris passe au camp du preneur, avec ses slots.
+- Les véhicules d'une garnison se déplacent dans leur zone de temps en temps, par pelotons, et se dispersent quand on les attaque. L'infanterie, la défense sol-air et les bâtiments restent en place.
+- Un pilote éjecté n'est l'ennemi de personne : il ne tient ni ne conteste une zone, et n'arrête aucun convoi.
+
+Le détail est dans [Ce que voient les joueurs](../PERSISTENT_CAMPAIGN.md#players).
+
+## Le sommeil et le réveil {#dormancy}
+
+Loin des joueurs, une zone n'a aucune unité dans le monde : sa garnison n'est qu'une ligne de la sauvegarde, avec ses pertes.
+Cela garde le serveur léger.
+Elle réapparaît exactement comme elle était.
+
+| Ce qui réveille une zone | Distance |
+|---|---|
+| Elle est proche de la ligne de front, reliée à une zone d'un autre camp, ou visée par une sortie | toujours éveillée (`front_depth`, 40 km) |
+| Un avion de joueur ennemi | 60 km (`wake_radius`), ou la portée de sa défense plus 20 km si elle va plus loin |
+| Un avion ennemi en vol, IA comprise | la portée de sa défense antiaérienne plus 20 km |
+| Un groupe au sol ennemi qui n'est pas une garnison | 10 km (`ground_wake_radius`) |
+
+Une zone se rendort quand personne n'est venu depuis 10 minutes (`sleep_seconds`), sauf près du front.
+Au plus 12 zones de l'arrière sont éveillées à la fois (`max_awake_zones`).
+Une seule zone se réveille à chaque battement de 10 secondes, et sa garnison arrive groupe par groupe : jamais un lanceur séparé de son radar.
+
+Voir [Les zones en sommeil](../PERSISTENT_CAMPAIGN.md#dormancy).
+
+## L'IA et le front qui bouge {#front}
+
+Le camp rouge joue seul (réglable par `attacks`) :
+
+- **Contre-attaques.** Toutes les 15 minutes (`attack_seconds`), un convoi d'assaut part contre la zone ennemie la plus faible qui borde le camp. Il roule à 40 km/h et l'autre camp en est prévenu aussitôt, avec son axe sur la carte.
+- **Autant de convois que de joueurs pour les arrêter.** Un convoi par tranche de 4 joueurs armés pour l'air-sol (`players_per_convoy`), au plus 3 (`max_convoys`). Un chasseur armé pour l'air-air seulement ne compte pas.
+- **Elle vise là où personne ne défend.** Une zone est défendue quand un de ces joueurs est à moins de 30 km de son centre.
+- **Elle prend les zones neutres en hélicoptère**, et ravitaille ses zones abîmées par hélicoptère toutes les 10 minutes (`supply_seconds`).
+- **Elle retient ses échecs.** Après deux hélicoptères ou convois ratés de suite vers la même zone, elle n'y envoie plus rien pendant une heure.
+
+Voir [Un front qui bouge tout seul](../PERSISTENT_CAMPAIGN.md#front).
+
+## L'économie : ressources, usines, crédits {#economy}
+
+Chaque camp a un **stock de ressources**. Tout ce que l'IA engage s'y paie : convois, hélicoptères, vols, garnisons, raids.
+
+- **Les usines** remplissent le stock tant que leurs bâtiments tiennent (`factory.per_hour`, 180 par heure, plus une petite production de fond de 60 par heure).
+- **Détruire une usine** réduit donc ce que l'ennemi peut engager. Sans ressources, sa CAP reste au sol.
+- **Les zones abîmées** se remettent en état aux frais de leur camp : voir [Ravitaillement et reconstruction](supply.md).
+
+Les **pilotes** ont un compte de **crédits** pour toute la coalition, sauvegardé avec la campagne : 500 au départ (`economy.start_credits`).
+Ils en gagnent en détruisant des unités, en prenant des zones, en livrant, en accomplissant des tâches.
+Ils les dépensent à la boutique.
+Les gains par défaut sont ceux de Foothold : une unité au sol 10, un SAM 30, un aéronef 50, un bâtiment 100, une zone prise 200, une livraison 100.
+La moitié du gain d'une victoire n'est acquise qu'à l'atterrissage sur un terrain, une FARP ou un porte-avions ami (`economy.landing_share`).
+
+La boutique, les tâches et « Mes gains » sont décrits dans le [Guide du pilote](pilot-guide.md).
+Les tables complètes sont dans [Crédits et boutique](../PERSISTENT_CAMPAIGN.md#shop) et [Les ressources de l'IA](../PERSISTENT_CAMPAIGN.md#resources).
+
+## L'aviation ennemie {#air}
+
+- **La CAP se règle sur nos chasseurs.** Elle compte les joueurs en l'air qui emportent un missile air-air à guidage radar : une CAP par tranche de 2 joueurs (`air.cap_per_players`). Hélicoptères et avions d'attaque (A-10, Su-25, AV-8B) ne comptent pas : s'ils sont seuls en l'air, aucune CAP ne décolle.
+- **Elle se place face à nos chasseurs**, au-dessus de la première zone du front qui n'est pas sous nos SAM. Son cercle s'arrête 15 km avant leur portée : elle ne se jette pas dans nos défenses.
+- **Hélicoptères et A-10 sont rarement pris pour cible** : un tirage à 25 % (`air.cap_helicopter_chance`), fait une fois par appareil.
+- **Balayages légers.** Quand aucun chasseur n'est en l'air, un avion léger peut partir (20 % de chance par minute, `air.sweep_chance`).
+- **Frappes.** Toutes les 15 minutes (`air.strike_seconds`), une frappe CAS ou SEAD, en alternance, sur une zone qui borde le territoire ennemi. La CAS laisse de côté une zone couverte par une défense de 15 km de portée ou plus : c'est le travail de la SEAD.
+- **Raids de bombardiers.** Toutes les heures (`bombers.seconds`), un raid combiné vise une de nos usines depuis une base à plus de 80 km. La SEAD part en premier, le bombardier la suit 30 secondes derrière, puis repart par où il est venu. C'est la fenêtre d'interception des joueurs.
+- **L'escorte** s'achète à la boutique : deux chasseurs pour son propre groupe.
+
+Tout décolle d'un aérodrome ennemi, jamais de nulle part : un pilote peut l'intercepter au sol ou au décollage.
+Voir [L'aviation ennemie](../PERSISTENT_CAMPAIGN.md#air) et [Les bombardiers stratégiques](../PERSISTENT_CAMPAIGN.md#bombers).
+
+## L'AWACS et les ravitailleurs {#support}
+
+Une campagne persistante tient un AWACS et deux ravitailleurs, une perche et un panier.
+Le module `veafSupport` les place seul :
+
+- **Dès qu'une menace atteint leur orbite, ils partent**, tout de suite et avec de la marge.
+- **Ils ne se rapprochent qu'après 30 minutes de calme**, et par petits pas.
+- **L'AWACS reste à 100 km au moins de chaque zone ennemie**, même gardée par des MANPADS seuls.
+- Leurs marques F10 suivent l'orbite, et chaque déplacement est annoncé à leur camp.
+- Racheté à la boutique ou remis en place, un appareil repart de son orbite d'origine et se replace aussitôt.
+
+Voir [AWACS et ravitailleurs](../PERSISTENT_CAMPAIGN.md#support).
+
+## La défense sol-air {#air-defence}
+
+Les SAM des deux camps passent sous Skynet : un site rouge s'éteint sous un missile antiradar, puis se rallume.
+Les SAM longue portée sont rares (deux par camp au plus), et la CAP comme les frappes les contournent.
+Voir [Les SAM sous Skynet](../PERSISTENT_CAMPAIGN.md#skynet).
+
+## Le renseignement {#intel}
+
+La garnison d'une zone ennemie est **inconnue** (« force inconnue » sur la carte) jusqu'à ce qu'elle soit reconnue pour une heure : par un survol à moins de 1 500 m du sol, par un drone JTAC ou du renseignement acheté, ou par l'équipe espion « Spy » déposée à moins de 5 km.
+Voir [Le renseignement](../PERSISTENT_CAMPAIGN.md#intel).
+
+## La sauvegarde {#save}
+
+La mission note son état chaque minute (`save_seconds`) et l'écrit sur le disque par petits lots de 50 éléments (`save_batch_units`), jamais en une image.
+Elle écrit tour à tour dans l'un de deux fichiers, toujours le plus ancien : si le serveur s'arrête au milieu d'une écriture, l'autre reste entier.
+Un fichier entier finit par une ligne `-- VEAF-STATE-COMPLETE <n>`.
+Au démarrage, la mission lit le plus récent des deux fichiers **entiers**.
+
+Le **décor détruit** (les bâtiments et les poteaux tombés) a son propre fichier, écrit seulement quand un objet tombe.
+Sur la campagne « Bouclier de l'Oronte », l'état est passé de 972 Ko à 204 Ko.
+
+Après un redémarrage, les zones et leurs garnisons reviennent telles quelles.
+Les avions, hélicoptères et convois en route au moment de l'arrêt sont perdus, et leur prix retourne aux ressources de leur camp.
+
+Les noms des fichiers, leur copie de secours et la remise à zéro sont dans [Administrer](admin.md#save-files).
+
+## La fin de partie {#end}
+
+La partie se termine quand un camp ne tient plus aucune zone : victoire si c'est l'ennemi, défaite si c'est nous.
+C'est annoncé à tous, et la campagne repart de zéro au prochain chargement de la mission.
+
+## Comprendre ce que fait l'IA : le journal {#debug-log}
+
+Toutes les décisions de l'IA sont écrites dans le `dcs.log`, avec leur raison : `[CAMPAIGN DECISION]`, `[CAMPAIGN FLIGHT]`, `[CAMPAIGN SUPPLY]`, `[CAMPAIGN STATUS]`…
+Les gains de crédits s'écrivent toujours, avec un bilan de fin de session (`CREDITS SUMMARY`, `ECONOMY SUMMARY`).
+Voir [Le journal de mise au point](../PERSISTENT_CAMPAIGN.md#debug-log).

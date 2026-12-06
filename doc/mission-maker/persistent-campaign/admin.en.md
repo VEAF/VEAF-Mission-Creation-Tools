@@ -1,0 +1,118 @@
+# Administer a persistent campaign
+
+> This page is for the person who runs the server: the save files, the reset, the bot, the website map and its roles, redeployment, and what is poorly known.
+> The detail of each mechanism is in the [reference](../PERSISTENT_CAMPAIGN.en.md).
+
+## What the server must have {#server-requirements}
+
+- `io` and `lfs` open in the server's `MissionScripting.lua`. VEAF servers do. Without them the campaign runs but does not save, and says so once in the log.
+- A save folder DCS can write to: `<Saved Games>\DCS\Missions\Saves\<campaign name>\`.
+- Weather, date and time are set by the server (MizEdit preset with RealWeather), not by the mission.
+
+## The save files {#save-files}
+
+In the campaign's folder, four files:
+
+| File | Content |
+|---|---|
+| `persistent.state` and `persistent.state.b` | the state: zones, garrisons, credits, resources, intelligence |
+| `persistent.scenery` and `persistent.scenery.b` | the destroyed scenery (fallen buildings and poles), written only when an object falls |
+
+For each pair, the mission writes alternately into the two files, always the older one.
+A **whole** file ends with a `-- VEAF-STATE-COMPLETE <n>` line, and a file without that line was cut.
+At startup, the mission reads the most recent of the whole files, and the log says which.
+
+If DCS is killed mid-write, the other file stays whole: the mission starts from the most recent of the two.
+
+### Back up a campaign {#backup}
+
+Copy **all four** files.
+To restore, put them side by side in the campaign's folder: the mission picks the whole ones itself.
+Always copy both files of each pair: one may be cut, and the other is then the only whole one.
+
+### What is not restored after a restart {#not-restored}
+
+Aircraft, helicopters and convoys under way at the moment of the stop are lost.
+Zones and garrisons are not, and the price of what is lost goes back to its side's resources at the next load.
+An ordnance load in progress is not saved either.
+
+## Reset the campaign {#reset}
+
+In game, an administrator uses F10 → Other → VEAF → Campaign → **Reset the campaign (admin)**.
+The campaign starts again from its declared state at the next mission load.
+A victory or a defeat does the same.
+
+## Redeploy a modified mission {#redeploy}
+
+With `mission_file` (a fixed file name), a redeployment simply replaces the `.miz`: the server's configuration does not have to change.
+
+A campaign already running keeps what its save drew:
+
+- a zone added to `campaign.yaml` takes its declared state;
+- a removed zone is ignored, and the log says so;
+- a garrison already drawn keeps its composition: to draw it again with new rules, a reset is needed.
+
+The check refuses a zone added after the start as long as the `campaign-state.yaml` file in the campaign's folder exists. For a persistent campaign it keeps nothing useful: delete it.
+
+## Monitor {#monitor}
+
+- **In game**: F10 → Other → VEAF → Campaign → **Self-check (admin)** shows an `OK` or `KO` line per mechanism: zones placed, save read back and written, dormancy, captures, factories, network.
+- **In `dcs.log`**, search for: `[CAMPAIGN DECISION]` (each AI decision and its reason), `[CAMPAIGN SUPPLY]` (deliveries), `[CAMPAIGN STATUS]` (a status every 5 minutes), `CREDITS SUMMARY` and `ECONOMY SUMMARY` (end-of-session summaries).
+  The campaign log is set by `dynamic.debug`, on by default.
+- At load, the log says which save file was read.
+
+The file is at `%USERPROFILE%\Saved Games\DCS\Logs\dcs.log`.
+See [The debugging log](../PERSISTENT_CAMPAIGN.en.md#debug-log).
+
+## The website map {#site-map}
+
+The map <https://www.veaf.org/campaign> is fed like this:
+
+```mermaid
+flowchart LR
+    M["DCS mission"] -->|"writes every minute"| F["persistent.state\n(sitac block)"]
+    F -->|"read by"| B["campaign plugin\nof the DCSServerBot bot"]
+    B -->|"/serverapi/campaign/..."| C["Reverse proxy\n(Caddy)"]
+    C --> W["veaf.org website"]
+    W -->|"every 30 s"| U["The map page"]
+```
+
+- Each save adds a `sitac` block to the state file. The bot's `campaign` plugin reads both state files and keeps the most recent whole one.
+- The website refreshes the map every 30 seconds: it is as fresh as the save.
+- The reverse proxy must let `/serverapi/campaign/list` and `/serverapi/campaign/sitac` through to the bot.
+- `player_side` in `campaign.yaml` tells the bot and the website which side to speak of in the public view.
+
+### The three levels and the roles {#roles}
+
+The website derives the level from the user's highest campaign role. With no account or no role, it is the public view.
+
+| Level | Website role | What you see |
+|---|---|---|
+| Visitor | `ROLE_CAMPAIGN_MAP` (or none) | zones, front, territory, links, convoys, credits, players, support, and only the players' side resources |
+| Advanced pilot | `ROLE_CAMPAIGN_ADVANCED` | in addition: the detected units and the players' side supply network |
+| Game master | `ROLE_CAMPAIGN_GAMEMASTER` | everything, including undetected enemy units and both sides' supply |
+
+The filter is double: the bot gives units and supply only to the levels entitled to them, and the website removes again what the user's level does not allow.
+
+**Giving a campaign role.** Either by hand (Administration, Users), or from Discord: in Administration, Discord roles, one line per Discord role identifier, tied to one of the three campaign roles.
+Roles are set or removed at login, then every hour, from the member's roles on the VEAF Discord. A linked Discord account is required.
+
+The `sitac` block's fields are in [The block for the web map](../PERSISTENT_CAMPAIGN.en.md#sitac), and the pilots' how-to is in [The map on the website](../PERSISTENT_CAMPAIGN.en.md#site-map).
+
+## Commands reserved to administrators {#reserved}
+
+Some commands would be cheating in a persistent campaign: they are reserved to the administrator level, whatever their level elsewhere.
+`-cas` is disabled.
+A mission with security turned off (a test copy) lets everything through, except `-cas`.
+The list is in [Reserved commands](../PERSISTENT_CAMPAIGN.en.md#reserved-commands).
+
+## What is poorly known, and known limits {#limits}
+
+- **Nothing is restored** of the aircraft and convoys under way when the server stops.
+- **Do the static convoy's trucks** of a self-supplying zone show up hot in a targeting pod? To check in game.
+- **Clearing wrecks on the ground** with `world.removeJunk`: to check in game.
+- **The size of a save batch** (50 elements) is an estimate, not a measurement.
+- **Does a destroyed scenery building** stay destroyed after a mission restart? The write is done; reading it back at resume is to check in game.
+- Several DCS behaviours raise no error and still give a wrong result (a late-activated unit that answers "present", a SAM with no early-warning radar). They are gathered in [the DCS runtime traps](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/docs/agents/dcs-runtime-traps.md).
+
+The general list is in [Still to check in game](../PERSISTENT_CAMPAIGN.en.md#to-verify).

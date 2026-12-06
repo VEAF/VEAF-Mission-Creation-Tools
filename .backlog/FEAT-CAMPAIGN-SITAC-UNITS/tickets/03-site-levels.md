@@ -24,3 +24,9 @@ A visitor sees the map at the SITAC's parity; a user with the advanced role also
 ## Flight check (David, does not block)
 
 With a Discord account in the advanced role: the units layer shows; with an account without it: it does not.
+
+## Review findings to apply (2026-12-06, review of site #237)
+
+- `restrict_sitac` keeps `supply.blue` at the public level: it must **drop `supply`** there (the lot reserves the supply to the advanced level), and the supply layer is shown only when the view carries `supply`, not only the panel.
+- The supply layer read `deliveries[].points` as a path and drew nothing against the real writer. It reads **`route`** (ticket 05) and the panel shows **`cost`** and **`eta`** (seconds).
+- The fix of the role mapping (`discord_role_sync`: removing the `GAMEMASTER` line leaves the role to current holders) is **not** in this lot: it existed before; noted only.

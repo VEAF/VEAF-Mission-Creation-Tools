@@ -37,8 +37,7 @@ Vous décrivez ensuite la campagne (voir plus bas), puis :
 Puis on construit la mission du dossier `missions\mission-01\mission` comme n'importe quelle mission VEAF :
 
 ```powershell
-cd C:\Campagnes\Georgie\missions\mission-01\mission
-.\veaf-tools.exe mission build
+.\veaf-tools.exe mission build C:\Campagnes\Georgie\missions\mission-01\mission
 ```
 
 `campaign apply` ne sert pas ici : il n'y a pas d'« entre deux missions ».

@@ -238,13 +238,27 @@ zones:
 
 ## The save {#save}
 
-The mission writes its state every `save_seconds` (60 s) and at mission end to:
+The mission writes its state every `save_seconds` (60 s) and at mission end, in turn to one of two files:
 
 ```text
 <Saved Games>\DCS\Missions\Saves\<campaign name>\persistent.state
+<Saved Games>\DCS\Missions\Saves\<campaign name>\persistent.state.b
 ```
 
-At start it reads that file back: each zone takes back its owner, its garrison with its losses and its capture in progress, a factory its buildings standing or destroyed, an airfield its weapon stocks; the credits, each side's resources and the current intelligence come back too.
+A save never goes in one frame: the mission notes the state in memory at one instant, then writes it a little at a time, `save_batch_units` items per tick (50; a unit, a destroyed building or a zone's garrison unit is an item).
+On a big campaign the write lasts a few seconds.
+A save is always written to the **older** of the two files, so the other one stays whole if the server stops in the middle.
+A whole file ends with a line `-- VEAF-STATE-COMPLETE <n>`, where `<n>` is the save's number, also written at the top of the file; a file without that line was cut short.
+The end of the campaign and the end of the mission write their save in one go, the same way.
+
+At start the mission reads the newer of the two **whole** files, and the log says which one.
+A `persistent.state` written before this version, without that line, is read only when neither file is whole; the next save replaces it.
+The `persistent.state.tmp` left by those versions is no longer read once a file is whole: it can be deleted.
+
+**Backing up a campaign**: copy **both** files, `persistent.state` and `persistent.state.b`.
+Put them back side by side in the campaign's folder; the mission picks the whole one itself.
+
+What the save read back restores: each zone takes back its owner, its garrison with its losses and its capture in progress, a factory its buildings standing or destroyed, an airfield its weapon stocks; the credits, each side's resources and the current intelligence come back too.
 A zone added to `campaign.yaml` since starts from its declared state; a zone removed is ignored, and the log says so.
 
 What is **not** restored after a restart: the aircraft, helicopters and convoys under way. They are lost; the zones and garrisons are not, and the survivors of a convoy paid from a reserve go back to it.
@@ -315,7 +329,7 @@ sitac = {
 - `convoys` keeps only the assault convoys still on the road; `units` counts their vehicles alive.
 - `sides` gives the players' side's credits and each side's resources, when they are counted.
 - `units` lists the units the map can place: `{ side, kind, type, group, lat, lon, mgrs, zone, detected }`, plus `route` on the first vehicle of each convoy.
-  `kind` is `garrison` (a living unit of the garrison of a zone held by a side, at its **current** position, not at its home point; a neutral zone has none) or `convoy` (a vehicle of a convoy under way; `zone` is its destination, `route` the two ends of the axis the F10 map draws, as `[lat, lon]` pairs). No aircraft.
+  `kind` is `garrison` (a living unit of the garrison of a zone held by a side, at its **current** position in the world when its zone is awake; at its recorded point when the zone sleeps or the unit is not in the world yet; a neutral zone has none) or `convoy` (a vehicle of a convoy under way; `zone` is its destination, `route` the two ends of the axis the F10 map draws, as `[lat, lon]` pairs). No aircraft.
   `detected` is true for the players' side; for the other side it is the zone's reveal at the time of the save (garrison) or whether the players were told of the convoy. The file is not public: the bot filters by access level.
 - `mgrs`, on every unit and every entry of `zones`, is the string DCS computes with `coord.LLtoMGRS` to 1 m (grid zone, 100 km square, then easting and northing as 5 + 5 digits), for example `37S BV 12345 67890`: the site displays it without converting anything.
 
@@ -869,6 +883,7 @@ A `KO` line is enough to know where to look.
 | `dynamic:` key | Default | What it sets |
 |---|---|---|
 | `save_seconds` | 60 | interval between two saves |
+| `save_batch_units` | 50 | items a save writes per tick (units, destroyed buildings, a zone's garrison units): an estimate, not measured in game yet |
 | `wake_radius` | 60000 | metres: an enemy player this close wakes a zone |
 | `ground_wake_radius` | 10000 | metres: an enemy ground group that is no garrison, this close, wakes a zone; vehicles placed in the editor wake nothing |
 | `reach_wake_margin` | 20000 | metres: an enemy aircraft this far beyond a zone's air defence reach wakes it |

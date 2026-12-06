@@ -2551,3 +2551,18 @@ limitations:
     The pilots find the convoy by eye, by the message to the players' side, or by the zone's buildings.
     To be measured in game (look at the convoy in a targeting pod in infrared); if cold, try a route
     with a slow move task on the group, and record the value here.
+
+- id: campaign-sitac-unit-place-falls-back-on-record
+  kind: tool
+  area: runtime
+  title: "A persistent campaign's save places a garrison unit it cannot find in the world at its recorded point"
+  symptom: |
+    The `sitac.units` list of `persistent.state` places each living garrison unit of an awake zone where
+    the unit is in the world (`Unit.getByName`), since mobile platoons drive about without their record
+    moving (FEAT-CAMPAIGN-SAVE-INCREMENTAL 01). A unit the world does not hold at the snapshot — a zone
+    still waking up, its groups spawned a few per beat (`wake_units_per_beat`), or a unit whose group was
+    taken away — is written at its **recorded** point instead, which can be its spawn point. Every unit of
+    a sleeping zone is at its record too, which is where it will spawn. The web map can then show a few
+    units of a waking zone at their old place for one save.
+  workaround: |
+    Nothing to do: the next save, once the zone is fully awake, writes the units where they are.

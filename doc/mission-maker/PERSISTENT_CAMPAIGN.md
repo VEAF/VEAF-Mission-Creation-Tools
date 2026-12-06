@@ -238,13 +238,27 @@ zones:
 
 ## La sauvegarde {#save}
 
-La mission écrit son état toutes les `save_seconds` (60 s) et en fin de mission dans :
+La mission écrit son état toutes les `save_seconds` (60 s) et en fin de mission, tour à tour dans l'un de deux fichiers :
 
 ```text
 <Saved Games>\DCS\Missions\Saves\<nom de la campagne>\persistent.state
+<Saved Games>\DCS\Missions\Saves\<nom de la campagne>\persistent.state.b
 ```
 
-Au démarrage, elle relit ce fichier : chaque zone reprend son camp, sa garnison avec ses pertes et sa capture en cours, une usine ses bâtiments debout ou détruits, un aérodrome ses stocks d'armement ; les crédits, les ressources de chaque camp et le renseignement en cours reviennent aussi.
+Une sauvegarde ne part jamais d'un coup : la mission note l'état en mémoire à un instant, puis l'écrit petit à petit, `save_batch_units` éléments par tick (50 ; une unité, un bâtiment détruit ou une unité de garnison d'une zone est un élément).
+Sur une grosse campagne, l'écriture dure quelques secondes.
+Une sauvegarde va toujours dans le **plus ancien** des deux fichiers : l'autre reste entier si le serveur s'arrête au milieu.
+Un fichier entier finit par une ligne `-- VEAF-STATE-COMPLETE <n>`, où `<n>` est le numéro de la sauvegarde, écrit aussi en tête du fichier ; un fichier sans cette ligne a été coupé.
+La fin de la campagne et la fin de la mission écrivent leur sauvegarde d'un seul coup, de la même façon.
+
+Au démarrage, la mission lit le plus récent des deux fichiers **entiers**, et le journal dit lequel.
+Un `persistent.state` écrit avant cette version, sans cette ligne, n'est lu que si aucun des deux fichiers n'est entier ; la sauvegarde suivante le remplace.
+Le `persistent.state.tmp` laissé par ces versions n'est plus lu dès qu'un fichier est entier : on peut le supprimer.
+
+**Sauvegarder une campagne** : copiez **les deux** fichiers, `persistent.state` et `persistent.state.b`.
+Remettez-les côte à côte dans le dossier de la campagne ; la mission choisit elle-même celui qui est entier.
+
+Ce que la sauvegarde relue rend : chaque zone reprend son camp, sa garnison avec ses pertes et sa capture en cours, une usine ses bâtiments debout ou détruits, un aérodrome ses stocks d'armement ; les crédits, les ressources de chaque camp et le renseignement en cours reviennent aussi.
 Une zone ajoutée à `campaign.yaml` depuis part de son état déclaré ; une zone retirée est ignorée, et le journal le dit.
 
 Ce qui **n'est pas** repris après un redémarrage : les avions, hélicoptères et convois en route. Ils sont perdus, les zones et les garnisons non ; les survivants d'un convoi payé sur une réserve y retournent.
@@ -315,7 +329,7 @@ sitac = {
 - `convoys` ne garde que les convois d'assaut encore en route ; `units` compte leurs véhicules vivants.
 - `sides` donne les crédits du camp des joueurs et les ressources de chaque camp, quand elles sont comptées.
 - `units` liste les unités que la carte peut placer : `{ side, kind, type, group, lat, lon, mgrs, zone, detected }`, et `route` en plus sur le premier véhicule de chaque convoi.
-  `kind` vaut `garrison` (unité vivante de la garnison d'une zone tenue par un camp, à sa position **actuelle**, pas à son point d'origine ; une zone neutre n'en a pas) ou `convoy` (un véhicule d'un convoi en route ; `zone` est sa destination, `route` les deux extrémités de l'axe que trace la carte F10, en paires `[lat, lon]`). Aucun aéronef.
+  `kind` vaut `garrison` (unité vivante de la garnison d'une zone tenue par un camp, à sa position **actuelle** dans le monde quand sa zone est réveillée ; à son point enregistré quand la zone dort ou que l'unité n'est pas encore dans le monde ; une zone neutre n'en a pas) ou `convoy` (un véhicule d'un convoi en route ; `zone` est sa destination, `route` les deux extrémités de l'axe que trace la carte F10, en paires `[lat, lon]`). Aucun aéronef.
   `detected` est vrai pour le camp des joueurs ; pour l'autre camp, c'est la révélation de la zone au moment de la sauvegarde (garnison) ou le fait que les joueurs aient été prévenus du convoi. Le fichier n'est pas public : c'est le bot qui filtre selon le niveau d'accès.
 - `mgrs`, sur chaque unité et chaque entrée de `zones`, est la chaîne que DCS calcule avec `coord.LLtoMGRS` au mètre (zone de grille, carré de 100 km, puis easting et northing sur 5 + 5 chiffres), par exemple `37S BV 12345 67890` : le site l'affiche sans rien convertir.
 
@@ -869,6 +883,7 @@ Une ligne `KO` suffit à dire où regarder.
 | Clé de `dynamic:` | Par défaut | Ce qu'elle règle |
 |---|---|---|
 | `save_seconds` | 60 | intervalle entre deux sauvegardes |
+| `save_batch_units` | 50 | éléments écrits par tick d'une sauvegarde (unités, bâtiments détruits, unités de garnison d'une zone) : une estimation, pas encore mesurée en jeu |
 | `wake_radius` | 60000 | mètres : un joueur ennemi aussi près réveille une zone |
 | `ground_wake_radius` | 10000 | mètres : un groupe au sol ennemi qui n'est pas une garnison, aussi près, réveille une zone ; les véhicules posés dans l'éditeur ne réveillent rien |
 | `reach_wake_margin` | 20000 | mètres : un avion ennemi aussi loin au-delà de la portée de la défense d'une zone la réveille |

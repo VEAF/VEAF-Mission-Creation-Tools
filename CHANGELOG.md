@@ -43,6 +43,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **The `sitac` block names the players' side** (David, 2026-12-06): a top-level `player_side` (`"blue"` or `"red"`, from the campaign's `player_side`), which the bot and the website read to choose the stock, units and supply they show the public; absent, they take blue.
 
+- **The campaign map is documented as a page of the website** (David, 2026-12-06): `PERSISTENT_CAMPAIGN` (fr and en) now describes `https://www.veaf.org/campaign` fed by the bot's `campaign` plugin, the three levels by website role, the profile selector, the coordinates panel, the base maps, and where the site administrator maps a Discord role to a campaign role; the `sitac` section no longer points to foothold-sitac.
+
 ## [6.42.0] — 2026-12-04
 
 - **The vehicles of a zone's garrison drive about it and scatter when attacked** (FIX-CAMPAIGN-REX-FIELD-REPORTS 01, Rex's report of 2026-11-29): armour, artillery and lorries of a persistent campaign's zones now move to a random point of their zone every ten minutes or so, in platoons, and use DCS's "disperse on attack" when hit; infantry, air defence and the SAM sites under Skynet stay put. The new `dynamic.garrison` block chooses `behaviour: wander` (default) or `static`, and the range, the pause and the dispersal time. What the campaign records does not depend on where a vehicle stands: sleep, wake, repair and capture work as before. Not measured in game: a flight check stays.

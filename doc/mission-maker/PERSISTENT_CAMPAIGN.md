@@ -273,7 +273,7 @@ La campagne repart de son état déclaré au prochain chargement de la mission ;
 
 ### Le bloc pour la carte web {#sitac}
 
-Chaque sauvegarde ajoute au même fichier un bloc `sitac`, fait pour une carte lue hors de DCS : la sitac web de VEAF ([foothold-sitac](https://github.com/VEAF/foothold-sitac)) le lit pour dessiner la campagne comme elle dessine Foothold.
+Chaque sauvegarde ajoute au même fichier un bloc `sitac`, fait pour une carte lue hors de DCS : le plugin `campaign` du bot DCSServerBot le lit et le site VEAF en tire la [carte de la campagne](#site-map).
 La mission ne relit jamais ce bloc : il est recalculé à chaque sauvegarde.
 
 ```lua
@@ -359,6 +359,40 @@ Elles sont aussi fraîches que la sauvegarde : une toutes les `state_write_secon
 - `bullseye` : le bullseye de chaque camp que la mission en déclare un, `{ latitude, longitude }` ; un camp sans bullseye est absent.
 
 Les unités ennemies, zone par zone, n'y sont jamais : c'est la règle du [renseignement](#intel).
+
+## La carte sur le site {#site-map}
+
+La carte de la campagne est une page du site : <https://www.veaf.org/campaign>.
+Le plugin `campaign` du bot lit `persistent.state` et `persistent.state.b` sur le serveur, garde le plus récent des deux qui soit entier, et sert son bloc `sitac` au site.
+Le site rafraîchit la carte toutes les 30 secondes ; elle est aussi fraîche que la sauvegarde (voir plus bas).
+
+**Trois niveaux, selon le rôle du site.**
+Le site déduit le niveau du rôle de campagne le plus haut de l'utilisateur ; un visiteur sans compte, ou sans rôle, a la vue publique.
+
+| Niveau | Rôle du site | Ce qu'on voit |
+|---|---|---|
+| Visiteur | `ROLE_CAMPAIGN_MAP` (ou aucun) | zones, front, territoire, liaisons, convois, crédits, joueurs, soutien (ravitailleurs et AWACS, avec leur hippodrome), et les seules ressources du camp des joueurs |
+| Pilote avancé | `ROLE_CAMPAIGN_ADVANCED` | en plus : les unités détectées (`units` avec `detected`) et le réseau de ravitaillement (`supply`) du camp des joueurs |
+| Game master | `ROLE_CAMPAIGN_GAMEMASTER` | tout : les unités ennemies non détectées, les ressources et le ravitaillement des deux camps |
+
+Le filtre est double : le bot ne donne `units` et `supply` qu'aux niveaux qui y ont droit, et le site retire à nouveau ce que le niveau de l'utilisateur ne permet pas, quoi que le bot ait répondu.
+`player_side` dit au bot et au site de quel camp parler en vue publique et avancée.
+
+**Sur la carte.**
+
+- Un clic sur une unité ou une zone ouvre un panneau avec ses coordonnées en degrés, minutes, secondes (découpées depuis `lat`/`lon`) et en MGRS, la chaîne `mgrs` que DCS a écrite, sans conversion.
+- Le bouton sous les boutons de zoom ouvre la carte seule dans un nouvel onglet.
+- Les fonds de carte sont Satellite, Plan, Relief et, selon le théâtre du bloc, Olympus ; les couches (zones, convois, joueurs, soutien, et pour les niveaux qui les voient, unités et ravitaillement) se cochent.
+  Le navigateur retient le fond et les couches décochées, d'une visite à l'autre.
+- Un sélecteur de **profil** (Public, Pilote avancé, Maître de jeu) permet de voir ce que voit un niveau plus bas, jusqu'au niveau réel de l'utilisateur.
+  La page s'ouvre toujours sur Public, et le menu **Personnalisation** décoche capacité par capacité (unités, ravitaillement, ressources de l'autre camp…).
+  Le profil ne donne aucun droit de plus : il ne fait que filtrer ce que le serveur a envoyé.
+- Avec le niveau pilote avancé, la couche **Ravitaillement** trace chaque livraison le long de sa `route`, et le panneau liste les routes avec leur délai, et les livraisons avec leur mode (`convoy`, `staged`, `helicopter`, `timer`), leur phase, leur coût et leur durée restante : ce sont les champs de `supply` décrits plus haut, et les règles du [réseau](#network) (convoi statique visible `network.staging_seconds`, bâtiment d'usine relevé après au moins `factory.rebuild_seconds`, zone attaquée non ravitaillée).
+
+**Pour l'administrateur du site.**
+Un rôle de campagne se donne à la main (Administration, Utilisateurs) ou depuis Discord : dans Administration, Rôles Discord, une ligne par identifiant de rôle Discord, associée à l'un des trois rôles de campagne.
+Les rôles sont alors posés ou retirés à la connexion puis toutes les heures, d'après les rôles du membre sur le Discord de VEAF ; il faut un compte Discord lié.
+Côté serveur, le Caddyfile de `VEAF-Servers` laisse passer `/serverapi/campaign/list` et `/serverapi/campaign/sitac` vers le bot.
 
 ## Les zones en sommeil {#dormancy}
 

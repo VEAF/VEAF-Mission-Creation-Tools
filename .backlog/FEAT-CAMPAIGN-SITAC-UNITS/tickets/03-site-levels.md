@@ -30,3 +30,7 @@ With a Discord account in the advanced role: the units layer shows; with an acco
 - `restrict_sitac` keeps `supply.blue` at the public level: it must **drop `supply`** there (the lot reserves the supply to the advanced level), and the supply layer is shown only when the view carries `supply`, not only the panel.
 - The supply layer read `deliveries[].points` as a path and drew nothing against the real writer. It reads **`route`** (ticket 05) and the panel shows **`cost`** and **`eta`** (seconds).
 - The fix of the role mapping (`discord_role_sync`: removing the `GAMEMASTER` line leaves the role to current holders) is **not** in this lot: it existed before; noted only.
+
+## Full-screen map (David, 2026-12-06)
+
+Today the map is a picture in a small rectangle of the page. Add a **button on the map** that opens the map **alone, filling a new tab** (`target="_blank"`): a route of its own (for example the same page with a `?fullscreen` flag, or `/campaign/<key>/map`) with no site header or footer, the map at 100 % of the window height and width, the same view level for the user (the server still picks it), the same layers and the same refresh, and the layer switches kept in the page. The new tab is a normal browser tab, so F11 works and a second screen can show it. Not the browser Fullscreen API: that one stays in the page and the request was for a window of its own. Tests: the button's target and URL, the route renders the map without the site frame, and it grants no view above the user's level.

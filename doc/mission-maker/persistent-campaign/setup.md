@@ -85,7 +85,7 @@ Le détail est dans [Usines et dépôts](../PERSISTENT_CAMPAIGN.md#zone-kinds).
 Les `connections` relient les zones deux à deux.
 Elles dessinent le réseau d'approvisionnement : la production passe de zone en zone, et seulement à travers des zones du même camp.
 Une zone ennemie ou neutre coupe la route.
-Une zone qu'aucune usine ni aucun dépôt n'atteint n'est pas réparée par le réseau.
+Une zone qu'aucune usine ni aucun dépôt n'atteint n'est plus réparée par le réseau : aucun convoi ne part pour elle.
 Le fonctionnement est expliqué dans [Ravitaillement et reconstruction](supply.md) ; les clés sont dans [Le réseau d'approvisionnement](../PERSISTENT_CAMPAIGN.md#network).
 
 Une bonne carte met au moins une usine et un dépôt par camp, et des liaisons qui laissent un détour quand une route est coupée.

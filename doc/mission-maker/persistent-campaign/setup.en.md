@@ -85,7 +85,7 @@ The detail is in [Factories and depots](../PERSISTENT_CAMPAIGN.en.md#zone-kinds)
 The `connections` link zones two by two.
 They draw the supply network: production passes from zone to zone, and only through zones of the same side.
 An enemy or neutral zone cuts the road.
-A zone that no factory or depot reaches is not repaired by the network.
+A zone that no factory or depot reaches is no longer repaired by the network: no convoy leaves for it.
 How it works is explained in [Resupply and rebuilding](supply.en.md); the keys are in [The supply network](../PERSISTENT_CAMPAIGN.en.md#network).
 
 A good map has at least one factory and one depot per side, and links that leave a detour when a road is cut.

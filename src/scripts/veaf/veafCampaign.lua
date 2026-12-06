@@ -3871,10 +3871,24 @@ function veafCampaign.deliver(zone, side, how)
   end
   veafCampaign.forgetTold("deliver " .. zone.name .. " " .. how)
   -- the garrison first; a factory whose garrison is whole gets a building back (ticket 11)
-  if not (reinforceFromStock(zone, side, how) or zone:repairStructure()) then
-    return false
+  local rebuilt = false
+  if not reinforceFromStock(zone, side, how) then
+    rebuilt = zone:repairStructure()
+    if not rebuilt then
+      return false
+    end
   end
   veafCampaign.announce(side, side, veaf.t("campaign.zone_reinforced", veafCampaign.zoneTitle(zone.name)), 15)
+  if rebuilt then
+    -- the enemy hears of a rebuilt factory building, as it hears of the helicopter leaving (2026-12-06)
+    local standing, total = zone:structuresStanding()
+    veafCampaign.announce(
+      veafCampaign.enemyOf(side),
+      "intel",
+      veaf.t("campaign.factory_rebuilt_enemy", veafCampaign.zoneTitle(zone.name), standing, total),
+      20
+    )
+  end
   veafCampaign.notify("delivered", zone, side, how)
   return true
 end

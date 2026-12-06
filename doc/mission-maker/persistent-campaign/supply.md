@@ -105,6 +105,11 @@ flowchart LR
 Pour les joueurs : détruire un bâtiment d'usine prive l'ennemi de cette production pendant au moins une demi-heure, quoi qu'il fasse.
 Intercepter l'hélicoptère qui vient le reconstruire retarde encore.
 
+**Le camp adverse est prévenu de la reconstruction.**
+À l'arrivée de l'hélicoptère, il lit une annonce « Renseignement » : « Al-Safira : un bâtiment d'usine est reconstruit (2 sur 3 debout). »
+Il avait déjà lu le départ de l'hélicoptère.
+Une garnison remise en état ne déclenche pas cette annonce.
+
 Un **dépôt** suit une autre règle : ses bâtiments reviennent tous ensemble, après `network.depot_rebuild_seconds` (45 minutes), pour le camp qui tient la zone.
 Aucune livraison ne relève un bâtiment de dépôt.
 
@@ -129,9 +134,11 @@ Une unité vivante ne bouge pas.
 - **Un convoi touché en route** ravitaille la zone avec les véhicules qui lui restent.
   Un convoi détruit ne ravitaille rien.
 - **Le convoi rouge est annoncé au camp bleu** comme une colonne ennemie, avec sa ligne sur la carte : c'est une cible.
-- **Une zone qu'aucune usine ni aucun dépôt n'atteint** n'est pas réparée par le réseau.
-  Elle reste abîmée tant que personne ne la ravitaille.
-  Les joueurs peuvent donc la laisser ainsi en détruisant l'usine qui l'alimente.
+- **Une zone qu'aucune usine ni aucun dépôt n'atteint** n'est plus réparée par le réseau : aucun convoi ne part pour elle.
+  L'hélicoptère de ravitaillement de l'IA peut encore la remettre en état.
+  Il se paie sur le stock commun du camp, sans usine, tant que ce stock couvre son prix et la réserve.
+  Sans usine, le stock ne monte plus que par la production de fond (60 points par heure par défaut).
+  Détruire l'usine ne suffit donc pas à laisser la zone abîmée : il faut aussi abattre l'hélicoptère, ou vider le stock.
 
 Fixer `network.convoy_units` à `0` garde l'ancienne livraison, pour les zones desservies par la route : un minuteur, puis les unités qui reviennent sur place.
 

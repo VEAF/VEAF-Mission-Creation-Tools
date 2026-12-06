@@ -173,9 +173,15 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   -- start, background and factory output raised on 2026-11-17: on the first server evening red ran dry after
   -- 1 h 20 (no raid, SEAD or CAP), its two garrisons taken by helicopter having cost it 128 points of 225
   resources = { enabled = true, start = 1000, background_per_hour = 60, reserve = 100, prices = {} },
-  factory = { buildings = 3, per_hour = 180, types = { "Workshop A", "Tech combine", "Tech hangar A" } },
+  -- `rebuild_seconds`: a destroyed building stays destroyed this long, a supply helicopter notwithstanding
+  -- (FEAT-CAMPAIGN-SUPPLY-STAGING 03)
+  factory = { buildings = 3, per_hour = 180, types = { "Workshop A", "Tech combine", "Tech hangar A" }, rebuild_seconds = 1800 },
   -- `under_fire_seconds`: a delivery waits this long after the zone's last loss: on 2026-11-17 Aleppo, attacked by
   -- a player's helicopter, was reinforced every 5 minutes and the players' Shilka was back 2 minutes after its death
+  -- FEAT-CAMPAIGN-SUPPLY-STAGING (David, 2026-12-05): a delivery's delay starts once the zone has been quiet for
+  -- `under_fire_seconds` (the two add up, they no longer overlap); a factory adds `damaged_factory_seconds` per destroyed
+  -- building to the start of every delivery it makes; a zone that supplies itself shows a static convoy for `staging_seconds`
+  -- before its units come back
   -- `threat_radius`: nor while an enemy convoy stands this near the zone's centre: on 2026-11-22 Menagh was repaired in a
   -- lull of its losses with the red assault 1.1 to 4.3 km out, and destroyed again at once
   -- a depot is a set of buildings (David, 2026-11-17): all destroyed, it is an ordinary node for `depot_rebuild_seconds`,
@@ -189,7 +195,9 @@ veafCampaign.DYNAMIC_DEFAULTS = {
     convoy_units = 6,
     depot_store = 4,
     max_deliveries = 3,
-    under_fire_seconds = 600,
+    under_fire_seconds = 300,
+    damaged_factory_seconds = 300,
+    staging_seconds = 120,
     threat_radius = 5000,
     depot_buildings = 3,
     depot_types = { "Warehouse", "Fuel tank", "Tank" },
@@ -1587,11 +1595,31 @@ end
 --- Metres between two neighbouring places a unit brought back can take: wider than a vehicle's wreck.
 veafCampaign.WRECK_CLEARANCE = 12
 
+--- Radius, in metres, of the sphere `world.removeJunk` clears around the place where a unit died: a vehicle's wreck, never the
+--- whole zone, which would also clear the destroyed buildings (the proof of a bombing) and the players' wrecks.
+veafCampaign.WRECK_CLEAR_RADIUS = 15
+
+--- Clear the wreck of a unit about to be brought back: `world.removeJunk` in a small sphere centred on the place where it died, else
+--- on its recorded place (FEAT-CAMPAIGN-SUPPLY-STAGING 05).
+--- @param unit table the unit's record, `{ x, z, diedX, diedZ, ... }`
+--- @return number the wrecks cleared, 0 when the call is unavailable or fails
+function veafCampaign.clearWreck(unit)
+  local x, z = unit.diedX or unit.x, unit.diedZ or unit.z
+  local ok, count = pcall(function()
+    return world.removeJunk({
+      id = world.VolumeType.SPHERE,
+      params = { point = veaf.placePointOnLand({ x = x, y = 0, z = z }), radius = veafCampaign.WRECK_CLEAR_RADIUS },
+    })
+  end)
+  unit.diedX, unit.diedZ = nil, nil
+  return ok and tonumber(count) or 0
+end
+
 --- Move a unit about to be brought back off the wreck it left (FEAT-CAMPAIGN-SUPPLY-CONVOYS 01, Rex 2026-11-29: "les groupes
 --- réparés réapparaissent sur les carcasses"). Each time takes the next place of a spiral around the unit's first one, so
 --- that a unit destroyed and brought back again never lands on an earlier wreck either, nor wanders off the zone. The
---- place is recorded: the unit stands there from now on, and the save keeps it. Whether `world.removeJunk` would clear
---- a ground wreck is not measured, this does not depend on it.
+--- place is recorded: the unit stands there from now on, and the save keeps it. Only the fallback since
+--- FEAT-CAMPAIGN-SUPPLY-STAGING 05: `reinforce` clears the wreck (`clearWreck`) and uses this when that cleared nothing.
 --- @param unit table the unit's record, `{ x, z, ... }`; gets `homeX`, `homeZ` and `revives`
 function veafCampaign.moveAsideOfWreck(unit)
   unit.homeX = unit.homeX or unit.x
@@ -1625,13 +1653,23 @@ function VeafCampaignZone:reinforce(points)
       end
       return a.index < b.index
     end)
-    local revived, spent, airDefence = {}, 0, false
+    local revived, spent, airDefence, cleared = {}, 0, false, 0
     for _, candidate in ipairs(dead) do
       if points == nil or spent + candidate.price <= points then
         local unit = group.units[candidate.index]
         unit.alive = true
         unit.missiles = nil
-        veafCampaign.moveAsideOfWreck(unit)
+        local wrecks = veafCampaign.clearWreck(unit) -- before the unit is spawned
+        cleared = cleared + wrecks
+        if wrecks > 0 then
+          -- the wreck is gone: the unit stands where it stood before, not on the spiral of an earlier fallback
+          if unit.homeX then
+            unit.x, unit.z = unit.homeX, unit.homeZ
+            unit.homeX, unit.homeZ, unit.revives = nil, nil, nil
+          end
+        else
+          veafCampaign.moveAsideOfWreck(unit)
+        end
         spent = spent + candidate.price
         table.insert(revived, candidate.index)
         airDefence = airDefence or veafCampaign.reserveCategory(unit.type) == "air_defense"
@@ -1650,6 +1688,7 @@ function VeafCampaignZone:reinforce(points)
         end
       end
       veafCampaign.counters.reinforcements = veafCampaign.counters.reinforcements + 1
+      veaf.loggers.get(veafCampaign.Id):info("zone [%s]: %d wreck(s) cleared for %d unit(s) brought back", self.name, cleared, #revived)
       veaf.loggers
         .get(veafCampaign.Id)
         :info("zone [%s]: group [%s] reinforced, %d of %d dead unit(s) back, %d point(s)", self.name, group.name, #revived, #dead, spent)
@@ -1679,13 +1718,16 @@ end
 --- Record the loss of one garrison unit; a zone left without any turns neutral.
 --- @param groupIndex number the group, in the zone's garrison
 --- @param unitIndex number the unit, in its group
-function VeafCampaignZone:onUnitLost(groupIndex, unitIndex)
+function VeafCampaignZone:onUnitLost(groupIndex, unitIndex, point)
   local group = self.entry.garrison and self.entry.garrison[groupIndex]
   local unit = group and group.units[unitIndex]
   if not unit or not unit.alive then
     return -- already recorded: DCS sends both a dead and a lost event for the same unit
   end
   unit.alive = false
+  if point then
+    unit.diedX, unit.diedZ = point.x, point.z -- where the wreck is: a vehicle that wandered is not at its recorded place
+  end
   self.lastLossAt = timer.getTime() -- under fire: no delivery reinforces it for a while (ticket 03)
   if self:countUnits() == 0 then
     self:becomeNeutral()
@@ -1952,6 +1994,8 @@ function VeafCampaignZone:onStructureLost(index)
     return
   end
   structure.alive = false
+  structure.down_seconds = 0 -- counts, with the campaign's clock, towards `factory.rebuild_seconds`
+  self.lastLossAt = timer.getTime() -- a building lost is under fire too (FEAT-CAMPAIGN-SUPPLY-STAGING 04)
   veafCampaign.structureIndex[veafCampaign.structureName(self, index)] = nil
   veafCampaign.counters.structuresLost = veafCampaign.counters.structuresLost + 1
   local standing, total = self:structuresStanding()
@@ -1973,16 +2017,60 @@ function VeafCampaignZone:onStructureLost(index)
   veafCampaign.notify("structure_lost", self, index)
 end
 
---- Rebuild the factory's first destroyed building: what a supply delivery does once the garrison is whole.
---- A depot's buildings come back only all together, after their delay (`followDepot`).
+--- Count the time each destroyed building of a factory has been down, towards `factory.rebuild_seconds`: the campaign's clock,
+--- saved with the zone (FEAT-CAMPAIGN-SUPPLY-STAGING 03).
+--- @param elapsed number seconds since the last call
+function VeafCampaignZone:followFactory(elapsed)
+  if not self:isFactory() then
+    return
+  end
+  for _, structure in ipairs(self.entry.structures or {}) do
+    if not structure.alive then
+      structure.down_seconds = (structure.down_seconds or 0) + elapsed
+    end
+  end
+end
+
+--- Whether a destroyed building has been down for `factory.rebuild_seconds`: a delivery may rebuild it.
+--- @param structure table
+--- @return boolean
+local function structureRebuildable(structure)
+  return not structure.alive and (structure.down_seconds or 0) >= veafCampaign.setting("factory", "rebuild_seconds")
+end
+
+--- Whether a factory has a destroyed building a delivery may rebuild now.
+--- @return boolean
+function VeafCampaignZone:hasBuildingToRebuild()
+  if not self:isFactory() then
+    return false
+  end
+  for _, structure in ipairs(self.entry.structures or {}) do
+    if structureRebuildable(structure) then
+      return true
+    end
+  end
+  return false
+end
+
+--- Whether a delivery could repair something of the zone now: a garrison unit, or a building past its delay. A building still
+--- in its delay is damage no helicopter can mend: none is sent for it.
+--- @return boolean
+function VeafCampaignZone:isRepairable()
+  return self:garrisonDamaged() or self:hasBuildingToRebuild()
+end
+
+--- Rebuild the factory's first destroyed building that has been down long enough (`factory.rebuild_seconds`): what a supply
+--- delivery does once the garrison is whole, one building per delivery. A depot's buildings come back only all together, after their
+--- delay (`followDepot`).
 --- @return boolean whether one was rebuilt
 function VeafCampaignZone:repairStructure()
   if not self:isFactory() then
     return false
   end
   for index, structure in ipairs(self.entry.structures or {}) do
-    if not structure.alive then
+    if structureRebuildable(structure) then
       structure.alive = true
+      structure.down_seconds = nil
       self:spawnStructure(index)
       veafCampaign.counters.reinforcements = veafCampaign.counters.reinforcements + 1
       veaf.loggers.get(veafCampaign.Id):info("factory [%s]: building #%d rebuilt", self.name, index)
@@ -2062,7 +2150,10 @@ function VeafCampaignZone:groundHolders()
     return function(object)
       if object and veafCampaign.holdsGround(object, isStatic) then
         local helicopter = not isStatic and object:getDesc().category == Unit.Category.HELICOPTER
-        table.insert(holders, { object = object, side = object:getCoalition(), name = tostring(object:getName()), helicopter = helicopter })
+        table.insert(
+          holders,
+          { object = object, side = object:getCoalition(), name = tostring(object:getName()), helicopter = helicopter, static = isStatic }
+        )
       end
       return true
     end
@@ -2176,6 +2267,13 @@ function VeafCampaignZone:capturedBy(side, how)
     end
     veafCampaign.payGarrison(self, side, how == "helicopter" and veafCampaign.setting("helicopter_garrison") or nil)
     self:startSpawning() -- Afrin's 24 units at once on 2026-11-17: spread like a wake (ticket 06)
+  end
+  if self:isFactory() then
+    for _, structure in ipairs(self.entry.structures or {}) do
+      if not structure.alive then
+        structure.down_seconds = 0 -- a captor does not rebuild at once a factory it took in ruins
+      end
+    end
   end
   if self:hasStructures() then
     self:spawnStructures() -- what stands of it now works for its new owner
@@ -3694,6 +3792,36 @@ local function reinforceFromStock(zone, side, how)
   return reinforced
 end
 
+--- The one rule that decides whether a zone can be supplied, whatever supplies it (FEAT-CAMPAIGN-SUPPLY-STAGING 04): the
+--- network, a helicopter, a crate or troops. Refused when the zone lost a unit or a building less than
+--- `network.under_fire_seconds` ago, when an enemy convoy stands within `network.threat_radius` of its centre, or when an
+--- enemy ground unit stands in the zone. Aircraft overhead and landed helicopters never count: one A-10 in orbit must not
+--- freeze the supplies by itself.
+--- @param zone table
+--- @param side string the side that supplies
+--- @param now number|nil the mission time; the clock by default
+--- @return boolean true when the zone can be supplied
+--- @return string|nil the reason it cannot: "under_fire", "enemy_convoy" or "enemy_on_ground"
+--- @return number|nil seconds since the last loss, or metres to the nearest enemy convoy
+function veafCampaign.canBeSupplied(zone, side, now)
+  now = now or timer.getTime()
+  if zone.lastLossAt and now - zone.lastLossAt < veafCampaign.setting("network", "under_fire_seconds") then
+    return false, "under_fire", math.floor(now - zone.lastLossAt)
+  end
+  local enemy = veafCampaignLogistics and veafCampaignLogistics.enemyAtTheGates and veafCampaignLogistics.enemyAtTheGates(zone, side)
+  if enemy then
+    return false, "enemy_convoy", enemy
+  end
+  local enemySide = veafCampaign.SIDES[veafCampaign.enemyOf(side)]
+  for _, holder in ipairs(enemySide and zone:groundHolders() or {}) do
+    -- a vehicle or troops: not a landed helicopter, nor a crate someone left
+    if holder.side == enemySide and not holder.helicopter and not holder.static then
+      return false, "enemy_on_ground"
+    end
+  end
+  return true
+end
+
 --- A supply delivery reached a zone of its side: the zone is reinforced, and everyone who should hear of
 --- it does. Nothing happens to a zone with nothing missing. The units brought back are paid from the side's stock
 --- (`reinforceFromStock`), whatever delivered them: a helicopter, a crate or troops.
@@ -3702,8 +3830,26 @@ end
 --- @param how string "crate", "troops" or "helicopter"
 --- @return boolean true when the zone was reinforced
 function veafCampaign.deliver(zone, side, how)
+  if zone.entry.owner ~= side then
+    return false
+  end
+  local ok, reason = veafCampaign.canBeSupplied(zone, side)
+  if not ok then
+    veafCampaign.debugOnce(
+      "deliver " .. zone.name .. " " .. how,
+      reason,
+      "SUPPLY",
+      "the %s of the %s is refused at [%s]: %s",
+      how,
+      side,
+      zone.name,
+      reason
+    )
+    return false
+  end
+  veafCampaign.forgetTold("deliver " .. zone.name .. " " .. how)
   -- the garrison first; a factory whose garrison is whole gets a building back (ticket 11)
-  if zone.entry.owner ~= side or not (reinforceFromStock(zone, side, how) or zone:repairStructure()) then
+  if not (reinforceFromStock(zone, side, how) or zone:repairStructure()) then
     return false
   end
   veafCampaign.announce(side, side, veaf.t("campaign.zone_reinforced", veafCampaign.zoneTitle(zone.name)), 15)
@@ -3722,6 +3868,25 @@ end
 function VeafCampaignZone:isDamaged()
   local standing, buildings = self:structuresStanding()
   return self:garrisonDamaged() or (self:isFactory() and standing < buildings)
+end
+
+--- The zone of a side a supply helicopter should go to: the most damaged garrison first, then, among zones whose garrison is whole,
+--- a factory with a building past its rebuild delay (FEAT-CAMPAIGN-SUPPLY-STAGING 06). `isRepairable` is the one test of "worth
+--- a helicopter": the AI (`veafCampaignOps.supplyTarget`) and the tasks (`veafCampaignEconomy`) both choose through here.
+--- @param side string
+--- @param skip function|nil called with a zone, true to leave it out (a helicopter already flies there, a task is posted...)
+--- @return table|nil the zone
+function veafCampaign.repairTarget(side, skip)
+  local worst, worstStrength = nil, 101
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    if zone.placed and zone.entry.owner == side and zone:isRepairable() and not (skip and skip(zone)) then
+      local strength = zone:strengthPercent()
+      if strength < worstStrength then
+        worst, worstStrength = zone, strength
+      end
+    end
+  end
+  return worst
 end
 
 --- The CTLD 2 crate of that name, as its manager keeps it, or nil.
@@ -5062,6 +5227,7 @@ function veafCampaign.beat()
       zone:continueSpawning()
       zone:wanderGarrison(now)
       zone:followDepot(veafCampaign.BEAT_SECONDS)
+      zone:followFactory(veafCampaign.BEAT_SECONDS)
       zone:checkCapture(veafCampaign.BEAT_SECONDS)
       if veafCampaign.isPersistent() and not veafCampaign.over then
         veafCampaign.collectDeliveries(zone)
@@ -5218,6 +5384,22 @@ function veafCampaign.readPlayerKill(event)
   }
 end
 
+--- Where a unit that just died stands, from the event's initiator or the unit itself; nil when DCS no longer says.
+--- @param event table
+--- @param name string the unit's name
+--- @return table|nil `{ x, z }`
+function veafCampaign.deathPoint(event, name)
+  for _, object in ipairs({ event and event.initiator or {}, event and event.dcsInitiator or {}, Unit.getByName(name) or {} }) do
+    if type(object.getPoint) == "function" then
+      local ok, point = pcall(object.getPoint, object)
+      if ok and type(point) == "table" and point.x and point.z then
+        return { x = point.x, z = point.z }
+      end
+    end
+  end
+  return nil
+end
+
 --- A unit died or was lost: if it is a garrison unit, record it.
 function veafCampaign.onUnitDead(event)
   local name = veafEventHandler.unitNameFromEvent(event)
@@ -5227,7 +5409,7 @@ function veafCampaign.onUnitDead(event)
   local where = name and veafCampaign.unitIndex[name]
   if where then
     veafCampaign.counters.eventsHandled = veafCampaign.counters.eventsHandled + 1
-    where.zone:onUnitLost(where.group, where.unit)
+    where.zone:onUnitLost(where.group, where.unit, veafCampaign.deathPoint(event, name))
     where.zone:draw()
   end
   local building = name and veafCampaign.structureIndex[name]

@@ -1,6 +1,6 @@
 # 02 — Quiet period first, then the delay; under-fire hold 300 s; a damaged factory's slope
 
-Status: ⬜ ready
+Status: ✅ done
 Type: feature
 
 ## Read

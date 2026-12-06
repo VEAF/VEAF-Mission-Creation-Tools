@@ -5073,7 +5073,7 @@ function veafCampaign.saveWork(snapshot)
   local work = {}
   -- the destroyed scenery lives in its own file (FEAT-CAMPAIGN-SCENERY-SAVE 01); the state carries it only while that
   -- file is not whole on disk, so that nothing depends on a file never written yet
-  local carryScenery = #snapshot.scenery > 0 and not veafCampaign.sceneryOnDisk()
+  local carryScenery = #snapshot.scenery > 0 and not veafCampaign.sceneryWhole()
   local function add(weight, render)
     table.insert(work, { weight = weight, render = render })
   end
@@ -5145,6 +5145,8 @@ local function saveDone(slot, seq, channel)
   veafCampaign[channel.failed] = nil
   if channel == STATE_CHANNEL then
     veafCampaign.lastWriteOk = true
+  else
+    veafCampaign.sceneryCovered = true
   end
 end
 
@@ -5268,11 +5270,12 @@ end
 -- The destroyed scenery's file: written when something falls (FEAT-CAMPAIGN-SCENERY-SAVE 01)
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
---- Whether a slot of the scenery file is whole on disk: the state may then leave the scenery out.
+--- Whether the scenery file holds the destroyed scenery of this campaign, so that the state may leave it out: the
+--- reload found a whole slot with everything in it, or a write of this mission went through, and none has failed
+--- since. A whole slot of an earlier campaign, or one that lacks what the state or the mission declares, does not count.
 --- @return boolean
-function veafCampaign.sceneryOnDisk()
-  local ranks = veafCampaign.sceneryRanks
-  return ranks ~= nil and (ranks[1] > 0 or ranks[2] > 0)
+function veafCampaign.sceneryWhole()
+  return veafCampaign.sceneryCovered == true and not veafCampaign.sceneryFailureReported
 end
 
 --- The work a list of destroyed scenery records is written in: the header (with the `seq`), a record each, then the
@@ -5351,7 +5354,9 @@ end
 
 --- Take the destroyed scenery back at the reload of a persistent campaign: the newest complete slot of the scenery
 --- file, plus what a state of before this file still holds (read once: the file takes over from the next write, which
---- is asked for here). A start from the declared state (`fresh`, `other`) ignores the file and has it rewritten empty.
+--- is asked for here). A start from the declared state (`fresh`, `other`, `unreadable`) ignores the file, which holds
+--- another campaign's or an unreadable state's scenery, and has it rewritten from the declared one; until then the
+--- state carries the scenery.
 --- @param result string what `loadSave` found: "loaded", "fresh", "other", "unreadable"
 --- @param state table|nil the saved state, when there is one
 function veafCampaign.loadScenery(result, state)
@@ -5363,7 +5368,7 @@ function veafCampaign.loadScenery(result, state)
   local names = veafCampaign.sceneryNames()
   local statuses = channelStatuses(fsIo, veafCampaign.stateFolder(fsLfs.writedir()), SCENERY_CHANNEL)
   rememberSlots(statuses, SCENERY_CHANNEL)
-  if result == "fresh" or result == "other" then
+  if result ~= "loaded" then
     veafCampaign.sceneryDirty = (statuses[1].exists or statuses[2].exists) or nil
     return
   end
@@ -5390,8 +5395,10 @@ function veafCampaign.loadScenery(result, state)
   local legacy = result == "loaded" and type(state.scenery_destroyed) == "table" and #state.scenery_destroyed > 0
   add(data.scenery_destroyed)
   data.scenery_destroyed = list
-  -- written at the first beat when the file does not hold it all yet
-  veafCampaign.sceneryDirty = (#list > 0 and (not best or legacy)) or nil
+  -- written at the first beat when the file does not hold it all yet; the state carries it until then
+  local pending = #list > 0 and (not best or legacy or #list > #statuses[best].state.scenery_destroyed)
+  veafCampaign.sceneryDirty = pending or nil
+  veafCampaign.sceneryCovered = not pending
 end
 
 --- Write the state file now. A persistent campaign writes the older of its two slots in one go, keyword last
@@ -6171,7 +6178,7 @@ function veafCampaign.initialize()
   -- the save's slots are read again by the reload below; a drain of an earlier run is gone with it
   veafCampaign.drain, veafCampaign.slotRanks, veafCampaign.saveSeq, veafCampaign.saveFailureReported = nil, nil, nil, nil
   veafCampaign.sceneryDrain, veafCampaign.sceneryRanks, veafCampaign.scenerySeq = nil, nil, nil
-  veafCampaign.sceneryDirty, veafCampaign.sceneryFailureReported = nil, nil
+  veafCampaign.sceneryDirty, veafCampaign.sceneryFailureReported, veafCampaign.sceneryCovered = nil, nil, nil
   veafCampaign.counters = {
     structuresLost = 0,
     territoryDrawings = 0,

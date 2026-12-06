@@ -66,7 +66,7 @@ Déplace l'orbite de l'AFAC nommé vers la position du marqueur. Accepte les mot
 
 ### Modifier l'orbite d'un ravitailleur
 
-`veafMove.changeTanker(eventPos, speed, alt)` — trouve le ravitailleur proche de `eventPos` et change sa vitesse (nœuds) et son altitude (pieds) sans déplacer l'orbite.
+`veafMove.changeTanker(eventPos, speed, alt)` — trouve le ravitailleur le plus proche de `eventPos` et change sa vitesse (nœuds) et son altitude (pieds) sans déplacer l'orbite.
 
 ```lua
 -- Régler le ravitailleur proche du marqueur à 430 kn / 7000 ft
@@ -87,7 +87,7 @@ veafMove.moveTanker(eventPos, "KC-135 Texaco", 430, 7000, 270, 30, false, false)
 
 Les deux commandes de ravitailleur travaillent sur le point de route qui porte la tâche **ORBIT**. Depuis la 6.15.12, ce point est **cherché dans toute la route**. Avant, il était supposé être l'avant-dernier : vrai pour les modèles VEAF, dont la route est [approche, orbite, fin de branche], faux pour un ravitailleur généré par DCS-Liberation, dont la route est plus longue et finit par un point d'atterrissage — les deux commandes refusaient alors avec « aucune tâche ORBIT définie ».
 
-- **Si la route porte plusieurs orbites, la première gagne** : c'est celle que le ravitailleur atteint d'abord, donc celle qui est en cours ou imminente.
+- **Si la route porte plusieurs orbites, la première l'emporte** : c'est celle que le ravitailleur atteint d'abord, donc celle qui est en cours ou imminente.
 - **Sans aucune tâche ORBIT, la commande refuse** et le dit. Déplacer un ravitailleur au mauvais endroit est pire que de dire que ce n'est pas possible.
 - L'orbite peut être le **premier** ou le **dernier** point de la route ; ces routes sont valides et ne sont plus refusées.
 

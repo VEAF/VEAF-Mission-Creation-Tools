@@ -8,7 +8,7 @@
 
 ## Objectif
 
-Définit des zones qui font apparaître des vagues récurrentes d'aéronefs IA. Quand le nombre requis de joueurs humains entre dans la zone, la première vague est lancée. À chaque vague détruite, la suivante apparaît (avec des délais optionnels). Supporte la mise à l'échelle selon le nombre de joueurs, la réinitialisation à la mort d'un joueur et des messages radio personnalisés.
+Définit des zones qui font apparaître des vagues récurrentes d'aéronefs IA. Quand le nombre requis de joueurs humains entre dans la zone, la première vague est lancée. À chaque vague détruite, la suivante apparaît (avec des délais optionnels). Gère l'adaptation au nombre de joueurs, la réinitialisation à la mort d'un joueur et des messages radio personnalisés.
 
 ---
 
@@ -130,9 +130,9 @@ se lit pas.
 | Champ | Type | Défaut | Description |
 |-------|------|--------|-------------|
 | `delay_before_activation` | entier | `0` | Secondes avant la première vague après entrée des joueurs |
-| `delay_between_waves` | entier | `0` | Délai inter-vague fixe (surchargé par min/max) |
-| `min_seconds_between_waves` | entier | — | Délai inter-vague aléatoire minimum |
-| `max_seconds_between_waves` | entier | — | Délai inter-vague aléatoire maximum |
+| `delay_between_waves` | entier | `0` | Délai fixe entre les vagues (remplacé par min/max) |
+| `min_seconds_between_waves` | entier | — | Délai aléatoire minimum entre les vagues |
+| `max_seconds_between_waves` | entier | — | Délai aléatoire maximum entre les vagues |
 | `max_altitude_ft` | entier | — | Plafond de détection des joueurs : un joueur au-dessus n'est pas compté dans la zone |
 | `min_altitude_ft` | entier | — | Plancher de détection des joueurs : un joueur en dessous n'est pas compté dans la zone |
 | `max_seconds_outside_ia` | entier | — | Secondes avant qu'un groupe IA hors zone soit éliminé |
@@ -176,7 +176,7 @@ modules:
 ```
 
 !!! warning "Ce menu n'est pas sécurisé"
-    Sans `radio_menu_restrict_to_group`, le sous-menu est posé pour **tous les joueurs**, des deux
+    Sans `radio_menu_restrict_to_group`, le sous-menu est proposé à **tous les joueurs**, des deux
     camps, et ses commandes s'exécutent sans demander de niveau de sécurité. Sur un serveur public,
     n'importe quel pilote peut arrêter ou réinitialiser une zone pendant que d'autres y combattent.
     Réservez-le à un groupe de Mission Master avec `radio_menu_restrict_to_group` — en sachant que tout
@@ -226,7 +226,7 @@ modules:
 | `:setClosedOnceActive(bool)` | Fermer la zone une fois lancée : mort c'est mort |
 | `:setFollowUnit(unitName)` | La zone suit cette unité, un porte-avions par exemple |
 | `:addLink(name)` | Faire dépendre la zone d'une base, d'un FARP, d'un navire, d'un groupe ou d'un static |
-| `:setLinkMinLifePercent(pct)` | Santé minimale d'une base liée (0–1, défaut `0,9`) |
+| `:setLinkMinLifePercent(pct)` | Vie minimale d'une base liée (0–1, défaut `0,9`) |
 | `:setCoalition(side)` | Camp des vagues (défaut : l'opposé des joueurs) |
 | `:setDelayBetweenWaves(n)` | Délai par défaut en secondes entre les vagues |
 | `:setDelayBeforeActivation(n)` | Secondes après l'entrée des joueurs avant la première vague |
@@ -289,7 +289,7 @@ Si `number` dépasse la longueur de la liste, un même groupe peut être tiré p
 
 `bias` décale l'index de départ du tirage aléatoire vers la fin de la liste. Un `bias` de 0 (défaut) tire uniformément dans toute la liste. Un `bias` de 3 sur une liste de 6 groupes rend les 3 premières entrées moins susceptibles d'être choisies.
 
-Le motif typique consiste à ordonner les groupes du plus facile au plus difficile — en début de campagne, `bias` reste à 0, puis vous l'augmentez au fil du temps pour rendre l'opposition progressivement plus dangereuse :
+L'usage typique consiste à ordonner les groupes du plus facile au plus difficile — en début de campagne, `bias` reste à 0, puis vous l'augmentez au fil du temps pour rendre l'opposition progressivement plus dangereuse :
 
 ```lua
 -- Un pool de vagues ordonné par difficulté. Ajustez bias= dynamiquement dans des callbacks.
@@ -316,7 +316,7 @@ Lorsque `delay` est **négatif**, la vague suivante apparaît immédiatement apr
 
 ### Ce que fait un groupe de chasse {#fighter-group-task}
 
-Un groupe dont la **tâche** (dans l'éditeur) est `CAP` ou `Intercept` reçoit son travail du script quand sa
+Un groupe dont la **tâche** (dans l'éditeur) est `CAP` ou `Intercept` reçoit sa mission du script quand sa
 route n'en prévoit pas : s'il ne porte aucune tâche d'engagement des aéronefs (`EngageTargets` ou
 `EngageTargetsInZone` avec des cibles *Air*), il est lancé en **défense de zone** :
 
@@ -340,7 +340,7 @@ Une commande `-cap` listée dans une vague défend elle aussi la zone des vagues
 
 ### Commandes VEAF comme groupes {#spawn-offset}
 
-Au lieu d'un nom de groupe DCS, vous pouvez utiliser n'importe quelle commande de spawn VEAF (la même syntaxe qu'un marqueur de la carte F10). La commande est exécutée à la position d'apparition, ajustable avec un préfixe `[latDelta,lonDelta]` (en mètres, relatif au centre de la zone).
+Au lieu d'un nom de groupe DCS, vous pouvez utiliser n'importe quelle commande de spawn VEAF (la même syntaxe qu'un marqueur de la carte F10). La commande est exécutée à la position d'apparition, ajustable avec un préfixe `[latDelta,lonDelta]` (en mètres, par rapport au centre de la zone).
 
 Le **premier** nombre déplace l'apparition sur l'axe nord-sud, le **second** sur l'axe est-ouest. Les deux sont positifs vers le nord et vers l'est :
 
@@ -356,7 +356,7 @@ Le **premier** nombre déplace l'apparition sur l'axe nord-sud, le **second** su
 !!! warning "Changement de comportement"
     Jusqu'à la correction de ce défaut, les deux nombres étaient appliqués aux mauvais axes : le premier déplaçait l'apparition vers l'**est** et le second vers le **sud**, quels que soient leurs noms. Si votre mission utilise un décalage non nul — par ce préfixe ou par `setRespawnDefaultOffset` —, son point d'apparition change lors de la mise à jour qui apporte ce correctif, et un décalage que vous aviez réglé à l'œil sur l'ancien comportement doit être réécrit tel qu'il se lit.
 
-Cela permet de monter facilement des menaces étagées venant de directions différentes, sans pré-placer de groupes dans l'éditeur de mission DCS.
+Cela permet de monter facilement des menaces étagées venant de directions différentes, sans placer de groupes à l'avance dans l'éditeur de mission DCS.
 
 ---
 
@@ -444,7 +444,7 @@ zoneSouth
 
 ## Cycle de vie de la zone (machine d'états)
 
-Chaque `AirWaveZone` progresse à travers un ensemble d'états nommés. Les connaître aide à lire les logs ou à écrire des callbacks.
+Chaque `AirWaveZone` passe par une série d'états nommés. Les connaître aide à lire les logs ou à écrire des callbacks.
 
 ```
 STOP ──start()──► READY
@@ -471,7 +471,7 @@ STOP ──start()──► READY
 | `STOP` | Zone inactive — `stop()` a été appelé ou la zone n'a jamais démarré. |
 | `READY` | Zone démarrée, en attente de joueurs. |
 | `WAITING_FOR_MORE_HUMANS` | Au moins un joueur est dans la zone ; le minuteur d'activation tourne. |
-| `NEXTWAVE` | État de routage transitoire : décide immédiatement entre `OVER` et `WAITING_FOR_NEXTWAVE`. |
+| `NEXTWAVE` | État d'aiguillage transitoire : décide immédiatement entre `OVER` et `WAITING_FOR_NEXTWAVE`. |
 | `WAITING_FOR_NEXTWAVE` | Prochain slot de vague disponible ; le délai entre vagues décompte. |
 | `ACTIVE` | La vague courante est spawnée et vivante. |
 | `OVER` | Toutes les vagues ont été détruites — la zone est terminée. |

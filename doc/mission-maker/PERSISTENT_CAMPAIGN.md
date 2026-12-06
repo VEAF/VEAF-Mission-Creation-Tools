@@ -278,6 +278,49 @@ Le briefing de la mission liste les objectifs.
 
 Limites connues : l'objectif n'est pas encore dessiné sur la carte F10, et un pont ou un bâtiment précis n'est pas un objectif possible (son identifiant DCS ne se trouve qu'en jeu).
 
+## Des missions enchaînées {#chain}
+
+Une campagne persistante peut se jouer en **plusieurs missions persistantes qui se suivent**.
+Chaque mission est un secteur du théâtre : elle a ses zones et ses objectifs, et elle se termine quand tous ses objectifs sont atteints.
+Vous déclarez tout le théâtre une seule fois dans `campaign.yaml`, puis vous le découpez en `sectors`.
+
+```yaml
+campaign:
+  mode: persistent
+  missions: 2            # le nombre de secteurs
+sectors:
+  - name: Côte
+    zones: [Kobuleti, Senaki]
+    objectives:
+      - capture: [Senaki]
+  - name: Nord
+    zones: [Tkibuli]
+    bridgehead: [Kobuleti, Senaki]     # 2 à 4 zones des secteurs précédents
+    objectives:
+      - destroy: { zone: Tkibuli, kind: factory }
+```
+
+- Les objectifs sont déclarés dans chaque secteur, pas en tête de `campaign`.
+- Le **bridgehead** est la tête de pont : 2 à 4 zones des secteurs précédents, que la mission suivante fait démarrer du côté des joueurs. Vous les choisissez, l'outil ne les calcule pas. Le premier secteur n'en a pas.
+- Une zone ne figure que dans un seul secteur. Les zones d'un secteur doivent être reliées entre elles, avec la tête de pont.
+- `campaign validate` avertit d'une zone dans aucun secteur, et d'un secteur de plus de 14 zones.
+
+Quand une mission est gagnée ou perdue, le serveur écrit le fichier `persistent.result` à côté de la sauvegarde.
+Récupérez-le, puis lancez la mission suivante :
+
+```powershell
+.\veaf-tools.exe campaign next . --result "C:\chemin\vers\persistent.result"
+```
+
+`campaign next --result` inscrit la mission finie dans `campaign-registry.yaml` (dans le dossier de la campagne, hors du serveur : un reset ne le touche pas), puis construit la mission suivante.
+Sans `--result`, il reconstruit la mission en cours.
+
+- Une **défaite** n'est pas inscrite : la même mission est rejouée.
+- Un résultat d'une autre campagne ou d'une autre mission est refusé, et rien n'est écrit. Le même résultat donné deux fois est refusé aussi.
+- Quand le dernier secteur est gagné, `campaign next` dit qu'il n'y a plus de mission suivante.
+- La mission suivante repart de l'état déclaré dans `campaign.yaml` : seule la tête de pont garde ce que les joueurs ont pris. C'est vous qui arrêtez la mission finie et lancez la suivante sur le serveur.
+- Le fichier de mission porte le numéro de la mission : `Campagne_02` pour `mission_file: Campagne`.
+
 ## La sauvegarde {#save}
 
 La mission écrit son état toutes les `save_seconds` (60 s) et en fin de mission, tour à tour dans l'un de deux fichiers :

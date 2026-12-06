@@ -278,6 +278,49 @@ The mission briefing lists the objectives.
 
 Known limits: the objective is not drawn on the F10 map yet, and a precise bridge or building cannot be an objective (its DCS id is only found in game).
 
+## Chained missions {#chain}
+
+A persistent campaign can be played as **several persistent missions, one after the other**.
+Each mission is a sector of the theatre: it has its own zones and objectives, and ends when all its objectives are met.
+You declare the whole theatre once in `campaign.yaml`, then cut it into `sectors`.
+
+```yaml
+campaign:
+  mode: persistent
+  missions: 2            # the number of sectors
+sectors:
+  - name: Coast
+    zones: [Kobuleti, Senaki]
+    objectives:
+      - capture: [Senaki]
+  - name: North
+    zones: [Tkibuli]
+    bridgehead: [Kobuleti, Senaki]     # 2 to 4 zones of the earlier sectors
+    objectives:
+      - destroy: { zone: Tkibuli, kind: factory }
+```
+
+- Objectives are declared in each sector, not at the top of `campaign`.
+- The **bridgehead** is 2 to 4 zones of the earlier sectors that the next mission starts on the players' side. You choose them, the tool does not compute them. The first sector has none.
+- A zone is in one sector only. The zones of a sector must be connected to each other, bridgehead included.
+- `campaign validate` warns about a zone in no sector, and about a sector of more than 14 zones.
+
+When a mission is won or lost, the server writes the `persistent.result` file next to the save.
+Fetch it, then start the next mission:
+
+```powershell
+.\veaf-tools.exe campaign next . --result "C:\path\to\persistent.result"
+```
+
+`campaign next --result` records the finished mission in `campaign-registry.yaml` (in the campaign folder, off the server: a reset does not touch it), then builds the next mission.
+Without `--result`, it builds the mission being played again.
+
+- A **defeat** is not recorded: the same mission is played again.
+- A result of another campaign or another mission is refused, and nothing is written. The same result given twice is refused too.
+- When the last sector is won, `campaign next` says there is no next mission.
+- The next mission starts from the state declared in `campaign.yaml`: only the bridgehead keeps what the players took. You stop the finished mission and start the next one on the server.
+- The mission file carries the mission number: `Campagne_02` for `mission_file: Campagne`.
+
 ## The save {#save}
 
 The mission writes its state every `save_seconds` (60 s) and at mission end, in turn to one of two files:

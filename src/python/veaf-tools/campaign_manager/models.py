@@ -191,6 +191,27 @@ class Objective:
     """How many convoys or raids to intercept, for ``intercept_convoys`` and ``intercept_raids``."""
 
 
+#: How many zones a sector's bridgehead holds: the zones of the earlier sectors that start blue in its mission
+#: (FEAT-CAMPAIGN-CHAINED-MISSIONS 03). Chosen by the designer, not computed.
+BRIDGEHEAD_RANGE: tuple[int, int] = (2, 4)
+
+#: How many zones a mission covers at the most before `campaign validate` warns: the server's cost of a living theatre.
+SECTOR_ZONES_WARNING = 14
+
+
+@dataclass(frozen=True)
+class Sector:
+    """One mission of a campaign of chained persistent missions: the zones it covers, and what ends it."""
+
+    name: str
+    zones: tuple[str, ...]
+    """The zones the mission adds, with their declared sides."""
+    bridgehead: tuple[str, ...] = ()
+    """The zones of earlier sectors that start blue in this mission; empty for the first sector."""
+    objectives: tuple[Objective, ...] = ()
+    """What ends the mission."""
+
+
 @dataclass(frozen=True)
 class CampaignDefinition:
     """A whole `campaign.yaml`, validated."""
@@ -233,6 +254,8 @@ class CampaignDefinition:
     """How many zones of a declared side may hold a medium-range SAM (`medium_range_sams.per_side`)."""
     medium_range_sam_spacing: int = DEFAULT_MEDIUM_RANGE_SAM_SPACING
     """The least distance between two of them, in metres (`medium_range_sams.min_spacing`)."""
+    sectors: tuple[Sector, ...] = ()
+    """The missions of a campaign of chained persistent missions, in flying order; empty for a campaign that is one mission."""
 
     def shop_tankers(self) -> list[str]:
         """The tankers `dynamic.economy.tanker` names: one name or a list of them, the boom and the basket.

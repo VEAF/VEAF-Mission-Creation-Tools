@@ -160,13 +160,17 @@ def campaign_apply(campaign_folder: Path, state_file: Path) -> dict[str, Any]:
     }
 
 
-def campaign_next(campaign_folder: Path, players: int | str | None = None) -> dict[str, Any]:
+def campaign_next(
+    campaign_folder: Path, players: int | str | None = None, result: Path | None = None
+) -> dict[str, Any]:
     """Create, or refresh, the next mission's folder from the campaign state.
 
     Args:
         campaign_folder: The campaign folder.
         players: How many players are expected tonight, a count or a range (``"5-7"``); beats
             `campaign.yaml`'s `players`.
+        result: For a campaign of chained missions, the `persistent.result` file of the mission just won,
+            fetched from the server: it is recorded and the next sector is built.
 
     Returns:
         ``{mission, folder, created, airbases, conditions, briefing_deck, mission_deck,
@@ -186,7 +190,7 @@ def campaign_next(campaign_folder: Path, players: int | str | None = None) -> di
             expected = parse_players(players)
         except ValueError:
             raise ValueError(t("campaign.issue.bad_players", value=players)) from None
-    issues, report = CampaignWorker(campaign_folder).next(players=expected)
+    issues, report = CampaignWorker(campaign_folder).next(players=expected, result=result)
     _refuse(issues)
     assert report is not None
     return {

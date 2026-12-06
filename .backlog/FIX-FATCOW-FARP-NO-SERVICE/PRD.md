@@ -13,4 +13,4 @@ Found on 2026-12-06 on the VEAF Campagne server: a Fat Cow lands near Al-Safira,
 
 ## Scope
 
-One ticket: [01 — the in-game test](tickets/01-in-game-test.md). A fix follows in the CTLD repository (explicit coalition, capture off, log the coalition) once the test points at a cause.
+Two tickets: [01 — the in-game test](tickets/01-in-game-test.md) (David, 2026-12-07), then [02 — coalition and capture](tickets/02-coalition-and-capture.md) in the CTLD repository.

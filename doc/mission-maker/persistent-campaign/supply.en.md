@@ -105,6 +105,11 @@ flowchart LR
 For players: destroying a factory building deprives the enemy of that production for at least half an hour, whatever it does.
 Intercepting the helicopter that comes to rebuild it delays it further.
 
+**The other side is told of the rebuilding.**
+When the helicopter arrives, it reads an "Intelligence" announcement: "Al-Safira: a factory building has been rebuilt (2 of 3 standing)."
+It had already read the helicopter's departure.
+A garrison mended on its own does not trigger this announcement.
+
 A **depot** follows another rule: its buildings come back all together, after `network.depot_rebuild_seconds` (45 minutes), for the side that holds the zone.
 No delivery rebuilds a depot building.
 
@@ -129,9 +134,11 @@ A living unit does not move.
 - **A convoy hit on the road** gives back the share of its vehicles that remain.
   A destroyed convoy gives back nothing.
 - **The red convoy is announced to the blue side** as an enemy column, with its line on the map: it is a target.
-- **A zone that no factory or depot reaches** is not repaired by the network.
-  It stays damaged as long as nobody resupplies it.
-  Players can therefore leave it so by destroying the factory that feeds it.
+- **A zone that no factory or depot reaches** is no longer repaired by the network: no convoy leaves for it.
+  The AI's supply helicopter can still mend it.
+  It is paid from the side's shared stock, with no factory, as long as that stock covers its price and the reserve.
+  With no factory, the stock only grows by the background production (60 points an hour by default).
+  Destroying the factory is therefore not enough to leave the zone damaged: the helicopter must also be shot down, or the stock emptied.
 
 Setting `network.convoy_units` to `0` keeps the old delivery, for the zones served by road: a timer, then the units come back on the spot.
 

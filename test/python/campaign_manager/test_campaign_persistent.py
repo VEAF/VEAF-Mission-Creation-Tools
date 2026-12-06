@@ -81,6 +81,7 @@ class TestTheDynamicBlock:
     def test_valid_settings_are_passed_on_as_they_are(self) -> None:
         block = {
             "save_seconds": 30,
+            "save_batch_units": 80,
             "wake_radius": 50000,
             "ground_wake_radius": 8000,
             "reach_wake_margin": 15000,
@@ -130,6 +131,7 @@ class TestTheDynamicBlock:
         [
             ({"wake_radius": 0}, "dynamic.wake_radius"),
             ({"wake_radius": True}, "dynamic.wake_radius"),
+            ({"save_batch_units": 0}, "dynamic.save_batch_units"),
             ({"ground_wake_radius": 0}, "dynamic.ground_wake_radius"),
             ({"reach_wake_margin": -1}, "dynamic.reach_wake_margin"),
             ({"front_depth": 0}, "dynamic.front_depth"),

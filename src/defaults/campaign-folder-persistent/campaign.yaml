@@ -61,6 +61,7 @@ connections:
 # at most, 60 km apart at least: `medium_range_sams: { per_side: 3, min_spacing: 60000 }`.
 dynamic:
   save_seconds: 60
+  save_batch_units: 50   # what a save writes per tick: it is written a little at a time, never in one frame
   wake_radius: 60000
   ground_wake_radius: 10000
   infantry_radius: 600   # a drawn garrison's infantry holds one position this near the zone's centre (metres)

@@ -9,7 +9,7 @@
 
 L'interpréteur VEAF permet d'embarquer des commandes VEAF directement dans le nom des unités ou objets statiques de l'éditeur de mission DCS, sans écrire la moindre ligne de Lua. Au démarrage de la mission, l'interpréteur parcourt toutes les unités, détecte les commandes embarquées, les exécute, puis supprime l'unité déclencheuse.
 
-Résultat : toute votre configuration d'apparition (spawn) vit dans l'éditeur DCS sous forme d'unités nommées — pas de scripts, pas de triggers, pas de magie.
+Résultat : toute votre configuration d'apparition (spawn) se trouve dans l'éditeur DCS sous forme d'unités nommées — pas de scripts, pas de triggers, pas de magie.
 
 ---
 
@@ -101,7 +101,7 @@ Au démarrage de la mission, l'interpréteur crée un JTAC à cette position, d�
 #veafInterpreter["-sa11, side red"]
 ```
 
-Une batterie SA-11 complète apparaît à la position de l'unité dans l'éditeur. L'alias intègre déjà son intégration Skynet et son espacement ; `side` choisit la coalition.
+Une batterie SA-11 complète apparaît à la position de l'unité dans l'éditeur. L'alias inclut déjà son intégration Skynet et son espacement ; `side` choisit la coalition.
 
 ### Convoi suivant une route tracée dans l'éditeur
 

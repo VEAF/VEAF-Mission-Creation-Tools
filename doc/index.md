@@ -63,7 +63,7 @@ Ensemble complet d'outils pour créer des missions [DCS World](https://www.digit
 
 </div>
 
-Tout le reste du créateur de missions est dans le [guide du créateur de missions](mission-maker/README.md) ; pour contribuer aux outils, voyez le [guide du développeur](developer/README.md).
+Tout le reste, côté créateur de missions, est dans le [guide du créateur de missions](mission-maker/README.md) ; pour contribuer aux outils, voyez le [guide du développeur](developer/README.md).
 
 ---
 
@@ -90,7 +90,7 @@ flowchart TD
 | Référence | Description |
 |-----------|-------------|
 | [Référence API Lua](LUA_API_REFERENCE.md) | API complète des modules Lua runtime |
-| [Référence CLI](CLI_REFERENCE.md) | `veaf-tools` — les 37 commandes, leurs arguments et toutes leurs options |
+| [Référence CLI](CLI_REFERENCE.md) | `veaf-tools` — les 45 commandes, leurs arguments et toutes leurs options |
 | [Mise à jour & publication](TOOLS_REFERENCE.md) | `veaf-tools-updater` et `veaf-build` : installer, mettre à jour, publier |
 | [Guide de tests](TESTING.md) | Suite de tests Lua unitaires et pipeline CI/CD |
 | [Feuille de route](ROADMAP.md) | Fonctionnalités prévues et limitations connues |

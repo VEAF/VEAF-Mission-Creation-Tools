@@ -99,7 +99,7 @@ Le fichier choisi s'ouvre dans un onglet en lecture seule, chargé du début à 
 Ce qui change par rapport à SSH :
 
 - un onglet s'ouvre sur les 2 000 dernières entrées du journal, puis suit ce qui s'écrit ; pour remonter plus loin, ouvrir le fichier par `Ouvrir un ancien journal…` ;
-- l'API rend des entrées, que l'outil réécrit en lignes : seuls l'alignement du niveau (les espaces après `INFO`) et une ligne de plus de 8 Kio (coupée par le bot) diffèrent du fichier d'origine, et aucune règle ne les lit ;
+- l'API renvoie des entrées, que l'outil réécrit en lignes : seuls l'alignement du niveau (les espaces après `INFO`) et une ligne de plus de 8 Kio (coupée par le bot) diffèrent du fichier d'origine, et aucune règle ne les lit ;
 - quand le journal redémarre et que le bot ne retrouve plus la fin de l'ancien fichier, la barre d'état le dit : des lignes ont été perdues ;
 - la barre d'état dit aussi pourquoi un journal ne se lit pas : clé refusée, pas encore de journal, serveur ou fichier inconnu, journal sur un autre nœud, serveur injoignable.
 
@@ -112,7 +112,7 @@ Côté serveur, il faut :
 
 Sécurité :
 
-- la clé vit dans un fichier lisible par toi seul, jamais dans `veafmct.yaml` ; l'outil la lit à l'ouverture d'un onglet et ne l'écrit nulle part, ni dans la session, ni dans un message, ni dans le rapport `/bug` ;
+- la clé vit dans un fichier lisible par vous seul, jamais dans `veafmct.yaml` ; l'outil la lit à l'ouverture d'un onglet et ne l'écrit nulle part, ni dans la session, ni dans un message, ni dans le rapport `/bug` ;
 - l'outil refuse une URL en `http://` sauf vers `127.0.0.1` ou `localhost` (le bout d'un tunnel SSH) : la clé et les journaux traversent le réseau ;
 - les journaux contiennent des noms de joueurs et des adresses IP : une clé se donne à qui administre le serveur.
 
@@ -212,7 +212,7 @@ produite.
 Un résultat seul ne dit pas grand-chose : c'est souvent ce qui l'entoure qui
 explique. **Contexte de recherche**, dans le panneau latéral, garde ±N lignes de
 part et d'autre de chaque résultat, comme le `-C` de `grep`. Il vaut 0 par
-défaut : tant qu'on n'y touche pas, une recherche rend exactement ses lignes.
+défaut : tant qu'on n'y touche pas, une recherche renvoie exactement ses lignes.
 
 Le champ `±` de la barre de recherche donne une portée propre à un critère ;
 laissé vide, il suit la valeur commune. Quand plusieurs critères sont actifs,
@@ -310,7 +310,7 @@ reformuler.
 Le bouton **Préparer un rapport** assemble en un bloc la sortie de
 `veaf-tools doctor`, l'extrait borné et caviardé, les motifs du catalogue et ce
 que l'analyse a conclu — y compris ce qu'elle n'a pas su expliquer — et le met
-dans le presse-papier, prêt à coller dans `#support` ou dans une issue.
+dans le presse-papiers, prêt à coller dans `#support` ou dans une issue.
 
 C'est un **collage**, pas un envoi : rien ne part tout seul. Le bloc est taillé
 pour tenir dans un message Discord ; quand tout ne rentre pas, il annonce ce

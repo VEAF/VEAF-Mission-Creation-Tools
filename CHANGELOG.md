@@ -49,6 +49,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **The persistent campaign has a full documentation set** (FEAT-CAMPAIGN-SUPPLY-DOC, David, 2026-12-06): six guided pages in French and English under `doc/mission-maker/persistent-campaign/` — overview, set up, how it works, resupply and rebuilding, pilot guide, administer — with Mermaid diagrams and two static SVGs, in a "Persistent campaign" nav section. `PERSISTENT_CAMPAIGN` stays the reference with every anchor and points to them. The resupply page states each default read in the code and says what is measured and what is still to check in game.
 
+- **The French documentation is proofread** (David, 2026-12-06): about 90 pages under `doc/` reread for spelling, agreements, punctuation and English calques (« rend » for returns, « supporte » for supports, « se pose » for lands, « porte » for gate…); trade terms stay in English, code and anchors are untouched, and the pages of the campaign supply documentation are left out.
+
 ## [6.42.0] — 2026-12-04
 
 - **The vehicles of a zone's garrison drive about it and scatter when attacked** (FIX-CAMPAIGN-REX-FIELD-REPORTS 01, Rex's report of 2026-11-29): armour, artillery and lorries of a persistent campaign's zones now move to a random point of their zone every ten minutes or so, in platoons, and use DCS's "disperse on attack" when hit; infantry, air defence and the SAM sites under Skynet stay put. The new `dynamic.garrison` block chooses `behaviour: wander` (default) or `static`, and the range, the pause and the dispersal time. What the campaign records does not depend on where a vehicle stands: sleep, wake, repair and capture work as before. Not measured in game: a flight check stays.

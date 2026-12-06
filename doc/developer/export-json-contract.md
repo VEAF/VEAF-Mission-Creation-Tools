@@ -15,7 +15,7 @@ Exporter ce parse en JSON permet au plugin de lire **n'importe quelle** mission 
 forum, d'un DM, un dossier extrait) sans exécuter de Lua non fiable. Le plugin ne garde `lua54` **que**
 pour exécuter ses propres checks `.lua`.
 
-Le seul problème dur est de mapper fidèlement les **tables Lua** vers le **JSON** et retour. Les clés
+La seule vraie difficulté est de mapper fidèlement les **tables Lua** vers le **JSON** et retour. Les clés
 d'un object JSON sont **toujours des strings** : un object JSON ne peut donc pas distinguer une clé
 **entière** Lua d'une clé **string** Lua — or DCS a les deux, parfois dans la *même* table :
 
@@ -72,7 +72,7 @@ jamais. Garanties :
 - Chaque paire est un array JSON de **exactement deux** éléments ; `pair[0]` est **uniquement** un
   nombre ou une string.
 
-### Exemples travaillés
+### Exemples détaillés
 
 ```json
 "trigrules": [ {"comment": "init"}, {"comment": "win"} ],
@@ -88,8 +88,8 @@ string — **jamais coercé**.
 
 ## 3. Tables vides
 
-Une table Lua vide `{}` exporte en `{}` JSON. C'est **neutre pour la parité** : un `{}` JSON et un `[]`
-JSON décodent tous deux vers une table Lua vide où `#t == 0` et `next(t) == nil`. Le décodeur doit
+Une table Lua vide `{}` s'exporte en `{}` JSON. C'est **neutre pour la parité** : un `{}` JSON et un `[]`
+JSON se décodent tous deux en une table Lua vide où `#t == 0` et `next(t) == nil`. Le décodeur doit
 produire une table Lua vide pour **les deux**.
 
 ## 4. Scalaires, strings, encodage
@@ -120,7 +120,7 @@ Un décodeur JSON→Lua conforme :
 4. array vide **et** object vide → table Lua vide.
 
 Avec ces règles, les tables décodées reproduisent la sortie `load()` **table pour table** (array-ness
-*et* types de clés), donc les checks du plugin rendent des findings identiques — et restent corrects
+*et* types de clés), donc les checks du plugin produisent des constats identiques — et restent corrects
 pour les *futurs* checks qui liront des tables que les checks d'aujourd'hui ignorent.
 
 ## 7. Note sur la forme JSON
@@ -128,15 +128,15 @@ pour les *futurs* checks qui liront des tables que les checks d'aujourd'hui igno
 Avec l'enveloppe, `--format json` est une représentation **fidèle au Lua** : des tables fréquentes
 comme `pylons` et `callsign` deviennent des wrappers `__luaTable__`, moins ergonomiques pour un
 consommateur JSON générique (`jq`…). C'est voulu — ce JSON est le contrat de parsing du plugin. Les
-vues human-friendly sont **`--format yaml`** (clés entières natives via PyYAML) et **`--format
+vues lisibles par un humain sont **`--format yaml`** (clés entières natives via PyYAML) et **`--format
 markdown`**.
 
 ## 8. Ressources (entrée `.miz`)
 
 Quand l'entrée est un `.miz`, `veaf-tools mission export --extract-dir <dir>` **extrait** aussi les ressources
 embarquées de l'archive — scripts `.lua` et `l10n/DEFAULT/*` (sons/images) — vers un dossier annexe
-reproduisant le layout de l'archive, pour que le plugin exécute ses checks `.lua` et résolve les noms de
-fichiers de `mapResource` sans dézipper. Les fichiers data déjà portés par le JSON sont ignorés. Pour un
+reproduisant l'arborescence de l'archive, pour que le plugin exécute ses checks `.lua` et résolve les noms de
+fichiers de `mapResource` sans dézipper. Les fichiers de données déjà portés par le JSON sont ignorés. Pour un
 dossier mission déjà extrait, rien n'est extrait.
 
 ## Hors périmètre (côté plugin)

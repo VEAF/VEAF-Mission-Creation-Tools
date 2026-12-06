@@ -766,7 +766,7 @@ When multiple chained zones are defined, **one is picked at random** — useful 
 
 ---
 
-## Training Mode
+## Training Mode {#training-mode}
 
 Setting a zone to training mode changes two things:
 

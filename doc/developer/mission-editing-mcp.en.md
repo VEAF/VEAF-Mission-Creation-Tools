@@ -132,7 +132,7 @@ A prompt **does not copy** the mission prompt: it returns a short message that g
 - **`campagne_persistante`** is a **real campaign** of several missions, played evening after evening, each a step (`campaign_next`). No mission prompt describes its steps: the message carries the sequence itself (`campaign_init` with the `multi-mission` example, `campaign_validate`, `campaign_next`) and asks for one mission at a time. It is the only one of the four with no mission prompt behind it.
 
 - An argument is a **closed** answer the mission prompt asks **first** (the map, the era, the template, the side, the name). What needs a discussion or a table to validate stays with the prompt: the scenario and objectives, a dynamic mission's front and zones, the escorts, the mission to take inspiration from.
-- **No date, time or weather**: none of the three prompts asks for them (the scenario proposes them; the Open Training derives the date from the era; a dynamic mission fixes none, the server sets it at each load).
+- **No date, time or weather**: none of the four prompts asks for them (the scenario proposes them; the Open Training derives the date from the era; a dynamic mission fixes none, the server sets it at each load).
 - The argument descriptions are in French, a pilot reads them. `langue` is `fr` or `en` (anything else is refused) and picks the language of the mission prompt and of the mission.
 - An optional field left blank (an empty string or spaces, what some clients send) counts as absent. Without `dossier`, the message tells the model to ask where to create the mission: nothing is invented.
 - A missing required argument is refused by the server (an internal error on the client side).

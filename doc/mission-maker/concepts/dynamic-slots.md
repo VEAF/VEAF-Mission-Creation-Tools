@@ -168,9 +168,9 @@ consulté pour cette mission. C'est voulu — vos emports sont vos emports — e
 !!! warning "Deux avertissements à lire"
     Le build signale désormais deux situations qui ne cassent rien et rendent pourtant les slots
     inutilisables. **Un lien de modèle qui ne mène nulle part** : DCS l'affiche en *Group template:
-    None* dans le Resource Manager, ce qui ressemble à un choix délibéré. Ils sont le reste d'une
+    None* dans le Resource Manager, ce qui ressemble à un choix délibéré. C'est le reste d'une
     construction plus ancienne, sur un entrepôt que votre configuration ne cible pas — déclarez la
-    coalition concernée, ou nettoyez-les dans l'éditeur. **Des modèles sans nulle part où les
+    coalition concernée, ou nettoyez-le dans l'éditeur. **Des modèles sans nulle part où les
     proposer** : si la mission contient des modèles et qu'aucun terrain, navire ou FARP n'appartient
     à une coalition, aucun slot dynamique ne sortira. C'est le cas d'une mission toute neuve, dont
     tous les aérodromes sont neutres.

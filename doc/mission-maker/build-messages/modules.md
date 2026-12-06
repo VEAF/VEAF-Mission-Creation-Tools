@@ -244,7 +244,7 @@ Et si vous avez les deux formes à la fois :
 **Ce que ça veut dire.** Les anciennes sections marchent encore, mais `modules:` les remplace toutes
 les deux : un seul bloc pour les modules VEAF et les scripts communautaires.
 
-**Le piège quand les deux coexistent.** `modules:` gagne, **entièrement**. Un module que vous
+**Le piège quand les deux coexistent.** `modules:` l'emporte, **entièrement**. Un module que vous
 croyez activé dans `lua_modules:` ne l'est pas s'il n'est pas dans `modules:` — c'est la cause la
 plus vicieuse d'un module qui « ne démarre pas » sans qu'aucun message ne le dise.
 

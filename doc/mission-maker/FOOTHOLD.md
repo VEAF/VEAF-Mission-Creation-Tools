@@ -193,7 +193,7 @@ s'il le trouve, l'applique par-dessus les valeurs embarquées dans le `.miz` :
 C'est le canal du **Foothold Config Manager** (l'exécutable livré dans l'archive) : son bouton
 *Import MIZ Config* installe ce fichier. Conséquences à connaître :
 
-- **notre `config_override` gagne quand même** : le `veaf-config-override.lua` généré est
+- **notre `config_override` l'emporte quand même** : le `veaf-config-override.lua` généré est
   chargé *après* le script de config, donc il réassigne les globals en dernier —
   [ADR 0008](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/docs/adr/0008-foothold-config-override.md)
   reste valable ;

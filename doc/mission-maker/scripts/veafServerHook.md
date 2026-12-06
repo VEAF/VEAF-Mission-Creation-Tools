@@ -12,8 +12,8 @@ Hook DCS (environnement GameGUI) tournant sur un serveur dédié. Il :
   relaie toute autre commande `/module` (`/secu elevate`, `/alias`…) à la mission via
   `veafRemote` / `veafSecurity` ;
 - charge la liste des pilotes (niveaux de permission par UCID) ;
-- redémarre optionnellement le serveur quand il est inactif (opt-in) ;
-- pousse optionnellement de la télémétrie vers un serveur d'API (opt-in).
+- peut redémarrer le serveur quand il est inactif (opt-in) ;
+- peut envoyer de la télémétrie vers un serveur d'API (opt-in).
 
 > Ce n'est **pas** un module de mission : il n'est pas injecté dans le `.miz`, il se dépose
 > dans le dossier `Scripts/Hooks/` du serveur et se charge au démarrage de DCS.
@@ -33,7 +33,7 @@ Hook DCS (environnement GameGUI) tournant sur un serveur dédié. Il :
 
 Ordre de chargement DCS : les fichiers de `Scripts/Hooks/` sont chargés par ordre alphabétique.
 `VEAF-Server-hook.lua` se charge **avant** `VEAF-specific-server-hook.lua`, qui peut donc
-surcharger les réglages ci-dessous avant le premier événement.
+remplacer les réglages ci-dessous avant le premier événement.
 
 ---
 
@@ -94,7 +94,7 @@ Remplacer `VEAF-Server-hook.lua` par la nouvelle version, conserver le
 `VEAF-specific-server-hook.lua` et le `veaf-pilots.txt` existants, puis **redémarrer le
 serveur**.
 
-Après 6.25, le hook envoie le niveau du pilote à la mission **à chaque changement de slot**. Avec
+Depuis la 6.25, le hook envoie le niveau du pilote à la mission **à chaque changement de slot**. Avec
 un hook plus ancien, une mission rechargée pendant qu'un pilote reste connecté ne connaît pas son
 niveau tant qu'il n'a tapé aucune commande de tchat : le menu radio le traite comme un pilote de
 niveau 0, et le journal de la mission l'écrit (`took [...] with no known level`).

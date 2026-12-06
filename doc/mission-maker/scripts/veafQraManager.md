@@ -8,7 +8,7 @@
 
 ## Objectif
 
-Définit des zones d'espace aérien protégées défendues par des intercepteurs IA. Quand un aéronef hostile entre dans la zone, un vol QRA est scramblé. Une fois la QRA détruite, la zone n'est plus défendue jusqu'à la prochaine réinitialisation (quand tous les intrus ont quitté). Supporte plusieurs groupes, le réarmement, la dépendance à une base aérienne, les messages radio de statut, et une chaîne logistique (stock limité d'aéronefs avec ravitaillement optionnel).
+Définit des zones d'espace aérien protégées défendues par des intercepteurs IA. Quand un aéronef hostile entre dans la zone, un vol QRA est scramblé. Une fois la QRA détruite, la zone n'est plus défendue jusqu'à la prochaine réinitialisation (quand tous les intrus ont quitté la zone). Gère plusieurs groupes, le réarmement, la dépendance à une base aérienne, les messages radio de statut, et une chaîne logistique (stock limité d'aéronefs avec ravitaillement optionnel).
 
 ---
 
@@ -27,7 +27,7 @@ Définit des zones d'espace aérien protégées défendues par des intercepteurs
 
 ### Via `mission-script.lua`
 
-Appeler `veafQraManager.initialize()` **avant** de déclarer les zones :
+Appelez `veafQraManager.initialize()` **avant** de déclarer les zones :
 
 ```lua
 veafQraManager.initialize()
@@ -50,7 +50,7 @@ local myQra = VeafQRA:new()
 
 ## Configuration (`mission.yaml`) {#configuration-missionyaml}
 
-Les définitions QRA vivent **sous `modules.QRA`** (`silence_all` + `definitions:`). Le module `QRA` doit être activé dans `modules:`.
+Les définitions QRA se trouvent **sous `modules.QRA`** (`silence_all` + `definitions:`). Le module `QRA` doit être activé dans `modules:`.
 
 ```yaml
 modules:
@@ -117,7 +117,7 @@ modules:
 | `active_at_start` | booléen | `true` | Non | `false` : la QRA est déclarée mais **pas armée** au démarrage — elle attend un `qra.start` (menu radio) ou un appel script |
 | `radio_menu` | booléen | `false` | Non | Générer automatiquement un sous-menu radio F10 de contrôle de cette QRA (voir ci-dessous) |
 | `radio_menu_restrict_to_group` | string | — | Non | Nom d'un groupe DCS ; le sous-menu généré n'apparaît que pour ce groupe |
-| `radio_menu_secured` | booléen | `false` | Non | Commandes **sécurisées** : seul un pilote de ce groupe ayant le niveau de sécurité requis peut les exécuter. Exige `radio_menu_restrict_to_group` (le niveau vérifié est celui du groupe pour lequel le menu est posé) ; le build refuse sinon |
+| `radio_menu_secured` | booléen | `false` | Non | Commandes **sécurisées** : seul un pilote de ce groupe ayant le niveau de sécurité requis peut les exécuter. Exige `radio_menu_restrict_to_group` (le niveau vérifié est celui du groupe pour lequel le menu est créé) ; le build refuse sinon |
 
 ### Menu radio de contrôle (raccourci)
 
@@ -138,7 +138,7 @@ modules:
 ```
 
 !!! warning "Ce menu n'est pas sécurisé"
-    Sans `radio_menu_restrict_to_group`, le sous-menu est posé pour **tous les joueurs**, des deux
+    Sans `radio_menu_restrict_to_group`, le sous-menu est proposé à **tous les joueurs**, des deux
     camps, et ses commandes s'exécutent sans demander de niveau de sécurité. Sur un serveur public, un
     pilote bleu peut arrêter la QRA rouge qu'il s'apprête à survoler. Réservez-le à un groupe de
     Mission Master avec `radio_menu_restrict_to_group` — en sachant que tout joueur qui prend le slot
@@ -170,7 +170,7 @@ Le bloc ajoute aussi, en jeu :
 
 - un menu radio **Opposition** : *Niveau actuel* (pour tous), *Niveau* → « 0 avion », « 1 joueur(s) en CAP » … « 8 joueur(s) en CAP », qui fixe le niveau en un clic et arrête le suivi, et *Mode* → le mode de suivi (commandes sécurisées) ;
 - un marqueur **`_opposition`**, réservé au niveau de sécurité *SENIOR_PILOT* : `_opposition 6` fixe le niveau (et arrête le suivi), `_opposition 0` coupe la chasse adverse, `_opposition air_to_air` / `_opposition players` / `_opposition airborne` / `_opposition off` change de mode, `_opposition` seul l'annonce ;
-- dans le menu des [combat missions](veafCombatMission.md), sous chaque niveau de compétence, une entrée **Taille auto** qui active le *scale* d'un groupe ennemi par deux joueurs (arrondi au-dessus), dans la limite des *scales* proposés.
+- dans le menu des [combat missions](veafCombatMission.md), sous chaque niveau de compétence, une entrée **Taille auto** qui active le *scale* d'un groupe ennemi par deux joueurs (arrondi à l'entier supérieur), dans la limite des *scales* proposés.
 
 Chaque changement de niveau est annoncé à tout le monde.
 
@@ -211,7 +211,7 @@ modules:
 
 ## Méthodes du builder VeafQRA
 
-Tous les setters retournent `self` et peuvent être chaînés. Appeler `:start()` en fin de chaîne pour activer.
+Tous les setters renvoient `self` et peuvent être chaînés. Appelez `:start()` en fin de chaîne pour activer.
 
 ### Identification
 
@@ -222,7 +222,7 @@ Tous les setters retournent `self` et peuvent être chaînés. Appeler `:start()
 
 ### Définition de la zone
 
-Utiliser l'une des options suivantes :
+Utilisez l'une des options suivantes :
 
 | Méthode | Description |
 |---------|-------------|
@@ -246,7 +246,7 @@ Utiliser l'une des options suivantes :
 | Méthode | Description |
 |---------|-------------|
 | `:setCoalition(side)` | Coalition qui possède cette QRA (ex. `coalition.side.RED`) |
-| `:addEnnemyCoalition(side)` | Ajouter une coalition ennemie (défaut : opposée à la coalition défendante) |
+| `:addEnnemyCoalition(side)` | Ajouter une coalition ennemie (défaut : l'opposée de la coalition qui défend) |
 
 ### Comportement
 
@@ -271,11 +271,11 @@ Utiliser l'une des options suivantes :
 |---------|-------------|
 | `:addLink(name)` | Faire dépendre la QRA d'une base, d'un FARP, d'un navire, d'un groupe ou d'un static : une base perdue la met en pause, le reste détruit l'arrête |
 | `:setAirportLink(name)` | Lier à une base — la QRA se met en pause tant que la base est perdue (raccourci de `:addLink`) |
-| `:setAirportMinLifePercent(pct)` | Santé minimale de la base pour que la QRA reste active (0–1, défaut `0,9`) |
+| `:setAirportMinLifePercent(pct)` | Vie minimale de la base pour que la QRA reste active (0–1, défaut `0,9`) |
 
 ### Messages et callbacks
 
-Les chaînes de message acceptent `%s` comme token pour le nom/la description de la QRA. Les callbacks reçoivent l'instance QRA en premier argument.
+Les chaînes de message acceptent `%s`, remplacé par le nom ou la description de la QRA. Les callbacks reçoivent l'instance QRA en premier argument.
 
 | Méthode | Déclencheur |
 |---------|------------|
@@ -291,7 +291,7 @@ Les chaînes de message acceptent `%s` comme token pour le nom/la description de
 
 ### Logistique / Stock d'aéronefs
 
-Par défaut, la QRA dispose d'un nombre illimité d'aéronefs. Utiliser ces méthodes pour simuler un stock fini avec ravitaillement optionnel :
+Par défaut, la QRA dispose d'un nombre illimité d'aéronefs. Utilisez ces méthodes pour simuler un stock fini avec ravitaillement optionnel :
 
 | Méthode | Description |
 |---------|-------------|
@@ -340,7 +340,7 @@ STOP ──start()──► READY ──(intrus entre)──► ACTIVE ──(QR
 
 ### Mise en place dans l'éditeur de mission DCS
 
-1. **Créez une trigger zone** — dessinez l'espace aérien à protéger. Donnez-lui un nom mémorable, par exemple `ZONE-QRA-NORTH`.
+1. **Créez une trigger zone** — dessinez l'espace aérien à protéger. Donnez-lui un nom facile à retenir, par exemple `ZONE-QRA-NORTH`.
 2. **Placez le groupe QRA** — créez le groupe d'aéronefs qui décollera. Mettez-le en **Activation différée** (*Late Activation*) pour qu'il n'apparaisse pas au démarrage (VEAF gère l'activation). Donnez au groupe un nom distinctif, par exemple `MiG-29 QRA North`.
 3. **Reliez le tout** — l'approche recommandée est `mission.yaml` (aucun Lua requis) ; l'équivalent `mission-script.lua` est donné ensuite.
 
@@ -374,7 +374,7 @@ C'est tout — aucune condition de trigger, aucune fonction planifiée. VEAF gè
 
 ### Ce que fait un groupe décollé {#scrambled-group-task}
 
-Un groupe dont la **tâche** (dans l'éditeur) est `CAP` ou `Intercept` reçoit son travail du script quand sa
+Un groupe dont la **tâche** (dans l'éditeur) est `CAP` ou `Intercept` reçoit sa mission du script quand sa
 route n'en prévoit pas : s'il ne porte aucune tâche d'engagement des aéronefs (`EngageTargets` ou
 `EngageTargetsInZone` avec des cibles *Air*), il est lancé en **défense de zone** :
 
@@ -416,7 +416,7 @@ Par défaut, une QRA dispose d'aéronefs en nombre illimité. Le système de log
 | `setQRAmaxResupplyCount(n)` | Nombre maximum de cycles de ravitaillement (`-1` = illimité) |
 | `setResupplyAmount(n)` | Groupes ajoutés par cycle de ravitaillement (défaut `1`) |
 
-Voyez cela comme un entrepôt : `QRAcount` est ce qui est en rayon, `resupplyDelay` le délai de livraison du camion, et `minCountforResupply` le point de recommande.
+Voyez cela comme un entrepôt : `QRAcount` est ce qui est en rayon, `resupplyDelay` le délai de livraison du camion, et `minCountforResupply` le point de commande.
 
 Dans `mission.yaml`, le bloc `logistics:` d'une définition règle la même chose, une clé par méthode :
 
@@ -454,7 +454,7 @@ modules:
 |-----------|-------------------|-------------|
 | `veafQraManager.WATCHDOG_DELAY` | `5` | Intervalle de vérification en secondes |
 | `veafQraManager.MINIMUM_LIFE_FOR_QRA_IN_PERCENT` | `10` | Vie minimale des unités QRA avant destruction |
-| `veafQraManager.DEFAULT_airbaseMinLifePercent` | `0,9` | Seuil de santé par défaut de la base |
+| `veafQraManager.DEFAULT_airbaseMinLifePercent` | `0,9` | Seuil de vie par défaut de la base |
 | `veafQraManager.AllSilence` | `false` | Supprimer globalement tous les messages QRA |
 
 ---
@@ -504,5 +504,5 @@ VeafQRA:new()
 
 ## Voir aussi
 
-- [veafAirWaves](veafAirWaves.md) — système d'attaque IA par vagues (vs QRA qui est défensif)
+- [veafAirWaves](veafAirWaves.md) — système d'attaque IA par vagues (à la différence de la QRA, qui est défensive)
 - [Référence API Lua](../../LUA_API_REFERENCE.md) — API complète de `veafQraManager`

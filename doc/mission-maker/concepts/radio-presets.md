@@ -52,7 +52,7 @@ correspond. Un rôle inconnu fait échouer le build.
 
 ## Le piège {#gotcha}
 
-**Un canal sans fréquence dans la bande du rôle est retiré, sans bruit.** Un canal qui ne déclare
+**Un canal sans fréquence dans la bande du rôle est retiré, sans aucun message.** Un canal qui ne déclare
 qu'une `uhf:` placé dans `primary_2` (VHF) disparaît de la liste projetée — le numéro de canal reste
 vide sur la radio. Une fréquence littérale, elle, n'est jamais retirée.
 
@@ -86,8 +86,8 @@ Un pilote qui a redimensionné sa fenêtre voit les pages déformées : la page 
 
 ## Aller plus loin {#more}
 
-- Une affectation explicite par type d'appareil, dans `presets_assignments:`, **gagne toujours**
-  contre la projection automatique — y compris `none`, qui laisse les radios du groupe intactes.
+- Une affectation explicite par type d'appareil, dans `presets_assignments:`, **l'emporte toujours**
+  sur la projection automatique — y compris `none`, qui laisse les radios du groupe intactes.
 - Pour ne garder que l'injection radio, sans les planchettes :
 
   ```yaml

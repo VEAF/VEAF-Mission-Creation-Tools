@@ -252,7 +252,7 @@ modules:
 
 ---
 
-## Wave definition
+## Wave definition {#wave-definition}
 
 `addWave(...)` accepts several forms — from the simplest to the most powerful:
 

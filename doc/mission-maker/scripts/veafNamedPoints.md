@@ -6,7 +6,7 @@
 
 ## Objectif
 
-Permet aux créateurs de missions (et aux joueurs disposant des permissions appropriées) de définir des positions nommées sur la carte. Les points nommés peuvent être référencés par d'autres systèmes (convois, missions, commandes de fumée) et peuvent optionnellement exposer une fréquence ATC ou un canal TACAN.
+Permet aux créateurs de missions (et aux joueurs disposant des permissions appropriées) de définir des positions nommées sur la carte. Les points nommés peuvent être référencés par d'autres systèmes (convois, missions, commandes de fumée) et peuvent aussi porter une fréquence ATC ou un canal TACAN.
 
 ---
 
@@ -47,10 +47,10 @@ modules:
 | `logLevel` | string | *(global)* | Non | Surcharge du niveau de log par module |
 | `custom_points` | objet[] | `[]` | Non | Points nommés prédéfinis |
 | `custom_points[].name` | string | — | Oui | Nom du point — référencé dans les commandes de spawn et les menus radio |
-| `custom_points[].lat` | string | — | Oui | Latitude en string décimal (ex : `"41.123456"`) |
-| `custom_points[].lon` | string | — | Oui | Longitude en string décimal (ex : `"44.987654"`) |
+| `custom_points[].lat` | string | — | Oui | Latitude en degrés décimaux, sous forme de chaîne (ex : `"41.123456"`) |
+| `custom_points[].lon` | string | — | Oui | Longitude en degrés décimaux, sous forme de chaîne (ex : `"44.987654"`) |
 
-> Les coordonnées sont géographiques (WGS84). Utiliser les degrés décimaux sous forme de strings.
+> Les coordonnées sont géographiques (WGS84). Utilisez les degrés décimaux sous forme de chaînes.
 
 ### Exemple minimal
 
@@ -108,7 +108,7 @@ veafNamedPoints.declarePoints({
 })
 ```
 
-Chaque entrée a la forme de `initialize(customPoints)` ; une entrée sans nom ou sans position est sautée, avec une ligne dans le journal.
+Chaque entrée a la forme de `initialize(customPoints)` ; une entrée sans nom ou sans position est ignorée, avec une ligne dans le journal.
 
 ---
 
@@ -120,7 +120,7 @@ Les joueurs peuvent créer des points nommés via des marqueurs de carte (si la 
 _name point Alpha
 ```
 
-Place un point nommé "Alpha" à la position du marqueur.
+Place un point nommé « Alpha » à la position du marqueur.
 
 ---
 

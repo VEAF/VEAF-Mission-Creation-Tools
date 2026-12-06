@@ -37,7 +37,7 @@ Le sous-menu `ASSISTANCE` garde les commandes occasionnelles :
 
 | Entrée | Effet |
 |---|---|
-| Masquer / afficher la checklist | Cache ou remontre l'image |
+| Masquer / afficher la checklist | Cache ou réaffiche l'image |
 | Arrêter l'assistance | Termine la session, efface l'encadré et l'image |
 
 Deux comportements qu'il vaut mieux connaître d'avance :
@@ -45,7 +45,7 @@ Deux comportements qu'il vaut mieux connaître d'avance :
 - **Les étapes déjà faites sont cochées au démarrage.** Vous pouvez lancer l'assistance en cours de
   route : ce que vous avez déjà réglé n'est pas redemandé.
 - **Une étape peut être passée.** Si une étape refuse de se valider — une fenêtre de tolérance mal
-  mesurée, par exemple —, `Passer cette étape` évite de rester bloqué.
+  mesurée, par exemple —, `ASSISTANCE : PASSER L'ÉTAPE` évite de rester bloqué.
 
 Une étape **passée** apparaît cochée comme les autres sur l'image ; c'est le message texte qui vous le
 signale sur le moment. L'image est le tableau de bord, les textes portent les événements.
@@ -145,7 +145,7 @@ l'air terminée et qui ne se validera jamais — on ne s'en aperçoit qu'une foi
 Il refuse, en disant ce qu'il a trouvé, quand :
 
 - aucun contrôle ne correspond ;
-- plusieurs contrôles correspondent aussi bien (`MAIN PWR` et `MAIN PWR Test`) : vous seul savez ;
+- plusieurs contrôles correspondent aussi bien (`MAIN PWR` et `MAIN PWR Test`) : vous seul le savez ;
 - la position nommée n'existe pas sur ce contrôle — il liste alors celles qui existent ;
 - les valeurs des positions de ce contrôle sont inconnues. C'est le cas de la plupart des contrôles
   de l'AH-64D : écrivez `argument` et `equals` à la main, ou mesurez la position en jeu.
@@ -170,7 +170,7 @@ veaf-tools cockpit explore-cockpit F-14BU
 Bougez un interrupteur : l'outil vous dit lequel c'est, et vous affiche l'étape toute prête à coller
 dans votre fichier. La valeur est **mesurée**, pas déduite. Ctrl-C pour arrêter.
 
-C'est ce qui débloque les appareils que le résolveur ne sait pas aider : sur l'AH-64D, 7 commandes
+C'est ce qui débloque les appareils pour lesquels le résolveur ne peut rien : sur l'AH-64D, 7 commandes
 sur 478 ont une valeur de position connue des fichiers — en manipulant, vous les obtenez toutes.
 
 Dans l'autre sens, `--control "pompe de transfert"` encadre la commande dans votre cockpit avant de
@@ -194,7 +194,7 @@ bougiez. Dès que la valeur change et se stabilise, il la lit et la compare à c
 Vous restez aux commandes du début à la fin : **l'outil ne manœuvre jamais rien lui-même**, il ne
 fait qu'encadrer — ce qui est aussi bien pratique quand on ne sait pas où se trouve la commande.
 
-`--write` marque `verified: true` les étapes confirmées, pour ne pas les refaire ensuite.
+`--write` marque d'un `verified: true` les étapes confirmées, pour ne pas les refaire ensuite.
 
 Trois conditions : DCS tourne **sur cette machine** (la lecture passe par `Export.lua`, qui est
 local), `dcs-serve` est lancé, et la mission embarque le pont. Une valeur lue différente de celle
@@ -203,7 +203,7 @@ mauvaise valeur.
 
 ### Quel mode de validation choisir {#validation-modes}
 
-Une étape se valide de trois façons, et le choix dépend d'abord de **où votre mission va tourner**.
+Une étape se valide de trois façons, et le choix dépend d'abord de **l'endroit où votre mission va tourner**.
 
 | Mode | Ce qui est lu | Multijoueur |
 |---|---|---|
@@ -364,7 +364,7 @@ Ce qu'on peut lire, c'est **l'effet** d'une commande, pas la commande. Sur un F-
 | `BASE_SENSOR_FUEL_TOTAL` | carburant restant |
 
 La liste dépend de l'appareil : chaque module publie ce qu'il veut. Pour voir celle du vôtre,
-appelez `list_cockpit_params()` dans l'environnement mission — elle renvoie un `NOM:valeur` par ligne.
+appelez `list_cockpit_params()` dans l'environnement de la mission — elle renvoie un `NOM:valeur` par ligne.
 
 ### Trouver l'élément à encadrer {#find-element}
 
@@ -381,7 +381,7 @@ installation DCS :
 
 Seuls les éléments **cliquables** y figurent : une jauge ou un voyant n'a pas de nom à encadrer.
 
-Vous pouvez aussi indexer cet appareil une bonne fois, et le résolveur saura le traiter comme les
+Vous pouvez aussi indexer cet appareil une bonne fois pour toutes, et le résolveur saura le traiter comme les
 autres :
 
 ```bash
@@ -406,5 +406,5 @@ moment où on l'engage.
 
 L'avancement affiché est **linéaire** : l'image de l'étape 5 montre les quatre premières cochées.
 Une étape que le pilote a **passée** y apparaît donc cochée comme les autres. Représenter fidèlement
-« passée » demanderait une image par combinaison d'états, ce qui explose. C'est le message texte qui
+« passée » demanderait une image par combinaison d'états, dont le nombre exploserait. C'est le message texte qui
 porte l'exception.

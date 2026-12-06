@@ -78,7 +78,7 @@ Voir [FOOTHOLD](FOOTHOLD.md) pour la procédure complète à chaque version.
 
 ## Ce que fait la commande
 
-1. **Extrait** le `.miz` dans le dossier de mission (les scripts atterrissent
+1. **Extrait** le `.miz` dans le dossier de mission (les scripts arrivent
    dans `src/scripts/`). Les copies tierces des scripts communautaires connus
    (CTLD, CSAR, AIEN…) sont **conservées** telles quelles (iso-fonctionnel), au
    lieu d'être remplacées par les versions VEAF.

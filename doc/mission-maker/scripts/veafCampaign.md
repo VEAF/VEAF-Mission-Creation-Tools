@@ -32,7 +32,7 @@ Sans données (le fichier manque), le module le dit dans `dcs.log` et ne fait ri
 
 | quand | quoi |
 |---|---|
-| au démarrage | chaque aérodrome de la campagne passe à son propriétaire, la capture automatique de DCS coupée ; les garnisons jamais tirées le sont ; toutes apparaissent moins leurs pertes |
+| au démarrage | chaque aérodrome de la campagne passe à son propriétaire, la capture automatique de DCS coupée ; les garnisons jamais tirées au sort le sont ; toutes apparaissent moins leurs pertes |
 | toutes les 10 s | les zones neutres sont examinées pour la capture ; la carte est redessinée là où quelque chose a changé |
 | toutes les `state_write_seconds` | le fichier d'état est écrit |
 | à la perte d'une unité de garnison | la perte est enregistrée ; une zone sans garnison devient neutre |
@@ -46,14 +46,14 @@ Une seule boucle pour tout le module, aucun minuteur par zone.
 
 **Campagne → Situation** : les zones avec leur propriétaire et la force de leur garnison, les captures en cours, les objectifs, le numéro de la mission.
 
-**Campagne → Compteurs (admin)** : battements, zones visitées, dessins, unités apparues, pertes traitées, écritures d'état — de quoi vérifier que le module travaille.
+**Campagne → Compteurs (admin)** : battements, zones visitées, dessins, unités apparues, pertes traitées, écritures d'état — de quoi vérifier que le module fonctionne.
 
 ---
 
 ## Fichier d'état
 
 `<Saved Games>\DCS\Missions\Saves\<campagne>\mission-NN.state`, une table Lua (`return { … }`) que `veaf-tools campaign apply` relit.
-Il demande `io` et `lfs` dans l'environnement des scripts de mission ; `os` est utilisé quand il est là, pas exigé.
+Il a besoin de `io` et `lfs` dans l'environnement des scripts de mission ; `os` est utilisé quand il est là, sans être exigé.
 Voir [le fichier d'état](../CAMPAIGN.md#state-file).
 
 ---

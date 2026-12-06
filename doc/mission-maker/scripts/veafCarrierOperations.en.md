@@ -75,7 +75,7 @@ modules:
 
 ---
 
-## Supported Carrier Types
+## Supported Carrier Types {#supported-carrier-types}
 
 The module knows the angled-deck offset for all stock DCS carriers:
 

@@ -1,4 +1,4 @@
-# veafShortcuts — Aliases de marqueurs
+# veafShortcuts — Alias de marqueurs
 
 **Module ID :** `SHORTCUTS` | **Fichier :** `veafShortcuts.lua`
 
@@ -6,7 +6,7 @@
 
 ## Objectif
 
-Fournit des commandes marqueur courtes et faciles à retenir (aliases) qui correspondent à des commandes `_spawn` ou autres commandes VEAF complètes. Les joueurs tapent `-nomAlias` dans un marqueur F10 au lieu de mémoriser la syntaxe complète des commandes.
+Fournit des commandes marqueur courtes et faciles à retenir (alias) qui correspondent à des commandes `_spawn` ou autres commandes VEAF complètes. Les joueurs tapent `-nomAlias` dans un marqueur F10 au lieu de mémoriser la syntaxe complète des commandes.
 
 ---
 
@@ -16,7 +16,7 @@ Fournit des commandes marqueur courtes et faciles à retenir (aliases) qui corre
 2. `veafShortcuts` résout l'alias vers la commande VEAF sous-jacente
 3. La commande résolue est exécutée comme si le joueur l'avait tapée directement
 
-Les aliases peuvent inclure des **paramètres aléatoires** (ex : `-sam` choisit un niveau de défense aléatoire à chaque fois).
+Les alias peuvent inclure des **paramètres aléatoires** (ex : `-sam` choisit un niveau de défense aléatoire à chaque fois).
 
 ---
 
@@ -26,9 +26,9 @@ Les aliases peuvent inclure des **paramètres aléatoires** (ex : `-sam` choisit
 veafShortcuts.initialize()
 ```
 
-Cela enregistre automatiquement la liste d'aliases par défaut.
+Cela enregistre automatiquement la liste d'alias par défaut.
 
-> **Activé par défaut.** Les alias intégrés (`-shilka`, `-sa2`, …) fonctionnent d'emblée — la liste `shortcuts:` ci-dessous ne sert qu'à ajouter vos *propres* alias custom.
+> **Activé par défaut.** Les alias intégrés (`-shilka`, `-sa2`, …) fonctionnent d'emblée — la liste `shortcuts:` ci-dessous ne sert qu'à ajouter vos *propres* alias.
 
 ---
 
@@ -50,7 +50,7 @@ modules:
 |-------|------|--------|--------|-------------|
 | `enabled` | booléen | `true` | Non | Activer ou désactiver le module |
 | `logLevel` | string | *(global)* | Non | Surcharge du niveau de log par module |
-| `shortcuts` | objet[] | `[]` | Non | Aliases personnalisés supplémentaires |
+| `shortcuts` | objet[] | `[]` | Non | Alias personnalisés supplémentaires |
 | `shortcuts[].name` | string | — | Oui | Nom de l'alias — les joueurs tapent `-nom` dans un marqueur |
 | `shortcuts[].description` | string | — | Non | Description affichée dans l'aide radio |
 | `shortcuts[].command` | string | — | Oui | Commande VEAF complète à exécuter (ex : `/_smoke`) |
@@ -70,13 +70,13 @@ modules:
 
 ---
 
-Les créateurs de missions peuvent également ajouter des aliases personnalisés dans `mission-script.lua` :
+Les créateurs de missions peuvent également ajouter des alias personnalisés dans `mission-script.lua` :
 
 ---
 
-## Aliases personnalisés
+## Alias personnalisés
 
-Ajoutez des aliases spécifiques à votre mission dans `mission-script.lua` :
+Ajoutez des alias spécifiques à votre mission dans `mission-script.lua` :
 
 ```lua
 veafShortcuts.AddAlias(
@@ -89,9 +89,9 @@ veafShortcuts.AddAlias(
 
 ---
 
-## Référence des aliases par défaut {#default-aliases-reference}
+## Référence des alias par défaut {#default-aliases-reference}
 
-Les aliases intégrés les plus courants sont regroupés ci-dessous. Voir la **[Référence des Alias](../../ALIASES.md)** pour la liste complète de tous les alias intégrés.
+Les alias intégrés les plus courants sont regroupés ci-dessous. Voir la **[Référence des Alias](../../ALIASES.md)** pour la liste complète de tous les alias intégrés.
 
 ### Missions aériennes
 
@@ -132,7 +132,7 @@ Les aliases intégrés les plus courants sont regroupés ci-dessous. Voir la **[
 
 ## Sécurité
 
-La plupart des aliases respectent le système de sécurité (`veafSecurity`). **Neuf** aliases utilitaires
+La plupart des alias respectent le système de sécurité (`veafSecurity`). **Neuf** alias utilitaires
 le contournent et restent toujours disponibles pour tous les joueurs : `-smoke`, `-longsmoke`, `-signal`,
 `-light`, `-point`, `-tacan`, `-jtac`, `-afac`, `-beacon`.
 
@@ -190,7 +190,7 @@ confirmation — ni canal, ni bande. Le silence ne dépend plus que d'une chose 
 | Qui pose l'objet | Message au joueur |
 |---|---|
 | un pilote, par un marqueur sur la carte F10 | **toujours**, même si l'alias contourne le mot de passe |
-| un script — zone de combat, vague AirWaves, unité pré-placée | **aucun**, sinon une zone de trente groupes afficherait trente messages |
+| un script — zone de combat, vague AirWaves, unité placée à l'avance | **aucun**, sinon une zone de trente groupes afficherait trente messages |
 
 Deux exceptions volontaires, parce que leur message n'est pas une notification mais **la donnée dont le
 pilote a besoin pour s'en servir** :

@@ -81,7 +81,7 @@ luacov doit être installé via luarocks :
 # Linux / DevContainer (luarocks est pré-installé)
 luarocks install luacov
 
-# Windows (peut nécessiter un shell élevé)
+# Windows (peut nécessiter un terminal lancé en administrateur)
 luarocks install luacov
 ```
 
@@ -155,7 +155,7 @@ luaunit.assertIsTrue(ok, err)
 | `test_veafMissionDb_scenery.lua` | Registre des objets de décor détruits : enregistrement, recherche par zone, abonnement à l'événement |
 | `test_veafDcsSpawner.lua` | Création de statiques à l'exécution : pays, identifiants, formes, cap aléatoire |
 | `test_csar_init.lua` | Initialisation de CSAR, dans l'ordre de chargement d'une vraie mission (CSAR avant VEAF) : un seul gestionnaire d'événements quoi qu'il arrive |
-| `test_community_scripts_load.lua` | Chaque script communautaire vendorisé se charge sans lever, avec les seuls mocks DCS — la porte qui manquait quand CTLD rc8 a livré un fichier qui ne se chargeait pas (#957). TUM en est exclu et le dit : il s'auto-initialise et exige des zones de territoire |
+| `test_community_scripts_load.lua` | Chaque script communautaire vendorisé se charge sans lever d'erreur, avec les seuls mocks DCS — le contrôle qui manquait quand CTLD rc8 a livré un fichier qui ne se chargeait pas (#957). TUM en est exclu et le dit : il s'auto-initialise et exige des zones de territoire |
 | `test_aienGroupSA.lua` | AIEN lit la conscience de situation d'un groupe par `groupSA`, construite à la demande : une artillerie touchée dès le début n'en a pas, et la contre-batterie plantait dessus (29/10/2026) |
 | `test_stts.lua` | La synthèse vocale SRS valide ses paramètres avant la commande système |
 | `test_veafInterpreter.lua` | Tokeniseur de texte marqueur |
@@ -287,7 +287,7 @@ Le workflow GitHub Actions (`.github/workflows/lua-ci.yml`) s'exécute à chaque
 1. Checkout du dépôt
 2. Installation de `lua5.1` via apt
 3. Exécution de tous les fichiers `test/lua/test_*.lua`
-4. Échec du job si une suite retourne un code non-zéro
+4. Échec du job si une suite retourne un code non nul
 
 **`luacheck`** — Ubuntu latest
 1. Checkout du dépôt
@@ -298,14 +298,14 @@ Le workflow GitHub Actions (`.github/workflows/lua-ci.yml`) s'exécute à chaque
 **`stylua-check`** — Ubuntu latest
 1. Checkout du dépôt
 2. Exécution de `JohnnyMorganz/stylua-action@v5` avec la version `2.4.0`
-3. Vérification de `src/scripts/veaf/` **et** `test/lua/` contre `.stylua.toml`
+3. Vérification de `src/scripts/veaf/` **et** `test/lua/` selon `.stylua.toml`
 4. Échec si un fichier n'est pas formaté
 
 **`lua-coverage`** — Ubuntu latest
 1. Checkout du dépôt
 2. Installation de `lua5.1` + `luacov` via LuaRocks, puis de Poetry et des dépendances
 3. Exécution de `poetry run test-lua --cov-fail-under 83.0` (couverture ligne via luacov)
-4. Échec si la couverture passe sous le plancher à cliquet (le nombre ne fait que monter)
+4. Échec si la couverture passe sous le plancher à effet cliquet (le nombre ne fait que monter)
 
 ### Exécuter StyLua localement
 

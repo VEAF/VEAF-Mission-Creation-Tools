@@ -334,7 +334,7 @@ veaf.makeVec3(p, alt)   veaf.makeVec2(p)   veaf.getDir(v, point)   veaf.getNorth
 veaf.deepCopy(t)
 ```
 
-Trois pièges, dans l'ordre où ils mordent :
+Trois pièges, dans l'ordre où l'on y tombe :
 
 - **`makeVec3` / `makeVec2` traduisent entre les deux conventions de coordonnées de DCS** — lire
   [`docs/agents/dcs-coordinates.md`](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/docs/agents/dcs-coordinates.md)
@@ -369,8 +369,8 @@ veaf.getUnitsInPolygon({ "u1", "u2" }, sommets)
 Et l'allocation d'identifiants d'unité vit dans `veafMissionDb.lua` : `veaf.getNextUnitId()`.
 
 **Ces chaînes partent dans les rapports F10 et les briefings**, donc elles sont figées par des tests à
-chaîne littérale. Le port a repris MiST au caractère près, bizarreries comprises ; corriger l'une
-d'elles change ce que lisent les pilotes, et s'est donc décidé à part. Les deux l'ont été :
+chaîne littérale. Le portage a repris MiST au caractère près, bizarreries comprises ; corriger l'une
+d'elles change ce que lisent les pilotes, et s'est donc décidé à part. Les deux ont été corrigées :
 `FIX-DMS-MINUTE-CARRY` (en DMS, une minute atteignant 60 se reporte sur le degré, comme le faisait
 déjà le mode décimal) et `FIX-ZERO-HEMISPHERE` (une position à exactement zéro s'affiche `N`/`E`, le
 test d'hémisphère étant passé de `> 0` à `>= 0`).
@@ -395,7 +395,7 @@ veaf.getBullseye("blue")          -- directement depuis env.mission
 
 **La liste des joueurs** — les slots de l'éditeur, **plus les slots dynamiques de DCS**, qui n'existent
 dans aucun `env.mission`. C'est le seul des trois qui se rafraîchit, et il le fait quand on le lit, pas
-sur une horloge :
+à intervalles réguliers :
 
 ```lua
 veaf.isHumanUnit(unitName)
@@ -508,7 +508,7 @@ Utiliser le prompt `.prompts/generate-release-notes.md` pour lancer la préparat
 
 #### Flow de release (git flow) {#release-flow}
 
-L'assistant AI gère : créer `release/x.y.z` depuis `develop`, commiter tous les fichiers de release,
+L'assistant IA gère : créer `release/x.y.z` depuis `develop`, commiter tous les fichiers de release,
 et ouvrir la PR **vers `master`** — jamais vers `develop`.
 
 > **La PR de release se merge par un vrai commit de fusion, pas en `squash`.** Un `squash` réécrit
@@ -552,7 +552,7 @@ Pousser le tag déclenche le workflow CI `release`, qui va :
 1. Construire `veaf-tools.exe`, `veaf-tools-updater.exe` et `published.zip`
 2. Créer la GitHub Release en utilisant **`RELEASE_NOTES.md` tel quel** depuis le commit tagué
 3. Uploader tous les artefacts et déplacer le tag flottant `published-latest`
-4. Joindre le SBOM (`sbom.cyclonedx.json`), en best effort : un échec à cette étape laisse la release et `published-latest` tels quels : le job reste vert, seule l'étape marquée en échec dans le log le signale, et la release n'a pas de SBOM
+4. Joindre le SBOM (`sbom.cyclonedx.json`), en best effort : un échec à cette étape laisse la release et `published-latest` tels quels ; le job reste vert, seule l'étape marquée en échec dans le log le signale, et la release n'a pas de SBOM
 
 > **Important :** `RELEASE_NOTES.md` doit être commité et à jour sur le commit tagué — la CI le prend verbatim, sans modification.
 
@@ -641,7 +641,7 @@ Luacheck est imposé par le job CI `Luacheck`.
 | `Lua Unit Tests` | Toutes les suites de tests passent |
 | `Luacheck` | Aucune variable globale non définie, variable inutilisée ni shadowing dans `src/scripts/veaf/` |
 | `StyLua Formatting` | Aucune violation de formatage dans `src/scripts/veaf/` et `test/lua/` |
-| `Lua Coverage` | Couverture ligne (luacov) au-dessus du plancher de cliquet (`--cov-fail-under`) — bloquant |
+| `Lua Coverage` | Couverture ligne (luacov) au-dessus du plancher à effet cliquet (`--cov-fail-under`) — bloquant |
 | `python-quality` | ruff lint + format (`src/python/ test/python/ veaf_build/`), mypy (`src/python/veaf-tools`), pytest |
 | `exe-smoke` | L'exécutable empaqueté démarre (`--help`) et exécute une commande réelle — le seul job qui voit un défaut d'empaquetage, invisible depuis un checkout |
 | `Docs Check` | Liens et ancres de la documentation, versions FR/EN, pages absentes du menu |
@@ -675,7 +675,7 @@ dérives qui, avant son existence, s'étaient accumulées silencieusement (voir 
 |--------------|----------|
 | lien relatif `.md` vers un fichier inexistant | six liens renvoyaient un 404 **en production** |
 | ancre inter-page inexistante dans la page cible | une renumérotation de sections avait laissé des liens derrière elle |
-| ancre inter-page dérivée d'un titre | elle casse au premier reformulage et **diffère entre FR et EN** ; déclarez `{#ancre}` |
+| ancre inter-page dérivée d'un titre | elle casse à la première reformulation et **diffère entre FR et EN** ; déclarez `{#ancre}` |
 | page FR sans version `.en.md`, ou absente du menu `nav` | une page est restée non traduite des mois, servant du français sur l'URL anglaise |
 
 **Convention d'ancre** : le nom de l'ancre est **en anglais** et identique dans les deux langues ;
@@ -819,5 +819,5 @@ docs(api): documenter les helpers tanker de veafMove
 
 - [Référence API Lua](../LUA_API_REFERENCE.md) — API publique complète des modules
 - [Guide de tests](../TESTING.md) — détails de l'infrastructure de test
-- [Référence CLI](../CLI_REFERENCE.md) — les 37 commandes de `veaf-tools` et toutes leurs options
+- [Référence CLI](../CLI_REFERENCE.md) — les 45 commandes de `veaf-tools` et toutes leurs options
 - [Feuille de route](../ROADMAP.md) — travaux planifiés

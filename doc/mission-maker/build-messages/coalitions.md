@@ -49,7 +49,7 @@ que le choix se fait en les comparant :
 clé `coalitions`, et chercher à l'y ajouter ne fera rien du tout. La table vit dans la mission
 elle-même, donc soit :
 
-- dans l'**éditeur DCS** — ouvrez le `.miz`, faites que le pays manquant soit bien présent dans le
+- dans l'**éditeur DCS** — ouvrez le `.miz`, assurez-vous que le pays manquant figure bien dans le
   camp, enregistrez, puis ré-extrayez le dossier de mission ;
 - dans le fichier `src/mission/mission` de votre dossier, à la clé `coalitions` — c'est la table
   DCS décompressée. On y écrit **le nombre seul**, `68`, jamais `68 (USSR)` : le nom n'est là que

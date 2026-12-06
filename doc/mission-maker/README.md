@@ -56,7 +56,7 @@ Les [fiches par concept](concepts/README.md) sont ce que vous rouvrez ensuite, u
 .\veaf-tools-updater.exe
 ```
 
-> **Sécurité Windows :** Windows peut bloquer les fichiers `.exe` téléchargés depuis Internet. Si le fichier ne s'exécute pas, cliquez droit dessus → **Propriétés** → onglet **Général** → cochez **Débloquer** en bas de la fenêtre → **OK**.
+> **Sécurité Windows :** Windows peut bloquer les fichiers `.exe` téléchargés depuis Internet. Si le fichier ne s'exécute pas, faites un clic droit dessus → **Propriétés** → onglet **Général** → cochez **Débloquer** en bas de la fenêtre → **OK**.
 
 Ceci télécharge `veaf-tools.exe` et les scripts Lua VEAF dans votre répertoire de travail.
 
@@ -99,7 +99,7 @@ L'outil de build lit le dossier mission, **injecte automatiquement** le trigger 
 | [veafCarrierOperations](scripts/veafCarrierOperations.md) | Workflow complet de recovery porte-avions |
 | [veafQraManager](scripts/veafQraManager.md) | Scramble QRA automatique en cas d'intrusion |
 | [veafAirWaves](scripts/veafAirWaves.md) | Missions de combat aérien par vagues |
-| [veafSecurity](scripts/veafSecurity.md) | Protection par mot de passe pour serveurs multijoueur |
+| [veafSecurity](scripts/veafSecurity.md) | Protection par mot de passe pour serveurs multijoueurs |
 
 Voir le [catalogue complet des scripts](scripts/README.md) pour les 17+ modules.
 

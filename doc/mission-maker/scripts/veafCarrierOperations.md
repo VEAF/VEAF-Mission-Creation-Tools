@@ -25,7 +25,7 @@ Gère les opérations de récupération sur porte-avions. Quand les joueurs déc
 veafCarrierOperations.initialize()
 ```
 
-Il n'existe pas d'API d'enregistrement par porte-avions. À l'`initialize()`, le module parcourt tous les groupes de la mission et enregistre automatiquement tout groupe contenant un type d'unité porte-avions connu (voir [Types de porte-avions supportés](#types-de-porte-avions-supportés)). Sa route initiale, son camp et ses données ATC (TACAN/ICLS/LINK4/ACLS/tour, lues dans les tâches programmées du porte-avions) sont capturés à ce moment-là. Il suffit de placer un groupe porte-avions dans l'éditeur de mission — aucun appel de script n'est nécessaire.
+Il n'existe pas d'API d'enregistrement par porte-avions. À l'`initialize()`, le module parcourt tous les groupes de la mission et enregistre automatiquement tout groupe contenant un type d'unité porte-avions connu (voir [Types de porte-avions pris en charge](#supported-carrier-types)). Sa route initiale, son camp et ses données ATC (TACAN/ICLS/LINK4/ACLS/tour, lues dans les tâches programmées du porte-avions) sont relevés à ce moment-là. Il suffit de placer un groupe porte-avions dans l'éditeur de mission — aucun appel de script n'est nécessaire.
 
 > Le module gère aussi deux groupes de soutien optionnels (hélicoptère de sauvetage et ravitailleur de récupération), eux aussi détectés par leur nom — voir [Pedro et ravitailleur S3B](#pedro-et-ravitailleur-s3b).
 
@@ -74,11 +74,11 @@ modules:
 
 ---
 
-## Types de porte-avions supportés
+## Types de porte-avions pris en charge {#supported-carrier-types}
 
-Le module connaît l'offset de pont incliné pour tous les porte-avions DCS standard :
+Le module connaît l'angle du pont oblique de tous les porte-avions DCS standard :
 
-| Type DCS | Offset pont incliné | Vent sur pont |
+| Type DCS | Angle du pont oblique | Vent sur pont |
 |----------|---------------------|---------------|
 | `Stennis`, `CVN_71/72/73/75`, `Forrestal` | 9,05° | 25 nœuds |
 | `KUZNECOW`, `CV_1143_5` | 9° | 25 nœuds |
@@ -101,7 +101,7 @@ Une fois nommés correctement, les deux groupes sont, à chaque cycle d'opérati
 
 - **détectés automatiquement** ;
 - **respawnés** lorsqu'ils sont détruits ;
-- **routés** automatiquement, leur trajectoire étant (re)calculée pour rester en formation avec le porte-avions.
+- **guidés** automatiquement, leur route étant (re)calculée pour rester en formation avec le porte-avions.
 
 Si un groupe est absent, le module l'ignore et journalise un avertissement — `No Pedro group named <nom>` ou `No Tanker group named <nom>` — sans bloquer les opérations.
 
@@ -109,9 +109,9 @@ Si un groupe est absent, le module l'ignore et journalise un avertissement — `
 
 ## Éclairage du pont {#deck-lights}
 
-Au démarrage des opérations aériennes, le module passe l'éclairage du porte-avions en mode **récupération** (*AC RECOVERY* de l'éditeur) ; à leur arrêt, il le rend à DCS (*AUTO*).
-Il passe par l'action de déclencheur de l'éditeur *SET CARRIER LIGHTING MODE*, que les scripts de mission n'ont pas : elle n'est joignable que par `net.dostring_in`.
-Sur un serveur dont le `MissionScripting.lua` retire `net`, l'éclairage reste celui de DCS, un avertissement le dit dans `dcs.log`, et les opérations se déroulent comme avant.
+Au démarrage des opérations aériennes, le module passe l'éclairage du porte-avions en mode **récupération** (*AC RECOVERY* de l'éditeur) ; à leur arrêt, il en rend la main à DCS (*AUTO*).
+Il passe par l'action de déclencheur de l'éditeur *SET CARRIER LIGHTING MODE*, que les scripts de mission n'ont pas : elle n'est accessible que par `net.dostring_in`.
+Sur un serveur dont le `MissionScripting.lua` retire `net`, l'éclairage reste celui de DCS, un avertissement le signale dans `dcs.log`, et les opérations se déroulent comme avant.
 
 ---
 
@@ -123,11 +123,11 @@ Le menu de premier niveau **CARRIER OPS** contient un sous-menu **CARRIER OPS - 
 - **Start carrier air operations for 90 minutes** — idem, pour 90 minutes (`MAX_OPERATIONS_DURATION` × 2)
 - **ATC - Request informations** — TACAN, ICLS, LINK 4 / ACLS, tour, BRC et temps restant, plus la navigation courante et la météo
 
-Pendant les opérations, les deux items *Start* sont remplacés par :
+Pendant les opérations, les deux entrées *Start* sont remplacés par :
 
 - **End air operations** — arrête la récupération et renvoie le porte-avions sur sa route initiale
 
-> Par défaut les items *Start*/*End* sont sécurisés : le groupe agit au niveau de son occupant le moins gradé (voir [veafSecurity](veafSecurity.md)). Positionnez `veafCarrierOperations.DisableSecurity = true` pour les rendre accessibles à tous.
+> Par défaut, les entrées *Start*/*End* sont sécurisés : le groupe agit au niveau de son occupant le moins gradé (voir [veafSecurity](veafSecurity.md)). Positionnez `veafCarrierOperations.DisableSecurity = true` pour les rendre accessibles à tous.
 
 **Chaque camp ne voit que son propre sous-menu.** Un pilote rouge ne voit pas **CARRIER OPS - BLUE**, et réciproquement. Avant la 6.15.10, les deux sous-menus étaient visibles de tous : un rouge pouvait démarrer et arrêter les opérations du porte-avions bleu. Le menu **CARRIER OPS** de premier niveau reste commun, parce qu'il porte l'aide.
 

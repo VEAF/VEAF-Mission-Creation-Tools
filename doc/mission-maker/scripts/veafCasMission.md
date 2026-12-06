@@ -8,7 +8,7 @@
 
 ## Objectif
 
-Génère à la demande des zones d'entraînement Close Air Support (CAS) avec des packages de taille, blindage et défense aérienne configurables. Les joueurs peuvent créer, marquer, passer et nettoyer les cibles CAS depuis le menu F10 ou via des commandes de marqueur.
+Génère à la demande des zones d'entraînement Close Air Support (CAS) avec des packages de taille, blindage et défense aérienne configurables. Les joueurs peuvent créer, marquer, passer et effacer les cibles CAS depuis le menu F10 ou via des commandes de marqueur.
 
 ---
 
@@ -145,7 +145,7 @@ Le sous-menu **CAS MISSION** est créé dès l'initialisation du module, avec un
 | 2 | BMP, BTR | Shilka ou ZSU-57-2, ×2 |
 | 3 | IFV, chars légers | SA-9 ou SA-13, Shilka ou ZSU-57-2 |
 | 4 | MBT | Shilka ou ZSU-57-2, HQ-7 |
-| 5 | Mix MBT lourds | SA-8 ou SA-19, Shilka ou SA-13 |
+| 5 | Mélange de MBT lourds | SA-8 ou SA-19, Shilka ou SA-13 |
 
 Le niveau est tiré à ±1 et suit l'époque : voir [ce que place un niveau de défense](#defense-levels).
 

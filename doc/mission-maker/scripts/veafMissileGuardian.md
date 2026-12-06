@@ -24,7 +24,7 @@ Vise à intercepter et détruire les missiles entrants pour protéger des ressou
 veafMissileGuardian.initialize()
 ```
 
-`initialize()` construit le menu radio « GUARDIAN ». Puis définir un gardien :
+`initialize()` construit le menu radio « GUARDIAN ». Définissez ensuite un gardien :
 
 ```lua
 local guardian = VeafMG_Guardian:new()
@@ -35,13 +35,13 @@ local guardian = VeafMG_Guardian:new()
 guardian:start()                     -- enregistrer le gestionnaire d'événements
 ```
 
-`guardian:stop()` désenregistre le gestionnaire d'événements.
+`guardian:stop()` retire le gestionnaire d'événements.
 
 ---
 
 ## Méthodes du builder (`VeafMG_Guardian`)
 
-Le gardien est construit avec `VeafMG_Guardian:new()`. Chaque setter retourne le gardien, ce qui permet le chaînage.
+Le gardien est construit avec `VeafMG_Guardian:new()`. Chaque setter renvoie le gardien, ce qui permet le chaînage.
 
 | Méthode | Description |
 |---------|-------------|
@@ -50,7 +50,7 @@ Le gardien est construit avec `VeafMG_Guardian:new()`. Chaque setter retourne le
 | `:addProtectedUnit(value)` | Ajouter une unité DCS à protéger (nom ou objet unité) |
 | `:setProtectedZone(value)` | Polygone (liste de points) délimitant la zone de protection |
 | `:start()` | Enregistrer le gestionnaire d'événements |
-| `:stop()` | Désenregistrer le gestionnaire d'événements |
+| `:stop()` | Retirer le gestionnaire d'événements |
 
 ---
 

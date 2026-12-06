@@ -238,7 +238,7 @@ Quelques précisions :
 
 Les **ressources** sont les appareils de soutien partagés de la mission : ravitailleurs, AWACS et navires. Vous les retrouvez sous **F10 → VEAF → MOYENS**.
 
-> 📷 *Capture à venir : le menu ASSETS et le sous-menu d'une ressource.*
+> 📷 *Capture à venir : le menu MOYENS et le sous-menu d'une ressource.*
 
 ### Ravitailleurs, AWACS et navires
 
@@ -253,7 +253,7 @@ Deux autres commandes peuvent apparaître dans le sous-menu d'une ressource :
 - **Respawn [Nom]** — la fait réapparaître si elle a été détruite. Disponible pour tout le monde.
 - **Dispose of [Nom]** — la retire de la mission. Réservée aux joueurs authentifiés.
 
-Une ressource que le créateur de la mission n'a pas rendue consultable n'a pas de sous-menu du tout : son **Respawn [Nom]** figure directement dans le menu ASSETS.
+Une ressource que le créateur de la mission n'a pas rendue consultable n'a pas de sous-menu du tout : son **Respawn [Nom]** figure directement dans le menu MOYENS.
 
 ### Porte-avions
 

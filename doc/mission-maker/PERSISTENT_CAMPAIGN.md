@@ -733,7 +733,7 @@ Les crédits restent ceux des joueurs : ce qu'ils achètent ne sort pas des ress
 
 ## Le réseau d'approvisionnement {#network}
 
-> Une explication pas à pas, avec des schémas : [Ravitaillement et reconstruction](CAMPAIGN_SUPPLY.md).
+> Une explication pas à pas, avec des schémas : [Ravitaillement et reconstruction](persistent-campaign/supply.md).
 
 Les usines d'un camp nourrissent ses zones de proche en proche, le long des liaisons, et seulement à travers les zones du camp : une zone ennemie ou neutre coupe le chemin, et le reste du réseau est servi par un détour, plus tard.
 

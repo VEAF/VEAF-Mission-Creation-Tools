@@ -1,9 +1,9 @@
 # Resupply and rebuilding
 
-> In a [persistent campaign](PERSISTENT_CAMPAIGN.en.md), a damaged zone is not repaired in one go.
+> In a [persistent campaign](../PERSISTENT_CAMPAIGN.en.md), a damaged zone is not repaired in one go.
 > What comes back to the battlefield arrives in view of the players, at a pace they can read, and they can stop it.
 > This page explains what happens, in order, and the settings that drive it.
-> The detail of each key is in [The supply network](PERSISTENT_CAMPAIGN.en.md#network) and [Factories and depots](PERSISTENT_CAMPAIGN.en.md#zone-kinds).
+> The detail of each key is in [The supply network](../PERSISTENT_CAMPAIGN.en.md#network) and [Factories and depots](../PERSISTENT_CAMPAIGN.en.md#zone-kinds).
 
 ## Three ways to bring a zone back {#three-ways}
 
@@ -16,7 +16,7 @@
 The first two are the AI's, for both sides.
 The third follows the same rule, described below.
 
-The side that resupplies pays for the returned units from its [resources](PERSISTENT_CAMPAIGN.en.md#resources) stock, at their spawn price.
+The side that resupplies pays for the returned units from its [resources](../PERSISTENT_CAMPAIGN.en.md#resources) stock, at their spawn price.
 What the stock cannot pay for stays dead.
 
 ## One rule: "can this zone be supplied?" {#can-be-supplied}
@@ -80,7 +80,7 @@ The convoy's departure follows the damaged-factory rule above.
 
 ## A destroyed factory building stays destroyed for 30 minutes {#factory-buildings}
 
-Each building of a [factory](PERSISTENT_CAMPAIGN.en.md#zone-kinds) has its own countdown.
+Each building of a [factory](../PERSISTENT_CAMPAIGN.en.md#zone-kinds) has its own countdown.
 It runs on the campaign's clock and is saved with the zone.
 
 - **Before `factory.rebuild_seconds` (30 minutes)**, nothing brings it back: no helicopter, no crates, no troops.
@@ -163,7 +163,7 @@ dynamic:
 | `network.hop_seconds` | 600 | duration of one network hop; half if the hop touches a depot |
 | `network.depot_rebuild_seconds` | 2700 | delay before a depot's buildings all come back together |
 
-The full list is in [All the settings](PERSISTENT_CAMPAIGN.en.md#settings).
+The full list is in [All the settings](../PERSISTENT_CAMPAIGN.en.md#settings).
 
 ## An example {#example}
 
@@ -187,4 +187,4 @@ Two points are not yet measured in game:
   This is a known limit, not measured.
 - **Clearing wrecks on the ground** with `world.removeJunk`: the call is made and logged, but nobody has checked that it clears a ground wreck on the server.
 
-The general list is in [What remains to check in game](PERSISTENT_CAMPAIGN.en.md#to-verify).
+The general list is in [What remains to check in game](../PERSISTENT_CAMPAIGN.en.md#to-verify).

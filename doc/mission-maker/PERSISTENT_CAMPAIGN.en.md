@@ -733,7 +733,7 @@ Credits stay the players': what they buy does not come out of the resources, and
 
 ## The supply network {#network}
 
-> A step-by-step explanation, with diagrams: [Resupply and rebuilding](CAMPAIGN_SUPPLY.en.md).
+> A step-by-step explanation, with diagrams: [Resupply and rebuilding](persistent-campaign/supply.en.md).
 
 A side's factories feed its zones hop by hop, along the connections, and only through the side's zones: an enemy or neutral zone cuts the path, and the rest of the network is served by a detour, later.
 

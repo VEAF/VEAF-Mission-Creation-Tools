@@ -1,22 +1,22 @@
 # Ravitaillement et reconstruction
 
-> Dans une [campagne persistante](PERSISTENT_CAMPAIGN.md), une zone abîmée ne se répare pas d'un coup.
-> Ce qui revient sur le terrain arrive à la vue des joueurs, à un rythme qu'ils peuvent lire, et ils peuvent l'arrêter.
+> Dans une [campagne persistante](../PERSISTENT_CAMPAIGN.md), une zone abîmée ne se répare pas d'un coup.
+> Tout ce qui est remis en place sur le terrain arrive à la vue des joueurs, à un rythme qu'ils peuvent lire, et ils peuvent l'arrêter.
 > Cette page explique ce qui se passe, dans l'ordre, et les réglages qui le commandent.
-> Le détail de chaque clé est dans [Le réseau d'approvisionnement](PERSISTENT_CAMPAIGN.md#network) et [Usines et dépôts](PERSISTENT_CAMPAIGN.md#zone-kinds).
+> Le détail de chaque clé est dans [Le réseau d'approvisionnement](../PERSISTENT_CAMPAIGN.md#network) et [Usines et dépôts](../PERSISTENT_CAMPAIGN.md#zone-kinds).
 
 ## Les trois façons de remettre une zone en état {#three-ways}
 
 | Qui ravitaille | Ce qui se passe | Les joueurs peuvent |
 |---|---|---|
-| **Une usine ou un dépôt** qui nourrit la zone | Un convoi part de l'usine ou du dépôt, roule jusqu'à la zone, et ne rend les unités que s'il arrive. | Détruire le convoi en route : il ne rend rien, ses points sont perdus. |
+| **Une usine ou un dépôt** qui nourrit la zone | Un convoi part de l'usine ou du dépôt, roule jusqu'à la zone, et ne ravitaille la zone que s'il arrive. | Détruire le convoi en route : la zone n'est pas ravitaillée, et les points qu'il portait sont perdus. |
 | **La zone elle-même** (une usine ou un dépôt qui se ravitaille sur place) | Un convoi statique de camions se pose à côté des bâtiments. Au bout de 2 minutes il disparaît, et la zone récupère des unités en proportion des camions qui restent. | Détruire les camions pendant ces 2 minutes : tous détruits, la livraison est perdue. |
 | **Les joueurs** | Un hélicoptère de ravitaillement, des caisses ou des troupes CTLD, ou l'achat « ravitailler » à la boutique. | Livrer eux-mêmes, sans attendre le réseau. |
 
 Les deux premières sont celles de l'IA, et celles de l'IA des deux camps.
 La troisième suit la même règle, décrite plus bas.
 
-Le camp qui ravitaille paie les unités rendues sur son stock de [ressources](PERSISTENT_CAMPAIGN.md#resources), au prix de leur spawn.
+Le camp qui ravitaille paie les unités remises en place sur son stock de [ressources](../PERSISTENT_CAMPAIGN.md#resources), au prix de leur spawn.
 Ce que le stock ne peut pas payer reste mort.
 
 ## Une seule règle : « peut-on ravitailler cette zone ? » {#can-be-supplied}
@@ -35,7 +35,7 @@ Un convoi de ravitaillement ennemi ne compte pas : il n'est pas armé.
 ```mermaid
 flowchart TD
     A["Une livraison est prête\n(convoi, hélicoptère, caisse, troupes)"] --> B{"Zone amie ?"}
-    B -- non --> X["Rien ne revient\n(convoi : demi-tour)"]
+    B -- non --> X["Rien n'arrive\n(convoi : demi-tour)"]
     B -- oui --> C{"Une perte il y a\nmoins de 5 min ?"}
     C -- oui --> W["La livraison attend"]
     C -- non --> D{"Convoi d'assaut ennemi\nà moins de 5 km ?"}
@@ -80,10 +80,10 @@ Le départ du convoi suit la règle de l'usine abîmée ci-dessus.
 
 ## Un bâtiment d'usine détruit reste détruit 30 minutes {#factory-buildings}
 
-Chaque bâtiment d'une [usine](PERSISTENT_CAMPAIGN.md#zone-kinds) a son propre compte à rebours.
+Chaque bâtiment d'une [usine](../PERSISTENT_CAMPAIGN.md#zone-kinds) a son propre compte à rebours.
 Il avance avec l'horloge de la campagne et il est sauvegardé avec la zone.
 
-- **Avant `factory.rebuild_seconds` (30 minutes)**, rien ne le ramène : ni un hélicoptère, ni des caisses, ni des troupes.
+- **Avant `factory.rebuild_seconds` (30 minutes)**, rien ne le reconstruit : ni un hélicoptère, ni des caisses, ni des troupes.
   Un hélicoptère qui se pose avant la fin du délai ravitaille la garnison, rien d'autre.
   Aucun hélicoptère n'est envoyé pour un bâtiment encore dans son délai.
 - **Passé le délai**, l'usine devient une cible de l'hélicoptère de ravitaillement, **même si sa garnison est entière**.
@@ -123,9 +123,9 @@ Une unité vivante ne bouge pas.
 - **Un groupe de défense antiaérienne part entier**, dans un seul convoi : un lanceur n'est jamais séparé de son radar.
 - **Les fantassins voyagent en camion**, un camion pour quatre.
 - **Un besoin plus grand fait plusieurs convois l'un après l'autre.**
-  Une garnison revient donc par vagues, et non en une fois.
-- **Un convoi touché en route** rend la part de ses véhicules qui restent.
-  Un convoi détruit ne rend rien.
+  Une garnison est donc reconstruite par vagues, et non en une fois.
+- **Un convoi touché en route** ravitaille la zone avec les véhicules qui lui restent.
+  Un convoi détruit ne ravitaille rien.
 - **Le convoi rouge est annoncé au camp bleu** comme une colonne ennemie, avec sa ligne sur la carte : c'est une cible.
 - **Une zone qu'aucune usine ni aucun dépôt n'atteint** n'est pas réparée par le réseau.
   Elle reste abîmée tant que personne ne la ravitaille.
@@ -163,7 +163,7 @@ dynamic:
 | `network.hop_seconds` | 600 | durée d'un saut du réseau ; la moitié si le saut touche un dépôt |
 | `network.depot_rebuild_seconds` | 2700 | délai avant que les bâtiments d'un dépôt reviennent tous ensemble |
 
-La liste complète est dans [Tous les réglages](PERSISTENT_CAMPAIGN.md#settings).
+La liste complète est dans [Tous les réglages](../PERSISTENT_CAMPAIGN.md#settings).
 
 ## Un exemple {#example}
 
@@ -187,4 +187,4 @@ Deux points ne sont pas encore mesurés en jeu :
   C'est une limite connue, non mesurée.
 - **L'effacement des épaves au sol** par `world.removeJunk` : l'appel est fait et journalisé, mais on n'a pas vérifié qu'il efface une épave au sol sur le serveur.
 
-La liste générale est dans [Ce qui reste à vérifier en jeu](PERSISTENT_CAMPAIGN.md#to-verify).
+La liste générale est dans [Ce qui reste à vérifier en jeu](../PERSISTENT_CAMPAIGN.md#to-verify).

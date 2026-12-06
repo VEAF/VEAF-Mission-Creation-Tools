@@ -584,6 +584,16 @@ veafMissionDb.destroyedScenery = {}
 --- registered twice until 6.17.0, and every event ran twice for it (#824).
 veafMissionDb.sceneryCallbackRegistered = false
 
+--- Who is told when a destruction is recorded, by name (a name is registered once): `fn(record)`.
+veafMissionDb.sceneryListeners = {}
+
+--- Be told of every destruction recorded from now on (the campaign writes its save file when something falls).
+--- @param name string the listener's name; registering it again replaces it
+--- @param fn function called with the record `{ id, position, typeName }`
+function veafMissionDb.addSceneryListener(name, fn)
+  veafMissionDb.sceneryListeners[name] = fn
+end
+
 --- Record a scenery object's destruction. Public so a test can drive it without an event bus.
 --- @param event table the event a `veafEventHandler` callback receives
 function veafMissionDb.recordDestroyedScenery(event)
@@ -636,6 +646,12 @@ function veafMissionDb.recordDestroyedScenery(event)
   veaf.loggers
     .get(veafMissionDb.Id)
     :trace("recordDestroyedScenery: scenery %s destroyed at x=%s z=%s", veaf.p(id), veaf.p(point.x), veaf.p(point.z))
+  for name, listener in pairs(veafMissionDb.sceneryListeners) do
+    local told, problem = pcall(listener, veafMissionDb.destroyedScenery[id])
+    if not told then
+      veaf.loggers.get(veafMissionDb.Id):error("scenery listener [%s] failed: %s", tostring(name), tostring(problem))
+    end
+  end
   return true
 end
 

@@ -31,7 +31,3 @@ A DCSServerBot plugin serves the persistent-campaign map data (the `sitac` block
 ### [FEAT-CAMPAIGN-SAVE-INCREMENTAL](FEAT-CAMPAIGN-SAVE-INCREMENTAL/PRD.md) · ⬜
 
 The campaign save is written a little at a time, never in one frame. No size ceiling: a snapshot of the raw data is taken in memory at one instant, then drained a batch per tick into the file, which ends with a keyword saying it is whole; two slots written in turn (the older first) replace today's double write, so a kill during a save leaves the other whole; the reload and the bot take the newest complete slot. Measured 2026-12-06: the state is 853 KB, 90 % of it the destroyed scenery. Designed by David 2026-12-06; two tickets in two repositories (VMCT, the bot plugin).
-
-### [FEAT-CAMPAIGN-SCENERY-SAVE](FEAT-CAMPAIGN-SCENERY-SAVE/PRD.md) · ⬜
-
-The destroyed scenery (11 203 objects, 768 KB, 90 % of the campaign state) is written to a file of its own only when something falls, not every minute, with the same two slots and keyword as FEAT-CAMPAIGN-SAVE-INCREMENTAL; the state falls to about 85 KB. Noted for later by David 2026-12-06; questions to read first are in the PRD.

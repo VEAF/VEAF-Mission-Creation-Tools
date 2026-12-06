@@ -4954,10 +4954,46 @@ function veafCampaign.slotNames()
   return { name, name .. ".b" }
 end
 
+--- The two slots of the destroyed scenery's file (FEAT-CAMPAIGN-SCENERY-SAVE 01): `persistent.scenery` and
+--- `persistent.scenery.b`. Not named like a state file: the bot lists a campaign by its `persistent.state`.
+--- @return table two file names
+function veafCampaign.sceneryNames()
+  return { "persistent.scenery", "persistent.scenery.b" }
+end
+
+--- The two files a persistent campaign saves, each in two slots written in turn: the state, and the destroyed
+--- scenery. A channel names the key a slot must hold to count, where its ranks, its last `seq`, its open drain and
+--- its failure flag are kept on `veafCampaign`, and the counter of its saves.
+local STATE_CHANNEL = {
+  required = "zones",
+  ranks = "slotRanks",
+  seq = "saveSeq",
+  drain = "drain",
+  failed = "saveFailureReported",
+  counter = "stateWrites",
+  label = "campaign state",
+  names = function()
+    return veafCampaign.slotNames()
+  end,
+}
+local SCENERY_CHANNEL = {
+  required = "scenery_destroyed",
+  ranks = "sceneryRanks",
+  seq = "scenerySeq",
+  drain = "sceneryDrain",
+  failed = "sceneryFailureReported",
+  counter = "sceneryWrites",
+  label = "destroyed scenery",
+  names = function()
+    return veafCampaign.sceneryNames()
+  end,
+}
+
 --- What one slot holds: `exists`, `state` (the table, when it loads), `seq` (the header's, even when cut), `complete`
 --- (it loads and ends with the keyword of its own `seq`) and `legacy` (a whole file of before the slots: it loads,
---- with neither `seq` nor keyword).
-local function slotStatus(fsIo, path)
+--- with neither `seq` nor keyword). A file counts only when it holds the table `required` (the zones of a state,
+--- the records of the scenery).
+local function slotStatus(fsIo, path, required)
   local file = fsIo.open(path, "r")
   if not file then
     return { exists = false }
@@ -4971,7 +5007,7 @@ local function slotStatus(fsIo, path)
   if chunk then
     setfenv(chunk, {}) -- run with no environment at all, so it cannot call anything
     local ok, state = pcall(chunk)
-    if ok and type(state) == "table" and type(state.zones) == "table" then
+    if ok and type(state) == "table" and type(state[required or "zones"]) == "table" then
       status.state = state
     end
   end
@@ -4993,29 +5029,35 @@ end
 
 --- Remember what the slots hold, for the saves to come: their ranks and the highest `seq` seen, even cut short, so
 --- that a `seq` is never given twice.
-local function rememberSlots(statuses)
-  veafCampaign.slotRanks = { slotRank(statuses[1]), slotRank(statuses[2]) }
-  veafCampaign.saveSeq = math.max(statuses[1].seq or 0, statuses[2].seq or 0, veafCampaign.saveSeq or 0)
+local function rememberSlots(statuses, channel)
+  veafCampaign[channel.ranks] = { slotRank(statuses[1]), slotRank(statuses[2]) }
+  veafCampaign[channel.seq] = math.max(statuses[1].seq or 0, statuses[2].seq or 0, veafCampaign[channel.seq] or 0)
+end
+
+--- What the two slots of a channel hold.
+--- @return table two statuses
+local function channelStatuses(fsIo, folder, channel)
+  local statuses = {}
+  for index, name in ipairs(channel.names()) do
+    statuses[index] = slotStatus(fsIo, folder .. name, channel.required)
+  end
+  return statuses
 end
 
 --- The slot the next save goes to, the older one, and its `seq`. The ranks come from the reload; read from the disk
 --- only when nothing has read them yet.
 --- @return number the slot (1 or 2)
 --- @return number the `seq`
-local function nextSlot(fsIo, folder)
-  if not veafCampaign.slotRanks then
-    local statuses = {}
-    for index, name in ipairs(veafCampaign.slotNames()) do
-      statuses[index] = slotStatus(fsIo, folder .. name)
-    end
-    rememberSlots(statuses)
+local function nextSlot(fsIo, folder, channel)
+  if not veafCampaign[channel.ranks] then
+    rememberSlots(channelStatuses(fsIo, folder, channel), channel)
   end
-  local ranks = veafCampaign.slotRanks
+  local ranks = veafCampaign[channel.ranks]
   local slot = ranks[2] < ranks[1] and 2 or 1
-  veafCampaign.saveSeq = (veafCampaign.saveSeq or 0) + 1
+  veafCampaign[channel.seq] = (veafCampaign[channel.seq] or 0) + 1
   -- being written: cut short until its keyword is there
   ranks[slot] = -1
-  return slot, veafCampaign.saveSeq
+  return slot, veafCampaign[channel.seq]
 end
 
 --- One `["key"]=value` of the state file.
@@ -5031,6 +5073,9 @@ end
 --- @return table the work list
 function veafCampaign.saveWork(snapshot)
   local work = {}
+  -- the destroyed scenery lives in its own file (FEAT-CAMPAIGN-SCENERY-SAVE 01); the state carries it only while that
+  -- file is not whole on disk, so that nothing depends on a file never written yet
+  local carryScenery = #snapshot.scenery > 0 and not veafCampaign.sceneryWhole()
   local function add(weight, render)
     table.insert(work, { weight = weight, render = render })
   end
@@ -5061,9 +5106,9 @@ function veafCampaign.saveWork(snapshot)
     if snapshot.parts then
       text = text .. "," .. field("parts", snapshot.parts)
     end
-    return text .. ',["scenery_destroyed"]={'
+    return text .. (carryScenery and ',["scenery_destroyed"]={' or "")
   end)
-  for index, record in ipairs(snapshot.scenery) do
+  for index, record in ipairs(carryScenery and snapshot.scenery or {}) do
     add(1, function()
       return (index > 1 and "," or "") .. veafCampaign.serialize(record)
     end)
@@ -5082,7 +5127,7 @@ function veafCampaign.saveWork(snapshot)
     for _, key in ipairs(keys) do
       table.insert(parts, field(key, block[key]) .. ",")
     end
-    return '},["sitac"]={' .. table.concat(parts) .. '["units"]={'
+    return (carryScenery and "}" or "") .. ',["sitac"]={' .. table.concat(parts) .. '["units"]={'
   end)
   for index, record in ipairs(snapshot.units) do
     add(1, function()
@@ -5096,20 +5141,26 @@ function veafCampaign.saveWork(snapshot)
 end
 
 --- A save written: count it, and remember its slot as the newest.
-local function saveDone(slot, seq)
-  veafCampaign.slotRanks[slot] = seq
-  veafCampaign.counters.stateWrites = veafCampaign.counters.stateWrites + 1
-  veafCampaign.lastWriteOk = true
-  veafCampaign.saveFailureReported = nil
+local function saveDone(slot, seq, channel)
+  veafCampaign[channel.ranks][slot] = seq
+  veafCampaign.counters[channel.counter] = (veafCampaign.counters[channel.counter] or 0) + 1
+  veafCampaign[channel.failed] = nil
+  if channel == STATE_CHANNEL then
+    veafCampaign.lastWriteOk = true
+  else
+    veafCampaign.sceneryCovered = true
+  end
 end
 
 --- A save that could not be written: its slot stays cut short, without keyword, and the reload never takes it. Said
 --- once until a save goes through again.
-local function saveFailed(path, problem)
-  veafCampaign.lastWriteOk = false
-  if not veafCampaign.saveFailureReported then
-    veafCampaign.saveFailureReported = true
-    veaf.loggers.get(veafCampaign.Id):error("cannot write the campaign state to %s: %s", path, tostring(problem))
+local function saveFailed(path, problem, channel)
+  if channel == STATE_CHANNEL then
+    veafCampaign.lastWriteOk = false
+  end
+  if not veafCampaign[channel.failed] then
+    veafCampaign[channel.failed] = true
+    veaf.loggers.get(veafCampaign.Id):error("cannot write the %s to %s: %s", channel.label, path, tostring(problem))
   end
 end
 
@@ -5126,7 +5177,7 @@ local function writeSlotNow()
   end
   local work = veafCampaign.saveWork(veafCampaign.saveSnapshot())
   local folder = saveFolder(fsLfs)
-  local slot, seq = nextSlot(fsIo, folder)
+  local slot, seq = nextSlot(fsIo, folder, STATE_CHANNEL)
   local pieces = {}
   for _, item in ipairs(work) do
     table.insert(pieces, item.render(seq))
@@ -5134,10 +5185,10 @@ local function writeSlotNow()
   local path = folder .. veafCampaign.slotNames()[slot]
   local ok, problem = writeFile(fsIo, path, "w", table.concat(pieces))
   if not ok then
-    saveFailed(path, problem)
+    saveFailed(path, problem, STATE_CHANNEL)
     return false
   end
-  saveDone(slot, seq)
+  saveDone(slot, seq, STATE_CHANNEL)
   return true
 end
 
@@ -5154,8 +5205,8 @@ local function writeBatch(drain)
   local mode = "a"
   if not drain.slot then
     local folder = saveFolder(fsLfs)
-    drain.slot, drain.seq = nextSlot(fsIo, folder)
-    drain.path = folder .. veafCampaign.slotNames()[drain.slot]
+    drain.slot, drain.seq = nextSlot(fsIo, folder, drain.channel)
+    drain.path = folder .. drain.channel.names()[drain.slot]
     mode = "w"
   end
   local budget = veafCampaign.setting("save_batch_units")
@@ -5174,19 +5225,24 @@ end
 --- the open one (given up for a save that could not wait) does nothing. A failure of any kind closes it; the next
 --- beat takes a new snapshot.
 local function drainTick(drain)
-  if veafCampaign.drain ~= drain then
+  local channel = drain.channel
+  if veafCampaign[channel.drain] ~= drain then
     return
   end
   local ran, ok, path, problem = pcall(writeBatch, drain)
   if not ran or not ok then
-    veafCampaign.drain = nil
-    saveFailed(path or drain.path or veafCampaign.stateFileName(), ran and problem or ok)
-    veafCampaign.nextStateWrite = timer.getTime()
+    veafCampaign[channel.drain] = nil
+    saveFailed(path or drain.path or channel.names()[1], ran and problem or ok, channel)
+    if channel == STATE_CHANNEL then
+      veafCampaign.nextStateWrite = timer.getTime()
+    else
+      veafCampaign.sceneryDirty = true -- the next beat tries again
+    end
     return
   end
   if drain.next > #drain.work then
-    veafCampaign.drain = nil
-    saveDone(drain.slot, drain.seq)
+    veafCampaign[channel.drain] = nil
+    saveDone(drain.slot, drain.seq, channel)
     return
   end
   veafScheduler.scheduleFunction(drainTick, { drain }, timer.getTime() + veafCampaign.SAVE_DRAIN_SECONDS)
@@ -5206,10 +5262,153 @@ function veafCampaign.startSave()
     veafCampaign.lastWriteOk = false
     return false
   end
-  local drain = { work = veafCampaign.saveWork(veafCampaign.saveSnapshot()), next = 1 }
+  local drain = { work = veafCampaign.saveWork(veafCampaign.saveSnapshot()), next = 1, channel = STATE_CHANNEL }
   veafCampaign.drain = drain
   veafScheduler.scheduleFunction(drainTick, { drain }, timer.getTime() + veafCampaign.SAVE_DRAIN_SECONDS)
   return true
+end
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- The destroyed scenery's file: written when something falls (FEAT-CAMPAIGN-SCENERY-SAVE 01)
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+--- Whether the scenery file holds the destroyed scenery of this campaign, so that the state may leave it out: the
+--- reload found a whole slot with everything in it, or a write of this mission went through, and none has failed
+--- since, and nothing waits to be written (a destruction not drained yet, a drain open). A whole slot of an earlier
+--- campaign, or one that lacks what the state or the mission declares, does not count. So the state carries the
+--- scenery again for the few seconds between a fall and the end of the drain that writes it.
+--- @return boolean
+function veafCampaign.sceneryWhole()
+  return veafCampaign.sceneryCovered == true
+    and not veafCampaign.sceneryFailureReported
+    and not veafCampaign.sceneryDirty
+    and not veafCampaign.sceneryDrain
+end
+
+--- The work a list of destroyed scenery records is written in: the header (with the `seq`), a record each, then the
+--- closing line with the keyword, like the state's work list. Records keep their exact coordinates.
+--- @param list table the records, from `destroyedScenery`
+--- @return table the work list
+local function sceneryWork(list)
+  local work = {}
+  table.insert(work, {
+    weight = 1,
+    render = function(seq)
+      return string.format('return {["seq"]=%d,["scenery_destroyed"]={', seq)
+    end,
+  })
+  for index, record in ipairs(list) do
+    table.insert(work, {
+      weight = 1,
+      render = function()
+        return (index > 1 and "," or "") .. veafCampaign.serialize(record)
+      end,
+    })
+  end
+  table.insert(work, {
+    weight = 1,
+    render = function(seq)
+      return string.format("}}\n%s %d\n", veafCampaign.SAVE_KEYWORD, seq)
+    end,
+  })
+  return work
+end
+
+--- Start a drain of the scenery file: the list as it stands now, into the older slot, a batch per tick. The flag
+--- falls now, so that a destruction during the drain raises it again and brings a following one.
+--- @return boolean true when the drain started
+local function startSceneryDrain()
+  if veafCampaign.sceneryDrain or not writableFileSystem() then
+    return false
+  end
+  veafCampaign.sceneryDirty = nil
+  local drain = { work = sceneryWork(veafCampaign.destroyedScenery()), next = 1, channel = SCENERY_CHANNEL }
+  veafCampaign.sceneryDrain = drain
+  veafScheduler.scheduleFunction(drainTick, { drain }, timer.getTime() + veafCampaign.SAVE_DRAIN_SECONDS)
+  return true
+end
+
+--- Write the scenery file now, in one go, when something fell since the last whole write or a drain is open (it is
+--- given up and its slot written again): for the end of the campaign and of the mission.
+--- @return boolean true when nothing was left to write, or it was written
+local function writeSceneryNow()
+  local open = veafCampaign.sceneryDrain
+  veafCampaign.sceneryDrain = nil
+  if not (veafCampaign.sceneryDirty or open) then
+    return true
+  end
+  local fsIo, fsLfs = writableFileSystem()
+  if not fsIo then
+    return false
+  end
+  local folder = saveFolder(fsLfs)
+  local slot, seq = nextSlot(fsIo, folder, SCENERY_CHANNEL)
+  local pieces = {}
+  for _, item in ipairs(sceneryWork(veafCampaign.destroyedScenery())) do
+    table.insert(pieces, item.render(seq))
+  end
+  local path = folder .. veafCampaign.sceneryNames()[slot]
+  local ok, problem = writeFile(fsIo, path, "w", table.concat(pieces))
+  if not ok then
+    veafCampaign.sceneryDirty = true
+    saveFailed(path, problem, SCENERY_CHANNEL)
+    return false
+  end
+  veafCampaign.sceneryDirty = nil
+  saveDone(slot, seq, SCENERY_CHANNEL)
+  return true
+end
+
+--- Take the destroyed scenery back at the reload of a persistent campaign: the newest complete slot of the scenery
+--- file, plus what a state of before this file still holds (read once: the file takes over from the next write, which
+--- is asked for here). A start from the declared state (`fresh`, `other`, `unreadable`) ignores the file, which holds
+--- another campaign's or an unreadable state's scenery, and has it rewritten from the declared one; until then the
+--- state carries the scenery.
+--- @param result string what `loadSave` found: "loaded", "fresh", "other", "unreadable"
+--- @param state table|nil the saved state, when there is one
+function veafCampaign.loadScenery(result, state)
+  local fsIo, fsLfs = veafCampaign.fileSystem()
+  if not (fsIo and fsLfs) then
+    return
+  end
+  local data, logger = veafCampaign.data, veaf.loggers.get(veafCampaign.Id)
+  local names = veafCampaign.sceneryNames()
+  local statuses = channelStatuses(fsIo, veafCampaign.stateFolder(fsLfs.writedir()), SCENERY_CHANNEL)
+  rememberSlots(statuses, SCENERY_CHANNEL)
+  if result ~= "loaded" then
+    -- the file holds another campaign's scenery, and a later reload would read it back: rewritten now, in one go,
+    -- not at the first beat
+    veafCampaign.sceneryDirty = (statuses[1].exists or statuses[2].exists) or nil
+    writeSceneryNow()
+    return
+  end
+  local best
+  for index, status in ipairs(statuses) do
+    if status.complete and (not best or status.seq > statuses[best].seq) then
+      best = index
+    end
+  end
+  local list, seen = {}, {}
+  local function add(records)
+    for _, record in ipairs(records or {}) do
+      if type(record) == "table" and record.id ~= nil and not seen[record.id] then
+        seen[record.id] = true
+        table.insert(list, record)
+      end
+    end
+  end
+  if best then
+    add(statuses[best].state.scenery_destroyed)
+    logger:info("the destroyed scenery is read from %s (seq %d)", names[best], statuses[best].seq)
+  end
+  -- what a state of before the file holds, or the data table declares
+  local legacy = result == "loaded" and type(state.scenery_destroyed) == "table" and #state.scenery_destroyed > 0
+  add(data.scenery_destroyed)
+  data.scenery_destroyed = list
+  -- written at the first beat when the file does not hold it all yet; the state carries it until then
+  local pending = #list > 0 and (not best or legacy or #list > #statuses[best].state.scenery_destroyed)
+  veafCampaign.sceneryDirty = pending or nil
+  veafCampaign.sceneryCovered = not pending
 end
 
 --- Write the state file now. A persistent campaign writes the older of its two slots in one go, keyword last
@@ -5219,6 +5418,8 @@ end
 --- @return boolean true when the file was written
 function veafCampaign.writeState()
   if veafCampaign.isPersistent() then
+    -- the scenery first: once whole on disk, the state leaves it out
+    writeSceneryNow()
     return writeSlotNow()
   end
   veafCampaign.lastWriteOk = false -- until the write below goes through
@@ -5292,7 +5493,7 @@ function veafCampaign.readSave()
   local folder = veafCampaign.stateFolder(fsLfs.writedir())
   local names = veafCampaign.slotNames()
   local statuses = { slotStatus(fsIo, folder .. names[1]), slotStatus(fsIo, folder .. names[2]) }
-  rememberSlots(statuses)
+  rememberSlots(statuses, STATE_CHANNEL)
   local best
   for index, status in ipairs(statuses) do
     if status.complete and (not best or status.seq > statuses[best].seq) then
@@ -5399,21 +5600,26 @@ function veafCampaign.loadSave()
   if not state then
     if why == "none" then
       logger:info("no save of the campaign: it starts from its declared state")
+      veafCampaign.loadScenery("fresh")
       return "fresh"
     end
     logger:error("the campaign's save could not be read (%s): it starts from its declared state", why)
+    veafCampaign.loadScenery(why)
     return why
   end
   local used, reason = veafCampaign.applySave(state)
   if used then
     logger:info("the campaign resumes from its save (simulation time %s)", tostring(state.simulation_time))
+    veafCampaign.loadScenery("loaded", state)
     return "loaded"
   end
   if reason == "reset" then
     logger:info("the campaign's save is marked reset (%s): a fresh campaign starts", tostring(state.outcome))
+    veafCampaign.loadScenery("fresh")
     return "fresh"
   end
   logger:error("the save is of another campaign or format: it starts from its declared state")
+  veafCampaign.loadScenery("other")
   return reason
 end
 
@@ -5780,6 +5986,10 @@ function veafCampaign.beat()
     veafCampaign.nextStateWrite = now + veafCampaign.writeInterval()
     veafCampaign.startSave()
   end
+  -- the scenery file is written only when something fell: a burst inside a beat costs one drain
+  if veafCampaign.sceneryDirty and not veafCampaign.sceneryDrain and veafCampaign.isPersistent() then
+    startSceneryDrain()
+  end
 end
 
 --- Seconds between two writes of the state: a persistent campaign's `save_seconds`, an episodic one's
@@ -5977,6 +6187,8 @@ function veafCampaign.initialize()
   veafCampaign.builtGroups = nil -- taken at the first dormancy pass
   -- the save's slots are read again by the reload below; a drain of an earlier run is gone with it
   veafCampaign.drain, veafCampaign.slotRanks, veafCampaign.saveSeq, veafCampaign.saveFailureReported = nil, nil, nil, nil
+  veafCampaign.sceneryDrain, veafCampaign.sceneryRanks, veafCampaign.scenerySeq = nil, nil, nil
+  veafCampaign.sceneryDirty, veafCampaign.sceneryFailureReported, veafCampaign.sceneryCovered = nil, nil, nil
   veafCampaign.counters = {
     structuresLost = 0,
     territoryDrawings = 0,
@@ -5986,6 +6198,7 @@ function veafCampaign.initialize()
     spawns = 0,
     eventsHandled = 0,
     stateWrites = 0,
+    sceneryWrites = 0,
     wakes = 0,
     sleeps = 0,
     reinforcements = 0,
@@ -5997,6 +6210,11 @@ function veafCampaign.initialize()
   end
   if veafCampaign.isPersistent() then
     veafCampaign.loadResult = veafCampaign.loadSave()
+    if veafMissionDb and veafMissionDb.addSceneryListener then
+      veafMissionDb.addSceneryListener("veafCampaign", function()
+        veafCampaign.sceneryDirty = true
+      end)
+    end
   end
   for _, entry in ipairs(data.zones) do
     local zone = VeafCampaignZone:new(entry)

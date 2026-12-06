@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SCENERY-SAVE — the destroyed scenery is written when something falls, not every minute
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 
 Origin: David, 2026-12-06, from the measure of the campaign state: `scenery_destroyed` is **768 096 of 852 994 bytes (90 %)** and is rewritten whole every 60 s of mission time although it changes only when a building or a pole falls.
 "Not rewriting all the time for nothing is a very good idea. The same principle, two files in turn, and react to a destruction event if there is one." Noted for later, not for now.
@@ -15,7 +15,7 @@ Origin: David, 2026-12-06, from the measure of the campaign state: `scenery_dest
 
 1. A **file of its own** for the destroyed scenery, written **on a destruction event** (a record added), not on the minute.
 2. The **same principle as FEAT-CAMPAIGN-SAVE-INCREMENTAL**: two slots in turn, a keyword that ends the file, the reload takes the newest complete one. Written in batches too if a burst of destructions makes one write long.
-3. `persistent.state` then carries no scenery: it falls from 853 KB to about 85 KB.
+3. `persistent.state` then carries no scenery: it falls from 853 KB to about 85 KB (the figure of that day; with the units block of FEAT-CAMPAIGN-SITAC-UNITS the real save went from 972 KB to 204 KB).
 
 ## To read before building (not decided)
 
@@ -26,7 +26,7 @@ Origin: David, 2026-12-06, from the measure of the campaign state: `scenery_dest
 
 ## Scope
 
-One ticket to write once FEAT-CAMPAIGN-SAVE-INCREMENTAL ticket 01 is merged (it reuses its slot and keyword code). No ticket file yet: the questions above come first.
+[01 — The destroyed scenery in a file of its own](tickets/01-scenery-file.md): the questions above are answered there, from the code.
 
 ## Order
 

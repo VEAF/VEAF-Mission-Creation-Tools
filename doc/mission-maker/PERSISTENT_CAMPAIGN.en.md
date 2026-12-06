@@ -294,7 +294,7 @@ The campaign starts again from its declared state at the next load of the missio
 
 ### The block for the web map {#sitac}
 
-Every save adds a `sitac` block to the same file, made for a map read outside DCS: VEAF's web sitac ([foothold-sitac](https://github.com/VEAF/foothold-sitac)) reads it to draw the campaign as it draws Foothold.
+Every save adds a `sitac` block to the same file, made for a map read outside DCS: the `campaign` plugin of the DCSServerBot bot reads it and the VEAF website draws the [campaign map](#site-map) from it.
 The mission never reads this block back: it is computed again at every save.
 
 ```lua
@@ -380,6 +380,40 @@ They are as fresh as the save: one every `state_write_seconds` (60 s) of simulat
 - `bullseye`: the bullseye of each side the mission declares one for, `{ latitude, longitude }`; a side with none is absent.
 
 The enemy's units, zone by zone, are never there: that is the [intelligence](#intel) rule.
+
+## The map on the website {#site-map}
+
+The campaign map is a page of the website: <https://www.veaf.org/campaign>.
+The bot's `campaign` plugin reads `persistent.state` and `persistent.state.b` on the server, keeps the most recent one that is whole, and serves its `sitac` block to the website.
+The website refreshes the map every 30 seconds; it is as fresh as the save (see below).
+
+**Three levels, by website role.**
+The website takes the level from the user's highest campaign role; a visitor with no account, or no role, gets the public view.
+
+| Level | Website role | What is shown |
+|---|---|---|
+| Visitor | `ROLE_CAMPAIGN_MAP` (or none) | zones, front, territory, links, convoys, credits, players, support (tankers and AWACS, with their racetrack), and only the players' side resources |
+| Advanced pilot | `ROLE_CAMPAIGN_ADVANCED` | also: the detected units (`units` with `detected`) and the supply network (`supply`) of the players' side |
+| Game master | `ROLE_CAMPAIGN_GAMEMASTER` | everything: undetected enemy units, and the resources and supply of both sides |
+
+The filter works twice: the bot gives `units` and `supply` only to the levels entitled to them, and the website removes again whatever the user's level does not allow, whatever the bot answered.
+`player_side` tells the bot and the website which side to talk about in the public and advanced views.
+
+**On the map.**
+
+- A click on a unit or a zone opens a panel with its coordinates in degrees, minutes, seconds (cut from `lat`/`lon`) and in MGRS, the `mgrs` string as DCS wrote it, with no conversion.
+- The button under the zoom buttons opens the map alone in a new tab.
+- Base maps are Satellite, Plan, Relief and, depending on the block's theatre, Olympus; the layers (zones, convoys, players, support, and, for the levels that see them, units and supply) can be ticked.
+  The browser remembers the base map and the unticked layers from one visit to the next.
+- A **profile** selector (Public, Advanced pilot, Game master) shows what a lower level sees, up to the user's real level.
+  The page always opens on Public, and the **Personnalisation** menu unticks capability by capability (units, supply, the other side's resources…).
+  A profile grants nothing more: it only filters what the server sent.
+- At advanced pilot level, the **Ravitaillement** layer draws each delivery along its `route`, and the panel lists the routes with their delay, and the deliveries with their mode (`convoy`, `staged`, `helicopter`, `timer`), phase, cost and time left: these are the `supply` fields described above, and the rules of the [network](#network) (static convoy visible for `network.staging_seconds`, a factory building rebuilt after at least `factory.rebuild_seconds`, an attacked zone not supplied).
+
+**For the website administrator.**
+A campaign role is given by hand (Administration, Users) or from Discord: in Administration, Discord roles, one row per Discord role id, mapped to one of the three campaign roles.
+The roles are then granted or removed at login and every hour, from the member's roles on the VEAF Discord server; a linked Discord account is required.
+On the server side, the `VEAF-Servers` Caddyfile lets `/serverapi/campaign/list` and `/serverapi/campaign/sitac` through to the bot.
 
 ## Sleeping zones {#dormancy}
 

@@ -56,7 +56,7 @@ Exemple : une couche qui enveloppe `veaf.getCarrierATCdata` déclare `CARRIER` a
 | pas d'accueil météo VEAF à la prise de slot (la couche a le sien) | `WEATHER.welcomeBrief: false` — voir [veafWeather](scripts/veafWeather.md#welcome-brief) |
 | déclarer un lot de points nommés depuis un script | `veafNamedPoints.declarePoints(points)` — voir [veafNamedPoints](scripts/veafNamedPoints.md#declare-points) |
 | un sous-menu F10 réservé à certains groupes | `veafRadio.addSubMenuForGroups(titre, parent, filtre)` — voir [veafRadio](scripts/veafRadio.md#group-and-pilot-menus) |
-| un sous-menu par pilote dans les groupes à plusieurs places, réponse au seul cliqueur | `veafRadio.addSubMenuPerPilot(titre, parent)` et `veaf.outTextForUnit(nomUnité, …)` |
+| un sous-menu par pilote dans les groupes à plusieurs places, réponse au seul pilote qui a cliqué | `veafRadio.addSubMenuPerPilot(titre, parent)` et `veaf.outTextForUnit(nomUnité, …)` |
 | un raccourci sans mot de passe qui admet quelques options | `VeafAlias:setAllowedOptions{…}` — voir [veafShortcuts](scripts/veafShortcuts.md#bypass-options) |
 
 Les commandes F10 par groupe suivent maintenant les pilotes présents : quand un pilote quitte son slot, ses équipiers retrouvent les commandes du groupe.
@@ -68,7 +68,7 @@ Une couche qui corrigeait ce point elle-même (BFR remplaçait `veafRadio.refres
 |---|---|
 | `veafNamedPoints.Points = {…}` | `veafNamedPoints.declarePoints(points)`, ou `NAMEDPOINTS.custom_points` dans `mission.yaml` |
 | `veafCombatZone.HideZoneNameFromGroupNames` | `mission.hide_names_from_spawned_groups` |
-| `veafWeatherAtis.getAtisString` rend une phrase de repli sans ATIS | rend `nil` : à accepter |
+| `veafWeatherAtis.getAtisString` renvoie une phrase de repli sans ATIS | renvoie `nil` : à accepter |
 | libellés de menus et messages VEAF en texte | clés de traduction ; un texte qui n'est pas une clé s'affiche tel quel |
 | CTLD v1 (`ctld.initialize(callback)`, `ctld.addCallback`) | CTLD 2, configuré par `ctld-config.yaml` (voir plus bas) |
 | `WeatherMark`, `HoundElint`, `Hercules_Cargo` livrés | absents |
@@ -92,7 +92,7 @@ VMCT 6 a les équivalents :
 | `mist.vec.mag`, `mist.utils.round`, `mist.utils.toDegree` | `veafMath.vecMag`, `veaf.round`, `math.deg` |
 
 **Le piège** : un appel protégé par `if mist and mist.xxx then` se tait **sans erreur** quand MiST n'est plus là.
-Après remplacement, une recherche de `mist` dans `src/scripts` doit rendre zéro, et le journal du build ne doit plus dire que MiST est réinjecté.
+Après remplacement, une recherche de `mist` dans `src/scripts` doit ne rien trouver, et le journal du build ne doit plus dire que MiST est réinjecté.
 
 ## CTLD 2 : ce qui remplace les lectures de CTLD v1 {#ctld2}
 

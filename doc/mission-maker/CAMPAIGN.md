@@ -234,7 +234,7 @@ Sinon il fusionne le fichier, puis joue le **tour** avec des règles fixes, pour
 | chaque zone `logistics` tenue alimente la réserve de son camp | `rules.logistics_output` | `{armor: 2, air_defense: 1, transport: 1}` |
 | les unités perdues sont remplacées sur la réserve, catégorie par catégorie | `rules.repairs_per_mission` | 4 unités par camp |
 | une zone neutre bordée par un seul camp est reprise par lui | `rules.counter_attack` | `true` |
-| un convoi d'assaut encore en route à la fin du vol rend ses survivants à la réserve de son camp ; ses morts sont des pertes de la campagne | — | — |
+| un convoi d'assaut encore en route à la fin du vol reverse ses survivants dans la réserve de son camp ; ses morts sont des pertes de la campagne | — | — |
 
 Détruire un dépôt ennemi, c'est moins de réserve, donc moins de réparations et des garnisons plus maigres derrière : une réserve vide ne permet plus qu'une garnison minimale.
 

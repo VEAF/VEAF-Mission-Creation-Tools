@@ -2088,6 +2088,10 @@ veaf.i18nCatalog = {
     fr = "%s a été ravitaillée, un groupe de sa garnison est de nouveau au complet.",
     en = "%s has been resupplied; one group of its garrison is back to full strength.",
   },
+  ["campaign.factory_rebuilt_enemy"] = {
+    fr = "%s : un bâtiment d'usine est reconstruit (%d sur %d debout).",
+    en = "%s: a factory building has been rebuilt (%d of %d standing).",
+  },
   ["campaign.outcome.victory"] = {
     fr = "Campagne : l'ennemi ne tient plus aucune zone. Victoire ! La campagne recommencera au prochain chargement de la mission.",
     en = "Campaign: the enemy holds no zone any more. Victory! The campaign starts again at the next load of the mission.",

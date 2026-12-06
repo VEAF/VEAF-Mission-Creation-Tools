@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-CAMPAIGN-REBUILD-ANNOUNCE](FIX-CAMPAIGN-REBUILD-ANNOUNCE/PRD.md) · ✅
+
+The enemy now reads an "Intelligence" announcement when a factory building is rebuilt by a supply delivery (Al-Safira, 2026-12-06: blue was told nothing). The documentation no longer says a zone cut off from every factory stays damaged: the network stops repairing it, but the AI's supply helicopter still can, from the shared stock.
+
 ### [FIX-CAMPAIGN-MANPAD-KILL-REWARD](FIX-CAMPAIGN-MANPAD-KILL-REWARD/PRD.md) · ✅
 
 A destroyed MANPAD (Igla, Stinger, and their C2 posts) paid as infantry: +5 instead of the SAM reward. `killStat` now ranks a unit carrying `MANPADS` or `MANPADS AUX` as `SAM` before the `Infantry` test (David, 2026-12-06).

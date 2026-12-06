@@ -51,6 +51,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **The French documentation is proofread** (David, 2026-12-06): about 90 pages under `doc/` reread for spelling, agreements, punctuation and English calques (« rend » for returns, « supporte » for supports, « se pose » for lands, « porte » for gate…); trade terms stay in English, code and anchors are untouched, and the pages of the campaign supply documentation are left out.
 
+- **The enemy is told when a factory building is rebuilt, and the documentation no longer says a cut-off zone stays damaged** (FIX-CAMPAIGN-REBUILD-ANNOUNCE, David, 2026-12-06): a supply delivery that rebuilds a factory building now sends the other side an "Intelligence" announcement ("Al-Safira: a factory building has been rebuilt (2 of 3 standing)"); a garrison mended alone still tells it nothing. Measured on the Campagne server: blue read nothing when red rebuilt a building at Al-Safira. A zone cut off from every factory is no longer repaired by the network, but the AI's supply helicopter still mends it from the shared stock, as it did to Kuweires two minutes after the last factory fell: the pages now say so.
+
 - **A destroyed MANPAD pays as a SAM, not as infantry** (FIX-CAMPAIGN-MANPAD-KILL-REWARD, David, 2026-12-06): an Igla or Stinger shooter (attribute `MANPADS`) or its C2 post (`MANPADS AUX`) is ranked `SAM` and pays `economy.kill_sam` (30) instead of `kill_ground` (10, half of it held until landing: the "+5" David saw). Ordinary infantry is unchanged.
 
 ## [6.42.0] — 2026-12-04

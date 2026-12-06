@@ -1,0 +1,13 @@
+# 01 — Objectives in a persistent mission
+
+Status: ⬜ ready
+
+Give a persistent mission objectives, evaluated in Lua at runtime (there is no `apply` in persistent mode). Today they are parsed and ignored.
+
+- `campaign.yaml` schema: a persistent campaign declares objectives; `campaign validate` stops refusing "no objective" for what the mission now uses, and refuses an objective that cannot be measured.
+- First types (measurable with what exists): **destroy a factory or a depot** (count of its buildings, `kind: factory|depot`), **capture a zone**, **intercept N convoys**, **intercept the bomber raid**, **destroy a zone's long-range battery**, **spare a zone** (failure if touched).
+- To look into before committing: a precise bridge or building (DCS id only in game, `offer_scenery_lookup`), a ship in port, aircraft destroyed on the ground, a command post, a high-value target in a convoy, hold for N minutes, escort a friendly convoy, CSAR, sappers as an objective. Anything not measurable is left to a later lot and written in `known-limitations.yaml`.
+- An objective met is announced (radio, map, task), written into the save, and **the mission is won when all its objectives are** (not when every zone is held).
+- Briefing and documentation: the list of objectives with zooms (the mechanism already exists for the multi-mission mode).
+
+Done when: a persistent mission with two objectives (one destruction, one capture) is won when both are met and not before, the state survives a reload, and the objectives appear in the briefing; tests cover each type, success and failure.

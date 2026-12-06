@@ -105,6 +105,7 @@ Check = Callable[[Any], bool]
 #: Every key of `dynamic:` but `air`, and what its value must be. Sub-blocks are checked key by key.
 _SCHEMA: dict[str, Check | dict[str, Check]] = {
     "save_seconds": _positive,
+    "save_batch_units": _positive,
     "wake_radius": _positive,
     "ground_wake_radius": _positive,
     "reach_wake_margin": _positive,

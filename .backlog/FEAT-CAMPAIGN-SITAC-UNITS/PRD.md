@@ -41,6 +41,7 @@ The data gateway stays the DCSServerBot plugin (lot FEAT-CAMPAIGN-BOT-PLUGIN, me
 | 03 | [Role ladder and unit layer on the website page](tickets/03-site-levels.md) | `VEAF/website-2026` |
 | 04 | [Coordinates of a unit or a zone on click, DMS and MGRS](tickets/04-click-coordinates.md) | `VEAF/website-2026` (MGRS written by ticket 01) |
 | 06 | [Coordinates of any point on click, after a measure in DCS](tickets/06-click-any-point.md) | `VEAF/website-2026`, with a measure on David's PC |
+| 07 | [The game master's map starts as a pilot's, with switches for what only the game master sees](tickets/07-gamemaster-toggles.md) | `VEAF/website-2026` |
 
 Tickets 01 and 05 (VMCT) first: 02 and 03 read what they write; 05 waits for FEAT-CAMPAIGN-SUPPLY-STAGING. Ticket 06 alone needs a measure in DCS (the conversion), which is David's DCS through the bridge.
 

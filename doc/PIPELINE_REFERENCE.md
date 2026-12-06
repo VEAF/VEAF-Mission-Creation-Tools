@@ -11,7 +11,7 @@ Le pipeline exécute les étapes optionnelles suivantes, dans cet ordre :
 | Étape | Fichier config | Ce qu'elle fait |
 |-------|----------------|----------------|
 | `presets` | `src/presets.yaml` | Injecte les préréglages de fréquences radio dans les groupes d'avions pilotés par des humains |
-| `waypoints` | `src/waypoints.yaml` ou `waypoints.yaml` | Injecte des modèles de points de cheminement dans les groupes d'avions pilotés par des humains |
+| `waypoints` | `src/waypoints.yaml` ou `waypoints.yaml` | Injecte des templates de waypoints dans les groupes d'avions pilotés par des humains |
 | `spawnable_aircrafts` | `src/spawnables.yaml` | Injecte les groupes d'avions **spawnables** (préfixe `veafSpawn-`, clonés par `veafSpawn`) |
 | `dynamic_slot_templates` | `src/dynamic-slot-templates.yaml` | Injecte les **modèles de slot dynamique** (`dynSpawnTemplate = true`, consommés par DCS) |
 | `warehouses` | `src/warehouses.yaml` | Configure les warehouses pour les slots dynamiques (Dynamic Slots) |
@@ -57,7 +57,7 @@ Quand la valeur est un objet, les sous-champs suivants s'appliquent :
 | `enabled` | bool | `true` | Désactive l'étape sans perdre les autres sous-champs — c'est la forme longue de `<étape>: false` |
 | `kneeboards` | bool | `true` | *(étape `presets` uniquement)* `false` conserve l'injection des fréquences et ne génère aucune planchette PNG |
 
-**Auto-détection** (quand non défini ou `true`) : l'étape ne s'exécute que si son fichier par défaut est trouvé. L'absence du fichier ignore silencieusement l'étape.
+**Auto-détection** (quand non défini ou `true`) : l'étape ne s'exécute que si son fichier par défaut est trouvé. Si le fichier est absent, l'étape est ignorée sans message.
 
 ---
 
@@ -80,7 +80,7 @@ Injecte des préréglages de fréquences radio dans chaque groupe d'aéronefs co
 Depuis [ADR 0010](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/docs/adr/0010-per-type-radio-preset-projection.md), `presets.yaml` accepte deux couches, qui coexistent :
 
 - **`channel_lists`** (recommandé) : le mission-maker déclare une seule fois par coalition ses listes de canaux, par **rôle radio** fonctionnel (UHF principal, VHF principal, FM…), et le build projette automatiquement chaque liste sur les radios physiques de chaque type d'aéronef, en tenant compte de ses particularités matérielles (canal 0, slots réservés, canaux spéciaux en dur, fusion de radios — AJS-37, OH-58D, Mi-24P…). Une seule modification de fréquence se propage à toute la flotte. Le détail de ces règles de projection par type est documenté côté développeur : [Projection des presets radio par type](developer/radio-preset-projection.md).
-- **`radios_collection` / `presets_collection` / `presets_assignments`** (historique) : le mission-maker définit lui-même, radio par radio, le contenu de chaque préréglage puis l'assigne explicitement par type d'appareil. Ce format reste entièrement supporté et sert désormais de **mécanisme de surcharge manuelle** : une affectation explicite dans `presets_assignments` pour un type donné l'emporte toujours sur la projection automatique de `channel_lists` — y compris la valeur spéciale `none` (aucune injection).
+- **`radios_collection` / `presets_collection` / `presets_assignments`** (historique) : le mission-maker définit lui-même, radio par radio, le contenu de chaque préréglage puis l'assigne explicitement par type d'appareil. Ce format reste entièrement pris en charge et sert désormais de **mécanisme de surcharge manuelle** : une affectation explicite dans `presets_assignments` pour un type donné l'emporte toujours sur la projection automatique de `channel_lists` — y compris la valeur spéciale `none` (aucune injection).
 
 Dans tous les cas, `channels_collection` (les fréquences) reste la source commune aux deux formats.
 
@@ -200,7 +200,7 @@ planchette ([ADR 0012](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/
   (Viggen)** uniquement, les priorités 1 à 4 alimentent en plus les raccourcis
   FR22 Special 1/2/3 et FR24 H. À déclarer **dans `channel_lists`** (une seule
   entrée par valeur de priorité).
-- **`color: <couleur>`** — colorise la cellule **CH** pour regrouper visuellement
+- **`color: <couleur>`** — colore la cellule **CH** pour regrouper visuellement
   des canaux. Valeur : un nom de couleur (`green`, `blue`…) ou `#RRGGBBAA`.
   Accepté dans `channel_lists` **et** dans `channels_collection` (l'entrée du
   plan l'emporte sur la définition du canal).
@@ -224,7 +224,7 @@ Depuis [ADR 0010](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/devel
 - **`presets.yaml` — plan simplifié (par défaut, chargé par le build)** : `channel_lists` seul (plus, le cas échéant, les rares surcharges que le packer ne peut pas projeter du tout). Le build projette automatiquement la cristallisation sur chaque aéronef, warbirds compris (radios compatibles VHF/FM), en écartant les canaux hors bande. C'est le fichier qui exploite pleinement le modèle preset-plan.
 - **`presets.v5.yaml` — copie fidèle (référence / repli, non chargée par le build)** : la conversion iso-fonctionnelle complète (`channel_lists` + un préréglage dédié `{coalition}_{aéronef}` par agencement sur mesure, reproduisant exactement la carte canal → fréquence et les `mod`, voir ADR 0003).
 
-**Attention** : le plan peut faire **diverger** certaines fréquences de la mission v5 d'origine — les warbirds passent sur les canaux de la coalition, et les radios fusionnées/à modulations des jets (F-14, AV8B…) sont projetées au mieux (partiellement) tant qu'aucune entrée `dcs-radio-layouts.yaml` dédiée n'existe pour leur type. `convert-v5` avertit quels aéronefs sont projetés au mieux. **Vérifiez et éditez `presets.yaml`** ; en cas de doute, la reproduction exacte du v5 reste dans `presets.v5.yaml` (à copier dans `presets.yaml` pour revenir au comportement iso-fonctionnel).
+**Attention** : le plan peut faire **diverger** certaines fréquences de la mission v5 d'origine — les warbirds passent sur les canaux de la coalition, et les radios fusionnées/à modulations des jets (F-14, AV8B…) sont projetées au mieux (partiellement) tant qu'aucune entrée `dcs-radio-layouts.yaml` dédiée n'existe pour leur type. `convert-v5` indique quels aéronefs sont projetés au mieux. **Vérifiez et éditez `presets.yaml`** ; en cas de doute, la reproduction exacte du v5 reste dans `presets.v5.yaml` (à copier dans `presets.yaml` pour revenir au comportement iso-fonctionnel).
 
 ### Validation des fréquences
 
@@ -232,8 +232,8 @@ Lors de l'injection, chaque fréquence assignée à un aéronef est vérifiée p
 
 **Comportement par défaut (build normal) :**
 
-- **Appareils critiques** (`dcs_rejects_on_load: true` dans les specs) : si une fréquence est hors plage, un `WARNING` est émis dans le log. Ce sont les appareils pour lesquels DCS lance une erreur au chargement de la mission.
-- **Autres appareils** : la validation est silencieuse — DCS stocke les fréquences mais ne les utilise pas pour les radios hors plage, sans crasher.
+- **Appareils critiques** (`dcs_rejects_on_load: true` dans les specs) : si une fréquence est hors plage, un `WARNING` est émis dans le log. Ce sont les appareils pour lesquels DCS lève une erreur au chargement de la mission.
+- **Autres appareils** : la validation est silencieuse — DCS stocke les fréquences mais ne les utilise pas pour les radios hors plage, sans planter.
 
 **Rapport automatique :**
 
@@ -269,7 +269,7 @@ Les specs couvrent 100 aéronefs pilotables et sont issues de [dcs-lua-datamine]
 
 ## Étape 2 — Points de cheminement (`waypoints.yaml`) {#pipeline-step-2-waypoints}
 
-Injecte des modèles de points de cheminement dans les groupes d'aéronefs pilotés par des humains. Seuls les groupes avec au moins une unité Client/Player sont modifiés.
+Injecte des templates de waypoints dans les groupes d'aéronefs pilotés par des humains. Seuls les groupes avec au moins une unité Client/Player sont modifiés.
 
 ### Emplacement par défaut
 
@@ -357,7 +357,7 @@ Deux **usages distincts** de groupes d'aéronefs injectés, gérés par deux ét
 - **(B) groupes spawnables** (`src/spawnables.yaml`, étape `spawnable_aircrafts`) : vrais groupes cachés, clonés à la demande en jeu par `veafSpawn`. Marqueur : préfixe de nom `veafSpawn-`.
 - **(C) modèles de slot dynamique** (`src/dynamic-slot-templates.yaml`, étape `dynamic_slot_templates`) : groupes servant de **modèle** aux Dynamic Slots DCS, consommés nativement par le moteur. Marqueur : flag DCS `dynSpawnTemplate = true`.
 
-À l'extraction (`extract-aircraft-groups`), chaque groupe est routé vers l'une des deux familles selon ce critère (le flag prime sur le préfixe) ; les autres groupes sont ignorés. Par défaut, l'extraction produit **les deux** fichiers ; l'option `--kind spawnable|dynamic-template` restreint la production à un seul. L'ancien tri par nom `.*[tT]emplate.*` est abandonné (il aiguillait à tort un spawnable nommé « … Template … »).
+À l'extraction (`extract-aircraft-groups`), chaque groupe est aiguillé vers l'une des deux familles selon ce critère (le flag prime sur le préfixe) ; les autres groupes sont ignorés. Par défaut, l'extraction produit **les deux** fichiers ; l'option `--kind spawnable|dynamic-template` restreint la production à un seul. L'ancien tri par nom `.*[tT]emplate.*` est abandonné (il aiguillait à tort un spawnable nommé « … Template … »).
 
 ### Emplacements par défaut
 
@@ -474,7 +474,7 @@ carburant / munitions et le stock d'aéronefs, et lie chaque type d'aéronef pro
   Une coalition non déclarée et une mission jamais construite ne sont pas lues : `dynamicSpawn = false` y est le défaut de l'éditeur, pas un choix.
   Rien n'est lu non plus quand `pipeline: { warehouses: false }` désactive l'étape partout : le build n'a alors ouvert aucune base.
 
-- `template` référence un groupe-modèle par **nom** ; omettez-le pour l'auto-matcher
+- `template` référence un groupe-modèle par **nom** ; omettez-le pour l'associer automatiquement
   à un groupe-modèle du même **type d'aéronef** (même coalition).
 - Les aérodromes ne peuvent être nommés que sur les théâtres installés présents dans
   la table versionnée (`veaf-build update-dcs-data --airdromes`) ; sinon utilisez l'id
@@ -510,7 +510,7 @@ C'est pourquoi un `warehouses.yaml` de trois lignes suffit à ouvrir toute la ca
 vient pas du fichier, elle vient des groupes-modèles présents dans la mission. Pour ajouter un
 appareil, ajoutez son groupe-modèle ; pour en retirer un, retirez le groupe-modèle.
 
-Une liste `aircrafts:` explicite (dans `defaults:` ou dans l'override d'un aérodrome) **remplace**
+Une liste `aircrafts:` explicite (dans `defaults:` ou dans la surcharge d'un aérodrome) **remplace**
 ce choix automatique : seuls les types que vous listez sont mis en stock.
 
 ### DCS ne propose que ce que l'aérodrome peut garer {#dynslot-parking-limit}
@@ -519,7 +519,7 @@ Même avec un stock et un groupe-modèle corrects, **DCS ne propose un appareil 
 place de parking capable de l'accueillir**. C'est une limite du terrain, pas de l'outil : un terrain
 qui n'a que des plots hélicoptères ne proposera jamais un avion, quoi que dise le stock.
 
-Exemple mesuré sur la Open Training Syria (2026-08-31), toutes bases bleues avec `dynamicSpawn`
+Exemple mesuré sur l'Open Training Syria (2026-08-31), toutes bases bleues avec `dynamicSpawn`
 actif et les modèles liés :
 
 | Aérodrome | Places de parking | Proposé |
@@ -678,7 +678,7 @@ Ce que `${METAR}` vaut selon la variante :
 
 !!! note "Un `${...}` inconnu n'est jamais effacé"
     `${METRA}` reste écrit `${METRA}` dans le briefing. C'est délibéré : un briefing est lu par des
-    joueurs, et un trou à la place du texte se lit comme si le build avait mangé votre prose, alors qu'un
+    joueurs, et un trou à la place du texte se lit comme si le build avait supprimé votre texte, alors qu'un
     nom visiblement mal orthographié vous dit quoi corriger.
 
 !!! tip "Aucun appel réseau si vous ne l'utilisez pas"
@@ -700,7 +700,7 @@ Ce que `${METAR}` vaut selon la variante :
 
 | Format | Exemple | Signification |
 |--------|---------|--------------|
-| ISO 8601 | `2024-03-15` | Date spécifique |
+| ISO 8601 | `2024-03-15` | Date précise |
 | Mot-clé | `today`, `tomorrow`, `yesterday` | Relatif à la date d'exécution |
 | Relatif | `+1`, `-7` | Jours depuis `base_date` |
 
@@ -717,7 +717,7 @@ Ce que `${METAR}` vaut selon la variante :
 | `fog_enabled` | booléen | Activer l'effet de brouillard |
 | `precipitation` | booléen | Pluie : choisit un preset de nuages pluvieux de DCS (`RainyPreset…`) |
 | `reference_airfield` | string | Terrain où le vent est voulu (nom DCS) ; la station du METAR sur la carte l'emporte, le départ du premier groupe joueur est le défaut, le niveau de la mer le dernier recours |
-| `wind_gust` | nombre | Rafale en m/s, changée en turbulence DCS (écart à la moyenne / 0,62, plafonné à 3 m/s) |
+| `wind_gust` | nombre | Rafale en m/s, convertie en turbulence DCS (écart à la moyenne / 0,62, plafonné à 3 m/s) |
 | `turbulence` | nombre | Turbulence en m/s, comme l'éditeur l'affiche ; l'emporte sur `wind_gust` |
 | `wind_veer` | nombre | Rotation du vent vers la droite entre le sol et 2 000 m, de 0 à 30° (20 par défaut) |
 | `wind_speed_2000` / `wind_direction_2000` | nombre | Vent à 2 000 m réglé à la main (m/s, d'où il vient) ; défaut : 2,2 fois le réglage au sol, tourné de `wind_veer` ; une direction seule garde cette vitesse et prend le pas sur `wind_veer` |
@@ -759,5 +759,5 @@ versions:
 
 ## Voir aussi
 
-- [Référence mission.yaml](MISSION_YAML_REFERENCE.md) — configuration top-level de la mission
+- [Référence mission.yaml](MISSION_YAML_REFERENCE.md) — configuration de premier niveau de la mission
 - [Guide mission maker](mission-maker/GUIDE.md) — workflow complet

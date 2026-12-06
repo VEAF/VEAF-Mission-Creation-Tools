@@ -114,7 +114,7 @@ Cela ignore la vérification « est-ce plus récent ? » et installe quand même
 - Réinstaller après des modifications manuelles
 - Tester des versions spécifiques
 
-### Mise à jour avec token GitHub (meilleures limites de débit)
+### Mise à jour avec token GitHub (limites de débit plus élevées)
 
 Si vous atteignez les limites de débit de l'API GitHub (rare), vous pouvez fournir un Personal Access Token :
 
@@ -138,7 +138,7 @@ Puis exécuter :
 Avantages :
 - Augmente la limite de débit API : 60 → 5000 requêtes/heure
 - Recommandé pour les scripts automatisés
-- Optionnel mais utile dans certains scénarios
+- Optionnel mais utile dans certains cas
 
 **Obtenir un token :**
 1. Aller sur https://github.com/settings/tokens
@@ -181,7 +181,7 @@ Pour définir une préférence persistante :
 .\veaf-tools.exe user-config --set lang=fr
 ```
 
-Valeurs supportées : `en`, `fr`. Voir [Configuration de la langue](mission-maker/GUIDE.md#global-user-configuration) pour les détails complets.
+Valeurs acceptées : `en`, `fr`. Voir [Configuration de la langue](mission-maker/GUIDE.md#global-user-configuration) pour les détails complets.
 
 ### Sortie verbeuse (débogage)
 
@@ -289,8 +289,8 @@ veaf-build publish --version 6.0.1 --token ghp_xxxxxxxxxxxx
 1. ✅ Prépare les notes de version (pause interactive pour éditer `RELEASE_NOTES.md`)
 2. ✅ Génère le checksum SHA256 de `published.zip`
 3. ✅ Crée la Release GitHub taguée `published-v6.0.1`
-4. ✅ Upload `published.zip` comme asset
-5. ✅ Upload les métadonnées de checksum (`published-metadata.json`)
+4. ✅ Téléverse `published.zip` comme asset
+5. ✅ Téléverse les métadonnées de checksum (`published-metadata.json`)
 6. ✅ Déplace le tag `published-latest` pour pointer ici
 
 **Résultat :** Les utilisateurs peuvent maintenant se mettre à jour avec `veaf-tools-updater.exe`
@@ -305,7 +305,7 @@ veaf-build publish --version 6.0.1 --force
 
 `--force` écrase la release existante (publication avec `--clobber`).
 
-### Pré-release (test sans impacter les utilisateurs)
+### Pré-release (test sans toucher les utilisateurs)
 
 ```bash
 veaf-build publish --version 6.0.1-rc1 --prerelease
@@ -403,7 +403,7 @@ Visitez : https://github.com/VEAF/VEAF-Mission-Creation-Tools/releases
 
 Vérifiez :
 - ✅ La release apparaît pour la version 6.0.1
-- ✅ Assets uploadés : `published.zip`, `published-metadata.json`
+- ✅ Assets téléversés : `published.zip`, `published-metadata.json`
 - ✅ Tag Git créé : `published-v6.0.1`
 - ✅ Tag latest déplacé : `published-latest`
 
@@ -797,7 +797,7 @@ R : Aussi souvent que vous avez des changements. Les utilisateurs ne les verront
 **Q : Puis-je supprimer ou annuler une version publiée ?**
 R : Sur GitHub, oui. Mais les utilisateurs l'ont peut-être déjà téléchargée.
 
-**Q : Comment publier une beta sans impacter les utilisateurs ?**
+**Q : Comment publier une beta sans toucher les utilisateurs ?**
 R : Utilisez `veaf-build publish --version <x.y.z>-rc1 --prerelease` — la version doit porter un suffixe semver de pré-release (`-rc1`, `-beta`…), sinon la commande refuse. Le tag `published-latest` reste alors intact, donc les utilisateurs en production ne sont pas mis à jour ; testez avec `.\veaf-tools-updater.exe --tag published-v<x.y.z>-rc1`.
 
 **Q : Comment republier par-dessus une release existante ?**
@@ -819,7 +819,7 @@ Si vous rencontrez des problèmes :
 2. **Lancez avec `--verbose`** pour voir la sortie détaillée
 3. **Vérifiez `veaf-tools.log`** dans `%USERPROFILE%\.veaf\` (ou `$VEAF_HOME`) — voir [Obtenir de l'aide](SUPPORT.md)
 4. **Visitez la page des releases GitHub** pour confirmer que la release existe
-5. **Vérifiez votre connexion Internet** (la plupart des problèmes sont réseau)
+5. **Vérifiez votre connexion Internet** (la plupart des problèmes viennent du réseau)
 6. **Vérifiez les permissions du token** sur https://github.com/settings/tokens
 
 ---

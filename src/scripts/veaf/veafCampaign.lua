@@ -65,6 +65,9 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   -- units (and destroyed scenery records, zones' garrison units, blocks) written per tick of a save's drain: an
   -- estimate, still to measure in game (FEAT-CAMPAIGN-SAVE-INCREMENTAL 01)
   save_batch_units = 50,
+  -- the live feed a game master's "Real-time" switch asks for (FEAT-CAMPAIGN-SITAC-REALTIME): seconds between two sends
+  -- of the players' aircraft, between two passes over the ground units, and the ground units sent per batch of a pass
+  realtime = { players_seconds = 1, ground_seconds = 3, batch_units = 50 },
   wake_radius = 60000, -- metres: an enemy player's aircraft this close wakes a zone's garrison
   ground_wake_radius = 10000, -- metres: an enemy ground group that is no garrison (convoy, troops, spawn) this close too
   reach_wake_margin = 20000, -- metres: an enemy aircraft this far beyond a zone's air defence reach wakes it
@@ -2387,6 +2390,7 @@ function VeafCampaignZone:capturedBy(side, how)
   end
   veafCampaign.buildAssaultMenu()
   veafCampaign.notify("captured", self, side)
+  veafCampaign.realtimeCaptured(self, side)
   veafCampaign.checkOutcome()
 end
 
@@ -4668,15 +4672,14 @@ function veafCampaign.convoyAxis(record)
   return nil
 end
 
---- The units a web map can place, read as they stand, with no conversion (FEAT-CAMPAIGN-SAVE-INCREMENTAL 01): the
---- living garrison units of every zone held by a side and the vehicles of every convoy under way, each with its map
---- `x`/`z`. A garrison unit of an awake zone is where it **is** in the world (its mobile platoons drive about without
---- their record moving); one not found there, and every unit of a sleeping zone, is at its record. `detected` is true
---- for the players' side; for the other side, a garrison's is its zone's reveal now and a convoy's is whether the
---- players were told of it. The first vehicle of a convoy carries its `route` (the F10 axis). No aircraft.
+--- The units a web map can place, as references not read yet (FEAT-CAMPAIGN-SITAC-REALTIME 01): the living garrison
+--- units of every zone held by a side and the vehicles of every convoy under way, with what they are but not where.
+--- Cheap: no point read, no conversion; `sitacUnitRecordOf` reads each one, so the live feed can read a batch per tick.
+--- `detected` is true for the players' side; for the other side, a garrison's is its zone's reveal now and a convoy's
+--- is whether the players were told of it. The first vehicle of a convoy is `first` and carries its `route` (the F10 axis).
 --- @return table a list
-function veafCampaign.sitacUnitRecords()
-  local records = {}
+function veafCampaign.sitacUnitRefs()
+  local refs = {}
   local own = veafCampaign.playerSide()
   for _, zone in ipairs(veafCampaign.zoneList) do
     local entry = zone.entry
@@ -4686,22 +4689,17 @@ function veafCampaign.sitacUnitRecords()
       for _, group in ipairs(entry.garrison or {}) do
         for index, unit in ipairs(group.units or {}) do
           if unit.alive then
-            local point = awake and pointOf(Unit.getByName(veafCampaign.unitName(group, index))) or nil
-            if not point and unit.x and unit.z then
-              point = unit
-            end
-            if point then
-              table.insert(records, {
-                side = entry.owner,
-                kind = "garrison",
-                type = unit.type,
-                group = group.name,
-                x = point.x,
-                z = point.z,
-                zone = zone.name,
-                detected = detected,
-              })
-            end
+            table.insert(refs, {
+              side = entry.owner,
+              kind = "garrison",
+              type = unit.type,
+              group = group.name,
+              name = veafCampaign.unitName(group, index),
+              record = unit,
+              awake = awake,
+              zone = zone.name,
+              detected = detected,
+            })
           end
         end
       end
@@ -4715,23 +4713,80 @@ function veafCampaign.sitacUnitRecords()
       if record.axisFrom and record.axisTo then
         route = { { x = record.axisFrom.x, z = record.axisFrom.z }, { x = record.axisTo.x, z = record.axisTo.z } }
       end
+      local first = true
       for _, vehicle in ipairs(veafCampaign.convoyUnits(record)) do
-        local point = pointOf(vehicle)
-        if point then
-          table.insert(records, {
-            side = record.side,
-            kind = "convoy",
-            type = vehicle:getTypeName(),
-            group = record.name,
-            x = point.x,
-            z = point.z,
-            zone = record.to,
-            detected = detected,
-            route = route,
-          })
-          route = nil
-        end
+        local okName, name = pcall(vehicle.getName, vehicle)
+        table.insert(refs, {
+          side = record.side,
+          kind = "convoy",
+          type = vehicle:getTypeName(),
+          group = record.name,
+          name = okName and name or nil,
+          object = vehicle,
+          zone = record.to,
+          detected = detected,
+          route = route,
+          first = first,
+        })
+        route, first = nil, nil
       end
+    end
+  end
+  return refs
+end
+
+--- A reference of `sitacUnitRefs` read where it stands now: a garrison unit of an awake zone where it **is** in the
+--- world (its mobile platoons drive about without their record moving); one not found there, and every unit of a
+--- sleeping zone, at its record. Nil when the unit died since, or has no point.
+--- @param ref table one of `sitacUnitRefs`
+--- @return table|nil the record, with its map `x`/`z`
+function veafCampaign.sitacUnitRecordOf(ref)
+  local point
+  if ref.kind == "garrison" then
+    if not ref.record.alive then
+      return nil
+    end
+    point = ref.awake and pointOf(Unit.getByName(ref.name)) or nil
+    if not point and ref.record.x and ref.record.z then
+      point = ref.record
+    end
+  else
+    point = pointOf(ref.object)
+  end
+  if not point then
+    return nil
+  end
+  return {
+    side = ref.side,
+    kind = ref.kind,
+    type = ref.type,
+    group = ref.group,
+    name = ref.name,
+    x = point.x,
+    z = point.z,
+    zone = ref.zone,
+    detected = ref.detected,
+    route = ref.route,
+  }
+end
+
+--- The units a web map can place, read as they stand, with no conversion (FEAT-CAMPAIGN-SAVE-INCREMENTAL 01): each of
+--- `sitacUnitRefs`, read now by `sitacUnitRecordOf`. A convoy's `route` goes with its first vehicle that has a point.
+--- No aircraft.
+--- @return table a list
+function veafCampaign.sitacUnitRecords()
+  local records = {}
+  local route
+  for _, ref in ipairs(veafCampaign.sitacUnitRefs()) do
+    if ref.first then
+      route = ref.route
+    end
+    local record = veafCampaign.sitacUnitRecordOf(ref)
+    if record then
+      if record.kind == "convoy" then
+        record.route, route = route, nil
+      end
+      table.insert(records, record)
     end
   end
   return records
@@ -5357,6 +5412,9 @@ local function drainTick(drain)
   if drain.next > #drain.work then
     veafCampaign[channel.drain] = nil
     saveDone(drain.slot, drain.seq, channel)
+    if channel == STATE_CHANNEL then
+      veafCampaign.afterStateSave(drain)
+    end
     return
   end
   veafScheduler.scheduleFunction(drainTick, { drain }, timer.getTime() + veafCampaign.SAVE_DRAIN_SECONDS)
@@ -5377,9 +5435,194 @@ function veafCampaign.startSave()
     return false
   end
   local drain = { work = veafCampaign.saveWork(veafCampaign.saveSnapshot()), next = 1, channel = STATE_CHANNEL }
+  -- the captures this snapshot holds: pushed to the bot once the drain is written (FEAT-CAMPAIGN-SITAC-REALTIME 01)
+  if #veafCampaign.pendingCaptures > 0 then
+    drain.captures, veafCampaign.pendingCaptures = veafCampaign.pendingCaptures, {}
+  end
   veafCampaign.drain = drain
   veafScheduler.scheduleFunction(drainTick, { drain }, timer.getTime() + veafCampaign.SAVE_DRAIN_SECONDS)
   return true
+end
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- The live feed to DCSServerBot (FEAT-CAMPAIGN-SITAC-REALTIME 01)
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+--- Seconds a lease runs when the bot does not say, and the most it may ask. The website renews it every 30 s while
+--- a game master has its "Real-time" switch on; a page closed or hidden costs the server nothing after this.
+veafCampaign.REALTIME_LEASE_SECONDS = 60
+veafCampaign.REALTIME_MAX_LEASE_SECONDS = 300
+
+--- Seconds between two batches of a ground pass: 600 units at 50 a batch go out in 1.2 s.
+veafCampaign.REALTIME_BATCH_SECONDS = 0.1
+
+--- Mission time the lease runs until; nil when none was opened or it ran out.
+veafCampaign.realtimeLeaseUntil = nil
+
+--- The live feed's loop: nil when it does not run; else `{ nextPlayers, nextGround, pass, passes }`, `pass` being the
+--- ground pass under way, `{ number, refs, next }`.
+veafCampaign.realtimeLoop = nil
+
+--- The captures no save has held yet, `{ zone, side }`, waiting for the push of `campaignRefresh`.
+veafCampaign.pendingCaptures = {}
+
+--- Hand a table to DCSServerBot, when it runs the server (`dcsbot.sendBotTable`, defined in the mission by the bot's
+--- `Scripts/net/DCSServerBot/DCSServerBot.lua`; its plugins' listeners take it by its `command`).
+--- @param message table
+--- @return boolean true when it was handed over
+function veafCampaign.sendToBot(message)
+  if not (dcsbot and dcsbot.sendBotTable) then
+    return false
+  end
+  local ok, problem = pcall(dcsbot.sendBotTable, message)
+  if not ok then
+    veaf.loggers.get(veafCampaign.Id):error("cannot send [%s] to DCSServerBot: %s", tostring(message.command), tostring(problem))
+  end
+  return ok
+end
+
+--- The players' aircraft of both sides, as the live feed sends them every `realtime.players_seconds`: the state
+--- file's `players` shape (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`), plus the
+--- unit's `name`, its `heading` (degrees from the map's north, 0 to 360) and its `speed` (m/s).
+--- @return table a list
+function veafCampaign.livePlayers()
+  local players = {}
+  for _, side in ipairs({ "blue", "red" }) do
+    local ok, units = pcall(coalition.getPlayers, veafCampaign.SIDES[side])
+    for _, unit in ipairs(ok and type(units) == "table" and units or {}) do
+      local okName, name = pcall(unit.getPlayerName, unit)
+      local okType, typeName = pcall(unit.getTypeName, unit)
+      local okUnit, unitName = pcall(unit.getName, unit)
+      local point = pointOf(unit)
+      if okName and name and okType and point then
+        local entry = placed({ coalition = side, unitType = typeName, playerName = name, name = okUnit and unitName or nil }, point)
+        local okPosition, position = pcall(unit.getPosition, unit)
+        if okPosition and type(position) == "table" and position.x then
+          entry.heading = math.deg(math.atan2(position.x.z, position.x.x)) % 360
+        end
+        local okVelocity, velocity = pcall(unit.getVelocity, unit)
+        if okVelocity and type(velocity) == "table" and velocity.x then
+          entry.speed = math.sqrt(velocity.x ^ 2 + velocity.y ^ 2 + velocity.z ^ 2)
+        end
+        table.insert(players, entry)
+      end
+    end
+  end
+  return players
+end
+
+--- Send the next batch of a ground pass: up to `realtime.batch_units` of its units, read now, in the state file's
+--- `units` shape (`sitacUnitOf`) plus their `name`. `first` is the rank of the batch's first unit in the pass, `total`
+--- the units of the pass; a unit that died since the pass began is left out, and `count` says how many were sent.
+--- @param pass table `{ number, refs, next }`
+--- @return boolean true when the pass is over
+local function sendGroundBatch(pass)
+  local budget = veafCampaign.setting("realtime", "batch_units")
+  local first = pass.next
+  local units, route = {}, nil
+  while pass.next <= #pass.refs and pass.next < first + budget do
+    local ref = pass.refs[pass.next]
+    pass.next = pass.next + 1
+    if ref.first then
+      route = ref.route
+    end
+    local record = veafCampaign.sitacUnitRecordOf(ref)
+    if record then
+      if record.kind == "convoy" then
+        record.route, route = route, nil
+      end
+      local unit = veafCampaign.sitacUnitOf(record)
+      unit.name = record.name
+      table.insert(units, unit)
+    end
+  end
+  veafCampaign.sendToBot({
+    command = "campaignLiveUnits",
+    time = timer.getTime(),
+    pass = pass.number,
+    first = first,
+    count = #units,
+    total = #pass.refs,
+    units = units,
+  })
+  return pass.next > #pass.refs
+end
+
+--- One tick of the live feed: the players when due, a pass started when due, a batch of the pass under way; then
+--- the next tick, or the end of the loop once the lease ran out.
+local function realtimeTick(loop)
+  if veafCampaign.realtimeLoop ~= loop then
+    return
+  end
+  local now = timer.getTime()
+  if not veafCampaign.realtimeLeaseUntil or now >= veafCampaign.realtimeLeaseUntil then
+    veafCampaign.realtimeLoop, veafCampaign.realtimeLeaseUntil = nil, nil
+    return
+  end
+  if now >= loop.nextPlayers then
+    loop.nextPlayers = now + veafCampaign.setting("realtime", "players_seconds")
+    veafCampaign.sendToBot({ command = "campaignLivePlayers", time = now, players = veafCampaign.livePlayers() })
+  end
+  if not loop.pass and now >= loop.nextGround then
+    loop.nextGround = now + veafCampaign.setting("realtime", "ground_seconds")
+    loop.passes = loop.passes + 1
+    loop.pass = { number = loop.passes, refs = veafCampaign.sitacUnitRefs(), next = 1 }
+  end
+  if loop.pass and sendGroundBatch(loop.pass) then
+    loop.pass = nil
+  end
+  local wake = loop.pass and now + veafCampaign.REALTIME_BATCH_SECONDS or math.min(loop.nextPlayers, loop.nextGround)
+  veafScheduler.scheduleFunction(realtimeTick, { loop }, math.max(wake, now + veafCampaign.REALTIME_BATCH_SECONDS))
+end
+
+--- Open or renew the live feed's lease: the mission sends the players' aircraft and the ground units to the bot until
+--- it runs out. Called by DCSServerBot's campaign plugin, in the mission environment, while a game master's map has its
+--- "Real-time" switch on.
+--- @param seconds number|nil how long, `REALTIME_LEASE_SECONDS` by default, `REALTIME_MAX_LEASE_SECONDS` at most
+--- @return number the mission time the lease runs until
+function veafCampaign.realtimeLease(seconds)
+  seconds = tonumber(seconds) or veafCampaign.REALTIME_LEASE_SECONDS
+  seconds = math.max(1, math.min(seconds, veafCampaign.REALTIME_MAX_LEASE_SECONDS))
+  local now = timer.getTime()
+  veafCampaign.realtimeLeaseUntil = now + seconds
+  if not veafCampaign.realtimeLoop then
+    local loop = { nextPlayers = now, nextGround = now, passes = 0 }
+    veafCampaign.realtimeLoop = loop
+    realtimeTick(loop)
+  end
+  return veafCampaign.realtimeLeaseUntil
+end
+
+--- A zone changed hands: once a save holds it, the bot is asked to read the state again (`campaignRefresh`), so that
+--- a web map shows it at once rather than at the next read. A save starts now unless one is being written; that one's
+--- snapshot predates the capture, so the capture waits for the save that follows it (`afterStateSave`). A persistent
+--- campaign's save takes the captures waiting with its snapshot (`startSave`); an episodic one writes its file at once.
+--- @param zone table
+--- @param side string
+function veafCampaign.realtimeCaptured(zone, side)
+  table.insert(veafCampaign.pendingCaptures, { zone = zone.name, side = side })
+  if veafCampaign.drain then
+    return
+  end
+  veafCampaign.nextStateWrite = timer.getTime() + veafCampaign.writeInterval()
+  if veafCampaign.startSave() and not veafCampaign.isPersistent() then
+    local captures = veafCampaign.pendingCaptures
+    veafCampaign.pendingCaptures = {}
+    veafCampaign.sendToBot({ command = "campaignRefresh", time = timer.getTime(), captures = captures })
+  end
+end
+
+--- A drain of the state written: push the captures its snapshot holds, and start the save of those that came during
+--- it.
+--- @param drain table
+function veafCampaign.afterStateSave(drain)
+  if drain.captures then
+    veafCampaign.sendToBot({ command = "campaignRefresh", time = timer.getTime(), captures = drain.captures })
+  end
+  if #veafCampaign.pendingCaptures > 0 and not veafCampaign.drain then
+    veafCampaign.nextStateWrite = timer.getTime() + veafCampaign.writeInterval()
+    veafCampaign.startSave()
+  end
 end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -6389,6 +6632,7 @@ function veafCampaign.initialize()
   veafCampaign.builtGroups = nil -- taken at the first dormancy pass
   -- the save's slots are read again by the reload below; a drain of an earlier run is gone with it
   veafCampaign.drain, veafCampaign.slotRanks, veafCampaign.saveSeq, veafCampaign.saveFailureReported = nil, nil, nil, nil
+  veafCampaign.realtimeLoop, veafCampaign.realtimeLeaseUntil, veafCampaign.pendingCaptures = nil, nil, {}
   veafCampaign.sceneryDrain, veafCampaign.sceneryRanks, veafCampaign.scenerySeq = nil, nil, nil
   veafCampaign.sceneryDirty, veafCampaign.sceneryFailureReported, veafCampaign.sceneryCovered = nil, nil, nil
   veafCampaign.counters = {

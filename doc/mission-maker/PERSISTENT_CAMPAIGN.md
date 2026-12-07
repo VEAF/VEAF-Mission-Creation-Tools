@@ -458,6 +458,7 @@ sitac = {
 - `garrison` ne donne que des **nombres** d'unités vivantes et totales, jamais leur type : la composition reste cachée tant que la zone n'est pas reconnue, et la carte est publique. Une zone neutre n'en a pas.
 - `capture` n'apparaît que pendant une capture ; `structures`, que pour une usine ou un dépôt qui a des bâtiments.
 - `awake` est faux pour une zone en sommeil.
+- `wake_reason` dit pourquoi la zone est tenue éveillée : `always` (zone de front, ou cible d'une sortie), `player` (un joueur ennemi s'approche), `ai` (un appareil ou un véhicule ennemi s'approche). Absent quand rien ne la tient éveillée. Le bot ne le donne qu'à la vue maître de jeu.
 - `front` est la **ligne de front** telle que la carte F10 la trace : une liste de segments, chacun `{ { lat, lon }, { lat, lon } }`, les arêtes entre les cellules de zones de camps différents. La liste est vide quand un seul camp tient toutes les zones.
 - `territory` donne la **cellule** de chaque zone (le territoire teinté de la carte F10) : `zone`, `owner` et `polygon`, une liste de points `{ lat, lon }` (l'ordre de Leaflet). Les cellules viennent du même calcul que le front ; leur bord extérieur est la boîte qui entoure les zones, élargie de `territory.margin`.
 - `convoys` ne garde que les convois d'assaut encore en route ; `units` compte leurs véhicules vivants.

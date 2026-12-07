@@ -6,10 +6,6 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
-### [FEAT-CAMPAIGN-SITAC-PARITY](FEAT-CAMPAIGN-SITAC-PARITY/PRD.md) · ✅
-
-A real full-screen campaign map on the website, with a clean UI, carrying the 12 features the old SITAC had and the new one lost or half-kept (ruler, ranking and stats, cursor coordinates and formats, markpoints, settings, objectives, zoom labels, sortable tables, missions on the map, ejected pilots, freshness, language), and the convoy truck placed at the convoy's real progress for the game master or once detected (today always at two thirds of the line). The embedded view becomes a compact map. One repository (`VEAF/website-2026`), four tickets, mockup approved by David first (2026-12-07). Merged in VEAF/website-2026#252; VMCT names each convoy's group in the `sitac` block (#1449).
-
 ### [FIX-OPERATION-ZONE-DOUBLE-REGISTRATION](FIX-OPERATION-ZONE-DOUBLE-REGISTRATION/PRD.md) · ✅
 
 An operation's `addTaskingOrder` registered again a zone the configuration had already added, so `veafCombatZone.zonesList` held it twice: `AddZone` now registers a name once. Merged in #1209; seen in game on *Marteau du Golan* on 2026-12-07: 10 zones, each once.

@@ -527,6 +527,26 @@ A campaign role is given by hand (Administration, Users) or from Discord: in Adm
 The roles are then granted or removed at login and every hour, from the member's roles on the VEAF Discord server; a linked Discord account is required.
 On the server side, the `VEAF-Servers` Caddyfile lets `/serverapi/campaign/list` and `/serverapi/campaign/sitac` through to the bot.
 
+### The game master's real time {#realtime}
+
+The save is written again only every `save_seconds` (60 s): refreshing the map faster shows nothing new.
+To follow the aircraft closely, the mission also sends positions straight to the bot, but only on demand.
+
+- The bot's `campaign` plugin opens a **lease** by calling `veafCampaign.realtimeLease(seconds)` in the mission: 60 s by default, 300 s at most.
+  The website renews the lease while a game master keeps the "Temps réel" (real-time) switch on; with no renewal, the mission stops by itself when the lease runs out.
+- During the lease, the mission sends the bot the players' aircraft every `realtime.players_seconds` (1 s): position, heading, altitude and speed.
+- It also sends the ground units every `realtime.ground_seconds` (3 s), in batches of `realtime.batch_units` (50) per tick, so that no tick walks every unit.
+- With no lease, the mission sends nothing. Without DCSServerBot, it sends nothing either and reports no error.
+- At each capture, the mission starts a save and, once the file is written, asks the bot to read it again (`campaignRefresh`): the zone changes colour on the map without waiting for the next read. This push goes out with or without a lease.
+
+The messages sent to the bot, through `dcsbot.sendBotTable`:
+
+| `command` | Content |
+|---|---|
+| `campaignLivePlayers` | `time`, `players`: the shape of `players` in the `sitac` block (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`), plus `name` (the unit), `heading` (degrees from the map's north) and `speed` (m/s) |
+| `campaignLiveUnits` | `time`, `pass` (the pass number), `first` (rank of the batch's first unit in the pass), `count`, `total` (units in the pass), `last` (true on the batch that ends the pass), `units`: the shape of `units` in the `sitac` block, plus `name` |
+| `campaignRefresh` | `time`, `captures`: the list of `{ zone, side }` the save just written holds |
+
 ## Sleeping zones {#dormancy}
 
 Away from the players, a zone has no unit in the world: its garrison is only a line of the save, losses included.
@@ -1098,6 +1118,9 @@ garrison_types:
 |---|---|---|
 | `save_seconds` | 60 | interval between two saves |
 | `save_batch_units` | 50 | items a save writes per tick (units, destroyed buildings, a zone's garrison units): an estimate, not measured in game yet |
+| `realtime.players_seconds` | 1 | seconds between two sends of the players' aircraft to the bot, during the [real time](#realtime) |
+| `realtime.ground_seconds` | 3 | seconds between two passes over the ground units, during the real time |
+| `realtime.batch_units` | 50 | ground units sent per tick of a pass |
 | `wake_radius` | 60000 | metres: an enemy player this close wakes a zone |
 | `ground_wake_radius` | 10000 | metres: an enemy ground group that is no garrison, this close, wakes a zone; vehicles placed in the editor wake nothing |
 | `reach_wake_margin` | 20000 | metres: an enemy aircraft this far beyond a zone's air defence reach wakes it |

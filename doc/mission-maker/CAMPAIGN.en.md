@@ -133,6 +133,11 @@ DCS classes all of these surfaces as `RUNWAY` — at Batumi and Senaki all 82 st
 A group drawn onto it is placed again elsewhere in the zone, and a unit an older mission recorded on it is moved to the nearest bare ground when it spawns again, where the state file then keeps it.
 On *Kolkhida*, a Patriot standing on Batumi's runway was blue's only loss of the evening, and Senaki's garrison would have kept its QRA on the ground.
 
+**A SAM site is never recorded without its radar and its command post.**
+When a draw of a group loses one of them (on concrete, against a building, or refused by the terrain), the group is placed again from another point and the draw that keeps them all is retained.
+If none of the ten tries keeps them, the best one is recorded and DCS's log carries a warning naming the missing part.
+Every unit left out of the record is also logged, with the reason.
+
 ### Size classes {#size-classes}
 
 A size class is a set of parameters of the CAS generators: the garrison has as many infantry sections, armour platoons and air defence groups as a CAS mission of the same size, **without its transport company** — a garrison has no use for fifteen lorries.

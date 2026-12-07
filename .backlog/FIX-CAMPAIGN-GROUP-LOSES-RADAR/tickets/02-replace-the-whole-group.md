@@ -1,6 +1,6 @@
 # 02 — A group that loses its radar or command post is placed again, whole
 
-Status: ⬜ ready (after ticket 01)
+Status: ✅ done
 
 Read first how `veafCampaign.placeGarrisonGroup` retries today (up to 10 times, only for concrete and buildings), and which units of which air-defence groups cannot be left out: the radar and the command post of the IRIS-T SLM, and the equivalent of the other batteries (Patriot, NASAMS, Hawk, the long- and medium-range sites). Find the list in the group definitions rather than writing a new one.
 

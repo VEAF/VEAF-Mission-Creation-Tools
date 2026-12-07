@@ -2388,4 +2388,166 @@ function TestVeafCampaignGarrisonWander:test_spawning_a_group_whole_takes_its_ol
   luaunit.assertEquals(#zone.mobileGroups, 2)
 end
 
+-- ---------------------------------------------------------------------------
+-- FIX-CAMPAIGN-GROUP-LOSES-RADAR: a placed unit dropped from the record is logged; a SAM site never loses its
+-- radar or command post in silence
+-- ---------------------------------------------------------------------------
+
+TestCampaignDroppedUnits = {}
+
+function TestCampaignDroppedUnits:setUp()
+  setUpSuite(self)
+  local this = self
+  self.logged = {}
+  local logger = {}
+  for _, level in ipairs({ "error", "warn", "info", "debug", "trace" }) do
+    logger[level] = function(_, message, ...)
+      table.insert(this.logged, { level = level, text = string.format(message, ...) })
+    end
+  end
+  self.savedGet = veaf.loggers.get
+  veaf.loggers.get = function(id)
+    if id == veafCampaign.Id then
+      return logger
+    end
+    return this.savedGet(id)
+  end
+  self.savedFns = {
+    check = veafUnits.checkPositionForUnit,
+    concrete = veafCampaign.isOnConcrete,
+    building = veafCampaign.isOnBuilding,
+    place = veafCasMission.placeGroup,
+    find = veaf.findPointInZone,
+  }
+  -- a spot is refused by the test its x says: 1 checkPositionForUnit, 2 concrete, 3 building
+  veafUnits.checkPositionForUnit = function(point)
+    return point.x ~= 1
+  end
+  veafCampaign.isOnConcrete = function(point)
+    return point.x == 2
+  end
+  veafCampaign.isOnBuilding = function(point)
+    return point.x == 3
+  end
+  veaf.findPointInZone = function()
+    return { x = 0, z = 0 }
+  end
+end
+
+function TestCampaignDroppedUnits:tearDown()
+  veaf.loggers.get = self.savedGet
+  veafUnits.checkPositionForUnit = self.savedFns.check
+  veafCampaign.isOnConcrete = self.savedFns.concrete
+  veafCampaign.isOnBuilding = self.savedFns.building
+  veafCasMission.placeGroup = self.savedFns.place
+  veaf.findPointInZone = self.savedFns.find
+  tearDownSuite(self)
+end
+
+--- The lines logged that contain `fragment`.
+function TestCampaignDroppedUnits:linesWith(fragment)
+  local found = {}
+  for _, line in ipairs(self.logged) do
+    if line.text:find(fragment, 1, true) then
+      table.insert(found, line.text)
+    end
+  end
+  return found
+end
+
+function TestCampaignDroppedUnits:testEachDroppedUnitIsLoggedWithItsReason()
+  local zone = VeafCampaignZone:new(zoneEntry("Hatay", "blue", { garrison = { { name = "Hatay garrison", units = {} } } }))
+  zone.awake = false
+  zone.draw = function() end
+  veafCasMission.placeGroup = function()
+    return { placed("M-1 Abrams", 1, 0), placed("T-72B", 2, 0), placed("BMP-2", 3, 0), placed("Ural-375", 10, 0) }
+  end
+  local group = zone:addUpgrade("test", { groupName = "test", units = {} })
+  luaunit.assertEquals(#group.units, 1)
+  luaunit.assertEquals(group.units[1].type, "Ural-375")
+  luaunit.assertEquals(#self:linesWith("dropped from the record"), 3)
+  luaunit.assertEquals(#self:linesWith("[M-1 Abrams] dropped from the record (checkPositionForUnit)"), 1)
+  luaunit.assertEquals(#self:linesWith("[T-72B] dropped from the record (concrete)"), 1)
+  luaunit.assertEquals(#self:linesWith("[BMP-2] dropped from the record (building)"), 1)
+  luaunit.assertEquals(#self:linesWith("zone [Hatay] group [Hatay upgrade 1 test]"), 3)
+end
+
+--- The IRIS-T SLM as drawn, its radar at `radarX` and its command post at `postX`.
+local function iris(radarX, postX)
+  return {
+    placed("CHAP_IRISTSLM_STR", radarX, 0),
+    placed("CHAP_IRISTSLM_CP", postX, 0),
+    placed("CHAP_IRISTSLM_LN", 10, 0),
+    placed("CHAP_IRISTSLM_LN", 11, 0),
+  }
+end
+
+--- Make `placeGroup` hand back these draws in turn, the last one for any more.
+function TestCampaignDroppedUnits:drawing(draws)
+  self.calls = 0
+  local this = self
+  veafCasMission.placeGroup = function()
+    this.calls = this.calls + 1
+    return draws[math.min(this.calls, #draws)]
+  end
+end
+
+function TestCampaignDroppedUnits:testGroupLosingItsRadarIsPlacedAgain()
+  local second = iris(10, 10)
+  self:drawing({ iris(1, 10), second })
+  local units = {}
+  veafCampaign.placeGarrisonGroup({ groupName = "iristslm" }, { x = 0, y = 0, z = 0 }, 1000, units)
+  luaunit.assertEquals(self.calls, 2)
+  luaunit.assertEquals(units, second)
+  luaunit.assertEquals(#self:linesWith("recorded without it"), 0)
+end
+
+function TestCampaignDroppedUnits:testGroupLosingItsCommandPostIsPlacedAgain()
+  local second = iris(10, 10)
+  self:drawing({ iris(10, 2), iris(10, 3), second })
+  local units = {}
+  veafCampaign.placeGarrisonGroup({ groupName = "iristslm" }, { x = 0, y = 0, z = 0 }, 1000, units)
+  luaunit.assertEquals(self.calls, 3)
+  luaunit.assertEquals(units, second)
+end
+
+function TestCampaignDroppedUnits:testWholeGroupIsDrawnOnce()
+  self:drawing({ iris(10, 10) })
+  veafCampaign.placeGarrisonGroup({ groupName = "iristslm" }, { x = 0, y = 0, z = 0 }, 1000, {})
+  luaunit.assertEquals(self.calls, 1)
+end
+
+function TestCampaignDroppedUnits:testNoDrawKeepsItsRadarWarnsNamingTheMissingUnit()
+  self:drawing({ iris(1, 10) })
+  local units = {}
+  veafCampaign.placeGarrisonGroup({ groupName = "iristslm" }, { x = 0, y = 0, z = 0 }, 1000, units)
+  luaunit.assertEquals(self.calls, veafCampaign.GARRISON_PLACEMENT_TRIES)
+  luaunit.assertEquals(#units, 4)
+  local warnings = self:linesWith("recorded without it")
+  luaunit.assertEquals(#warnings > 0, true)
+  luaunit.assertStrContains(warnings[1], "CHAP_IRISTSLM_STR")
+  luaunit.assertStrContains(warnings[1], "iristslm")
+end
+
+function TestCampaignDroppedUnits:testBestDrawIsKeptWhenNoneIsWhole()
+  local lacksTwo = iris(1, 1)
+  local lacksOne = iris(1, 10)
+  self:drawing({ lacksTwo, lacksOne, lacksTwo })
+  local units = {}
+  veafCampaign.placeGarrisonGroup({ groupName = "iristslm" }, { x = 0, y = 0, z = 0 }, 1000, units)
+  luaunit.assertEquals(units, lacksOne)
+end
+
+function TestCampaignDroppedUnits:testGroupWithoutEssentialPartsIsNeverDrawnAgainForThem()
+  self:drawing({ { placed("T-72B", 10, 0), placed("BMP-2", 1, 0) } })
+  veafCampaign.placeGarrisonGroup({ groupName = "armour" }, { x = 0, y = 0, z = 0 }, 1000, {})
+  luaunit.assertEquals(self.calls, 1)
+  luaunit.assertEquals(#self:linesWith("recorded without it"), 0)
+end
+
+function TestCampaignDroppedUnits:testOneTrackRadarOfThreeLostIsNotMissing()
+  local draw = { placed("Hawk sr", 10, 0), placed("Hawk tr", 1, 0), placed("Hawk tr", 10, 0), placed("Hawk pcp", 10, 0) }
+  luaunit.assertEquals(veafCampaign.missingParts(draw), {})
+end
+
 os.exit(luaunit.LuaUnit.run())

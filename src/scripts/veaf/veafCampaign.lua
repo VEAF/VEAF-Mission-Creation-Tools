@@ -1841,7 +1841,7 @@ function VeafCampaignZone:becomeNeutral()
   self.entry.owner = "neutral"
   self.entry.garrison = nil
   self.entry.reach = nil -- the air defence remembered went with its garrison
-  veafCampaign.setAirbaseCoalition(self, coalition.side.NEUTRAL)
+  veafCampaign.setAirbaseCoalition(self, coalition.side.NEUTRAL, true)
   veaf.loggers.get(veafCampaign.Id):info("zone [%s] lost its garrison and is now neutral (was %s)", self.name, former)
   veafCampaign.debug("ZONE", "[%s] neutral, lost by %s", self.name, tostring(former))
   veafCampaign.announceToBoth(veaf.t("campaign.zone_neutral", veafCampaign.zoneTitle(self.name)), 15)
@@ -2355,7 +2355,7 @@ function VeafCampaignZone:capturedBy(side, how)
   self.entry.owner = side
   self.entry.capture = nil
   self.entry.reach = nil -- the former owner's air defence is not the captor's
-  veafCampaign.setAirbaseCoalition(self, veafCampaign.SIDES[side])
+  veafCampaign.setAirbaseCoalition(self, veafCampaign.SIDES[side], true)
   -- an assault convoy that took the zone stays as its garrison: paid once, from the reserve, when it left
   if not veafCampaign.absorbConvoy(self, side) then
     veaf.loggers
@@ -2412,10 +2412,13 @@ end
 
 --- Make an airfield zone's airbase follow its owner. Both calls exist in the scripting API
 --- (`Airbase.setCoalition`, `Airbase.autoCapture`); what they do to dynamic slots and warehouses is
---- still to be measured in game, so each is guarded rather than trusted.
+--- still to be measured in game, so each is guarded rather than trusted. The airbase's CTLD logistics
+--- follow too (FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS 02): on 2026-12-07 Taftanaz, red in the .miz and
+--- blue in the campaign, was taken for a capture and waited for ground troops nobody put there.
 --- @param zone table the zone
 --- @param side number the DCS coalition
-function veafCampaign.setAirbaseCoalition(zone, side)
+--- @param announce boolean|nil true to tell both sides of the logistics change (a capture), false at load
+function veafCampaign.setAirbaseCoalition(zone, side, announce)
   local name = zone.entry.airbase
   if not name then
     return
@@ -2430,6 +2433,9 @@ function veafCampaign.setAirbaseCoalition(zone, side)
   end
   if airbase.setCoalition then
     pcall(airbase.setCoalition, airbase, side)
+  end
+  if veafTransportMission and veafTransportMission.followCampaignOwner then
+    veafTransportMission.followCampaignOwner(name, side, announce == true)
   end
 end
 
@@ -6681,7 +6687,7 @@ function veafCampaign.initialize()
   end
   for _, zone in ipairs(veafCampaign.zoneList) do
     -- the campaign decides who owns its airbases, not DCS's own capture
-    veafCampaign.setAirbaseCoalition(zone, veafCampaign.SIDES[zone:getOwner()] or coalition.side.NEUTRAL)
+    veafCampaign.setAirbaseCoalition(zone, veafCampaign.SIDES[zone:getOwner()] or coalition.side.NEUTRAL, false)
     if zone.placed and veafCampaign.SIDES[zone:getOwner()] then
       if not zone.entry.garrison then
         -- the first mission draws the starting situation for free; later, a zone without a garrison

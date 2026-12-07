@@ -318,6 +318,59 @@ function TestCampaignAirfields:test_dcs_captures_no_airfield_of_a_persistent_cam
   luaunit.assertEquals(calls, { { "Minakh", false } })
 end
 
+--- Airbases that answer getByName, and a recorder standing for veafTransportMission.followCampaignOwner.
+local function followedOwners()
+  local followed, setTo = {}, {}
+  local savedGetByName, savedTransport = Airbase.getByName, veafTransportMission
+  Airbase.getByName = function(name)
+    return {
+      autoCapture = function() end,
+      setCoalition = function(_, side)
+        setTo[name] = side
+      end,
+    }
+  end
+  veafTransportMission = {
+    followCampaignOwner = function(name, side, announce)
+      -- after setCoalition: the logistics read the owner DCS was given
+      table.insert(followed, { name, side, announce, setTo[name] == side })
+    end,
+  }
+  return followed, function()
+    Airbase.getByName, veafTransportMission = savedGetByName, savedTransport
+  end
+end
+
+function TestCampaignAirfields:test_the_logistics_follow_the_owner_the_campaign_sets()
+  -- FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS 02: Taftanaz, red in the .miz, blue in the campaign, had no logistics
+  local data = persistentData()
+  data.zones[1].airbase = "Kobuleti"
+  data.zones[2].airbase = "Senaki-Kolkhi"
+  veafCampaign.data = data
+  local followed, restore = followedOwners()
+  veafCampaign.initialize()
+  local atLoad = #followed
+  veafCampaign.zones["Senaki"]:capturedBy("blue")
+  veafCampaign.zones["Kobuleti"]:becomeNeutral()
+  restore()
+  luaunit.assertEquals(atLoad, 2)
+  luaunit.assertEquals(followed[1], { "Kobuleti", BLUE, false, true }, "at load, silent")
+  luaunit.assertEquals(followed[2], { "Senaki-Kolkhi", RED, false, true })
+  luaunit.assertEquals(followed[3], { "Senaki-Kolkhi", BLUE, true, true }, "a capture is announced")
+  luaunit.assertEquals(followed[4], { "Kobuleti", coalition.side.NEUTRAL, true, true }, "a zone turned neutral too")
+end
+
+function TestCampaignAirfields:test_without_the_logistics_module_the_campaign_still_sets_its_airbases()
+  local data = persistentData()
+  data.zones[1].airbase = "Kobuleti"
+  veafCampaign.data = data
+  local _, restore = followedOwners()
+  veafTransportMission = nil
+  local ok = pcall(veafCampaign.initialize)
+  restore()
+  luaunit.assertTrue(ok)
+end
+
 -- ---------------------------------------------------------------------------
 -- A zone's waypoint number, everywhere it is named (ticket 20, point 11)
 -- ---------------------------------------------------------------------------

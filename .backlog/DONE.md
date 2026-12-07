@@ -6,6 +6,14 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-OPERATION-ZONE-DOUBLE-REGISTRATION](FIX-OPERATION-ZONE-DOUBLE-REGISTRATION/PRD.md) · ✅
+
+An operation's `addTaskingOrder` registered again a zone the configuration had already added, so `veafCombatZone.zonesList` held it twice: `AddZone` now registers a name once. Merged in #1209; seen in game on *Marteau du Golan* on 2026-12-07: 10 zones, each once.
+
+### [FEAT-MISSION-WIND-CHECK](FEAT-MISSION-WIND-CHECK/PRD.md) · ✅
+
+All of the wind, on DCS's static-weather model decoded from `Weather.dll`: the model as a `veaf_libs` brick shared with the DCSServerBot fork, the tools setting the wind wanted at a reference airfield, the deck, MCP answers, guide and prompts describing the simulated wind, `mission-check` comparing the briefing with the model, and an ATIS that rounds its speeds and gains a "max wind 0-2000 ft" line. Merged in #1239 (2026-11-04); the ATIS line seen in game on *Marteau du Golan* on 2026-12-07 (shown at Ramat David and Rosh Pina, rightly left out at Marj Ruhayyil).
+
 ### [FIX-1320-FARP-CTLD2](FIX-1320-FARP-CTLD2/PRD.md) · ✅
 
 Issue #1320 (Sharko): under CTLD 2 a VEAF FARP was a logistic zone only, and stayed one once destroyed. It is now a troop zone too, and both zones go when it is destroyed. Closed 2026-12-07 on R57, seen in game: troops loadable and crates offered at a `-farp`, both zones unregistered within 15 s of the static's removal. Found on the way: the menu misses a FARP laid around a landed helicopter, and an `Invisible FARP` does not die from explosions (FIX-DCS-CHECKS-2026-12-07 ticket 05).

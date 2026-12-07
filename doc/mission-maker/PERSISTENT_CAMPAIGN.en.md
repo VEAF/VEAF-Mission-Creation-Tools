@@ -458,6 +458,7 @@ sitac = {
 - `garrison` gives only the **counts** of units alive and in total, never their type: the composition stays hidden until the zone is reconnoitred, and the map is public. A neutral zone has none.
 - `capture` is there only during a capture; `structures`, only for a factory or a depot that has buildings.
 - `awake` is false for a sleeping zone.
+- `wake_reason` says why the zone is kept awake: `always` (a front zone, or the target of a sortie), `player` (an enemy player comes near), `ai` (an enemy aircraft or vehicle comes near). Absent when nothing calls for it. A sleeping zone may have one: it waits for a place among the awake zones (`max_awake_zones`). The bot gives it to the game master's view only.
 - `front` is the **front line** as the F10 map draws it: a list of segments, each `{ { lat, lon }, { lat, lon } }`, the edges between the cells of zones of different owners. It is empty when one side holds every zone.
 - `territory` gives each zone's **cell** (the tinted territory of the F10 map): `zone`, `owner` and `polygon`, a list of `{ lat, lon }` points (Leaflet's order). The cells come from the same computation as the front; their outer edge is the box around the zones, widened by `territory.margin`.
 - `convoys` keeps only the assault convoys still on the road; `units` counts their vehicles alive; `group` is the convoy's group name, the same as the `group` of its vehicles in `units`. The website uses it to place each convoy's truck at its lead vehicle, even when two convoys of one side head for the same zone.

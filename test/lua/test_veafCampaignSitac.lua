@@ -256,6 +256,19 @@ function TestCampaignSitac:test_a_zone_says_whether_it_is_awake()
   luaunit.assertFalse(sitacZone(sitac, "Kafr Naya").awake)
 end
 
+--- FEAT-CAMPAIGN-SITAC-PARITY 05: the game master sees on the website why a zone is awake. The block carries what
+--- the dormancy pass decided, nothing more: no reason when nothing keeps the zone awake.
+function TestCampaignSitac:test_a_zone_says_why_it_is_awake()
+  veafCampaign.zones["Anadan"].awake = true
+  veafCampaign.zones["Anadan"].wakeReason = "player"
+  veafCampaign.zones["Tal Rifaat"].wakeReason = "always"
+  veafCampaign.zones["Kafr Naya"].wakeReason = nil
+  local sitac = veafCampaign.stateTable().sitac
+  luaunit.assertEquals(sitacZone(sitac, "Anadan").wake_reason, "player")
+  luaunit.assertEquals(sitacZone(sitac, "Tal Rifaat").wake_reason, "always")
+  luaunit.assertNil(sitacZone(sitac, "Kafr Naya").wake_reason)
+end
+
 function TestCampaignSitac:test_the_connections_are_pairs_of_zone_names()
   local sitac = veafCampaign.stateTable().sitac
   luaunit.assertEquals(sitac.connections, { { "Minakh", "Kafr Naya" }, { "Kafr Naya", "Tal Rifaat" }, { "Tal Rifaat", "Anadan" } })

@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-PARITY — a real full-screen campaign map, with what the old SITAC had
 
-Status: ⬜ ready
+Status: 🔄 in-progress (ticket 05)
 
 Origin: David, 2026-12-07: « on a perdu les fonctionnalités qu'on avait sur l'ancienne SITAC (scores, mesures de distance, etc.) ».
 A read of both codes the same day (old `VEAF/foothold-sitac`, new `VEAF/website-2026`, campaign page files only) found 8 features absent and 4 partial in the new one.
@@ -36,7 +36,7 @@ Added by David the same day:
 
 13. The convoy's truck where the convoy really is. The vehicles are already drawn at their places; the truck is not: `CampaignMap.vue` puts it at **two thirds of the line, always** (its comment says the convoy's true position is not saved, which stopped being true when the `units` block came). David saw it on 2026-12-07: the truck two thirds of the way along, the vehicles barely out of Bassel. When the vehicles are known (the game master, or a pilot once the convoy is `detected`), the truck goes on the line at the convoy's progress; otherwise it stays as today.
 
-## Scope (one repository: `VEAF/website-2026`, one PR)
+## Scope (tickets 01 to 04: `VEAF/website-2026`, one PR; ticket 05: VMCT and the website, one PR each)
 
 | # | Ticket |
 |---|---|
@@ -44,5 +44,15 @@ Added by David the same day:
 | 02 | [Map tools: ruler, cursor coordinates, markpoints, settings](tickets/02-map-tools.md) |
 | 03 | [Information panels: ranking, objectives, missions, ejected pilots, sortable tables](tickets/03-info-panels.md) |
 | 04 | [Map polish: zoom labels, freshness, language, convoy truck](tickets/04-map-polish.md) |
+| 05 | [Sleeping zones seen at a glance, and why a zone is awake](tickets/05-sleeping-zones.md) |
 
 Ticket 01 comes first: the others put their tools and panels in its layout. FEAT-CAMPAIGN-SITAC-REALTIME ticket 03 puts its switch in the same toolbar.
+
+## Progress
+
+- 2026-12-07: the four tickets are done in one PR, [VEAF/website-2026#252](https://github.com/VEAF/website-2026/pull/252) (mockup approved by David first), merged (ff3c7a28).
+- Point 13 (convoy truck): the site places a convoy's truck at its lead vehicle. It reads the vehicles by the convoy's `group` when the entry has one, else by side and destination when only one convoy of that side heads there; otherwise the truck stays at two thirds of the line with an "estimated position" tooltip.
+- 2026-12-07, David's choice: VMCT adds `group = record.name` to the `convoys` entries of `sitacTable` ([#1449](https://github.com/VEAF/VEAF-Mission-Creation-Tools/pull/1449)), so the game master's view tells two convoys to the same zone apart.
+- Left out, a follow-up for the bot: the campaign plugin of DCSServerBot keeps a whitelist of convoy keys for the public and advanced views (`PUBLIC_CONVOY_KEYS = side, from, to, units` in `plugins/campaign/reader.py`), so `group` reaches the game master only. An advanced pilot, who sees his side's convoys and the detected ones, keeps the two-thirds stand-in in the rare case of two convoys of one side to the same zone until `group` is let through in the advanced view.
+- 2026-12-07, David's decision: ticket 05, a sleeping zone seen without a click, and the reason a zone is awake shown to the game master (VMCT writes it in the `sitac` block).
+- Ticket 05: VMCT writes `wake_reason` in this PR ([#1447](https://github.com/VEAF/VEAF-Mission-Creation-Tools/pull/1447)); the website in [VEAF/website-2026#254](https://github.com/VEAF/website-2026/pull/254), waiting for David's go. The bot needs no change: its whitelist already keeps `wake_reason` to the full view.

@@ -79,6 +79,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **Each convoy of the `sitac` block names its group** (FEAT-CAMPAIGN-SITAC-PARITY, David, 2026-12-07): the `convoys` entries gain `group`, the same name as the `group` of the convoy's vehicles in `units`. The website places each convoy's truck at its own lead vehicle with it; without it, two convoys of one side heading for the same zone could not be told apart.
 
+- **Each zone of the `sitac` block says why it is awake** (FEAT-CAMPAIGN-SITAC-PARITY ticket 05, David, 2026-12-07): `wake_reason` is `always` (a front zone, or the target of a sortie), `player` or `ai`, absent when nothing calls for the zone (a sleeping zone waiting for a place among the awake ones has one). Read from the dormancy pass, which does not change. The bot passes it to the game master's view only; the website shows it to the game master on hovering a zone.
+
 ## [6.42.0] — 2026-12-04
 
 - **The vehicles of a zone's garrison drive about it and scatter when attacked** (FIX-CAMPAIGN-REX-FIELD-REPORTS 01, Rex's report of 2026-11-29): armour, artillery and lorries of a persistent campaign's zones now move to a random point of their zone every ten minutes or so, in platoons, and use DCS's "disperse on attack" when hit; infantry, air defence and the SAM sites under Skynet stay put. The new `dynamic.garrison` block chooses `behaviour: wander` (default) or `static`, and the range, the pause and the dispersal time. What the campaign records does not depend on where a vehicle stands: sleep, wake, repair and capture work as before. Not measured in game: a flight check stays.

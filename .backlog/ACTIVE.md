@@ -6,6 +6,10 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
+### [FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS](FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS/PRD.md) · 🔄
+
+A blue pilot on a blue rear base of the campaign had no CTLD logistics on 2026-12-07: the logistics module took the campaign's ownership for a capture (class A→B) and waited for ground troops a sleeping zone never puts in the world, and Abu al-Duhur's garrison stands out of the probe's 2 km. Two fixes decided by David: a friendly player wakes his zone, and a campaign base's logistic zone follows the campaign's owner with no troops required.
+
 ### [FEAT-CAMPAIGN-CHAINED-MISSIONS](FEAT-CAMPAIGN-CHAINED-MISSIONS/PRD.md) · 🔄
 
 A campaign of chained persistent missions: each mission covers a limited sector, has objectives (destruction first) and ends when they are met; `campaign next` builds the next one from a reduced bridgehead, and a national economy carries over, so the capacity destroyed in one sector lowers the enemy's starting stock in the next. Garrison and SAM tables become settable per campaign, so red can field Western or Israeli equipment while players stay blue. Framed by the control session on 2026-12-06 from David's Israel scenario on the Syria map; six tickets, one PR. Tickets 01 to 05 implemented on 2026-12-06 and waiting for flight checks (🧑); 06 (the Israel campaign) is not started.

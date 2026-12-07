@@ -40,10 +40,6 @@ The destroyed scenery (11 203 objects, 768 KB, 90 % of the campaign state) is wr
 
 Nothing reappears in a campaign zone unseen, and a damaged factory repairs slowly. After the Al-Safira garrison came back by a timer under the strafing aircraft (2026-12-05): a zone that supplies itself gets a static, hot convoy and a two-minute warning to the players instead of a timer; the delay starts after a quiet period of 300 s and grows by 5 min per destroyed factory building; a destroyed building stays down 30 minutes, helicopters included; one rule (under fire, enemy convoy, enemy on the ground) decides whether a zone can be supplied, for the network, helicopters, crates and troops; `world.removeJunk` clears the wreck before a unit is brought back. Asked by David 2026-12-05; one PR. All five tickets are implemented and tested in Lua; what needs DCS (hot convoy, `removeJunk`, delays, the 5 min slope) is a flight check for David, and the PR awaits his review.
 
-### [FIX-DCS-CHECKS-2026-12-04](FIX-DCS-CHECKS-2026-12-04/PRD.md) · 🧑
-
-What David's in-game checks of 2026-12-04 found (#1398): a tanker moved by `veafMove` left DCS's Tanker menu until past its first waypoint (#1378), its escort linked as `Arco 1 - Escort` was not moved, the `-awacs` AWACS had no callsign and its escort would not join it, and `-cargoships` asked Skynet for cargo ships with no radar. One PR. Waits for R59 in `DCS-SESSION-TODO.md` (no pilot needed).
-
 ### [FIX-1320-FARP-CTLD2](FIX-1320-FARP-CTLD2/PRD.md) · 🧑
 
 Issue #1320 (Sharko): under CTLD 2 a VEAF FARP was a logistic zone only, and stayed one once destroyed. It is now a troop zone too, and both zones go when it is destroyed. One ticket, branch `fix/1320-farp-ctld2`. Waits for the local check R57 of `DCS-SESSION-TODO.md` (no pilot).
@@ -63,10 +59,6 @@ The recon commands taught by the eight Open Training photo shoots (2026-11-17/18
 ### [FIX-CAMPAIGN-FIFTH-SERVER-FLIGHT](FIX-CAMPAIGN-FIFTH-SERVER-FLIGHT/PRD.md) · 🧑
 
 What the 22/11 afternoon on the Campagne server showed. Done: red strikes open fire on their targets only (ROE OPEN_FIRE, not weapons free), an AWACS holds `awacs_standoff` (100 km) from every enemy zone, a supply helicopter's timeout comes from its distance. Waiting: the in-game checks, and ticket 02's DCS measure (a Hawk inside the garrison's mixed group), not taken since DCS was not running; the red medium-range batteries turned out to be groups of their own already. PR into `feature/dynamic-campaign`.
-
-### [FIX-SPAWN-GROUP-FIRST-ROUTE](FIX-SPAWN-GROUP-FIRST-ROUTE/PRD.md) · 🧑
-
-A ground group spawned with a destination or a route (`veafSpawnCore`) got it in its creation frame, where DCS drops it; it now gets it 5 s later, as FIX-GROUNDAI-CLOSE-IN-REACHABLE did for the convoys. Its route already drove off road to the nearest road first (`generateVehiclesRoute`), now pinned by a test. Merged in #1331 (2026-11-22), shipped in 6.39.0. Waits for the local check: in a test mission, spawn a group with a destination by marker, away from any road; it leaves within 10 s and reaches the road (David's DCS, through the bridge).
 
 ### [FIX-CAMPAIGN-SECOND-SERVER-FLIGHT](FIX-CAMPAIGN-SECOND-SERVER-FLIGHT/PRD.md) · 🧑
 
@@ -131,14 +123,6 @@ Three small items from the dcs-sms study: DCS coordinate conventions documented,
 ### [DOC-PROMPTS-TWO-CARRIERS](DOC-PROMPTS-TWO-CARRIERS/PRD.md) · 🧑
 
 The Open Training and objective-mission prompts ask for both the Stennis and the Roosevelt, each with its own TACAN, ICLS, Link 4 and frequencies. Prompt text only; waits on a mission built from it.
-
-### [FEAT-AIRFIELD-FREQS-IN-ATIS](FEAT-AIRFIELD-FREQS-IN-ATIS/PRD.md) · 🧑
-
-The ATIS and the welcome brief give the airfield's own tower and TACAN frequencies (and the mission's `bases` channel when it differs), from a reference table loaded with the scripts. Done and tested on the mocks; waits on its in-game check, R40 in `DCS-SESSION-TODO.md`.
-
-### [FEAT-AIRWAVES-QRA-MERGE](FEAT-AIRWAVES-QRA-MERGE/PRD.md) · 🧑
-
-One shared base (`veafReactiveZone`) under QRA and AirWaves, which keep their own state machines; entity links, mobile zones, friendly and support groups, closed zones, QRA logistics in YAML, and #1078. Done and tested on the mocks; waits on its in-game check, R43 in `DCS-SESSION-TODO.md`.
 
 ### [FEAT-CAMPAIGN-MISSION-BRIEFING](FEAT-CAMPAIGN-MISSION-BRIEFING/PRD.md) · 🧑
 

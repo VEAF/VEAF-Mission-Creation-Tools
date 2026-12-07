@@ -6,6 +6,22 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FEAT-AIRWAVES-QRA-MERGE](FEAT-AIRWAVES-QRA-MERGE/PRD.md) · ✅
+
+One shared base (`veafReactiveZone`) under QRA and AirWaves, which keep their own state machines; entity links, mobile zones, friendly and support groups, closed zones, QRA logistics in YAML, and #1078. Closed 2026-12-07 on R43, all five items seen in game through the bridge with AI aircraft standing for the humans: an untouched QRA scrambles and rearms, a QRA follows a sailing carrier, a deferred wave keeps its zone waiting, lost friendlies lose the zone, a closed zone warns, shells and destroys an intruder and leaves the first pilot alone. Found on the way: an alias drops `delayed` (FIX-DCS-CHECKS-2026-12-07 ticket 04).
+
+### [FIX-DCS-CHECKS-2026-12-04](FIX-DCS-CHECKS-2026-12-04/PRD.md) · ✅
+
+What David's in-game checks of 2026-12-04 found (#1398): the tanker moved by `veafMove` and its Tanker menu (#1378), the escort linked as `Arco 1 - Escort`, the `-awacs` callsign, `-cargoships` and Skynet. Closed 2026-12-07 on R59: the escort moved with its tanker, the AWACS has its callsign, the Tanker menu comes back after 151 s (2.5 min, not the minute intended). What the checks left — the escort that does not join a group added by script, the Tanker menu delay — is in FIX-DCS-CHECKS-2026-12-07.
+
+### [FEAT-AIRFIELD-FREQS-IN-ATIS](FEAT-AIRFIELD-FREQS-IN-ATIS/PRD.md) · ✅
+
+The ATIS and the welcome brief give the airfield's own tower and TACAN frequencies, and the mission's `bases` channel beside it when it differs, from a reference table loaded with the scripts. Closed 2026-12-07 on R40, seen in game on the demo: the ATIS of Batumi, Kutaisi and Senaki, the carrier with no Tour line, the welcome brief, and a different mission channel set through the bridge (silenced: the mission channel alone; not silenced: both lines; equal: one line).
+
+### [FIX-SPAWN-GROUP-FIRST-ROUTE](FIX-SPAWN-GROUP-FIRST-ROUTE/PRD.md) · ✅
+
+A ground group spawned with a destination or a route (`veafSpawnCore`) gets it 5 s after its birth instead of in its creation frame, where DCS dropped it; its route drives off road to the nearest road first. Merged in #1331, shipped in 6.39.0. Closed 2026-12-07: seen in game through the bridge, a `QRC_blue` group spawned 884 m from any road drove off within the 5 s delay, reached the road at 184 s and followed it toward its destination.
+
 ### [FEAT-CAMPAIGN-SAVE-INCREMENTAL](FEAT-CAMPAIGN-SAVE-INCREMENTAL/PRD.md) · ✅
 
 The campaign save is written a little at a time into two slots, the older first, each ending with a keyword that says it is whole; the reload and the bot take the newest whole slot. Delivered in VMCT #1412 (2026-12-06) and in the bot plugin (VEAF-DCSServerBot `veaf-3.0.5`, commit 568b4eaa). Closed 2026-12-07 on David's word: he runs none of the in-game checks, usage will tell. Flight check: kill DCS with `taskkill` during a save several times in a row; the server restarts on the previous whole slot, and `dcs.log` says which. Also time the snapshot tick and one batch of 50 units on the Campagne mission through the bridge: the numbers set the default `save_batch_units`.

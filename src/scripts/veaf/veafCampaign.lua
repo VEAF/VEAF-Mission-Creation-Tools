@@ -5513,7 +5513,8 @@ end
 
 --- Send the next batch of a ground pass: up to `realtime.batch_units` of its units, read now, in the state file's
 --- `units` shape (`sitacUnitOf`) plus their `name`. `first` is the rank of the batch's first unit in the pass, `total`
---- the units of the pass; a unit that died since the pass began is left out, and `count` says how many were sent.
+--- the units of the pass, `last` true on the batch that ends it; a unit that died since the pass began is left out,
+--- and `count` says how many were sent.
 --- @param pass table `{ number, refs, next }`
 --- @return boolean true when the pass is over
 local function sendGroundBatch(pass)
@@ -5543,6 +5544,7 @@ local function sendGroundBatch(pass)
     first = first,
     count = #units,
     total = #pass.refs,
+    last = pass.next > #pass.refs,
     units = units,
   })
   return pass.next > #pass.refs

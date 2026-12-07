@@ -544,7 +544,7 @@ Les messages envoyés au bot, par `dcsbot.sendBotTable` :
 | `command` | Contenu |
 |---|---|
 | `campaignLivePlayers` | `time`, `players` : la forme de `players` dans le bloc `sitac` (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`), plus `name` (l'unité), `heading` (degrés depuis le nord de la carte) et `speed` (m/s) |
-| `campaignLiveUnits` | `time`, `pass` (numéro du passage), `first` (rang de la première unité du lot dans le passage), `count`, `total` (unités du passage), `units` : la forme de `units` dans le bloc `sitac`, plus `name` |
+| `campaignLiveUnits` | `time`, `pass` (numéro du passage), `first` (rang de la première unité du lot dans le passage), `count`, `total` (unités du passage), `last` (vrai sur le lot qui finit le passage), `units` : la forme de `units` dans le bloc `sitac`, plus `name` |
 | `campaignRefresh` | `time`, `captures` : la liste des `{ zone, side }` que la sauvegarde qui vient d'être écrite contient |
 
 ## Les zones en sommeil {#dormancy}

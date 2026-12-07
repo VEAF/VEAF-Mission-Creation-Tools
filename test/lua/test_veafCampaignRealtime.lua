@@ -329,6 +329,9 @@ function TestCampaignRealtime:test_a_pass_covers_every_unit_once_in_batches()
     end
   end
   luaunit.assertEquals(firsts, { 1, 3, 5, 7, 9 })
+  for index, batch in ipairs(batches) do
+    luaunit.assertEquals(batch.last, index == #batches)
+  end
   local count = 0
   for _ in pairs(names) do
     count = count + 1

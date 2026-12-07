@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [FIX-FATCOW-FARP-NO-SERVICE](FIX-FATCOW-FARP-NO-SERVICE/PRD.md) · ⬜
+
+The FARP a Fat Cow lays down gives no service while an enemy ground unit stands within 1.5 to 3 km: DCS makes it contested and the ground crew stops answering. Measured 2026-12-07 on the campaign mission through the bridge, with red CSAR ejected pilots (invisible, immortal) 158 m away; with `autoCapture(false)` the FARP stays blue and serves. The fix is in CTLD (ticket 02).
+
 ### [FEAT-CLEAR-GROUND-COVERAGE](FEAT-CLEAR-GROUND-COVERAGE/PRD.md) · ⬜
 
 Widen the shipped clear-ground catalogues to the places missions are built — round airfields, towns, road axes — under a weight ceiling per theatre. Needs a survey flown in DCS, so David's time; split from FIX-DEMO-VIDEO-FINDINGS (2026-10-23).

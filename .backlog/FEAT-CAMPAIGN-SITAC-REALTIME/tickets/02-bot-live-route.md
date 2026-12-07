@@ -1,6 +1,6 @@
 # 02 — The bot plugin opens the lease, keeps the last table, serves it to the game master
 
-Status: ⬜ ready (after ticket 01)
+Status: 🔄 in progress
 Type: feature
 Repository: `VEAF/DCSServerBot` (the campaign plugin of FEAT-CAMPAIGN-BOT-PLUGIN)
 

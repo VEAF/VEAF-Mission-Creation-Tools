@@ -32,6 +32,10 @@ Partial:
 11. Freshness: a countdown, the age of the data with a colour, a click to refresh now (today a 30 s refresh and banners).
 12. Language: a FR/EN selector; the English table exists, the campaign page is fixed in French.
 
+Added by David the same day:
+
+13. Convoys as their real vehicles. A convoy is drawn as one small truck, which is right for a pilot; the game master sees the **real vehicles** at their places, and so does a pilot once the convoy is **detected**. The `units` block already carries one entry per convoy vehicle with its position and its `detected` tag (FEAT-CAMPAIGN-SITAC-UNITS ticket 01: a red convoy is `detected` once the players were told of it), so this is the site's drawing only.
+
 ## Scope (one repository: `VEAF/website-2026`, one PR)
 
 | # | Ticket |
@@ -39,6 +43,6 @@ Partial:
 | 01 | [The full-screen page: layout, panels, toolbar, and the embedded view made compact](tickets/01-fullscreen-page.md) |
 | 02 | [Map tools: ruler, cursor coordinates, markpoints, settings](tickets/02-map-tools.md) |
 | 03 | [Information panels: ranking, objectives, missions, ejected pilots, sortable tables](tickets/03-info-panels.md) |
-| 04 | [Map polish: zoom labels, freshness, language](tickets/04-map-polish.md) |
+| 04 | [Map polish: zoom labels, freshness, language, convoy vehicles](tickets/04-map-polish.md) |
 
 Ticket 01 comes first: the others put their tools and panels in its layout. FEAT-CAMPAIGN-SITAC-REALTIME ticket 03 puts its switch in the same toolbar.

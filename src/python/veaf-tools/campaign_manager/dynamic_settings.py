@@ -140,6 +140,7 @@ _SCHEMA: dict[str, Check | dict[str, Check]] = {
     "helicopter_garrison": _positive,
     "convoy_timeout": _positive,
     "assault_speed": _positive,
+    "supply_speed": _positive,
     "convoy_report_seconds": _positive,
     "fall_back_seconds": _positive,
     "retire_quiet_seconds": _natural,

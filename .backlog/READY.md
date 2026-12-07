@@ -35,3 +35,7 @@ The campaign save is written a little at a time, never in one frame. No size cei
 ### [CHORE-CAMPAIGN-FOLLOWUPS-2026-12-07](CHORE-CAMPAIGN-FOLLOWUPS-2026-12-07/PRD.md) · ⬜
 
 The loose ends of the evening of 2026-12-06: documentation links to `/latest/` after the release, the public campaign artifact, stale backlog statuses, in-game checks still owed, the Israel campaign questions. Two tickets.
+
+### [FIX-CAMPAIGN-SLOPE-AWARE-SITES](FIX-CAMPAIGN-SLOPE-AWARE-SITES/PRD.md) · ⬜
+
+A SAM or artillery site is placed without looking at the slope, and the IRIS-T SLM on waypoint 9 of the Oronte campaign does not deploy on one (Rex, 2026-12-07). Measure what DCS tolerates per type, then check the slope at the candidate point and move the site to flat ground, never blocking a mission. Two tickets.

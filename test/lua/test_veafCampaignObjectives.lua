@@ -195,6 +195,24 @@ function TestObjectives:test_a_mission_with_no_objective_judges_nothing_and_keep
   luaunit.assertEquals(veafCampaign.checkOutcome(), "victory")
 end
 
+function TestObjectives:test_no_zone_left_to_the_enemy_is_not_a_victory_while_an_objective_is_not_met()
+  start({ DESTROY_POTI })
+  for _, name in ipairs({ "Senaki", "Poti", "Zugdidi" }) do
+    veafCampaign.zones[name].entry.owner = "blue"
+  end
+  luaunit.assertNil(veafCampaign.checkOutcome())
+  luaunit.assertNil(veafCampaign.over)
+  destroyBuildings("Poti")
+  veafCampaignObjectives.evaluate()
+  luaunit.assertEquals(veafCampaign.over, "victory")
+end
+
+function TestObjectives:test_the_players_holding_no_zone_is_still_a_defeat_with_objectives()
+  start({ DESTROY_POTI })
+  veafCampaign.zones["Kobuleti"].entry.owner = "red"
+  luaunit.assertEquals(veafCampaign.checkOutcome(), "defeat")
+end
+
 function TestObjectives:test_an_episodic_campaign_judges_no_objective_in_flight()
   veafCampaign.data = missionData({ CAPTURE_SENAKI })
   veafCampaign.data.persistent = nil
@@ -312,6 +330,18 @@ function TestObjectives:test_a_long_range_battery_is_destroyed_when_its_whole_gr
   veafCampaign.zones["Zugdidi"]:onUnitLost(2, 2)
   luaunit.assertNil(veafCampaign.over, "the battery is gone, but nothing has judged it yet")
   luaunit.assertEquals(veafCampaignObjectives.evaluate(), "victory")
+end
+
+function TestObjectives:test_a_zone_with_its_own_garrison_list_has_no_battery_group_to_destroy()
+  -- `campaign validate` refuses the objective on such a zone: its garrison is one group, drawn from the list
+  start({ { kind = "destroy_battery", zones = { "Zugdidi" } } })
+  local entry = veafCampaign.zones["Zugdidi"].entry
+  entry.garrison = { entry.garrison[1] }
+  for _, unit in ipairs(entry.garrison[1].units) do
+    unit.alive = false
+  end
+  luaunit.assertNil(veafCampaignObjectives.evaluate())
+  luaunit.assertFalse(veafCampaignObjectives.states[1].met)
 end
 
 function TestObjectives:test_a_zone_that_lost_its_whole_garrison_has_no_battery_left()

@@ -5671,8 +5671,8 @@ function veafCampaign.savedPart(name)
   return veafCampaign.savedParts and veafCampaign.savedParts[name]
 end
 
---- End a persistent campaign when one side holds no zone left: the enemy none is a victory, the players
---- none a defeat. Said to everyone; nothing more is captured nor sent, and every save from now on is
+--- End a persistent campaign when one side holds no zone left: the enemy none is a victory (unless the mission
+--- has objectives: they alone win it), the players none a defeat. Said to everyone; nothing more is captured nor sent, and every save from now on is
 --- marked reset, so the next load of the mission starts a fresh campaign.
 --- @return string|nil the outcome, when the campaign ended now
 function veafCampaign.checkOutcome()
@@ -5686,7 +5686,10 @@ function veafCampaign.checkOutcome()
     end
   end
   local player = veafCampaign.playerSide()
-  local outcome = (held[veafCampaign.enemyOf(player)] == 0 and "victory") or (held[player] == 0 and "defeat") or nil
+  -- a mission with objectives is won by its objectives only: an enemy without a zone left is not a victory
+  local objectives = veafCampaignObjectives and veafCampaignObjectives.active
+  local won = held[veafCampaign.enemyOf(player)] == 0 and not objectives
+  local outcome = (won and "victory") or (held[player] == 0 and "defeat") or nil
   if outcome then
     veafCampaign.endCampaign(outcome)
   end

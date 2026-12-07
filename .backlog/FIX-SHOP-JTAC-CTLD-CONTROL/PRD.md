@@ -1,6 +1,6 @@
 # FIX-SHOP-JTAC-CTLD-CONTROL — the shop's JTAC drone is controlled like a CTLD JTAC
 
-Status: ⬜ ready
+Status: ✅ done (CTLD PR #357, 2026-12-07; in-game check on the server, see DONE.md)
 
 David, 2026-12-06, on the VEAF Campagne server: the JTAC drone bought in the shop (300 credits) at Kuweires cannot be controlled as a JTAC is in CTLD, and ignores CTLD's target priorities. His preference: make it controllable by CTLD rather than rewrite the control and the priorities in VMCT.
 

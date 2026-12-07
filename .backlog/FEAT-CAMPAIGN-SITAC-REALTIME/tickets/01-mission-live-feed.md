@@ -27,7 +27,7 @@ The tests pass, `stylua` and `luacheck` are clean, and the live table's format i
 ## What was found in DCSServerBot (`VEAF/DCSServerBot`, branch `veaf-3.0.5`)
 
 - **Mission → bot.** `dcsbot.sendBotTable(tbl, channel)` exists in the mission environment: it is defined in `Scripts/net/DCSServerBot/DCSServerBot.lua` (UDP to the bot, `net.lua2json`, cut in chunks above `MAX_CHUNK`), loaded into the mission by the `mission` plugin's hook (`plugins/mission/lua/callbacks.lua`, `utils.loadScript('DCSServerBot.lua')`). The bot routes the table by its `command` to the plugins' `EventListener` methods decorated `@event(name=...)`, as `plugins/srsgateway/listener.py` does for `srsSay`.
-- **Bot → mission.** `server.send_to_dcs({"command": X, ...})` reaches the hook environment, where `Scripts/net/DCSServerBot/DCSServerBotMain.lua` calls `dcsbot[X](json)`; a plugin defines it in its `lua/commands.lua` (installed into each server by `core/data/impl/serverimpl.py` `_install_luas` at start), and reaches the mission with `net.dostring_in('mission', 'a_do_script(...)')`, as `plugins/gamemaster/lua/commands.lua` does for `do_script`.
+- **Bot → mission.** `server.send_to_dcs({"command": X, ...})` reaches the hook environment, where `Scripts/net/DCSServerBot/DCSServerBotMain.lua` calls the function `dcsbot[X]` with the table; a plugin defines it in its `lua/commands.lua` (installed into each server by `core/data/impl/serverimpl.py` `_install_luas` at start), and reaches the mission with `net.dostring_in('mission', 'a_do_script(...)')`, as `plugins/gamemaster/lua/commands.lua` does for `do_script`.
 
 ## Done (2026-12-07)
 

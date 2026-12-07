@@ -122,6 +122,7 @@ class TestTheDynamicBlock:
             "territory": {"enabled": True, "margin": 50000},
             "support": {"assets": ["AWACS Magic"], "awacs_standoff": 120000},
             "skynet": {"enabled": False},
+            "realtime": {"players_seconds": 2, "ground_seconds": 5, "batch_units": 30},
         }
         dynamic = _persistent(dynamic=block).dynamic
         for key, value in block.items():
@@ -133,6 +134,9 @@ class TestTheDynamicBlock:
             ({"wake_radius": 0}, "dynamic.wake_radius"),
             ({"wake_radius": True}, "dynamic.wake_radius"),
             ({"save_batch_units": 0}, "dynamic.save_batch_units"),
+            ({"realtime": {"players_seconds": 0}}, "dynamic.realtime.players_seconds"),
+            ({"realtime": {"batch_units": 1.5}}, "dynamic.realtime.batch_units"),
+            ({"realtime": {"rate": 1}}, "dynamic.realtime.rate"),
             ({"ground_wake_radius": 0}, "dynamic.ground_wake_radius"),
             ({"reach_wake_margin": -1}, "dynamic.reach_wake_margin"),
             ({"front_depth": 0}, "dynamic.front_depth"),

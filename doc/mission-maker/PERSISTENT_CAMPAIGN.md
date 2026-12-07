@@ -527,6 +527,26 @@ Un rôle de campagne se donne à la main (Administration, Utilisateurs) ou depui
 Les rôles sont alors posés ou retirés à la connexion puis toutes les heures, d'après les rôles du membre sur le Discord de VEAF ; il faut un compte Discord lié.
 Côté serveur, le Caddyfile de `VEAF-Servers` laisse passer `/serverapi/campaign/list` et `/serverapi/campaign/sitac` vers le bot.
 
+### Le temps réel du game master {#realtime}
+
+La sauvegarde n'est réécrite que toutes les `save_seconds` (60 s) : rafraîchir la carte plus vite ne montre rien de neuf.
+Pour suivre les avions au plus près, la mission envoie aussi les positions directement au bot, mais seulement à la demande.
+
+- Le plugin `campaign` du bot ouvre un **bail** en appelant `veafCampaign.realtimeLease(secondes)` dans la mission : 60 s par défaut, 300 s au plus.
+  Le site renouvelle ce bail tant qu'un game master garde le bouton « Temps réel » allumé ; sans renouvellement, la mission s'arrête d'elle-même à la fin du bail.
+- Pendant le bail, la mission envoie au bot les avions des joueurs toutes les `realtime.players_seconds` (1 s) : position, cap, altitude et vitesse.
+- Elle envoie aussi les unités au sol toutes les `realtime.ground_seconds` (3 s), par lots de `realtime.batch_units` (50) par tick, pour qu'un tick ne parcoure jamais toutes les unités.
+- Sans bail, la mission n'envoie rien. Sans DCSServerBot, elle n'envoie rien non plus et ne signale aucune erreur.
+- À chaque capture, la mission lance une sauvegarde puis, une fois le fichier écrit, demande au bot de le relire (`campaignRefresh`) : la zone change de couleur sur la carte sans attendre la lecture suivante. Ce push part avec ou sans bail.
+
+Les messages envoyés au bot, par `dcsbot.sendBotTable` :
+
+| `command` | Contenu |
+|---|---|
+| `campaignLivePlayers` | `time`, `players` : la forme de `players` dans le bloc `sitac` (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`), plus `name` (l'unité), `heading` (degrés depuis le nord de la carte) et `speed` (m/s) |
+| `campaignLiveUnits` | `time`, `pass` (numéro du passage), `first` (rang de la première unité du lot dans le passage), `count`, `total` (unités du passage), `last` (vrai sur le lot qui finit le passage), `units` : la forme de `units` dans le bloc `sitac`, plus `name` |
+| `campaignRefresh` | `time`, `captures` : la liste des `{ zone, side }` que la sauvegarde qui vient d'être écrite contient |
+
 ## Les zones en sommeil {#dormancy}
 
 Loin des joueurs, une zone n'a aucune unité dans le monde : sa garnison n'est qu'une ligne de la sauvegarde, avec ses pertes.
@@ -1098,6 +1118,9 @@ garrison_types:
 |---|---|---|
 | `save_seconds` | 60 | intervalle entre deux sauvegardes |
 | `save_batch_units` | 50 | éléments écrits par tick d'une sauvegarde (unités, bâtiments détruits, unités de garnison d'une zone) : une estimation, pas encore mesurée en jeu |
+| `realtime.players_seconds` | 1 | secondes entre deux envois des avions des joueurs au bot, pendant le [temps réel](#realtime) |
+| `realtime.ground_seconds` | 3 | secondes entre deux passages sur les unités au sol, pendant le temps réel |
+| `realtime.batch_units` | 50 | unités au sol envoyées par tick d'un passage |
 | `wake_radius` | 60000 | mètres : un joueur ennemi aussi près réveille une zone |
 | `ground_wake_radius` | 10000 | mètres : un groupe au sol ennemi qui n'est pas une garnison, aussi près, réveille une zone ; les véhicules posés dans l'éditeur ne réveillent rien |
 | `reach_wake_margin` | 20000 | mètres : un avion ennemi aussi loin au-delà de la portée de la défense d'une zone la réveille |

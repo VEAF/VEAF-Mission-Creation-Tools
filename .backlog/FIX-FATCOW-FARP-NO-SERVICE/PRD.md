@@ -1,6 +1,6 @@
 # FIX-FATCOW-FARP-NO-SERVICE — the FARP a Fat Cow lays down does not refuel
 
-Status: 🧑 waiting-human (reopened 2026-12-07: cause unknown, reproduction on the campaign mission under way)
+Status: ⬜ ready (cause measured 2026-12-07: enemy soldiers near the FARP make it contested; fix in CTLD, ticket 02)
 
 Found on 2026-12-06 on the VEAF Campagne server: a Fat Cow lands near Al-Safira, the scene is laid out and the log says `deployed, FARP 'CTLD_FatCow_FARP_1', 4800 kg of fuel`, but a helicopter set down on it is not served.
 
@@ -16,6 +16,22 @@ Found on 2026-12-06 on the VEAF Campagne server: a Fat Cow lands near Al-Safira,
 The lot was closed the same day on the theory that the Ka-50 radio selector (GRND CREW) was the cause. That was wrong, or at least unproven: Rex confirms he was on GRND CREW on the dynamic mission, and still got no service. The CTLD bench test of 2026-12-07 only shows that the FARP answers "copy" when the radio is set; it does not show that a wrong setting was what refused service on the server. The cause is therefore unknown again, and the three open causes above stand (the red soldiers near the FARP, the coalition, anything specific to the dynamic mission).
 
 Next step: reproduce on the campaign mission as it runs on the server, through the DCS bridge, with a Fat Cow and ejected CSAR soldiers close by, with and without them. Each conclusion rests on a measurement taken with and without the condition.
+
+## Measured (2026-12-07, campaign mission, DCS bridge)
+
+The production `.miz` (`Campagne_Oronte.miz`, same SHA-256 as the server's `.orig`, `BA6DA13B…`) and the production campaign save, with the bridge prepended and one plain Ka-50 III client slot added 4.3 km west of Aleppo (no object within 200 m, nearest red unit 35.7 km). A CH-47 cow was registered with `CTLDFatCowManager:addCow` and deployed; David sat on the ground 70 m from it and asked the ground crew, selector on GRND CREW. Ejected pilots were spawned by `csar.addCsar` (red: `Infantry AK`, immortal, invisible, weapons hold), exactly as the campaign does.
+
+| Condition | FARP coalition | Ground crew |
+|---|---|---|
+| no enemy | 2 (blue) from the deployment | "copy"; FARP fuel 4800 → 4388 kg, Ka-50 41 → 70 % |
+| red pilots at 158 m and 326 m | 3 (contested) within 15 s | no answer |
+| pilots removed | 2 again (`BASE_CAPTURED` by the fuel depot) | "copy"; FARP fuel 4388 → 4242 kg |
+| one red pilot at 600 m / 1500 m / 3000 m | 3 / 3 / 2 | not asked |
+| `Airbase:autoCapture(false)`, one red pilot at 600 m | stays 2 | "copy" |
+
+Cause: hypothesis (a). An enemy ground unit within 1.5 to 3 km of the FARP makes it contested, and a contested FARP gives no service; invisibility and immortality do not stop a CSAR pilot from counting. The enemy is hidden on the campaign's F10 map, so the player sees nothing. It matches the server log of 2026-12-06: two `base captured` events on `CTLD_FatCow_FARP_1`, one by a blue Hummer, one by a red `Infantry AK`. Hypothesis (b) as written does not hold here: the FARP was blue from its deployment. The Ka-50 radio selector is not the cause.
+
+The DCS behaviour is recorded in `known-limitations.yaml` (`enemy-ground-unit-near-a-farp-stops-its-service`).
 
 ## Scope
 

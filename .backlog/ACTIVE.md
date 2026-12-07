@@ -32,10 +32,6 @@ The website map gets levels: visitor (the SITAC as it is today, the bot's `publi
 
 ## 🧑 Waiting for a human
 
-### [FIX-FATCOW-FARP-NO-SERVICE](FIX-FATCOW-FARP-NO-SERVICE/PRD.md) · 🧑
-
-The FARP a Fat Cow lays down gave no service to a player on the campaign server (2026-12-06); the cause is unknown. Closed wrongly on 2026-12-07 on the cockpit-radio theory, reopened the same day: Rex was on GRND CREW on the dynamic mission, and the CTLD bench test only shows the FARP answers when the radio is set. Being reproduced on the campaign mission with a Fat Cow and ejected CSAR soldiers close by, through the DCS bridge (ticket 01).
-
 ### [FEAT-CAMPAIGN-SCENERY-SAVE](FEAT-CAMPAIGN-SCENERY-SAVE/PRD.md) · 🧑
 
 The destroyed scenery (11 203 objects, 768 KB, 90 % of the campaign state) is written to a file of its own only when something falls, not every minute, with the same two slots and keyword as FEAT-CAMPAIGN-SAVE-INCREMENTAL; the state falls from 972 KB to 204 KB on the Campagne save. Noted for later by David 2026-12-06; questions to read first are in the PRD.

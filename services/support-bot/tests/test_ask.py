@@ -289,6 +289,13 @@ class TestThreadPermission(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(exchange.contents("post")[0], text("ask.error.no_thread", "fr"))
 
+    def test_the_message_names_both_permissions_a_thread_on_a_message_needs(self) -> None:
+        """Opening a thread on a message needs two permissions; the cause is not known, so both are named."""
+        self.assertIn("Créer des fils publics", text("ask.error.no_thread", "fr"))
+        self.assertIn("Voir les anciens messages", text("ask.error.no_thread", "fr"))
+        self.assertIn("Create Public Threads", text("ask.error.no_thread", "en"))
+        self.assertIn("Read Message History", text("ask.error.no_thread", "en"))
+
 
 class TestLanguage(unittest.IsolatedAsyncioTestCase):
     async def test_an_english_asker_is_answered_in_english(self) -> None:

@@ -362,8 +362,8 @@ live.
    with the thread. An answer that did not help is where somebody gives up, and it is also where a
    real bug most often surfaces first.
 
-If the bot cannot open a thread — usually a missing **Create Public Threads** permission — it says
-so and answers in the channel anyway. Losing the answer would be worse.
+If the bot cannot open a thread — a missing **Create Public Threads** or **Read Message History**
+permission — it says so and answers in the channel anyway. Losing the answer would be worse.
 
 **Nothing gets past step 1 without an answer.** Once the interaction is acknowledged, Discord shows
 "the bot is thinking" until something edits the response, so every later step runs under one guard:
@@ -742,10 +742,15 @@ Once, at <https://discord.com/developers/applications>:
    else — not message content, not the member list — and `tests/test_discord_adapter.py` asserts it
    never asks for them.
 3. **OAuth2 → URL Generator**: scopes `bot` and `applications.commands`; bot permissions **Send
-   Messages**, **Create Public Threads** and **Send Messages in Threads**. Invite it to the VEAF
-   guild with the generated URL.
+   Messages**, **Create Public Threads**, **Send Messages in Threads** and **Read Message
+   History**. Invite it to the VEAF guild with the generated URL.
    - Without *Create Public Threads* the bot still answers, in the channel, saying why.
-   - Without *Send Messages in Threads* it opens a thread it cannot write in. Grant both.
+   - Without *Read Message History* it cannot open a thread either: the thread is opened on the
+     bot's own message announcing the question, and Discord requires being able to read that
+     message back. It refuses with
+     403 *Missing Access* (code 50001) — a channel where `@everyone` denies it needs the bot's role
+     granted it explicitly. The bot answers in the channel, as above.
+   - Without *Send Messages in Threads* it opens a thread it cannot write in. Grant all three.
    - A forum configured through `SUPPORT_BOT_DISCORD_FORUM_CHANNEL_ID` normally needs **nothing
      granted on the channel itself**: opening a post there is *Send Messages* — which a forum's
      permission screen labels *Create Posts* — and writing into it is *Send Messages in Threads*,

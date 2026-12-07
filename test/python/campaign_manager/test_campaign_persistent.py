@@ -500,6 +500,15 @@ class TestTheObjectives:
         assert campaign is None
         assert t("campaign.issue.objective_no_battery", zone="Kobuleti") in _errors(issues)
 
+    def test_a_battery_objective_refuses_a_zone_with_its_own_garrison_list(self) -> None:
+        raw = copy.deepcopy(VALID)
+        raw["campaign"].update({"mode": "persistent", "objectives": [{"destroy_battery": "Senaki"}]})
+        senaki = next(zone for zone in raw["zones"] if zone["name"] == "Senaki")
+        senaki.update({"long_range_sam": True, "garrison": ["T-72B"]})
+        campaign, issues = parse_campaign(raw)
+        assert campaign is None
+        assert t("campaign.issue.objective_battery_explicit_garrison", zone="Senaki") in _errors(issues)
+
 
 def _with_kind(zone_name: str, kind: str) -> list[dict[str, Any]]:
     raw_zones = copy.deepcopy(VALID["zones"])

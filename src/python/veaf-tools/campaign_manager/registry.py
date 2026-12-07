@@ -232,6 +232,8 @@ def record_result(
         return None, [_error("result_other_campaign", found=result.campaign, expected=registry.campaign)]
     if result.mission != registry.current:
         return None, [_error("result_wrong_mission", found=result.mission, expected=registry.current)]
+    if result.outcome == "victory" and any(not item.met for item in result.objectives):
+        return None, [_error("result_unmet_objective", mission=result.mission)]
     record = MissionRecord(
         mission=result.mission,
         outcome=result.outcome,

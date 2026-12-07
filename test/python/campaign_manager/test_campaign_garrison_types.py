@@ -65,6 +65,28 @@ class TestReadingTheBlock:
         assert campaign is None
         assert t("campaign.issue.garrison_types_unknown", where="red.armor", name="Merkava_Mk99") in _errors(issues)
 
+    @pytest.mark.parametrize(
+        ("table", "name"),
+        [
+            ("armor", "UH-1H"),
+            ("armor", "LHA_Tarawa"),
+            ("armor", "HQ-7_LN_SP"),
+            ("armor", "Soldier M4 GRG"),
+            ("armor", "tarawa"),
+            ("infantry_ifv", "UH-1H"),
+            ("infantry", "M-1 Abrams"),
+        ],
+    )
+    def test_a_unit_of_another_category_is_refused_in_the_table(self, table: str, name: str) -> None:
+        block = {"red": {table: ["x"] if table == "infantry" else {1: ["x"]}}}
+        if table == "infantry":
+            block["red"][table] = [name]
+        else:
+            block["red"][table] = {1: [name]}
+        campaign, issues = _parse(block)
+        assert campaign is None
+        assert t("campaign.issue.garrison_types_unknown", where=f"red.{table}", name=name) in _errors(issues)
+
     def test_a_battery_that_is_no_group_alias_is_refused(self) -> None:
         # a unit type is no battery: the runtime asks `veafUnits.findGroup` for it
         campaign, issues = _parse({"red": {"long_range_sam": ["Merkava_Mk4"]}})

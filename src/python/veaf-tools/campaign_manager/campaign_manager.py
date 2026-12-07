@@ -702,6 +702,9 @@ def _check_objectives(campaign: CampaignDefinition, issues: list[ValidationIssue
         zone = campaign.zone(objective.zones[0])
         if not campaign.has_long_range_sam(zone):
             issues.append(_error("objective_no_battery", zone=zone.name))
+        elif zone.garrison:
+            # an explicit garrison list replaces the drawn one, battery included: the objective could never be met
+            issues.append(_error("objective_battery_explicit_garrison", zone=zone.name))
 
 
 def _parse_economy_floor(raw: Any, issues: list[ValidationIssue]) -> float:

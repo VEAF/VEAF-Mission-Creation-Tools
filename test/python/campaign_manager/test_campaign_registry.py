@@ -13,6 +13,7 @@ from campaign_manager.registry import (
     RESULT_KEYWORD,
     CampaignRegistry,
     MissionResult,
+    ObjectiveResult,
     load_registry,
     read_result,
     record_result,
@@ -147,6 +148,17 @@ class TestRecordingAResult:
         registry, issues = record_result(CampaignRegistry("Israel"), _result(mission=mission))
         assert registry is None
         assert issues[0].message == t("campaign.issue.result_wrong_mission", found=mission, expected=1)
+
+    def test_a_victory_with_an_objective_not_met_is_refused(self) -> None:
+        unmet = ObjectiveResult("destroy", ("Tel Hazor",), met=False, failed=False)
+        registry, issues = record_result(CampaignRegistry("Israel"), _result(objectives=(unmet,)))
+        assert registry is None
+        assert issues[0].message == t("campaign.issue.result_unmet_objective", mission=1)
+
+    def test_a_defeat_with_an_objective_not_met_is_recorded(self) -> None:
+        unmet = ObjectiveResult("destroy", ("Tel Hazor",), met=False, failed=False)
+        registry, issues = record_result(CampaignRegistry("Israel"), _result(outcome="defeat", objectives=(unmet,)))
+        assert issues == [] and registry is not None
 
     def test_the_same_result_twice_is_refused(self) -> None:
         once, _ = record_result(CampaignRegistry("Israel"), _result())

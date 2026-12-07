@@ -49,15 +49,38 @@ def _error(key: str, **kwargs: Any) -> ValidationIssue:
 
 
 @functools.lru_cache(maxsize=1)
-def _aliases(section: str) -> frozenset[str]:
-    """The lowercased aliases of one section of `veaf-units.yaml`: ``units`` or ``groups``."""
+def _entries(section: str) -> dict[str, str | None]:
+    """The lowercased aliases of one section of `veaf-units.yaml` (``units`` or ``groups``), each with its DCS type."""
     raw = yaml.safe_load(read_bundled_text("veaf_libs", "data", "veaf-units.yaml")) or {}
-    return frozenset(str(alias).lower() for entry in raw.get(section) or [] for alias in entry.get("aliases") or [])
+    return {
+        str(alias).lower(): entry.get("unitType")
+        for entry in raw.get(section) or []
+        for alias in entry.get("aliases") or []
+    }
 
 
-def _is_unit(name: str) -> bool:
-    """Whether the runtime can spawn this as a unit: a VEAF unit alias or a DCS type."""
-    return name.lower() in _aliases("units") or get_unit_category(name) is not None
+def _aliases(section: str) -> frozenset[str]:
+    """The lowercased aliases of one section of `veaf-units.yaml`."""
+    return frozenset(_entries(section))
+
+
+#: The DCS categories each table of units accepts: an aircraft or a ship in `armor` is refused.
+UNIT_CATEGORIES: dict[str, frozenset[str]] = {
+    "armor": frozenset({"Armor"}),
+    "infantry_ifv": frozenset({"Armor", "Unarmed"}),
+    "infantry": frozenset({"Infantry"}),
+}
+
+
+def _is_unit(name: str, key: str) -> bool:
+    """Whether the runtime can spawn this as a unit of the table `key`: a VEAF alias or a DCS type of its category."""
+    allowed = UNIT_CATEGORIES[key]
+    aliases = _entries("units")
+    if name.lower() in aliases:
+        category = get_unit_category(aliases[name.lower()] or "")
+        # a type the database does not carry (a mod) is a normal outcome: the alias is kept
+        return category is None or category in allowed
+    return get_unit_category(name) in allowed
 
 
 def _names(value: Any) -> list[str] | None:
@@ -85,14 +108,16 @@ def _parse_side(side: str, raw: Any, issues: list[ValidationIssue]) -> dict[str,
                 if isinstance(level, bool) or not isinstance(level, int) or level not in levels or names is None:
                     issues.append(_error("garrison_types_malformed", where=f"{where}.{level}"))
                     continue
-                kept[level] = _checked(names, where, issues, unit=True)
+                kept[level] = _checked(names, where, issues, unit=key)
             block[key] = kept
         elif key in LIST_KEYS:
             names = _names(value)
             if names is None:
                 issues.append(_error("garrison_types_malformed", where=where))
                 continue
-            block[key] = _checked(names, where, issues, unit=key == "infantry", group=key != "infantry")
+            block[key] = _checked(
+                names, where, issues, unit="infantry" if key == "infantry" else None, group=key != "infantry"
+            )
         elif key == STYLE_KEY:
             if value not in COALITIONS or value == side:
                 issues.append(_error("garrison_types_malformed", where=where))
@@ -104,12 +129,12 @@ def _parse_side(side: str, raw: Any, issues: list[ValidationIssue]) -> dict[str,
 
 
 def _checked(
-    names: list[str], where: str, issues: list[ValidationIssue], *, unit: bool = False, group: bool = False
+    names: list[str], where: str, issues: list[ValidationIssue], *, unit: str | None = None, group: bool = False
 ) -> list[str]:
     """Keep the names the runtime knows, reporting each one it does not."""
     kept = []
     for name in names:
-        known = _is_unit(name) if unit else (name.lower() in _aliases("groups") if group else False)
+        known = _is_unit(name, unit) if unit else (name.lower() in _aliases("groups") if group else False)
         if known:
             kept.append(name)
         else:

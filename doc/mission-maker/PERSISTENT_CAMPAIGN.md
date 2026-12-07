@@ -555,16 +555,17 @@ Elle réapparaît exactement comme elle était :
 - **toujours**, si elle est à moins de `front_depth` (40 km) de la ligne de front tracée sur la carte, ou si elle est reliée à une zone d'un autre camp, ou si une sortie la vise : l'ennemi qui contourne trouve du monde ;
 - quand un **avion de joueur ennemi** arrive à moins de `wake_radius` (60 km), ou à portée de sa défense antiaérienne plus `reach_wake_margin` (20 km) quand cette portée va plus loin ;
 - quand un **avion ennemi en vol**, IA comprise, arrive à portée de sa défense antiaérienne plus `reach_wake_margin` : un SAM longue portée se réveille donc bien plus tôt qu'une zone qui n'a que des canons ;
-- quand un **groupe au sol ennemi** qui n'est pas une garnison (convoi, troupes déposées, spawn) arrive à moins de `ground_wake_radius` (10 km).
+- quand un **groupe au sol ennemi** qui n'est pas une garnison (convoi, troupes déposées, spawn) arrive à moins de `ground_wake_radius` (10 km) ;
+- quand un **joueur de son camp** est à moins de `friendly_wake_radius` (5 km) de son centre, posé, ou en vol à moins de `friendly_wake_altitude` (300 m) du sol et à moins de `friendly_wake_speed` (150 km/h) : un hélicoptère qui vient charger trouve sa base gardée. Un ami qui passe haut ou vite ne réveille rien.
 
-Seuls les ennemis d'une zone la réveillent ; les véhicules posés dans l'éditeur et les avions pas encore activés ne réveillent rien.
+Parmi les avions IA et les groupes au sol, seuls les ennemis d'une zone la réveillent ; les véhicules posés dans l'éditeur et les avions pas encore activés ne réveillent rien.
 La portée d'une défense est celle de ses missiles, lue dans DCS pendant que la zone est éveillée et retenue dans la sauvegarde ; une zone jamais vue éveillée a une portée supposée (75 km avec un SAM longue portée, 20 km sinon).
 Elle disparaît quand personne n'est venu depuis `sleep_seconds` (600 s), sauf près du front.
 Éveillée, une zone garde sa garnison `sleep_margin` (20 km) plus loin qu'elle ne se réveille : un joueur qui oscille autour de 60 km ne la fait pas disparaître et réapparaître.
 Endormie depuis moins de `wake_rest_seconds` (300 s), elle ne se réveille que pour le front, une sortie ou un joueur, pas pour un avion IA qui passe.
 
 Au plus `max_awake_zones` (12) zones de l'arrière sont éveillées à la fois ; le front et les cibles de sorties ne comptent pas.
-Quand la limite est atteinte, une zone voulue par un joueur prend la place d'une zone voulue seulement par une IA, ou d'une zone voulue par un joueur plus lointain ; entre zones voulues par des IA, la première garde sa place, pour que des avions qui passent ne fassent pas apparaître et disparaître les zones en boucle.
+Quand la limite est atteinte, une zone voulue par un joueur prend la place d'une zone voulue seulement par une IA, ou d'une zone voulue par un joueur plus lointain ; une zone voulue par un joueur ami passe après toutes les autres ; entre zones voulues par des IA, la première garde sa place, pour que des avions qui passent ne fassent pas apparaître et disparaître les zones en boucle.
 Une seule zone se réveille à chaque battement de 10 s, pour ne pas faire apparaître tout le front d'un coup.
 Sa garnison arrive groupe par groupe, environ `wake_units_per_beat` (10) unités à chaque battement, la batterie longue portée en dernier, sans jamais couper un groupe (un lanceur séparé de son radar ne tire pas) : les 42 unités de Hama d'un coup gelaient le serveur ; la garnison d'une zone prise arrive de la même façon.
 
@@ -1134,6 +1135,9 @@ garrison_types:
 | `wake_rest_seconds` | 300 | une zone endormie depuis moins longtemps ne se réveille pas pour un avion IA |
 | `wake_units_per_beat` | 10 | unités d'une garnison qui apparaissent à chaque battement, au réveil ou après une prise ; un groupe n'est jamais coupé |
 | `max_awake_zones` | 12 | zones de l'arrière éveillées à la fois (le front et les cibles de sorties ne comptent pas) |
+| `friendly_wake_radius` | 5000 | mètres : un joueur du camp d'une zone, posé ou bas et lent, aussi près de son centre la réveille |
+| `friendly_wake_altitude` | 300 | mètres au-dessus du sol sous lesquels un joueur ami en vol compte |
+| `friendly_wake_speed` | 150 | km/h sous lesquels un joueur ami en vol compte |
 | `attacks` | `[red]` | les camps qui contre-attaquent seuls |
 | `attack_seconds` | 900 | intervalle entre deux contre-attaques d'un camp |
 | `max_convoys` | 3 | convois d'assaut d'un camp sur la route, au plus |

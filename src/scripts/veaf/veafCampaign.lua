@@ -87,6 +87,13 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   -- froze the server on 2026-11-17 (FIX-CAMPAIGN-SECOND-SERVER-FLIGHT 06)
   wake_units_per_beat = 10,
   max_awake_zones = 12, -- zones whose garrison is in the world at once, nearest the players first
+  -- FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS 01: on 2026-12-07 Rex landed at Taftanaz, a blue zone of the rear, and found
+  -- it empty. A player of a zone's side this close to its centre (metres), on the ground, or in the air lower than
+  -- `friendly_wake_altitude` (metres above the ground) and slower than `friendly_wake_speed` (km/h), wakes it.
+  -- Estimates, to tune in flight
+  friendly_wake_radius = 5000,
+  friendly_wake_altitude = 300,
+  friendly_wake_speed = 150,
   attacks = { "red" }, -- the sides that counter-attack an enemy zone on their own
   attack_seconds = 900, -- seconds between two counter-attacks of a side
   -- FEAT-CAMPAIGN-CONVOYS-FOLLOW-STRIKERS: on 2026-11-20 three players had red's three convoys to watch all evening. A
@@ -6148,6 +6155,32 @@ function veafCampaign.playerPoints(side)
   return points
 end
 
+--- Where the players of a side are who come to one of its zones (FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS 01): on the
+--- ground, or in the air lower than `friendly_wake_altitude` above the ground and slower than `friendly_wake_speed`,
+--- a helicopter coming in to load. A player passing over high or fast is not one.
+--- @param side string "blue" or "red"
+--- @return table points
+function veafCampaign.friendlyPlayerPoints(side)
+  local points = {}
+  local ceiling, top = veafCampaign.setting("friendly_wake_altitude"), veafCampaign.setting("friendly_wake_speed") / 3.6
+  for _, unit in ipairs(coalition.getPlayers(veafCampaign.SIDES[side]) or {}) do
+    if unit and unit.isExist and unit:isExist() then
+      local point = unit:getPoint()
+      local coming = not unit:inAir()
+      if not coming then
+        local velocity = unit:getVelocity() or { x = 0, y = 0, z = 0 }
+        local speed = math.sqrt(velocity.x ^ 2 + velocity.y ^ 2 + velocity.z ^ 2)
+        local height = point.y - land.getHeight({ x = point.x, y = point.z })
+        coming = height < ceiling and speed < top
+      end
+      if coming then
+        table.insert(points, point)
+      end
+    end
+  end
+  return points
+end
+
 --- The names of the ground groups in the world, both sides: at the first dormancy pass, the ones the mission
 --- was built with, which never wake a zone (a vehicle parked by the mission maker would keep its zone awake
 --- forever). Not at initialize: the FARPs' vehicles (veafGrass) and the interpreter's groups come 1-2 s later.
@@ -6299,8 +6332,9 @@ end
 --- Why a zone is wanted awake, most pressing first: "always" (on the front, or the target of a sortie),
 --- "player" (an enemy player within `wake_radius`, or within its air defence's reach plus
 --- `reach_wake_margin` when that is longer), "ai" (an enemy aircraft in the air within that reach plus
---- the margin, or an enemy ground group within `ground_wake_radius`).
-local WAKE_RANK = { always = 1, player = 2, ai = 3 }
+--- the margin, or an enemy ground group within `ground_wake_radius`), "friendly" (a player of its own side
+--- within `friendly_wake_radius`, on the ground or coming in low and slow: last, an enemy is more pressing).
+local WAKE_RANK = { always = 1, player = 2, ai = 3, friendly = 4 }
 
 --- One pass of the dormancy (David, 2026-11-16). A zone near the front line or targeted by a sortie is always
 --- awake, outside `max_awake_zones`; a zone of the rear wakes for its enemies only, and only the rear
@@ -6316,12 +6350,14 @@ function veafCampaign.updateDormancy(now)
   local radius, delay = veafCampaign.setting("wake_radius"), veafCampaign.setting("sleep_seconds")
   local groundRadius, margin = veafCampaign.setting("ground_wake_radius"), veafCampaign.setting("reach_wake_margin")
   local sleepMargin, rest = veafCampaign.setting("sleep_margin"), veafCampaign.setting("wake_rest_seconds")
-  local players = {}
+  local friendRadius = veafCampaign.setting("friendly_wake_radius")
+  local players, friends = {}, {}
   local awake, waking = {}, {}
   for _, zone in ipairs(veafCampaign.zoneList) do
     if zone.placed and veafCampaign.SIDES[zone.entry.owner] and zone.entry.garrison then
       local enemy = veafCampaign.enemyOf(zone.entry.owner)
       players[enemy] = players[enemy] or veafCampaign.playerPoints(enemy)
+      friends[zone.entry.owner] = friends[zone.entry.owner] or veafCampaign.friendlyPlayerPoints(zone.entry.owner)
       -- awake, a zone keeps its garrison a margin farther than it wakes: no sleep and wake again for a few km
       local extra = zone.awake and sleepMargin or 0
       local reach = veafCampaign.zoneReach(zone) + margin + extra
@@ -6336,6 +6372,9 @@ function veafCampaign.updateDormancy(now)
         zone.wakeReason = "player"
       elseif not resting and (airDistance <= reach or groundDistance <= groundRadius + extra) then
         zone.wakeReason = "ai"
+      elseif (nearestDistance(zone, friends[zone.entry.owner]) or math.huge) <= friendRadius then
+        zone.wakeReason = "friendly"
+        zone.wakeDistance = nearestDistance(zone, friends[zone.entry.owner])
       else
         zone.wakeReason = nil
       end
@@ -6354,7 +6393,7 @@ function veafCampaign.updateDormancy(now)
     end
   end
   local rank = function(zone)
-    return WAKE_RANK[zone.wakeReason] or 4
+    return WAKE_RANK[zone.wakeReason] or 5
   end
   table.sort(waking, function(a, b)
     if rank(a) ~= rank(b) then
@@ -6386,7 +6425,8 @@ function veafCampaign.updateDormancy(now)
   end
   local why = candidate.wakeReason
   if why ~= "always" then
-    why = string.format("%s, %d km", why == "player" and "a player" or "an AI", math.floor(candidate.wakeDistance / 1000))
+    local who = { player = "a player", ai = "an AI", friendly = "a friendly player" }
+    why = string.format("%s, %d km", who[why], math.floor(candidate.wakeDistance / 1000))
   end
   candidate:wake(why)
 end

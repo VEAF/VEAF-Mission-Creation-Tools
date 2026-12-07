@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-SUPPORT-ASK-THREAD-MESSAGE](FIX-SUPPORT-ASK-THREAD-MESSAGE/PRD.md) · ✅
+
+When `/ask` cannot open a thread, the bot's message names both permissions a thread on a message needs, *Create Public Threads* and *Read Message History*, instead of blaming the first one. Measured 2026-12-07: `/ask` in `#support` opened no thread, the bot log on `docker2` said `ask.thread_failed` with `Forbidden: 403 Missing Access (50001)`, and the bot's role there lacked *Read Message History*, which `@everyone` denies; the message had sent David to *Create Public Threads*. David grants the permission by hand; the service README now lists it.
+
 ### [FEAT-CAMPAIGN-MISSION-BRIEFING](FEAT-CAMPAIGN-MISSION-BRIEFING/PRD.md) · ✅
 
 Each campaign mission gets its own VEAF mission briefing (ATO, tactical map, a zoom per objective, frequencies), read from the built mission, and a date, a time and a weather fixed by the campaign's progress, one variant, the ground always visible. Waits for David's reading of a generated mission briefing (Kolkhida mission 2).

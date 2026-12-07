@@ -459,6 +459,24 @@ function veafCampaign.setting(key, sub)
   return defaults and defaults[sub]
 end
 
+--- A setting that may differ per side: a number for both, or `{ blue = n, red = n }` (`resources.start`,
+--- `resources.background_per_hour`, FEAT-CAMPAIGN-CHAINED-MISSIONS 04). A side the table leaves out has the default.
+--- @param key string
+--- @param sub string
+--- @param side string `blue` or `red`
+--- @return any
+function veafCampaign.sideSetting(key, sub, side)
+  local value = veafCampaign.setting(key, sub)
+  if type(value) ~= "table" then
+    return value
+  end
+  if value[side] ~= nil then
+    return value[side]
+  end
+  local defaults = veafCampaign.DYNAMIC_DEFAULTS[key]
+  return defaults and defaults[sub]
+end
+
 --- Whether `side` is in a setting that lists sides (`attacks`, `supply`).
 function veafCampaign.sideListed(key, side)
   for _, listed in ipairs(veafCampaign.setting(key) or {}) do
@@ -2995,6 +3013,7 @@ function veafCampaign.refreshConvoy(record)
     record.ended = true
     removeAxis(record)
     veaf.loggers.get(veafCampaign.Id):info("%s convoy [%s] to [%s] destroyed", record.kind or "assault", record.name, record.to)
+    veafCampaign.notify("convoy_destroyed", record)
   end
 end
 
@@ -4011,8 +4030,12 @@ function veafCampaign.situationText(side)
   end
   if data.objectives and #data.objectives > 0 then
     table.insert(lines, veaf.t("campaign.situation.objectives"))
-    for _, objective in ipairs(data.objectives) do
-      table.insert(lines, veaf.t("campaign.objective." .. objective.kind, table.concat(objective.zones, ", ")))
+    for index, objective in ipairs(data.objectives) do
+      if veafCampaignObjectives and veafCampaignObjectives.active then
+        table.insert(lines, veafCampaignObjectives.situationLine(index))
+      else
+        table.insert(lines, veaf.t("campaign.objective." .. objective.kind, table.concat(objective.zones, ", ")))
+      end
     end
   end
   return table.concat(lines, "\n")
@@ -5560,6 +5583,10 @@ function veafCampaign.applySave(state)
   if state.campaign ~= data.campaign or state.format_version ~= data.format_version then
     return false, "other"
   end
+  -- a campaign of chained missions keeps one name: the save of mission N is not the start of mission N+1
+  if state.mission ~= nil and data.mission ~= nil and state.mission ~= data.mission then
+    return false, "other"
+  end
   local known = {}
   for _, entry in ipairs(data.zones) do
     known[entry.name] = true
@@ -5644,8 +5671,8 @@ function veafCampaign.savedPart(name)
   return veafCampaign.savedParts and veafCampaign.savedParts[name]
 end
 
---- End a persistent campaign when one side holds no zone left: the enemy none is a victory, the players
---- none a defeat. Said to everyone; nothing more is captured nor sent, and every save from now on is
+--- End a persistent campaign when one side holds no zone left: the enemy none is a victory (unless the mission
+--- has objectives: they alone win it), the players none a defeat. Said to everyone; nothing more is captured nor sent, and every save from now on is
 --- marked reset, so the next load of the mission starts a fresh campaign.
 --- @return string|nil the outcome, when the campaign ended now
 function veafCampaign.checkOutcome()
@@ -5659,19 +5686,103 @@ function veafCampaign.checkOutcome()
     end
   end
   local player = veafCampaign.playerSide()
-  local outcome = (held[veafCampaign.enemyOf(player)] == 0 and "victory") or (held[player] == 0 and "defeat") or nil
+  -- a mission with objectives is won by its objectives only: an enemy without a zone left is not a victory
+  local objectives = veafCampaignObjectives and veafCampaignObjectives.active
+  local won = held[veafCampaign.enemyOf(player)] == 0 and not objectives
+  local outcome = (won and "victory") or (held[player] == 0 and "defeat") or nil
   if outcome then
     veafCampaign.endCampaign(outcome)
   end
   return outcome
 end
 
---- End the campaign: "victory", "defeat", or "reset" by an admin.
+--- The comment a whole result file ends with: a file without it was cut short, and the tools refuse it.
+veafCampaign.RESULT_KEYWORD = "-- VEAF-RESULT-COMPLETE"
+
+--- The file a finished mission leaves for the campaign tools (FEAT-CAMPAIGN-CHAINED-MISSIONS ticket 02), next to the
+--- save: it is not the save, so a reset of the server never touches it.
+--- @return string
+function veafCampaign.resultFileName()
+  return "persistent.result"
+end
+
+--- What a finished mission tells the campaign tools: who held what, which factories and depots are down, which
+--- objectives were met. Small, unlike the save: a few dozen names, never a unit.
+--- @param outcome string "victory" or "defeat"
+--- @return table
+function veafCampaign.resultTable(outcome)
+  local data = veafCampaign.data
+  local result = {
+    format_version = 1,
+    campaign = data.campaign,
+    mission = data.mission,
+    outcome = outcome,
+    simulation_time = timer.getTime(),
+    player_side = veafCampaign.playerSide(),
+    zones_held = {},
+    owners = {},
+    factories_destroyed = {},
+    depots_destroyed = {},
+    objectives = {},
+  }
+  local player = veafCampaign.playerSide()
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    result.owners[zone.name] = zone.entry.owner
+    if zone.entry.owner == player then
+      table.insert(result.zones_held, zone.name)
+    end
+    if zone:hasStructures() then
+      local standing, total = zone:structuresStanding()
+      if total > 0 and standing == 0 then
+        table.insert(zone:isDepot() and result.depots_destroyed or result.factories_destroyed, zone.name)
+      end
+    end
+  end
+  if veafCampaignObjectives and veafCampaignObjectives.active then
+    for index, objective in ipairs(veafCampaignObjectives.list()) do
+      local state = veafCampaignObjectives.states[index] or {}
+      table.insert(result.objectives, {
+        kind = objective.kind,
+        zones = objective.zones,
+        count = state.count,
+        met = state.met == true,
+        failed = state.failed == true,
+      })
+    end
+  end
+  return result
+end
+
+--- Write the result file of a finished mission, keyword last. Written in one go: a write cut short leaves no keyword,
+--- and the tools refuse the file rather than half-read it.
+--- @param outcome string "victory" or "defeat"
+--- @return boolean true when written
+function veafCampaign.writeResult(outcome)
+  local fsIo, fsLfs = writableFileSystem()
+  if not fsIo then
+    return false
+  end
+  local path = saveFolder(fsLfs) .. veafCampaign.resultFileName()
+  local content = "return " .. veafCampaign.serialize(veafCampaign.resultTable(outcome)) .. "\n" .. veafCampaign.RESULT_KEYWORD .. "\n"
+  local ok, problem = writeFile(fsIo, path, "w", content)
+  if not ok then
+    veaf.loggers.get(veafCampaign.Id):error("cannot write the mission result to %s: %s", path, tostring(problem))
+    return false
+  end
+  veaf.loggers.get(veafCampaign.Id):info("the mission result is written to %s (%s)", path, outcome)
+  return true
+end
+
+--- End the campaign: "victory", "defeat", or "reset" by an admin. A victory or a defeat leaves its result file; a reset
+--- is no end of mission and leaves none, so it never covers the result of a mission not recorded yet.
 function veafCampaign.endCampaign(outcome)
   veafCampaign.over = outcome
   veaf.loggers.get(veafCampaign.Id):info("the campaign ends: %s", outcome)
   trigger.action.outText(veaf.t("campaign.outcome." .. outcome), 60)
   veafCampaign.notify("outcome", outcome)
+  if outcome == "victory" or outcome == "defeat" then
+    veafCampaign.writeResult(outcome)
+  end
   veafCampaign.writeState()
 end
 
@@ -6222,6 +6333,10 @@ function veafCampaign.initialize()
     veaf.loggers.get(veafCampaign.Id):warn("no campaign data in this mission; the campaign module does nothing")
     return false
   end
+  if veafCasMission and veafCasMission.applyTypeTables then
+    -- the garrisons are drawn from the tables the campaign declares, when it declares some
+    veafCasMission.applyTypeTables(data.garrison_types)
+  end
   if veafCampaign.isPersistent() then
     veafCampaign.loadResult = veafCampaign.loadSave()
     if veafMissionDb and veafMissionDb.addSceneryListener then
@@ -6289,7 +6404,7 @@ function veafCampaign.initialize()
   veafCampaign.drawTerritory()
   if veafCampaign.isPersistent() then
     -- logistics first: the others pay their sorties and purchases from what it loaded
-    for _, name in ipairs({ "veafCampaignLogistics", "veafCampaignOps", "veafCampaignEconomy" }) do
+    for _, name in ipairs({ "veafCampaignLogistics", "veafCampaignOps", "veafCampaignEconomy", "veafCampaignObjectives" }) do
       local module = _G[name] -- by name: a module left out of the mission is skipped, not the end of the list
       if module and module.initialize then
         local ok, problem = pcall(module.initialize)

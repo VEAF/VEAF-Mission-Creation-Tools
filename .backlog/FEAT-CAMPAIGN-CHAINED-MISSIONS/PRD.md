@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-CHAINED-MISSIONS — a campaign of chained persistent missions, with objectives and a national economy
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 Origin: David, 2026-12-06, from the design note on an "Israel put to the ban" campaign on the Syria map (a fictional wargame). Framing by the control session, with the code read on `origin/develop` (4d4d20b0).
 
@@ -34,11 +34,11 @@ Seven tickets, **one PR** (the lot stays one PR however large). Ticket 05 does n
 
 | # | Ticket | Status |
 |---|--------|--------|
-| 01 | [Objectives in a persistent mission](tickets/01-objectives.md) | ⬜ |
-| 02 | [Campaign registry and mission result file](tickets/02-registry-and-result.md) | ⬜ |
-| 03 | [`campaign next` for persistent missions](tickets/03-campaign-next.md) | ⬜ |
-| 04 | [National capacity and the starting stock](tickets/04-national-capacity.md) | ⬜ |
-| 05 | [Garrison and SAM tables per campaign](tickets/05-garrison-tables.md) | ⬜ |
+| 01 | [Objectives in a persistent mission](tickets/01-objectives.md) | 🧑 |
+| 02 | [Campaign registry and mission result file](tickets/02-registry-and-result.md) | 🧑 |
+| 03 | [`campaign next` for persistent missions](tickets/03-campaign-next.md) | 🧑 |
+| 04 | [National capacity and the starting stock](tickets/04-national-capacity.md) | 🧑 |
+| 05 | [Garrison and SAM tables per campaign](tickets/05-garrison-tables.md) | 🧑 |
 | 06 | [Demonstration campaign: Israel in six missions](tickets/06-israel-campaign.md) | ⬜ |
 | 07 | [Second-wave objectives: escort a convoy, defend a civilian site](tickets/07-second-wave-objectives.md) | ⬜ |
 

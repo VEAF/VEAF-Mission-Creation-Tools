@@ -199,6 +199,7 @@ luaunit.assertIsTrue(ok, err)
 | `test_veafSupport.lua` | AWACS et ravitailleurs tenus hors de portée, sans aller-retour |
 | `test_veafMissileGuardian.lua` | Logique d'interception de missiles |
 | `test_veafCampaign.lua` | Campagne multi-missions : tirage, enregistrement et pertes des garnisons |
+| `test_veafCampaignObjectives.lua` | Objectifs d'une mission persistante : usine détruite, zone prise, convois et raids interceptés, batterie détruite, zone à épargner, victoire quand tous sont atteints, état sauvegardé |
 | `test_veafCampaignPersistent.lua` | Campagne persistante : sauvegarde relue, victoire, défaite, remise à zéro, zones en sommeil, renfort, contre-attaques, livraisons CTLD 2, auto-contrôle |
 | `test_veafCampaignLive.lua` | Campagne persistante : hélicoptères de ravitaillement, aviation ennemie, Hunter, crédits, boutique, tâches, renseignement, équipe espion, chiffres du classement |
 | `test_veafCampaignV15.lua` | Campagne persistante V1.5 : usines et dépôts, ressources et production, réseau d'approvisionnement, spawns payants, sapeurs, stocks d'armement, bombardiers, territoire |

@@ -67,7 +67,7 @@ The game under way lives in the server's save, and does not change.
 ## Declaring a persistent campaign {#declare}
 
 It is a [multi-mission campaign](CAMPAIGN.en.md#declare) `campaign.yaml` with `mode: persistent`, and, when needed, a `dynamic:` block.
-The objectives and the number of missions play no part: winning is holding every zone.
+The number of missions plays no part. The objectives, if any, decide the victory: see [the mission's objectives](#objectives). With none, winning is holding every zone.
 
 ```yaml
 campaign:
@@ -238,6 +238,115 @@ medium_range_sams: { per_side: 3, min_spacing: 60000 }
 zones:
   - { name: Hama, at: { airfield: Hama }, size: airfield, side: red, medium_range_sam: true }
 ```
+
+## The mission's objectives {#objectives}
+
+A persistent mission can have objectives besides its zones.
+With none, it is won when the enemy holds no zone left.
+With objectives, it is won when **all** of them are met.
+It is lost when you hold no zone left, or when an objective to spare is touched.
+
+```yaml
+campaign:
+  objectives:
+    - destroy: { zone: Tkibuli, kind: factory }   # every building of the factory
+    - capture: [Senaki]                           # the players hold the zone
+    - intercept_convoys: 3                        # three enemy convoys destroyed
+    - intercept_raids: 1                          # one bomber raid shot down
+    - destroy_battery: Kutaisi                    # the zone's long-range battery
+    - spare: Poti                                 # cause no loss in this zone
+```
+
+| Objective | Met when | Final? |
+|---|---|---|
+| `destroy` | Every building of the factory or depot is destroyed (`kind: factory` or `depot`) | Yes: a rebuilt factory does not take the objective back |
+| `capture` | The players hold every zone named | No: a zone retaken by the enemy is not held any more |
+| `intercept_convoys` | The number of enemy convoys destroyed is reached | Yes |
+| `intercept_raids` | The number of enemy raids shot down is reached | Yes |
+| `destroy_battery` | The long-range battery's group is destroyed, or the zone lost its whole garrison | Yes |
+| `spare` | No unit and no building of the zone is lost | The failure is final and loses the mission |
+
+`campaign validate` refuses an objective the mission cannot measure.
+A `destroy` without `kind: factory` or `depot` is refused: the mission does not measure the destruction of a garrison.
+A `destroy_battery` on a zone without `long_range_sam: true` is refused too, and so is one on a zone that lists its own `garrison`: that list draws no battery, so the objective could never be met.
+The `intercept_convoys`, `intercept_raids`, `destroy_battery` and `spare` objectives exist in a persistent campaign only.
+
+A met objective is announced to the players by a radio message.
+The *Campaign* radio menu, *Situation* entry, lists the objectives: `[x]` met, `[ ]` to do, `[!]` failed, with the count of convoys and raids.
+The state of the objectives is written into the [save](#save): a server restart does not reset them.
+The mission briefing lists the objectives.
+
+Known limits: the objective is not drawn on the F10 map yet, and a precise bridge or building cannot be an objective (its DCS id is only found in game).
+
+## Chained missions {#chain}
+
+A persistent campaign can be played as **several persistent missions, one after the other**.
+Each mission is a sector of the theatre: it has its own zones and objectives, and ends when all its objectives are met.
+You declare the whole theatre once in `campaign.yaml`, then cut it into `sectors`.
+
+```yaml
+campaign:
+  mode: persistent
+  missions: 2            # the number of sectors
+sectors:
+  - name: Coast
+    zones: [Kobuleti, Senaki]
+    objectives:
+      - capture: [Senaki]
+  - name: North
+    zones: [Tkibuli]
+    bridgehead: [Kobuleti, Senaki]     # 2 to 4 zones of the earlier sectors
+    objectives:
+      - destroy: { zone: Tkibuli, kind: factory }
+```
+
+- Objectives are declared in each sector, not at the top of `campaign`.
+- The **bridgehead** is 2 to 4 zones of the earlier sectors that the next mission starts on the players' side. You choose them, the tool does not compute them. The first sector has none.
+- A zone is in one sector only. The zones of a sector must be connected to each other, bridgehead included.
+- `campaign validate` warns about a zone in no sector, and about a sector of more than 14 zones.
+
+When a mission is won or lost, the server writes the `persistent.result` file next to the save.
+Fetch it, then start the next mission:
+
+```powershell
+.\veaf-tools.exe campaign next . --result "C:\path\to\persistent.result"
+```
+
+`campaign next --result` records the finished mission in `campaign-registry.yaml` (in the campaign folder, off the server: a reset does not touch it), then builds the next mission.
+Without `--result`, it builds the mission being played again.
+
+- A **defeat** is not recorded: the same mission is played again.
+- A result of another campaign or another mission is refused, and nothing is written. A victory result with an objective not met is refused too. After a victory, the same result given twice is refused, since the next mission is the one expected. After a defeat, the same mission is replayed: the next result is accepted.
+- When the last sector is won, `campaign next` says there is no next mission.
+- The next mission starts from the state declared in `campaign.yaml`: only the bridgehead keeps what the players took. You stop the finished mission and start the next one on the server.
+- The mission file carries the mission number: `Campagne_02` for `mission_file: Campagne`.
+
+### The nation's economy {#national-economy}
+
+A mission of a chain only holds the factories of its sector, but the enemy has all those of the campaign.
+At every `campaign next`, the tool **computes** the enemy's starting stock and background production from the factories it has left.
+With `F` the factories the enemy declares in the whole campaign, `D` those the registry says are destroyed, `b` the background production an hour, `p` what a factory makes an hour (`factory.per_hour`) and `s` the starting stock:
+
+| Quantity | Computation |
+|---|---|
+| The nation's capacity | `b + p × F` |
+| What it makes now | `b + p × (F − D)` |
+| Target | the greater of "what it makes now" and `floor` × the capacity |
+| The mission's starting stock | `s` × target ÷ capacity, rounded |
+| The mission's background production | target − `p` × the enemy factories of the mission, rounded |
+
+A mission's background production carries the nation's factories the mission does not hold: the runtime adds the production of the sector's own factories itself.
+With no factory destroyed, the economy is the one the campaign declares, whatever the sector.
+
+```yaml
+economy:
+  floor: 0.3        # at least 30% of the capacity, the default
+```
+
+- The floor (`floor`, from 0 to 1) only acts when the players destroyed almost the whole nation: the mission stays playable.
+- Every mission must hold at least one enemy factory: `campaign validate` refuses a sector without one, because the players must have a factory to destroy.
+- `resources.start` and `resources.background_per_hour` also take a number per side: `{ blue: 800, red: 300 }`. The players' side keeps what the campaign declares.
+- `campaign next` prints the computed economy, and the MCP action returns it in its `economy` field.
 
 ## The save {#save}
 
@@ -949,6 +1058,39 @@ The credits earned are written whether `debug` is on or not:
 
 F10 → Other → VEAF → Campaign → **Self-check (admin)** prints one `OK` or `KO` line per mechanism: zones placed, save read and written, outcome, dormancy, captures, factories, territory, both sides' resources, network (deliveries and zones cut off), paid spawns, sappers, warehouses, helicopters, air, bombers, credits, tasks, intelligence.
 A `KO` line is enough to know where to look.
+
+## An army that is not the runtime's {#garrison-types}
+
+The runtime draws a zone's garrison from tables written per side and era: blue is Western, red is former Warsaw Pact.
+A campaign whose red side is Israel, or another Western army, declares its own tables in `garrison_types`.
+The block is read like `dynamic.air`: `campaign validate` refuses a type the runtime cannot spawn.
+
+```yaml
+garrison_types:
+  red:
+    armor:                              # per armour level, 1 to 5
+      3: [Merkava_Mk4]
+      5: [Merkava_Mk4, "M-1 Abrams"]
+    infantry_ifv: { 0: [Land_Rover_109_S3] }   # the infantry's vehicle, levels 0 to 5
+    infantry: ["Soldier M4 GRG"]
+    long_range_sam: [patriot]           # group aliases of veaf-units.yaml
+    medium_range_sam: [hawk, nasams]
+    air_defense_like: blue              # blue's short-range air defence
+```
+
+| Key | Holds | Replaces |
+|---|---|---|
+| `armor` | A list of types per level (1 to 5) | The armour of garrisons and escorts |
+| `infantry_ifv` | A list of types per level (0 to 5) | The vehicle that goes with the infantry |
+| `infantry` | A list of types | The foot soldiers |
+| `long_range_sam` | Group aliases | Long-range batteries (a zone's `long_range_sam: true`) |
+| `medium_range_sam` | Group aliases | Medium-range batteries (a zone's `medium_range_sam`) |
+| `air_defense_like` | `blue` or `red` | Short-range air defence: the side draws the other side's lines |
+
+- Only the campaign's own era (`era`) is replaced. What the block does not name stays as the runtime has it.
+- The block only applies to a `persistent` campaign. An episodic one gets a warning.
+- A side with no exact equivalent must tell the players: DCS has no Iron Dome, no David's Sling, no Arrow. The Patriot, the Hawk or the NASAMS stand in for them, and the briefing says so.
+- Limit: short-range air defence is written into the code per side. `air_defense_like` picks the other side's lines, it does not let you name each type.
 
 ## Every setting {#settings}
 

@@ -160,21 +160,25 @@ def campaign_apply(campaign_folder: Path, state_file: Path) -> dict[str, Any]:
     }
 
 
-def campaign_next(campaign_folder: Path, players: int | str | None = None) -> dict[str, Any]:
+def campaign_next(
+    campaign_folder: Path, players: int | str | None = None, result: Path | None = None
+) -> dict[str, Any]:
     """Create, or refresh, the next mission's folder from the campaign state.
 
     Args:
         campaign_folder: The campaign folder.
         players: How many players are expected tonight, a count or a range (``"5-7"``); beats
             `campaign.yaml`'s `players`.
+        result: For a campaign of chained missions, the `persistent.result` file of the mission just won,
+            fetched from the server: it is recorded and the next sector is built.
 
     Returns:
-        ``{mission, folder, created, airbases, conditions, briefing_deck, mission_deck,
+        ``{mission, folder, created, airbases, conditions, economy, briefing_deck, mission_deck,
         strategic_situation}``: the folder to design the mission in; the date, start time and weather
         fixed in a folder created now (``None`` on a refresh, which keeps them); the strategic briefing
         deck written next to it (``None`` when `briefing.yaml` has an error) and the mission's own
         briefing (``None`` until the mission is built); and the factual part of its strategic briefing
-        in each language.
+        in each language. ``economy`` is the enemy's economy computed for a chained mission, ``None`` otherwise.
 
     Raises:
         ValueError: The campaign is invalid, not started, has no mission template, or `players` is not a
@@ -186,7 +190,7 @@ def campaign_next(campaign_folder: Path, players: int | str | None = None) -> di
             expected = parse_players(players)
         except ValueError:
             raise ValueError(t("campaign.issue.bad_players", value=players)) from None
-    issues, report = CampaignWorker(campaign_folder).next(players=expected)
+    issues, report = CampaignWorker(campaign_folder).next(players=expected, result=result)
     _refuse(issues)
     assert report is not None
     return {
@@ -204,6 +208,20 @@ def campaign_next(campaign_folder: Path, players: int | str | None = None) -> di
                 "weather": report.conditions.weather,
             }
             if report.conditions
+            else None
+        ),
+        "economy": (
+            {
+                "side": report.economy.side,
+                "factories": report.economy.factories,
+                "destroyed": report.economy.destroyed,
+                "in_mission": report.economy.in_mission,
+                "share": round(report.economy.share, 3),
+                "floor_applied": report.economy.floor_applied,
+                "start": report.economy.start,
+                "background_per_hour": report.economy.background_per_hour,
+            }
+            if report.economy
             else None
         ),
         "briefing_deck": str(report.deck) if report.deck else None,

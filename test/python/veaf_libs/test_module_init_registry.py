@@ -43,7 +43,7 @@ ROOT_BLOCK_MODULES: frozenset[str] = frozenset({"OPPOSITION"})
 
 #: Modules another module starts: ``veafCampaign.initialize`` starts the persistent campaign's logistics, sorties
 #: and economy (FEAT-DYNAMIC-CAMPAIGN), so the mission's configuration only ever names ``CAMPAIGN``.
-STARTED_BY_A_MODULE: frozenset[str] = frozenset({"CAMPAIGNECO", "CAMPAIGNLOG", "CAMPAIGNOPS"})
+STARTED_BY_A_MODULE: frozenset[str] = frozenset({"CAMPAIGNECO", "CAMPAIGNLOG", "CAMPAIGNOBJ", "CAMPAIGNOPS"})
 
 #: Modules known to initialise themselves at load time, on purpose. Both are read from the top
 #: level of other modules' files, so waiting for an init pass would be too late.

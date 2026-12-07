@@ -55,6 +55,13 @@ def _natural(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
+def _natural_or_sides(value: Any) -> bool:
+    """A number for both sides, or a table giving the sides it names their own (`resources.start`)."""
+    if isinstance(value, dict):
+        return bool(value) and all(key in ("blue", "red") and _natural(number) for key, number in value.items())
+    return _natural(value)
+
+
 def _percent(value: Any) -> bool:
     return _natural(value) and value <= 100
 
@@ -169,8 +176,8 @@ _SCHEMA: dict[str, Check | dict[str, Check]] = {
     },
     "resources": {
         "enabled": _flag,
-        "start": _natural,
-        "background_per_hour": _natural,
+        "start": _natural_or_sides,
+        "background_per_hour": _natural_or_sides,
         "reserve": _natural,
         "prices": _counts,
     },

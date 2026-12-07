@@ -45,7 +45,7 @@ Puis on construit la mission du dossier `missions\mission-01\mission` comme n'im
 ## Décrire la campagne : `campaign.yaml` {#campaign-yaml}
 
 C'est le `campaign.yaml` d'une campagne multi-missions, avec `mode: persistent` et, au besoin, un bloc `dynamic:`.
-Les objectifs n'y servent pas : la victoire, c'est de tenir toutes les zones.
+Les objectifs sont facultatifs : sans eux, la victoire, c'est de tenir toutes les zones. Avec eux, voir [les objectifs de la mission](../PERSISTENT_CAMPAIGN.md#objectives).
 
 ```yaml
 campaign:

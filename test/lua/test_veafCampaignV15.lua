@@ -521,6 +521,28 @@ function TestCampaignResources:test_the_production_is_the_background_plus_the_fa
   luaunit.assertAlmostEquals(veafCampaignLogistics.stock("red") - before, 90, 0.001)
 end
 
+-- FEAT-CAMPAIGN-CHAINED-MISSIONS 04: the national economy gives each side its own start and background
+function TestCampaignResources:test_a_side_can_start_with_its_own_stock_and_background()
+  start({ resources = { start = { blue = 800, red = 300 }, background_per_hour = { blue = 50, red = 20 } } })
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue"), 800)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), 300)
+  luaunit.assertEquals(veafCampaignLogistics.productionPerHour("blue"), 50)
+  luaunit.assertEquals(veafCampaignLogistics.productionPerHour("red"), 200)
+end
+
+function TestCampaignResources:test_a_side_the_table_leaves_out_has_the_default()
+  start({ resources = { start = { red = 300 }, background_per_hour = { red = 20 } } })
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue"), 1000)
+  luaunit.assertEquals(veafCampaignLogistics.productionPerHour("blue"), 60)
+end
+
+function TestCampaignResources:test_a_number_still_serves_both_sides()
+  start({ resources = { start = 400, background_per_hour = 10 } })
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue"), 400)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), 400)
+  luaunit.assertEquals(veafCampaignLogistics.productionPerHour("blue"), 10)
+end
+
 function TestCampaignResources:test_a_sortie_keeps_the_reserve_an_essential_spending_goes_to_zero()
   start()
   veafCampaignLogistics.stocks.red = 160

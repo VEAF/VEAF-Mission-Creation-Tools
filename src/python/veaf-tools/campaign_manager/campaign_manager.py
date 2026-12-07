@@ -27,10 +27,13 @@ from veaf_libs.magnetic import ground_distance_m
 from veaf_libs.mission_validator import ERROR, WARNING, ValidationIssue
 
 from campaign_manager.dynamic_settings import parse_dynamic
+from campaign_manager.garrison_types import parse_garrison_types
 from campaign_manager.mission_conditions import start_seconds
 from campaign_manager.models import (
+    BRIDGEHEAD_RANGE,
     COALITIONS,
     DEFAULT_CAPTURE_SECONDS,
+    DEFAULT_ECONOMY_FLOOR,
     DEFAULT_LONG_RANGE_SAM_CAP,
     DEFAULT_LONG_RANGE_SAM_SPACING,
     DEFAULT_MEDIUM_RANGE_SAM_CAP,
@@ -40,9 +43,12 @@ from campaign_manager.models import (
     DEFAULT_SIZE_CLASSES,
     DEFAULT_START_TIME,
     DEFAULT_STATE_WRITE_SECONDS,
+    DESTROYABLE_ZONE_KINDS,
     ERAS,
     MODES,
+    PERSISTENT_OBJECTIVE_KINDS,
     RESERVE_CATEGORIES,
+    SECTOR_ZONES_WARNING,
     SIDES,
     SIZE_PARAMETER_RANGES,
     STATE_FORMAT_VERSION,
@@ -53,11 +59,14 @@ from campaign_manager.models import (
     CampaignState,
     CampaignZone,
     Objective,
+    Sector,
     SideState,
     SizeClass,
     ZoneLocation,
     ZoneState,
 )
+from campaign_manager.national_economy import enemy_factories
+from campaign_manager.sectors import mission_view
 
 
 def _error(key: str, **kwargs: Any) -> ValidationIssue:
@@ -599,15 +608,19 @@ def _unreachable(zones: list[str], connections: list[tuple[str, str]]) -> list[s
 
 
 def _parse_objectives(
-    raw: Any, declared: list[str], zones: dict[str, CampaignZone], issues: list[ValidationIssue]
+    raw: Any, declared: list[str], zones: dict[str, CampaignZone], issues: list[ValidationIssue], mode: str = "episodic"
 ) -> list[Objective]:
     """Read `campaign.objectives`, warning when there is none.
+
+    A persistent campaign's objectives are judged in Lua at run time (FEAT-CAMPAIGN-CHAINED-MISSIONS 01): they add
+    the kinds of `PERSISTENT_OBJECTIVE_KINDS`, and refuse what the runtime cannot measure.
 
     Args:
         raw: The list as loaded, or ``None``.
         declared: Every zone name declared, valid or not.
         zones: The valid zones, by name.
         issues: Where every problem found is appended.
+        mode: The campaign's mode.
 
     Returns:
         The valid objectives, in declaration order.
@@ -620,6 +633,7 @@ def _parse_objectives(
         return objectives
     if not raw:
         issues.append(ValidationIssue(WARNING, t("campaign.issue.no_objectives")))
+    persistent = mode == "persistent"
     for index, entry in enumerate(raw, start=1):
         objective: Objective | None = None
         if isinstance(entry, dict) and len(entry) == 1:
@@ -628,6 +642,11 @@ def _parse_objectives(
                 objective = Objective("capture", tuple(str(zone) for zone in value))
             elif kind == "destroy" and isinstance(value, dict) and value.get("zone"):
                 objective = Objective("destroy", (str(value["zone"]),), value.get("kind"))
+            elif kind in PERSISTENT_OBJECTIVE_KINDS:
+                if not persistent:
+                    issues.append(_error("objective_persistent_only", kind=kind, index=index))
+                    continue
+                objective = _parse_persistent_objective(str(kind), value)
         if objective is None:
             issues.append(_error("bad_objective", index=index))
             continue
@@ -642,9 +661,203 @@ def _parse_objectives(
             if zone in zones and zones[zone].kind != objective.target_kind:
                 issues.append(_error("objective_kind_mismatch", zone=zone, kind=objective.target_kind))
                 known = False
+        if known and persistent and objective.kind == "destroy" and objective.target_kind not in DESTROYABLE_ZONE_KINDS:
+            # a persistent `destroy` counts the buildings of a factory or a depot: a garrison is not measured
+            issues.append(_error("objective_not_measurable", zone=objective.zones[0]))
+            known = False
         if known:
             objectives.append(objective)
     return objectives
+
+
+def _parse_persistent_objective(kind: str, value: Any) -> Objective | None:
+    """Read the value of a persistent-only objective.
+
+    Args:
+        kind: One of `PERSISTENT_OBJECTIVE_KINDS`.
+        value: What follows the key: a positive whole number of convoys or raids, or a zone's name.
+
+    Returns:
+        The objective, or ``None`` when the value does not fit the kind.
+    """
+    if kind in ("intercept_convoys", "intercept_raids"):
+        if isinstance(value, int) and not isinstance(value, bool) and value >= 1:
+            return Objective(kind, (), count=value)
+        return None
+    if isinstance(value, str) and value:
+        return Objective(kind, (value,))
+    return None
+
+
+def _check_objectives(campaign: CampaignDefinition, issues: list[ValidationIssue]) -> None:
+    """Refuse an objective the zone it names cannot meet: a battery that no zone holds.
+
+    Args:
+        campaign: The campaign, parsed.
+        issues: Where every problem found is appended.
+    """
+    for objective in campaign.objectives:
+        if objective.kind != "destroy_battery":
+            continue
+        zone = campaign.zone(objective.zones[0])
+        if not campaign.has_long_range_sam(zone):
+            issues.append(_error("objective_no_battery", zone=zone.name))
+        elif zone.garrison:
+            # an explicit garrison list replaces the drawn one, battery included: the objective could never be met
+            issues.append(_error("objective_battery_explicit_garrison", zone=zone.name))
+
+
+def _parse_economy_floor(raw: Any, issues: list[ValidationIssue]) -> float:
+    """Read `economy.floor`: the share of the enemy's capacity a chained mission's economy never falls below.
+
+    Args:
+        raw: The `economy` block as loaded, or ``None``.
+        issues: Where every problem found is appended.
+
+    Returns:
+        The floor, from 0 to 1; the default when the block does not set it.
+    """
+    if raw is None:
+        return DEFAULT_ECONOMY_FLOOR
+    floor: Any = raw.get("floor", DEFAULT_ECONOMY_FLOOR) if isinstance(raw, dict) and set(raw) <= {"floor"} else None
+    if floor is None or not _is_number(floor) or not 0 <= floor <= 1:
+        issues.append(_error("bad_economy_floor"))
+        return DEFAULT_ECONOMY_FLOOR
+    return float(floor)
+
+
+def _parse_sectors(
+    raw: Any, mode: str, declared: list[str], zones: dict[str, CampaignZone], issues: list[ValidationIssue]
+) -> list[Sector]:
+    """Read `sectors`: the missions of a campaign of chained persistent missions (FEAT-CAMPAIGN-CHAINED-MISSIONS 03).
+
+    Args:
+        raw: The list as loaded, or ``None``.
+        mode: The campaign's mode: only a persistent campaign has sectors.
+        declared: Every zone name declared, valid or not.
+        zones: The valid zones, by name.
+        issues: Where every problem found is appended.
+
+    Returns:
+        The valid sectors, in flying order; empty when the campaign has none.
+    """
+    if raw is None:
+        return []
+    if mode != "persistent":
+        issues.append(_error("sectors_persistent_only"))
+        return []
+    if not isinstance(raw, list) or not raw:
+        issues.append(_error("malformed_block", block="sectors"))
+        return []
+    sectors: list[Sector] = []
+    owner: dict[str, str] = {}
+    for index, entry in enumerate(raw, start=1):
+        if (
+            not isinstance(entry, dict)
+            or not entry.get("name")
+            or not isinstance(entry.get("zones"), list)
+            or not entry["zones"]
+            or not all(isinstance(zone, str) for zone in entry["zones"])
+        ):
+            issues.append(_error("bad_sector", index=index))
+            continue
+        name = str(entry["name"])
+        sector_zones = [str(zone) for zone in entry["zones"]]
+        bridgehead = _parse_bridgehead(entry.get("bridgehead"), name, index, owner, issues)
+        for zone in sector_zones:
+            if zone not in declared:
+                issues.append(_error("sector_unknown_zone", sector=name, zone=zone))
+            elif zone in owner:
+                issues.append(_error("sector_zone_twice", sector=name, zone=zone, other=owner[zone]))
+            else:
+                owner[zone] = name
+        if len(sector_zones) > SECTOR_ZONES_WARNING:
+            issues.append(
+                ValidationIssue(
+                    WARNING,
+                    t("campaign.issue.sector_large", sector=name, count=len(sector_zones), limit=SECTOR_ZONES_WARNING),
+                )
+            )
+        objectives = _parse_objectives(entry.get("objectives"), declared, zones, issues, mode)
+        reachable = {*sector_zones, *bridgehead}
+        for objective in objectives:
+            for zone in objective.zones:
+                if zone not in reachable:
+                    issues.append(_error("objective_outside_sector", sector=name, zone=zone))
+        sectors.append(Sector(name, tuple(sector_zones), tuple(bridgehead), tuple(objectives)))
+    for zone in declared:
+        if zone not in owner and not any(zone in sector.bridgehead for sector in sectors):
+            issues.append(ValidationIssue(WARNING, t("campaign.issue.zone_in_no_sector", zone=zone)))
+    return sectors
+
+
+def _parse_bridgehead(
+    raw: Any, sector: str, index: int, owner: dict[str, str], issues: list[ValidationIssue]
+) -> list[str]:
+    """Read a sector's bridgehead: two to four zones of the sectors before it, none for the first.
+
+    Args:
+        raw: The sector's `bridgehead`, or ``None``.
+        sector: The sector's name.
+        index: The sector's number, from 1.
+        owner: The sector each zone seen so far belongs to.
+        issues: Where every problem found is appended.
+
+    Returns:
+        The zones named, valid or not.
+    """
+    if raw is None:
+        if index > 1:
+            issues.append(
+                _error("bridgehead_size", sector=sector, count=0, low=BRIDGEHEAD_RANGE[0], high=BRIDGEHEAD_RANGE[1])
+            )
+        return []
+    if index == 1:
+        issues.append(_error("first_sector_bridgehead", sector=sector))
+        return []
+    if not isinstance(raw, list) or not all(isinstance(zone, str) for zone in raw):
+        issues.append(_error("malformed_block", block=f"sectors[{index}].bridgehead"))
+        return []
+    low, high = BRIDGEHEAD_RANGE
+    if not low <= len(raw) <= high:
+        issues.append(_error("bridgehead_size", sector=sector, count=len(raw), low=low, high=high))
+    for zone in raw:
+        if zone not in owner:
+            issues.append(_error("bridgehead_not_earlier", sector=sector, zone=zone))
+    return [str(zone) for zone in raw]
+
+
+def _check_missions(campaign: CampaignDefinition, issues: list[ValidationIssue]) -> None:
+    """Check what depends on the zones a mission holds: its batteries, its objectives, its connections.
+
+    A campaign of one mission is checked whole. A campaign of sectors is checked mission by mission, on the view each
+    mission is built from, since the caps of long- and medium-range batteries are per mission, not per theatre.
+
+    Args:
+        campaign: The campaign, parsed.
+        issues: Where every problem found is appended.
+    """
+    if not campaign.sectors:
+        _check_sam_batteries(campaign, issues)
+        _check_objectives(campaign, issues)
+        return
+    told: set[str] = set()
+    for mission in range(1, len(campaign.sectors) + 1):
+        view = mission_view(campaign, mission)
+        found: list[ValidationIssue] = []
+        if not enemy_factories(view):
+            found.append(_error("sector_no_factory", sector=campaign.sectors[mission - 1].name))
+        _check_sam_batteries(view, found)
+        _check_objectives(view, found)
+        unreachable = _unreachable([zone.name for zone in view.zones], list(view.connections))
+        if unreachable:
+            found.append(
+                _error("sector_disconnected", sector=campaign.sectors[mission - 1].name, zones=", ".join(unreachable))
+            )
+        for issue in found:
+            if issue.message not in told:
+                told.add(issue.message)
+                issues.append(issue)
 
 
 def _parse_mission_file(raw: Any, mode: str, issues: list[ValidationIssue]) -> str | None:
@@ -724,6 +937,10 @@ def parse_campaign(raw: Any) -> tuple[CampaignDefinition | None, list[Validation
         issues.append(_error("unknown_mode", mode=mode, known=", ".join(MODES)))
     mission_file = _parse_mission_file(head.get("mission_file"), mode, issues)
     dynamic = parse_dynamic(raw.get("dynamic"), issues)
+    garrison_types = parse_garrison_types(raw.get("garrison_types"), issues)
+    economy_floor = _parse_economy_floor(raw.get("economy"), issues)
+    if garrison_types and mode != "persistent":
+        issues.append(ValidationIssue(WARNING, t("campaign.issue.garrison_types_persistent_only")))
     raw_sides = raw.get("sides")
     declared_reserves = tuple(side for side in COALITIONS if isinstance(raw_sides, dict) and side in raw_sides)
     capture_seconds = _parse_seconds(head, "capture_seconds", DEFAULT_CAPTURE_SECONDS, issues)
@@ -762,7 +979,15 @@ def parse_campaign(raw: Any) -> tuple[CampaignDefinition | None, list[Validation
     if unreachable:
         issues.append(_error("disconnected", zones=", ".join(unreachable)))
 
-    objectives = _parse_objectives(head.get("objectives"), declared, zones, issues)
+    objectives = _parse_objectives(head.get("objectives"), declared, zones, issues, mode)
+    sectors = _parse_sectors(raw.get("sectors"), mode, declared, zones, issues)
+    if sectors:
+        if objectives:
+            issues.append(_error("objectives_in_sectors"))
+        objectives = []  # each sector has its own
+        if _is_int(head.get("missions")) and head["missions"] != len(sectors):
+            issues.append(_error("sectors_missions", missions=head["missions"], sectors=len(sectors)))
+        missions = len(sectors)
     if mode == "persistent":
         # a persistent campaign is won by holding every zone: no objective is not a campaign that cannot end
         no_objectives = t("campaign.issue.no_objectives")
@@ -791,13 +1016,16 @@ def parse_campaign(raw: Any) -> tuple[CampaignDefinition | None, list[Validation
         mode=mode,
         mission_file=mission_file,
         dynamic=dynamic,
+        garrison_types=garrison_types,
+        economy_floor=economy_floor,
         declared_reserves=declared_reserves,
         long_range_sam_cap=long_range_sam_cap,
         long_range_sam_spacing=long_range_sam_spacing,
         medium_range_sam_cap=medium_range_sam_cap,
         medium_range_sam_spacing=medium_range_sam_spacing,
+        sectors=tuple(sectors),
     )
-    _check_sam_batteries(campaign, issues)
+    _check_missions(campaign, issues)
     if any(issue.level == ERROR for issue in issues):
         return None, issues
     return campaign, issues

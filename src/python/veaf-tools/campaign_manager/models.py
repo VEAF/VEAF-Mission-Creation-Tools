@@ -118,6 +118,9 @@ DEFAULT_SIZE_CLASSES: dict[str, SizeClass] = {
     "airfield": SizeClass("airfield", size=1, defense=5, armor=2),
 }
 
+#: The share of the enemy nation's capacity a chained mission's economy never falls below (`economy.floor`).
+DEFAULT_ECONOMY_FLOOR = 0.3
+
 #: How many zones of a declared side may hold a long-range SAM, by default.
 DEFAULT_LONG_RANGE_SAM_CAP = 2
 
@@ -170,14 +173,46 @@ class CampaignZone:
         return self.display_name or self.name
 
 
+#: The objective kinds only a persistent mission judges, in Lua at run time (FEAT-CAMPAIGN-CHAINED-MISSIONS 01), with
+#: how each is written in `campaign.yaml`: a count (`intercept_convoys: 3`) or a zone's name (`spare: Poti`).
+PERSISTENT_OBJECTIVE_KINDS: tuple[str, ...] = ("intercept_convoys", "intercept_raids", "destroy_battery", "spare")
+
+#: The zone kinds a persistent `destroy` objective can measure: it counts the buildings of a factory or a depot.
+DESTROYABLE_ZONE_KINDS: tuple[str, ...] = ("factory", "depot")
+
+
 @dataclass(frozen=True)
 class Objective:
     """What winning means, one condition at a time."""
 
     kind: str
-    """``capture`` (every zone owned by the player side) or ``destroy`` (the zone's garrison gone)."""
+    """``capture`` (every zone owned by the player side), ``destroy`` (the zone's garrison gone, or in a persistent
+    mission the buildings of its factory or depot), or one of `PERSISTENT_OBJECTIVE_KINDS`."""
     zones: tuple[str, ...]
     target_kind: str | None = None
+    count: int | None = None
+    """How many convoys or raids to intercept, for ``intercept_convoys`` and ``intercept_raids``."""
+
+
+#: How many zones a sector's bridgehead holds: the zones of the earlier sectors that start blue in its mission
+#: (FEAT-CAMPAIGN-CHAINED-MISSIONS 03). Chosen by the designer, not computed.
+BRIDGEHEAD_RANGE: tuple[int, int] = (2, 4)
+
+#: How many zones a mission covers at the most before `campaign validate` warns: the server's cost of a living theatre.
+SECTOR_ZONES_WARNING = 14
+
+
+@dataclass(frozen=True)
+class Sector:
+    """One mission of a campaign of chained persistent missions: the zones it covers, and what ends it."""
+
+    name: str
+    zones: tuple[str, ...]
+    """The zones the mission adds, with their declared sides."""
+    bridgehead: tuple[str, ...] = ()
+    """The zones of earlier sectors that start blue in this mission; empty for the first sector."""
+    objectives: tuple[Objective, ...] = ()
+    """What ends the mission."""
 
 
 @dataclass(frozen=True)
@@ -212,6 +247,10 @@ class CampaignDefinition:
     """The mission's file name, without `.miz` and with no date (`campaign.mission_file`), or ``None`` for the computed one."""
     dynamic: dict[str, Any] = field(default_factory=dict)
     """The live play's settings (`dynamic:`), checked, with the aircraft resolved to payloads."""
+    economy_floor: float = DEFAULT_ECONOMY_FLOOR
+    """The share of the enemy's capacity its economy never falls below in a chained mission (`economy.floor`)."""
+    garrison_types: dict[str, Any] = field(default_factory=dict)
+    """The tables the garrisons are drawn from instead of the runtime's (`garrison_types:`), checked."""
     declared_reserves: tuple[str, ...] = ()
     """The coalitions `sides:` gives a reserve to. A persistent campaign's other side draws for free."""
     long_range_sam_cap: int = DEFAULT_LONG_RANGE_SAM_CAP
@@ -222,6 +261,8 @@ class CampaignDefinition:
     """How many zones of a declared side may hold a medium-range SAM (`medium_range_sams.per_side`)."""
     medium_range_sam_spacing: int = DEFAULT_MEDIUM_RANGE_SAM_SPACING
     """The least distance between two of them, in metres (`medium_range_sams.min_spacing`)."""
+    sectors: tuple[Sector, ...] = ()
+    """The missions of a campaign of chained persistent missions, in flying order; empty for a campaign that is one mission."""
 
     def shop_tankers(self) -> list[str]:
         """The tankers `dynamic.economy.tanker` names: one name or a list of them, the boom and the basket.

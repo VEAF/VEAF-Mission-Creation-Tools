@@ -67,7 +67,7 @@ La partie en cours, elle, vit dans la sauvegarde du serveur, et ne change pas.
 ## Déclarer une campagne persistante {#declare}
 
 C'est un `campaign.yaml` de [campagne multi-missions](CAMPAIGN.md#declare) avec `mode: persistent`, et, au besoin, un bloc `dynamic:`.
-Les objectifs et le nombre de missions n'y servent pas : la victoire, c'est de tenir toutes les zones.
+Le nombre de missions n'y sert pas. Les objectifs, au choix, décident de la victoire : voir [les objectifs de la mission](#objectives). Sans objectif, la victoire, c'est de tenir toutes les zones.
 
 ```yaml
 campaign:
@@ -238,6 +238,115 @@ medium_range_sams: { per_side: 3, min_spacing: 60000 }
 zones:
   - { name: Hama, at: { airfield: Hama }, size: airfield, side: red, medium_range_sam: true }
 ```
+
+## Les objectifs de la mission {#objectives}
+
+Une mission persistante peut avoir des objectifs, en plus de ses zones.
+Sans objectif, elle se gagne quand l'ennemi ne tient plus aucune zone.
+Avec des objectifs, elle se gagne quand **tous** les objectifs sont atteints.
+Elle se perd quand vous ne tenez plus aucune zone, ou quand un objectif à épargner est touché.
+
+```yaml
+campaign:
+  objectives:
+    - destroy: { zone: Tkibuli, kind: factory }   # tous les bâtiments de l'usine
+    - capture: [Senaki]                           # la zone est tenue par les joueurs
+    - intercept_convoys: 3                        # trois convois ennemis détruits
+    - intercept_raids: 1                          # un raid de bombardiers abattu
+    - destroy_battery: Kutaisi                    # la batterie longue portée de la zone
+    - spare: Poti                                 # aucune perte à causer dans cette zone
+```
+
+| Objectif | Atteint quand | Définitif ? |
+|---|---|---|
+| `destroy` | Tous les bâtiments de l'usine ou du dépôt sont détruits (`kind: factory` ou `depot`) | Oui : une usine reconstruite ne reprend pas l'objectif |
+| `capture` | Les joueurs tiennent chaque zone nommée | Non : une zone reprise par l'ennemi n'est plus tenue |
+| `intercept_convoys` | Le nombre de convois ennemis détruits est atteint | Oui |
+| `intercept_raids` | Le nombre de raids ennemis abattus est atteint | Oui |
+| `destroy_battery` | Le groupe de la batterie longue portée est détruit, ou la zone a perdu toute sa garnison | Oui |
+| `spare` | Aucune unité ni aucun bâtiment de la zone n'est perdu | L'échec est définitif et fait perdre la mission |
+
+`campaign validate` refuse un objectif que la mission ne sait pas mesurer.
+Un `destroy` sans `kind: factory` ou `depot` est refusé : la mission ne mesure pas la destruction d'une garnison.
+Un `destroy_battery` sur une zone sans `long_range_sam: true` est refusé aussi, de même que sur une zone qui liste sa propre `garrison` : cette liste ne tire aucune batterie, l'objectif ne pourrait jamais être atteint.
+Les objectifs `intercept_convoys`, `intercept_raids`, `destroy_battery` et `spare` n'existent que dans une campagne persistante.
+
+Un objectif atteint est annoncé aux joueurs par un message radio.
+Le menu radio *Campagne*, rubrique *Situation*, liste les objectifs : `[x]` atteint, `[ ]` à faire, `[!]` manqué, avec le compte des convois et des raids.
+L'état des objectifs est écrit dans la [sauvegarde](#save) : un redémarrage du serveur ne les remet pas à zéro.
+Le briefing de la mission liste les objectifs.
+
+Limites connues : l'objectif n'est pas encore dessiné sur la carte F10, et un pont ou un bâtiment précis n'est pas un objectif possible (son identifiant DCS ne se trouve qu'en jeu).
+
+## Des missions enchaînées {#chain}
+
+Une campagne persistante peut se jouer en **plusieurs missions persistantes qui se suivent**.
+Chaque mission est un secteur du théâtre : elle a ses zones et ses objectifs, et elle se termine quand tous ses objectifs sont atteints.
+Vous déclarez tout le théâtre une seule fois dans `campaign.yaml`, puis vous le découpez en `sectors`.
+
+```yaml
+campaign:
+  mode: persistent
+  missions: 2            # le nombre de secteurs
+sectors:
+  - name: Côte
+    zones: [Kobuleti, Senaki]
+    objectives:
+      - capture: [Senaki]
+  - name: Nord
+    zones: [Tkibuli]
+    bridgehead: [Kobuleti, Senaki]     # 2 à 4 zones des secteurs précédents
+    objectives:
+      - destroy: { zone: Tkibuli, kind: factory }
+```
+
+- Les objectifs sont déclarés dans chaque secteur, pas en tête de `campaign`.
+- Le **bridgehead** est la tête de pont : 2 à 4 zones des secteurs précédents, que la mission suivante fait démarrer du côté des joueurs. Vous les choisissez, l'outil ne les calcule pas. Le premier secteur n'en a pas.
+- Une zone ne figure que dans un seul secteur. Les zones d'un secteur doivent être reliées entre elles, avec la tête de pont.
+- `campaign validate` avertit d'une zone dans aucun secteur, et d'un secteur de plus de 14 zones.
+
+Quand une mission est gagnée ou perdue, le serveur écrit le fichier `persistent.result` à côté de la sauvegarde.
+Récupérez-le, puis lancez la mission suivante :
+
+```powershell
+.\veaf-tools.exe campaign next . --result "C:\chemin\vers\persistent.result"
+```
+
+`campaign next --result` inscrit la mission finie dans `campaign-registry.yaml` (dans le dossier de la campagne, hors du serveur : un reset ne le touche pas), puis construit la mission suivante.
+Sans `--result`, il reconstruit la mission en cours.
+
+- Une **défaite** n'est pas inscrite : la même mission est rejouée.
+- Un résultat d'une autre campagne ou d'une autre mission est refusé, et rien n'est écrit. Un résultat de victoire dont un objectif n'est pas atteint est refusé aussi. Après une victoire, le même résultat donné deux fois est refusé, puisque la mission suivante est attendue. Après une défaite, la même mission se rejoue : le résultat suivant est accepté.
+- Quand le dernier secteur est gagné, `campaign next` dit qu'il n'y a plus de mission suivante.
+- La mission suivante repart de l'état déclaré dans `campaign.yaml` : seule la tête de pont garde ce que les joueurs ont pris. C'est vous qui arrêtez la mission finie et lancez la suivante sur le serveur.
+- Le fichier de mission porte le numéro de la mission : `Campagne_02` pour `mission_file: Campagne`.
+
+### L'économie de la nation {#national-economy}
+
+Une mission d'un enchaînement ne tient que les usines de son secteur, mais l'ennemi a toutes celles de la campagne.
+À chaque `campaign next`, l'outil **calcule** le stock de départ et la production de fond de l'ennemi d'après les usines qu'il lui reste.
+Avec `F` les usines que l'ennemi déclare dans toute la campagne, `D` celles que le registre dit détruites, `b` la production de fond par heure, `p` ce qu'une usine produit par heure (`factory.per_hour`) et `s` le stock de départ :
+
+| Grandeur | Calcul |
+|---|---|
+| Capacité de la nation | `b + p × F` |
+| Ce qu'elle produit maintenant | `b + p × (F − D)` |
+| Cible | le plus grand de « ce qu'elle produit maintenant » et `floor` × la capacité |
+| Stock de départ de la mission | `s` × cible ÷ capacité, arrondi |
+| Production de fond de la mission | cible − `p` × les usines ennemies de la mission, arrondi |
+
+La production de fond d'une mission porte les usines de la nation que la mission ne contient pas : le runtime ajoute, lui, la production des usines du secteur.
+Sans usine détruite, l'économie est celle que la campagne déclare, quel que soit le secteur.
+
+```yaml
+economy:
+  floor: 0.3        # 30 % de la capacité au minimum, par défaut
+```
+
+- Le plancher (`floor`, de 0 à 1) ne joue que si les joueurs ont détruit presque toute la nation : la mission reste jouable.
+- Chaque mission doit contenir au moins une usine ennemie : `campaign validate` refuse un secteur sans usine, parce que les joueurs doivent avoir une usine à détruire.
+- `resources.start` et `resources.background_per_hour` acceptent aussi un nombre par camp : `{ blue: 800, red: 300 }`. Le camp des joueurs garde ce que la campagne déclare.
+- `campaign next` affiche l'économie calculée, et l'action MCP la renvoie dans son champ `economy`.
 
 ## La sauvegarde {#save}
 
@@ -949,6 +1058,39 @@ Les gains de crédits s'écrivent, eux, que `debug` soit activé ou non :
 
 F10 → Autres → VEAF → Campagne → **Auto-contrôle (admin)** affiche une ligne `OK` ou `KO` par mécanisme : zones placées, sauvegarde relue et écrite, issue, dormance, captures, usines, territoire, ressources des deux camps, réseau (livraisons et zones coupées), spawns payants, sapeurs, entrepôts, hélicoptères, aviation, bombardiers, crédits, tâches, renseignement.
 Une ligne `KO` suffit à dire où regarder.
+
+## Une armée qui n'est pas celle du runtime {#garrison-types}
+
+Le runtime tire la garnison d'une zone dans des tables écrites par camp et par époque : le camp bleu est occidental, le camp rouge est de l'ex-Pacte de Varsovie.
+Une campagne dont le camp rouge est Israël, ou une autre armée occidentale, déclare ses propres tables dans `garrison_types`.
+Le bloc est lu comme `dynamic.air` : `campaign validate` refuse un type que le runtime ne sait pas faire apparaître.
+
+```yaml
+garrison_types:
+  red:
+    armor:                              # par niveau de blindage, de 1 à 5
+      3: [Merkava_Mk4]
+      5: [Merkava_Mk4, "M-1 Abrams"]
+    infantry_ifv: { 0: [Land_Rover_109_S3] }   # le véhicule de l'infanterie, niveaux de 0 à 5
+    infantry: ["Soldier M4 GRG"]
+    long_range_sam: [patriot]           # alias de groupes de veaf-units.yaml
+    medium_range_sam: [hawk, nasams]
+    air_defense_like: blue              # la défense sol-air courte portée du camp bleu
+```
+
+| Clé | Contenu | Remplace |
+|---|---|---|
+| `armor` | Une liste de types par niveau (1 à 5) | Les blindés des garnisons et des escortes |
+| `infantry_ifv` | Une liste de types par niveau (0 à 5) | Le véhicule qui accompagne l'infanterie |
+| `infantry` | Une liste de types | Les fantassins |
+| `long_range_sam` | Des alias de groupes | Les batteries longue portée (`long_range_sam: true` d'une zone) |
+| `medium_range_sam` | Des alias de groupes | Les batteries moyenne portée (`medium_range_sam` d'une zone) |
+| `air_defense_like` | `blue` ou `red` | La défense courte portée : le camp tire les lignes de l'autre camp |
+
+- Seule l'époque de la campagne (`era`) est remplacée. Ce que le bloc ne nomme pas reste comme le runtime l'a écrit.
+- Le bloc ne vaut que pour une campagne `persistent`. Une campagne épisodique reçoit un avertissement.
+- Un camp qui n'a pas d'équivalent exact doit le dire aux joueurs : DCS n'a ni Iron Dome, ni David's Sling, ni Arrow. Le Patriot, le Hawk ou le NASAMS les remplacent, et le briefing le précise.
+- Limite : la défense courte portée est écrite dans le code par camp. `air_defense_like` choisit les lignes de l'autre camp, il ne permet pas de nommer chaque type.
 
 ## Tous les réglages {#settings}
 

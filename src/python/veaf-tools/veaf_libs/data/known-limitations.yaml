@@ -2566,3 +2566,18 @@ limitations:
     units of a waking zone at their old place for one save.
   workaround: |
     Nothing to do: the next save, once the zone is fully awake, writes the units where they are.
+
+- id: campaign-short-range-air-defence-is-per-side
+  kind: tool
+  area: runtime
+  title: "A campaign cannot name the short-range air-defence types a side draws: only borrow the other side's"
+  symptom: |
+    `garrison_types` replaces the armour, infantry and long- and medium-range battery tables of a side. The
+    short-range air-defence levels are written into `veafCasMission.lua` branch by branch (Tunguska, Tor and
+    Shilka for red; Avenger, Roland and Gepard for blue), so a red side meant to be Israeli keeps Soviet
+    short-range systems unless it sets `air_defense_like: blue`. That draws blue's lines whole: no mix, and
+    no Israeli-specific short-range system. No inventory of the Israeli or Western units present in DCS was
+    made for this feature, nor their price in the economy.
+  workaround: |
+    Set `air_defense_like: blue` on the side that is meant to be Western, and say in the briefing which DCS
+    system stands in for each real one (Patriot or Hawk for Arrow and David's Sling, NASAMS or Hawk for Iron Dome).

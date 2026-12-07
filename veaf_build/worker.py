@@ -138,6 +138,7 @@ LUA_BUNDLE_SCRIPTS: list[str] = [
     "veafCarrierOperations.lua",
     "veafCasMission.lua",
     "veafCampaign.lua",
+    "veafCampaignObjectives.lua",
     "veafCampaignOps.lua",
     "veafCampaignEconomy.lua",
     "veafCampaignLogistics.lua",

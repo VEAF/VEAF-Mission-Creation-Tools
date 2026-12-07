@@ -1,6 +1,6 @@
 # 01 — Find where a site's position is chosen, and measure what DCS tolerates
 
-Status: 🧑 waiting-human (step 1 done; steps 2 and 3 need a DCS session)
+Status: 🧑 waiting-human (steps 1 and 2 done: WP9 cause found, not the slope; step 3 needs a DCS session)
 
 1. Read the code that places a SAM site and an artillery site in the campaign (shop purchase, garrison, defence tables, reinforcement): list every place that picks a position, and say which of them can land on a slope.
 2. Reproduce the case: the IRIS-T SLM on waypoint 9 of the Oronte campaign (Rex's report). Read the terrain height around it and say whether the slope explains the failure to deploy.
@@ -12,7 +12,7 @@ Done when: the placement points are listed, the cause of the waypoint 9 case is 
 
 ## Findings, 2026-12-07 (steps 1 done, steps 2 and 3 waiting for a DCS session)
 
-Status of the in-game measurements: **not measured.** No DCS runs on DAVID-BUREAU (no `DCS.exe` process, `dcs-serve` ports 8080 and 12080 closed), and the campaign server (`foothold2`, mission `Campagne_Oronte`, paused, no player) has only read-only log access from here. The probe in [`01-slope-probe.lua`](01-slope-probe.lua) (syntax checked with DCS's `luae.exe`, never run) does steps 2 and 3 in one DCS session on the Syria map; it needs David's local DCS, or the coordinates of waypoint 9.
+Status of the in-game measurements: **not measured** (the waypoint 9 cause, below, was found without them). No DCS runs on DAVID-BUREAU (no `DCS.exe` process, `dcs-serve` ports 8080 and 12080 closed), and the campaign server (`foothold2`, mission `Campagne_Oronte`, paused, no player) has only read-only log access from here. The probe in [`01-slope-probe.lua`](01-slope-probe.lua) (syntax checked with DCS's `luae.exe`, never run) does steps 2 and 3 in one DCS session on the Syria map; it needs David's local DCS, or the coordinates of waypoint 9.
 
 ### Where a position is chosen (step 1)
 
@@ -36,7 +36,22 @@ Artillery: the campaign places no artillery site of its own. A price for it exis
 
 ### The waypoint 9 case (step 2)
 
-What the DCS log of the campaign server says (`dcs.log`, read 2026-12-07 through the bot's read-only log tool): IRIS-T SLM batteries stand in Aleppo, Abu al-Duhur and Jisr al-Shughur. **At least one launcher of Abu al-Duhur ("upgrade 1 iristslm #5") fired and killed an L-39ZA on 2026-12-06 22:16 UTC**, so an IRIS-T deploys in that mission on at least one spot. The Jisr al-Shughur battery reports `CHAP_IRISTSLM_LN x4` and no `STR` or `CP` line, unlike the other two: either its radar and command post are dead, or they never spawned. The log carries no coordinates, and no line ties any of them to "waypoint 9": **which zone or position Rex means is not known** (to ask Rex), so the slope there is not measured and the slope hypothesis is **neither proved nor refuted**.
+Waypoint 9 is the zone **Jisr al-Shughur** (`veaf-config.lua` of `Campagne_Oronte.miz` on the server: lat 35.814, lon 36.318, radius 2000, `waypoint = 9`). Read on 2026-12-07 from the server's `persistent.state` (saved 2026-12-06 23:37 local) and `dcs.log`:
+
+| Group (upgrade) | Units in the saved record |
+|---|---|
+| Aleppo upgrade 2 iristslm | STR x1, CP x1, LN x4, M1083 x2 |
+| Abu al-Duhur upgrade 1 iristslm | STR x1, CP x1, LN x4, M1083 x2 |
+| **Jisr al-Shughur upgrade 1 iristslm** | **LN x4, M1083 x2: no radar (STR), no command post (CP)** |
+
+- The `iristslm` group is 7 units (STR, CP, 4 LN, 1 to 2 M1083). Jisr's record holds 6: **the radar and the command post are not there**, neither alive nor dead. `recordPlaced` (`veafCampaign.lua:762`) drops, without a log line, every unit whose spot is on concrete, near a building (15 m) or fails `checkPositionForUnit`; that is the only place a placed unit can vanish from the record. The two units that went are the ones at the middle of the block (cells 41 and 34 of the 7 x 11 disposition), in a town.
+- Every spawn of that group since 2026-12-05 15:14 UTC logs `Skynet: you have added an SAM site that Skynet IADS can not handle: Jisr al-Shughur upgrade 1 iristslm`. Aleppo and Abu al-Duhur never log it, and a launcher of Abu al-Duhur killed an L-39ZA on 2026-12-06 22:16 UTC.
+- The four launchers stand at x 87780 to 88040, z 41550 to 41779 (lat 35.824, lon 36.330, about 1 km north of the zone's centre).
+- Terrain there, from a public DEM (SRTM, about 90 m, **not DCS's own height data**, so indicative): 127 to 182 m within 250 m of the group, neighbouring 50 m steps up to 20 to 35 degrees (median 2.3, 90th percentile 18.8). Hilly ground at the edge of the Orontes valley: a slope is plausible there, **but not measured in DCS**.
+
+**Verdict.** The failure of waypoint 9 has a **proven cause that is not the slope**: the site was recorded without its radar and its command post, so an IRIS-T battery with four launchers and no radar cannot engage, and Skynet refuses it. Why those two units were dropped (building within 15 m, concrete, or the water check) is not logged and not measured. Whether the slope also keeps the launchers from deploying stays unknown until measured in DCS. The slope fix of ticket 02 would not have fixed this site by itself: **the drop in `recordPlaced` has to be logged (unit, reason) and a group that loses its radar or command post has to be placed again whole**. That belongs to ticket 02's scope or to a ticket of its own (to decide).
+
+Do we already hold the terrain data? No: `veaf_libs/data/clear-ground/` holds only `Caucasus` and `GermanyCW`, as scenery clearance radii around the airfields (no height); `dcs-maps.yaml`, `theatre-bounds.yaml` and `airdromes.yaml` hold no height grid either. Height is read at runtime through `land.getHeight`.
 
 ### Table (step 3)
 
@@ -51,6 +66,6 @@ What the DCS log of the campaign server says (`dcs.log`, read 2026-12-07 through
 
 ### To finish (needs a DCS session, David's)
 
-1. Rex's position for waypoint 9 (zone name or coordinates) → `slopeProbe.at(x, z)`.
+1. `slopeProbe.at(88000, 41650)` on Syria (the Jisr al-Shughur IRIS-T site above) to read DCS's own slope there.
 2. On the Syria map, `slopeProbe.find` then `slopeProbe.spawnIris` at 0, 3, 6, 9, 12, 15 and 20 degrees; look at whether the launchers raise their missiles and the radar turns. Same with one long-range SAM, one medium-range SAM and one artillery piece (spawn with `-sa10`-style VEAF aliases, then read their footprint slope with `slopeProbe.slope`).
 3. Fill the table, write the four values with the date in `known-limitations.yaml`, regenerate the traps page.

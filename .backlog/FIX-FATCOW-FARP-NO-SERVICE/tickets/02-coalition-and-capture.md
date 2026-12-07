@@ -1,6 +1,6 @@
 # 02 — CTLD: explicit coalition on the Fat Cow FARP, capture off, log what DCS says
 
-Status: ⬜ ready (after the test of ticket 01 names a cause)
+Status: 🚫 won't fix (no defect in the FARP: the cause was the cockpit radio setting)
 Type: fix, in the CTLD repository (`D:\dev\_VEAF\CTLD_Next`)
 Files: `src/CTLD_fatCow.lua`, `src/core/CTLD_objectRegistry.lua` (`Invisible_FARP`), `CTLDSceneManager`
 

@@ -613,7 +613,7 @@ La coalition des joueurs a un compte, sauvegardé avec la campagne : `economy.st
 | Gain | Réglage | Par défaut |
 |---|---|---|
 | un joueur détruit une unité au sol | `economy.kill_ground` | 10 |
-| un joueur détruit un SAM (une unité que le classement compte comme `SAM` : attribut DCS `SAM related` ou `Air Defence`) | `economy.kill_sam` | 30 |
+| un joueur détruit un SAM (une unité que le classement compte comme `SAM` : attribut DCS `SAM related` ou `Air Defence` ; un tireur MANPAD (Igla, Stinger) ou son poste de commandement en fait partie, bien qu'ils soient aussi de l'infanterie) | `economy.kill_sam` | 30 |
 | un joueur abat un avion ou un hélicoptère | `economy.kill_air` | 50 |
 | un joueur détruit un bâtiment d'une zone ennemie (une [usine](#zone-kinds), un dépôt) | `economy.kill_building` | 100 |
 | un pilote ramène au MASH des pilotes éjectés que le module CSAR a posés, par pilote, à ce pilote | `economy.rescue` | 200 |

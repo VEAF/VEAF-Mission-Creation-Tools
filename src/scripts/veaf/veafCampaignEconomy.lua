@@ -422,7 +422,12 @@ function veafCampaignEconomy.killStat(kill, target)
     end
     return false
   end
-  if has("Infantry") then
+  -- a MANPAD team is `Infantry` AND a SAM: its shooters carry `MANPADS`, its C2 post `MANPADS AUX`. Measured on
+  -- `dcsUnits.lua` (2026-12-06): of the 23 `Infantry` types, only these 8 also carry `SAM related`/`Air Defence`,
+  -- and every one has one of the two MANPAD attributes, so the test spares riflemen (FIX-CAMPAIGN-MANPAD-KILL-REWARD)
+  if has("MANPADS") or has("MANPADS AUX") then
+    return "SAM"
+  elseif has("Infantry") then
     return "Infantry"
   elseif has("SAM related") or has("Air Defence") then
     return "SAM"

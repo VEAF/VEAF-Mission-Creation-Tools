@@ -44,6 +44,10 @@ Nothing reappears in a campaign zone unseen, and a damaged factory repairs slowl
 
 What David's in-game checks of 2026-12-04 found (#1398): a tanker moved by `veafMove` left DCS's Tanker menu until past its first waypoint (#1378), its escort linked as `Arco 1 - Escort` was not moved, the `-awacs` AWACS had no callsign and its escort would not join it, and `-cargoships` asked Skynet for cargo ships with no radar. One PR. Waits for R59 in `DCS-SESSION-TODO.md` (no pilot needed).
 
+### [FIX-FATCOW-FARP-NO-SERVICE](FIX-FATCOW-FARP-NO-SERVICE/PRD.md) · 🧑
+
+The FARP a Fat Cow lays down exists as a DCS base but a helicopter set on it is not served (VEAF Campagne, 2026-12-06). Causes still open: coalition not set, red soldiers near the FARP, no escort or trucks. Waits for David's two in-game tests; a fix follows in the CTLD repository.
+
 ### [FIX-1320-FARP-CTLD2](FIX-1320-FARP-CTLD2/PRD.md) · 🧑
 
 Issue #1320 (Sharko): under CTLD 2 a VEAF FARP was a logistic zone only, and stayed one once destroyed. It is now a troop zone too, and both zones go when it is destroyed. One ticket, branch `fix/1320-farp-ctld2`. Waits for the local check R57 of `DCS-SESSION-TODO.md` (no pilot).

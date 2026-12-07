@@ -1,6 +1,6 @@
 # 05 — A `supply` block: stocks, routes, deliveries and their phase
 
-Status: ✅ done (PR open, to review)
+Status: ✅ done (VMCT #1410, merged)
 Type: feature
 Repository: VMCT (this one). Written **after** FEAT-CAMPAIGN-SUPPLY-STAGING, whose delivery phases it reports.
 

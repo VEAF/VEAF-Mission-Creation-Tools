@@ -1,6 +1,6 @@
 # 02 — The bot reads the newest complete slot, and keeps its last whole copy
 
-Status: ⬜ ready
+Status: ✅ done (VEAF-DCSServerBot, branch veaf-3.0.5, commit 568b4eaa, merged with PR #5 on 2026-12-06; checked 2026-12-07: `reader.py` and its tests cover each case)
 Type: feature
 Repository: `VEAF/DCSServerBot` (plugin `campaign`), after ticket 01
 

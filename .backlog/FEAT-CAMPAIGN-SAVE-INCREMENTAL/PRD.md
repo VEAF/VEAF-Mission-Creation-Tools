@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SAVE-INCREMENTAL — the campaign save is written a little at a time, never in one frame
 
-Status: ⬜ ready
+Status: ✅ done (VMCT #1412 and VEAF-DCSServerBot 568b4eaa; closed 2026-12-07 on David's word, the in-game checks are not run: usage will tell)
 
 Origin: David, 2026-12-06, answering the question of the 100 KB ceiling in ticket 01 of FEAT-CAMPAIGN-SITAC-UNITS.
 The ceiling was an unmeasured guess of mine, and it is the wrong answer: the cost to avoid is **one long frame**, not a big file.

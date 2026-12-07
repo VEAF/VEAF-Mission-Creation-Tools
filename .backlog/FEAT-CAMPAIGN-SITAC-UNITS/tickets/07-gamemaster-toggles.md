@@ -1,6 +1,6 @@
 # 07 — The game master's map starts as a pilot's, and switches on what only the game master sees
 
-Status: ⬜ ready (after the site PR of the base maps)
+Status: ✅ done (David, 2026-12-07: deployed on the site and tested)
 Type: feature
 Repository: `VEAF/website-2026`
 

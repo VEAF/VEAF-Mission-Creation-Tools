@@ -1,6 +1,6 @@
 # 01 — A `units` block in the `sitac` block
 
-Status: 🔄 in-progress (PR open, to review)
+Status: ✅ done (VMCT #1407, merged)
 Type: feature
 Repository: VMCT (this one)
 

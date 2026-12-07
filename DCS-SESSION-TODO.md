@@ -61,6 +61,8 @@ removed; GermanyCW turned out to have type-100 stands, so M2 was not needed. R4'
 
 ### R59. A moved tanker stays a tanker and takes its escort along; a `-awacs` AWACS has a callsign — **no pilot needed**
 
+**Item 2 measured 2026-12-07** (demo test mission, 6.42.0+10414c93): callsigns `Magic1-1` (blue) and `101` (red), no `buildSpeech` error — ticket 03 ✅. The escort still does not join, alone and far from any red aircraft (3.5 → 14.3 NM in 3 min, then landed): a group added by script is not escorted at all, whatever its callsign or side — [`FIX-DCS-CHECKS-2026-12-07`](.backlog/FIX-DCS-CHECKS-2026-12-07/PRD.md) ticket 01. **Item 1 (the moved tanker) not run yet**: the Persian Gulf copy is built, `D:\dev\_VEAF\tmp\dcs-checks-2026-12-07\PG\`, and in `Saved Games\DCS\Missions\DCS-CHECKS-1207-PG.miz`.
+
 [`FIX-DCS-CHECKS-2026-12-04`](.backlog/FIX-DCS-CHECKS-2026-12-04/PRD.md) tickets 01, 02 and 03, branch `fix/dcs-checks-2026-12-04` (issue #1378).
 On the mocks: the moved route opens a minute ahead of the tanker on a waypoint carrying its Tanker task, beacon and unlimited fuel; the escort linked as `Arco 1 - Escort` is found; a `-awacs` AWACS is submitted with a callsign.
 What the mocks cannot show: when DCS starts the Tanker task, whether the tanker flies its new first waypoint without circling, and whether an escort joins a spawned AWACS.
@@ -372,6 +374,8 @@ On the mocks: the tiers, the hysteresis, the marker and its security, the "Auto 
 
 ### R45. A convoy under fire, from the shipped build — **no pilot needed**
 
+**2026-12-07**: item 3 not run, no SRS server on DAVID-BUREAU. Item 2 cut short: an `armor 0, defense 0` convoy stayed on the road, unseen by the BMPs, then fell back and called for help, its trucks driving off by the road; where it ends is not measured, and `GROUNDAI.convoys` from `mission.yaml` needs its own mission.
+
 **Measured 2026-12-04** on `DCS-CHECKS-M1-Demo-FR.miz` (6.41.0+d256a55f), the convoy spawned through the bridge (`veafShortcuts.executeCommand`) in the `Embuscade` zone, David in a blue A-10C II slot on the ground at Kutaisi:
 
 - `armor 1, defense 0` is not a weak convoy: it came with 4 IFV Warrior, saw one BMP-2 at a time, fought, and destroyed two of the three without calling.
@@ -458,6 +462,8 @@ The 54 Lua suites prove what the two modules hand to DCS through `veafReactiveZo
 
 ### R42. A CAP splits over two targets, and lets a leaving one go — **no pilot needed**
 
+**Measured 2026-12-07**: item 1 ✅ twice (each blue aircraft its own target and its own shots; ticket 02 closed). Item 2 ❌: a blue CAP chased a red that turned away 62 km off until 79 km from its zone centre, with no watchdog order — DCS's own pursuit; [`FIX-DCS-CHECKS-2026-12-07`](.backlog/FIX-DCS-CHECKS-2026-12-07/PRD.md) ticket 02. Beware the demo's carrier escorts and red air when choosing where to run it.
+
 [`FEAT-CAP-WATCHDOG`](.backlog/FEAT-CAP-WATCHDOG/PRD.md) tickets 02 and 03.
 The mocks prove what the watchdog hands to DCS; they cannot say whether DCS lets an aircraft's own `EngageUnit` (on the **unit** controller) win over its group's tasks — the whole of ticket 02 rests on that.
 
@@ -473,6 +479,8 @@ The mocks prove what the watchdog hands to DCS; they cannot say whether DCS lets
    - **To tune**: a CAP that gives up too early or too late — the cut-off (`veafSpawn.CAP_COLD_CUTOFF`) and the boundaries are estimates, change them through `fiddle.sh` on the live mission before changing the code.
 
 ### R41. `-awacs` and `-escort` — does the escort defend? — **no pilot needed for the AWACS half**
+
+**Measured 2026-12-07**: item 2 ✅ (the escort of `Texaco 1` engaged a red two-ship, shot both down, came back to 0.4 NM); item 3 ✅ for the marker (*Escort me* needs a pilot airborne); item 4 not answered — the neutral C-130 was added by script, and a group added by script is not escorted whatever its side ([`FIX-DCS-CHECKS-2026-12-07`](.backlog/FIX-DCS-CHECKS-2026-12-07/PRD.md) ticket 01); it needs a neutral airplane placed in the Mission Editor.
 
 **Measured 2026-12-04** on `DCS-CHECKS-M1-Demo-FR.miz` (6.41.0+d256a55f), bridge readings:
 

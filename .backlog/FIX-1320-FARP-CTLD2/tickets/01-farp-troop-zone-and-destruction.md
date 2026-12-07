@@ -1,6 +1,6 @@
 # 01 — Troop zone at the FARP, both zones removed at its destruction
 
-Status: 🧑 waiting-human — the local check R57 (David's DCS, through the bridge, no pilot)
+Status: ✅ done — seen in game 2026-12-07 (R57)
 Type: fix
 
 ## To do
@@ -24,3 +24,19 @@ A helicopter landed within 150 m of a VEAF FARP can board troops, and a destroye
 ## In-game check
 
 R57 of `DCS-SESSION-TODO.md`.
+
+## Seen in game, 2026-12-07 (R57)
+
+Demo test mission built from `develop` (6.42.0+10414c93), `FARP Khoni` standing for the editor FARP, David in the Kutaisi UH-1H-2 slot on the ground, the rest through the VEAF bridge.
+
+| Step | Measured | Result |
+|---|---|---|
+| 1. No `destroyed` line for the editor FARP | none, at load nor an hour later | ✅ |
+| 2. `getTroopZoneAtPoint(FARP Khoni, 2)` / `1` | a zone / nil | ✅ |
+| 3. `-farp, name Test` 80 m from the helicopter | `FOB logistic zone 'Test' r=150m` and `FOB troop zone 'Test' r=150m` | ✅ |
+| 4. CTLD menu in the helicopter | *Commandes de troupes* → *Embarquer / Extraire* → *Charger depuis Test*; *Demander de l'équipement* → *Test* | ✅, after a menu refresh (below) |
+| 5. `trigger.action.explosion` on the FARP static, power 1 000, 5 000, 20 000 | `Invisible FARP` found, `isExist()` true, `getLife()` 3600 each time: it does not die | measured |
+| 6. The static removed (`StaticObject:destroy()`) | within 15 s: `FARP Test destroyed: removing its CTLD logistic and troop zones`, then `logistic zone 'Test' unregistered` and `troop zone 'Test' unregistered`; both zones nil | ✅ |
+
+The troop menu did not show the FARP at first: CTLD rebuilds a helicopter's troop and crate sections when it lands or takes off, or on `OnTroopZoneUpdated`, and the FARP was laid around a helicopter already on the ground. A refresh through the bridge (`refreshMenuSection`) brought it. A pilot who lands at a FARP after it is laid gets the refresh at landing.
+Step 5's answer: an `Invisible FARP` resists explosions, so the removal runs only when the static disappears (a script, a mission rebuild). Filed with the menu refresh as [`FIX-DCS-CHECKS-2026-12-07`](../../FIX-DCS-CHECKS-2026-12-07/PRD.md) ticket 05.

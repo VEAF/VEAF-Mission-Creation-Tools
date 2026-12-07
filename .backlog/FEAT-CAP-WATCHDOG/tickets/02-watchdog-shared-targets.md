@@ -1,6 +1,6 @@
 # 02 — the watchdog spreads its CAP over several targets
 
-Status: 🧑 waiting-human — done on the mocks, waits on R42 in `DCS-SESSION-TODO.md`
+Status: ✅ done — seen in game 2026-12-07 (R42 item 1)
 Type: feature
 Issue: [#187](https://github.com/VEAF/VEAF-Mission-Creation-Tools/issues/187)
 
@@ -31,3 +31,9 @@ David chose on 2026-10-04 to code it first and settle it in game afterwards.
 ## To see in game
 
 R42 item 1 — whether DCS lets the unit's task win, and what `resetTask` does to an aircraft.
+
+## Seen in game, 2026-12-07
+
+R42 item 1, twice, on the demo test mission built from `develop` (6.42.0+10414c93): a blue F-15C two-ship against red fighters 30 NM east.
+dcs.log: `CAP aircraft veafSpawn-f15-fox3 #0002-1 goes for target 200113`, `#0002-2 goes for target 200116`; each aircraft fired on its own target, and `follows its group again` once the fight was over. The second run, near Tbilisi, the same: #0003-1 on the first F-14A, #0003-2 on the second.
+DCS lets the unit's own task win; `resetTask` gave the aircraft back to its group.

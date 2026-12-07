@@ -6,6 +6,34 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-OPERATION-ZONE-DOUBLE-REGISTRATION](FIX-OPERATION-ZONE-DOUBLE-REGISTRATION/PRD.md) · ✅
+
+An operation's `addTaskingOrder` registered again a zone the configuration had already added, so `veafCombatZone.zonesList` held it twice: `AddZone` now registers a name once. Merged in #1209; seen in game on *Marteau du Golan* on 2026-12-07: 10 zones, each once.
+
+### [FEAT-MISSION-WIND-CHECK](FEAT-MISSION-WIND-CHECK/PRD.md) · ✅
+
+All of the wind, on DCS's static-weather model decoded from `Weather.dll`: the model as a `veaf_libs` brick shared with the DCSServerBot fork, the tools setting the wind wanted at a reference airfield, the deck, MCP answers, guide and prompts describing the simulated wind, `mission-check` comparing the briefing with the model, and an ATIS that rounds its speeds and gains a "max wind 0-2000 ft" line. Merged in #1239 (2026-11-04); the ATIS line seen in game on *Marteau du Golan* on 2026-12-07 (shown at Ramat David and Rosh Pina, rightly left out at Marj Ruhayyil).
+
+### [FIX-1320-FARP-CTLD2](FIX-1320-FARP-CTLD2/PRD.md) · ✅
+
+Issue #1320 (Sharko): under CTLD 2 a VEAF FARP was a logistic zone only, and stayed one once destroyed. It is now a troop zone too, and both zones go when it is destroyed. Closed 2026-12-07 on R57, seen in game: troops loadable and crates offered at a `-farp`, both zones unregistered within 15 s of the static's removal. Found on the way: the menu misses a FARP laid around a landed helicopter, and an `Invisible FARP` does not die from explosions (FIX-DCS-CHECKS-2026-12-07 ticket 05).
+
+### [FEAT-AIRWAVES-QRA-MERGE](FEAT-AIRWAVES-QRA-MERGE/PRD.md) · ✅
+
+One shared base (`veafReactiveZone`) under QRA and AirWaves, which keep their own state machines; entity links, mobile zones, friendly and support groups, closed zones, QRA logistics in YAML, and #1078. Closed 2026-12-07 on R43, all five items seen in game through the bridge with AI aircraft standing for the humans: an untouched QRA scrambles and rearms, a QRA follows a sailing carrier, a deferred wave keeps its zone waiting, lost friendlies lose the zone, a closed zone warns, shells and destroys an intruder and leaves the first pilot alone. Found on the way: an alias drops `delayed` (FIX-DCS-CHECKS-2026-12-07 ticket 04).
+
+### [FIX-DCS-CHECKS-2026-12-04](FIX-DCS-CHECKS-2026-12-04/PRD.md) · ✅
+
+What David's in-game checks of 2026-12-04 found (#1398): the tanker moved by `veafMove` and its Tanker menu (#1378), the escort linked as `Arco 1 - Escort`, the `-awacs` callsign, `-cargoships` and Skynet. Closed 2026-12-07 on R59: the escort moved with its tanker, the AWACS has its callsign, the Tanker menu comes back after 151 s (2.5 min, not the minute intended). What the checks left — the escort that does not join a group added by script, the Tanker menu delay — is in FIX-DCS-CHECKS-2026-12-07.
+
+### [FEAT-AIRFIELD-FREQS-IN-ATIS](FEAT-AIRFIELD-FREQS-IN-ATIS/PRD.md) · ✅
+
+The ATIS and the welcome brief give the airfield's own tower and TACAN frequencies, and the mission's `bases` channel beside it when it differs, from a reference table loaded with the scripts. Closed 2026-12-07 on R40, seen in game on the demo: the ATIS of Batumi, Kutaisi and Senaki, the carrier with no Tour line, the welcome brief, and a different mission channel set through the bridge (silenced: the mission channel alone; not silenced: both lines; equal: one line).
+
+### [FIX-SPAWN-GROUP-FIRST-ROUTE](FIX-SPAWN-GROUP-FIRST-ROUTE/PRD.md) · ✅
+
+A ground group spawned with a destination or a route (`veafSpawnCore`) gets it 5 s after its birth instead of in its creation frame, where DCS dropped it; its route drives off road to the nearest road first. Merged in #1331, shipped in 6.39.0. Closed 2026-12-07: seen in game through the bridge, a `QRC_blue` group spawned 884 m from any road drove off within the 5 s delay, reached the road at 184 s and followed it toward its destination.
+
 ### [FIX-SUPPORT-ASK-THREAD-MESSAGE](FIX-SUPPORT-ASK-THREAD-MESSAGE/PRD.md) · ✅
 
 When `/ask` cannot open a thread, the bot's message names both permissions a thread on a message needs, *Create Public Threads* and *Read Message History*, instead of blaming the first one. Measured 2026-12-07: `/ask` in `#support` opened no thread, the bot log on `docker2` said `ask.thread_failed` with `Forbidden: 403 Missing Access (50001)`, and the bot's role there lacked *Read Message History*, which `@everyone` denies; the message had sent David to *Create Public Threads*. David grants the permission by hand; the service README now lists it.

@@ -1,6 +1,6 @@
 # FEAT-AIRFIELD-FREQS-IN-ATIS — the ATIS and the welcome brief give the airfield's own frequencies
 
-Status: 🧑 waiting-human — code, tests and docs done; the one in-game check is R40 in `DCS-SESSION-TODO.md`
+Status: ✅ done — R40 seen in game 2026-12-07
 
 Opened 2026-10-01 by David, right after FEAT-AIRFIELD-CHANNELS-FROM-DCS: *"On pourrait utiliser
 DCS.getATCradiosData dans les scripts, par exemple quand on demande l'ATIS ou les infos météo d'un
@@ -27,8 +27,8 @@ found, (c) relay through the server hook — servers only, not single player. **
 | # | Ticket | Status |
 |---|--------|--------|
 | 01 | [the reference is rendered as a Lua table the scripts load](tickets/01-render-lua-table.md) | ✅ |
-| 02 | [the ATIS and the welcome brief say the airfield's frequencies](tickets/02-atis-and-welcome-brief.md) | 🧑 |
-| 03 | [the mission's own base channel is given beside the DCS tower](tickets/03-mission-base-channel.md) | 🧑 |
+| 02 | [the ATIS and the welcome brief say the airfield's frequencies](tickets/02-atis-and-welcome-brief.md) | ✅ |
+| 03 | [the mission's own base channel is given beside the DCS tower](tickets/03-mission-base-channel.md) | ✅ |
 
 ## Definition of done
 

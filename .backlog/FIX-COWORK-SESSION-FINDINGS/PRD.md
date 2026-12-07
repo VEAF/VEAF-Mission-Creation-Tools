@@ -46,9 +46,9 @@ Not a defect: the scaffold's "Access denied" on `Documents` — the assistant ta
 
 ## Needs David's DCS
 
-Everything else is done; the lot waits on these two checks.
+Everything else is done; the lot waits on ticket 08's check: the kneeboard pages shown, in order, JPEG read like PNG.
 
-Tickets 08 (the kneeboard pages shown, JPEG read) and 09 (what a ground unit's skill changes, the skill a `#veafInterpreter` battery gets) end with a measurement in game.
+Ticket 09's measurement was done on 2026-12-07 (a `#veafInterpreter` battery gets `Random`); what a ground unit's skill changes is a flight check.
 
 ## Out of this lot
 

@@ -126,10 +126,6 @@ Closed 2026-12-07 on David's word: the defect did not reproduce: R47 item 6 pass
 
 The campaign save is written a little at a time into two slots, the older first, each ending with a keyword that says it is whole; the reload and the bot take the newest whole slot. Delivered in VMCT #1412 (2026-12-06) and in the bot plugin (VEAF-DCSServerBot `veaf-3.0.5`, commit 568b4eaa). Closed 2026-12-07 on David's word: he runs none of the in-game checks, usage will tell. Flight check: kill DCS with `taskkill` during a save several times in a row; the server restarts on the previous whole slot, and `dcs.log` says which. Also time the snapshot tick and one batch of 50 units on the Campagne mission through the bridge: the numbers set the default `save_batch_units`.
 
-### [FIX-FATCOW-FARP-NO-SERVICE](FIX-FATCOW-FARP-NO-SERVICE/PRD.md) · ✅
-
-The FARP a Fat Cow lays down serves: the ground crew answered only when the cockpit radio was set for it (UH-1H: intercom ON; Ka-50: selector on GRND CREW), measured in game with the Ka-50 on the editor's FARP, the VMCT FARP and the Fat Cow's FARP, all of which answered "copy" (CTLD session, 2026-12-07). Nothing to fix in the code: the coalition and capture ticket is struck off, and the pilot documentation says what to set (VEAF/CTLD#358). Closed 2026-12-07 on David's word.
-
 ### [FIX-SHOP-JTAC-CTLD-CONTROL](FIX-SHOP-JTAC-CTLD-CONTROL/PRD.md) · ✅
 
 The JTAC drone bought in the campaign shop is a plain CTLD JTAC, already registered with its F10 menu; what it lacked, like every v2 JTAC, was the target selection of v1. Added in CTLD (VEAF/CTLD#357, merged 2026-12-07): F10 > CTLD > JTAC > the group > Target Selection, with a reset. Nothing to change in VMCT. Closed 2026-12-07 on David's word ("consider it good, we will test on the server"). Flight check: with the CTLD of the next release (or the `dev` build) on the campaign server, buy the drone at a zone and pick a target type from its Target Selection menu; the drone lases that type, and Reset returns it to its own choice.

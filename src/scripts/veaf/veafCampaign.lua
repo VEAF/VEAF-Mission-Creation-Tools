@@ -4890,7 +4890,15 @@ function veafCampaign.sitacTable(withoutUnits)
   local convoys = {}
   for _, record in ipairs(veafCampaign.convoys) do
     if not record.ended then
-      table.insert(convoys, { side = record.side, from = record.from, to = record.to, units = #(record.alive or {}) })
+      -- `group` is the `group` of its vehicles in the `units` block: the website tells apart by it two convoys of one
+      -- side to the same zone, to place each truck at its own lead vehicle (FEAT-CAMPAIGN-SITAC-PARITY)
+      table.insert(convoys, {
+        side = record.side,
+        from = record.from,
+        to = record.to,
+        units = #(record.alive or {}),
+        group = record.name,
+      })
     end
   end
   local sides = {}

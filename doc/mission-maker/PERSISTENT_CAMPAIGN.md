@@ -426,7 +426,7 @@ sitac = {
   territory = {
     { zone = "Minakh", owner = "blue", polygon = { { 36.60, 36.90 }, { 36.60, 37.20 }, { 36.46, 37.20 }, { 36.46, 36.90 } } },
   },
-  convoys = { { side = "blue", from = "Minakh", to = "Tal Rifaat", units = 4 } },
+  convoys = { { side = "blue", from = "Minakh", to = "Tal Rifaat", units = 4, group = "convoy 1" } },
   sides = { blue = { credits = 1915, resources = 600 }, red = { resources = 250 } },
   players = {
     { coalition = "blue", unitType = "A-10C_2", playerName = "Zip", latitude = 36.50, longitude = 37.01, altitude = 3048 },
@@ -461,7 +461,7 @@ sitac = {
 - `wake_reason` dit pourquoi la zone est tenue éveillée : `always` (zone de front, ou cible d'une sortie), `player` (un joueur ennemi s'approche), `ai` (un appareil ou un véhicule ennemi s'approche). Absent quand rien ne l'appelle. Une zone endormie peut l'avoir : elle attend une place parmi les zones éveillées (`max_awake_zones`). Le bot ne le donne qu'à la vue maître de jeu.
 - `front` est la **ligne de front** telle que la carte F10 la trace : une liste de segments, chacun `{ { lat, lon }, { lat, lon } }`, les arêtes entre les cellules de zones de camps différents. La liste est vide quand un seul camp tient toutes les zones.
 - `territory` donne la **cellule** de chaque zone (le territoire teinté de la carte F10) : `zone`, `owner` et `polygon`, une liste de points `{ lat, lon }` (l'ordre de Leaflet). Les cellules viennent du même calcul que le front ; leur bord extérieur est la boîte qui entoure les zones, élargie de `territory.margin`.
-- `convoys` ne garde que les convois d'assaut encore en route ; `units` compte leurs véhicules vivants.
+- `convoys` ne garde que les convois d'assaut encore en route ; `units` compte leurs véhicules vivants ; `group` est le nom du groupe du convoi, le même que le `group` de ses véhicules dans `units`. Le site s'en sert pour poser le camion de chaque convoi à son véhicule de tête, même quand deux convois d'un camp vont vers la même zone.
 - `player_side` dit quel camp est celui des joueurs (`"blue"` ou `"red"`, le `player_side` de `campaign.yaml`) : le bot et le site s'en servent pour choisir le stock, les unités et le ravitaillement qu'ils montrent au public ; absent, ils prennent le bleu.
 - `sides` donne les crédits du camp des joueurs et les ressources de chaque camp, quand elles sont comptées.
 - `units` liste les unités que la carte peut placer : `{ side, kind, type, group, lat, lon, mgrs, zone, detected }`, et `route` en plus sur le premier véhicule de chaque convoi.

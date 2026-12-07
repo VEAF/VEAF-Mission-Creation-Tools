@@ -34,7 +34,7 @@ Partial:
 
 Added by David the same day:
 
-13. Convoys as their real vehicles. A convoy is drawn as one small truck, which is right for a pilot; the game master sees the **real vehicles** at their places, and so does a pilot once the convoy is **detected**. The `units` block already carries one entry per convoy vehicle with its position and its `detected` tag (FEAT-CAMPAIGN-SITAC-UNITS ticket 01: a red convoy is `detected` once the players were told of it), so this is the site's drawing only.
+13. The convoy's truck where the convoy really is. The vehicles are already drawn at their places; the truck is not: `CampaignMap.vue` puts it at **two thirds of the line, always** (its comment says the convoy's true position is not saved, which stopped being true when the `units` block came). David saw it on 2026-12-07: the truck two thirds of the way along, the vehicles barely out of Bassel. When the vehicles are known (the game master, or a pilot once the convoy is `detected`), the truck goes on the line at the convoy's progress; otherwise it stays as today.
 
 ## Scope (one repository: `VEAF/website-2026`, one PR)
 
@@ -43,6 +43,6 @@ Added by David the same day:
 | 01 | [The full-screen page: layout, panels, toolbar, and the embedded view made compact](tickets/01-fullscreen-page.md) |
 | 02 | [Map tools: ruler, cursor coordinates, markpoints, settings](tickets/02-map-tools.md) |
 | 03 | [Information panels: ranking, objectives, missions, ejected pilots, sortable tables](tickets/03-info-panels.md) |
-| 04 | [Map polish: zoom labels, freshness, language, convoy vehicles](tickets/04-map-polish.md) |
+| 04 | [Map polish: zoom labels, freshness, language, convoy truck](tickets/04-map-polish.md) |
 
 Ticket 01 comes first: the others put their tools and panels in its layout. FEAT-CAMPAIGN-SITAC-REALTIME ticket 03 puts its switch in the same toolbar.

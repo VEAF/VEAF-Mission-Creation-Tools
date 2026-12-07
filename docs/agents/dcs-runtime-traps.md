@@ -1017,6 +1017,35 @@ requirement on every client, and weigh a weapon mod by the pilots it locks out, 
 CHORE-SDB-MOD-REQUEST): arming one F-15E would have shut the campaign server to every other pilot —
 A-10, Viggen and helicopters included — and tied them all to the server's exact mod version.
 
+### One enemy soldier within 1.5 km of a FARP makes it contested, and its ground crew stops answering {#enemy-ground-unit-near-a-farp-stops-its-service}
+
+Measured **2026-12-07**.
+
+A FARP added at runtime (`Invisible_FARP`, the Fat Cow's) turns from its side (2) to **contested (3)**
+within 15 s of one enemy ground unit coming near, and a player on it gets **no answer at all** from
+the ground crew, not even "no can do". Measured on Syria with the campaign mission, a Ka-50 III on the
+FARP, enemy units being CSAR ejected pilots (`Infantry AK`, immortal, invisible, weapons hold):
+
+| enemy soldier at | FARP coalition | ground crew |
+|---|---|---|
+| none | 2 (blue) | "copy", fuel taken from the FARP's warehouse (4800 → 4388 kg) |
+| 158 m and 326 m | 3 (contested) | no answer |
+| 600 m | 3 | (not asked) |
+| 1500 m | 3 | (not asked) |
+| 3000 m | 2 | (not asked) |
+| removed | 2 again (`BASE_CAPTURED` by the fuel depot) | "copy", fuel taken again |
+| 600 m, after `Airbase:autoCapture(false)` | stays 2 | "copy" |
+
+Invisibility and immortality do not matter: the soldier still counts for the capture. The F10 map of
+a mission that hides the enemy does not show him either, so the player sees nothing near the FARP.
+
+**What to do:** Call `Airbase.getByName(name):autoCapture(false)` on a FARP added at runtime: it then keeps its side
+whatever stands near it, and its crew keeps serving. Do not rely on keeping enemies away: CSAR drops
+ejected pilots anywhere.
+
+*What it cost:* The Fat Cow FARP refused service on the campaign server on 2026-12-06 (FIX-FATCOW-FARP-NO-SERVICE);
+the lot was first closed on a wrong cause, the Ka-50 radio selector.
+
 ## Radio and frequencies {#radio}
 
 ### The text of `Radio.lua` is not the airfield frequencies DCS uses — DCS completes the missing bands {#radio-lua-is-not-what-the-f10-view-shows}

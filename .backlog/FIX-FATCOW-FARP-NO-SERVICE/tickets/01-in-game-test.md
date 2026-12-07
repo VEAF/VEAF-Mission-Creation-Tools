@@ -1,6 +1,6 @@
 # 01 — The in-game test: which cause stops the Fat Cow FARP from serving
 
-Status: 🧑 waiting-human (reopened 2026-12-07: the bench test did not explain the refusal Rex met on the dynamic mission)
+Status: ✅ done (2026-12-07, measured on the campaign mission through the bridge: red ejected pilots near the FARP make it contested and the crew stops answering; see the PRD)
 Type: check (David's DCS, a flight)
 
 Two tests, one thing each, in this order.

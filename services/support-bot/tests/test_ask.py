@@ -292,7 +292,7 @@ class TestThreadPermission(unittest.IsolatedAsyncioTestCase):
     def test_the_message_names_both_permissions_a_thread_on_a_message_needs(self) -> None:
         """Opening a thread on a message needs two permissions; the cause is not known, so both are named."""
         self.assertIn("Créer des fils publics", text("ask.error.no_thread", "fr"))
-        self.assertIn("Lire l'historique des messages", text("ask.error.no_thread", "fr"))
+        self.assertIn("Voir les anciens messages", text("ask.error.no_thread", "fr"))
         self.assertIn("Create Public Threads", text("ask.error.no_thread", "en"))
         self.assertIn("Read Message History", text("ask.error.no_thread", "en"))
 

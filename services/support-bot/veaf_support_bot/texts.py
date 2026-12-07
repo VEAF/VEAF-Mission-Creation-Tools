@@ -94,7 +94,7 @@ _TEXTS: Final[dict[str, dict[str, str]]] = {
         ),
         "ask.error.no_thread": (
             "Je n'ai pas pu ouvrir de fil pour cette question. Pour ça, il me faut les permissions "
-            "« Créer des fils publics » et « Lire l'historique des messages ». Voici quand même la "
+            "« Créer des fils publics » et « Voir les anciens messages ». Voici quand même la "
             "réponse."
         ),
         # Not an upstream failure: a bug on this side. It still gets a sentence, because the

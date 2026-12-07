@@ -1,6 +1,6 @@
 # 03 — Information panels: ranking, objectives, missions, ejected pilots, sortable tables
 
-Status: ⬜ ready (after ticket 01)
+Status: 🧑 waiting-human — done in VEAF/website-2026#252, waiting for the merge
 Type: feature
 Repository: `VEAF/website-2026`
 

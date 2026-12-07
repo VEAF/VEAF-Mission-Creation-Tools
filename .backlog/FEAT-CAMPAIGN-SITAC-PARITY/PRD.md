@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-PARITY — a real full-screen campaign map, with what the old SITAC had
 
-Status: ⬜ ready
+Status: 🧑 waiting-human — implemented in VEAF/website-2026#252, waiting for David's go to merge
 
 Origin: David, 2026-12-07: « on a perdu les fonctionnalités qu'on avait sur l'ancienne SITAC (scores, mesures de distance, etc.) ».
 A read of both codes the same day (old `VEAF/foothold-sitac`, new `VEAF/website-2026`, campaign page files only) found 8 features absent and 4 partial in the new one.
@@ -46,3 +46,8 @@ Added by David the same day:
 | 04 | [Map polish: zoom labels, freshness, language, convoy truck](tickets/04-map-polish.md) |
 
 Ticket 01 comes first: the others put their tools and panels in its layout. FEAT-CAMPAIGN-SITAC-REALTIME ticket 03 puts its switch in the same toolbar.
+
+## Progress
+
+- 2026-12-07: the four tickets are implemented in one PR, [VEAF/website-2026#252](https://github.com/VEAF/website-2026/pull/252) (mockup approved by David first). Waiting for David's go to merge.
+- Point 13 (convoy truck): the bot's `convoys` entries carry no group name, so the site matches the vehicles by side and destination. Two convoys of one side to the same zone cannot be told apart; the truck then stays at two thirds of the line with an "estimated position" tooltip. Adding `group = record.name` to the `convoys` entries of `sitacTable` would remove that case; the site already reads the field. Not done: it touches VMCT, and needs David's say.

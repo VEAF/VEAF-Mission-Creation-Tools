@@ -1,6 +1,6 @@
 # 04 — Map polish: zoom labels, freshness, language
 
-Status: ⬜ ready (after ticket 01)
+Status: 🧑 waiting-human — done in VEAF/website-2026#252, waiting for the merge
 Type: feature
 Repository: `VEAF/website-2026`
 

@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-FATCOW-FARP-NO-SERVICE](FIX-FATCOW-FARP-NO-SERVICE/PRD.md) · ✅
+
+The FARP a Fat Cow lays down serves: the ground crew answered only when the cockpit radio was set for it (UH-1H: intercom ON; Ka-50: selector on GRND CREW), measured in game with the Ka-50 on the editor's FARP, the VMCT FARP and the Fat Cow's FARP, all of which answered "copy" (CTLD session, 2026-12-07). Nothing to fix in the code: the coalition and capture ticket is struck off, and the pilot documentation says what to set (VEAF/CTLD#358). Closed 2026-12-07 on David's word.
+
 ### [FIX-SHOP-JTAC-CTLD-CONTROL](FIX-SHOP-JTAC-CTLD-CONTROL/PRD.md) · ✅
 
 The JTAC drone bought in the campaign shop is a plain CTLD JTAC, already registered with its F10 menu; what it lacked, like every v2 JTAC, was the target selection of v1. Added in CTLD (VEAF/CTLD#357, merged 2026-12-07): F10 > CTLD > JTAC > the group > Target Selection, with a reset. Nothing to change in VMCT. Closed 2026-12-07 on David's word ("consider it good, we will test on the server"). Flight check: with the CTLD of the next release (or the `dev` build) on the campaign server, buy the drone at a zone and pick a target type from its Target Selection menu; the drone lases that type, and Reset returns it to its own choice.

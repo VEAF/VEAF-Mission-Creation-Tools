@@ -1,6 +1,6 @@
 # FIX-FATCOW-FARP-NO-SERVICE — the FARP a Fat Cow lays down does not refuel
 
-Status: 🧑 waiting-human — the in-game test of ticket 01 (David, 2026-12-07)
+Status: ✅ done (2026-12-07): the FARP serves; the ground crew needs the cockpit radio set for it
 
 Found on 2026-12-06 on the VEAF Campagne server: a Fat Cow lands near Al-Safira, the scene is laid out and the log says `deployed, FARP 'CTLD_FatCow_FARP_1', 4800 kg of fuel`, but a helicopter set down on it is not served.
 

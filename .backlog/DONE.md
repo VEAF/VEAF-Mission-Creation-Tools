@@ -239,3 +239,7 @@ What building the Syria Open Training v6 through the MCP found: callsigns, loado
 ### [FEAT-CHERRY-PORTABLE-KIT](FEAT-CHERRY-PORTABLE-KIT/PRD.md) · 🚫
 
 Study of a portable Cherry Studio shipped with prefilled data. Abandoned 2026-11-29: the starting backup restored first, then `ai-setup --only cherry`, does the job.
+
+### [FIX-CAMPAIGN-SLOPE-AWARE-SITES](FIX-CAMPAIGN-SLOPE-AWARE-SITES/PRD.md) · 🚫
+
+A SAM or artillery site is placed without looking at the slope. Closed 2026-12-07: the waypoint 9 failure that prompted it was a radar and a command post lost from the record, not the slope, and nothing shows a slope blocking a site. The nine placement points stay listed in ticket 01; reopen if a whole site still does not deploy once `FIX-CAMPAIGN-GROUP-LOSES-RADAR` is out.

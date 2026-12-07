@@ -133,6 +133,11 @@ DCS classe toutes ces surfaces en `RUNWAY` — à Batumi et Senaki, les 82 poste
 Un groupe tiré dessus est replacé ailleurs dans la zone, et une unité enregistrée dessus par une mission plus ancienne est déplacée sur le sol nu le plus proche quand elle réapparaît, là où le fichier d'état la garde ensuite.
 Sur *Kolkhida*, un Patriot posé sur la piste de Batumi a été la seule perte bleue de la soirée, et la garnison de Senaki aurait cloué sa QRA au sol.
 
+**Un site SAM n'est jamais enregistré sans son radar ni son poste de commandement.**
+Si le tirage d'un groupe perd l'une de ces pièces (posée sur le béton, contre un bâtiment, ou refusée par le terrain), le groupe est replacé depuis un autre point, et le tirage qui les garde toutes est retenu.
+Si aucun des dix essais ne les garde, le meilleur est enregistré et le journal de DCS porte un avertissement qui nomme la pièce manquante.
+Chaque unité écartée de l'enregistrement est aussi notée dans le journal, avec la raison.
+
 ### Les classes de taille {#size-classes}
 
 Une classe de taille est un jeu de paramètres des générateurs CAS : la garnison compte autant de sections d'infanterie, de pelotons blindés et de groupes de défense aérienne qu'une mission CAS de la même taille, **sans sa compagnie de transport** — une garnison n'a que faire de quinze camions.

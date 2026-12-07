@@ -599,8 +599,65 @@ function veafCampaign.nearestOffConcrete(x, z)
   return nil
 end
 
+--- Why a placed unit is not kept in the record, or nil when it is: the three tests `recordPlaced` applies.
+--- @param unit table a placed unit, as `veafCasMission.placeGroup` hands it back
+--- @return string|nil "no position", "checkPositionForUnit", "concrete" or "building"
+function veafCampaign.refusalOf(unit)
+  if not unit.spawnPoint then
+    return "no position"
+  end
+  if not veafUnits.checkPositionForUnit(unit.spawnPoint, unit) then
+    return "checkPositionForUnit"
+  end
+  if veafCampaign.isOnConcrete(unit.spawnPoint) then
+    return "concrete"
+  end
+  if veafCampaign.isOnBuilding(unit.spawnPoint) then
+    return "building"
+  end
+  return nil
+end
+
+--- The DCS attributes of the parts a SAM site cannot do without: a search radar, a track radar, a command post.
+--- Read from the unit database (`dcsUnits`), so no list of types is kept here: the IRIS-T SLM's STR and CP, the
+--- Patriot's, NASAMS', Hawk's and the others' carry them. A group needs at least one unit of each attribute
+--- it was drawn with (the Hawk draws three track radars and loses none by dropping one).
+veafCampaign.ESSENTIAL_ATTRIBUTES = { "SAM SR", "SAM TR", "SAM CC" }
+
+--- The essential parts a placed group would lack once recorded: each attribute some of its units carry and none
+--- of the units kept carries.
+--- @param placed table the placed units
+--- @return table a list of `{ attribute, types }`, `types` the DCS types of the units lost
+function veafCampaign.missingParts(placed)
+  local database = dcsUnits and dcsUnits.DcsUnitsDatabase
+  if not database then
+    return {}
+  end
+  local missing = {}
+  for _, attribute in ipairs(veafCampaign.ESSENTIAL_ATTRIBUTES) do
+    local lost, anyKept, anyPlaced = {}, false, false
+    for _, unit in ipairs(placed) do
+      local record = database[unit.typeName]
+      if record and record.attribute and record.attribute[attribute] then
+        anyPlaced = true
+        if veafCampaign.refusalOf(unit) then
+          table.insert(lost, unit.typeName)
+        else
+          anyKept = true
+        end
+      end
+    end
+    if anyPlaced and not anyKept then
+      table.insert(missing, { attribute = attribute, types = lost })
+    end
+  end
+  return missing
+end
+
 --- Place one garrison group in the zone, off the concrete: a group a unit of which lands on it is
---- placed again elsewhere, up to `GARRISON_PLACEMENT_TRIES` times.
+--- placed again elsewhere, up to `GARRISON_PLACEMENT_TRIES` times. So is a group that would be recorded without
+--- a part it cannot do without (`missingParts`: the radar or the command post of a SAM site). When no draw holds
+--- them all, the one lacking the fewest is kept, and a warning names what is missing.
 --- @param definition table the group, as `veafCasMission.placeGroup` takes it
 --- @param center table the zone's centre, a vec3
 --- @param radius number the zone's radius, in metres
@@ -609,23 +666,35 @@ function veafCampaign.placeGarrisonGroup(definition, center, radius, units)
   if not definition then
     return
   end
-  local placed = {}
+  local placed, missing = {}, {}
   for _ = 1, veafCampaign.GARRISON_PLACEMENT_TRIES do
     local position = veaf.findPointInZone(center, radius, false)
     if not position then
       return
     end
-    placed = veafCasMission.placeGroup(definition, { x = position.x, y = position.z or position.y }, veafCampaign.GARRISON_SPACING, {})
+    local drawn = veafCasMission.placeGroup(definition, { x = position.x, y = position.z or position.y }, veafCampaign.GARRISON_SPACING, {})
     local misplaced = false
-    for _, unit in ipairs(placed) do
+    for _, unit in ipairs(drawn) do
       if unit.spawnPoint and (veafCampaign.isOnConcrete(unit.spawnPoint) or veafCampaign.isOnBuilding(unit.spawnPoint)) then
         misplaced = true
         break
       end
     end
-    if not misplaced then
+    local lacking = veafCampaign.missingParts(drawn)
+    if #placed == 0 or #lacking <= #missing then
+      placed, missing = drawn, lacking
+    end
+    if not misplaced and #lacking == 0 then
       break
     end
+  end
+  for _, part in ipairs(missing) do
+    veaf.loggers.get(veafCampaign.Id):warn(
+      "garrison group [%s]: no placement kept its %s (%s); it is recorded without it",
+      tostring(definition.groupName or definition.description),
+      part.attribute,
+      table.concat(part.types, ", ")
+    )
   end
   for _, unit in ipairs(placed) do
     table.insert(units, unit)
@@ -757,17 +826,24 @@ local function recordUnit(unit)
 end
 
 --- Record the placed units whose position suits them: dropped here, so that what is recorded is what spawns.
+--- Each unit dropped is logged with the test that refused it.
 --- @param units table the placed units, as `veafCasMission.placeGroup` hands them back
+--- @param zoneName string|nil the zone, for the log
+--- @param groupName string|nil the group, for the log
 --- @return table the garrison units
-local function recordPlaced(units)
+local function recordPlaced(units, zoneName, groupName)
   local recorded = {}
   for _, unit in ipairs(units) do
-    if
-      unit.spawnPoint
-      and veafUnits.checkPositionForUnit(unit.spawnPoint, unit)
-      and not veafCampaign.isOnConcrete(unit.spawnPoint)
-      and not veafCampaign.isOnBuilding(unit.spawnPoint)
-    then
+    local refusal = veafCampaign.refusalOf(unit)
+    if refusal then
+      veaf.loggers.get(veafCampaign.Id):warn(
+        "zone [%s] group [%s]: unit [%s] dropped from the record (%s)",
+        tostring(zoneName),
+        tostring(groupName),
+        tostring(unit.typeName),
+        refusal
+      )
+    else
       table.insert(recorded, recordUnit(unit))
     end
   end
@@ -972,7 +1048,7 @@ function VeafCampaignZone:drawGarrison(reserve, soldiers)
 
   local garrison = {}
   for _, placed in ipairs(placedGroups) do
-    local group = { name = placed.name, units = recordPlaced(placed.units) }
+    local group = { name = placed.name, units = recordPlaced(placed.units, self.name, placed.name) }
     if #group.units > 0 then
       table.insert(garrison, group)
     end
@@ -1157,10 +1233,11 @@ function VeafCampaignZone:addUpgrade(upgrade, definition)
   end
   local placed = {}
   veafCampaign.placeGarrisonGroup(definition, self:getCenter(), self.entry.radius or 2000, placed)
+  local groupName = string.format("%s upgrade %d %s", self.name, #self:upgrades() + 1, upgrade)
   local group = {
-    name = string.format("%s upgrade %d %s", self.name, #self:upgrades() + 1, upgrade),
+    name = groupName,
     upgrade = upgrade,
-    units = recordPlaced(placed),
+    units = recordPlaced(placed, self.name, groupName),
   }
   if #group.units == 0 then
     veaf.loggers.get(veafCampaign.Id):error("zone [%s]: no unit of the %s bought could be placed", self.name, upgrade)

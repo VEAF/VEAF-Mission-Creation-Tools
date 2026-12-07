@@ -1,6 +1,6 @@
 # FIX-DUPLICATE-UNIT-NAMES — spawned units of the same type share one name
 
-Status: 🧑 waiting-human
+Status: ✅ done (closed 2026-12-07 on David's word, see DONE.md)
 
 ## Origin
 

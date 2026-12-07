@@ -1,6 +1,6 @@
 # FIX-CAMPAIGN-FIFTH-SERVER-FLIGHT — what the 22/11 afternoon on the Campagne server showed
 
-Status: 🧑 waiting-human — ticket 02: David's call on the Hawk (keep it, or replace it in the blue level-5 template); the other tickets wait for flight checks
+Status: ✅ done (closed 2026-12-07 on David's word, see DONE.md)
 
 Flight check: tickets 01, 03 and 04 on the Campagne server (red strikes fire on their targets only, an AWACS holds `awacs_standoff` from every enemy zone, a supply helicopter's timeout follows its distance); ticket 02: read the Campagne log for `initiator_unit_type=Hawk ln` shots and `Hawk sr` deaths against the red strikes on Hatay.
 
@@ -20,7 +20,7 @@ David, 2026-11-22: one lot, four tickets, the recommendations below. The integra
 | # | Ticket | Status |
 |---|---|---|
 | 01 | [Red strikes engage only their targets](tickets/01-strikes-engage-only-their-targets.md) | ✅ |
-| 02 | [A garrison's SAM in a group of its own](tickets/02-garrison-sam-in-its-own-group.md) | 🧑 |
+| 02 | [A garrison's SAM in a group of its own](tickets/02-garrison-sam-in-its-own-group.md) | 🚫 |
 | 03 | [The AWACS holds well behind the front](tickets/03-awacs-holds-behind-the-front.md) | ✅ |
 | 04 | [A supply helicopter's timeout from its distance](tickets/04-helicopter-timeout-from-distance.md) | ✅ |
 

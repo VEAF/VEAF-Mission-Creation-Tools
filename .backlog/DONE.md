@@ -22,6 +22,94 @@ The ATIS and the welcome brief give the airfield's own tower and TACAN frequenci
 
 A ground group spawned with a destination or a route (`veafSpawnCore`) gets it 5 s after its birth instead of in its creation frame, where DCS dropped it; its route drives off road to the nearest road first. Merged in #1331, shipped in 6.39.0. Closed 2026-12-07: seen in game through the bridge, a `QRC_blue` group spawned 884 m from any road drove off within the 5 s delay, reached the road at 184 s and followed it toward its destination.
 
+### [FIX-SUPPORT-ASK-THREAD-MESSAGE](FIX-SUPPORT-ASK-THREAD-MESSAGE/PRD.md) · ✅
+
+When `/ask` cannot open a thread, the bot's message names both permissions a thread on a message needs, *Create Public Threads* and *Read Message History*, instead of blaming the first one. Measured 2026-12-07: `/ask` in `#support` opened no thread, the bot log on `docker2` said `ask.thread_failed` with `Forbidden: 403 Missing Access (50001)`, and the bot's role there lacked *Read Message History*, which `@everyone` denies; the message had sent David to *Create Public Threads*. David grants the permission by hand; the service README now lists it.
+
+### [FEAT-CAMPAIGN-MISSION-BRIEFING](FEAT-CAMPAIGN-MISSION-BRIEFING/PRD.md) · ✅
+
+Each campaign mission gets its own VEAF mission briefing (ATO, tactical map, a zoom per objective, frequencies), read from the built mission, and a date, a time and a weather fixed by the campaign's progress, one variant, the ground always visible. Waits for David's reading of a generated mission briefing (Kolkhida mission 2).
+
+Closed 2026-12-07 on David's word: the Kolkhida campaign was won in three missions, each built from the state of the previous one (FEAT-MULTI-MISSION-CAMPAIGN ticket 11).
+
+### [FIX-DEMO-RECETTE-FINDINGS](FIX-DEMO-RECETTE-FINDINGS/PRD.md) · ✅
+
+Three defects the demo's first bridge recette found: `_destroy, radius` spares units it has already found, untranslated fog commands, the CAS group name stuck to « Blue CAS Group ». Implemented; waits for the demo's bridge recette (`recette_pont.py sandbox generated`) on a fresh test mission and the FR fog menu seen in DCS.
+
+Closed 2026-12-07 on David's word: VMCT #1086 merged; the demo recipe went 48 of 48 in French on 6.28.0 (`retours-vmct.md` of the demo repository, items 19 to 21).
+
+### [FIX-DUPLICATE-UNIT-NAMES](FIX-DUPLICATE-UNIT-NAMES/PRD.md) · ✅
+
+Spawned units of the same type in one group shared one name, so DCS could not resolve them and `-menage` spared them; wanted in 6.28.0. Units are now numbered (`<group> - <type> #<n>`); waits for the demo's bridge recette (`recette_pont.py --lang fr sandbox`) on a fresh test mission.
+
+Closed 2026-12-07 on David's word: VMCT #1087 merged; the same demo recipe, item 19 (`-menage`).
+
+### [FIX-DEMO-MISSION-FINDINGS](FIX-DEMO-MISSION-FINDINGS/PRD.md) · ✅
+
+What building and flying the v6 demo mission found: a `lua` user-menu action and an end-of-line comment in `ctld-config.yaml` each stopped the whole VEAF config with nothing in `validate` or the build to say so, and one module's init error takes all the others down; plus a build that exits 1 after succeeding, `-cargoships` spawning nothing, operations that cannot be activated from their menu, MCP authoring gaps and three small truths. Implemented; waits for the DCS check of tickets 01, 02, 03 and 05 and for the demo's workarounds to be removed.
+
+Closed 2026-12-07 on David's word: VMCT #1083 merged; items 8, 9 and 15 of `retours-vmct.md` were verified in game, the cargo ships seen on 2026-12-04. Flight check: replay in game the module error of ticket 02 and the end-of-line comment of ticket 03, both covered by tests only.
+
+### [DOC-PROMPTS-TWO-CARRIERS](DOC-PROMPTS-TWO-CARRIERS/PRD.md) · ✅
+
+The Open Training and objective-mission prompts ask for both the Stennis and the Roosevelt, each with its own TACAN, ICLS, Link 4 and frequencies. Prompt text only; waits on a mission built from it.
+
+Closed 2026-12-07 on David's word: the Open Training v6 presets name the Stennis and the Roosevelt, and the Syria mission was built with the prompts.
+
+### [CHORE-SMS-QUICK-WINS](CHORE-SMS-QUICK-WINS/PRD.md) · ✅
+
+Three small items from the dcs-sms study: DCS coordinate conventions documented, a `dev_condition` hatch for checklists (both done), and the authoring skill shipped to other agents — waits on a Gemini CLI round trip.
+
+Closed 2026-12-07 on David's word: tickets 01 and 03 were done; ticket 02 (Gemini CLI test of the authoring skill) is struck off: the `plugin/` folder is gone, replaced by `ai-setup` and the guide the MCP serves (commit 1dc4b594).
+
+### [CHORE-DCS-2932-DATA-REGEN](CHORE-DCS-2932-DATA-REGEN/PRD.md) · ✅
+
+Regenerate the GermanyCW data that predates DCS 2.9.32 (cities, airfield frequencies and the clear-ground sweep, done 2026-11-26). Waits for the two in-game checks of R55 (static-kill coalition, Prepare Mission presets). The landmarks of `towns.lua` stay among the cities (David, 2026-11-26).
+
+Closed 2026-12-07 on David's word: the data was regenerated (VMCT #1353, tickets 01 to 04 done); the R55 checks stay in `DCS-SESSION-TODO.md`.
+
+### [FEAT-CAMPAIGN-SUPPLY-STAGING](FEAT-CAMPAIGN-SUPPLY-STAGING/PRD.md) · ✅
+
+Nothing reappears in a campaign zone unseen, and a damaged factory repairs slowly. After the Al-Safira garrison came back by a timer under the strafing aircraft (2026-12-05): a zone that supplies itself gets a static, hot convoy and a two-minute warning to the players instead of a timer; the delay starts after a quiet period of 300 s and grows by 5 min per destroyed factory building; a destroyed building stays down 30 minutes, helicopters included; one rule (under fire, enemy convoy, enemy on the ground) decides whether a zone can be supplied, for the network, helicopters, crates and troops; `world.removeJunk` clears the wreck before a unit is brought back. Asked by David 2026-12-05; one PR. All five tickets are implemented and tested in Lua; what needs DCS (hot convoy, `removeJunk`, delays, the 5 min slope) is a flight check for David, and the PR awaits his review.
+
+Closed 2026-12-07 on David's word: all six tickets done, VMCT #1408 merged 2026-12-06. Flight check: with players, a warm convoy, the delays, `removeJunk`, and the five-minute slope, as each ticket says.
+
+### [FEAT-OPPOSITION-SCALES-WITH-PLAYERS](FEAT-OPPOSITION-SCALES-WITH-PLAYERS/PRD.md) · ✅
+
+The air opposition sized to the number of players — an `opposition:` level set at generation, changed in flight (radio menu, `_opposition` marker) or following the players connected or airborne with a hysteresis — driving the QRA tiers and an "Auto scale" combat-mission entry; campaigns write it from `players` / `--players`. The three QRA defects found on Kolkhida mission 1 fixed on the way. With ticket 04, assault convoys sent by the campaign in flight. Merged on `develop` (#1100), the demo step in VEAF-Demo-Mission-v6; R46 in `DCS-SESSION-TODO.md` checks it in game. Ticket 05, after Kolkhida mission 1: the level counts only the players on CAP (`follow: air_to_air`), and the radio menu sets it in one click (#1115).
+
+Closed 2026-12-07 on David's word: merged (#1100, #1115); R46 items 5, 6 and 8 passed in game on 2026-10-10, the demo recipe went 65 of 65 on 2026-10-15. Flight check: R46 item 7, the debrief line « encore en route : N unité(s) rendue(s) », needs a convoy still on the road at the end of a mission.
+
+### [FEAT-DYNAMIC-CAMPAIGN](FEAT-DYNAMIC-CAMPAIGN/PRD.md) · ✅
+
+A Foothold-like persistent campaign built on VMCT alone, on the multi-mission campaign's bricks. V1 (#1276, 2026-11-15) and V1.5 (#1282, 2026-11-16) were merged into the integration branch `feature/dynamic-campaign`, with the fixes of each evening flown on the Campagne server since 2026-11-16 (#1293 and the lots after it); the branch went into `develop` on 2026-11-23 (#1336) and shipped in 6.39.0. Tickets 01–09 and 11–20 are done; their in-game checks are flight checks. Waits for ticket 10, the server measurement against Foothold: David's call (the profiler plugin has to be added to `opt_plugins` on the production bot) and the FPS comparison of a Foothold evening and a campaign evening.
+
+Closed 2026-12-07 on David's word: ticket 10, the FPS measure against Foothold with the `profiler` plugin, is not wanted; nothing else depended on it.
+
+### [FIX-CAMPAIGN-FIFTH-SERVER-FLIGHT](FIX-CAMPAIGN-FIFTH-SERVER-FLIGHT/PRD.md) · ✅
+
+What the 22/11 afternoon on the Campagne server showed. Done: red strikes open fire on their targets only (ROE OPEN_FIRE, not weapons free), an AWACS holds `awacs_standoff` (100 km) from every enemy zone, a supply helicopter's timeout comes from its distance. Waiting: the in-game checks, and ticket 02's DCS measure (a Hawk inside the garrison's mixed group), not taken since DCS was not running; the red medium-range batteries turned out to be groups of their own already. PR into `feature/dynamic-campaign`.
+
+Closed 2026-12-07 on David's word: ticket 02, the Hawk of the blue level-5 template, is left as it is; the other tickets are done.
+
+### [FEAT-MULTI-MISSION-CAMPAIGN](FEAT-MULTI-MISSION-CAMPAIGN/PRD.md) · ✅
+
+A campaign flown mission after mission: each mission writes its state file during the flight, the tools merge it and play the enemy's bookkeeping, and Claude builds the next mission from the result — captured bases, destroyed bridges, depleted stocks and all. Builds the bricks `FEAT-DYNAMIC-CAMPAIGN` will reuse. Merged in #1092; waits for the in-game checks (R44 of `DCS-SESSION-TODO.md`) and the demo mission step.
+
+Closed 2026-12-07 on David's word: the Kolkhida campaign, won in three missions, proves tickets 04 (live capture) and 05 (state file); tickets 06, 07 and 10 were never measured and are struck off.
+
+### [FEAT-CAMPAIGN-BRIEFING-DECK](FEAT-CAMPAIGN-BRIEFING-DECK/PRD.md) · ✅
+
+The campaign's strategic briefing as a PPTX the squadron reads — a military situation brief (situation, intent, objectives, concept, rules of engagement), facts generated from the campaign, prose written by Claude, the enemy kept to uneven intelligence. Prototype kept in the lot.
+
+Closed 2026-12-07 on David's word: the writing rules held on the Kolkhida campaign run through the MCP; David read the Syria file on 2026-11-17.
+
+### [FIX-ASSAULT-CONVOY-FINDINGS](FIX-ASSAULT-CONVOY-FINDINGS/PRD.md) · ✅
+
+Found on *Kolkhida* mission 1: the red assault convoy fled one infantryman seen just beyond its engagement range, then held forever waiting for an order nobody on red can give; Poti, taken by the blue convoy, drew a 24-unit garrison anyway; and assault convoys carry no armour. Merged on `develop` (#1108); tickets 01, 02 and 04 to be checked in game, ticket 03's measurement to be read at the next capture by a convoy.
+
+Closed 2026-12-07 on David's word: the defect did not reproduce: R47 item 6 passed on 2026-10-10 and the convoy became the garrison of Poti; the measure shipped in #1108.
+
 ### [FEAT-CAMPAIGN-SAVE-INCREMENTAL](FEAT-CAMPAIGN-SAVE-INCREMENTAL/PRD.md) · ✅
 
 The campaign save is written a little at a time into two slots, the older first, each ending with a keyword that says it is whole; the reload and the bot take the newest whole slot. Delivered in VMCT #1412 (2026-12-06) and in the bot plugin (VEAF-DCSServerBot `veaf-3.0.5`, commit 568b4eaa). Closed 2026-12-07 on David's word: he runs none of the in-game checks, usage will tell. Flight check: kill DCS with `taskkill` during a save several times in a row; the server restarts on the previous whole slot, and `dcs.log` says which. Also time the snapshot tick and one batch of 50 units on the Campagne mission through the bridge: the numbers set the default `save_batch_units`.

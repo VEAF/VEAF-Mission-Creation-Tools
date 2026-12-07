@@ -1,6 +1,6 @@
 # 03 — The convoy that takes a zone becomes its garrison — find why it did not
 
-Status: 🔄 in-progress — measurement shipped, cause not found
+Status: ✅ done (the defect did not reproduce, R47 item 6, 2026-10-10; measure shipped in #1108)
 
 - **Shipped** (this lot): `absorbConvoy` logs every record it looks at — side, `ended`, what `Group.getByName` answers for its group, units alive and inside, the nearest unit's distance to the centre — and `capturedBy` logs when it falls back to drawing a garrison. Known limitation `a-captured-zone-may-draw-a-garrison-under-its-convoy`.
 - **Read from the code, without result**: the mission flown at 16:02 ran the same `absorbConvoy` and `convoyUnits` as `develop` (same line numbers in its `veaf-scripts.lua` as in `dcs.log`); the group keeps its name through `veaf.addGroup`; the pathfinding unit's removal does not touch the group; the blue convoy had no contact, so no split nor merge; no other definition of `absorbConvoy` or `veafCampaign.convoys` in the bundle.

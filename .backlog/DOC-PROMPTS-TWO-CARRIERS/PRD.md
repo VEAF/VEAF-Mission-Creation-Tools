@@ -1,6 +1,6 @@
 # DOC-PROMPTS-TWO-CARRIERS — every generated mission with a carrier group gets the Stennis and the Roosevelt
 
-Status: 🧑 waiting-human
+Status: ✅ done (closed 2026-12-07 on David's word, see DONE.md)
 
 Asked by David on 2026-10-02, while building the Syria Open Training v6 from the Open Training prompt:
 "note dans les prompts — celui qui génère une OT et celui qui génère une mission one-shot — de toujours

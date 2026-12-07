@@ -328,8 +328,9 @@ class InteractionExchange:
             name: The thread name.
 
         Returns:
-            ``True`` when the thread was created. ``False`` when Discord refused — most often a
-            missing *Create Public Threads* permission, or a channel that cannot hold threads. The
+            ``True`` when the thread was created. ``False`` when Discord refused — a missing
+            *Create Public Threads* or *Read Message History* permission (the latter answers 403
+            *Missing Access*, code 50001), or a channel that cannot hold threads. The
             caller then answers in place rather than losing the answer.
         """
         try:

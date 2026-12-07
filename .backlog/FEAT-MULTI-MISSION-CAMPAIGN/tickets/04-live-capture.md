@@ -1,6 +1,6 @@
 # 04 — Live capture by ground presence
 
-Status: 🧑 waiting-human
+Status: ✅ done (proved by the Kolkhida campaign, won in three missions)
 
 Shared brick, moved here from `FEAT-DYNAMIC-CAMPAIGN` ticket 03 (David, 2026-10-06: capture happens during the flight).
 Foothold's reading of the rule is in [note 01 §6–§7 of the Foothold analysis](../../FEAT-DYNAMIC-CAMPAIGN/foothold-analysis/01-zones-capture-map.md) (the ticket that first held it was rewritten on 2026-11-15); summarized:

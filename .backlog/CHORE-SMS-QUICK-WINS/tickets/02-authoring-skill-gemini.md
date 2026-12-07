@@ -1,6 +1,6 @@
 # 02 — Ship the authoring skill to Gemini too
 
-Status: 🧑 waiting-human — everything is delivered; a Windows Sandbox run validates it (David, 2026-09-01 — a clean machine is the point, and this workstation is not one)
+Status: 🚫 won't fix (the plugin was removed, commit 1dc4b594; replaced by `ai-setup`)
 Type: feat
 Files: `plugin/skills/veaf-mission-authoring/`, the installer path, install doc
 

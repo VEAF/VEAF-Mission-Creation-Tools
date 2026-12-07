@@ -1,6 +1,6 @@
 # FEAT-DYNAMIC-CAMPAIGN — a Foothold-like persistent campaign, built on VMCT alone
 
-Status: 🧑 waiting-human — ticket 10, the measure against Foothold on the server: David's call (the profiler plugin goes into `opt_plugins` on the production bot) and the FPS comparison of a Foothold evening and a campaign evening
+Status: ✅ done (closed 2026-12-07 on David's word, see DONE.md)
 
 Flight check: the V1.5 features (tickets 11 to 19) run in the campaign's evenings on the Campagne server since 2026-11-16; watch the ones no evening has shown yet — the demolition team, warehouse stocks, strategic bombers and territory cells.
 
@@ -184,7 +184,7 @@ Tickets 11 to 19 are the V1.5 rows of the feature selection (2026-11-16), one br
 | 07 | [A task board drawn from the situation](tickets/07-task-board.md) | ✅ |
 | 08 | [Intelligence: hidden garrisons, reconnaissance, spy team](tickets/08-intelligence.md) | ✅ |
 | 09 | [Documentation, example campaign, test mission, in-game check](tickets/09-doc-example-test-mission.md) | ✅ |
-| 10 | [Measure it against Foothold, then tune the caps](tickets/10-measure-against-foothold.md) | ⬜ |
+| 10 | [Measure it against Foothold, then tune the caps](tickets/10-measure-against-foothold.md) | 🚫 |
 | 11 | [Zone kinds: factories and depots](tickets/11-zone-kinds.md) | ✅ |
 | 12 | [Resources for the AI: one stock per side, prices, production](tickets/12-resources-production.md) | ✅ |
 | 13 | [The supply network: hop by hop, depots at half time](tickets/13-supply-network.md) | ✅ |

@@ -1,6 +1,6 @@
 # 07 — Destroyed scenery replayed at start
 
-Status: 🧑 waiting-human
+Status: 🚫 won't fix (never measured; closed 2026-12-07 on David's word)
 
 David, 2026-10-06: a bridge destroyed in a mission starts destroyed in the next.
 

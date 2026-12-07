@@ -1,6 +1,6 @@
 # 10 — Measure it against Foothold
 
-Status: ⬜ ready
+Status: 🚫 won't fix (David, 2026-12-07: no need to measure)
 
 Moved here from the head of the lot (David, 2026-10-03: a profiling evening on a modified Foothold is not
 for now). Measured at the end it answers the question that matters — did we gain — with both engines

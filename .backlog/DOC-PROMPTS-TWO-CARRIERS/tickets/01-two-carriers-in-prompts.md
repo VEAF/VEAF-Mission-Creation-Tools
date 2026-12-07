@@ -1,6 +1,6 @@
 # 01 — the two prompts, in French and English, ask for both carriers
 
-Status: 🧑 waiting-human
+Status: ✅ done (closed 2026-12-07 on David's word)
 
 Files: `src/python/veaf-tools/veaf_mission_mcp/data/mission-prompts/new-open-training-mission.fr.md`, `src/python/veaf-tools/veaf_mission_mcp/data/mission-prompts/new-open-training-mission.en.md`,
 `src/python/veaf-tools/veaf_mission_mcp/data/mission-prompts/new-objective-mission.fr.md`, `src/python/veaf-tools/veaf_mission_mcp/data/mission-prompts/new-objective-mission.en.md`, `CHANGELOG.md`.

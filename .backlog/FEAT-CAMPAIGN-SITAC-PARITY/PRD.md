@@ -1,0 +1,44 @@
+# FEAT-CAMPAIGN-SITAC-PARITY — a real full-screen campaign map, with what the old SITAC had
+
+Status: ⬜ ready
+
+Origin: David, 2026-12-07: « on a perdu les fonctionnalités qu'on avait sur l'ancienne SITAC (scores, mesures de distance, etc.) ».
+A read of both codes the same day (old `VEAF/foothold-sitac`, new `VEAF/website-2026`, campaign page files only) found 8 features absent and 4 partial in the new one.
+David then asked for a **real full-screen page** that carries the tools and the information, with a clean UI, instead of the plain text boxes of the embedded view.
+
+## Decisions (David, 2026-12-07)
+
+- **All 12 points** below are in.
+- **A full-screen page is the home of the tools and the information**: a clean layout (map plus panels and a toolbar), designed as a whole, not text boxes stacked under the map.
+- **The embedded view** (on the server page) stays a compact map: the map, the header line of resources, and a clear way to open the full-screen page. Its text lists (players, missions) move to the full-screen page. My recommendation, to keep the server page light; David can say otherwise when he sees the mockup.
+- **Nothing in VMCT or the bot.** Every point uses data the `sitac` block already carries: `playerStats`, `ejectedPilots` (with `lostCredits`), `missions` (each with its `zone`, so a mission is drawn on its zone), zones, players. The page shows only what the user's view (`public`, `advanced`, `full`) carries, as today.
+- **Out**: Foothold-only features of the old SITAC (FARPs, weather, zone levels and upgrades).
+
+## The 12 points (what the old SITAC had)
+
+Absent:
+1. Ruler: distance in km and nm, bearing, flight time, with a cruise-speed setting.
+2. Ranking, player stats and the success board (`playerStats` reaches the site and is never shown).
+3. Coordinates under the cursor, with the format chosen: DMS, DDM, decimal (the new site shows DMS and MGRS on click only).
+4. Markpoints: the user's own pins, kept in the browser, add, remove, clear.
+5. A settings panel (coordinate format, speed, units).
+6. Objectives: the zone table with capture progress, by side.
+7. Labels that follow the zoom: an icon from afar, the name up close (players with their aircraft type).
+8. Sortable tables, and the table view of the campaign.
+
+Partial:
+9. Missions: drawn on the map at their zone, with kind and reward, and a panel (today a plain list).
+10. Ejected pilots: a list and a sheet with coordinates, coloured by credits saved or lost (today a map layer only).
+11. Freshness: a countdown, the age of the data with a colour, a click to refresh now (today a 30 s refresh and banners).
+12. Language: a FR/EN selector; the English table exists, the campaign page is fixed in French.
+
+## Scope (one repository: `VEAF/website-2026`, one PR)
+
+| # | Ticket |
+|---|---|
+| 01 | [The full-screen page: layout, panels, toolbar, and the embedded view made compact](tickets/01-fullscreen-page.md) |
+| 02 | [Map tools: ruler, cursor coordinates, markpoints, settings](tickets/02-map-tools.md) |
+| 03 | [Information panels: ranking, objectives, missions, ejected pilots, sortable tables](tickets/03-info-panels.md) |
+| 04 | [Map polish: zoom labels, freshness, language](tickets/04-map-polish.md) |
+
+Ticket 01 comes first: the others put their tools and panels in its layout. FEAT-CAMPAIGN-SITAC-REALTIME ticket 03 puts its switch in the same toolbar.

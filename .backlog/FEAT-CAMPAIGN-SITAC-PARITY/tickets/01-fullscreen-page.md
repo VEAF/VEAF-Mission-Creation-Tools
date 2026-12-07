@@ -1,6 +1,6 @@
 # 01 — The full-screen page: layout, panels, toolbar, and the embedded view made compact
 
-Status: 🧑 waiting-human — done in VEAF/website-2026#252, waiting for the merge
+Status: ✅ done — VEAF/website-2026#252, merged
 Type: feature
 Repository: `VEAF/website-2026`
 

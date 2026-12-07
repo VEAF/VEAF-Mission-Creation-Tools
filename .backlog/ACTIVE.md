@@ -32,13 +32,9 @@ The website map gets levels: visitor (the SITAC as it is today, the bot's `publi
 
 ### [FEAT-CAMPAIGN-SITAC-REALTIME](FEAT-CAMPAIGN-SITAC-REALTIME/PRD.md) · 🔄
 
-A "Real-time" switch for the game master on the website map: while it is on, the mission sends the players' aircraft every second and the ground units every 3 s to the bot, which serves them to the site; zones stay on the 60 s state file plus a push at each capture. On demand with a lease, so nothing runs when no game master looks. Three tickets: VMCT, the bot plugin, the website (David, 2026-12-07). Ticket 01 (VMCT) done; ticket 02 (the bot plugin, VEAF/DCSServerBot#7) reviewed, waiting for David's go to merge; ticket 03 (the website) waits for the full-screen page of FEAT-CAMPAIGN-SITAC-PARITY.
+A "Real-time" switch for the game master on the website map: while it is on, the mission sends the players' aircraft every second and the ground units every 3 s to the bot, which serves them to the site; zones stay on the 60 s state file plus a push at each capture. On demand with a lease, so nothing runs when no game master looks. Three tickets: VMCT, the bot plugin, the website (David, 2026-12-07). Ticket 01 (VMCT) done; ticket 02 (the bot plugin, VEAF/DCSServerBot#7) reviewed, waiting for David's go to merge; ticket 03 (the website) can start: the full-screen page of FEAT-CAMPAIGN-SITAC-PARITY is merged (VEAF/website-2026#252).
 
 ## 🧑 Waiting for a human
-
-### [FEAT-CAMPAIGN-SITAC-PARITY](FEAT-CAMPAIGN-SITAC-PARITY/PRD.md) · 🧑
-
-A real full-screen campaign map on the website, with a clean UI, carrying the 12 features the old SITAC had and the new one lost or half-kept (ruler, ranking and stats, cursor coordinates and formats, markpoints, settings, objectives, zoom labels, sortable tables, missions on the map, ejected pilots, freshness, language), and the convoy truck placed at the convoy's real progress for the game master or once detected (today always at two thirds of the line). The embedded view becomes a compact map. One repository (`VEAF/website-2026`), four tickets, mockup approved by David first (2026-12-07). Implemented in VEAF/website-2026#252, waiting for David's go to merge.
 
 ### [FEAT-CAMPAIGN-SCENERY-SAVE](FEAT-CAMPAIGN-SCENERY-SAVE/PRD.md) · 🧑
 

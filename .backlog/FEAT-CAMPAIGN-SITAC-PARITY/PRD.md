@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-PARITY — a real full-screen campaign map, with what the old SITAC had
 
-Status: 🧑 waiting-human — implemented in VEAF/website-2026#252, waiting for David's go to merge
+Status: ✅ done
 
 Origin: David, 2026-12-07: « on a perdu les fonctionnalités qu'on avait sur l'ancienne SITAC (scores, mesures de distance, etc.) ».
 A read of both codes the same day (old `VEAF/foothold-sitac`, new `VEAF/website-2026`, campaign page files only) found 8 features absent and 4 partial in the new one.
@@ -49,5 +49,7 @@ Ticket 01 comes first: the others put their tools and panels in its layout. FEAT
 
 ## Progress
 
-- 2026-12-07: the four tickets are implemented in one PR, [VEAF/website-2026#252](https://github.com/VEAF/website-2026/pull/252) (mockup approved by David first). Waiting for David's go to merge.
-- Point 13 (convoy truck): the bot's `convoys` entries carry no group name, so the site matches the vehicles by side and destination. Two convoys of one side to the same zone cannot be told apart; the truck then stays at two thirds of the line with an "estimated position" tooltip. Adding `group = record.name` to the `convoys` entries of `sitacTable` would remove that case; the site already reads the field. Not done: it touches VMCT, and needs David's say.
+- 2026-12-07: the four tickets are done in one PR, [VEAF/website-2026#252](https://github.com/VEAF/website-2026/pull/252) (mockup approved by David first), merged (ff3c7a28).
+- Point 13 (convoy truck): the site places a convoy's truck at its lead vehicle. It reads the vehicles by the convoy's `group` when the entry has one, else by side and destination when only one convoy of that side heads there; otherwise the truck stays at two thirds of the line with an "estimated position" tooltip.
+- 2026-12-07, David's choice: VMCT adds `group = record.name` to the `convoys` entries of `sitacTable` ([#1449](https://github.com/VEAF/VEAF-Mission-Creation-Tools/pull/1449)), so the game master's view tells two convoys to the same zone apart.
+- Left out, a follow-up for the bot: the campaign plugin of DCSServerBot keeps a whitelist of convoy keys for the public and advanced views (`PUBLIC_CONVOY_KEYS = side, from, to, units` in `plugins/campaign/reader.py`), so `group` reaches the game master only. An advanced pilot, who sees his side's convoys and the detected ones, keeps the two-thirds stand-in in the rare case of two convoys of one side to the same zone until `group` is let through in the advanced view.

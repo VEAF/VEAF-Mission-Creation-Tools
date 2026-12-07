@@ -1,6 +1,6 @@
 # 01 — The in-game test: which cause stops the Fat Cow FARP from serving
 
-Status: ✅ done (answered by the CTLD bench test of 2026-12-07: the FARP serves, the cockpit radio was the cause)
+Status: 🧑 waiting-human (reopened 2026-12-07: the bench test did not explain the refusal Rex met on the dynamic mission)
 Type: check (David's DCS, a flight)
 
 Two tests, one thing each, in this order.

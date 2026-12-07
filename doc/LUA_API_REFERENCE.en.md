@@ -3979,28 +3979,32 @@ Parse radio marker text.
 }
 ```
 
-##### `veafRadio.transmitMessage(message, frequencies, modulations, name, coalition, position, quiet)`
+##### `veafRadio.transmitMessage(message, frequencies, modulations, name, coalition, position, quiet, voice)`
 
 Transmit message via SRS.
 
 **Parameters:**
 
 - `message` (string) - Message text (TTS)
-- `frequencies` (table) - Array of frequencies
-- `modulations` (table) - Array of modulations
+- `frequencies` (string) - Frequencies in MHz, comma-separated: `"251.0,305.0"`
+- `modulations` (string) - Modulations, one per frequency or one for all: `"AM,FM"`
 - `name` (string) - Transmission name/callsign
 - `coalition` (coalition, optional) - Coalition
 - `position` (vec3, optional) - Transmission origin
 - `quiet` (boolean, optional) - Suppress confirmation
+- `voice` (string, optional) - Name of a voice of the VEAF SRS gateway; no effect with `DCS-SR-ExternalAudio.exe`
 
 **Returns:** None
+
+**Description:** On a server run by DCSServerBot (`dcsbot.sendBotTable` exists), the message goes to the bot's `srsgateway` plugin, which hands it to the VEAF SRS gateway; `DCS-SR-ExternalAudio.exe` is not started.
+Without the bot, or with `veafRadio.SRS_VIA_DCSSERVERBOT = false`, the mission starts the exe as before ([Make the mission speak](mission-maker/scripts/veafGroundAI.en.md#srs-voice)).
 
 **Example:**
 ```lua
 veafRadio.transmitMessage(
   "All aircraft, return to base",
-  {251.0, 305.0},
-  {"AM", "AM"},
+  "251.0,305.0",
+  "AM,AM",
   "Tower",
   coalition.side.BLUE,
   airbasePos,
@@ -4014,8 +4018,8 @@ Play MP3 file via SRS.
 
 **Parameters:**
 
-- `path` (string) - MP3 file path
-- Other parameters same as `transmitMessage`
+- `path` (string) - MP3 or OGG file path; with DCSServerBot, the file must be in a folder the `srsgateway` plugin allows
+- Other parameters same as `transmitMessage`, without `voice`
 
 **Returns:** None
 
@@ -4023,8 +4027,8 @@ Play MP3 file via SRS.
 ```lua
 veafRadio.playToRadio(
   "D:\\Sounds\\airraid.mp3",
-  {305.0},
-  {"AM"},
+  "305.0",
+  "AM",
   "Alert",
   coalition.side.BLUE,
   nil,

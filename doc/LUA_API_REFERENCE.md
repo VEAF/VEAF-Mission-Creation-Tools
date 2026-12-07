@@ -3981,28 +3981,32 @@ Analyse le texte d'un marqueur radio.
 }
 ```
 
-##### `veafRadio.transmitMessage(message, frequencies, modulations, name, coalition, position, quiet)`
+##### `veafRadio.transmitMessage(message, frequencies, modulations, name, coalition, position, quiet, voice)`
 
 Transmet un message via SRS.
 
 **Paramètres :**
 
 - `message` (string) — Texte du message (TTS)
-- `frequencies` (table) — Tableau de fréquences
-- `modulations` (table) — Tableau de modulations
+- `frequencies` (string) — Fréquences en MHz, séparées par des virgules : `"251.0,305.0"`
+- `modulations` (string) — Modulations, une par fréquence ou une pour toutes : `"AM,FM"`
 - `name` (string) — Nom/indicatif de la transmission
 - `coalition` (coalition, optionnel) — Coalition
 - `position` (vec3, optionnel) — Origine de la transmission
 - `quiet` (boolean, optionnel) — Masquer la confirmation
+- `voice` (string, optionnel) — Nom d'une voix de la passerelle SRS VEAF ; sans effet avec `DCS-SR-ExternalAudio.exe`
 
 **Retourne :** Rien
+
+**Description :** Sur un serveur piloté par DCSServerBot (`dcsbot.sendBotTable` existe), le message part au plugin `srsgateway` du bot, qui le confie à la passerelle SRS VEAF ; `DCS-SR-ExternalAudio.exe` n'est pas lancé.
+Sans le bot, ou avec `veafRadio.SRS_VIA_DCSSERVERBOT = false`, la mission lance l'exe comme avant ([Faire parler la mission](mission-maker/scripts/veafGroundAI.md#srs-voice)).
 
 **Exemple :**
 ```lua
 veafRadio.transmitMessage(
   "À tous les appareils, retour à la base",
-  {251.0, 305.0},
-  {"AM", "AM"},
+  "251.0,305.0",
+  "AM,AM",
   "Tour",
   coalition.side.BLUE,
   airbasePos,
@@ -4016,8 +4020,8 @@ Joue un fichier MP3 via SRS.
 
 **Paramètres :**
 
-- `path` (string) — Chemin du fichier MP3
-- Autres paramètres identiques à `transmitMessage`
+- `path` (string) — Chemin du fichier MP3 ou OGG ; avec DCSServerBot, le fichier doit être dans un dossier autorisé du plugin `srsgateway`
+- Autres paramètres identiques à `transmitMessage`, sans `voice`
 
 **Retourne :** Rien
 
@@ -4025,8 +4029,8 @@ Joue un fichier MP3 via SRS.
 ```lua
 veafRadio.playToRadio(
   "D:\\Sounds\\airraid.mp3",
-  {305.0},
-  {"AM"},
+  "305.0",
+  "AM",
   "Alert",
   coalition.side.BLUE,
   nil,

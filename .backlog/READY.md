@@ -28,10 +28,6 @@ The compact guide section `combat-zone-vs-qra`, read alone, is 7 785 characters 
 
 A DCSServerBot plugin serves the persistent-campaign map data (the `sitac` block of `persistent.state`, Foothold saves if cheap) through the bot's existing `/serverapi` REST API, so the VEAF website can draw the SITAC and gate it by Discord role itself (David, 2026-12-05). Replaces `foothold-sitac` as the data gateway once the website page lives. Four tickets in three repositories: the plugin in the bot fork, the Caddyfile lines in VEAF-Servers, the website page, an optional Foothold adapter.
 
-### [FEAT-CAMPAIGN-SAVE-INCREMENTAL](FEAT-CAMPAIGN-SAVE-INCREMENTAL/PRD.md) · ⬜
-
-The campaign save is written a little at a time, never in one frame. No size ceiling: a snapshot of the raw data is taken in memory at one instant, then drained a batch per tick into the file, which ends with a keyword saying it is whole; two slots written in turn (the older first) replace today's double write, so a kill during a save leaves the other whole; the reload and the bot take the newest complete slot. Measured 2026-12-06: the state is 853 KB, 90 % of it the destroyed scenery. Designed by David 2026-12-06; two tickets in two repositories (VMCT, the bot plugin).
-
 ### [CHORE-CAMPAIGN-FOLLOWUPS-2026-12-07](CHORE-CAMPAIGN-FOLLOWUPS-2026-12-07/PRD.md) · ⬜
 
 The loose ends of the evening of 2026-12-06: documentation links to `/latest/` after the release, the public campaign artifact, stale backlog statuses, in-game checks still owed, the Israel campaign questions. Two tickets.

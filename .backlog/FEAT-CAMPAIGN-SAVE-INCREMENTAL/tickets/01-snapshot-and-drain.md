@@ -1,6 +1,6 @@
 # 01 — Snapshot, drain by batches, keyword, two slots, reload
 
-Status: 🧑 waiting-human (code delivered; the in-game measure below is David's)
+Status: ✅ done (VMCT #1412; the in-game measure and the flight check are not run, David 2026-12-07: usage will tell)
 Type: feature
 Repository: VMCT (this one)
 

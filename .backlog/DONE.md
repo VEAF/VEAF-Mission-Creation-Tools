@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-1320-FARP-CTLD2](FIX-1320-FARP-CTLD2/PRD.md) · ✅
+
+Issue #1320 (Sharko): under CTLD 2 a VEAF FARP was a logistic zone only, and stayed one once destroyed. It is now a troop zone too, and both zones go when it is destroyed. Closed 2026-12-07 on R57, seen in game: troops loadable and crates offered at a `-farp`, both zones unregistered within 15 s of the static's removal. Found on the way: the menu misses a FARP laid around a landed helicopter, and an `Invisible FARP` does not die from explosions (FIX-DCS-CHECKS-2026-12-07 ticket 05).
+
 ### [FEAT-AIRWAVES-QRA-MERGE](FEAT-AIRWAVES-QRA-MERGE/PRD.md) · ✅
 
 One shared base (`veafReactiveZone`) under QRA and AirWaves, which keep their own state machines; entity links, mobile zones, friendly and support groups, closed zones, QRA logistics in YAML, and #1078. Closed 2026-12-07 on R43, all five items seen in game through the bridge with AI aircraft standing for the humans: an untouched QRA scrambles and rearms, a QRA follows a sailing carrier, a deferred wave keeps its zone waiting, lost friendlies lose the zone, a closed zone warns, shells and destroys an intruder and leaves the first pilot alone. Found on the way: an alias drops `delayed` (FIX-DCS-CHECKS-2026-12-07 ticket 04).

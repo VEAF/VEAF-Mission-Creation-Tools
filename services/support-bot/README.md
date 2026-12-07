@@ -745,11 +745,12 @@ Once, at <https://discord.com/developers/applications>:
    Messages**, **Create Public Threads**, **Send Messages in Threads** and **Read Message
    History**. Invite it to the VEAF guild with the generated URL.
    - Without *Create Public Threads* the bot still answers, in the channel, saying why.
-   - Without *Read Message History* it cannot open a thread either: a thread is opened on the
-     bot's own answer, and Discord requires being able to read that message back. It refuses with
+   - Without *Read Message History* it cannot open a thread either: the thread is opened on the
+     bot's own message announcing the question, and Discord requires being able to read that
+     message back. It refuses with
      403 *Missing Access* (code 50001) — a channel where `@everyone` denies it needs the bot's role
      granted it explicitly. The bot answers in the channel, as above.
-   - Without *Send Messages in Threads* it opens a thread it cannot write in. Grant both.
+   - Without *Send Messages in Threads* it opens a thread it cannot write in. Grant all three.
    - A forum configured through `SUPPORT_BOT_DISCORD_FORUM_CHANNEL_ID` normally needs **nothing
      granted on the channel itself**: opening a post there is *Send Messages* — which a forum's
      permission screen labels *Create Posts* — and writing into it is *Send Messages in Threads*,

@@ -8,7 +8,7 @@ Found on 2026-12-07: `/ask` in `#support` opened no thread, and the bot's public
 
 - The log says `ask.thread_failed` with `Forbidden: 403 Missing Access (50001)`.
 - In `#support`, the bot's role had *View Channel*, *Send Messages*, *Create Public Threads* and *Send Messages in Threads*, but not *Read Message History*, which `@everyone` denies there.
-- The bot opens the thread on its own answer, and Discord requires reading that message back to do so: without *Read Message History* it answers 403 *Missing Access*. David grants it by hand.
+- The bot opens the thread on its own message announcing the question, and Discord requires reading that message back to do so: without *Read Message History* it answers 403 *Missing Access*. David grants it by hand.
 
 ## Scope
 

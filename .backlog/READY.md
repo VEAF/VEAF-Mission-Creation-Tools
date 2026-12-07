@@ -36,10 +36,6 @@ The campaign save is written a little at a time, never in one frame. No size cei
 
 The loose ends of the evening of 2026-12-06: documentation links to `/latest/` after the release, the public campaign artifact, stale backlog statuses, in-game checks still owed, the Israel campaign questions. Two tickets.
 
-### [FIX-CAMPAIGN-SLOPE-AWARE-SITES](FIX-CAMPAIGN-SLOPE-AWARE-SITES/PRD.md) · ⬜
-
-A SAM or artillery site is placed without looking at the slope, and the IRIS-T SLM on waypoint 9 of the Oronte campaign does not deploy on one (Rex, 2026-12-07). Measure what DCS tolerates per type, then check the slope at the candidate point and move the site to flat ground, never blocking a mission. Two tickets.
-
 ### [FIX-CAMPAIGN-GROUP-LOSES-RADAR](FIX-CAMPAIGN-GROUP-LOSES-RADAR/PRD.md) · ⬜
 
 The IRIS-T SLM site of waypoint 9 (Jisr al-Shughur) is saved without its radar and command post, so Skynet refuses it and it cannot engage (Rex, 2026-12-07; the slope was suspected, not the cause). `recordPlaced` drops units on concrete or near a building without a log line. Log each unit dropped with its reason, place again a group that lost a part it cannot do without, and repair the saved site on the server. Three tickets.

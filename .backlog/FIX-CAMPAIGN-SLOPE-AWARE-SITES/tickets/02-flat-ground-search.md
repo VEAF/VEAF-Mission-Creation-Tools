@@ -1,6 +1,6 @@
 # 02 — Measure the slope at the candidate point and move the site to flat ground
 
-Status: ⬜ ready (after ticket 01)
+Status: 🚫 won't fix (the slope is not shown to block a site; reopen with a real case)
 
 Wherever ticket 01 found a placement point for a SAM or artillery site, measure the slope before placing: `land.getHeight` at the centre and at four points around it, at a radius that covers the site. If the slope is above the tolerance of the type (ticket 01), search the neighbourhood, within a limited radius, for the nearest flat point and place the site there. If none exists, keep the original point and write a warning in the log, so a mission is never blocked by this.
 

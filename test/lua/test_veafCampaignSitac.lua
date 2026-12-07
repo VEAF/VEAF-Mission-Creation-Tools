@@ -270,7 +270,23 @@ function TestCampaignSitac:test_a_convoy_under_way_gives_its_side_route_and_unit
   }
   local sitac = veafCampaign.stateTable().sitac
   veafCampaign.refreshConvoy = saved
-  luaunit.assertEquals(sitac.convoys, { { side = "blue", from = "Minakh", to = "Kafr Naya", units = 2 } })
+  luaunit.assertEquals(sitac.convoys, { { side = "blue", from = "Minakh", to = "Kafr Naya", units = 2, group = "convoy 1" } })
+end
+
+--- FEAT-CAMPAIGN-SITAC-PARITY: the website places a convoy's truck at its lead vehicle, and reads its vehicles in the
+--- `units` block by `group`. Without the group in the convoy entry, two convoys of one side to the same zone could
+--- not be told apart.
+function TestCampaignSitac:test_two_convoys_to_the_same_zone_name_their_own_group()
+  local saved = veafCampaign.refreshConvoy
+  veafCampaign.refreshConvoy = function() end
+  veafCampaign.convoys = {
+    { name = "convoy 1", side = "blue", from = "Minakh", to = "Kafr Naya", alive = { "M-1 Abrams" }, absorbed = {} },
+    { name = "convoy 2", side = "blue", from = "Tal Rifaat", to = "Kafr Naya", alive = { "M-2 Bradley" }, absorbed = {} },
+  }
+  local sitac = veafCampaign.stateTable().sitac
+  veafCampaign.refreshConvoy = saved
+  luaunit.assertEquals(sitac.convoys[1].group, "convoy 1")
+  luaunit.assertEquals(sitac.convoys[2].group, "convoy 2")
 end
 
 -- ---------------------------------------------------------------------------

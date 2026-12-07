@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-SHOP-JTAC-CTLD-CONTROL](FIX-SHOP-JTAC-CTLD-CONTROL/PRD.md) · ✅
+
+The JTAC drone bought in the campaign shop is a plain CTLD JTAC, already registered with its F10 menu; what it lacked, like every v2 JTAC, was the target selection of v1. Added in CTLD (VEAF/CTLD#357, merged 2026-12-07): F10 > CTLD > JTAC > the group > Target Selection, with a reset. Nothing to change in VMCT. Closed 2026-12-07 on David's word ("consider it good, we will test on the server"). Flight check: with the CTLD of the next release (or the `dev` build) on the campaign server, buy the drone at a zone and pick a target type from its Target Selection menu; the drone lases that type, and Reset returns it to its own choice.
+
 ### [FIX-CAMPAIGN-REBUILD-ANNOUNCE](FIX-CAMPAIGN-REBUILD-ANNOUNCE/PRD.md) · ✅
 
 The enemy now reads an "Intelligence" announcement when a factory building is rebuilt by a supply delivery (Al-Safira, 2026-12-06: blue was told nothing). The documentation no longer says a zone cut off from every factory stays damaged: the network stops repairing it, but the AI's supply helicopter still can, from the shared stock.

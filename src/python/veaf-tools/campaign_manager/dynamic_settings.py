@@ -220,6 +220,8 @@ _SCHEMA: dict[str, Check | dict[str, Check]] = {
     },
     # the SKYNET module, which `campaign next` turns on for both sides unless this says not (FEAT-CAMPAIGN-SKYNET)
     "skynet": {"enabled": _flag},
+    # the live feed a game master's "Real-time" switch on the website asks for (FEAT-CAMPAIGN-SITAC-REALTIME)
+    "realtime": {"players_seconds": _positive, "ground_seconds": _positive, "batch_units": _positive},
     "debug": _flag,
     "debug_status_seconds": _positive,
 }

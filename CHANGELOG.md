@@ -75,6 +75,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **Known DCS trap: an enemy soldier near a FARP stops its ground crew** (FIX-FATCOW-FARP-NO-SERVICE ticket 01, 2026-12-07): measured on the campaign mission, one enemy ground unit within 1.5 km of a FARP — a CSAR ejected pilot, invisible and immortal, counts — makes it contested and the crew gives no answer; `Airbase:autoCapture(false)` keeps it serving. Served by `describe_known_limitations` and written in `docs/agents/dcs-runtime-traps.md`.
 
+- **Campaign supply convoys get their own speed, and both kinds drive faster** (FIX-CAMPAIGN-CONVOY-SPEED, David, 2026-12-07): on *Bouclier de l'Oronte* the convoys held their 40 km/h but on roads of 78 to 158 km, two to four hours. A supply convoy now drives at the new `dynamic.supply_speed` (70 km/h), an assault at `assault_speed` (raised from 40 to 55 km/h); the spawn, the expected time and retirement delay logged at the departure, and the SITAC delivery ETA each read the convoy's own speed.
+
 ## [6.42.0] — 2026-12-04
 
 - **The vehicles of a zone's garrison drive about it and scatter when attacked** (FIX-CAMPAIGN-REX-FIELD-REPORTS 01, Rex's report of 2026-11-29): armour, artillery and lorries of a persistent campaign's zones now move to a random point of their zone every ten minutes or so, in platoons, and use DCS's "disperse on attack" when hit; infantry, air defence and the SAM sites under Skynet stay put. The new `dynamic.garrison` block chooses `behaviour: wander` (default) or `static`, and the range, the pause and the dispersal time. What the campaign records does not depend on where a vehicle stands: sleep, wake, repair and capture work as before. Not measured in game: a flight check stays.

@@ -42,7 +42,7 @@ Voir [Les zones en sommeil](../PERSISTENT_CAMPAIGN.md#dormancy).
 
 Le camp rouge joue seul (réglable par `attacks`) :
 
-- **Contre-attaques.** Toutes les 15 minutes (`attack_seconds`), un convoi d'assaut part contre la zone ennemie la plus faible qui borde le camp. Il roule à 40 km/h et l'autre camp en est prévenu aussitôt, avec son axe sur la carte.
+- **Contre-attaques.** Toutes les 15 minutes (`attack_seconds`), un convoi d'assaut part contre la zone ennemie la plus faible qui borde le camp. Il roule à 55 km/h (`assault_speed`) et l'autre camp en est prévenu aussitôt, avec son axe sur la carte.
 - **Autant de convois que de joueurs pour les arrêter.** Un convoi par tranche de 4 joueurs armés pour l'air-sol (`players_per_convoy`), au plus 3 (`max_convoys`). Un chasseur armé pour l'air-air seulement ne compte pas.
 - **Elle vise là où personne ne défend.** Une zone est défendue quand un de ces joueurs est à moins de 30 km de son centre.
 - **Elle prend les zones neutres en hélicoptère**, et ravitaille ses zones abîmées par hélicoptère toutes les 10 minutes (`supply_seconds`).

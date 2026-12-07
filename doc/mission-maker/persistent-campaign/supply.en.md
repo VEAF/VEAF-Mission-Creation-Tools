@@ -127,6 +127,7 @@ A living unit does not move.
 ## Convoys in waves {#convoy-waves}
 
 - **A convoy carries 6 vehicles at most** (`network.convoy_units`), the cheapest of the dead of the first group hit.
+- **A convoy drives at 70 km/h** (`supply_speed`), faster than an assault convoy (55 km/h).
 - **An air defence group leaves whole**, in a single convoy: a launcher is never separated from its radar.
 - **Infantry travels by truck**, one truck for four.
 - **A bigger need makes several convoys, one after the other.**

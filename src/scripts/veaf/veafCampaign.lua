@@ -4858,8 +4858,9 @@ function veafCampaign.sitacTable(withoutUnits)
         capture = entry.capture and { side = entry.capture.side, seconds = entry.capture.seconds } or nil,
         structures = structures,
         awake = zone.awake ~= false,
-        -- why the dormancy pass keeps it awake (`always`, `player`, `ai`...), absent when nothing does: the website
-        -- shows it to the game master only, the bot's lower views drop it (FEAT-CAMPAIGN-SITAC-PARITY 05)
+        -- why the dormancy pass wants it awake (`always`, `player`, `ai`...), absent when nothing does; a sleeping
+        -- zone has one while it waits for a place: the website shows it to the game master only, the bot's lower
+        -- views drop it (FEAT-CAMPAIGN-SITAC-PARITY 05)
         wake_reason = zone.wakeReason,
       })
     end

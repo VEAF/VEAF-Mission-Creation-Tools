@@ -83,6 +83,8 @@ Branch `fix/1317-human-group-coalition`. `veafRadio` now records each human grou
 
 ### R57. A VEAF FARP under CTLD 2: troops at the FARP, and nothing left once it is destroyed — **no pilot, someone sitting in a helicopter slot**
 
+**2026-12-07, on the demo test mission (`FARP Khoni` as the editor FARP)**: step 1 ✅ (no `destroyed` line an hour after the load), step 2 ✅ (a blue troop zone, none for red). Steps 3 to 6 not run yet.
+
 Issue #1320, branch `fix/1320-farp-ctld2`. On the mocks: `-farp` registers a CTLD troop zone beside the logistic zone, and a FARP static read as destroyed (`isExist()` false or `getLife()` 0, or no longer found by name once found) unregisters both within 10 s. What the mocks cannot show: what DCS answers for a destroyed FARP static, and whether CTLD then offers troops and crates.
 
 **Prepare**: a scratch mission built from the branch with CTLD on, security off, the bridge (`dcs_bridge`), a blue CH-47F or UH-1H slot **cold on the ground** at an open spot, and an editor FARP named `FARP Editor` elsewhere on the map.
@@ -336,7 +338,7 @@ On the mocks: the tiers, the hysteresis, the marker and its security, the "Auto 
 
 ### R45. A convoy under fire, from the shipped build — **no pilot needed**
 
-**2026-12-07**: item 3 not run, no SRS server on DAVID-BUREAU. Item 2 cut short: an `armor 0, defense 0` convoy stayed on the road, unseen by the BMPs, then fell back and called for help, its trucks driving off by the road; where it ends is not measured, and `GROUNDAI.convoys` from `mission.yaml` needs its own mission.
+**2026-12-07**: item 3 not run, no SRS server on DAVID-BUREAU. Item 2 cut short twice; the second time both groups fell back on the road (1–17 m), at 4–7 m/s, the trucks out of the BMPs' sight within 30 s. First time: an `armor 0, defense 0` convoy stayed on the road, unseen by the BMPs, then fell back and called for help, its trucks driving off by the road; where it ends is not measured, and `GROUNDAI.convoys` from `mission.yaml` needs its own mission.
 
 **Measured 2026-12-04** on `DCS-CHECKS-M1-Demo-FR.miz` (6.41.0+d256a55f), the convoy spawned through the bridge (`veafShortcuts.executeCommand`) in the `Embuscade` zone, David in a blue A-10C II slot on the ground at Kutaisi:
 

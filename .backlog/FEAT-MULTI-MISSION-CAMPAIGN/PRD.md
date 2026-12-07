@@ -1,6 +1,6 @@
 # FEAT-MULTI-MISSION-CAMPAIGN — a campaign flown mission after mission, each one built from what the last one left
 
-Status: 🧑 waiting-human
+Status: ✅ done (closed 2026-12-07 on David's word, see DONE.md)
 
 David, 2026-10-06: he wants a campaign for his VEAF friends that evolves as they fly it.
 A starting situation with strategic objectives reachable in a few missions (configurable, 10 by default); Claude builds the first mission from it, complete, with the campaign's strategic situation added to the usual briefing; the squadron flies it; the result of the flight is read back and updates the strategic situation; the next mission starts from it — a bridge destroyed starts destroyed, a base freed or captured is ours — and the loop goes on.
@@ -72,13 +72,13 @@ So a size class is a set of parameters of those generators (`size`, `defense`, `
 | 01 | [Campaign folder: `campaign.yaml`, campaign state, validation](tickets/01-campaign-folder.md) | ✅ |
 | 02 | [Garrisons: drawn once, recorded, spawned from the state](tickets/02-garrisons.md) | ✅ |
 | 03 | [Runtime: F10 map and situation menu](tickets/03-map-and-menu.md) | ✅ |
-| 04 | [Live capture by ground presence](tickets/04-live-capture.md) | 🧑 |
-| 05 | [The state file written by the mission](tickets/05-state-file.md) | 🧑 |
-| 06 | [Stocks: warehouses, ground reserve, SAM missiles](tickets/06-stocks.md) | 🧑 |
-| 07 | [Destroyed scenery replayed at start](tickets/07-scenery.md) | 🧑 |
+| 04 | [Live capture by ground presence](tickets/04-live-capture.md) | ✅ |
+| 05 | [The state file written by the mission](tickets/05-state-file.md) | ✅ |
+| 06 | [Stocks: warehouses, ground reserve, SAM missiles](tickets/06-stocks.md) | 🚫 |
+| 07 | [Destroyed scenery replayed at start](tickets/07-scenery.md) | 🚫 |
 | 08 | [Between missions: merge the state file, the enemy's turn, victory](tickets/08-between-missions.md) | ✅ |
 | 09 | [Build the next mission from the state, with its strategic briefing](tickets/09-build-next-mission.md) | ✅ |
-| 10 | [Documentation and an example campaign](tickets/10-doc-and-example.md) | 🧑 |
+| 10 | [Documentation and an example campaign](tickets/10-doc-and-example.md) | 🚫 |
 | 11 | [Two missions flown end to end](tickets/11-two-missions-flown.md) | ✅ |
 | 12 | [The debriefing written by `campaign apply`](tickets/12-debriefing.md) | ✅ |
 | 13 | [Garrisons of a sensible size](tickets/13-garrison-size.md) | ✅ |

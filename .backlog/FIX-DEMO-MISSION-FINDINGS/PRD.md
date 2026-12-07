@@ -1,6 +1,6 @@
 # FIX-DEMO-MISSION-FINDINGS — what building the v6 demo mission found
 
-Status: 🧑 waiting-human
+Status: ✅ done (closed 2026-12-07 on David's word, see DONE.md)
 
 ## Origin
 

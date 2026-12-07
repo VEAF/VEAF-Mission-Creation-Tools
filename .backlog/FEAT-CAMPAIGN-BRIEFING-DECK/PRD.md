@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-BRIEFING-DECK — the campaign's strategic briefing, as a document the squadron reads
 
-Status: 🧑 waiting-human
+Status: ✅ done (closed 2026-12-07 on David's word, see DONE.md)
 
 David, 2026-10-06, testing the start of a campaign: "où est le briefing de campagne (stratégique) ? — je parle d'un document de briefing (comme les ppt que tu génères pour les missions)".
 The objective-mission prompt already produces a PPTX briefing after the VEAF template (`.prompts/new-objective-mission.fr.md` §3 and §6); a campaign has nothing of the kind — only `strategic-situation.{fr,en}.txt`, a list of facts, and the DCS briefing text.

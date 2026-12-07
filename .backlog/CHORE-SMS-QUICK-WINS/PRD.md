@@ -1,6 +1,6 @@
 # CHORE-SMS-QUICK-WINS — three small things the dcs-sms study found
 
-Status: 🧑 waiting-human — 01 and 03 done; 02 delivered but waiting on a Gemini CLI round trip,
+Status: ✅ done (closed 2026-12-07 on David's word, see DONE.md)
 which needs Gemini CLI installed on a machine we can run it from
 
 Origin: [`docs/exploration/DCS-SMS-EXPLOIT.md`](../../docs/exploration/DCS-SMS-EXPLOIT.md) §5.
@@ -17,7 +17,7 @@ study.
 | # | Ticket | Status |
 |---|--------|--------|
 | 01 | [Write the DCS coordinate convention down](tickets/01-coordinate-convention.md) | ✅ |
-| 02 | [Ship the authoring skill to Gemini too](tickets/02-authoring-skill-gemini.md) | 🧑 |
+| 02 | [Ship the authoring skill to Gemini too](tickets/02-authoring-skill-gemini.md) | 🚫 |
 | 03 | [A `dev_condition` test hatch for assistance steps](tickets/03-dev-condition-hatch.md) | ✅ |
 
 ## Ticket 03 is not blocked by the paused authoring lot

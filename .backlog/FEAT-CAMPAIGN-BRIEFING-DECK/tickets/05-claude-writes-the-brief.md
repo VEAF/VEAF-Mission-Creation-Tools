@@ -1,6 +1,6 @@
 # 05 — Claude writes the brief, and rewrites it after each mission
 
-Status: 🧑 waiting-human
+Status: ✅ done (David, 2026-12-07)
 
 Done: the rules below are in the description of the MCP action `campaign_briefing`, where Claude reads them when it writes `briefing.yaml`, and `campaign_next` says to add to the DCS briefing's factual block rather than replace it. Waiting: a campaign run by Claude through the MCP, to see the rules hold.
 

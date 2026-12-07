@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-MISSION-BRIEFING — each campaign mission gets its own briefing, and a date, a time and a weather of its own
 
-Status: 🧑 waiting-human
+Status: ✅ done (closed 2026-12-07 on David's word, see DONE.md)
 
 David, 2026-10-07, the evening before the first mission of *Kolkhida* flown by the squadron: "y'a pas de doc de briefing spécifique à chaque mission ? que le briefing de campagne ?".
 The campaign briefing ([`FEAT-CAMPAIGN-BRIEFING-DECK`](../FEAT-CAMPAIGN-BRIEFING-DECK/PRD.md)) has one page for the coming mission; the VEAF mission briefing — the one the objective-mission prompt produces (`.prompts/new-objective-mission.fr.md` §3 and §6) — had no equivalent for a campaign mission. Answer "a puis b": a prototype for the next day's flight, then this lot.

@@ -2710,4 +2710,146 @@ function TestVeafRadioNextPageLast:test_a_page_with_nothing_new_keeps_its_next_p
   luaunit.assertEquals(self:_view(1, { "Root", "SHOP", veaf.t("radio.next_page") }), before)
 end
 
+-- ---------------------------------------------------------------------------
+-- TestVeafRadioViaDcsServerBot (FEAT-SRS-GATEWAY-BRIDGE)
+--
+-- When DCSServerBot runs the server, the message goes to its `srsgateway` plugin through
+-- dcsbot.sendBotTable, in the fields of the gateway contract, and DCS-SR-ExternalAudio.exe is not
+-- started. Without the bot, or with veafRadio.SRS_VIA_DCSSERVERBOT = false, the exe path is unchanged.
+-- ---------------------------------------------------------------------------
+TestVeafRadioViaDcsServerBot = {}
+
+function TestVeafRadioViaDcsServerBot:setUp()
+  self.savedExecute = os.execute
+  self.savedLOtoLL = coord.LOtoLL
+  self.savedDcsbot = dcsbot
+  self.savedSetting = veafRadio.SRS_VIA_DCSSERVERBOT
+  self.commands = {}
+  self.sent = {}
+  os.execute = function(command)
+    self.commands[#self.commands + 1] = command
+    return 0
+  end
+  STTS = { DIRECTORY = "C:\\SRS", EXECUTABLE = "DCS-SR-ExternalAudio.exe", SRS_PORT = 5002 }
+  dcsbot = {
+    sendBotTable = function(msg, channel)
+      self.sent[#self.sent + 1] = { msg = msg, channel = channel }
+    end,
+  }
+  coord.LOtoLL = function(_)
+    return 41.93, 41.86, 18
+  end
+end
+
+function TestVeafRadioViaDcsServerBot:tearDown()
+  os.execute = self.savedExecute
+  coord.LOtoLL = self.savedLOtoLL
+  dcsbot = self.savedDcsbot
+  veafRadio.SRS_VIA_DCSSERVERBOT = self.savedSetting
+  STTS = nil
+end
+
+function TestVeafRadioViaDcsServerBot:test_a_message_goes_to_the_bot_not_to_the_exe()
+  veafRadio.transmitMessage(
+    "Kobuleti information Alpha",
+    "251.0,124.0",
+    "AM,FM",
+    "ATIS Kobuleti",
+    2,
+    { x = 1, y = 0, z = 2 },
+    true,
+    "fr_FR-siwis"
+  )
+
+  luaunit.assertEquals(#self.commands, 0)
+  luaunit.assertEquals(#self.sent, 1)
+  luaunit.assertEquals(self.sent[1].msg, {
+    command = "srsSay",
+    text = "Kobuleti information Alpha",
+    frequencies = "251.0,124.0",
+    modulations = "AM,FM",
+    coalition = 2,
+    name = "ATIS Kobuleti",
+    voice = "fr_FR-siwis",
+    lat = 41.93,
+    lon = 41.86,
+    alt = 18,
+  })
+end
+
+function TestVeafRadioViaDcsServerBot:test_a_sound_file_goes_to_the_bot_without_voice()
+  veafRadio.playToRadio("sounds/beacon.ogg", 30, "FM", "Beacon", 1, nil, true)
+
+  luaunit.assertEquals(#self.commands, 0)
+  luaunit.assertEquals(self.sent[1].msg, {
+    command = "srsPlay",
+    file = "sounds/beacon.ogg",
+    frequencies = "30",
+    modulations = "FM",
+    coalition = 1,
+    name = "Beacon",
+  })
+end
+
+--- No position, no coalition, no voice: the fields are left out and the plugin's defaults apply.
+function TestVeafRadioViaDcsServerBot:test_optional_fields_are_left_out()
+  veafRadio.transmitMessage("hello", "251", nil, nil, nil, nil, true)
+
+  luaunit.assertEquals(self.sent[1].msg, { command = "srsSay", text = "hello", frequencies = "251" })
+end
+
+--- The marker text is not cleaned for a shell any more: there is none on this path.
+function TestVeafRadioViaDcsServerBot:test_the_text_is_sent_as_written()
+  veafRadio.transmitMessage('Fox "two" & out', "251", "AM", "SRS", 2, nil, true)
+
+  luaunit.assertEquals(self.sent[1].msg.text, 'Fox "two" & out')
+end
+
+--- Unlike the exe, the bot does not need STTS: a server without SRS_* keys still speaks.
+function TestVeafRadioViaDcsServerBot:test_the_bot_path_needs_no_stts_configuration()
+  STTS = nil
+  veafRadio.transmitMessage("hello", "251", "AM", "SRS", 2, nil, true)
+
+  luaunit.assertEquals(#self.sent, 1)
+end
+
+function TestVeafRadioViaDcsServerBot:test_without_the_bot_the_exe_is_started_as_before()
+  dcsbot = nil
+  veafRadio.transmitMessage("hello", "251", "AM", "SRS", 2, nil, true)
+
+  luaunit.assertEquals(#self.sent, 0)
+  luaunit.assertEquals(#self.commands, 1)
+  luaunit.assertStrContains(self.commands[1], '-t "hello" -f 251 -m AM -c 2 -p 5002 -n "SRS"')
+end
+
+function TestVeafRadioViaDcsServerBot:test_a_bot_without_sendBotTable_is_no_bot()
+  dcsbot = {}
+  veafRadio.transmitMessage("hello", "251", "AM", "SRS", 2, nil, true)
+
+  luaunit.assertEquals(#self.commands, 1)
+end
+
+function TestVeafRadioViaDcsServerBot:test_the_setting_forces_the_exe()
+  veafRadio.SRS_VIA_DCSSERVERBOT = false
+  veafRadio.transmitMessage("hello", "251", "AM", "SRS", 2, nil, true)
+
+  luaunit.assertEquals(#self.sent, 0)
+  luaunit.assertEquals(#self.commands, 1)
+end
+
+--- The voice is a gateway voice name: the exe has other voices, and its command line does not change.
+function TestVeafRadioViaDcsServerBot:test_the_exe_command_line_ignores_the_voice()
+  dcsbot = nil
+  veafRadio.transmitMessage("hello", "251", "AM", "SRS", 2, nil, true, "fr_FR-siwis")
+
+  luaunit.assertNil(string.find(self.commands[1], "siwis", 1, true))
+end
+
+function TestVeafRadioViaDcsServerBot:test_no_message_and_no_file_sends_nothing()
+  veafRadio._transmitViaSRS(nil, nil, "251", "AM", "SRS", nil, nil)
+
+  luaunit.assertEquals(#self.sent, 0)
+  luaunit.assertEquals(#self.commands, 0)
+end
+
 os.exit(luaunit.LuaUnit.run())

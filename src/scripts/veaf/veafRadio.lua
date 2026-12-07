@@ -72,6 +72,11 @@ veafRadio.Keyphrase = "_radio"
 --- number of seconds between beacons checks
 veafRadio.BEACONS_SCHEDULE = 5
 
+--- When DCSServerBot runs the server (`dcsbot.sendBotTable` exists), SRS messages go to its `srsgateway`
+--- plugin, which hands them to the VEAF SRS gateway; DCS-SR-ExternalAudio.exe is not started.
+--- Set to false to always start the exe, as before (a server whose bot has no `srsgateway` plugin).
+veafRadio.SRS_VIA_DCSSERVERBOT = true
+
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 -- Do not change anything below unless you know what you are doing!
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1596,24 +1601,74 @@ function veafRadio._shellSafeToken(value, pattern, fallback, what)
   return fallback
 end
 
-function veafRadio._transmitViaSRS(message, file, frequencies, modulations, name, coalition, eventPos)
+--- Hand the message to DCSServerBot's `srsgateway` plugin, when the bot runs this server.
+---
+--- The fields are passed as they are: no shell is involved, and the plugin validates them (frequencies,
+--- modulations, coalition) and reads a file only from its allowed folders.
+---
+---@param message string|nil the text to speak (srsSay)
+---@param file string|nil the sound file to play (srsPlay), when there is no message
+---@param frequencies string|number "251.0,124.0", in MHz
+---@param modulations string|nil "AM,FM"; the plugin's default is AM
+---@param name string|nil the transmitter's name in SRS
+---@param coalition number|nil 0, 1 or 2
+---@param lat number|nil latitude of the transmitter, nil for no range limit
+---@param lon number|nil
+---@param alt number|nil metres
+---@param voice string|nil a gateway voice name; the gateway's default when nil
+---@return boolean true when the message went to the bot, false when the caller must use the exe
+function veafRadio._transmitViaDcsServerBot(message, file, frequencies, modulations, name, coalition, lat, lon, alt, voice)
+  if not veafRadio.SRS_VIA_DCSSERVERBOT or not dcsbot or not dcsbot.sendBotTable then
+    return false
+  end
+  if message == nil and file == nil then
+    return false
+  end
+  local msg = {
+    command = message ~= nil and "srsSay" or "srsPlay",
+    frequencies = frequencies ~= nil and tostring(frequencies) or nil,
+    modulations = modulations ~= nil and tostring(modulations) or nil,
+    coalition = tonumber(coalition),
+    name = name ~= nil and tostring(name) or nil,
+    lat = lat,
+    lon = lon,
+    alt = alt,
+  }
+  if message ~= nil then
+    msg.text = tostring(message)
+    msg.voice = voice
+  else
+    msg.file = tostring(file)
+  end
+  veaf.loggers.get(veafRadio.Id):trace(string.format("sending to DCSServerBot: %s", veaf.p(msg)))
+  dcsbot.sendBotTable(msg)
+  return true
+end
+
+function veafRadio._transmitViaSRS(message, file, frequencies, modulations, name, coalition, eventPos, voice)
   veaf.loggers.get(veafRadio.Id):debug(
-    "transmitMessage(name=%s, coalition=%s, frequencies=%s, modulations=%s, message=%s, file=%s)",
+    "transmitMessage(name=%s, coalition=%s, frequencies=%s, modulations=%s, message=%s, file=%s, voice=%s)",
     veaf.lp(name),
     veaf.lp(coalition),
     veaf.lp(frequencies),
     veaf.lp(modulations),
     veaf.lp(message),
-    veaf.lp(file)
+    veaf.lp(file),
+    veaf.lp(voice)
   )
   local posOption = ""
+  local lat, lon, alt
   if eventPos then
     veaf.loggers.get(veafRadio.Id):trace(string.format("eventPos=%s", veaf.p(eventPos)))
-    local lat, lon, alt = coord.LOtoLL(eventPos)
+    lat, lon, alt = coord.LOtoLL(eventPos)
     -- VMR-093: degrees are floating point and %d truncated them toward zero, putting the
     -- transmission up to ~111 km from the marker it was given. Altitude stays whole: it is in
     -- metres. (Lua 5.1's %d does not raise on a float, so nothing ever complained.)
     posOption = string.format("-L %.6f -O %.6f -A %d", lat, lon, alt)
+  end
+
+  if veafRadio._transmitViaDcsServerBot(message, file, frequencies, modulations, name, coalition, lat, lon, alt, voice) then
+    return true
   end
 
   -- Everything below reaches os.execute. message, file and name come from the text of an
@@ -1668,20 +1723,23 @@ function veafRadio._transmitViaSRS(message, file, frequencies, modulations, name
 end
 
 -- transmit a radio message via SRS
-function veafRadio.transmitMessage(message, frequencies, modulations, name, coalition, eventPos, quiet)
+-- `voice` (optional) names a voice of the VEAF SRS gateway; it is used only when the message goes through
+-- DCSServerBot, DCS-SR-ExternalAudio.exe keeps its own default voice.
+function veafRadio.transmitMessage(message, frequencies, modulations, name, coalition, eventPos, quiet, voice)
   veaf.loggers.get(veafRadio.Id):debug(
-    "transmitMessage(name=%s, coalition=%s, frequencies=%s, modulations=%s, message=%s)",
+    "transmitMessage(name=%s, coalition=%s, frequencies=%s, modulations=%s, message=%s, voice=%s)",
     veaf.lp(name),
     veaf.lp(coalition),
     veaf.lp(frequencies),
     veaf.lp(modulations),
-    veaf.lp(message)
+    veaf.lp(message),
+    veaf.lp(voice)
   )
   if eventPos then
     veaf.loggers.get(veafRadio.Id):trace(string.format("eventPos=%s", veaf.p(eventPos)))
   end
 
-  veafRadio._transmitViaSRS(message, nil, frequencies, modulations, name, coalition, eventPos)
+  veafRadio._transmitViaSRS(message, nil, frequencies, modulations, name, coalition, eventPos, voice)
 
   if not quiet and coalition then
     trigger.action.outTextForCoalition(coalition, string.format("%s (%s) : %s", name, frequencies, message), 30)

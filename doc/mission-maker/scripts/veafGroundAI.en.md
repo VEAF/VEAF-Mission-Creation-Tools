@@ -208,7 +208,11 @@ These are also the markers a game master sends to steer a convoy.
 
 ### Making the mission speak {#srs-voice}
 
-The voice goes through SRS (`DCS-SR-ExternalAudio.exe`). VEAF reads its configuration from `Saved Games\DCS\DCS-SimpleRadio-Standalone\SRS_for_scripting_config.lua`, on the machine hosting the mission; without that file the call goes out as text only:
+On a server run by DCSServerBot, the voice goes through the bot: the mission sends it the message (`dcsbot.sendBotTable`), its `srsgateway` plugin hands it to the VEAF SRS gateway, and nothing is started on the machine.
+The bot then needs that plugin, configured (gateway address, key); the SRS configuration below is no longer used.
+To keep the old path on a server whose bot does not have that plugin, set `veafRadio.SRS_VIA_DCSSERVERBOT = false` in a mission script.
+
+Without DCSServerBot, the voice goes through SRS (`DCS-SR-ExternalAudio.exe`). VEAF reads its configuration from `Saved Games\DCS\DCS-SimpleRadio-Standalone\SRS_for_scripting_config.lua`, on the machine hosting the mission; without that file the call goes out as text only:
 
 ```lua
 if not SERVER_CONFIG then SERVER_CONFIG = {} end

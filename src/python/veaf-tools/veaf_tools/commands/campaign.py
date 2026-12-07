@@ -129,7 +129,7 @@ def campaign_next(
                     factories=economy.factories,
                     start=economy.start,
                     background=economy.background_per_hour,
-                    floor=" (floor)" if economy.floor_applied else "",
+                    floor=t("cmd.campaign_next.economy_floor") if economy.floor_applied else "",
                 )
             )
         if report.deck:

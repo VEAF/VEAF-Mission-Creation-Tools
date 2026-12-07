@@ -268,7 +268,7 @@ campaign:
 
 `campaign validate` refuses an objective the mission cannot measure.
 A `destroy` without `kind: factory` or `depot` is refused: the mission does not measure the destruction of a garrison.
-A `destroy_battery` on a zone without `long_range_sam: true` is refused too.
+A `destroy_battery` on a zone without `long_range_sam: true` is refused too, and so is one on a zone that lists its own `garrison`: that list draws no battery, so the objective could never be met.
 The `intercept_convoys`, `intercept_raids`, `destroy_battery` and `spare` objectives exist in a persistent campaign only.
 
 A met objective is announced to the players by a radio message.
@@ -316,7 +316,7 @@ Fetch it, then start the next mission:
 Without `--result`, it builds the mission being played again.
 
 - A **defeat** is not recorded: the same mission is played again.
-- A result of another campaign or another mission is refused, and nothing is written. The same result given twice is refused too.
+- A result of another campaign or another mission is refused, and nothing is written. A victory result with an objective not met is refused too. After a victory, the same result given twice is refused, since the next mission is the one expected. After a defeat, the same mission is replayed: the next result is accepted.
 - When the last sector is won, `campaign next` says there is no next mission.
 - The next mission starts from the state declared in `campaign.yaml`: only the bridgehead keeps what the players took. You stop the finished mission and start the next one on the server.
 - The mission file carries the mission number: `Campagne_02` for `mission_file: Campagne`.
@@ -346,7 +346,7 @@ economy:
 - The floor (`floor`, from 0 to 1) only acts when the players destroyed almost the whole nation: the mission stays playable.
 - Every mission must hold at least one enemy factory: `campaign validate` refuses a sector without one, because the players must have a factory to destroy.
 - `resources.start` and `resources.background_per_hour` also take a number per side: `{ blue: 800, red: 300 }`. The players' side keeps what the campaign declares.
-- `campaign next` prints the computed economy, and the MCP action returns it in `economy`.
+- `campaign next` prints the computed economy, and the MCP action returns it in its `economy` field.
 
 ## The save {#save}
 

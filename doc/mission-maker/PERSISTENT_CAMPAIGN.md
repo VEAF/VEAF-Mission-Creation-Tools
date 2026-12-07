@@ -268,7 +268,7 @@ campaign:
 
 `campaign validate` refuse un objectif que la mission ne sait pas mesurer.
 Un `destroy` sans `kind: factory` ou `depot` est refusé : la mission ne mesure pas la destruction d'une garnison.
-Un `destroy_battery` sur une zone sans `long_range_sam: true` est refusé aussi.
+Un `destroy_battery` sur une zone sans `long_range_sam: true` est refusé aussi, de même que sur une zone qui liste sa propre `garrison` : cette liste ne tire aucune batterie, l'objectif ne pourrait jamais être atteint.
 Les objectifs `intercept_convoys`, `intercept_raids`, `destroy_battery` et `spare` n'existent que dans une campagne persistante.
 
 Un objectif atteint est annoncé aux joueurs par un message radio.
@@ -316,7 +316,7 @@ Récupérez-le, puis lancez la mission suivante :
 Sans `--result`, il reconstruit la mission en cours.
 
 - Une **défaite** n'est pas inscrite : la même mission est rejouée.
-- Un résultat d'une autre campagne ou d'une autre mission est refusé, et rien n'est écrit. Le même résultat donné deux fois est refusé aussi.
+- Un résultat d'une autre campagne ou d'une autre mission est refusé, et rien n'est écrit. Un résultat de victoire dont un objectif n'est pas atteint est refusé aussi. Après une victoire, le même résultat donné deux fois est refusé, puisque la mission suivante est attendue. Après une défaite, la même mission se rejoue : le résultat suivant est accepté.
 - Quand le dernier secteur est gagné, `campaign next` dit qu'il n'y a plus de mission suivante.
 - La mission suivante repart de l'état déclaré dans `campaign.yaml` : seule la tête de pont garde ce que les joueurs ont pris. C'est vous qui arrêtez la mission finie et lancez la suivante sur le serveur.
 - Le fichier de mission porte le numéro de la mission : `Campagne_02` pour `mission_file: Campagne`.
@@ -346,7 +346,7 @@ economy:
 - Le plancher (`floor`, de 0 à 1) ne joue que si les joueurs ont détruit presque toute la nation : la mission reste jouable.
 - Chaque mission doit contenir au moins une usine ennemie : `campaign validate` refuse un secteur sans usine, parce que les joueurs doivent avoir une usine à détruire.
 - `resources.start` et `resources.background_per_hour` acceptent aussi un nombre par camp : `{ blue: 800, red: 300 }`. Le camp des joueurs garde ce que la campagne déclare.
-- `campaign next` affiche l'économie calculée, et l'action MCP la rend dans `economy`.
+- `campaign next` affiche l'économie calculée, et l'action MCP la renvoie dans son champ `economy`.
 
 ## La sauvegarde {#save}
 

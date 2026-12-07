@@ -1,6 +1,6 @@
 # 01 — Find where a site's position is chosen, and measure what DCS tolerates
 
-Status: ⬜ ready
+Status: 🧑 waiting-human (step 1 done; steps 2 and 3 need a DCS session)
 
 1. Read the code that places a SAM site and an artillery site in the campaign (shop purchase, garrison, defence tables, reinforcement): list every place that picks a position, and say which of them can land on a slope.
 2. Reproduce the case: the IRIS-T SLM on waypoint 9 of the Oronte campaign (Rex's report). Read the terrain height around it and say whether the slope explains the failure to deploy.

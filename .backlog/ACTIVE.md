@@ -32,7 +32,7 @@ The website map gets levels: visitor (the SITAC as it is today, the bot's `publi
 
 ### [FEAT-CAMPAIGN-SITAC-REALTIME](FEAT-CAMPAIGN-SITAC-REALTIME/PRD.md) · 🔄
 
-A "Real-time" switch for the game master on the website map: while it is on, the mission sends the players' aircraft every second and the ground units every 3 s to the bot, which serves them to the site; zones stay on the 60 s state file plus a push at each capture. On demand with a lease, so nothing runs when no game master looks. Three tickets: VMCT, the bot plugin, the website (David, 2026-12-07). Ticket 01 (VMCT) done; ticket 02 (the bot plugin) in progress.
+A "Real-time" switch for the game master on the website map: while it is on, the mission sends the players' aircraft every second and the ground units every 3 s to the bot, which serves them to the site; zones stay on the 60 s state file plus a push at each capture. On demand with a lease, so nothing runs when no game master looks. Three tickets: VMCT, the bot plugin, the website (David, 2026-12-07). Ticket 01 (VMCT) done; ticket 02 (the bot plugin, VEAF/DCSServerBot#7) reviewed, waiting for David's go to merge; ticket 03 (the website) waits for the full-screen page of FEAT-CAMPAIGN-SITAC-PARITY.
 
 ## 🧑 Waiting for a human
 

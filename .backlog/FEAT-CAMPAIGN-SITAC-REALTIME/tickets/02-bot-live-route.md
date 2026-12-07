@@ -1,6 +1,6 @@
 # 02 — The bot plugin opens the lease, keeps the last table, serves it to the game master
 
-Status: 🔄 in progress
+Status: 🧑 waiting-human (VEAF/DCSServerBot#7 open, reviewed; its merge waits for David's go)
 Type: feature
 Repository: `VEAF/DCSServerBot` (the campaign plugin of FEAT-CAMPAIGN-BOT-PLUGIN)
 
@@ -20,3 +20,11 @@ The PRD of the lot; ticket 01 for the live table's format and the command that o
 ## Done when
 
 The tests pass and the routes are written in the plugin's README for ticket 03.
+
+## Done (2026-12-07)
+
+[VEAF/DCSServerBot#7](https://github.com/VEAF/DCSServerBot/pull/7), branch `feature/campaign-live-feed` into `veaf-3.0.5`; the plugin's README section "The live feed" has the routes for ticket 03.
+
+- `POST /campaign/live/lease?key=…&seconds=60` (1 to 300): `{key, lease_seconds}`; 409 `server_not_running`, 503 `lease_not_sent`. The bot sends `campaignRealtimeLease`; `plugins/campaign/lua/commands.lua` runs `veafCampaign.realtimeLease(seconds)` in the mission.
+- `GET /campaign/live?key=…`: `{key, lease_seconds_left, players, players_age_seconds, units, units_age_seconds, units_pass, refresh: {seq, age_seconds, captures}}`. Empty lists with no lease, or for a table older than the lease. Units are the last complete pass. When `refresh.seq` moves, the site reads `/campaign/sitac` again.
+- Both routes: the restapi key, refused (403) on a route left at level `none`. Deployment: the `VEAF-Servers` Caddyfile must let both paths through, and `restapi.yaml` give them a level.

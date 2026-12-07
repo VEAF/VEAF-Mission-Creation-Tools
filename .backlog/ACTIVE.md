@@ -136,6 +136,10 @@ Comments relayed from GitHub to Discord showed their markup in a code block. Now
 
 Three defects from one 6.19.0 flight: Skynet dead and silent, naval groups dragged onto land, a QRA that scrambles and never engages. All landed (#917, #918, #921); R12 and R13 are the in-game readings.
 
+### [FEAT-SRS-GATEWAY-BRIDGE](FEAT-SRS-GATEWAY-BRIDGE/PRD.md) · 🧑
+
+On a server run by DCSServerBot, `veafRadio` sends its SRS messages to the bot (`dcsbot.sendBotTable`), whose `srsgateway` plugin hands them to the VEAF SRS gateway; no exe started per message. Built 2026-12-07; waits on the deployment of the plugin and the gateway, then on one in-game check.
+
 ## ⏸ Paused
 
 ### [FEAT-ASSIST-AUTHORING](FEAT-ASSIST-AUTHORING/PRD.md) · ⏸

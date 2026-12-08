@@ -92,5 +92,5 @@ The lot's code loaded in the running campaign (`Campagne_Oronte_R60.miz`), raids
 
 Fixed in the branch after these runs: the SEAD's attacks at its push point (measured in raid 2), the SEAD waiting for its zone to be in the world, the guided bomber armed at its altitude, and armed again when its targets spawned again (unit-tested; not yet seen in game).
 
-Open, for David: the unescorted bomber's route. (a) a climb point carrying its tasks, as the escorted raids' hold-and-push gives them (recommended; also fixes the AI raids without SEAD, never measured); (b) arm it at take-off whatever its altitude (the 2-minute spiral back); (c) leave the unescorted raid out of this lot.
+David chose (a), 2026-12-08: a bomber with no hold now flies a climb point, `CLIMB_DISTANCE` (50 km) toward its target, half the way at most; its take-off point carries only its no-reaction and no-jettison options, and its bombing tasks come at the climb point, as at the push for a package. The AI raids with no SEAD fly the same route. Unit-tested; not yet seen in game (ticket 05, *Left to measure*).
 

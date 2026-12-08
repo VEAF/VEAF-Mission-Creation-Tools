@@ -966,11 +966,12 @@ On 2026-12-08, two F/A-18C fired their eight AGM-88 in 12 s, 65 km from a Kub, t
 The bomber flies at the SEAD's speed, to stay behind it; it does not react to threats nor jettison its bombs: it presses on to the target.
 It aims at the **densest cluster of the garrison** (vehicles within 300 m of each other), not at the middle of the zone: an airfield's is its runway, where no garrison unit stands. A factory or a depot is still aimed at by its buildings.
 
-- **Guided bombs** (the B-1B and its 84 GBU-38, by default): once in the air, and the target zone all in the world, it is given each live vehicle of that cluster, one bomb each, and each standing building, four bombs each (on 2026-12-08, twelve GBU-38 brought down two factory buildings of three; the sturdiest, a workshop, stood). It fires at those targets only, releases some 25 km out, and never flies over them: it turns back, comes round for a second pass if it has targets left, then flies home. On 2026-12-08, eight GBU-38 fell within 20 m of their eight vehicles; the B-1B never came within 10 km of the target.
+- **Guided bombs** (the B-1B and its 84 GBU-38, by default): once at its altitude (within 1,000 m), and the target zone all in the world, it is given each live vehicle of that cluster, one bomb each, and each standing building, four bombs each (on 2026-12-08, twelve GBU-38 brought down two factory buildings of three; the sturdiest, a workshop, stood). It fires at those targets only, releases some 25 km out, and never flies over them: it turns back, comes round for a second pass if it has targets left, then flies home. On 2026-12-08, eight GBU-38 fell within 20 m of their eight vehicles; the B-1B never came within 10 km of the target.
 - **Unguided bombs** (the Tu-22M3 and its FAB-500, by default): it drops its whole load in one pass, in a 100 m carpet, flies over the target, then flies 20 km back along the axis it came in on, which its SEAD cleared, before it turns home.
 
 In debug mode, the log says where each bomb falls (distance to the aim and to the nearest unit) and, at the end of the raid, how many garrison units were left before and after.
-With no defence to put out, no SEAD and no hold: the bomber flies straight to the target.
+With no defence to put out, no SEAD and no hold: the bomber climbs toward a point 50 km out on the target's axis (halfway at most), and heads for the target from there.
+On 2026-12-08, given its target from take-off, a B-1B flew its whole raid at 930 m and never climbed.
 
 No escort by default: the BARCAP holds the approach, and the last leg is the players' interception window; `bombers.escort: true` gives it one back.
 The package is paid whole, from the resources, or does not leave.

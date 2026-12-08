@@ -966,11 +966,12 @@ Le 08/12/2026, deux F/A-18C ont tiré leurs huit AGM-88 en 12 s, à 65 km d'un K
 Le bombardier vole à la vitesse de la SEAD, pour rester derrière elle ; il ne réagit pas à la menace et ne largue pas ses bombes en secours : il va jusqu'à la cible.
 Il vise le **noyau le plus dense de la garnison** (les véhicules à 300 m les uns des autres), pas le milieu de la zone : celui d'un aérodrome est sa piste, où aucune unité de la garnison ne se tient. Une usine ou un dépôt reste visé sur ses bâtiments.
 
-- **Bombes guidées** (le B-1B et ses 84 GBU-38, par défaut) : une fois en l'air, et la zone visée entière dans le monde, il reçoit chaque véhicule vivant de ce noyau, une bombe pour chacun, et chaque bâtiment debout, quatre bombes pour chacun (le 08/12/2026, douze GBU-38 ont abattu deux bâtiments d'usine sur trois ; le plus solide, un atelier, est resté debout). Il ne tire que sur ces cibles, largue à 25 km environ, et ne passe jamais au-dessus : il fait demi-tour, revient pour une seconde passe s'il lui reste des cibles, puis rentre. Le 08/12/2026, huit GBU-38 sont tombées à moins de 20 m de leurs huit véhicules ; le B-1B n'est jamais passé à moins de 10 km de la cible.
+- **Bombes guidées** (le B-1B et ses 84 GBU-38, par défaut) : une fois monté à son altitude (à 1 000 m près), et la zone visée entière dans le monde, il reçoit chaque véhicule vivant de ce noyau, une bombe pour chacun, et chaque bâtiment debout, quatre bombes pour chacun (le 08/12/2026, douze GBU-38 ont abattu deux bâtiments d'usine sur trois ; le plus solide, un atelier, est resté debout). Il ne tire que sur ces cibles, largue à 25 km environ, et ne passe jamais au-dessus : il fait demi-tour, revient pour une seconde passe s'il lui reste des cibles, puis rentre. Le 08/12/2026, huit GBU-38 sont tombées à moins de 20 m de leurs huit véhicules ; le B-1B n'est jamais passé à moins de 10 km de la cible.
 - **Bombes lisses** (le Tu-22M3 et ses FAB-500, par défaut) : il largue tout son emport d'une passe, en tapis de 100 m, survole la cible, puis repart sur 20 km par l'axe d'où il est venu, celui que sa SEAD a dégagé, avant de rentrer à sa base.
 
 En mode debug, le journal dit où chaque bombe tombe (distance au point visé et à l'unité la plus proche) et, à la fin du raid, combien d'unités de la garnison restaient avant et après.
-Sans défense à éteindre, pas de SEAD ni d'attente : le bombardier va droit sur la cible.
+Sans défense à éteindre, pas de SEAD ni d'attente : le bombardier monte vers un point situé à 50 km sur l'axe de la cible (à mi-chemin au plus), et part de là vers la cible.
+Le 08/12/2026, avec sa cible donnée dès le décollage, un B-1B a fait tout son raid à 930 m sans jamais monter.
 
 Pas d'escorte par défaut : la BARCAP tient l'approche, et la fin du trajet est la fenêtre d'interception des joueurs ; `bombers.escort: true` lui en rend une.
 Le paquet se paie tout entier, sur les ressources, ou ne part pas.

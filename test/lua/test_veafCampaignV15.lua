@@ -2890,26 +2890,60 @@ end
 function TestCampaignBombers:test_the_bomber_route_bombs_then_lands_at_home()
   start()
   local route = veafAircraftSpawn.roles.campaign_bomber.buildRoute({
-    spot = { x = 1, y = 7000, z = 2 },
-    params = { target = { x = 100, z = 200 }, airdromeId = 5, home = { x = 1, z = 2 } },
+    spot = { x = 0, y = 7000, z = 0 },
+    params = { target = { x = 100000, z = 0 }, airdromeId = 5, home = { x = 0, z = 0 } },
   })
-  local tasks = route[1].task.params.tasks
+  local tasks = route[2].task.params.tasks
   -- weapons free, no reaction to a threat, no jettison, then the bombing
   luaunit.assertEquals(tasks[2].params.action.params, { name = 1, value = 0 })
   luaunit.assertEquals(tasks[3].params.action.params, { name = 15, value = true })
   -- a carpet: the `Bombing` task let a Tu-22M3 drop its 33 bombs one or two a pass (2026-11-16)
   luaunit.assertEquals(tasks[4].id, "CarpetBombing")
-  luaunit.assertEquals({ tasks[4].params.x, tasks[4].params.y }, { 100, 200 })
+  luaunit.assertEquals({ tasks[4].params.x, tasks[4].params.y }, { 100000, 0 })
   luaunit.assertEquals(tasks[4].params.expend, "All")
   luaunit.assertEquals(tasks[4].params.carpetLength, veafCampaignOps.CARPET_LENGTH)
   -- over the target, then back the way it came before it turns home (David, 2026-11-16: it went on over
   -- Kobuleti and was shot down)
-  luaunit.assertEquals({ route[2].x, route[2].y }, { 100, 200 })
-  local back = math.min(veafCampaignOps.EGRESS_DISTANCE, math.sqrt(99 ^ 2 + 198 ^ 2))
-  luaunit.assertAlmostEquals(math.sqrt((route[3].x - 100) ^ 2 + (route[3].y - 200) ^ 2), back, 0.01)
-  luaunit.assertTrue(route[3].x < 100 and route[3].y < 200, "toward where it came from")
-  luaunit.assertEquals(route[4].type, "Land")
-  luaunit.assertEquals(route[4].airdromeId, 5)
+  luaunit.assertEquals({ route[3].x, route[3].y }, { 100000, 0 })
+  luaunit.assertEquals({ route[4].x, route[4].y }, { 100000 - veafCampaignOps.EGRESS_DISTANCE, 0 })
+  luaunit.assertEquals(route[5].type, "Land")
+  luaunit.assertEquals(route[5].airdromeId, 5)
+end
+
+function TestCampaignBombers:test_the_bomber_alone_climbs_before_it_is_given_its_target()
+  -- its bombing on the take-off point, a B-1B flew its whole raid at ~930 m and never climbed: carpet-released its
+  -- 84 GBU-38 25 km out, nothing hit (2026-12-08). Its target comes at a climb point, as at the push for a package
+  start()
+  local takeoffPoint = { x = 0, y = 0, alt = 0, type = "TakeOffParkingHot", action = "From Parking Area Hot", airdromeId = 5 }
+  local route = veafAircraftSpawn.roles.campaign_bomber.buildRoute({
+    spot = { x = 0, y = 7000, z = 0 },
+    takeoffPoint = takeoffPoint,
+    params = { target = { x = 0, z = -120000 }, airdromeId = 5, home = { x = 0, z = 0 } },
+  })
+  luaunit.assertEquals(route[1].type, "TakeOffParkingHot")
+  -- no reaction to a threat and no jettison from the take-off on, and nothing else
+  for _, task in ipairs(route[1].task.params.tasks) do
+    luaunit.assertEquals(task.id, "WrappedAction")
+    luaunit.assertNotEquals(task.params.action.params.name, 0)
+  end
+  -- the climb point, at its altitude, `CLIMB_DISTANCE` toward the target, carries the bombing
+  luaunit.assertEquals({ route[2].x, route[2].y }, { 0, -veafCampaignOps.CLIMB_DISTANCE })
+  luaunit.assertEquals(route[2].alt, 7000)
+  local tasks = route[2].task.params.tasks
+  luaunit.assertEquals(tasks[1].params.action.params, { name = 0, value = 0 })
+  luaunit.assertEquals(tasks[#tasks].id, "CarpetBombing")
+  luaunit.assertEquals({ route[3].x, route[3].y }, { 0, -120000 })
+  luaunit.assertEquals({ route[4].x, route[4].y }, { 0, -120000 + veafCampaignOps.EGRESS_DISTANCE })
+  luaunit.assertEquals(route[5].type, "Land")
+end
+
+function TestCampaignBombers:test_the_climb_point_of_a_near_target_is_halfway()
+  start()
+  local route = veafAircraftSpawn.roles.campaign_bomber.buildRoute({
+    spot = { x = 0, y = 7000, z = 0 },
+    params = { target = { x = 30000, z = 0 }, airdromeId = 5, home = { x = 0, z = 0 } },
+  })
+  luaunit.assertEquals({ route[2].x, route[2].y }, { 15000, 0 })
 end
 
 function TestCampaignBombers:test_the_bomber_takes_off_holds_then_bombs_from_its_push_point()

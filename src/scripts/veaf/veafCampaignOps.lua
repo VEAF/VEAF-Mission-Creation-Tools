@@ -195,6 +195,11 @@ veafCampaignOps.PUSH_DISTANCE = 2000
 --- way it came, it flies where its SEAD cleared the defences.
 veafCampaignOps.EGRESS_DISTANCE = 20000
 
+--- How far toward its target a bomber with no hold flies to climb before it is given its target, in metres, half the
+--- way at most. Its bombing on the take-off point, a B-1B flew its whole raid at ~930 m and never climbed
+--- (2026-12-08). 50 km at 220 m/s is close to four minutes; a B-1B climbed some 5 800 m in 2 min 20 (2026-12-08).
+veafCampaignOps.CLIMB_DISTANCE = 50000
+
 --- How far below its cruise altitude a raid's flight may still be and hold, in metres: a flight still climbing
 --- out of its field does not hold (2026-11-16: with the hold over the field, both pushed straight after take-off).
 veafCampaignOps.HOLD_ALTITUDE_SLACK = 1000
@@ -1075,6 +1080,18 @@ local function pushPoint(hold, target)
   return { x = hold.x + dx / length * step, z = hold.z + dz / length * step }
 end
 
+--- Where a bomber with no hold is given its target: `CLIMB_DISTANCE` from where it starts toward the target, half
+--- the way at most.
+local function climbPoint(start, target)
+  local dx, dz = target.x - start.x, target.z - start.z
+  local length = math.sqrt(dx * dx + dz * dz)
+  if length == 0 then
+    return { x = start.x, z = start.z }
+  end
+  local step = math.min(veafCampaignOps.CLIMB_DISTANCE, length / 2)
+  return { x = start.x + dx / length * step, z = start.z + dz / length * step }
+end
+
 --- A strike: start over the home airfield, engage the role's targets in the zone's circle, orbit there
 --- for `STRIKE_ORBIT_SECONDS`, then land at home. A raid's SEAD first holds at its hold point until its flag is
 --- raised, and engages nothing before it leaves it. Given `radars`, it attacks each with its anti-radiation missiles
@@ -1839,8 +1856,9 @@ local function pressOn()
   }
 end
 
---- A bomber: takes off, holds at its hold point until its flag is raised when it has one, bombs the target point
---- with all it carries along its axis of approach, overflies it, lands at home.
+--- A bomber: takes off, holds at its hold point until its flag is raised when it has one, else climbs to its climb
+--- point; from there bombs the target point with all it carries along its axis of approach, overflies it, lands at
+--- home.
 ---
 --- `params`: `target` (vec3), `airdromeId`, `home` (vec3), `hold` (`{ x, z, flag }`, optional), `speed` (m/s,
 --- optional: in a package, the SEAD's).
@@ -1867,7 +1885,7 @@ veafAircraftSpawn.roles.campaign_bomber = {
     end
     -- a carpet: with the `Bombing` task, a Tu-22M3 dropped its 33 bombs one or two a pass (2026-11-16). The
     -- Mission Editor writes the point as `x`/`y`; `point` is given too, DCS reading one or the other.
-    local from = params.hold and pushPoint(params.hold, params.target) or { x = spot.x, z = spot.z }
+    local from = params.hold and pushPoint(params.hold, params.target) or climbPoint(spot, params.target)
     local bombing = {
       id = "CarpetBombing",
       params = {
@@ -1892,24 +1910,21 @@ veafAircraftSpawn.roles.campaign_bomber = {
     table.insert(tasks, bombing)
     local home = point(params.home.x, params.home.z, {}, { type = "Land", action = "Landing", airdromeId = params.airdromeId })
     -- the egress: back the way it came, `EGRESS_DISTANCE` from the target, before it turns home
-    local inbound = params.hold and from or { x = spot.x, z = spot.z }
-    local dx, dz = inbound.x - params.target.x, inbound.z - params.target.z
+    local dx, dz = from.x - params.target.x, from.z - params.target.z
     local length = math.sqrt(dx * dx + dz * dz)
     local back = math.min(veafCampaignOps.EGRESS_DISTANCE, length)
     local egress = length > 0 and point(params.target.x + dx / length * back, params.target.z + dz / length * back, {}) or nil
-    local route
+    -- no reaction and no jettison from the start: fired at before its push point, a Tu-22M3 jettisoned its
+    -- 33 bombs 50 km short of the target (2026-11-16)
+    local route = { point(spot.x, spot.z, pressOn()) }
     if params.hold then
-      route = {
-        -- no reaction and no jettison from the start: fired at before its push point, a Tu-22M3 jettisoned its
-        -- 33 bombs 50 km short of the target (2026-11-16)
-        point(spot.x, spot.z, pressOn()),
-        point(params.hold.x, params.hold.z, { holdTask(params.hold, altitude, params.speed or veafCampaignOps.BOMBER_SPEED) }),
-        point(from.x, from.z, tasks),
-        point(params.target.x, params.target.z, {}),
-      }
-    else
-      route = { point(spot.x, spot.z, tasks), point(params.target.x, params.target.z, {}) }
+      table.insert(
+        route,
+        point(params.hold.x, params.hold.z, { holdTask(params.hold, altitude, params.speed or veafCampaignOps.BOMBER_SPEED) })
+      )
     end
+    table.insert(route, point(from.x, from.z, tasks))
+    table.insert(route, point(params.target.x, params.target.z, {}))
     if egress then
       table.insert(route, egress)
     end

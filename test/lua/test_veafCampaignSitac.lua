@@ -771,8 +771,6 @@ function TestCampaignSitac:test_the_borders_say_nothing_of_the_garrisons()
   luaunit.assertNotStrContains(text, "garrison")
 end
 
-os.exit(luaunit.LuaUnit.run())
-
 -- ---------------------------------------------------------------------------
 -- FEAT-CAMPAIGN-SITAC-ROUTES: the bullseye and the support aircraft's planned routes
 -- ---------------------------------------------------------------------------
@@ -895,6 +893,10 @@ function TestCampaignSitac:test_the_route_is_read_once_and_capped()
     table.insert(points, waypoint(i * 1000, 0, 3000, 150))
   end
   supportWithRoutes({ Arco = points })
+  -- the tanker's radio is read from its group data on every save too: only the route's reads are counted
+  veaf.getTankerData = function()
+    return {}
+  end
   local reads = 0
   local read = veaf.getGroupData
   veaf.getGroupData = function(name)
@@ -906,3 +908,59 @@ function TestCampaignSitac:test_the_route_is_read_once_and_capped()
   veafCampaign.stateTable()
   luaunit.assertEquals(reads, 1)
 end
+
+-- ---------------------------------------------------------------------------
+-- A unit's family on the map (FEAT-CAMPAIGN-SITAC-UNIT-ICONS 01)
+-- ---------------------------------------------------------------------------
+
+--- One type of each family, read from the DCS unit database the mission ships (measured 2026-12-08).
+function TestCampaignSitac:test_every_family_is_read_from_the_dcs_attributes()
+  local expected = {
+    -- missiles: a launcher, a radar, a command post, a missile-and-gun vehicle, a MANPADS soldier
+    ["Hawk ln"] = "sam",
+    ["Hawk sr"] = "sam",
+    ["S-300PS 54K6 cp"] = "sam",
+    ["2S6 Tunguska"] = "sam",
+    ["Soldier stinger"] = "sam",
+    -- guns: a towed gun, a self-propelled gun that carries a radar
+    ["ZU-23 Emplacement"] = "aaa",
+    ["ZSU-23-4 Shilka"] = "aaa",
+    ["Gepard"] = "aaa",
+    ["T-72B"] = "heavy_armor",
+    ["Merkava_Mk4"] = "heavy_armor",
+    -- an IFV, an APC, an armed light vehicle, a truck
+    ["BMP-2"] = "light_vehicle",
+    ["BTR-80"] = "light_vehicle",
+    ["M1043 HMMWV Armament"] = "light_vehicle",
+    ["Ural-375"] = "light_vehicle",
+    ["Soldier M4"] = "infantry",
+    -- artillery, an early-warning radar, a locomotive, a type the database does not know
+    ["M-109"] = "other",
+    ["1L13 EWR"] = "other",
+    ["Locomotive"] = "other",
+    ["no such type"] = "other",
+  }
+  for typeName, role in pairs(expected) do
+    luaunit.assertEquals(veafCampaign.unitRole(typeName), role, typeName)
+  end
+  -- a record with no type must not stop the save
+  luaunit.assertEquals(veafCampaign.unitRole(nil), "other")
+end
+
+function TestCampaignSitac:test_a_type_s_family_is_read_once()
+  luaunit.assertEquals(veafCampaign.unitRole("BMP-1"), "light_vehicle")
+  local saved = dcsUnits.DcsUnitsDatabase["BMP-1"]
+  dcsUnits.DcsUnitsDatabase["BMP-1"] = nil
+  local role = veafCampaign.unitRole("BMP-1")
+  dcsUnits.DcsUnitsDatabase["BMP-1"] = saved
+  luaunit.assertEquals(role, "light_vehicle")
+end
+
+function TestCampaignSitac:test_a_sitac_unit_carries_its_family()
+  for _, unit in ipairs(veafCampaign.stateTable().sitac.units) do
+    luaunit.assertEquals(unit.role, veafCampaign.unitRole(unit.type), unit.type)
+  end
+  luaunit.assertEquals(veafCampaign.sitacUnitOf({ x = 10, z = 20, type = "T-72B" }).role, "heavy_armor")
+end
+
+os.exit(luaunit.LuaUnit.run())

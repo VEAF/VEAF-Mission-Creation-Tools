@@ -1118,6 +1118,48 @@ function veafCampaign.isSamPiece(typeName)
   return (attributes["SAM SR"] or attributes["SAM TR"]) and not (attributes["AA_missile"] or attributes["AA_flak"]) or false
 end
 
+--- The family of each unit type already read, by type name (`unitRole`).
+local unitRoles = {}
+
+--- A unit type's family on the web map, read from its DCS attributes (FEAT-CAMPAIGN-SITAC-UNIT-ICONS 01): `sam`, `aaa`,
+--- `heavy_armor`, `light_vehicle`, `infantry` or `other`. Missiles win over guns (a Tunguska is a `sam`, a Gepard an
+--- `aaa`); a SAM's radar or command post is a `sam`, and so is a MANPADS soldier: the map shows the threat. An IFV, an
+--- APC, an armed or unarmed vehicle is a `light_vehicle`; artillery, an early-warning radar, a train, a type the
+--- database does not know are `other`. Read once per type: the live feed asks for every unit of a batch each tick.
+--- @param typeName string|nil
+--- @return string
+function veafCampaign.unitRole(typeName)
+  if typeName == nil then
+    return "other"
+  end
+  local role = unitRoles[typeName]
+  if role then
+    return role
+  end
+  local a = attributesOf(typeName)
+  if a["AA_missile"] then
+    role = "sam"
+  elseif a["AA_flak"] then
+    role = "aaa"
+  elseif a["SAM related"] or a["SAM elements"] or a["SAM SR"] or a["SAM TR"] or a["SAM CC"] or a["SAM LL"] then
+    role = "sam"
+  elseif a["AAA"] then
+    role = "aaa"
+  elseif a["Infantry"] then
+    role = "infantry"
+  elseif a["Tanks"] then
+    role = "heavy_armor"
+  elseif a["Artillery"] or a["Indirect fire"] then
+    role = "other"
+  elseif a["IFV"] or a["APC"] or a["Armed vehicles"] or a["Unarmed vehicles"] or a["Trucks"] or a["Cars"] then
+    role = "light_vehicle"
+  else
+    role = "other"
+  end
+  unitRoles[typeName] = role
+  return role
+end
+
 --- Move the SAM of separate pieces out of the garrison's main group into a group of its own, `<zone> SAM`: under Skynet
 --- a group goes dark whole, and the short-range weapons beside the SAM must stay with DCS's AI (FEAT-CAMPAIGN-SKYNET 02).
 --- A main group holding no launcher that needs another vehicle's radar is left as it is: a lone acquisition radar, the
@@ -4651,7 +4693,8 @@ local function mgrsOf(lat, lon)
   return veafGeo.toStringMGRS(coord.LLtoMGRS(lat, lon), 5)
 end
 
---- A sitac unit, converted from what `sitacUnitRecords` read: its side, kind (`garrison` or `convoy`), type, group,
+--- A sitac unit, converted from what `sitacUnitRecords` read: its side, kind (`garrison` or `convoy`), type, family
+--- (`role`, FEAT-CAMPAIGN-SITAC-UNIT-ICONS 01), group,
 --- position (lat, lon and MGRS), zone, whether the players' side knows of it, and a convoy's first vehicle its `route`
 --- (FEAT-CAMPAIGN-SITAC-UNITS 01). The coordinate conversions are here, not in the read: the incremental save does
 --- them a batch per tick (FEAT-CAMPAIGN-SAVE-INCREMENTAL 01).
@@ -4671,6 +4714,7 @@ function veafCampaign.sitacUnitOf(record)
     side = record.side,
     kind = record.kind,
     type = record.type,
+    role = veafCampaign.unitRole(record.type),
     group = record.group,
     lat = lat,
     lon = lon,

@@ -2168,9 +2168,15 @@ local function rolesFlown(self)
   return roles
 end
 
---- Let a raid's later flights take off: they leave `RAID_STAGGER` apart after the bomber.
+--- Let a raid's later flights take off: they leave `RAID_STAGGER` apart after the bomber. The zones the raid keeps
+--- awake are in the world, as the beat would have put them.
 local function launchPackage()
   local now = dcs_mocks.currentTime
+  for _, zone in pairs(veafCampaign.zones) do
+    if (zone.keepAwakeUntil or 0) > now then
+      zone.awake = true
+    end
+  end
   dcs_mocks.runScheduled(now + 10 * veafCampaignOps.RAID_STAGGER)
   dcs_mocks.currentTime = now
 end
@@ -2457,6 +2463,7 @@ function TestCampaignBombers:test_the_package_takes_off_from_the_runway_one_flig
   end)
   veafCampaignLogistics.stocks.red = 1000
   dcs_mocks.currentTime = 1000
+  veafCampaign.zones["Kobuleti"].awake = true
   local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Kobuleti"])
   luaunit.assertEquals(rolesFlown(self), { "campaign_bomber" })
   -- paid at once, all of it
@@ -2575,6 +2582,29 @@ function TestCampaignBombers:test_the_raid_sead_is_given_the_radars_of_its_zone_
   launchPackage()
   veafCampaignOps.radarsOf = radarsOf
   luaunit.assertEquals(self.flights[2].params.radars, { 42 })
+end
+
+function TestCampaignBombers:test_the_raid_sead_waits_for_its_zone_to_be_in_the_world()
+  -- a waking zone puts its SAM groups in the world last: read before, the SEAD had no radar to attack
+  start({ bombers = { min_distance = 50000 } }, function(d)
+    d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
+  end)
+  veafCampaignLogistics.stocks.red = 1000
+  local kobuleti = veafCampaign.zones["Kobuleti"]
+  local radarsOf = veafCampaignOps.radarsOf
+  veafCampaignOps.radarsOf = function(zone)
+    return zone.name == "Kobuleti" and { 42 } or {}
+  end
+  local raid = veafCampaignOps.sendRaid("red", kobuleti)
+  kobuleti.wakeQueue = { 1 }
+  launchPackage()
+  luaunit.assertNil(raid.sead)
+  luaunit.assertTrue(raid.seadPending)
+  kobuleti.wakeQueue = nil
+  dcs_mocks.runScheduled(dcs_mocks.currentTime + 20 * veafCampaignOps.RAID_STAGGER)
+  veafCampaignOps.radarsOf = radarsOf
+  luaunit.assertNotNil(raid.sead)
+  luaunit.assertEquals(self.flights[#self.flights].params.radars, { 42 })
 end
 
 function TestCampaignBombers:test_the_players_buy_a_raid_without_escort()

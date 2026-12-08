@@ -2218,12 +2218,22 @@ function veafCampaignOps.sendRaid(side, target, purchased, alone)
       package = record.package,
       runway = true,
     }
-    table.insert(later, function()
+    local function launchSead()
+      -- a waking zone puts its SAM groups in the world last: read before, the radars are not there yet
+      if defence.awake == false or defence.wakeQueue then
+        veaf.scheduleFunction(function()
+          if not record.done then
+            launchSead()
+          end
+        end, nil, timer.getTime() + veafCampaignOps.RAID_STAGGER)
+        return
+      end
       seadParams.radars = veafCampaignOps.radarsOf(defence)
       record.sead = veafCampaignOps.spawnFlight(side, "sead", origin, "campaign_strike", seadParams, veafCampaignOps.STRIKE_ALTITUDE)
       record.seadAltitude = seadParams.altitude
       record.seadPending = nil
-    end)
+    end
+    table.insert(later, launchSead)
   end
   local station = veafCampaignOps.barcapStation(side, target)
   if station and not alone and veafCampaignOps.aircraft(side, "cap") then

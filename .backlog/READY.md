@@ -43,11 +43,3 @@ The IRIS-T SLM site of waypoint 9 (Jisr al-Shughur) is saved without its radar a
 ### [FIX-DCS-CHECKS-2026-12-07](FIX-DCS-CHECKS-2026-12-07/PRD.md) · ⬜
 
 What the in-game checks of 2026-12-07 found: an escort does not follow a group added by script (so the `-awacs` escort never joins), a CAP chases a leaving target far out of its zone with no watchdog order, a tanker moved by `veafMove` comes back in DCS's Tanker menu after 2.5 min instead of 1, an alias command drops `delayed` (`-cap fox3, delayed 30` spawns at once), a FARP laid around a landed helicopter is missing from its CTLD menu until it takes off, and an `Invisible FARP` resists explosions. Five tickets, all measured through the bridge.
-
-### [FEAT-CAMPAIGN-SITAC-REALTIME](FEAT-CAMPAIGN-SITAC-REALTIME/PRD.md) · ⬜
-
-A "Real-time" switch for the game master on the website map: while it is on, the mission sends the players' aircraft every second and the ground units every 3 s to the bot, which serves them to the site; zones stay on the 60 s state file plus a push at each capture. On demand with a lease, so nothing runs when no game master looks. Three tickets: VMCT, the bot plugin, the website (David, 2026-12-07).
-
-### [FEAT-CAMPAIGN-SITAC-PARITY](FEAT-CAMPAIGN-SITAC-PARITY/PRD.md) · ⬜
-
-A real full-screen campaign map on the website, with a clean UI, carrying the 12 features the old SITAC had and the new one lost or half-kept (ruler, ranking and stats, cursor coordinates and formats, markpoints, settings, objectives, zoom labels, sortable tables, missions on the map, ejected pilots, freshness, language), and the convoy truck placed at the convoy's real progress for the game master or once detected (today always at two thirds of the line). The embedded view becomes a compact map. One repository (`VEAF/website-2026`), four tickets, mockup approved by David first (2026-12-07).

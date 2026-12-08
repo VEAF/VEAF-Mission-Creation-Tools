@@ -256,6 +256,19 @@ function TestCampaignSitac:test_a_zone_says_whether_it_is_awake()
   luaunit.assertFalse(sitacZone(sitac, "Kafr Naya").awake)
 end
 
+--- FEAT-CAMPAIGN-SITAC-PARITY 05: the game master sees on the website why a zone is awake. The block carries what
+--- the dormancy pass decided, nothing more: no reason when nothing keeps the zone awake.
+function TestCampaignSitac:test_a_zone_says_why_it_is_awake()
+  veafCampaign.zones["Anadan"].awake = true
+  veafCampaign.zones["Anadan"].wakeReason = "player"
+  veafCampaign.zones["Tal Rifaat"].wakeReason = "always"
+  veafCampaign.zones["Kafr Naya"].wakeReason = nil
+  local sitac = veafCampaign.stateTable().sitac
+  luaunit.assertEquals(sitacZone(sitac, "Anadan").wake_reason, "player")
+  luaunit.assertEquals(sitacZone(sitac, "Tal Rifaat").wake_reason, "always")
+  luaunit.assertNil(sitacZone(sitac, "Kafr Naya").wake_reason)
+end
+
 function TestCampaignSitac:test_the_connections_are_pairs_of_zone_names()
   local sitac = veafCampaign.stateTable().sitac
   luaunit.assertEquals(sitac.connections, { { "Minakh", "Kafr Naya" }, { "Kafr Naya", "Tal Rifaat" }, { "Tal Rifaat", "Anadan" } })
@@ -270,7 +283,23 @@ function TestCampaignSitac:test_a_convoy_under_way_gives_its_side_route_and_unit
   }
   local sitac = veafCampaign.stateTable().sitac
   veafCampaign.refreshConvoy = saved
-  luaunit.assertEquals(sitac.convoys, { { side = "blue", from = "Minakh", to = "Kafr Naya", units = 2 } })
+  luaunit.assertEquals(sitac.convoys, { { side = "blue", from = "Minakh", to = "Kafr Naya", units = 2, group = "convoy 1" } })
+end
+
+--- FEAT-CAMPAIGN-SITAC-PARITY: the website places a convoy's truck at its lead vehicle, and reads its vehicles in the
+--- `units` block by `group`. Without the group in the convoy entry, two convoys of one side to the same zone could
+--- not be told apart.
+function TestCampaignSitac:test_two_convoys_to_the_same_zone_name_their_own_group()
+  local saved = veafCampaign.refreshConvoy
+  veafCampaign.refreshConvoy = function() end
+  veafCampaign.convoys = {
+    { name = "convoy 1", side = "blue", from = "Minakh", to = "Kafr Naya", alive = { "M-1 Abrams" }, absorbed = {} },
+    { name = "convoy 2", side = "blue", from = "Tal Rifaat", to = "Kafr Naya", alive = { "M-2 Bradley" }, absorbed = {} },
+  }
+  local sitac = veafCampaign.stateTable().sitac
+  veafCampaign.refreshConvoy = saved
+  luaunit.assertEquals(sitac.convoys[1].group, "convoy 1")
+  luaunit.assertEquals(sitac.convoys[2].group, "convoy 2")
 end
 
 -- ---------------------------------------------------------------------------

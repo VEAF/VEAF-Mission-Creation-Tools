@@ -426,7 +426,7 @@ sitac = {
   territory = {
     { zone = "Minakh", owner = "blue", polygon = { { 36.60, 36.90 }, { 36.60, 37.20 }, { 36.46, 37.20 }, { 36.46, 36.90 } } },
   },
-  convoys = { { side = "blue", from = "Minakh", to = "Tal Rifaat", units = 4 } },
+  convoys = { { side = "blue", from = "Minakh", to = "Tal Rifaat", units = 4, group = "convoy 1" } },
   sides = { blue = { credits = 1915, resources = 600 }, red = { resources = 250 } },
   players = {
     { coalition = "blue", unitType = "A-10C_2", playerName = "Zip", latitude = 36.50, longitude = 37.01, altitude = 3048 },
@@ -458,9 +458,10 @@ sitac = {
 - `garrison` ne donne que des **nombres** d'unités vivantes et totales, jamais leur type : la composition reste cachée tant que la zone n'est pas reconnue, et la carte est publique. Une zone neutre n'en a pas.
 - `capture` n'apparaît que pendant une capture ; `structures`, que pour une usine ou un dépôt qui a des bâtiments.
 - `awake` est faux pour une zone en sommeil.
+- `wake_reason` dit pourquoi la zone est tenue éveillée : `always` (zone de front, ou cible d'une sortie), `player` (un joueur ennemi s'approche), `ai` (un appareil ou un véhicule ennemi s'approche). Absent quand rien ne l'appelle. Une zone endormie peut l'avoir : elle attend une place parmi les zones éveillées (`max_awake_zones`). Le bot ne le donne qu'à la vue maître de jeu.
 - `front` est la **ligne de front** telle que la carte F10 la trace : une liste de segments, chacun `{ { lat, lon }, { lat, lon } }`, les arêtes entre les cellules de zones de camps différents. La liste est vide quand un seul camp tient toutes les zones.
 - `territory` donne la **cellule** de chaque zone (le territoire teinté de la carte F10) : `zone`, `owner` et `polygon`, une liste de points `{ lat, lon }` (l'ordre de Leaflet). Les cellules viennent du même calcul que le front ; leur bord extérieur est la boîte qui entoure les zones, élargie de `territory.margin`.
-- `convoys` ne garde que les convois d'assaut encore en route ; `units` compte leurs véhicules vivants.
+- `convoys` ne garde que les convois d'assaut encore en route ; `units` compte leurs véhicules vivants ; `group` est le nom du groupe du convoi, le même que le `group` de ses véhicules dans `units`. Le site s'en sert pour poser le camion de chaque convoi à son véhicule de tête, même quand deux convois d'un camp vont vers la même zone.
 - `player_side` dit quel camp est celui des joueurs (`"blue"` ou `"red"`, le `player_side` de `campaign.yaml`) : le bot et le site s'en servent pour choisir le stock, les unités et le ravitaillement qu'ils montrent au public ; absent, ils prennent le bleu.
 - `sides` donne les crédits du camp des joueurs et les ressources de chaque camp, quand elles sont comptées.
 - `units` liste les unités que la carte peut placer : `{ side, kind, type, group, lat, lon, mgrs, zone, detected }`, et `route` en plus sur le premier véhicule de chaque convoi.
@@ -526,6 +527,26 @@ Le filtre est double : le bot ne donne `units` et `supply` qu'aux niveaux qui y 
 Un rôle de campagne se donne à la main (Administration, Utilisateurs) ou depuis Discord : dans Administration, Rôles Discord, une ligne par identifiant de rôle Discord, associée à l'un des trois rôles de campagne.
 Les rôles sont alors posés ou retirés à la connexion puis toutes les heures, d'après les rôles du membre sur le Discord de VEAF ; il faut un compte Discord lié.
 Côté serveur, le Caddyfile de `VEAF-Servers` laisse passer `/serverapi/campaign/list` et `/serverapi/campaign/sitac` vers le bot.
+
+### Le temps réel du game master {#realtime}
+
+La sauvegarde n'est réécrite que toutes les `save_seconds` (60 s) : rafraîchir la carte plus vite ne montre rien de neuf.
+Pour suivre les avions au plus près, la mission envoie aussi les positions directement au bot, mais seulement à la demande.
+
+- Le plugin `campaign` du bot ouvre un **bail** en appelant `veafCampaign.realtimeLease(secondes)` dans la mission : 60 s par défaut, 300 s au plus.
+  Le site renouvelle ce bail tant qu'un game master garde le bouton « Temps réel » allumé ; sans renouvellement, la mission s'arrête d'elle-même à la fin du bail.
+- Pendant le bail, la mission envoie au bot les avions des joueurs toutes les `realtime.players_seconds` (1 s) : position, cap, altitude et vitesse.
+- Elle envoie aussi les unités au sol toutes les `realtime.ground_seconds` (3 s), par lots de `realtime.batch_units` (50) par tick, pour qu'un tick ne parcoure jamais toutes les unités.
+- Sans bail, la mission n'envoie rien. Sans DCSServerBot, elle n'envoie rien non plus et ne signale aucune erreur.
+- À chaque capture, la mission lance une sauvegarde puis, une fois le fichier écrit, demande au bot de le relire (`campaignRefresh`) : la zone change de couleur sur la carte sans attendre la lecture suivante. Ce push part avec ou sans bail.
+
+Les messages envoyés au bot, par `dcsbot.sendBotTable` :
+
+| `command` | Contenu |
+|---|---|
+| `campaignLivePlayers` | `time`, `players` : la forme de `players` dans le bloc `sitac` (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`), plus `name` (l'unité), `heading` (degrés depuis le nord de la carte) et `speed` (m/s) |
+| `campaignLiveUnits` | `time`, `pass` (numéro du passage), `first` (rang de la première unité du lot dans le passage), `count`, `total` (unités du passage), `last` (vrai sur le lot qui finit le passage), `units` : la forme de `units` dans le bloc `sitac`, plus `name` |
+| `campaignRefresh` | `time`, `captures` : la liste des `{ zone, side }` que la sauvegarde qui vient d'être écrite contient |
 
 ## Les zones en sommeil {#dormancy}
 
@@ -1098,6 +1119,9 @@ garrison_types:
 |---|---|---|
 | `save_seconds` | 60 | intervalle entre deux sauvegardes |
 | `save_batch_units` | 50 | éléments écrits par tick d'une sauvegarde (unités, bâtiments détruits, unités de garnison d'une zone) : une estimation, pas encore mesurée en jeu |
+| `realtime.players_seconds` | 1 | secondes entre deux envois des avions des joueurs au bot, pendant le [temps réel](#realtime) |
+| `realtime.ground_seconds` | 3 | secondes entre deux passages sur les unités au sol, pendant le temps réel |
+| `realtime.batch_units` | 50 | unités au sol envoyées par tick d'un passage |
 | `wake_radius` | 60000 | mètres : un joueur ennemi aussi près réveille une zone |
 | `ground_wake_radius` | 10000 | mètres : un groupe au sol ennemi qui n'est pas une garnison, aussi près, réveille une zone ; les véhicules posés dans l'éditeur ne réveillent rien |
 | `reach_wake_margin` | 20000 | mètres : un avion ennemi aussi loin au-delà de la portée de la défense d'une zone la réveille |

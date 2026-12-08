@@ -1284,7 +1284,11 @@ local function updateObjectiveLogistics(state, logger)
   end
   local presence, ok = veafTransportMission.probeGroundPresence(state.point, state.probeRadius)
   if not ok then
-    logger:warn("updateAirbaseLogisticsZones: the occupation probe for %s is unusable, leaving %s as it was", state.displayName, state.zoneName)
+    logger:warn(
+      "updateAirbaseLogisticsZones: the occupation probe for %s is unusable, leaving %s as it was",
+      state.displayName,
+      state.zoneName
+    )
     return
   end
   if advanceOccupationClock(state, presence) ~= state.owner then

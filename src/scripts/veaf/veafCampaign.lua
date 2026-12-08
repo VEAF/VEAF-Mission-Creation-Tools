@@ -1894,6 +1894,7 @@ function VeafCampaignZone:becomeNeutral()
   self.entry.garrison = nil
   self.entry.reach = nil -- the air defence remembered went with its garrison
   veafCampaign.setAirbaseCoalition(self, coalition.side.NEUTRAL, true)
+  veafCampaign.setObjectiveLogistics(self, coalition.side.NEUTRAL, false)
   veaf.loggers.get(veafCampaign.Id):info("zone [%s] lost its garrison and is now neutral (was %s)", self.name, former)
   veafCampaign.debug("ZONE", "[%s] neutral, lost by %s", self.name, tostring(former))
   veafCampaign.announceToBoth(veaf.t("campaign.zone_neutral", veafCampaign.zoneTitle(self.name)), 15)
@@ -2408,6 +2409,7 @@ function VeafCampaignZone:capturedBy(side, how)
   self.entry.capture = nil
   self.entry.reach = nil -- the former owner's air defence is not the captor's
   veafCampaign.setAirbaseCoalition(self, veafCampaign.SIDES[side], true)
+  veafCampaign.setObjectiveLogistics(self, veafCampaign.SIDES[side], false)
   -- an assault convoy that took the zone stays as its garrison: paid once, from the reserve, when it left
   if not veafCampaign.absorbConvoy(self, side) then
     veaf.loggers
@@ -2489,6 +2491,43 @@ function veafCampaign.setAirbaseCoalition(zone, side, announce)
   if veafTransportMission and veafTransportMission.followCampaignOwner then
     veafTransportMission.followCampaignOwner(name, side, announce == true)
   end
+end
+
+--- Whether the zone stands on an airdrome, which has its own CTLD logistic zone (`setAirbaseCoalition`).
+--- A FARP or a helipad has no runway: it is an objective like a town.
+--- @param zone table the zone
+--- @return boolean
+function veafCampaign.hasRunway(zone)
+  local airbase = zone.entry.airbase and Airbase.getByName(zone.entry.airbase)
+  if not airbase then
+    return false
+  end
+  return pcall(function()
+    assert(airbase:getDesc().category == Airbase.Category.AIRDROME)
+  end)
+end
+
+--- Make the CTLD logistic zone of an objective without a runway follow its owner
+--- (FEAT-CAMPAIGN-OBJECTIVE-LOGISTICS): open at once at load, after two minutes of the owner's troops on a
+--- capture, closed when the side loses it. Rex, on 2026-12-07, saw no green zone on a captured objective.
+--- @param zone table the zone
+--- @param side number the DCS coalition
+--- @param atLoad boolean true when the campaign loads its state
+function veafCampaign.setObjectiveLogistics(zone, side, atLoad)
+  if not (veafTransportMission and veafTransportMission.followCampaignObjective) then
+    return
+  end
+  if not (zone.entry.x and zone.entry.z) or veafCampaign.hasRunway(zone) then
+    return
+  end
+  veafTransportMission.followCampaignObjective(
+    zone.name,
+    zone:getCenter(),
+    zone.entry.radius,
+    side,
+    atLoad,
+    veafCampaign.zoneTitle(zone.name)
+  )
 end
 
 --- Turn DCS's own capture off on every airfield of the map: in a persistent campaign the campaign alone
@@ -6796,6 +6835,7 @@ function veafCampaign.initialize()
   for _, zone in ipairs(veafCampaign.zoneList) do
     -- the campaign decides who owns its airbases, not DCS's own capture
     veafCampaign.setAirbaseCoalition(zone, veafCampaign.SIDES[zone:getOwner()] or coalition.side.NEUTRAL, false)
+    veafCampaign.setObjectiveLogistics(zone, veafCampaign.SIDES[zone:getOwner()] or coalition.side.NEUTRAL, true)
     if zone.placed and veafCampaign.SIDES[zone:getOwner()] then
       if not zone.entry.garrison then
         -- the first mission draws the starting situation for free; later, a zone without a garrison

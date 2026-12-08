@@ -87,6 +87,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **The build's hidden placeholder group is no longer an enemy for the scripts** (FIX-PLACEHOLDER-GROUP-SEEN-AS-ENEMY, David, 2026-12-07): `veaf.lua` destroys `VEAF-placeholder-blue` and `VEAF-placeholder-red` when it loads, and logs it. The build injects one on the bullseye of a side with no unit so DCS keeps the country in the `.miz`; alive at runtime, a red one stopped a blue supply convoy on the Oronte campaign.
 
+- **Each unit on the campaign map carries its family** (FEAT-CAMPAIGN-SITAC-UNIT-ICONS, David, 2026-12-08): `sitac.units` and the live feed give every unit a `role` — `sam`, `aaa`, `heavy_armor`, `light_vehicle`, `infantry` or `other` — read from its type's DCS attributes and cached per type, so the website draws one icon per family. Also: eleven `sitac` tests written after the suite's `os.exit` had not run since 2026-12-05; they run again, and the one that miscounted the route's reads now counts only them.
+
 ## [6.42.0] — 2026-12-04
 
 - **The vehicles of a zone's garrison drive about it and scatter when attacked** (FIX-CAMPAIGN-REX-FIELD-REPORTS 01, Rex's report of 2026-11-29): armour, artillery and lorries of a persistent campaign's zones now move to a random point of their zone every ten minutes or so, in platoons, and use DCS's "disperse on attack" when hit; infantry, air defence and the SAM sites under Skynet stay put. The new `dynamic.garrison` block chooses `behaviour: wander` (default) or `static`, and the range, the pause and the dispersal time. What the campaign records does not depend on where a vehicle stands: sleep, wake, repair and capture work as before. Not measured in game: a flight check stays.

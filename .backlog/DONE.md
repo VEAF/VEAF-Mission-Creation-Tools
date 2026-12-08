@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-PLACEHOLDER-GROUP-SEEN-AS-ENEMY](FIX-PLACEHOLDER-GROUP-SEEN-AS-ENEMY/PRD.md) · ✅
+
+The build's hidden placeholder group (`VEAF-placeholder-<side>`, kept so DCS does not drop an empty side's country) was alive for the scripts: on 2026-12-07 a red one stopped a blue supply convoy on the Oronte campaign. `veaf.lua` now destroys it when it loads (David's option (a)); measured in game on 2026-12-08, the emptied Russian country still accepts `coalition.addGroup` (12 campaign groups and one test group).
+
 ### [FIX-CAMPAIGN-CONVOY-SPEED](FIX-CAMPAIGN-CONVOY-SPEED/PRD.md) · ✅
 
 Campaign convoys held their 40 km/h on roads of 78 to 158 km (2 to 4 h, Bouclier de l'Oronte, 2026-12-07): supply convoys now drive at their own `supply_speed` (70 km/h), assaults at `assault_speed` raised to 55 km/h, for the spawn, the expected time and retirement, and the SITAC ETA. Flight check on the Campagne server.

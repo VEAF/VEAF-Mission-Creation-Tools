@@ -1,6 +1,6 @@
 # 02 — CTLD: explicit coalition on the Fat Cow FARP, capture off, log what DCS says
 
-Status: ⬜ ready (cause named by ticket 01; `autoCapture(false)` measured as the remedy, 2026-12-07)
+Status: 🧑 waiting-human — merged in VEAF/CTLD#361 (2026-12-08); not in a CTLD release yet (v2.2.0 is older), so not vendored; the in-game check follows the vendoring
 Type: fix, in the CTLD repository (`D:\dev\_VEAF\CTLD_Next`)
 Files: `src/CTLD_fatCow.lua`, `src/core/CTLD_objectRegistry.lua` (`Invisible_FARP`), `CTLDSceneManager`
 

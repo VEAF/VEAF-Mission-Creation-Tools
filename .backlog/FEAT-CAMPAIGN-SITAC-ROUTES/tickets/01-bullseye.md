@@ -1,6 +1,6 @@
 # 01 — The `sitac` block carries the bullseye
 
-Status: 🔄 in progress
+Status: ✅ done — merged in #1404
 Type: feature
 
 ## What

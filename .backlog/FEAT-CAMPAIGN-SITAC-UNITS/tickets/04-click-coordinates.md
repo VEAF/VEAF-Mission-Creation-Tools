@@ -1,6 +1,6 @@
 # 04 — Coordinates of a unit or a zone on click, DMS and MGRS
 
-Status: ⬜ ready
+Status: ✅ done (VEAF/website-2026#237, merged 2026-12-06)
 Type: feature
 Repository: `VEAF/website-2026` (the map page of ticket 03); needs the `mgrs` key of ticket 01
 

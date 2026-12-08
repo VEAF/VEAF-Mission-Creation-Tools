@@ -1,6 +1,6 @@
 # 02 — The logistics of a campaign base follow the campaign
 
-Status: 🔄 in progress
+Status: 🧑 waiting-human — merged in #1450; R61 items 1 and 2
 Type: fix (Lua, `veafTransportMission` airbase logistics, `veafCampaign.setAirbaseCoalition`)
 
 `initializeAllLogisticInCTLD` (order 50) snapshots each airfield's class from the `.miz`; the campaign (order 240) sets the owner afterwards, and the tick reads that as a capture, A→B. A class-B field then needs two minutes of its side's ground units within 2 km of its logistic stand. A sleeping rear zone has none; an awake one may have none either (Abu al-Duhur: its garrison is 2 to 3 km away, see the PRD).

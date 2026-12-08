@@ -1,6 +1,6 @@
 # 01 — The `sitac` block carries the front and the cells
 
-Status: 🔄 in progress
+Status: ✅ done — merged in #1403
 Type: feature
 
 ## What

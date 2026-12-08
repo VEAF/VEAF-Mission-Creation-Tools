@@ -1,6 +1,6 @@
 # 01 — The `campaign` plugin: reader, cache, two routes
 
-Status: ⬜ ready
+Status: ✅ done (VEAF/DCSServerBot#4, merged)
 Type: feature
 Repository: `VEAF/VEAF-DCSServerBot`, branch from `veaf-3.0.5` (production), a PR into it.
 

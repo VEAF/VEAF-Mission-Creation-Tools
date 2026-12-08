@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SUPPLY-DOC — the persistent campaign documentation set
 
-Status: 🔄 in-progress
+Status: ✅ done — merged in #1416 (2026-12-06)
 
 Origin: David, 2026-12-06. The staged resupply (FEAT-CAMPAIGN-SUPPLY-STAGING, FEAT-CAMPAIGN-SUPPLY-CONVOYS) was merged and deployed on 2026-12-05/06 with no page of its own: the rules were spread over `PERSISTENT_CAMPAIGN` (network, factories, settings) and a public status document in French only.
 
@@ -14,7 +14,7 @@ The page on www.veaf.org that explains the dynamic campaign to players lives in 
 
 | # | Ticket | Status |
 |---|--------|--------|
-| 01 | [The documentation set, fr and en](tickets/01-doc-page.md) | 🔄 |
+| 01 | [The documentation set, fr and en](tickets/01-doc-page.md) | ✅ |
 
 ## Definition of Done
 

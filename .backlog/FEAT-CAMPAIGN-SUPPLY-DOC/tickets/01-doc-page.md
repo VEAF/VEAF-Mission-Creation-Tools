@@ -1,6 +1,6 @@
 # 01 — The documentation set, fr and en
 
-Status: 🔄 in-progress
+Status: ✅ done — merged in #1416
 
 Write the six pages of `doc/mission-maker/persistent-campaign/` (`overview`, `setup`, `how-it-works`, `supply`, `pilot-guide`, `admin`, each `.md` and `.en.md`), the two localised SVGs in `doc/assets/img/mission-maker/`, the `nav` section and its translations in `mkdocs.yml`, the pointer at the top of `PERSISTENT_CAMPAIGN(.en).md`, and refresh `services/support-bot/veaf_support_bot/doc_pages_data.py`.
 

@@ -87,10 +87,12 @@ Ces commandes doivent passer sans erreur avant de committer. La CI les exécute 
 
 | Ce qui est modifié | Commandes à lancer |
 |--------------------|-------------------|
-| Fichiers Lua (`src/scripts/veaf/`, `test/lua/`) | `stylua --check src/scripts/veaf/ test/lua/` puis `poetry run test-lua` |
+| Fichiers Lua (`src/scripts/veaf/`, `test/lua/`) | `stylua --check src/scripts/veaf/ test/lua/` puis `luacheck --config .luacheckrc src/scripts/veaf/` puis `poetry run test-lua` |
 | Code Python (`src/python/`, `test/python/`, `veaf_build/`) | `poetry run ruff check src/python/ test/python/ veaf_build/` puis `poetry run ruff format --check src/python/ test/python/ veaf_build/` puis `poetry run mypy src/python/veaf-tools` puis `poetry run pytest` |
+| Documentation (`doc/`, `mkdocs.yml`) | `poetry run docs-check` |
 
 > Sur Windows, `stylua` est installé dans `~/.local/bin/stylua.exe` par défaut (voir [guide de setup](GUIDE.md#stylua-setup)).
+> `luacheck` s'installe mal sous Windows : s'il manque sur ton poste, le job `Luacheck` de la CI fait le contrôle, et il bloque le merge comme les autres.
 
 ---
 
@@ -100,7 +102,7 @@ Ces commandes doivent passer sans erreur avant de committer. La CI les exécute 
 - [Guide de test](../TESTING.md) — infrastructure de test **Lua** en détail ; le côté Python (pytest, aides partagées) est couvert dans le [guide développeur](GUIDE.md#shared-test-helpers)
 - [Contrat JSON `export`](export-json-contract.md) — format de sortie de `veaf-tools mission export` consommé par le plugin BFR `dcs-mission-tools`
 - [Projection des presets radio par type](radio-preset-projection.md) — comment le build projette les `channel_lists` sur les radios de chaque appareil (canal 0, slots réservés, fusion — AJS-37, OH-58D, Mi-24P…)
-- [Serveur MCP d'édition de mission](mission-editing-mcp.md) — `veaf-mission-mcp`, actions editor-parity (mutation directe du `.miz`) vs actions VMCT, catalogue v1 (`describe_mission`, `add_group`)
+- [Serveur MCP d'édition de mission](mission-editing-mcp.md) — `veaf-mission-mcp`, actions editor-parity (mutation directe du `.miz`) vs actions VMCT, catalogue des actions
 
 ---
 
@@ -125,4 +127,5 @@ On fige (commit d'une copie) plusieurs artefacts tiers : Lua communautaire (`mis
 
 - **`poetry run check-vendored`** compare chaque pin à l'upstream **via l'API GitHub uniquement** (aucun téléchargement d'artefact) — dernier tag de release ou dernier commit du fichier — et signale `drifted` / `up-to-date` / `manual` (sortie `--format table|json|markdown`, code de sortie ≠ 0 si quelque chose est actionnable).
 - Le workflow planifié **`vendored-drift-watch.yml`** (cron hebdomadaire + `workflow_dispatch`) le lance et **ouvre ou met à jour une seule issue récap** listant les dérives + les rappels de re-vérification manuelle, chacun avec ses `manual_steps`. **Notification seulement — jamais de mise à jour automatique** (c'est la vision COMMUNITY-AUTOUPDATE).
-- **Dépôt qui ne publie que des pré-versions** : l'API GitHub `/releases/latest` les saute par construction, donc un tel dépôt répond 404 et se voit classé en erreur indéfiniment — CTLD est resté 17 jours en retard de cette façon. Poser `prereleases: true` sur la surveillance fait lister les releases au lieu d'interroger `/releases/latest`. À ne **pas** poser sur un dépôt qui publie des versions stables : une bêta y passerait pour une dérive. Ajouter `tag_pattern` (expression régulière, ex. `^published-v`) partout où le dépôt republie aussi un tag mobile — CTLD réécrit `dev` à chaque construction de `master`, et sans motif c'est toujours elle la plus récente.
+- **Dépôt qui ne publie que des pré-versions** : l'API GitHub `/releases/latest` les saute par construction, donc un tel dépôt répond 404 et se voit classé en erreur indéfiniment — CTLD est resté 17 jours en retard de cette façon, avant sa première version stable (2.0.0, 2026-11-07). Poser `prereleases: true` sur la surveillance fait lister les releases au lieu d'interroger `/releases/latest`. À ne **pas** poser sur un dépôt qui publie des versions stables : une bêta y passerait pour une dérive.
+CTLD fait exception, voulue : il publie des versions stables depuis la 2.0.0, mais VMCT prend aussi ses release candidates, donc `prereleases: true` y reste (commentaire de l'entrée `ctld` dans `vendored.yaml`). Ajouter `tag_pattern` (expression régulière, ex. `^published-v`) partout où le dépôt republie aussi un tag mobile — CTLD réécrit `dev` à chaque construction de `master`, et sans motif c'est toujours elle la plus récente.

@@ -56,8 +56,9 @@ refused rather than used. That is deliberate — Lua 5.2 removed `unpack` and ma
 `string.format('%d', ...)` reject a fractional number, so a run under 5.4 produces dozens of
 failures that look like regressions and are not.
 
-On Windows, `scoop install lua51` provides Lua 5.1.5. Note that its `lua` shim replaces the one
-of any other Lua already installed through scoop; the `lua51` shim lets you keep both.
+On Windows, no Scoop package ships Lua 5.1 (checked 2026-09-21): `scoop install lua` installs 5.5, which `test-lua` refuses.
+With DCS installed there is nothing to install (see above).
+Otherwise, take a [LuaBinaries](https://luabinaries.sourceforge.net/) binary extracted to `C:\Program Files (x86)\Lua\5.1\`, or the LuaForWindows installer.
 
 ---
 
@@ -282,7 +283,7 @@ trigger.myNewConstant = 42
 
 ## CI/CD Pipeline
 
-The GitHub Actions workflow (`.github/workflows/lua-ci.yml`) runs on every push and pull request:
+The GitHub Actions workflow (`.github/workflows/lua-ci.yml`) runs on every push to `develop` and on every pull request:
 
 ### Jobs
 
@@ -295,7 +296,7 @@ The GitHub Actions workflow (`.github/workflows/lua-ci.yml`) runs on every push 
 **`luacheck`** — Ubuntu latest
 1. Checkout repository
 2. Install `lua5.1` + `luacheck` via LuaRocks
-3. Run static analysis on `src/scripts/veaf/` with `luacheck --config .luacheckrc` (undefined globals, unused variables, shadowing)
+3. Run static analysis on `src/scripts/veaf/` with `luacheck --config .luacheckrc` (undeclared globals; unused variables and shadowing are ignored by `.luacheckrc`)
 4. Fail if any violation is found
 
 **`stylua-check`** — Ubuntu latest
@@ -307,7 +308,7 @@ The GitHub Actions workflow (`.github/workflows/lua-ci.yml`) runs on every push 
 **`lua-coverage`** — Ubuntu latest
 1. Checkout repository
 2. Install `lua5.1` + `luacov` via LuaRocks, then Poetry and dependencies
-3. Run `poetry run test-lua --cov-fail-under 83.0` (luacov line coverage)
+3. Run `poetry run test-lua --cov-fail-under 86.0` (luacov line coverage)
 4. Fail if coverage drops below the ratchet floor (the number only ever goes up)
 
 ### Running StyLua Locally
@@ -330,10 +331,14 @@ StyLua configuration (`.stylua.toml`):
 
 ```toml
 column_width = 140
-line_endings = "Windows"
+line_endings = "Unix"
 indent_type = "Spaces"
 indent_width = 2
 quote_style = "AutoPreferDouble"
 call_parentheses = "Always"
 collapse_simple_statement = "Never"
+space_after_function_names = "Never"
+
+[sort_requires]
+enabled = false
 ```

@@ -459,7 +459,7 @@ dans `edit_map_drawing` : déplacer un dessin, c'est déplacer son ancre, et la 
 
 **Six formes sont livrées parce que six formes ont été mesurées** : `Line` (avec `lineMode`
 `segment` ou `segments`, et `closed` pour une forme qui se referme), `Polygon` en mode `rect`
-(`width`/`height`/`angle`, **aucun** point), `TextBox` (`text`/`font`/`fontSize` ; la police est reprise
+(`width`/`height`/`angle`, **aucun** point), `TextBox` (`text`, `font_size` écrit en `fontSize` ; la police n'est pas un paramètre, elle est reprise
 d'un vrai dessin, une police absente de DCS ne s'affichant pas du tout), et — ajoutés le 2026-08-15
 depuis `bridge-Syria-editeur.miz` (ticket 10) — `Polygon` en mode `circle` (`radius`, aucun point ni
 angle), `oval` (`r1`/`r2`/`angle`) et `free` (des `points` relatifs à l'ancre comme une `Line`, une
@@ -743,7 +743,7 @@ Sauvegarde horodatée avant écriture ; pas de déduplication.
 Troisième famille d'actions : éditer le **texte** des fichiers `.lua` embarqués dans le
 `.miz` (`l10n/DEFAULT/**/*.lua`), **sans rebuild** — ni les tables brutes `mission.lua`
 (editor-parity), ni le pipeline `mission.yaml` (action VMCT). Brique commune :
-`mission_tools.rewrite_miz_members` recopie l'archive verbatim et ne remplace que les membres
+`mission_tools.miz_tools.rewrite_miz_members` recopie l'archive verbatim et ne remplace que les membres
 ciblés (aucune re-sérialisation des tables Lua). Sauvegarde horodatée avant chaque écriture.
 
 ### `replace_in_mission_files` — search/replace générique
@@ -892,7 +892,7 @@ Chacune est la commande `veaf-tools campaign` correspondante (`campaign_manager.
   de 0 m (à terre), là où le théâtre a une grille d'altitude ; sinon « surface not checked ». 3 m est de la
   terre : DCS ne descend jamais sous 0 (ticket 04).
 - `add_air_group(task="AFAC")` — un **drone laser** comme ceux de GermanyCW-v6 : premier point avec
-  `SetUnlimitedFuel` puis une orbite `Circle` à l'altitude et la vitesse du groupe. Le marquage est celui de
+  `SetUnlimitedFuel` puis une orbite `Circle` à l'altitude et la vitesse du groupe, **seulement pour un départ en l'air** (`start: "air"`) ; sur un autre départ, aucune orbite n'est écrite et l'action rend un avertissement. Le marquage est celui de
   CTLD, par l'entrée `modules.ASSETS` (`jtac`, `freq`, `mod`) ; CTLD le remonte à `JTAC_droneAltitude`, il ne
   désigne que des véhicules, à 10 km (ticket 06).
 - `geocode` : une requête par seconde au plus (Nominatim) ; un 429 attend ce que demande `Retry-After`
@@ -1223,7 +1223,7 @@ un `add_group`.
 Lecture seule. **Localisateur** (pas un validateur de schéma) : vérifie qu'un module VEAF existe
 (via la liste canonique `lua_module_scanner`), renvoie sa page de doc, et — si `mission_yaml_path`
 est fourni — son état activé. Les clés de config de chaque module vivent dans sa page de doc.
-Il connaît aussi les scripts communautaires que le build embarque (CTLD, CSAR, AIEN, STTS, TUM, MIST) : `kind` vaut `veaf` ou `community`.
+Il connaît aussi les scripts communautaires que le build embarque (CTLD, CSAR, AIEN, STTS, TUM, MIST, Skynet) : `kind` vaut `veaf` ou `community`.
 
 ```json
 {"module_id": "QRA", "mission_yaml_path": "chemin/vers/mission.yaml"}
@@ -1300,7 +1300,7 @@ ferait un Mission Maker à sa première installation.
 }
 ```
 
-- **Refuse un dossier non vide** — le scaffolding n'initialise qu'un dossier vide.
+- **Refuse un dossier non vide** — le scaffolding n'initialise qu'un dossier vide ; les entrées cachées (`.git`, `.claude`…) ne comptent pas.
 - `template` — `minimal` / `standard` / `full`. Le tier interactif `custom` n'est **pas** pris en charge
   ici (son sélecteur TUI n'a pas de TTY sous un sous-processus) ; c'est au LLM appelant de **poser
   la question du template** au Mission Maker et de le passer en paramètre.
@@ -1343,7 +1343,7 @@ projection propre au théâtre) ; un Mission Maker raisonne plutôt en lat/long 
 Socle : `veaf_libs.coordinates` — Transverse Mercator WGS84 pur-Python (pas de `pyproj`), dont les
 constantes par théâtre viennent de la donnée vendorisée `data/dcs-maps.yaml` (export MIT de
 [VEAF/dcs-maps](https://github.com/VEAF/dcs-maps), voir [ADR 0015](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/docs/adr/0015-coordinate-projection-port.md))
-— **tous les théâtres DCS** (Caucasus, Syria, PersianGulf, Marianas, Normandy, Nevada, SinaiMap,
+— **tous les théâtres DCS** (Caucasus, Syria, PersianGulf, MarianaIslands, MarianaIslandsWWII, Normandy, Nevada, SinaiMap,
 GermanyCW, Kola, TheChannel, Falklands, Afghanistan, Iraq). Comme les cartes DCS **sont le monde
 réel projeté**, ce socle relie `x/y DCS ↔ lat/lon réel`.
 
@@ -1484,7 +1484,7 @@ Le camp ennemi est l'opposé de celui qui porte le plus de slots joueurs (bleu p
 
 ### `set_training_plan`
 
-Écriture. Écrit le bloc `training:` de `mission.yaml` (commentaires préservés, sauvegarde avant), après les contrôles du build (`mission_builder.training_variants.check_training`) : refusé avec la liste de tous les problèmes, sinon le build suivant produit aussi `_TRAINING_A2G`, `_CAP`, `_SEAD` et `_ALL`.
+Écriture. Écrit le bloc `training:` de `mission.yaml` (commentaires préservés, sauvegarde avant), après les contrôles du build (`mission_builder.training_variants.check_training`) : refusé avec la liste de tous les problèmes, sinon le build suivant produit aussi `_TRAINING_A2G`, `_TRAINING_CAP`, `_TRAINING_SEAD` et `_TRAINING_ALL`.
 
 ```json
 {"mission_path": "chemin/vers/dossier-mission", "training": {"elements": [{"groups": ["SA-10 *"], "kind": "sam_lr"}], "randomize": []}}

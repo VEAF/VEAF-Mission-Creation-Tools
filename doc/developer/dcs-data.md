@@ -34,8 +34,8 @@ veaf-build update-dcs-data --radio
 veaf-build update-dcs-data --airdromes    # base de référence + dumps runtime committés
 ```
 
-`--radio`, `--airfield-freqs`, `--cockpit-controls`, `--cities` et `--payloads` sont exclus
-du run sans flag / `--all` : radio a des overlays manuels, et les autres lisent une
+`--radio`, `--parking`, `--airfield-freqs`, `--cockpit-controls`, `--cities` et `--payloads` sont exclus
+du run sans flag / `--all` : radio a des overlays manuels, parking vient de captures faites en jeu, et les autres lisent une
 install DCS locale (`--dcs-path`).
 
 Le datamine est cloné à un ref **pinné**
@@ -221,7 +221,7 @@ aucune entrée — l'appelant retombe alors sur les ids. La résolution est inse
 ## Les places de parking {#parking}
 
 `parking/<theatre>.json` liste, **par théâtre**, les emplacements où un appareil peut se garer.
-Séparé des dumps d'aérodromes plutôt que fusionné avec eux : les 15 théâtres déjà capturés n'ont pas
+Séparé des dumps d'aérodromes plutôt que fusionné avec eux : les 14 théâtres déjà capturés n'ont pas
 besoin d'être refaits, et la capture des aérodromes reste la moitié utile si la seconde échoue.
 
 Capturé en jeu avec le **VEAF dcs-bridge**, `Airbase:getParking(false)` par aérodrome :
@@ -230,12 +230,17 @@ Capturé en jeu avec le **VEAF dcs-bridge**, `Airbase:getParking(false)` par aé
 veaf-tools dcs capture-map --parking
 ```
 
+La capture riche va dans `veaf_build/dcs_data/airbase_dumps/parking/<Théâtre>.json`.
+`veaf-build update-dcs-data --parking` en tire la table allégée que le MCP lit, `veaf_libs/data/parking/<Théâtre>.json` : numéro d'emplacement, position, altitude, type de terminal, distance à la piste.
+
 **Un appareil garé porte deux numéros distincts, et confondre les deux met l'avion ailleurs** :
 `parking` et `parking_id`, qui valent par exemple 28 et 24 sur le même F-14A dans les fixtures de ce
-dépôt. Ce sont les `Term_Index` et `Term_Index_0` du runtime. C'est cette paire qui a fait de
+dépôt. C'est cette paire qui a fait de
 `add_air_group` sur un tarmac une capture de données (ticket 08) puis une écriture (ticket 09) au
-lieu d'une seule tâche : aucune donnée livrée ici ne portait ces numéros — les 15 dumps d'aérodromes
+lieu d'une seule tâche : aucune donnée livrée ici ne portait ces numéros — les 14 dumps d'aérodromes
 ne contiennent que `{id, name, lat, lon, coalition}`.
+Mesuré en jeu le 2026-08-15 : `parking` est le `Term_Index` de la capture ; `parking_id` n'y figure pas (`Term_Index_0` vaut -1 partout) et ne porte rien, un slot posé à la bonne position avec `parking_id` = `parking` se gare au bon endroit.
+Le MCP écrit donc `parking_id` = `parking` (`veaf_build/dcs_data/parking.py`).
 
 Le dump garde **toutes** les clés que chaque emplacement porte, aplaties d'un niveau et en chaînes de
 caractères : le schéma de l'API livré ici déclare quatre champs alors qu'un fichier de mission en
@@ -317,7 +322,7 @@ l'install est remplacé, un théâtre absent est gardé tel quel. On la relance 
 qui apporte une carte. Au 2026-09-29, `cities.yaml` couvre Afghanistan, Caucasus, Falklands,
 GermanyCW, MarianaIslands, MarianaIslandsWWII, Normandy, PersianGulf, SinaiMap, Syria et
 TheChannel ; Falklands vient de l'ancienne table tapée dans `veafNamedPoints.lua`, aucune
-install accessible n'ayant cette carte. Kola et Iraq n'ont pas encore de liste : une mission
+install accessible n'ayant cette carte. Kola, Iraq et Nevada n'ont pas encore de liste : une mission
 sur ces cartes le signale au démarrage.
 
 ## Les index de contrôles de cockpit {#cockpit-controls}

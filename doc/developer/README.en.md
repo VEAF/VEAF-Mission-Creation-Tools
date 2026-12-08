@@ -87,10 +87,12 @@ These commands must pass without errors before committing. CI also runs them aut
 
 | What was changed | Commands to run |
 |-----------------|----------------|
-| Lua files (`src/scripts/veaf/`, `test/lua/`) | `stylua --check src/scripts/veaf/ test/lua/` then `poetry run test-lua` |
+| Lua files (`src/scripts/veaf/`, `test/lua/`) | `stylua --check src/scripts/veaf/ test/lua/` then `luacheck --config .luacheckrc src/scripts/veaf/` then `poetry run test-lua` |
 | Python code (`src/python/`, `test/python/`, `veaf_build/`) | `poetry run ruff check src/python/ test/python/ veaf_build/` then `poetry run ruff format --check src/python/ test/python/ veaf_build/` then `poetry run mypy src/python/veaf-tools` then `poetry run pytest` |
+| Documentation (`doc/`, `mkdocs.yml`) | `poetry run docs-check` |
 
 > On Windows, `stylua` is installed at `~/.local/bin/stylua.exe` by default (see [setup guide](GUIDE.en.md#stylua-setup)).
+> `luacheck` is hard to install on Windows: if your machine lacks it, the CI `Luacheck` job does the check, and it blocks the merge like the others.
 
 ---
 
@@ -100,7 +102,7 @@ These commands must pass without errors before committing. CI also runs them aut
 - [Testing Guide](../TESTING.en.md) — **Lua** test infrastructure in detail; the Python side (pytest, shared helpers) is covered in the [developer guide](GUIDE.en.md#shared-test-helpers)
 - [`export` JSON contract](export-json-contract.en.md) — `veaf-tools mission export` output format consumed by the BFR `dcs-mission-tools` plugin
 - [Per-type radio-preset projection](radio-preset-projection.en.md) — how the build projects `channel_lists` onto each aircraft's radios (channel 0, reserved slots, fusion — AJS-37, OH-58D, Mi-24P…)
-- [Mission-editing MCP server](mission-editing-mcp.en.md) — `veaf-mission-mcp`, editor-parity actions (direct `.miz` mutation) vs VMCT actions, v1 catalog (`describe_mission`, `add_group`)
+- [Mission-editing MCP server](mission-editing-mcp.en.md) — `veaf-mission-mcp`, editor-parity actions (direct `.miz` mutation) vs VMCT actions, action catalog
 
 ---
 
@@ -125,4 +127,5 @@ We freeze (commit a copy of) several third-party artifacts: community Lua (`mist
 
 - **`poetry run check-vendored`** compares each pin against upstream **via the GitHub API only** (no artifact download) — latest release tag or latest file commit — and reports `drifted` / `up-to-date` / `manual` (`--format table|json|markdown`, non-zero exit on anything actionable).
 - The scheduled **`vendored-drift-watch.yml`** workflow (weekly cron + `workflow_dispatch`) runs it and **opens or updates a single recap issue** listing the drifts + the manual re-check reminders, each with its `manual_steps`. **Notify only — never auto-update** (that is the COMMUNITY-AUTOUPDATE vision).
-- **A repo that publishes nothing but pre-releases**: GitHub's `/releases/latest` skips them by design, so such a repo answers 404 and reads as an error for ever — CTLD sat 17 days behind that way. Set `prereleases: true` on the watch and the releases are listed instead. Do **not** set it on a repo that cuts stable releases: a beta would then read as drift. Add `tag_pattern` (a regular expression, e.g. `^published-v`) wherever the repo also republishes a moving tag — CTLD rewrites `dev` on every `master` build, and without a pattern that tag is always the newest thing there.
+- **A repo that publishes nothing but pre-releases**: GitHub's `/releases/latest` skips them by design, so such a repo answers 404 and reads as an error for ever — CTLD sat 17 days behind that way, before its first stable release (2.0.0, 2026-11-07). Set `prereleases: true` on the watch and the releases are listed instead. Do **not** set it on a repo that cuts stable releases: a beta would then read as drift.
+CTLD is a deliberate exception: it has cut stable releases since 2.0.0, but VMCT also takes its release candidates, so `prereleases: true` stays on (see the comment on the `ctld` entry in `vendored.yaml`). Add `tag_pattern` (a regular expression, e.g. `^published-v`) wherever the repo also republishes a moving tag — CTLD rewrites `dev` on every `master` build, and without a pattern that tag is always the newest thing there.

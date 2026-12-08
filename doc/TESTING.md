@@ -190,6 +190,7 @@ luaunit.assertIsTrue(ok, err)
 | `test_veafGroundAI_convoy.lua` | Convoi sous le feu : veille, scission, combat ou repli, appel à l'aide, ordres `_gc` |
 | `test_veafRadio.lua` | Construction de l'arbre de menus radio |
 | `test_veafRadio_pilots.lua` | Menu F10 en multijoueur : commandes liées aux pilotes présents, menus réservés à des groupes, menus par pilote |
+| `test_veafRadioPresets.lua` | Envoi des canaux radio de la mission à DCSServerBot : liste, compteur, nouvelles tentatives |
 | `test_veafQraManager.lua` | Machine à états QRA, gestion de zones |
 | `test_veafAirWaves.lua` | Planification de waves, assignation de groupes |
 | `test_veafReactiveZone.lua` | Base commune QRA / AirWaves : zone, zone mobile, spawn, liens, spawns différés |

@@ -137,6 +137,9 @@ presets_collection: # Lists all the presets collections (legacy format, used by 
         radio_2: radio_uhf_30
 
 channels_collection: # Lists all the radio channels available on the map
+    # A channel may carry `kind:` (support, carrier, jtac, flight, beacon, airfield, other): its heading in
+    # the VEAF website's live radio. Without it, `flights` gives flight, `bases` and `airports-*` airfield,
+    # any other collection other.
 
     tactical:
       Guard: 
@@ -146,22 +149,27 @@ channels_collection: # Lists all the radio channels available on the map
           vhf: 121.5
       Stennis:
         title: Stennis / 10X
+        kind: carrier
         freqs: 
           uhf: 225
       Tarawa:
         title: Tarawa / 11X
+        kind: carrier
         freqs: 
           uhf: 226
       Roosevelt:
         title: Roosevelt / 12X
+        kind: carrier
         freqs: 
           uhf: 227
       Forrestal:
         title: Forrestal / 13X
+        kind: carrier
         freqs: 
           uhf: 228
       Magic:
         title: Magic
+        kind: support
         freqs: 
           uhf: 282.2
       Package01:
@@ -170,18 +178,22 @@ channels_collection: # Lists all the radio channels available on the map
           uhf: 291
       Texaco-1:
         title: Texaco-1/BS/60Y
+        kind: support
         freqs: 
           uhf: 290.1
       Shell-1:
         title: Shell-1/BS/62Y
+        kind: support
         freqs: 
           uhf: 290.3
       Shell-2:
         title: Shell-2/BM/63Y
+        kind: support
         freqs: 
           uhf: 290.4
       Arco-1:
         title: Arco-1/BM/64Y  
+        kind: support
         freqs: 
           uhf: 290.5
       Range-KOBULETI:

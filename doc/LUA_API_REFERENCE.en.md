@@ -31,6 +31,7 @@
    - [veafCarrierOperations.lua](#veafcarrieroperationslua) - Carrier ops
 7. [Communication & Control](#communication--control)
    - [veafRadio.lua](#veafradiolua) - Radio menus
+   - [veafRadioPresets.lua](#veafradiopresetslua) - The mission's radio channels, for DCSServerBot
 8. [Support Systems](#support-systems)
    - [veafWeather.lua](#veafweatherlua) - Weather system
    - [veafTime.lua](#veaftimelua) - Time management
@@ -4077,6 +4078,31 @@ Handle unit birth (add to radio menu).
 ##### `veafRadio.initialize()`
 
 Initialize radio module.
+
+**Returns:** None
+
+---
+
+### veafRadioPresets.lua
+
+Sends DCSServerBot the named channels of the mission's radio plan (Magic, Texaco, the flights, the airfields), for the VEAF website's radio.
+The build writes the list into `veaf-config.lua` (`veafRadioPresets.Plan`) and starts the module; nothing to declare in `mission.yaml`.
+Without DCSServerBot in the mission (no `dcsbot` table), nothing is sent and nothing breaks.
+
+##### `veafRadioPresets.Plan`
+
+The channels: `{ side, kind, name, title, freq, mod }` each (`freq` in MHz, `mod` `"AM"` or `"FM"`), written by the build from `src/presets.yaml` ([Radio presets](mission-maker/concepts/radio-presets.en.md#website)).
+
+##### `veafRadioPresets.send()`
+
+Sends the whole list to the bot (command `radioPresets`, with `seq`, the mission's counter, and `theatre`).
+The bot also calls it when it reconnects to a running mission (`radioPresetsRequest`).
+
+**Returns:** `true` when the list went out; `false` without a channel or without the bot
+
+##### `veafRadioPresets.initialize()`
+
+First send `FIRST_SEND_SECONDS` (1 s, in mission time: it stops while the server is paused) after the start, then every `RETRY_SECONDS` (30 s) while the bot is not there, `MAX_TRIES` (10) times at most.
 
 **Returns:** None
 

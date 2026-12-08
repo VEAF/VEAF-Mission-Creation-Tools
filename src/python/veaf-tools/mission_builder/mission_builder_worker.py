@@ -33,6 +33,7 @@ from mission_tools import (
     write_miz,
 )
 from presets_injector.airfield_channels_manager import mission_channels
+from presets_injector.mission_radio_presets import mission_radio_presets
 from veaf_libs import user_config as _user_config
 from veaf_libs.base_worker import BaseWorker
 from veaf_libs.build_profiles import pipeline_step_enabled_anywhere, resolve_profile
@@ -2728,6 +2729,7 @@ class MissionBuilderWorker(BaseWorker):
                 checklist_images=image_keys,
                 mission_channels=mission_channels(self.mission_folder),
                 campaign_data=self._campaign_data(yaml_dict),
+                radio_presets=mission_radio_presets(self.mission_folder),
             )
         except LuaSyntaxError as exc:
             logger.error(

@@ -1,68 +1,62 @@
-# VEAF Mission Creation Tools — 6.42.0
+# VEAF Mission Creation Tools — 6.43.0
 
-**La campagne persistante prend vie (garnisons qui bougent, chasse ennemie qui vient chercher les joueurs), Skynet passe en 3.7.0, et une série de corrections remontées par la communauté.**
-
----
-
-## 🎖️ Campagne persistante
-
-- **Les garnisons bougent** : blindés, artillerie et camions d'une zone se déplacent par pelotons environ toutes les dix minutes, et se dispersent quand ils sont attaqués. L'infanterie, la défense aérienne et les sites Skynet restent en place. Le bloc `dynamic.garrison` permet de choisir `wander` (par défaut) ou `static`.
-- **La chasse ennemie vient aux joueurs** : une CAP va chercher un joueur à moins de 30 km de son orbite, hors de la défense aérienne de son camp, et le lâche quand il s'en va. Quand aucun chasseur n'est en l'air, un L-39 vient parfois chercher un hélico ou un avion d'attaque près d'une zone rouge.
-- **Les bombardiers visent la garnison**, plus le centre de la zone (qui, sur un aérodrome, était la piste).
-- **Un aérodrome capturé** donne des slots dynamiques avec les waypoints et les presets radio de la campagne. Il faut reconstruire la mission pour en profiter.
-- **Le log de debug dit où finit chaque bombe et chaque missile**, joueurs compris, et à quelle distance de la cible la plus proche.
-
-Merci à Rex pour son retour d'expérience du 29 novembre.
+**La campagne persistante s'enchaîne en missions à objectifs, se ravitaille pour de vrai et se suit en direct sur le site VEAF ; les missions parlent sur SRS par DCSServerBot.**
 
 ---
 
-## 🛡️ Skynet 3.7.0 et CTLD 2.1.1
+## 🎖️ Campagne persistante : des missions qui s'enchaînent
 
-- **Une munition ne réveille plus que les sites capables de l'abattre** : un avion réveille toujours tous les sites à portée, mais une bombe ne réveille que les Tor, Pantsir, Iris-T et Phalanx.
-- La défense anti-HARM reconnaît un missile antiradar à son autodirecteur : un avion rapide en palier n'est plus pris pour un HARM, et une Maverick n'éteint plus un radar.
-- Le menu radio SKYNET IADS a des bascules `Show/hide`, et un nouveau `Map - Show/hide` dessine le réseau sur la carte F10.
-- CTLD 2.1.1 renvoie à la maison un Fat Cow IA à court de carburant ou dont le vol a quitté le serveur.
-
-Merci à Flogas pour Skynet.
+- **Une mission persistante a des objectifs, et elle est gagnée quand ils sont tous remplis.** Aux objectifs `capture` et `destroy` s'ajoutent `intercept_convoys`, `intercept_raids`, `destroy_battery` et `spare` (une zone à épargner : une perte, et la mission est perdue). Chaque objectif rempli est annoncé, et le point de situation radio les liste.
+- **`campaign next` enchaîne les missions par secteurs.** Le `campaign.yaml` déclare des `sectors` ; la mission finie laisse un fichier `persistent.result`, et `campaign next --result persistent.result` construit le secteur suivant. Une défaite se rejoue.
+- **L'économie ennemie suit les usines détruites** d'une mission à l'autre, avec un plancher pour que la mission suivante reste jouable.
+- **Un camp peut avoir ses propres garnisons et sa propre défense aérienne** (`garrison_types`) : c'est ce qui permet un camp rouge israélien face à des joueurs bleus.
 
 ---
 
-## 🛩️ En mission
+## 🚚 Ravitaillement et reconstruction
 
-- **Un ravitailleur déplacé reste dans le menu radio « Ravitailleur »** de DCS, et son escorte le suit.
-- **Un AWACS créé par `-awacs` a un indicatif**, ce qui lui manquait.
-- **`-cargoships` n'affiche plus « Impossible d'ajouter le groupe à l'IADS »** : des cargos sans radar n'ont rien à faire dans l'IADS. Et quand Skynet refuse un groupe, le message dit pourquoi.
-- **Un FARP VEAF redevient une zone d'embarquement de troupes CTLD**, comme en 5.x, et ses zones disparaissent quand il est détruit. Un FARP placé dans l'éditeur et nommé `FARP …` reçoit les mêmes zones.
-- **Un menu radio réservé à un camp n'est plus affiché à l'autre camp.**
-- « Get info » sur une opération terminée ne plante plus quand son message de fin est désactivé.
-
-Merci à Oulsky pour le ravitailleur, et à Sharko pour le FARP, les menus et les opérations.
+- **Une zone qui se ravitaille reçoit un convoi de camions posé près de l'usine**, qu'on peut aller détruire pendant deux minutes ; le message « convoi repéré » prévient le camp des joueurs.
+- **Un bâtiment d'usine détruit le reste au moins 30 minutes**, et une usine endommagée livre plus lentement. Quand un bâtiment est reconstruit, l'ennemi en est informé.
+- **Une unité remise en place reprend sa position, et son épave est retirée.**
+- **Les convois de ravitaillement roulent à 70 km/h**, les assauts à 55 km/h : les convois de quatre heures, c'est fini.
+- **Une base donnée à un camp par la campagne a tout de suite sa logistique CTLD**, même si la `.miz` la donne à l'autre camp. Un objectif sans piste (ville, dépôt, FARP) tenu par un camp reçoit sa zone logistique `OBJ_<zone>`. Merci à Rex, qui a trouvé Taftanaz sans logistique.
 
 ---
 
-## 🔧 Construction des missions
+## 💣 Raids et combats
 
-- **Une base fermée dans l'éditeur après un build reste fermée au build suivant**, avec `pipeline.warehouses`. Merci à tripack.
-- **Une mission moderne ne passe plus en WW2** après un build, un extract et un nouveau build. Merci à Sharko.
-- **`SKYNET_MONITOR` ne démarre plus un second Skynet.** Merci à MacFlorent.
-- `mission validate` ne demande plus de retirer `i18n_lang` de `ctld-config.yaml`. Merci à Sharko.
-- Une direction de vent en altitude donnée seule est appliquée.
-- Un build ne garde plus les planchettes de presets d'un build précédent.
-- `mission extract` lit un nombre écrit `3E-05`.
-- Une version d'entraînement sans `radius` ne regroupe plus ses éléments en un seul point.
-- Données DCS mises à jour (Corsair, A-6E, Essex, canons antiaériens japonais).
+- **Un raid de bombardement touche ce qu'on lui demande.** Le SEAD tire tous ses missiles antiradar d'une seule salve sur les radars, puis rentre. Le B-1B bleu emporte des GBU-38 et attaque chaque véhicule et chaque bâtiment de la cible, au lieu d'étaler ses Mk-84 sur 5 km.
+- **Un site SAM n'est plus placé sans son radar ou son poste de commandement**, et chaque unité écartée au placement est inscrite dans le log.
+- **Un MANPAD détruit rapporte comme un SAM**, plus comme de l'infanterie.
+- **Le groupe caché que le build ajoute pour garder un pays dans la mission n'est plus vu comme un ennemi** : il bloquait un convoi bleu sur la campagne de l'Oronte.
 
 ---
 
-## 🤖 Le MCP
+## 🗺️ La campagne en direct sur le site VEAF
 
-- `set_route` accepte un retour à la base `HOME, IP, TGT, HOME` sans inventer de `HOME 2`.
-- `set_weather` accepte un appel qui ne donne que `wind_veer` ou une direction de vent en altitude.
+- **La carte de campagne de <https://www.veaf.org/campaign>** reçoit tout de la mission : frontières et territoires, bullseye, routes des ravitailleurs et des AWACS, unités avec leur MGRS et leur famille (SAM, AAA, blindé…), réseau de ravitaillement de chaque camp.
+- **Quand un game master le demande, la mission envoie les positions en direct** : avions des joueurs chaque seconde, unités au sol toutes les trois secondes. Sans demande, elle n'envoie rien.
+- **La sauvegarde de la campagne s'écrit par petits morceaux**, jamais d'un bloc : plus de saccade du serveur au moment d'une sauvegarde. Un serveur arrêté pendant une sauvegarde redémarre sur la précédente.
+
+---
+
+## 📻 Radio
+
+- **Sur un serveur géré par DCSServerBot, la mission parle sur SRS par le bot**, sans lancer d'exe : plus de fenêtre de commande à chaque message. Sans le bot, rien ne change.
+- **La mission envoie au bot les canaux nommés de son plan radio** : la radio du site VEAF propose alors « Magic » ou « Archer » par leur nom.
+
+---
+
+## 📚 Documentation
+
+- **La campagne persistante a sa documentation complète** : six pages guidées, en français et en anglais (présentation, mise en place, fonctionnement, ravitaillement, guide du pilote, administration).
+- **Toute la documentation française a été relue.**
 
 ---
 
 ## ⚠️ À savoir
 
-- **Skynet 3.7.0 change le comportement d'un IADS** sous les bombes, les missiles et les HARM (voir plus haut).
-- **Pas encore vérifié en vol** : les garnisons qui bougent, la chasse ennemie, le FARP CTLD et le ravitailleur déplacé. Dites-nous ce que vous voyez.
-- `extract` ne garde plus un template de slot dynamique modifié dans l'éditeur après un build : modifiez-le dans le catalogue de la mission.
+- **Une mission persistante avec objectifs ne se gagne plus en prenant toutes les zones** : seuls ses objectifs comptent.
+- **La sauvegarde change de format** : deux fichiers en alternance (`persistent.state` et `persistent.state.b`), plus `persistent.scenery` pour le décor détruit. Une sauvegarde de la version précédente est encore relue.
+- **Les délais de ravitaillement changent** : une zone se ravitaille 5 minutes après sa dernière perte (au lieu de 10), plus le délai de l'usine.
+- **Pas encore vérifié en vol** : le convoi posé près de l'usine, les nouveaux raids, les positions en direct. Dites-nous ce que vous voyez.

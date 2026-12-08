@@ -867,6 +867,13 @@ Passez `manage_airbase_logistics` à `false` pour qu'aucun aérodrome ne soit en
 
 **Dans une campagne persistante, la campagne décide.** Le module `veafCampaign` dit à la logistique qui tient chacune de ses bases, au chargement comme à chaque prise. La base reste en classe A pour ce camp : sa zone est ouverte tant que la campagne la lui donne, sans troupes au sol, et une zone neutre la ferme. Sans cela, une base rouge dans le `.miz` et bleue dans la campagne passait en classe B au premier tick et attendait des troupes : une zone de l'arrière endormie n'en a pas, et la garnison d'une zone éveillée peut se tenir à plus de 2 km du point logistique (Taftanaz et Abu al-Duhur, 2026-12-07). Une mission sans campagne garde les deux classes.
 
+**Les objectifs sans piste d'une campagne ont aussi leur zone.** Un objectif de campagne sans piste (une ville, un dépôt, un FARP) reçoit une zone logistique `OBJ_<nom de la zone>` quand un camp le tient, au centre de l'objectif, du même rayon que celle d'un aérodrome (`airbase_logistics_radius`), avec son cercle vert sur la carte F10.
+Au chargement, l'objectif tenu par un camp est ouvert tout de suite pour lui, comme une base.
+Après une prise, la zone s'ouvre selon la règle de la classe B : deux minutes continues de troupes au sol du nouveau propriétaire, sans ennemi, dans le rayon de l'objectif (sa clé `radius`, 2 000 m par défaut). Le camp reçoit alors le message « gagnée ».
+Une fois ouverte, elle le reste tant que la campagne donne l'objectif à ce camp, même quand sa garnison s'endort.
+Elle se ferme quand le camp perd l'objectif (zone neutre ou prise), et ce camp est prévenu.
+Un aérodrome garde sa zone `AB_` : il n'a jamais de zone `OBJ_` en plus. Avec `manage_airbase_logistics: false`, aucun objectif n'a de zone non plus.
+
 Les transitions sont annoncées en jeu dans la langue de la mission (`transport.airbase_logistics_gained` / `transport.airbase_logistics_lost`), mais pas symétriquement. Quand un champ tenu est capturé, **le camp qui le perd est prévenu sur-le-champ** ; le preneur, lui, n'entend rien à cet instant — la zone reste **éteinte** pour lui jusqu'à ce que les deux minutes d'occupation au sol l'ouvrent réellement, et ce n'est qu'à ce moment qu'il reçoit le message « gagnée ». Annoncer « vous pouvez charger » à la capture serait un mensonge que l'activation suivante contredirait. Un cercle **vert translucide** est dessiné sur la carte F10 autour de chaque aérodrome dont la logistique est active, visible pour la coalition qui le tient.
 
 !!! note "L'écart accepté des 250 m"

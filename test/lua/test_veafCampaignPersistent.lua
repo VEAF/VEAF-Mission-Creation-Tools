@@ -380,6 +380,43 @@ function TestCampaignAirfields:test_without_the_logistics_module_the_campaign_st
   luaunit.assertTrue(ok)
 end
 
+function TestCampaignAirfields:test_an_objective_without_a_runway_has_its_logistics_follow_the_owner()
+  -- FEAT-CAMPAIGN-OBJECTIVE-LOGISTICS 01: Rex, 2026-12-07, no green zone on a captured objective
+  local data = persistentData()
+  data.zones[1].airbase = "Kobuleti" -- an airdrome: its AB_ zone, never an OBJ_ one
+  data.zones[2].airbase = "a FARP" -- a helipad has no runway
+  data.zones[3].radius = 3000
+  veafCampaign.data = data
+  local followed = {}
+  local savedGetByName, savedTransport = Airbase.getByName, veafTransportMission
+  Airbase.getByName = function(name)
+    return {
+      getDesc = function()
+        return { category = name == "Kobuleti" and Airbase.Category.AIRDROME or Airbase.Category.HELIPAD }
+      end,
+    }
+  end
+  veafTransportMission = {
+    followCampaignObjective = function(name, point, radius, side, atLoad, displayName)
+      table.insert(followed, { name = name, x = point.x, radius = radius, side = side, atLoad = atLoad, displayName = displayName })
+    end,
+  }
+  local ok, failure = pcall(function()
+    veafCampaign.initialize()
+    veafCampaign.zones["Poti"]:capturedBy("blue")
+    veafCampaign.zones["Zugdidi"]:becomeNeutral()
+  end)
+  Airbase.getByName, veafTransportMission = savedGetByName, savedTransport
+  luaunit.assertTrue(ok, tostring(failure))
+
+  luaunit.assertEquals(#followed, 5)
+  luaunit.assertEquals(followed[1], { name = "Senaki", x = 50000, radius = 2000, side = RED, atLoad = true, displayName = "Senaki" })
+  luaunit.assertEquals(followed[2], { name = "Poti", x = 100000, radius = 3000, side = RED, atLoad = true, displayName = "Poti" })
+  luaunit.assertEquals(followed[3].name, "Zugdidi")
+  luaunit.assertEquals({ followed[4].name, followed[4].side, followed[4].atLoad }, { "Poti", BLUE, false }, "a capture owes the hold")
+  luaunit.assertEquals({ followed[5].name, followed[5].side, followed[5].atLoad }, { "Zugdidi", coalition.side.NEUTRAL, false })
+end
+
 -- ---------------------------------------------------------------------------
 -- A zone's waypoint number, everywhere it is named (ticket 20, point 11)
 -- ---------------------------------------------------------------------------

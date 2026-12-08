@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FEAT-CAMPAIGN-OBJECTIVE-LOGISTICS](FEAT-CAMPAIGN-OBJECTIVE-LOGISTICS/PRD.md) · ✅
+
+A held campaign objective without a runway gets a CTLD logistic zone at its centre, drawn green like the `AB_` zones: it opens after two continuous minutes of its side's ground troops, unopposed, closes when the side loses the objective, and is open at once at load. Rex reported the missing green zones on 2026-12-07; decided by David on 2026-12-08.
+
 ### [FIX-PLACEHOLDER-GROUP-SEEN-AS-ENEMY](FIX-PLACEHOLDER-GROUP-SEEN-AS-ENEMY/PRD.md) · ✅
 
 The build's hidden placeholder group (`VEAF-placeholder-<side>`, kept so DCS does not drop an empty side's country) was alive for the scripts: on 2026-12-07 a red one stopped a blue supply convoy on the Oronte campaign. `veaf.lua` now destroys it when it loads (David's option (a)); measured in game on 2026-12-08, the emptied Russian country still accepts `coalition.addGroup` (12 campaign groups and one test group).

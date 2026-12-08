@@ -1,6 +1,6 @@
 # FIX-FATCOW-FARP-NO-SERVICE — the FARP a Fat Cow lays down does not refuel
 
-Status: ⬜ ready (cause measured 2026-12-07: enemy soldiers near the FARP make it contested; fix in CTLD, ticket 02)
+Status: 🧑 waiting-human — the CTLD fix merged in VEAF/CTLD#361 (2026-12-08); waits for a CTLD release, its vendoring here, and the in-game check
 
 Found on 2026-12-06 on the VEAF Campagne server: a Fat Cow lands near Al-Safira, the scene is laid out and the log says `deployed, FARP 'CTLD_FatCow_FARP_1', 4800 kg of fuel`, but a helicopter set down on it is not served.
 

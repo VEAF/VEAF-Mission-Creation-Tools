@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-BORDERS — the SITAC shows the territory borders like the F10 map
 
-Status: 🔄 in progress
+Status: ✅ done — merged in #1403
 
 Origin: David, 2026-12-05: "avoir les frontières comme on l'a sur la vue F10". The web map `foothold-sitac` reads the `sitac` block of the campaign's `persistent.state` (FEAT-CAMPAIGN-SITAC-STATE, shipped 6.39.0), which carries zones and connections but neither the territory nor the front line.
 

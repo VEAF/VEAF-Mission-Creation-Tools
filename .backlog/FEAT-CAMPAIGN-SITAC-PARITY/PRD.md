@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-PARITY — a real full-screen campaign map, with what the old SITAC had
 
-Status: 🔄 in-progress (ticket 05)
+Status: 🧑 waiting-human (ticket 05: VEAF/website-2026#254 waits for David's go)
 
 Origin: David, 2026-12-07: « on a perdu les fonctionnalités qu'on avait sur l'ancienne SITAC (scores, mesures de distance, etc.) ».
 A read of both codes the same day (old `VEAF/foothold-sitac`, new `VEAF/website-2026`, campaign page files only) found 8 features absent and 4 partial in the new one.

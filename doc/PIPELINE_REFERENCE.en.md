@@ -10,15 +10,21 @@ The pipeline runs the following optional steps, in this order:
 
 | Step | Config file | What it does |
 |------|-------------|--------------|
-| `presets` | `src/presets.yaml` | Injects radio frequency presets into human-piloted aircraft groups |
-| `waypoints` | `src/waypoints.yaml` or `waypoints.yaml` | Injects waypoint templates into human-piloted aircraft groups |
 | `spawnable_aircrafts` | `src/spawnables.yaml` | Injects **spawnable** aircraft groups (`veafSpawn-` prefix, cloned by `veafSpawn`) |
 | `dynamic_slot_templates` | `src/dynamic-slot-templates.yaml` | Injects **dynamic-slot templates** (`dynSpawnTemplate = true`, consumed by DCS) |
-| `warehouses` | `src/warehouses.yaml` | Wires the warehouses for Dynamic Slots |
+| `presets` | `src/presets.yaml` | Injects radio frequency presets into human-piloted aircraft groups |
+| `waypoints` | `src/waypoints.yaml` or `waypoints.yaml` | Injects waypoint templates into human-piloted aircraft groups |
+| `warehouses` | `src/warehouses.yaml` or `warehouses.yaml` | Wires the warehouses for Dynamic Slots |
 | `spawn_data` | `src/spawn-groups.yaml` *(optional)* | Injects the spawn database (`_spawn unit`/`_spawn group`); **always on** (framework data is embedded) |
 | `weather` | `src/versions.yaml` or `versions.yaml` | Creates multiple mission variants with different weather and time |
 
-Each step is **auto-detected**: it runs if its default config file exists. You can override this behaviour in `mission.yaml`. **Exception**: `spawn_data` always runs (even with no mission file) to embed the framework spawn database; `src/spawn-groups.yaml` only extends it.
+The two aircraft steps run first: they create the slots that then receive the presets and the waypoints.
+The section numbers below follow the reading order, not the build order.
+
+Each step is **on by default**.
+When its file is missing from the mission folder, the build first copies the shipped file (`published/src/defaults/mission-folder/`) there, with a warning, and the step runs on that copy.
+To skip a step, set it to `false` in `mission.yaml`: its file is then not copied.
+`spawn_data` also embeds the framework spawn database: `src/spawn-groups.yaml` only extends it.
 
 ---
 
@@ -27,7 +33,7 @@ Each step is **auto-detected**: it runs if its default config file exists. You c
 ```yaml
 pipeline:
   presets: false                        # skip even if src/presets.yaml exists
-  waypoints: true                       # auto-detect: runs only if the config file exists
+  waypoints: true                       # default: runs, shipped file copied when missing
   spawnable_aircrafts:
     file: src/my-spawnables.yaml        # non-default file path
     mode: replace                       # add (default) | replace
@@ -40,13 +46,13 @@ pipeline:
 
 | Field | Type | Default | Required | Description |
 |-------|------|---------|----------|-------------|
-| `presets` | bool \| object | auto | No | `true`/unset = auto-detect (run if file exists), `false` = always skip, object = custom options |
-| `waypoints` | bool \| object | auto | No | `true`/unset = auto-detect (run if file exists), `false` = always skip, object = custom options |
-| `spawnable_aircrafts` | bool \| object | auto | No | `true`/unset = auto-detect (run if file exists), `false` = always skip, object = custom options |
-| `dynamic_slot_templates` | bool \| object | auto | No | `true`/unset = auto-detect (run if file exists), `false` = always skip, object = custom options |
+| `presets` | bool \| object | on | No | `true`/unset = runs (shipped file copied when missing), `false` = always skip, object = custom options |
+| `waypoints` | bool \| object | on | No | `true`/unset = runs (shipped file copied when missing), `false` = always skip, object = custom options |
+| `spawnable_aircrafts` | bool \| object | on | No | `true`/unset = runs (shipped catalogue when the file holds no group, see [the fallback](#shipped-catalogue-fallback)), `false` = always skip, object = custom options |
+| `dynamic_slot_templates` | bool \| object | on | No | `true`/unset = runs (shipped catalogue when the file holds no group, see [the fallback](#shipped-catalogue-fallback)), `false` = always skip, object = custom options |
 | `spawn_data` | bool \| object | always | No | `true`/unset = **always runs** (framework data embedded), `false` = disable entirely, object `{file: …}` = non-default mission file |
-| `warehouses` | bool \| object | auto | No | `true`/unset = auto-detect (run if `src/warehouses.yaml` exists), `false` = always skip, object = custom options |
-| `weather` | bool \| object | auto | No | `true`/unset = auto-detect (run if file exists), `false` = always skip, object = custom options |
+| `warehouses` | bool \| object | on | No | `true`/unset = runs (`src/warehouses.yaml` or `warehouses.yaml`; shipped file copied when missing), `false` = always skip, object = custom options |
+| `weather` | bool \| object | on | No | `true`/unset = runs (shipped file copied when missing), `false` = always skip, object = custom options |
 
 When set to an object, the following sub-fields apply:
 
@@ -57,15 +63,16 @@ When set to an object, the following sub-fields apply:
 | `enabled` | bool | `true` | Disables the step without losing the other sub-fields — the long form of `<step>: false` |
 | `kneeboards` | bool | `true` | *(`presets` step only)* `false` keeps the frequency injection and renders no kneeboard PNG |
 
-**Auto-detection** (when not set or `true`): the step runs only if its default file is found. Absence of the file silently skips the step.
+**Missing file** (step unset or `true`): the build copies the shipped file into the mission folder, with a warning, then runs the step.
+Only `false` (or `enabled: false`) prevents both the copy and the step.
 
 ---
 
 ## Step 1 — Radio Presets (`presets.yaml`) {#pipeline-step-1-presets}
 
-Injects radio frequency presets into every aircraft group that has at least one human pilot (Client/Player skill). Also generates kneeboard PNG images for each preset.
+Injects radio frequency presets into every aircraft group that has at least one human pilot (Client/Player skill). Also generates one kneeboard PNG per aircraft type that receives presets.
 
-> **Disabling kneeboards**: the step's mapping form accepts a `kneeboards` sub-flag (default `true`). Setting `pipeline: { presets: { enabled: true, kneeboards: false } }` keeps the radio frequency injection but generates no kneeboard PNG plates (`KNEEBOARD/<type>/IMAGES/presets[-<coalition>].png`).
+> **Disabling kneeboards**: the step's mapping form accepts a `kneeboards` sub-flag (default `true`). Setting `pipeline: { presets: { enabled: true, kneeboards: false } }` keeps the radio frequency injection but generates no kneeboard PNG plates (`KNEEBOARD/<type>/IMAGES/presets[-<coalition>][_<n>].png`, plus the shared calibration page `KNEEBOARD/IMAGES/00-veaf-calibration.png`).
 >
 > The kneeboard pages an earlier build wrote are removed from the built mission, with `kneeboards: false` as with `presets: false`, and so are those of an aircraft type that no longer gets one. Their copies may stay in `src/mission/KNEEBOARD/` (`extract` deletes nothing from the folder): every build leaves them out, and they are safe to delete. A page added by hand in `KNEEBOARD/` stays.
 
@@ -128,7 +135,7 @@ channel_lists:
 | `fm_supplement` | fm | FM atop two primary radios (attack aircraft, e.g. A-10C) |
 | `fm_secondary` | fm | a 2nd supplemental FM radio (e.g. OH-58D); defaults to a copy of `fm_supplement` if not declared |
 
-The build automatically assigns each aircraft type's physical radios to the role they match (deduced from their hardware frequency ranges), then projects that role's declared channel list onto it. A channel lacking a frequency for the role's band is silently dropped (reported under `validate`).
+The build automatically assigns each aircraft type's physical radios to the role they match (deduced from their hardware frequency ranges), then projects that role's declared channel list onto it. A channel lacking a frequency for the role's band is dropped: the build says so with a warning, and `validate` reports it too.
 
 Channel **1** of the first radio also becomes the group's frequency: the flight starts on it. The shipped plan therefore puts no Guard on channel 1, nor anywhere: every aircraft reaches Guard with its own control, and a flight used to start on the distress frequency.
 
@@ -190,6 +197,15 @@ A channel can be defined in three ways, in `channel_lists` as well as `radios_co
 - a direct **frequency** (MHz): `01: 243.0`;
 - an **object**: `01: { freq: 243.0, mod: 1 }`, where `mod` is the modulation (`0` = AM, `1` = FM). The `mod` field is optional; when absent, DCS uses its default.
 
+### Heading on the VEAF website (`kind:`) {#channel-kind}
+
+The build also sends the plan's named channels to DCSServerBot, for the VEAF website's radio; nothing to declare in `mission.yaml`.
+This always reads `src/presets.yaml`, even with `presets: false` or another `file:` under `pipeline:`.
+`kind:` files a channel under a heading of that radio: `airfield`, `support`, `carrier`, `jtac`, `flight`, `beacon` or `other`.
+It goes on the channel's definition in `channels_collection`, or on a `channel_lists` entry with no channel name (`{freq, title, kind}`).
+Without `kind:`, the heading comes from the collection: `flights` gives `flight`, `bases` and `airports-*` give `airfield`, any other gives `other`.
+Details: [On the VEAF website](mission-maker/concepts/radio-presets.en.md#website).
+
 ### Channel priority and colour (kneeboards)
 
 On a plan entry (object form), two optional attributes enrich the kneeboard
@@ -232,7 +248,10 @@ At injection time, every frequency assigned to an aircraft is checked against th
 **Default behaviour (normal build):**
 
 - **Critical aircraft** (`dcs_rejects_on_load: true` in the specs): if a frequency is out of range, a `WARNING` is emitted in the log. These are the aircraft for which DCS raises an error when the mission loads.
-- **Other aircraft**: validation is silent — DCS stores the frequencies but ignores them for out-of-range radios without crashing.
+- **Other aircraft**: no warning in the log.
+
+For every aircraft, critical or not, the build removes the out-of-range channels before injecting: otherwise DCS would refuse to save the mission.
+When no frequency of the preset is in the aircraft's range, the group keeps its original radio, with a warning.
 
 **Automatic report:**
 
@@ -318,12 +337,10 @@ It stands on the ground (0 m above it, `RADIO`), where a targeting pod or a weap
 
 ### Matching priority
 
-Flight plans are matched to groups using this priority order:
-1. Aircraft type (`type`)
-2. Aircraft category (`category`)
-3. Coalition (`coalition`)
-4. Country (`country`)
-5. All other groups (no filters = wildcard)
+When several flight plans fit a group, the one stating the most criteria wins (`type`, `category`, `coalition`, `country`).
+The criteria are not ranked against each other: a plan stating `category` and `coalition` beats a plan stating only `type`.
+On a tie, the plan declared first in the file wins.
+A plan with no criterion is the wildcard for every other group.
 
 ### Minimal example
 
@@ -374,7 +391,10 @@ These two steps are the only ones in the pipeline with a **fallback**: their inp
 1. the mission folder's file, **when it holds at least one group**;
 2. otherwise the shipped catalogue, under `published/src/defaults/mission-folder/src/`.
 
-An absent or empty file means "I add nothing to the shipped catalogue", not "inject nothing". Two consequences worth knowing:
+An empty file means "I add nothing to the shipped catalogue", not "inject nothing".
+An **absent** file, though, is recreated by the build: it copies the whole shipped catalogue there, with a warning, and that copy no longer follows tool updates.
+So keep the empty file `prepare` lays down, or empty the copy.
+Two consequences worth knowing:
 
 - `spawnable_aircrafts: false` / `dynamic_slot_templates: false` remains the only way to disable the step, and the fallback does not resurrect it;
 - an explicit `file:` is taken at its word: when the named path does not exist the step is **skipped** rather than falling back to the shipped catalogue — a typo must not inject a catalogue nobody asked for.
@@ -385,7 +405,7 @@ When the fallback applies, the build report says so. To pull entries from the sh
 
 | Mode | Behaviour |
 |------|-----------|
-| `add` *(default)* | Appends all groups from the file; existing groups are preserved |
+| `add` *(default)* | Appends the file's groups; a group whose name already exists in the mission is left as it is (counted as skipped) |
 | `replace` | Groups with the same name in the mission are updated; others are preserved |
 
 ### Schema
@@ -608,8 +628,8 @@ position:
   longitude: 35.5                       # Decimal degrees, -180 to 180
   timezone: "Asia/Damascus"             # IANA zone, fallback for an unknown theatre (else: the theatre's DCS clock)
 
-# ── Base date for all versions ─────────────────────────────────────────────
-base_date: "2024-03-15"                 # ISO 8601 (YYYY-MM-DD)
+# ── Date used for sunrise and sunset (default: today) ─────────────────────
+base_date: "2024-03-15"                 # ISO 8601 (YYYY-MM-DD); not the mission's date
 
 # ── Mission variants ───────────────────────────────────────────────────────
 versions:
@@ -700,7 +720,7 @@ What `${METAR}` resolves to, per variant:
 |--------|---------|---------|
 | ISO 8601 | `2024-03-15` | Specific date |
 | Keyword | `today`, `tomorrow`, `yesterday` | Relative to run date |
-| Relative | `+1`, `-7` | Days from `base_date` |
+| Relative | `+1`, `-7` | Days from the run date (not from `base_date`) |
 
 ### `weather` object fields
 

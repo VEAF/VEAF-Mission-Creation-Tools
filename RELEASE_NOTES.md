@@ -44,13 +44,24 @@
 
 - **Sur un serveur géré par DCSServerBot, la mission parle sur SRS par le bot**, sans lancer d'exe : plus de fenêtre de commande à chaque message. Sans le bot, rien ne change.
 - **La mission envoie au bot les canaux nommés de son plan radio** : la radio du site VEAF propose alors « Magic » ou « Archer » par leur nom.
+- **Les canaux propres à une campagne sont rangés sous leur rubrique** sur la radio du site : AWACS et ravitailleurs sous « Soutien », Home Base sous « Aérodromes », au lieu de « Autres ».
+
+---
+
+## 🚁 CTLD 2.2.1
+
+- **La FARP d'un Fat Cow continue de servir avec un ennemi à proximité** : un pilote éjecté qui attend son CSAR à moins de 1,5 km ne bloque plus l'équipe au sol.
+- **Le JTAC se commande depuis son menu F10** : choix de la cible (**Target Selection**), `Request 9-Line` qui affiche la fiche et la lit sur SRS, fréquence de nouveau affichée dans `JTAC Status`.
+- **Les troupes sont « Excellent » par défaut** (elles étaient « High ») ; `mission validate` signale un `ctld-config.yaml` ancien, et `ctld-upgrade` ajoute le réglage `troopSkill`.
+- Depuis la 2.2.0 : parachutage sous une vraie voile avec le mod ParaSim, un groupe largué marche avec son mortier et son JTAC, une FARP en cours d'installation ne peut plus être remballée, et la couche de carte des balises disparaît.
 
 ---
 
 ## 📚 Documentation
 
 - **La campagne persistante a sa documentation complète** : six pages guidées, en français et en anglais (présentation, mise en place, fonctionnement, ravitaillement, guide du pilote, administration).
-- **Toute la documentation française a été relue.**
+- **Le pilote a deux nouvelles pages** : la carte de campagne du site (règle, coordonnées, markpoints, panneaux, ce que voit chaque profil, le Temps réel du game master) et la radio du site (page Radio, bouton casque de la carte, touche pour parler).
+- **Toute la documentation a été relue contre le code, en français et en anglais** : menus F10, valeurs par défaut, commandes et options corrigés là où la doc s'était écartée des outils.
 
 ---
 

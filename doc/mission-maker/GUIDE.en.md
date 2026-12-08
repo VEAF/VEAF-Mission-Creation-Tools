@@ -186,8 +186,9 @@ To start your own mission, begin with `mission prepare` rather than a copy of th
 1. Create a folder for your mission project (this is your Git repository)
 2. Copy your existing `.miz` file there
 3. Run `.\veaf-tools-updater.exe` to fetch all VEAF scripts
-4. Extract your mission: `.\veaf-tools.exe mission extract my-mission.miz`
-5. Configure modules in `mission.yaml` and optionally `src/scripts/mission-script.lua`
+4. Prepare the folder: `.\veaf-tools.exe mission prepare .` creates `mission.yaml` and the folder structure; `extract` alone does not create `mission.yaml`
+5. Extract your mission: `.\veaf-tools.exe mission extract my-mission.miz`
+6. Configure modules in `mission.yaml` and optionally `src/scripts/mission-script.lua`
 
 Recommended project layout:
 
@@ -233,7 +234,8 @@ If you have a custom `src/scripts/mission-script.lua`, it is also injected autom
 3. Injects fresh `DO SCRIPT FILE` triggers for all VEAF scripts + your custom scripts
 4. Writes the final `.miz`
 
-The full build then runs any optional pipeline steps whose configuration files are present (presets, waypoints, aircraft groups, weather):
+The full build then runs the pipeline steps (presets, waypoints, aircraft groups, weather).
+Most only run when their configuration file is present; the two aircraft steps inject the shipped catalogue when your file is missing or empty, and the spawn data is always injected (see [Configuring the build pipeline](#configuring-pipeline)):
 
 ```mermaid
 flowchart TD
@@ -266,7 +268,7 @@ flowchart TD
 
 > **Note — templates and multiplayer slots**: the groups injected from `spawnables.yaml` and `dynamic-slot-templates.yaml` are reusable **templates**. To keep them from showing up as pickable slots in the multiplayer briefing, the build automatically hides them from the slot list (`hiddenOnPlanner`/`hiddenOnMFD`) and locks them with a password. Dynamic-slot spawning (which references the template by name) stays fully functional.
 
-> **The shipped templates are a starting point, not a ready-made catalogue.** When a pilot takes a dynamic slot, DCS hands them the aircraft **as the template describes it**: loadout, livery, frequencies. Of the 52 templates shipped by default, **only 9 carry a loadout** — an A-10C II or an F-14B come out armed and painted, a UH-1H, an F/A-18C or an M-2000C come out **bare**. This is not a build defect: the template-to-aircraft link works, the template itself is empty.
+> **The shipped templates are a starting point, not a ready-made catalogue.** When a pilot takes a dynamic slot, DCS hands them the aircraft **as the template describes it**: loadout, livery, frequencies. Of the 122 templates shipped by default, **only 36 carry a loadout** — an A-10C II, an F-14B or an F/A-18C come out armed, a UH-1H, an AV-8B or a Ka-50 come out **bare** (counted on the shipped catalogue on 2026-12-08). This is not a build defect: the template-to-aircraft link works, the template itself is empty.
 >
 > To give your pilots equipped aircraft, set them up **once** in a mission (in the DCS Mission Editor, with the loadout and livery you want), then regenerate the file from that mission:
 >
@@ -391,15 +393,23 @@ Set passwords (SHA-1 hashes — that is what `veafSecurity` compares) in `missio
 ```yaml
 security:
   disabled: false
-  password_hashes:
+  password_hashes:              # opens KNOWN_PILOT and SENIOR_PILOT
     - "<SHA-1 hash of your password>"
+  password_mm_hashes:           # the Mission Master password (MM tier)
+    - "<SHA-1 hash of the Mission Master password>"
 ```
+
+`password_hashes` replaces the shipped passwords, which are public.
+Once you declare it, no password opens the `ADMIN` tier any more: it then comes from the pilot's level in `veaf-pilots.txt`.
+`.\veaf-tools.exe password-hash` computes a password's hash.
 
 ---
 
 ## Configuring the build pipeline {#configuring-pipeline}
 
-Beyond the Lua modules that run inside DCS, `veaf-tools mission build` can chain **pipeline steps** at build time: they inject data into the `.miz` (radio presets, waypoints, aircraft groups, weather variants) from separate YAML files placed in `src/`. Each step is **auto-detected** (it runs when its config file exists) and is controlled from the `pipeline:` section of `mission.yaml`.
+Beyond the Lua modules that run inside DCS, `veaf-tools mission build` can chain **pipeline steps** at build time: they inject data into the `.miz` (radio presets, waypoints, aircraft groups, weather variants) from separate YAML files placed in `src/`. The presets, waypoints, warehouses and weather steps are **auto-detected**: they run when their config file exists.
+The two aircraft steps (`spawnable_aircrafts`, `dynamic_slot_templates`) inject the shipped catalogue, filtered to the mission's era, when your file is missing or empty; the `spawn_data` step always runs.
+All of them are controlled from the `pipeline:` section of `mission.yaml`, and `<step>: false` turns one off.
 
 | Step | Role | Detailed schema |
 |------|------|-----------------|
@@ -565,7 +575,7 @@ The build tells you how many it added.
 | `explore-cockpit` | Explore a live cockpit: name a control to see it, or move one to name it. |
 | `generate-config` | Generate a documented mission.yaml template for a mission folder. |
 | `inject-bridge` | Embed the dcs-bridge + a start trigger into a .miz, turning it into a bridge mission. |
-| `ai-setup` | Connect the PC's AI assistants (Claude Desktop, Claude Code, Codex, Antigravity, Gemini CLI, OpenCode) to the VEAF tools — see [Create with an AI](AI_ASSISTANT_INSTALL.en.md). |
+| `ai-setup` | Connect the PC's AI assistants (Claude Desktop, Claude Code, Codex, Antigravity, Gemini CLI, OpenCode, Cherry Studio) to the VEAF tools — see [Create with an AI](AI_ASSISTANT_INSTALL.en.md). |
 | `mcp` | Start the LLM-assisted mission-editing MCP server (stdio). Declared in your AI assistant by `ai-setup`. |
 | `migrate-config` | Migrate a missionConfig.lua to v6 format (mission-script.lua). |
 | `resolve-checklist` | Fill in the technical fields of a guided checklist written in plain words. |
@@ -620,7 +630,7 @@ If you need to run a single step in isolation (e.g. inject weather only, without
 
 </details>
 
-Commit the contents of `src/` to Git — not the built `.miz`. Use `extract` once to bootstrap the source folder from an existing mission:
+Commit the contents of `src/` to Git — not the built `.miz`. Use `extract` once to bootstrap the source folder from an existing mission, after `mission prepare` has created `mission.yaml`:
 
 ```powershell
 .\veaf-tools.exe mission extract my-mission.miz
@@ -896,7 +906,7 @@ Two cases where that is not what happens:
 | `ctld.initialize(configurationCallback)` in `mission-script.lua` | nothing to write: the build generates CTLD's start-up |
 
 !!! note "CTLD 2.1.0: three v1 behaviours are back by default"
-    The tools ship CTLD 2.1.0 since 6.39.0. Three defaults change from CTLD 2.0.0:
+    6.39.0 moved the tools to CTLD 2.1.0. Three defaults change from CTLD 2.0.0:
 
     - **Dropped groups act on their own.** Dropped troops and vehicles go for the nearest enemy within `maximumSearchDistance` (4000 m), otherwise walk to a random point within `maximumMoveDistance` (2000 m). Set both to `0` to keep them where they are dropped.
     - **What CTLD creates can be driven** (Combined Arms players, game masters). `spawnedUnitsPlayerCanDrive: false` gives back the 2.0.0 behaviour.
@@ -904,6 +914,19 @@ Two cases where that is not what happens:
 
     An existing `ctld-config.yaml` keeps its values: `validate` reports the new settings, `ctld-upgrade` writes them at their default.
     A SAM system's group is now named `<type>_CTLD_AA_<id>`: adapt a mission script that looked for the old name.
+
+!!! note "CTLD 2.2: troops are Excellent by default"
+    The tools ship CTLD 2.2.1 since 6.43.0.
+    The new setting `troopSkill` sets the troops' skill: `Average`, `Good`, `High`, `Excellent` or `Random`, `Excellent` by default.
+    Troops used to be `High`, and parachuted troops drew a random skill, soldier by soldier.
+    On an older `ctld-config.yaml`, `.\veaf-tools.exe mission ctld-upgrade` writes this setting at its default.
+
+    The animated paratroopers need the [ParaSim](https://github.com/FullGas1/ParaSim/releases) mod 0.3.0 or later on the server.
+    Without it, CTLD keeps its virtual parachute, as before.
+
+    The beacon map layer is gone, with its five settings.
+    A configuration that still sets them loads as before.
+    Details: [CTLD 2.2.0 release notes](https://github.com/VEAF/CTLD/releases/tag/published-v2.2.0).
 
 !!! warning "Missions built with veaf-tools 6.14.0 or earlier: rebuild them"
     Those versions did not write the line that starts CTLD. In game this shows up as **no CTLD
@@ -1163,7 +1186,7 @@ dcs_bridge:
   lua_path: /path/to/VEAF-dcs-bridge/src/lua/dcs-bridge.lua
 ```
 
-The path can be absolute or relative to the mission folder.
+The path can be absolute, or relative to the folder you run `veaf-tools` from: in practice the mission folder, where the build is run.
 
 ### Load order
 
@@ -1204,7 +1227,7 @@ If the log shows an error you cannot explain, [Getting help](../SUPPORT.en.md) s
 ## Resources
 
 - [Scripts Reference](scripts/README.en.md) — all scripts with configuration details
-- [CLI Reference](../CLI_REFERENCE.en.md) — all 25 `veaf-tools` commands, arguments and options
+- [CLI Reference](../CLI_REFERENCE.en.md) — all 49 `veaf-tools` commands, arguments and options
 - [Lua API Reference](../LUA_API_REFERENCE.en.md) — complete Lua API documentation
 - [v6 demo mission](https://github.com/VEAF/VEAF-Demo-Mission-v6/blob/main/README.en.md) — every feature in game, with a guided tour ([see above](#demo-mission))
 - [VEAF Discord](https://www.veaf.org/discord) — community help

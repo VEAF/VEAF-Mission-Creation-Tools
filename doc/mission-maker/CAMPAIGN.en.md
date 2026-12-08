@@ -145,7 +145,7 @@ A size class is a set of parameters of the CAS generators: the garrison has as m
 | shipped class | `size` | `defense` | `armor` | long-range SAM | units (average, min – max) |
 |---|---|---|---|---|---|
 | `outpost` | 1 | 3 | 1 | no | not measured yet (23, from 12 to 36, at defence 1) |
-| `airfield` | 1 | 5 | 2 | no | not measured yet (≈ 31 at defence 3) |
+| `airfield` | 1 | 5 | 2 | no | about 34 (40 draws on 2026-11-22, air defence included) |
 
 The figures in brackets come from 40 draws on 2026-10-06, before the air defence went up.
 Since 2026-11-18 an airfield draws an air defence group of level 4 or 5 (SA-8, SA-15, Tunguska in the modern era; since 2026-11-22, a Tor M2 in place of an SA-15 and a Pantsir in place of a Tunguska one time in two) — **a single one** since 2026-11-19: two groups of level 5 gave Aleppo 32 units and 121 missiles — and an outpost one group of about level 3 (Strela-10, Strela-1); before, an airfield had only short-range infrared SAMs and an outpost a Shilka.
@@ -215,6 +215,8 @@ The mission writes everything the next one depends on — each zone's owner, gar
 <Saved Games>\DCS\Missions\Saves\<campaign name>\mission-NN.state
 ```
 
+In the folder name, any character other than an unaccented letter, a digit, a space, `-` or `_` becomes `_`.
+
 It writes it every `state_write_seconds` during the flight, and at the end of the mission: a server that crashes loses one interval at most.
 Every write starts with a complete temporary (`mission-NN.state.tmp`).
 When `os` is available the temporary replaces the file; otherwise the file is written in turn.
@@ -281,7 +283,7 @@ The folder `campaign next` creates has `pipeline.weather: false` as the last blo
 
 - **The date moves on with the campaign**: mission N+1 takes place the day after mission N, whose date `campaign apply` keeps in the campaign state. The first one takes `start_date` from `campaign.yaml`, or the template's date.
 - **The time serves the mission**: `start_time` from `campaign.yaml`, a clock time (`"06:30"`) or a solar expression (`sunrise+30*60`, the default). The expression is computed for the campaign's ground — the centre of its zones — and the mission's date, on the theatre's clock: sunrise over Colchis, not over the Caucasus map's point.
-- **The weather may change from one mission to the next, the ground stays visible**: no clouds, few or scattered, based between 1,500 and 3,500 m, visibility 8 km or more (10 km or more is written as 80 km, DCS's maximum, and that is what `campaign next` reports), neither fog nor rain — CAVOK or nearly. The draw depends on the campaign's name and the mission's number: the same mission draws the same sky again.
+- **The weather may change from one mission to the next, the ground stays visible**: no clouds, few or scattered, based between 1,500 and 3,500 m, visibility 8 km or more (9 km or more is written as 80 km, DCS's maximum; the mission briefing shows it as "10 km or more"), neither fog nor rain — CAVOK or nearly. The draw depends on the campaign's name and the mission's number: the same mission draws the same sky again.
 
 DCS rains only under its "rainy" clouds, which are overcast: light rain under a clear sky does not exist, so a campaign's weather never has rain.
 

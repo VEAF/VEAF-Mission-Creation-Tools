@@ -13,7 +13,7 @@ Allow an hour, half of it inside DCS.
 > **You have Claude, Gemini or another AI?**
 > It can walk this whole path for you: you describe the mission in plain language, it creates the folder, places the groups, validates and builds.
 > This tutorial is still useful to understand what it does and to check what it produces.
-> To wire it to VMCT — Claude Desktop, Claude Code, Codex, Antigravity, Gemini CLI, OpenCode, another MCP-capable AI, or a chat AI that can only advise — see [Install the AI assistant](AI_ASSISTANT_INSTALL.en.md): once the tools are installed, one command, `.\veaf-tools.exe ai-setup`, is enough.
+> To wire it to VMCT — Claude Desktop, Claude Code, Codex, Antigravity, Gemini CLI, OpenCode, Cherry Studio, another MCP-capable AI, or a chat AI that can only advise — see [Install the AI assistant](AI_ASSISTANT_INSTALL.en.md): once the tools are installed, one command, `.\veaf-tools.exe ai-setup`, is enough.
 
 ---
 
@@ -132,6 +132,7 @@ modules:
   SPAWN: true
   SHORTCUTS: true  # built-in aliases (-shilka, -sa2, …)
   INTERPRETER: true
+  SECURITY: true   # the /secu verbs (elevate, …); turn the level check off with `security: disabled: true`
   # ── Features ──
   NAMEDPOINTS: true
   MOVE: true
@@ -139,6 +140,7 @@ modules:
   WEATHER: true
   REMOTE: true
   AIRBASES: true
+  COMBATLOG: true  # every shot, hit and kill to a .jsonl, for the debrief (veaf-tools combat-log)
   # ── Combat ──
   GROUNDAI: true  # ground units AI behaviour (required by CASMISSION)
   CASMISSION: true  # `_cas` marker (no config)
@@ -226,16 +228,13 @@ That is expected: the mission is empty. The warnings describe exactly what you a
 modules it read**, the trigger injection, then the pipeline steps. It ends with "Processing
 complete!".
 
-> Active VEAF modules (22): AIRBASES, CACHE, CARRIER, CASMISSION, COMMANDS, CSAR, CTLD, EVENTS,
-> GRASS, GROUNDAI, INTERPRETER, MARKERS, MOVE, NAMEDPOINTS, RADIO, REMOTE, SHORTCUTS, SPAWN, TIME,
-> TRANSPORTMISSION, UNITS, WEATHER
+> Active VEAF modules (24): AIRBASES, CACHE, CARRIER, CASMISSION, COMBATLOG, COMMANDS, CSAR, CTLD, EVENTS, GRASS, GROUNDAI, INTERPRETER, MARKERS, MOVE, NAMEDPOINTS, RADIO, REMOTE, SECURITY, SHORTCUTS, SPAWN, TIME, TRANSPORTMISSION, UNITS, WEATHER
 
 That line is your acknowledgement of receipt: a module you have just added and which is not on it
 was not read. Modules that carry a list show how many entries they hold — you will see
 `COMBATZONE (1)` appear at step 8.
 
-The total depends on what you switched off: 22 here because `STTS` went to `false` at step 2, 23 if
-you left it on.
+The total depends on what you switched off: 24 here because `STTS` went to `false` at step 2, 25 if you left it on.
 
 **How to tell**: **two** files appeared.
 
@@ -435,7 +434,7 @@ it is there to catch.
 1. `validate` reports **0 errors**: the zone you named really is in the mission.
 2. The build lists your active modules, and `COMBATZONE` now carries its zone count:
 
-> Active VEAF modules (23): AIRBASES, CACHE, CARRIER, CASMISSION, **COMBATZONE (1)**, COMMANDS, …
+> Active VEAF modules (25): AIRBASES, CACHE, CARRIER, CASMISSION, COMBATLOG, **COMBATZONE (1)**, COMMANDS, …
 
 If you read `COMBATZONE (0)`, the module is active but your `combat_zones:` list came to nothing —
 an indentation mistake, almost always. If `COMBATZONE` does not appear at all, the block is not

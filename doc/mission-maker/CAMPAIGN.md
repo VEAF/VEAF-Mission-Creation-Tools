@@ -145,7 +145,7 @@ Une classe de taille est un jeu de paramètres des générateurs CAS : la garnis
 | classe livrée | `size` | `defense` | `armor` | SAM longue portée | unités (moyenne, min – max) |
 |---|---|---|---|---|---|
 | `outpost` | 1 | 3 | 1 | non | pas encore mesuré (23, de 12 à 36, à la défense 1) |
-| `airfield` | 1 | 5 | 2 | non | pas encore mesuré (≈ 31 à la défense 3) |
+| `airfield` | 1 | 5 | 2 | non | environ 34 (40 tirages du 2026-11-22, défense aérienne comprise) |
 
 Les nombres entre parenthèses sont ceux de 40 tirages du 2026-10-06, avant que la défense aérienne monte.
 Depuis le 18/11/2026, une base aérienne tire un groupe de défense aérienne de niveau 4 ou 5 (SA-8, SA-15, Tunguska à l'ère moderne ; depuis le 22/11/2026, un Tor M2 à la place d'un SA-15 et un Pantsir à la place d'un Tunguska une fois sur deux) — **un seul** depuis le 19/11/2026 : deux groupes de niveau 5 donnaient 32 unités et 121 missiles à Alep — et un avant-poste un groupe de niveau 3 environ (Strela-10, Strela-1) ; avant, une base n'avait que des SAM infrarouges de courte portée et un avant-poste une Shilka.
@@ -215,6 +215,8 @@ La mission écrit tout ce dont la suivante dépend — propriétaire de chaque z
 <Saved Games>\DCS\Missions\Saves\<nom de la campagne>\mission-NN.state
 ```
 
+Dans le nom du dossier, tout caractère autre qu'une lettre sans accent, un chiffre, une espace, `-` ou `_` devient `_`.
+
 Elle l'écrit toutes les `state_write_seconds` pendant le vol, et à la fin de la mission : un serveur qui plante ne perd qu'un intervalle.
 Chaque écriture commence par un temporaire complet (`mission-NN.state.tmp`).
 Quand `os` est disponible, le temporaire remplace le fichier ; sinon le fichier est écrit à son tour.
@@ -281,7 +283,7 @@ Le dossier que `campaign next` crée a `pipeline.weather: false` en dernier bloc
 
 - **La date avance avec la campagne** : la mission N+1 a lieu le lendemain de la mission N, dont `campaign apply` garde la date dans l'état de la campagne. La première prend `start_date` de `campaign.yaml`, ou la date du template.
 - **L'heure sert la mission** : `start_time` de `campaign.yaml`, une heure (`"06:30"`) ou une expression solaire (`sunrise+30*60`, la valeur par défaut). L'expression est calculée pour le terrain de la campagne — le centre de ses zones — et la date de la mission, à l'heure du théâtre : le lever du soleil de la Colchide, pas celui du point de la carte du Caucase.
-- **La météo peut changer d'une mission à l'autre, le sol reste visible** : nuages absents, peu nombreux ou épars, base entre 1 500 et 3 500 m, visibilité de 8 km ou plus (10 km ou plus s'écrit 80 km, le maximum de DCS, et c'est ce que `campaign next` annonce), ni brouillard ni pluie — CAVOK ou presque. Le tirage dépend du nom de la campagne et du numéro de la mission : la même mission retire le même ciel.
+- **La météo peut changer d'une mission à l'autre, le sol reste visible** : nuages absents, peu nombreux ou épars, base entre 1 500 et 3 500 m, visibilité de 8 km ou plus (9 km ou plus s'écrit 80 km, le maximum de DCS ; le briefing de mission l'annonce comme « 10 km ou plus »), ni brouillard ni pluie — CAVOK ou presque. Le tirage dépend du nom de la campagne et du numéro de la mission : la même mission retire le même ciel.
 
 DCS ne fait pleuvoir que sous ses nuages « pluvieux », qui sont couvrants : une pluie légère sous un ciel dégagé n'existe pas, donc la météo d'une campagne n'a jamais de pluie.
 

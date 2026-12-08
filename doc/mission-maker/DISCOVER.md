@@ -18,7 +18,7 @@ texte** qu'un outil recompose en `.miz` à chaque build, en y injectant les scri
 ```mermaid
 flowchart LR
     ME[Éditeur DCS] -->|extract| SRC[src/mission]
-    SRC --> BUILD[veaf-tools build]
+    SRC --> BUILD[veaf-tools mission build]
     YAML[mission.yaml] --> BUILD
     LUA[Scripts VEAF] --> BUILD
     BUILD --> MIZ[.miz jouable]
@@ -57,10 +57,9 @@ modules:
 
 ### 3. Le build
 
-`veaf-tools build` lit le dossier, **génère** `veaf-config.lua` depuis `mission.yaml`, injecte les
-déclencheurs qui chargent les scripts VEAF au démarrage, puis exécute les étapes optionnelles du
-pipeline dont il trouve le fichier. Vous n'ajoutez **jamais** un déclencheur VEAF à la main dans
-l'éditeur DCS.
+`veaf-tools mission build` lit le dossier, **génère** `veaf-config.lua` depuis `mission.yaml`, et injecte les déclencheurs qui chargent les scripts VEAF au démarrage.
+Il exécute ensuite les étapes du pipeline (pièce 5 ci-dessous).
+Vous n'ajoutez **jamais** un déclencheur VEAF à la main dans l'éditeur DCS.
 
 → [fiche : le build et son pipeline](concepts/build.md)
 
@@ -73,7 +72,10 @@ choisit lesquels sont chargés, et dans quel ordre.
 
 ### 5. Ce que le pipeline injecte
 
-Chaque fichier de `src/` alimente une étape, qui ne s'exécute que si le fichier est là :
+Chaque fichier de `src/` alimente une étape du pipeline.
+La plupart ne s'exécutent que si leur fichier est là.
+Trois font exception : sans `spawnables.yaml` ni `dynamic-slot-templates.yaml`, le build injecte le catalogue livré avec les outils, filtré sur l'époque de la mission ; et les données de `_spawn` sont toujours injectées, `spawn-groups.yaml` ne faisant qu'y ajouter les vôtres.
+Chaque étape se coupe par `<étape>: false` sous `pipeline:` dans `mission.yaml`.
 
 | Fichier | Ce qu'il produit dans la mission |
 |---|---|

@@ -47,8 +47,8 @@ Les [fiches par concept](concepts/README.md) sont ce que vous rouvrez ensuite, u
 
 ### 1. Installer les outils
 
-> **Le `.\` est obligatoire.** Le terminal Windows par défaut est PowerShell, qui ne cherche pas
-> dans le dossier courant — exprès. `cmd.exe` accepte les deux formes, donc `.\` marche partout.
+> **Le `.\` est obligatoire.** Le terminal Windows par défaut est PowerShell, qui ne cherche pas dans le dossier courant — exprès.
+> `cmd.exe` accepte les deux formes, donc `.\` marche partout.
 > Voir [PowerShell ou invite de commandes ?](GUIDE.md#powershell-vs-cmd).
 
 ```powershell
@@ -66,13 +66,16 @@ Ceci télécharge `veaf-tools.exe` et les scripts Lua VEAF dans votre répertoir
 
 Créez une mission `.miz` standard (placez vos unités, waypoints, météo, etc.). Pas besoin d'ajouter de trigger VEAF — l'outil de build s'en charge.
 
-### 3. Extraire la mission
+### 3. Préparer le dossier mission, puis y extraire la mission
 
 ```powershell
+.\veaf-tools.exe mission prepare .
 .\veaf-tools.exe mission extract ma-mission.miz
 ```
 
-Ceci extrait le `.miz` dans un dossier mission (répertoire courant par défaut) que vous pouvez versionner et configurer.
+`mission prepare` crée `mission.yaml` (le choix des modules) et la structure du dossier mission.
+`mission extract` y extrait ensuite le `.miz` (répertoire courant par défaut) ; ce dossier se versionne et se configure.
+`extract` seul ne crée pas `mission.yaml` : faites toujours `prepare` d'abord.
 
 ### 4. Configurer les modules
 
@@ -101,7 +104,7 @@ L'outil de build lit le dossier mission, **injecte automatiquement** le trigger 
 | [veafAirWaves](scripts/veafAirWaves.md) | Missions de combat aérien par vagues |
 | [veafSecurity](scripts/veafSecurity.md) | Protection par mot de passe pour serveurs multijoueurs |
 
-Voir le [catalogue complet des scripts](scripts/README.md) pour les 17+ modules.
+Voir le [catalogue complet des scripts](scripts/README.md) module par module.
 
 ---
 

@@ -59,6 +59,30 @@ R36 (the C-130 on Ramstein stand #111, 997 m out, reads `EQUIPMENT (AB_Ramstein)
 removed; GermanyCW turned out to have type-100 stands, so M2 was not needed. R4's answer — a C-130 on a
 `100` is moved up to 1 473 m away or seated inside a hangar — is in `known-limitations.yaml`.
 
+### R62. Shipped lots waiting on DCS with no entry here until 2026-12-08 — **no pilot needed**
+
+Found by the backlog reconciliation of 2026-12-08: these lots are 🧑 with their code merged, and their in-game check lived only in their ticket. Each item names the ticket that holds the full procedure.
+
+1. **Combat missions under MISSIONS** — [`FIX-COMBATMISSION-MENU-MISSING`](.backlog/FIX-COMBATMISSION-MENU-MISSING/PRD.md) 01 and 02. Rebuild the Caucasus Open Training v6 from `develop`, start it, open F10 → VEAF.
+   - **No « Activer la mission » at the VEAF root, and « Interception-VIP », « Attaque-Gudauta » and « Vague-Tu-160 » under MISSIONS from the start**: both tickets hold; close the lot.
+   - **The missions at the root, or MISSIONS empty**: the rebuild after the declarations does not run; read `dcs.log` for `veafCombatMission`.
+2. **The briefing in the kneeboard** — [`FIX-COWORK-SESSION-FINDINGS`](.backlog/FIX-COWORK-SESSION-FINDINGS/PRD.md) 08. Any mission built with briefing pages, one slot, open the kneeboard.
+   - **The briefing pages shown, in order, a JPEG page read like a PNG one**: close the lot.
+   - **A page missing, out of order, or a JPEG blank**: note which; the ticket reopens.
+3. **`farp-spot` against DCS** — [`FIX-FARP-PLACEMENT`](.backlog/FIX-FARP-PLACEMENT/PRD.md) 03. With the bridge on the Marianas OT, run `.\veaf-tools.exe dcs farp-spot MarianaIslands --at -22300,-12450` (Merizo, the example of `doc/CLI_REFERENCE.md`).
+   - **A spot about 1.2 km away, 2.5 m over 80 m, the one the mission's probe found**: close the lot.
+   - **Another spot, or none**: note the spot and its slope; the search or the slope test differs from the probe.
+4. **The parked F10 commands against the 8191 ceiling** — [`FEAT-RADIO-MENU-WATCH`](.backlog/FEAT-RADIO-MENU-WATCH/PRD.md) 04. Load a mission as a multiplayer server, park 9 000 commands for group 999999 through the bridge with VMCT's own call, have a client join.
+   - **`commandCount enormous` in the server's `dcs.log`**: the ceiling is real; the ticket's fix (submenus of a thousand) is due.
+   - **No such line, the client's menu works**: no ceiling at 9 000; close the ticket with the count.
+5. **The MarianaIslands sweeps** — [`FIX-OPEN-TRAINING-MARIANAS-FINDINGS`](.backlog/FIX-OPEN-TRAINING-MARIANAS-FINDINGS/PRD.md) 07. Run `terrain-sweep MarianaIslands`, `capture-map --parking` and `clear-ground-sweep` on MarianaIslands; ship the parking capture and the clear-ground catalogue. No verdict to read: the files are the result.
+6. **DCS's MGRS against the site's** — [`FEAT-CAMPAIGN-SITAC-UNITS`](.backlog/FEAT-CAMPAIGN-SITAC-UNITS/PRD.md) 06. On the Syria mission through the bridge, read `coord.LOtoLL` and `coord.LLtoMGRS` for 20 points spread over the map; the ticket compares them with the site's conversion.
+   - **Under 1 m everywhere**: the site may convert any point itself.
+   - **Above 1 m**: the ticket finds which part DCS does differently before the site shows any point.
+7. **An Open Training photo shoot end to end** — [`FIX-RECON-OT-FINDINGS`](.backlog/FIX-RECON-OT-FINDINGS/PRD.md). The four recon commands on one Open Training mission, no local script, as `doc/CLI_REFERENCE.md` (#recon-photos) says.
+   - **One picture per combat zone, rings and labels drawn, names in `veaf-config.lua` last**: close the lot.
+   - **A command stops or a picture is empty**: note which command and which zone.
+
 ### R61. A campaign base keeps its CTLD logistics, and a friendly player wakes his zone (#1450, #1455) — **no pilot for items 1, 2 and 4; a helicopter hovering for item 3**
 
 [`FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS`](.backlog/FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS/PRD.md) 01 and 02, and the load half of FEAT-CAMPAIGN-OBJECTIVE-LOGISTICS. On the mocks only: a base red in the `.miz` and blue in the campaign opens for blue at once, and a friendly player within `friendly_wake_radius` (5 km), landed or under 300 m and 150 km/h, wakes his zone. What the mocks cannot show: CTLD's real menu and smoke, and DCS's own altitude and speed of a hovering helicopter.

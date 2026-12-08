@@ -6,10 +6,6 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
-### [FEAT-CAMPAIGN-OBJECTIVE-LOGISTICS](FEAT-CAMPAIGN-OBJECTIVE-LOGISTICS/PRD.md) · 🔄
-
-A held campaign objective without a runway gets a CTLD logistic zone at its centre, drawn green like the `AB_` zones: it opens after two continuous minutes of its side's ground troops, unopposed, closes when the side loses the objective, and is open at once at load. Rex reported the missing green zones on 2026-12-07; decided by David on 2026-12-08.
-
 ### [FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS](FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS/PRD.md) · 🔄
 
 A blue pilot on a blue rear base of the campaign had no CTLD logistics on 2026-12-07: the logistics module took the campaign's ownership for a capture (class A→B) and waited for ground troops a sleeping zone never puts in the world, and Abu al-Duhur's garrison stands out of the probe's 2 km. Two fixes decided by David: a friendly player wakes his zone, and a campaign base's logistic zone follows the campaign's owner with no troops required.

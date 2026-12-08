@@ -1,6 +1,8 @@
 # FEAT-CAMPAIGN-OBJECTIVE-LOGISTICS — a held campaign objective without a runway gets a CTLD logistic zone
 
-Status: 🔄 in progress
+Status: ✅ done
+
+Flight check: on the Campagne server, a blue objective without a runway shows its green circle at load; a captured one opens after two minutes of blue troops and tells blue "Logistics available at …"; a crate or troops can be loaded there.
 
 Origin: Rex, on the Campagne server, 2026-12-07 (mission `Campagne_Oronte`): captured objectives show no green logistic zone on the F10 map.
 For an airfield, FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS (#1450) made the zone follow the campaign's owner.

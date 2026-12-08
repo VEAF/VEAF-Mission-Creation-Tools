@@ -1,6 +1,6 @@
 # 01 — The logistic zone of a held objective without a runway
 
-Status: 🔄 in progress
+Status: ✅ done
 Type: feature (Lua, `veafTransportMission`, `veafCampaign`)
 
 ## What

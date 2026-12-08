@@ -2688,10 +2688,10 @@ function TestCampaignBombers:test_an_impact_is_told_against_the_aim_and_the_near
 end
 
 --- A raid's bomber in the air at `point`, carrying `bomb` (guided when `guidance` is given).
-local function bomberAt(name, point, guidance)
+local function bomberAt(name, point, guidance, rounds)
   local unit = unitAt(point, { inAir = true })
   unit.getAmmo = function()
-    return { { count = 84, desc = { typeName = "weapons.bombs.GBU_38", category = Weapon.Category.BOMB, guidance = guidance } } }
+    return { { count = rounds or 84, desc = { typeName = "weapons.bombs.GBU_38", category = Weapon.Category.BOMB, guidance = guidance } } }
   end
   dcs_mocks.addGroup(name, {
     getUnits = function()
@@ -2783,6 +2783,54 @@ function TestCampaignBombers:test_a_guided_bomber_is_given_each_unit_of_the_clus
   luaunit.assertEquals(points[3].type, "Land")
   -- given once
   veafCampaignOps.followRaid(raid, 120)
+  luaunit.assertEquals(#missionsSet(raid.name), 1)
+end
+
+function TestCampaignBombers:test_a_guided_bomber_whose_targets_came_back_into_the_world_is_given_them_again()
+  -- its garrison reinforced while it flew, the group spawned again: new unit ids, and a B-1B armed on the old ones
+  -- flew to its egress with its 84 GBU-38 (2026-12-08)
+  start({ bombers = { min_distance = 50000 } })
+  local kobuleti = veafCampaign.zones["Kobuleti"]
+  local raid = veafCampaignOps.sendRaid("red", kobuleti, true, true)
+  raid.bomberAltitude = 7000
+  local ids = garrisonInTheWorld(kobuleti)
+  kobuleti.awake = true
+  bomberAt(raid.name, { x = 60000, y = 7000, z = 0 }, Weapon.GuidanceType.INS)
+  veafCampaignOps.followRaid(raid, 100)
+  luaunit.assertEquals(#missionsSet(raid.name), 1)
+  -- nothing replaced: given once
+  veafCampaignOps.followRaid(raid, 110)
+  luaunit.assertEquals(#missionsSet(raid.name), 1)
+  -- the first unit spawned again, under its name, with another id
+  local group = kobuleti.entry.garrison[1]
+  dcs_mocks.addUnit(veafCampaign.unitName(group, 1), { _id = 500, getPoint = unitAt(group.units[1]).getPoint })
+  veafCampaignOps.followRaid(raid, 120)
+  local missions = missionsSet(raid.name)
+  luaunit.assertEquals(#missions, 2)
+  local attacked = {}
+  for _, task in ipairs(missions[2].params.route.points[1].task.params.tasks) do
+    if task.id == "AttackUnit" then
+      table.insert(attacked, task.params.unitId)
+    end
+  end
+  luaunit.assertEquals(attacked[1], 500)
+  luaunit.assertEquals(#attacked, #ids)
+end
+
+function TestCampaignBombers:test_a_guided_bomber_that_released_keeps_its_targets()
+  start({ bombers = { min_distance = 50000 } })
+  local kobuleti = veafCampaign.zones["Kobuleti"]
+  local raid = veafCampaignOps.sendRaid("red", kobuleti, true, true)
+  raid.bomberAltitude = 7000
+  garrisonInTheWorld(kobuleti)
+  kobuleti.awake = true
+  bomberAt(raid.name, { x = 60000, y = 7000, z = 0 }, Weapon.GuidanceType.INS)
+  veafCampaignOps.followRaid(raid, 100)
+  -- its bombs on their way: a target that changes now is not worth turning back for
+  bomberAt(raid.name, { x = 40000, y = 7000, z = 0 }, Weapon.GuidanceType.INS, 80)
+  local group = kobuleti.entry.garrison[1]
+  dcs_mocks.addUnit(veafCampaign.unitName(group, 1), { _id = 500, getPoint = unitAt(group.units[1]).getPoint })
+  veafCampaignOps.followRaid(raid, 110)
   luaunit.assertEquals(#missionsSet(raid.name), 1)
 end
 

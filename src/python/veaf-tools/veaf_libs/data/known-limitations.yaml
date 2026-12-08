@@ -2674,3 +2674,18 @@ limitations:
     kept and fires once the ROE allows it.
   cost: |
     The first bought raid of the FIX-CAMPAIGN-RAID-EFFECTIVENESS measurements: its SEAD never fired.
+- id: attack-unit-on-a-respawned-unit-is-dropped
+  kind: dcs
+  area: scripting
+  title: "A group spawned again gets new unit ids, and an `AttackUnit` on an old id is dropped without a word"
+  measured: "2026-12-08"
+  symptom: |
+    A B-1B was given seven `AttackUnit` tasks (GBU-38) on Idlib's garrison at 10:46:46. At 10:49:36 a
+    supply helicopter reinforced the garrison, which spawns its group again whole: same unit names,
+    new ids. The bomber flew its route to the egress point 15 km out and turned home with its 84 bombs,
+    no release, no error in `dcs.log`.
+  workaround: |
+    Keep each target's name with its id, and before the release compare them: a unit found under its
+    name with another id was spawned again; give the attacker its targets anew.
+  cost: |
+    The unescorted raid of the FIX-CAMPAIGN-RAID-EFFECTIVENESS measurements: 600 credits, nothing hit.

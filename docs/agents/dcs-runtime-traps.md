@@ -1477,6 +1477,20 @@ kept and fires once the ROE allows it.
 
 *What it cost:* The first bought raid of the FIX-CAMPAIGN-RAID-EFFECTIVENESS measurements: its SEAD never fired.
 
+### A group spawned again gets new unit ids, and an `AttackUnit` on an old id is dropped without a word {#attack-unit-on-a-respawned-unit-is-dropped}
+
+Measured **2026-12-08**.
+
+A B-1B was given seven `AttackUnit` tasks (GBU-38) on Idlib's garrison at 10:46:46. At 10:49:36 a
+supply helicopter reinforced the garrison, which spawns its group again whole: same unit names,
+new ids. The bomber flew its route to the egress point 15 km out and turned home with its 84 bombs,
+no release, no error in `dcs.log`.
+
+**What to do:** Keep each target's name with its id, and before the release compare them: a unit found under its
+name with another id was spawned again; give the attacker its targets anew.
+
+*What it cost:* The unescorted raid of the FIX-CAMPAIGN-RAID-EFFECTIVENESS measurements: 600 credits, nothing hit.
+
 ## Weather and wind {#weather}
 
 ### The Mission Editor's ground wind is the 10 m wind only at the sea shore: inland, DCS flies up to 2.1 times it {#editor-ground-wind-is-not-the-surface-wind}

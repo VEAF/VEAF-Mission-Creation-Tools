@@ -2061,24 +2061,52 @@ end
 
 --- What a guided bomber attacks in a zone: the live garrison units within `GARRISON_CLUSTER` of its aim, and the
 --- zone's standing buildings.
---- @return table `{ id, building }` each
+--- @return table `{ id, name, building }` each
 function veafCampaignOps.raidTargets(zone, aim)
   local targets = {}
   for _, group in ipairs(zone.entry.garrison or {}) do
     for unitIndex, record in ipairs(group.units) do
-      local unit = record.alive and Unit.getByName(veafCampaign.unitName(group, unitIndex))
+      local name = veafCampaign.unitName(group, unitIndex)
+      local unit = record.alive and Unit.getByName(name)
       if unit and unit:isExist() and distance2d(unit:getPoint(), aim) <= veafCampaignOps.GARRISON_CLUSTER then
-        table.insert(targets, { id = unit:getID() })
+        table.insert(targets, { id = unit:getID(), name = name })
       end
     end
   end
   for index, structure in ipairs(zone.entry.structures or {}) do
-    local building = structure.alive and StaticObject.getByName(veafCampaign.structureName(zone, index))
+    local name = veafCampaign.structureName(zone, index)
+    local building = structure.alive and StaticObject.getByName(name)
     if building and building:isExist() then
-      table.insert(targets, { id = building:getID(), building = true })
+      table.insert(targets, { id = building:getID(), name = name, building = true })
     end
   end
   return targets
+end
+
+--- How many rounds a unit carries, all weapons together.
+local function roundsOf(unit)
+  local rounds = 0
+  for _, ammo in ipairs(unit:getAmmo() or {}) do
+    rounds = rounds + (ammo.count or 0)
+  end
+  return rounds
+end
+
+--- Whether a guided bomber that has released nothing yet has a target spawned again since it was given them: same
+--- name, another id. A garrison reinforced while the bomber flew is spawned again whole, and an `AttackUnit` on an id
+--- gone is dropped without a word: a B-1B flew to its egress with its 84 GBU-38 (2026-12-08).
+--- @return boolean
+function veafCampaignOps.targetsReplaced(raid, unit)
+  if roundsOf(unit) < (raid.armedRounds or 0) then
+    return false
+  end
+  for _, target in ipairs(raid.targets or {}) do
+    local object = target.building and StaticObject.getByName(target.name) or Unit.getByName(target.name)
+    if object and object:isExist() and object:getID() ~= target.id then
+      return true
+    end
+  end
+  return false
 end
 
 --- Give a raid's guided bomber its targets, once the target zone is all in the world: from where it is, one
@@ -2094,6 +2122,7 @@ function veafCampaignOps.armGuidedBomber(raid, unit)
   if #targets == 0 then
     return false
   end
+  raid.targets, raid.armedRounds = targets, roundsOf(unit)
   local here = unit:getPoint()
   local altitude = raid.bomberAltitude or here.y
   local tasks =
@@ -2482,6 +2511,9 @@ function veafCampaignOps.followRaid(raid, now)
     then
       raid.armed = "guided"
     end
+  elseif flying and raid.armed == "guided" and veafCampaignOps.targetsReplaced(raid, unit) then
+    veafCampaign.debug("FLIGHT", "raid on [%s]: its targets were spawned again, the bomber is given them anew", raid.target)
+    veafCampaignOps.armGuidedBomber(raid, unit)
   end
   if not unit then
     raid.done, raid.outcome = true, veafCampaignOps.endOf(raid.name)

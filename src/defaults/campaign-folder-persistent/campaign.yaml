@@ -81,6 +81,11 @@ dynamic:
   takeoff_threat_range: 40000
   sleep_seconds: 600
   max_awake_zones: 12
+  # a player of a zone's side wakes it: landed within this many metres of its centre, or in the air lower than
+  # friendly_wake_altitude (metres above the ground) and slower than friendly_wake_speed (km/h), a helicopter coming to load
+  friendly_wake_radius: 5000
+  friendly_wake_altitude: 300
+  friendly_wake_speed: 150
   attacks: [red]
   attack_seconds: 900
   supply: [red]

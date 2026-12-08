@@ -765,7 +765,10 @@ limitations:
     and closes when they leave. Giving a field to a side by script does not, on its own, open it.
   workaround: |
     Set the airfield's coalition in the Mission Editor rather than by script at start, or put ground
-    units of that side on the field for two minutes.
+    units of that side on the field for two minutes. A script that sets a field's coalition can call
+    `veafTransportMission.followCampaignOwner(airbaseName, side, announce)` right after, as a persistent
+    campaign does for its bases since FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS: the field then stays open
+    for that side with no troops, and the module no longer reads its coalition.
 - id: metar-weather-keeps-one-cloud-layer
   kind: tool
   area: pipeline

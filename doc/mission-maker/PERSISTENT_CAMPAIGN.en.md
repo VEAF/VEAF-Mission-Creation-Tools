@@ -458,7 +458,7 @@ sitac = {
 - `garrison` gives only the **counts** of units alive and in total, never their type: the composition stays hidden until the zone is reconnoitred, and the map is public. A neutral zone has none.
 - `capture` is there only during a capture; `structures`, only for a factory or a depot that has buildings.
 - `awake` is false for a sleeping zone.
-- `wake_reason` says why the zone is kept awake: `always` (a front zone, or the target of a sortie), `player` (an enemy player comes near), `ai` (an enemy aircraft or vehicle comes near). Absent when nothing calls for it. A sleeping zone may have one: it waits for a place among the awake zones (`max_awake_zones`). The bot gives it to the game master's view only.
+- `wake_reason` says why the zone is kept awake: `always` (a front zone, or the target of a sortie), `player` (an enemy player comes near), `ai` (an enemy aircraft or vehicle comes near), `friendly` (a player of its own side has landed on it or comes in low and slow). Absent when nothing calls for it. A sleeping zone may have one: it waits for a place among the awake zones (`max_awake_zones`). The bot gives it to the game master's view only.
 - `front` is the **front line** as the F10 map draws it: a list of segments, each `{ { lat, lon }, { lat, lon } }`, the edges between the cells of zones of different owners. It is empty when one side holds every zone.
 - `territory` gives each zone's **cell** (the tinted territory of the F10 map): `zone`, `owner` and `polygon`, a list of `{ lat, lon }` points (Leaflet's order). The cells come from the same computation as the front; their outer edge is the box around the zones, widened by `territory.margin`.
 - `convoys` keeps only the assault convoys still on the road; `units` counts their vehicles alive; `group` is the convoy's group name, the same as the `group` of its vehicles in `units`. The website uses it to place each convoy's truck at its lead vehicle, even when two convoys of one side head for the same zone.
@@ -556,16 +556,17 @@ It comes back exactly as it was:
 - **always**, when it is within `front_depth` (40 km) of the front line drawn on the map, or connected to a zone of another side, or targeted by a sortie: an enemy going round finds someone there;
 - when an **enemy player's aircraft** comes within `wake_radius` (60 km), or within its air defence's reach plus `reach_wake_margin` (20 km) when that reach is longer;
 - when an **enemy aircraft in the air**, AI included, comes within its air defence's reach plus `reach_wake_margin`: a long-range SAM therefore wakes much earlier than a zone with guns only;
-- when an **enemy ground group** that is no garrison (a convoy, troops dropped, a spawn) comes within `ground_wake_radius` (10 km).
+- when an **enemy ground group** that is no garrison (a convoy, troops dropped, a spawn) comes within `ground_wake_radius` (10 km);
+- when a **player of its own side** is within `friendly_wake_radius` (5 km) of its centre, landed, or in the air lower than `friendly_wake_altitude` (300 m) above the ground and slower than `friendly_wake_speed` (150 km/h): a helicopter coming to load finds its base guarded. A friend passing high or fast wakes nothing.
 
-Only a zone's enemies wake it; vehicles placed in the editor and aircraft not yet activated wake nothing.
+Among AI aircraft and ground groups, only a zone's enemies wake it; vehicles placed in the editor and aircraft not yet activated wake nothing.
 A defence's reach is its missiles', read from DCS while the zone is awake and kept in the save; a zone never seen awake has an assumed reach (75 km with a long-range SAM, 20 km otherwise).
 It disappears when nobody has come near for `sleep_seconds` (600 s), except near the front.
 Awake, a zone keeps its garrison `sleep_margin` (20 km) farther than it wakes: a player hovering around 60 km does not make it disappear and appear again.
 Asleep for less than `wake_rest_seconds` (300 s), it wakes for the front, a sortie or a player only, not for an AI aircraft passing by.
 
 At most `max_awake_zones` (12) zones of the rear are awake at once; the front and the targets of sorties do not count.
-When the cap is reached, a zone wanted by a player takes the place of a zone only AI wants, or of a zone wanted by a player farther away; between zones wanted by AI, the first keeps its place, so that passing aircraft do not make zones appear and disappear in a loop.
+When the cap is reached, a zone wanted by a player takes the place of a zone only AI wants, or of a zone wanted by a player farther away; a zone wanted by a friendly player comes after all the others; between zones wanted by AI, the first keeps its place, so that passing aircraft do not make zones appear and disappear in a loop.
 Only one zone wakes per 10-second beat, so the whole front does not appear in one go.
 Its garrison comes group by group, about `wake_units_per_beat` (10) units per beat, its long-range battery last, a group never split (a launcher apart from its radar does not fire): Hama's 42 units in one go froze the server; the garrison of a zone just taken comes the same way.
 
@@ -1135,6 +1136,9 @@ garrison_types:
 | `wake_rest_seconds` | 300 | a zone asleep for less than this does not wake for an AI aircraft |
 | `wake_units_per_beat` | 10 | the units of a garrison that appear per beat, at a wake or after a capture; a group is never split |
 | `max_awake_zones` | 12 | zones of the rear awake at once (the front and the targets of sorties do not count) |
+| `friendly_wake_radius` | 5000 | metres: a player of a zone's side, landed or low and slow, this close to its centre wakes it |
+| `friendly_wake_altitude` | 300 | metres above the ground below which a friendly player in the air counts |
+| `friendly_wake_speed` | 150 | km/h below which a friendly player in the air counts |
 | `attacks` | `[red]` | the sides that counter-attack on their own |
 | `attack_seconds` | 900 | interval between two counter-attacks of a side |
 | `max_convoys` | 3 | a side's assault convoys on the road, at most |

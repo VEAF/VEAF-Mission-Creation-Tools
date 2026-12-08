@@ -269,6 +269,13 @@ function TestCampaignSitac:test_a_zone_says_why_it_is_awake()
   luaunit.assertNil(sitacZone(sitac, "Kafr Naya").wake_reason)
 end
 
+function TestCampaignSitac:test_a_zone_woken_by_a_friendly_player_says_so()
+  -- FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS 01: a player of its own side landed on it
+  veafCampaign.zones["Anadan"].awake = true
+  veafCampaign.zones["Anadan"].wakeReason = "friendly"
+  luaunit.assertEquals(sitacZone(veafCampaign.stateTable().sitac, "Anadan").wake_reason, "friendly")
+end
+
 function TestCampaignSitac:test_the_connections_are_pairs_of_zone_names()
   local sitac = veafCampaign.stateTable().sitac
   luaunit.assertEquals(sitac.connections, { { "Minakh", "Kafr Naya" }, { "Kafr Naya", "Tal Rifaat" }, { "Tal Rifaat", "Anadan" } })

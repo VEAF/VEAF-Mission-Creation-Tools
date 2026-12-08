@@ -1550,4 +1550,157 @@ function TestVeafTransportAirbaseLogisticsSettings:test_a_tick_longer_than_two_m
   luaunit.assertTrue(state.active)
 end
 
+-- ---------------------------------------------------------------------------
+-- TestVeafTransportAirbaseLogisticsCampaign — FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS ticket 02
+--
+-- A persistent campaign decides who owns its bases. On 2026-12-07 Taftanaz was red in the .miz and
+-- blue in the campaign: the tick took the campaign's setCoalition for a capture, reclassified the
+-- field A→B, and waited for blue ground troops a sleeping zone never puts in the world. Abu al-Duhur's
+-- garrison, awake, stood 2 to 3 km from the stand, out of the 2 km probe.
+-- ---------------------------------------------------------------------------
+
+TestVeafTransportAirbaseLogisticsCampaign = {}
+
+function TestVeafTransportAirbaseLogisticsCampaign:setUp()
+  dcs_mocks.reset()
+  veafAirbases.Airbases = {}
+  veafTransportMission.airbaseLogisticState = {}
+  veafTransportMission.airbaseLogisticsTaskId = nil
+  dcs_mocks.searchObjectsObjects = {} -- no ground unit anywhere: the sleeping garrison of a rear zone
+end
+
+function TestVeafTransportAirbaseLogisticsCampaign:tearDown()
+  veafAirbases.Airbases = nil
+  veafTransportMission.airbaseLogisticState = {}
+  veafTransportMission.airbaseLogisticsTaskId = nil
+  dcs_mocks.reset()
+end
+
+--- A field red in the .miz, registered by the real initialiser, then set blue the way the campaign does.
+function TestVeafTransportAirbaseLogisticsCampaign:_redInTheMizBlueInTheCampaign(name)
+  local dcsAirbase = mutableDcsAirbase(coalition.side.RED, threeStands())
+  veafAirbases.Airbases = { makeAirbaseRecord(name, Airbase.Category.AIRDROME, dcsAirbase) }
+  veafTransportMission.initializeAllLogisticInCTLD()
+  CTLDZoneManager._instance.calls = {}
+  dcs_mocks.messages = {}
+  dcsAirbase._set(coalition.side.BLUE)
+  veafTransportMission.followCampaignOwner(name, coalition.side.BLUE, false)
+  return dcsAirbase, veafTransportMission.airbaseLogisticState[name]
+end
+
+function TestVeafTransportAirbaseLogisticsCampaign:test_a_base_the_campaign_gives_blue_is_open_for_blue_without_troops()
+  local _, state = self:_redInTheMizBlueInTheCampaign("Taftanaz")
+
+  local registered = zoneManagerCalls("registerFOBAsLogistic")
+  luaunit.assertEquals(#registered, 1, "the zone moves to blue at once")
+  luaunit.assertEquals(registered[1].args[1], "AB_Taftanaz")
+  luaunit.assertEquals(registered[1].args[4], coalition.side.BLUE)
+  luaunit.assertTrue(state.active)
+  luaunit.assertEquals(state.holder, coalition.side.BLUE)
+  luaunit.assertEquals(state.class, "A", "the campaign's owner is the field's home side, not a capture")
+  luaunit.assertEquals(state.homeCoalition, coalition.side.BLUE)
+  luaunit.assertEquals(#dcs_mocks.messages, 0, "at load the campaign says nothing")
+end
+
+function TestVeafTransportAirbaseLogisticsCampaign:test_the_tick_keeps_it_open_with_nobody_on_the_field()
+  local _, state = self:_redInTheMizBlueInTheCampaign("Taftanaz")
+  CTLDZoneManager._instance.calls = {}
+
+  tickAfter(30, 10) -- five minutes, no ground unit within the probe
+
+  luaunit.assertTrue(state.active)
+  luaunit.assertEquals(state.holder, coalition.side.BLUE)
+  luaunit.assertEquals(state.class, "A")
+  luaunit.assertEquals(#zoneManagerCalls("deactivateLogisticZone"), 0)
+  luaunit.assertEquals(#logsContaining(nil, "reclassified"), 0, "no A→B any more")
+end
+
+function TestVeafTransportAirbaseLogisticsCampaign:test_the_tick_no_longer_reads_dcs_for_a_campaign_base()
+  -- Abu al-Duhur: the campaign alone decides, whatever DCS answers or whoever stands on the field
+  local dcsAirbase, state = self:_redInTheMizBlueInTheCampaign("Abu al-Duhur")
+  dcsAirbase._set(coalition.side.RED) -- a setCoalition that did not take, or DCS's own capture
+  dcs_mocks.searchObjectsObjects = { groundUnit(coalition.side.RED) }
+
+  tickAfter(30, 10)
+
+  luaunit.assertTrue(state.active)
+  luaunit.assertEquals(state.holder, coalition.side.BLUE)
+end
+
+function TestVeafTransportAirbaseLogisticsCampaign:test_a_capture_moves_the_zone_and_tells_both_sides()
+  local _, state = self:_redInTheMizBlueInTheCampaign("Taftanaz")
+  CTLDZoneManager._instance.calls = {}
+
+  veafTransportMission.followCampaignOwner("Taftanaz", coalition.side.RED, true)
+
+  local registered = zoneManagerCalls("registerFOBAsLogistic")
+  luaunit.assertEquals(#registered, 1)
+  luaunit.assertEquals(registered[1].args[4], coalition.side.RED)
+  luaunit.assertEquals(state.holder, coalition.side.RED)
+  luaunit.assertEquals(state.homeCoalition, coalition.side.RED)
+  luaunit.assertEquals(#messagesTo(coalition.side.BLUE), 1, "the loser is told")
+  luaunit.assertEquals(#messagesTo(coalition.side.RED), 1, "the captor is told it can load")
+end
+
+function TestVeafTransportAirbaseLogisticsCampaign:test_a_neutral_base_closes_its_zone()
+  local _, state = self:_redInTheMizBlueInTheCampaign("Taftanaz")
+  CTLDZoneManager._instance.calls = {}
+
+  veafTransportMission.followCampaignOwner("Taftanaz", coalition.side.NEUTRAL, true)
+
+  luaunit.assertEquals(#zoneManagerCalls("deactivateLogisticZone"), 1)
+  luaunit.assertFalse(state.active)
+  luaunit.assertNil(state.holder)
+  luaunit.assertEquals(#messagesTo(coalition.side.BLUE), 1)
+
+  CTLDZoneManager._instance.calls = {}
+  veafTransportMission.followCampaignOwner("Taftanaz", coalition.side.BLUE, true)
+  luaunit.assertTrue(state.active, "taken back, it opens again")
+  luaunit.assertEquals(#zoneManagerCalls("activateLogisticZone"), 1)
+end
+
+function TestVeafTransportAirbaseLogisticsCampaign:test_the_same_owner_again_calls_nothing()
+  self:_redInTheMizBlueInTheCampaign("Taftanaz")
+  CTLDZoneManager._instance.calls = {}
+
+  veafTransportMission.followCampaignOwner("Taftanaz", coalition.side.BLUE, true)
+
+  luaunit.assertEquals(#CTLDZoneManager._instance.calls, 0)
+  luaunit.assertEquals(#dcs_mocks.messages, 0)
+end
+
+function TestVeafTransportAirbaseLogisticsCampaign:test_a_base_the_module_does_not_know_is_left_alone()
+  -- logistics off, or CTLD not ready: no state, and the initialiser, if it runs later, reads the owner
+  -- the campaign already set
+  veafTransportMission.followCampaignOwner("Nowhere", coalition.side.BLUE, true)
+
+  luaunit.assertEquals(#CTLDZoneManager._instance.calls, 0)
+  luaunit.assertNil(veafTransportMission.airbaseLogisticState["Nowhere"])
+end
+
+function TestVeafTransportAirbaseLogisticsCampaign:test_a_makers_zone_covering_the_stand_stays_in_charge()
+  local dcsAirbase = mutableDcsAirbase(coalition.side.NEUTRAL, threeStands())
+  veafAirbases.Airbases = { makeAirbaseRecord("Covered", Airbase.Category.AIRDROME, dcsAirbase) }
+  veafTransportMission.initializeAllLogisticInCTLD()
+  CTLDZoneManager._instance.calls = {}
+  dcs_mocks.logisticZonesAtPoint = { { name = "LGZ_maker" } }
+
+  veafTransportMission.followCampaignOwner("Covered", coalition.side.BLUE, false)
+
+  luaunit.assertEquals(#zoneManagerCalls("registerFOBAsLogistic"), 0)
+  luaunit.assertFalse(veafTransportMission.airbaseLogisticState["Covered"].active)
+end
+
+function TestVeafTransportAirbaseLogisticsCampaign:test_a_mission_without_campaign_still_reclassifies()
+  -- nothing calls followCampaignOwner outside a campaign: a capture in flight is still A→B
+  local dcsAirbase = mutableDcsAirbase(coalition.side.RED, threeStands())
+  veafAirbases.Airbases = { makeAirbaseRecord("Ramstein", Airbase.Category.AIRDROME, dcsAirbase) }
+  veafTransportMission.initializeAllLogisticInCTLD()
+  dcsAirbase._set(coalition.side.BLUE)
+
+  veafTransportMission.updateAirbaseLogisticsZones()
+
+  luaunit.assertEquals(veafTransportMission.airbaseLogisticState["Ramstein"].class, "B")
+end
+
 os.exit(luaunit.LuaUnit.run())

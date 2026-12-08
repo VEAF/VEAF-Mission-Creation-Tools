@@ -176,3 +176,28 @@ class TestTheFile:
         # run again: nothing left to add
         assert not complete_campaign_kinds(_campaign(), tmp_path)
         assert presets.read_text(encoding="utf-8") == text
+
+    def test_a_plan_edited_by_hand_stays_valid_yaml(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        # children indented by 4, and a channel in flow style: the added line follows the first child, the flow
+        # channel is left as it is (review of PR #1462)
+        monkeypatch.setattr(
+            radio_plan,
+            "_support_channels",
+            lambda campaign, folder: {"AWACS-Magic": {"title": "AWACS Magic", "freqs": {"uhf": 282.2}}},
+        )
+        edited = _PLAN.replace(
+            "channels_collection:\n",
+            "channels_collection:\n"
+            "    campaign:\n"
+            "      Home-Base: { title: Home Base, freqs: { vhf: 118.025, uhf: 230.025 } }\n"
+            "      AWACS-Magic:\n"
+            "          title: AWACS Magic\n"
+            "          freqs: { uhf: 282.2 }\n",
+        )
+        presets = tmp_path / "src" / "presets.yaml"
+        presets.parent.mkdir()
+        presets.write_text(edited, encoding="utf-8")
+        assert complete_campaign_kinds(_campaign(), tmp_path)
+        collection = yaml.safe_load(presets.read_text(encoding="utf-8"))["channels_collection"]["campaign"]
+        assert collection["AWACS-Magic"]["kind"] == "support"
+        assert "kind" not in collection["Home-Base"]

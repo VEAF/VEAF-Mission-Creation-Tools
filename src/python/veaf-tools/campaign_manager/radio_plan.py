@@ -243,11 +243,17 @@ def complete_campaign_kinds(campaign: CampaignDefinition, mission_folder: Path) 
         children = block[index + 1 : children_end]
         completed += [block[index], *children]
         has_kind = any(child.strip().startswith("kind:") for child in children)
-        if alias in kinds and not has_kind:
-            completed.append(f"{' ' * (_indent(block[index]) + 2)}kind: {kinds[alias]}")
+        # a channel written in flow style (`Home-Base: { title: ... }`) has no child line to stand beside: left as is
+        if alias in kinds and children and not has_kind:
+            completed.append(f"{' ' * _indent(children[0])}kind: {kinds[alias]}")
         index = children_end
     updated = newline.join([*lines[: head + 1], *completed, *lines[end:]])
     if updated == text:
+        return False
+    try:
+        yaml.safe_load(updated)
+    except yaml.YAMLError:
+        # a plan edited by hand in a shape this text edit does not foresee: left untouched rather than broken
         return False
     with open(path, "w", encoding="utf-8", newline="") as handle:
         handle.write(updated)

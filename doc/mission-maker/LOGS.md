@@ -16,7 +16,7 @@ Depuis l'exécutable téléchargé avec la release :
 
 Sans argument, il rouvre les fichiers de la dernière session ; à défaut, le
 `dcs.log` courant (`Saved Games\DCS\Logs\dcs.log`). On peut aussi lui passer un
-chemin, ou faire glisser un fichier dessus.
+chemin, ou faire glisser un fichier sur l'icône de `veaf-logs.exe`.
 
 `veaf-logs.exe` est un programme Windows autonome, écrit en Go : un seul fichier d'une quinzaine de Mo, sans Python ni rien d'autre à installer.
 Ses sources sont dans `src/go/veaf-logs/`, dont le `README.md` dit comment le construire.
@@ -35,7 +35,7 @@ servers:
     host: dcs.veaf.org
     user: veaf
     port: 22                  # facultatif
-    key: ~/.ssh/id_ed25519    # facultatif : sinon l'agent SSH et les clés par défaut
+    key: ~/.ssh/id_ed25519    # facultatif : sinon id_ed25519, id_ecdsa ou id_rsa de ~/.ssh
     logs:
       private1: C:/Users/veaf/Saved Games/private1_server/Logs/dcs.log
       public1: C:/Users/veaf/Saved Games/public1_server/Logs/dcs.log
@@ -180,8 +180,8 @@ catégories, critères de recherche, portées du contexte. Trois profils sont
 fournis :
 
 - **Tout** — aucun filtre, la porte de sortie quand on s'est perdu ;
-- **Lecture** — le bruit ED masqué ;
-- **Diagnostic** — erreurs et avertissements, avec trois lignes de contexte.
+- **Lecture (sans le bruit ED)** — le bruit ED masqué ;
+- **Diagnostic (erreurs + contexte)** — erreurs et avertissements, avec trois lignes de contexte.
 
 `Enregistrer…` crée un profil ; les profils fournis ne sont ni modifiables ni
 supprimables. Dès qu'un filtre change, la liste repasse sur « Session courante » :
@@ -332,8 +332,8 @@ lit dans le préfixe : filtrer sur WARNING fait bien remonter les avertissements
 VEAF, CTLD ou CSAR.
 
 **Les archives s'ouvrent directement.** Les `.zip` de `Saved Games\DCS\Logs`
-contiennent aussi le vidage mémoire, la mission et le rapport dxdiag : le journal
-est choisi tout seul.
+contiennent aussi le vidage mémoire, la mission et le rapport dxdiag : seuls les fichiers `.log` et `.txt` sont proposés.
+Quand il en reste plusieurs, une liste demande lequel ouvrir.
 
 **Le journal n'est jamais verrouillé.** Sous Windows, un fichier maintenu ouvert
 ne peut pas être renommé — et c'est ce que DCS fait de son `dcs.log` à chaque

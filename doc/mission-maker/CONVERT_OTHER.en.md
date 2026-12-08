@@ -12,8 +12,8 @@ the mission was never built with the VEAF tools, so we **adopt** it.
 
 ## Usage
 
-```bash
-veaf-tools convert other <mission.miz> <output-folder>
+```powershell
+.\veaf-tools.exe convert other <mission.miz> <output-folder>
 ```
 
 With no argument (in an interactive terminal) the command opens the TUI wizard
@@ -26,8 +26,8 @@ Third-party missions are often distributed as a **release `.zip`** rather than a
 manual and a shortcut. Pass the archive you downloaded and `convert-other` adopts the `.miz`
 inside it:
 
-```bash
-veaf-tools convert other Foothold_CA_4.4.1_Multi_Language_Coldwar-Modern-Vietnam.zip <output-folder> --profile foothold
+```powershell
+.\veaf-tools.exe convert other Foothold_CA_4.4.1_Multi_Language_Coldwar-Modern-Vietnam.zip <output-folder> --profile foothold
 ```
 
 Only the `.miz` member is read; nothing else in the archive is written anywhere (the bundled
@@ -42,6 +42,7 @@ guessing which mission you meant.
 | `--force` | Overwrite an existing `mission.yaml` (otherwise left untouched) |
 | `--report-file` | Markdown report path (default `<output>/convert-other-report.md`) |
 | `--profile` | Conversion profile (bundled name, e.g. `foothold`, or a path to a `.yaml`) |
+| `--update` | Update an already adopted folder to a new upstream release (see [below](#update)) |
 
 ## Conversion profiles
 
@@ -63,8 +64,8 @@ mission-family-specific knowledge is applied — **data, not code** (see
   incompatible module makes **`veaf-tools mission validate` and the build fail** — including
   if you enable it by hand later.
 
-```bash
-veaf-tools convert other <mission.miz> <output-folder> --profile foothold
+```powershell
+.\veaf-tools.exe convert other <mission.miz> <output-folder> --profile foothold
 ```
 
 ### Bundled profiles
@@ -131,13 +132,13 @@ search.)
   `custom_scripts` order and dependencies.
 - Build and test the mission in DCS to confirm iso-functional behaviour.
 
-## Updating to a newer upstream `.miz` (`--update`)
+## Updating to a newer upstream `.miz` (`--update`) {#update}
 
 When the third-party author ships a new version (e.g. a Lekaa Foothold bump),
 re-import it into your already-adopted folder with `--update`:
 
-```bash
-veaf-tools convert other <new-upstream.miz> <output-folder> --profile foothold --update
+```powershell
+.\veaf-tools.exe convert other <new-upstream.miz> <output-folder> --profile foothold --update
 ```
 
 The new upstream can be the release `.zip` here too — same rule, exactly one `.miz` inside.

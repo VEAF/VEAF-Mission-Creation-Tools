@@ -58,7 +58,7 @@ flowchart TD
 
 | Area | v5 | v6 |
 |------|----|----|
-| **DCS trigger** | Manual `DO SCRIPT FILE` triggers pointing at each `.lua` file | Single trigger injected automatically by `veaf-tools mission build`; no manual trigger work |
+| **DCS trigger** | Manual `DO SCRIPT FILE` triggers pointing at each `.lua` file | Loading triggers injected automatically by `veaf-tools mission build`; no manual trigger work |
 | **Build toolchain** | No build step — scripts loaded directly from disk at mission start | `.\veaf-tools.exe mission build` assembles the `.miz` from `src/mission/` + `src/scripts/` |
 | **Build script** | Complex `build.cmd` with one line per inject command | No `build.cmd` — just run `.\veaf-tools-updater.exe` then `.\veaf-tools.exe mission build`; your own steps go in a script of your own ([Your own steps after the build](#post-build-steps)) |
 | **Auto-inject pipeline** | Each inject command (`inject-presets`, `inject-waypoints`, etc.) had to be added manually to `build.cmd` | `veaf-tools mission build` auto-detects and runs each step when the matching file is present in `src/` |
@@ -140,11 +140,11 @@ What each v5 construct becomes — some were renamed, others are unchanged and t
 
 | v5 | v6 |
 |----|-----|
-| `veaf.SecurityDisabled = true` | **Both** spellings work: `veafSecurity.SecurityDisabled` is the recommended name, `veaf.SecurityDisabled` is still honoured. Nothing urgent to change |
-| `veafSpawn.Keyphrase` set at top-level | Still `veafSpawn.Keyphrase` — unchanged |
+| `veaf.SecurityDisabled = true` | Still `veaf.SecurityDisabled` — unchanged. The old `veafSecurity.SecurityDisabled` still works, but it is deprecated and writes a warning to `dcs.log`: replace it with `veaf.SecurityDisabled`. In v6 the simplest is `security: disabled: true` in `mission.yaml` |
+| `veafSpawn.SpawnKeyphrase` set at top-level | Still `veafSpawn.SpawnKeyphrase` — unchanged |
 | `veafAssets.Assets` inline table | Same table format — unchanged |
 | Loading individual `.lua` files via `DO SCRIPT FILE` | Automatic — do not add these triggers manually |
-| `IADS` scripts loaded manually | Load them via `src/scripts/` — they are picked up automatically |
+| `IADS` scripts loaded manually | Skynet ships with VEAF: enable `modules.SKYNET` in `mission.yaml`, without copying the script. Any other script of yours goes in `src/scripts/`, which is loaded automatically |
 
 #### 5. Verify with a test build
 
@@ -154,18 +154,19 @@ What each v5 construct becomes — some were renamed, others are unchanged and t
 
 Open the resulting `.miz` in DCS, load the mission, and confirm:
 - No duplicate `DO SCRIPT FILE` triggers in the trigger editor
-- The v6 VEAF MCT loader trigger is present (named something like `VEAF scripts loader`)
+- The v6 VEAF MCT loading triggers are present: `VEAF scripts loading method`, `VEAF scripts loading - static`, `Mission scripts loading - static`…
 - Radio menus and marker commands work as expected
 
 #### 6. Set up version control
 
+Create the `.gitignore` file first (see the [recommended .gitignore](#recommended-gitignore)): `published/`, `veaf-tools.exe` and `*.miz` are build artifacts, they do not go into Git.
+Then:
+
 ```powershell
 git init
-git add src/ .gitignore
+git add src/ mission.yaml .gitignore
 git commit -m "feat: migrate my-mission to VEAF MCT v6"
 ```
-
-Add `published/` and `*.miz` to `.gitignore` — they are build artifacts.
 
 #### A mission with its own script layer {#own-script-layer}
 
@@ -173,7 +174,7 @@ When your v5 mission loads scripts of its own through the `scriptsToLoad` list o
 
 - writes that list into `custom_scripts:`, in the same order (`missionConfig.lua` excepted, since it is migrated);
 - reads every script of `src/scripts`, not only `missionConfig.lua`: a module one of them calls into is enabled, and a module one of them **starts** (`veafXxx.initialize(…)`, or the carrier's `initializeCarrierGroups`) is enabled with `initialized_by_mission: true`, so the build does not start it a second time — CSAR and Skynet included (CTLD is only enabled: its v6 start stays with VEAF);
-- says apart, among the settings it cannot carry, those your script **computes** (read from data, a function call) rather than writes as a value.
+- tells apart, among the settings it cannot carry, those your script **computes** (read from data, a function call) rather than writes as a value.
 
 The whole method is in [Porting a mission with its own script layer](custom-script-layer.en.md).
 
@@ -217,6 +218,8 @@ cd my-mission
 
 #### 2. Install VEAF MCT v6
 
+Copy `veaf-tools-updater.exe` into the folder and run:
+
 ```powershell
 .\veaf-tools-updater.exe
 ```
@@ -231,10 +234,10 @@ Extract your vanilla `.miz` into the source folder, then run the build, which in
 ```
 
 This:
-1. Extracts `vanilla.miz` into `src/mission/`
-2. Creates default `mission.yaml` and `src/scripts/mission-script.lua`
-3. Injects the v6 VEAF loader trigger
-4. Rebuilds a new `.miz` next to the folder
+1. `extract` extracts `vanilla.miz` into `src/mission/`
+2. `build` creates the missing default files: `mission.yaml`, `src/scripts/mission-script.lua`…
+3. `build` injects the v6 VEAF loading triggers
+4. `build` writes a new dated `.miz` into the mission folder
 
 #### 4. Optionally: prepare the folder with defaults only
 
@@ -264,9 +267,9 @@ modules:
     enabled: true
   SPAWN:
     enabled: true
-  # Uncomment to enable CAS missions:
+  # CAS missions are on by default; to turn them off:
   # CASMISSION:
-  #   enabled: true
+  #   enabled: false
   # Uncomment to enable carrier ops:
   # CARRIER:
   #   enabled: true
@@ -279,7 +282,7 @@ See the [YAML reference](../MISSION_YAML_REFERENCE.en.md) and the individual scr
 #### 6. Keep your existing mission content
 
 Everything you built in the DCS Mission Editor (units, triggers, waypoints, zones) is preserved. VEAF does not remove or overwrite mission content — it only:
-- Adds a single loader trigger at mission start
+- Adds its loading triggers at mission start
 - Adds F10 radio menu entries at runtime
 - Responds to F10 map marker commands
 
@@ -322,10 +325,11 @@ my-mission/
 └── mission_20260516.miz        ← build output (do NOT commit)
 ```
 
-### Recommended .gitignore
+### Recommended .gitignore {#recommended-gitignore}
 
 ```gitignore
 published/
+veaf-tools.exe
 *.miz
 *.log
 __pycache__/
@@ -359,22 +363,16 @@ Module enable/disable is configured in `mission.yaml` → `modules:` — not in 
 
 ### "cannot load the presets file" after a conversion
 
-A `src/presets.yaml` already present before the conversion could be written against the **v5
-schema**: same name, same file format, but a different inner layout (`presets_definition:` instead
-of `presets_collection:`, one extra `coalitions:` level, radios defined inline inside each preset).
-`convert-v5` left it alone — it was in the right place — and the build then failed on the next step.
+A `src/presets.yaml` already present before the conversion may be written against the **v5 schema**: same name, same file format, but a different inner layout (`presets_definition:` instead of `presets_collection:`, one extra `coalitions:` level, radios defined inline inside each preset).
 
-`convert-v5` now detects that case **by the file's structure** and rewrites it in place, keeping the
-original as `backup_v5/src/presets.yaml`. The conversion report says so, with a warning for anything
-it could not settle on its own (a radio whose channels straddle two bands, for instance).
+`convert-v5` detects that case **by the file's structure** and rewrites it in place, keeping the original as `backup_v5/src/presets.yaml`.
+The conversion report says so, with a warning for anything it could not settle on its own (a radio whose channels straddle two bands, for instance).
 
-If you edit that file by hand, note that the loader now refuses a section it does not recognise
-instead of ignoring it in silence, and names the offending key, what it found there and what it
-expected.
+If you edit that file by hand, note that the loader refuses a section it does not recognise instead of ignoring it in silence, and names the offending key, what it found there and what it expected.
 
-### "VEAF scripts loader" trigger appears twice
+### The VEAF scripts load twice
 
-An old manual `DO SCRIPT FILE` trigger coexists with the v6 auto-injected one. `veaf-tools mission build` removes the old v5 triggers automatically (`--migrate-from-v5` option, on by default) — rebuilding is enough. Removing the trigger by hand in the DCS Mission Editor is only needed if you explicitly disabled that migration (`--no-migrate-from-v5`).
+An old manual `DO SCRIPT FILE` trigger coexists with the loading triggers v6 injects. `veaf-tools mission build` removes the old v5 triggers automatically (`--migrate-from-v5` option, on by default) — rebuilding is enough. Removing the trigger by hand in the DCS Mission Editor is only needed if you explicitly disabled that migration (`--no-migrate-from-v5`).
 
 ### Radio menus don't appear
 
@@ -415,6 +413,6 @@ Run `.\veaf-tools-updater.exe` first — the `published/` folder is missing or o
 
 ## See Also
 
-- [Mission Maker Guide](README.en.md) — general mission making workflow
+- [Mission Maker Guide](GUIDE.en.md) — general mission making workflow
 - [Scripts Reference](scripts/README.en.md) — all available modules
-- [CLI Reference](../CLI_REFERENCE.en.md) — all 25 `veaf-tools` commands, arguments and options
+- [CLI Reference](../CLI_REFERENCE.en.md) — all 49 `veaf-tools` commands, arguments and options

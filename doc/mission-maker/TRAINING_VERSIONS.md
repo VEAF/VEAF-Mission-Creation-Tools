@@ -110,11 +110,11 @@ Le build et `validate_mission` refusent le bloc, en nommant chaque problème :
 Rien de plus que le build habituel, depuis le dossier de la mission :
 
 ```powershell
-.\veaf-tools.exe build
+.\veaf-tools.exe mission build
 ```
 
 Le build annonce les cinq missions, puis, pour chaque version d'entraînement, combien de groupes il a retirés et combien de tirages il a posés.
-Pour une seule version : `.\veaf-tools.exe build --profile TRAINING_SEAD`.
+Pour une seule version : `.\veaf-tools.exe mission build --profile TRAINING_SEAD`.
 
 ## Avec l'assistant IA {#with-the-ai}
 

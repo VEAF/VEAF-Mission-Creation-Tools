@@ -59,7 +59,7 @@ Exemple : une couche qui enveloppe `veaf.getCarrierATCdata` déclare `CARRIER` a
 | un sous-menu par pilote dans les groupes à plusieurs places, réponse au seul pilote qui a cliqué | `veafRadio.addSubMenuPerPilot(titre, parent)` et `veaf.outTextForUnit(nomUnité, …)` |
 | un raccourci sans mot de passe qui admet quelques options | `VeafAlias:setAllowedOptions{…}` — voir [veafShortcuts](scripts/veafShortcuts.md#bypass-options) |
 
-Les commandes F10 par groupe suivent maintenant les pilotes présents : quand un pilote quitte son slot, ses équipiers retrouvent les commandes du groupe.
+Les commandes F10 par groupe suivent les pilotes présents : quand un pilote quitte son slot, ses équipiers retrouvent les commandes du groupe.
 Une couche qui corrigeait ce point elle-même (BFR remplaçait `veafRadio.refreshRadioSubmenu`) peut retirer son correctif.
 
 ## Ce qui a changé depuis la v5 {#v5-changes}
@@ -107,7 +107,7 @@ Une couche qui lisait l'intérieur de CTLD v1 passe par ses événements et ses 
 | `ctld.completeAASystems` | événements `OnAASystemDeployed`, `OnAASystemRepaired`, `OnAASystemRearmed` |
 | `ctld.addCallback` (gestes des joueurs) | `EventDispatcher.getInstance():subscribe(nom, fonction)` sur `OnTroopsDeployed`, `OnCrateLoaded`, `OnCrateUnpacked`, `OnVehicleLoaded`, `OnVehicleUnloaded`, `OnJTACSpawned`… |
 
-CTLD 2.1.0 publie 51 événements ; leur liste est dans `CTLD.lua` (`EventDispatcher:publish`).
+CTLD 2.2 publie 50 événements ; leur liste est dans `CTLD.lua` (`EventDispatcher:publish`).
 Chaque abonné reçoit une table qui décrit le geste (`carrierUnitName`, `player`, `fob.name`…).
 VMCT n'ajoute pas d'interface tant qu'un besoin de BFR n'est pas couvert par ces événements.
 
@@ -120,7 +120,7 @@ VMCT n'ajoute pas d'interface tant qu'un besoin de BFR n'est pas couvert par ces
 | accueil météo VEAF à chaque prise de slot | deux accueils si la couche a le sien | `WEATHER.welcomeBrief: false` |
 | chaque aérodrome devient une zone logistique CTLD | caisses et troupes sur tout terrain tenu | `CTLD.manage_airbase_logistics: false` |
 | pagination des menus au-delà de 10 entrées | menus longs en pages | `veafRadio.doNotPaginate(menu)` |
-| messages VEAF dans la langue du poste qui build | | `mission.language: fr` explicite |
+| messages VEAF dans la langue des outils du poste qui lance le build | | `mission.language: fr` explicite |
 
 ## À tester en jeu {#in-game-checks}
 

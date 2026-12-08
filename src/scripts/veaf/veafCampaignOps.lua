@@ -166,6 +166,9 @@ veafCampaignOps.ANY_BOMB = 2147485694
 --- Where an escort starts from its bomber, in metres: beside, behind and above it.
 veafCampaignOps.ESCORT_START_OFFSET = { x = -600, z = 600, alt = 300 }
 
+--- Seconds between two flights of a raid put on the runway, the bomber first (FIX-CAMPAIGN-RAID-EFFECTIVENESS 02).
+veafCampaignOps.RAID_STAGGER = 30
+
 --- Seconds after which a raid still out is over, landed or not.
 veafCampaignOps.RAID_TIMEOUT = 7200
 
@@ -1182,9 +1185,11 @@ veafAircraftSpawn.roles.campaign_intercept = {
 --- @param airbase table the DCS airbase
 --- @param count number
 --- @param aircraftType string|nil the DCS type of the flight
+--- @param forceRunway boolean|nil true to start on the runway whatever the stands: a raid's flights, which taxied for
+--- minutes from the parking (FIX-CAMPAIGN-RAID-EFFECTIVENESS 02)
 --- @return table|nil the take-off waypoint (mission-table `x`, `y`)
 --- @return table the positions: `{ x, z, parking }`
-function veafCampaignOps.takeoffFrom(airbase, count, aircraftType)
+function veafCampaignOps.takeoffFrom(airbase, count, aircraftType, forceRunway)
   local center = airbase:getPoint()
   local large = veafCampaignOps.LARGE_AIRCRAFT[aircraftType or ""]
   local shelter = veafCampaignOps.SHELTER_STAND_TYPE
@@ -1212,7 +1217,7 @@ function veafCampaignOps.takeoffFrom(airbase, count, aircraftType)
     task = { id = "ComboTask", params = { tasks = {} } },
   }
   local positions = {}
-  if #stands >= count then
+  if #stands >= count and not forceRunway then
     point.type, point.action = "TakeOffParkingHot", "From Parking Area Hot"
     for index = 1, count do
       local stand = stands[index]
@@ -1234,7 +1239,7 @@ end
 --- @param aircraftRole string "cap", "cas" or "sead": which declared aircraft
 --- @param origin table the airfield zone it leaves from
 --- @param roleName string the veafAircraftSpawn role
---- @param params table the role's parameters
+--- @param params table the role's parameters; `runway` true starts it on the runway whatever the stands
 --- @param altitude number the altitude it flies its job at, metres above the field
 --- @param airStart boolean|nil true to start in the air over the field, as a raid does
 --- @return string|nil the group's name
@@ -1250,7 +1255,7 @@ function veafCampaignOps.spawnFlight(side, aircraftRole, origin, roleName, param
   local airbase = origin.entry.airbase and Airbase.getByName(origin.entry.airbase)
   local takeoff, positions = nil, {}
   if airbase and airbase.getParking and not airStart then
-    takeoff, positions = veafCampaignOps.takeoffFrom(airbase, aircraft.count, aircraft.type)
+    takeoff, positions = veafCampaignOps.takeoffFrom(airbase, aircraft.count, aircraft.type, params.runway)
     -- one runway start at a time: every flight sent from Taftanaz on 2026-11-17 spawned onto the ones before it
     if takeoff.action == "From Runway" then
       for _, flight in ipairs(veafCampaignOps.flights) do
@@ -2028,23 +2033,17 @@ function veafCampaignOps.sendRaid(side, target, purchased, alone)
     -- its flights leave one field together: the one-runway-start rule of spawnFlight does not hold them apart
     package = string.format("raid %s %s %d", side, target.name, math.floor(now)),
   }
-  local station = veafCampaignOps.barcapStation(side, target)
-  if station and not alone and veafCampaignOps.aircraft(side, "cap") then
-    record.barcap = veafCampaignOps.spawnFlight(
-      side,
-      "cap",
-      origin,
-      "zone_defense",
-      { zone = station, package = record.package },
-      veafCampaignOps.CAP_ALTITUDE
-    )
-  end
+  -- every flight from the runway, the bomber first and the others `RAID_STAGGER` apart (FIX-CAMPAIGN-RAID-EFFECTIVENESS
+  -- 02): from the parking, they taxied for minutes; spawned together on the runway, they spawned onto each other
+  local later = {}
   if defence then
     veafCampaignOps.raidSerial = veafCampaignOps.raidSerial + 1
     local hold = veafCampaignOps.edgeOfReach(side, target:getCenter(), origin:getCenter(), veafCampaignOps.BARCAP_MARGIN)
     record.hold = { x = hold.x, z = hold.z }
     record.seadFlag = string.format("campaign raid %d sead", veafCampaignOps.raidSerial)
     record.bomberFlag = string.format("campaign raid %d bomber", veafCampaignOps.raidSerial)
+    record.seadOn = defence.name
+    record.seadPending = true
     local seadParams = {
       target = defence:getCenter(),
       radius = defence.entry.radius or 2000,
@@ -2054,13 +2053,40 @@ function veafCampaignOps.sendRaid(side, target, purchased, alone)
       task = "SEAD",
       hold = { x = hold.x, z = hold.z, flag = record.seadFlag },
       package = record.package,
+      runway = true,
     }
-    record.sead = veafCampaignOps.spawnFlight(side, "sead", origin, "campaign_strike", seadParams, veafCampaignOps.STRIKE_ALTITUDE)
-    record.seadAltitude = seadParams.altitude
-    record.seadOn = defence.name
+    table.insert(later, function()
+      record.sead = veafCampaignOps.spawnFlight(side, "sead", origin, "campaign_strike", seadParams, veafCampaignOps.STRIKE_ALTITUDE)
+      record.seadAltitude = seadParams.altitude
+      record.seadPending = nil
+    end)
+  end
+  local station = veafCampaignOps.barcapStation(side, target)
+  if station and not alone and veafCampaignOps.aircraft(side, "cap") then
+    table.insert(later, function()
+      record.barcap = veafCampaignOps.spawnFlight(
+        side,
+        "cap",
+        origin,
+        "zone_defense",
+        { zone = station, package = record.package, runway = true },
+        veafCampaignOps.CAP_ALTITUDE
+      )
+    end)
   end
   if not veafCampaignOps.spawnRaidBomber(record) then
     return nil
+  end
+  if record.escortLater then
+    table.insert(later, 1, record.escortLater)
+    record.escortLater = nil
+  end
+  for index, launch in ipairs(later) do
+    veaf.scheduleFunction(function()
+      if not record.done then
+        launch()
+      end
+    end, nil, now + index * veafCampaignOps.RAID_STAGGER)
   end
   if not purchased then
     veafCampaign.pay(side, price, "partial", "a raid package", "raid")
@@ -2124,7 +2150,7 @@ function veafCampaignOps.spawnRaidBomber(record)
     or target:garrisonAim(veafCampaignOps.GARRISON_CLUSTER)
     or target:getCenter()
   record.garrisonBefore = target:countUnits()
-  local params = { target = aim, airdromeId = record.airdromeId, home = origin:getCenter(), package = record.package }
+  local params = { target = aim, airdromeId = record.airdromeId, home = origin:getCenter(), package = record.package, runway = true }
   if record.hold then
     -- in a package it flies at the SEAD's speed, so that it stays behind it
     params.hold = { x = record.hold.x, z = record.hold.z, flag = record.bomberFlag }
@@ -2137,14 +2163,19 @@ function veafCampaignOps.spawnRaidBomber(record)
   end
   local group = Group.getByName(record.name)
   if veafCampaign.setting("bombers", "escort") and not record.alone and group and veafCampaignOps.aircraft(record.side, "cap") then
-    record.escort = veafCampaignOps.spawnFlight(record.side, "cap", origin, "campaign_escort", {
-      groupId = group:getID(),
-      airdromeId = record.airdromeId,
-      home = params.home,
-      -- beside and above its bomber, not inside it, when a field DCS does not know starts both in the air
-      startOffset = veafCampaignOps.ESCORT_START_OFFSET,
-      package = record.package,
-    }, veafCampaignOps.BOMBER_ALTITUDE)
+    -- `RAID_STAGGER` after its bomber, by `sendRaid`: not onto it on the runway
+    local groupId = group:getID()
+    record.escortLater = function()
+      record.escort = veafCampaignOps.spawnFlight(record.side, "cap", origin, "campaign_escort", {
+        groupId = groupId,
+        airdromeId = record.airdromeId,
+        home = params.home,
+        -- beside and above its bomber, not inside it, when a field DCS does not know starts both in the air
+        startOffset = veafCampaignOps.ESCORT_START_OFFSET,
+        package = record.package,
+        runway = true,
+      }, veafCampaignOps.BOMBER_ALTITUDE)
+    end
   end
   veafCampaign.debug(
     "FLIGHT",
@@ -2155,7 +2186,7 @@ function veafCampaignOps.spawnRaidBomber(record)
     record.target,
     aim.x,
     aim.z,
-    tostring(record.escort)
+    tostring(record.escortLater ~= nil)
   )
   return true
 end
@@ -2213,7 +2244,10 @@ local function pushFromHold(raid, bomber, now)
   end
   if not raid.pushedAt and holding(bomber, raid.hold, raid.bomberAltitude) then
     local sead = raid.sead and liveUnit(raid.sead)
-    if not sead then
+    if raid.seadPending then
+      -- not spawned yet (`RAID_STAGGER`): the bomber waits for it
+      return
+    elseif not sead then
       raid.pushedAt, raid.bomberPushAt = now, now
       veafCampaign.debug("FLIGHT", "raid on [%s]: no SEAD left, the bomber pushes alone", raid.target)
     elseif holding(sead, raid.hold, raid.seadAltitude) then

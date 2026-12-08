@@ -2165,14 +2165,22 @@ local function rolesFlown(self)
   return roles
 end
 
+--- Let a raid's later flights take off: they leave `RAID_STAGGER` apart after the bomber.
+local function launchPackage()
+  local now = dcs_mocks.currentTime
+  dcs_mocks.runScheduled(now + 10 * veafCampaignOps.RAID_STAGGER)
+  dcs_mocks.currentTime = now
+end
+
 function TestCampaignBombers:test_the_red_raid_is_a_paid_package_announced_and_posted_on_the_board()
   start({ bombers = { seconds = 60, min_distance = 50000 } })
   veafCampaignLogistics.stocks.red = 1000
   veafCampaignOps.launchRaids("red", 0)
   veafCampaignOps.launchRaids("red", 60)
+  launchPackage()
   -- nothing covers Kobuleti: no SEAD, the bomber leaves with its BARCAP; no escort by default
-  luaunit.assertEquals(rolesFlown(self), { "zone_defense", "campaign_bomber" })
-  luaunit.assertEquals(self.flights[2].group.units[1].type, "Tu-22M3")
+  luaunit.assertEquals(rolesFlown(self), { "campaign_bomber", "zone_defense" })
+  luaunit.assertEquals(self.flights[1].group.units[1].type, "Tu-22M3")
   luaunit.assertEquals(veafCampaignLogistics.stock("red"), 1000 - 100 - 60)
   -- Kobuleti and Poti hold as many units; Kobuleti, declared first, is the target, Senaki 100 km off the origin
   luaunit.assertEquals(#messagesContaining("Intelligence: enemy bombers are heading for Kobuleti, from Senaki"), 1)
@@ -2207,6 +2215,7 @@ function TestCampaignBombers:test_the_whole_package_takes_off_from_the_ground()
     return spawnFlight(side, aircraftRole, origin, roleName, params, altitude, airStart)
   end
   veafCampaignOps.sendRaid("red", veafCampaign.zones["Kobuleti"])
+  launchPackage()
   veafCampaignOps.spawnFlight = spawnFlight
   -- BARCAP, SEAD, bomber and escort: none of them starts in the air (David, 2026-11-16)
   luaunit.assertEquals(airStarts, { false, false, false, false })
@@ -2242,18 +2251,19 @@ function TestCampaignBombers:test_the_sead_and_the_bomber_hold_together_then_pus
   end
   dcs_mocks.currentTime = 1000
   local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Kobuleti"])
-  -- all of it at once, and paid at once
-  luaunit.assertEquals(rolesFlown(self), { "zone_defense", "campaign_strike", "campaign_bomber" })
+  launchPackage()
+  -- all of it, the bomber first, and paid at once
+  luaunit.assertEquals(rolesFlown(self), { "campaign_bomber", "campaign_strike", "zone_defense" })
   luaunit.assertEquals(self.flights[2].params.task, "SEAD")
   luaunit.assertEquals(raid.seadOn, "Kobuleti")
   luaunit.assertEquals(veafCampaignLogistics.stock("red"), 1000 - 100 - 60 - 60)
   -- both hold at the same point on the axis, out of Kobuleti's and Poti's reach (20 km assumed, 15 km margin)
-  local seadHold, bomberHold = self.flights[2].params.hold, self.flights[3].params.hold
+  local seadHold, bomberHold = self.flights[2].params.hold, self.flights[1].params.hold
   luaunit.assertEquals({ seadHold.x, seadHold.z }, { 85000, 0 })
   luaunit.assertEquals({ bomberHold.x, bomberHold.z }, { 85000, 0 })
   luaunit.assertNotEquals(seadHold.flag, bomberHold.flag)
   -- in a package, the bomber flies at the SEAD's speed: it does not catch it up
-  luaunit.assertEquals(self.flights[3].params.speed, veafCampaignOps.STRIKE_SPEED)
+  luaunit.assertEquals(self.flights[1].params.speed, veafCampaignOps.STRIKE_SPEED)
   -- the bomber is on the ground, the SEAD on its way: nobody pushes
   flightAt(raid.name, { x = 100000 }, false)
   flightAt(raid.sead, { x = 110000, y = 2500 }, true)
@@ -2299,6 +2309,7 @@ function TestCampaignBombers:test_with_its_sead_shot_down_the_bomber_pushes_alon
     flags[flag] = value
   end
   local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Kobuleti"])
+  launchPackage()
   flightAt(raid.name, { x = 85000, y = 7000 }, true)
   dcs_mocks.addGroup(raid.sead, {
     getUnits = function()
@@ -2306,7 +2317,7 @@ function TestCampaignBombers:test_with_its_sead_shot_down_the_bomber_pushes_alon
     end,
   })
   veafCampaignOps.followRaid(raid, 100)
-  luaunit.assertEquals(flags[self.flights[3].params.hold.flag], 1)
+  luaunit.assertEquals(flags[self.flights[1].params.hold.flag], 1)
   trigger.action.setUserFlag = setUserFlag
 end
 
@@ -2343,8 +2354,9 @@ function TestCampaignBombers:test_the_escort_flies_only_when_asked_and_starts_be
   start({ bombers = { min_distance = 50000, escort = true } })
   veafCampaignLogistics.stocks.red = 1000
   veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])
-  luaunit.assertEquals(rolesFlown(self), { "zone_defense", "campaign_bomber", "campaign_escort" })
-  local bomber, escort = self.flights[2].group.units[1], self.flights[3].group.units[1]
+  launchPackage()
+  luaunit.assertEquals(rolesFlown(self), { "campaign_bomber", "campaign_escort", "zone_defense" })
+  local bomber, escort = self.flights[1].group.units[1], self.flights[2].group.units[1]
   luaunit.assertNotEquals({ bomber.x, bomber.y }, { escort.x, escort.y })
   luaunit.assertEquals(escort.alt - bomber.alt, veafCampaignOps.ESCORT_START_OFFSET.alt)
   luaunit.assertEquals(veafCampaignLogistics.stock("red"), 1000 - 100 - 60 - 60)
@@ -2426,12 +2438,56 @@ function TestCampaignBombers:test_the_players_buy_a_raid()
   veafCampaignEconomy.credits = 2000
   local stock = veafCampaignLogistics.stock("blue")
   luaunit.assertTrue(veafCampaignEconomy.buy({ "bomber", "Zugdidi" }))
+  launchPackage()
   luaunit.assertEquals(veafCampaignEconomy.credits, 700)
   luaunit.assertEquals(veafCampaignLogistics.stock("blue"), stock)
-  -- the same package as the enemy's: a BARCAP, then the bomber on the target
-  luaunit.assertEquals(rolesFlown(self), { "zone_defense", "campaign_bomber" })
+  -- the same package as the enemy's: the bomber on the target, then a BARCAP
+  luaunit.assertEquals(rolesFlown(self), { "campaign_bomber", "zone_defense" })
   -- on the garrison's cluster (its fixture stands at x 10 to 30), not on the middle of the zone
-  luaunit.assertAlmostEquals(self.flights[2].params.target.x, 20, 0.01)
+  luaunit.assertAlmostEquals(self.flights[1].params.target.x, 20, 0.01)
+end
+
+function TestCampaignBombers:test_the_package_takes_off_from_the_runway_one_flight_at_a_time()
+  -- FIX-CAMPAIGN-RAID-EFFECTIVENESS 02 (David, 2026-12-08): from the runway, `RAID_STAGGER` apart, the bomber first
+  start({ bombers = { min_distance = 50000, escort = true } }, function(d)
+    d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
+  end)
+  veafCampaignLogistics.stocks.red = 1000
+  dcs_mocks.currentTime = 1000
+  local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Kobuleti"])
+  luaunit.assertEquals(rolesFlown(self), { "campaign_bomber" })
+  -- paid at once, all of it
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), 1000 - 100 - 60 - 60 - 60)
+  -- its SEAD is on its way: the bomber does not push alone meanwhile
+  luaunit.assertTrue(raid.seadPending)
+  dcs_mocks.runScheduled(1000 + veafCampaignOps.RAID_STAGGER - 1)
+  luaunit.assertEquals(#self.flights, 1)
+  dcs_mocks.runScheduled(1000 + 3 * veafCampaignOps.RAID_STAGGER)
+  luaunit.assertEquals(rolesFlown(self), { "campaign_bomber", "campaign_escort", "campaign_strike", "zone_defense" })
+  for _, flight in ipairs(self.flights) do
+    luaunit.assertTrue(flight.params.runway)
+  end
+  luaunit.assertNil(raid.seadPending)
+  luaunit.assertEquals(raid.sead, self.flights[3].group.name)
+  luaunit.assertEquals(raid.barcap, self.flights[4].group.name)
+  luaunit.assertEquals(raid.escort, self.flights[2].group.name)
+end
+
+function TestCampaignBombers:test_the_bomber_waits_at_its_hold_for_a_sead_not_yet_spawned()
+  start({ bombers = { min_distance = 50000 } }, function(d)
+    d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
+  end)
+  veafCampaignLogistics.stocks.red = 1000
+  local flags = {}
+  local setUserFlag = trigger.action.setUserFlag
+  trigger.action.setUserFlag = function(flag, value)
+    flags[flag] = value
+  end
+  local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Kobuleti"])
+  flightAt(raid.name, { x = 85000, y = 7000 }, true)
+  veafCampaignOps.followRaid(raid, 10)
+  trigger.action.setUserFlag = setUserFlag
+  luaunit.assertEquals(flags, {})
 end
 
 function TestCampaignBombers:test_the_players_buy_a_raid_without_escort()
@@ -2454,7 +2510,8 @@ function TestCampaignBombers:test_the_ai_raid_and_the_escorted_purchase_keep_the
   end)
   veafCampaignLogistics.stocks.red = 1000
   veafCampaignOps.sendRaid("red", veafCampaign.zones["Kobuleti"])
-  luaunit.assertEquals(rolesFlown(self), { "zone_defense", "campaign_strike", "campaign_bomber", "campaign_escort" })
+  launchPackage()
+  luaunit.assertEquals(rolesFlown(self), { "campaign_bomber", "campaign_escort", "campaign_strike", "zone_defense" })
 end
 
 function TestCampaignBombers:test_the_garrison_aim_is_the_densest_cluster_of_live_units()

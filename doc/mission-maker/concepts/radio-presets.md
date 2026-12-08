@@ -92,6 +92,8 @@ La radio du site VEAF les propose alors par leur nom, rangés par rubrique : un 
 - Une entrée est un canal par bande : `Archer` sur la radio UHF et sur la radio VHF donne deux canaux.
 - La bande donne la modulation : `fm` donne FM, `uhf` et `vhf` donnent AM. Un `mod:` dans l'entrée l'emporte (0 = AM, 1 = FM).
 - Une fréquence nue (`01: 30`) n'a pas de nom : elle n'est pas envoyée.
+  Une entrée sans alias mais avec un titre (`01: {freq: 251, title: Tower}`) est envoyée sous ce titre, dans la rubrique de son `kind:`, sinon « Autres ».
+- Une fréquence écrite entre guillemets (`uhf: "282.2"`) compte, comme dans le build.
 - La rubrique vient de la collection : `flights` donne « Patrouilles », `bases` et `airports-*` « Aérodromes », les autres « Autres ».
   Un canal peut la donner lui-même avec `kind:` (`support`, `carrier`, `jtac`, `flight`, `beacon`, `airfield`, `other`) :
 

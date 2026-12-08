@@ -6,12 +6,15 @@ into ``veaf-config.lua``, as ``veafRadioPresets.Plan``. At run time ``veafRadioP
 list to DCSServerBot (``radioPresets``), which serves it to the website: each member picks "Magic" or
 "Archer" instead of typing a frequency.
 
-Only the plan's named channels are listed. A bare frequency in a channel list (``01: 30``) has no name
-to show, and a channel without a frequency in its role's band is not on that radio either.
+Only the plan's named channels are listed: an alias, or an entry with ``freq`` and ``title``. A bare
+frequency in a channel list (``01: 30``) has no name to show, and a channel without a frequency in its
+role's band is not on that radio either. A frequency written as text (``uhf: "282.2"``) counts, as in the
+build.
 """
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Any
 
@@ -71,6 +74,24 @@ def _index(collections: object) -> dict[str, tuple[str, dict[str, Any]]]:
     return index
 
 
+def _frequency(value: object) -> float | None:
+    """A frequency in MHz as the build reads it (``ChannelDefinition.add_freq``): a number, or its text.
+
+    Args:
+        value: The ``freqs`` value or the entry's ``freq``.
+
+    Returns:
+        The frequency rounded to the kHz, or None when it is not a positive number.
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return None
+    try:
+        freq = float(value)
+    except ValueError:
+        return None
+    return round(freq, 3) if math.isfinite(freq) and freq > 0 else None
+
+
 def _modulation(entry: object, band: str) -> str:
     """``AM`` or ``FM``: the entry's own ``mod`` (0 = AM, 1 = FM, as in the aircraft), else its band's.
 
@@ -85,6 +106,53 @@ def _modulation(entry: object, band: str) -> str:
     if mod in (0, 1) and not isinstance(mod, bool):
         return "FM" if mod == 1 else "AM"
     return "FM" if band == "fm" else "AM"
+
+
+def _channel(entry: object, band: str, index: dict[str, tuple[str, dict[str, Any]]]) -> dict[str, Any] | None:
+    """One entry of a channel list as the website gets it, without its side.
+
+    An alias takes its frequency in the role's band from ``channels_collection``, as the build does. An entry
+    without alias but with ``freq`` and ``title`` (``{freq: 251, title: Tower}``) is named after its title, under
+    its own ``kind:`` or ``other``. A bare frequency has no name: left out.
+
+    Args:
+        entry: The channel list's entry.
+        band: The role's band (``uhf``, ``vhf`` or ``fm``).
+        index: The aliases, from :func:`_index`.
+
+    Returns:
+        ``{kind, name, title, freq, mod}``, or None when the entry cannot be named or has no frequency.
+    """
+    alias = entry if isinstance(entry, str) else entry.get("channel") if isinstance(entry, dict) else None
+    if isinstance(alias, str) and alias:
+        if alias not in index:
+            return None
+        collection, definition = index[alias]
+        freqs = definition.get("freqs")
+        freq = _frequency(freqs.get(band) if isinstance(freqs, dict) else None)
+        if freq is None:
+            return None
+        return {
+            "kind": _kind(collection, definition),
+            "name": alias,
+            "title": str(definition.get("title") or alias),
+            "freq": freq,
+            "mod": _modulation(entry, band),
+        }
+    if not isinstance(entry, dict):
+        return None
+    title = entry.get("title")
+    freq = _frequency(entry.get("freq"))
+    if not isinstance(title, str) or not title.strip() or freq is None:
+        return None
+    kind = entry.get("kind")
+    return {
+        "kind": kind if kind in KINDS else "other",
+        "name": title.strip(),
+        "title": title.strip(),
+        "freq": freq,
+        "mod": _modulation(entry, band),
+    }
 
 
 def radio_presets(presets: object) -> list[dict[str, Any]]:
@@ -110,23 +178,11 @@ def radio_presets(presets: object) -> list[dict[str, Any]]:
             if band is None or not isinstance(entries, dict):
                 continue
             for entry in entries.values():
-                alias = entry if isinstance(entry, str) else entry.get("channel") if isinstance(entry, dict) else None
-                if not isinstance(alias, str) or alias not in index:
+                channel = _channel(entry, band, index)
+                if channel is None:
                     continue
-                collection, definition = index[alias]
-                freqs = definition.get("freqs")
-                freq = freqs.get(band) if isinstance(freqs, dict) else None
-                if isinstance(freq, bool) or not isinstance(freq, (int, float)) or freq <= 0:
-                    continue
-                channel = {
-                    "side": side,
-                    "kind": _kind(collection, definition),
-                    "name": alias,
-                    "title": str(definition.get("title") or alias),
-                    "freq": round(float(freq), 3),
-                    "mod": _modulation(entry, band),
-                }
-                key = (side, alias, channel["freq"], channel["mod"])
+                channel = {"side": side, **channel}
+                key = (side, channel["name"], channel["freq"], channel["mod"])
                 if key not in seen:
                     seen.add(key)
                     result.append(channel)

@@ -79,6 +79,43 @@ def test_what_has_no_name_or_no_frequency_is_left_out():
     assert radio_presets(None) == []
 
 
+def test_a_frequency_written_as_text_counts_as_in_the_build():
+    # GIVEN a frequency between quotes, which the build reads with float()
+    presets = {
+        "channel_lists": {"blue": {"primary_1": {1: "Magic", 2: "Bad"}}},
+        "channels_collection": {
+            "c": {"Magic": {"kind": "support", "freqs": {"uhf": "282.2"}}, "Bad": {"freqs": {"uhf": "abc"}}}
+        },
+    }
+
+    # THEN it is sent, the text that is not a number is not
+    assert [(c["name"], c["freq"]) for c in radio_presets(presets)] == [("Magic", 282.2)]
+
+
+def test_an_entry_with_a_frequency_and_a_title_is_named_after_its_title():
+    # GIVEN entries without alias: a frequency with a title (and a kind), one without title, one with a text freq
+    presets = {
+        "channel_lists": {
+            "blue": {
+                "primary_2": {
+                    1: {"freq": 251, "title": "Tower"},
+                    2: {"freq": 30},
+                    3: {"freq": "124.5", "title": "Range", "kind": "support", "mod": 1},
+                }
+            }
+        }
+    }
+
+    # WHEN
+    channels = radio_presets(presets)
+
+    # THEN
+    assert channels == [
+        {"side": "blue", "kind": "other", "name": "Tower", "title": "Tower", "freq": 251.0, "mod": "AM"},
+        {"side": "blue", "kind": "support", "name": "Range", "title": "Range", "freq": 124.5, "mod": "FM"},
+    ]
+
+
 def test_unknown_kind_falls_back_to_the_collection():
     presets = {
         "channel_lists": {"blue": {"primary_1": {1: "X"}}},

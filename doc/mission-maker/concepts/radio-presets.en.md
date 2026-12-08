@@ -92,6 +92,8 @@ The VEAF website's radio then offers them by name, under headings: a member pick
 - An entry is one channel per band: `Archer` on the UHF radio and on the VHF radio gives two channels.
 - The band gives the modulation: `fm` gives FM, `uhf` and `vhf` give AM. A `mod:` in the entry wins (0 = AM, 1 = FM).
 - A bare frequency (`01: 30`) has no name: it is not sent.
+  An entry without alias but with a title (`01: {freq: 251, title: Tower}`) is sent under that title, in the heading of its `kind:`, else "Autres" (other).
+- A frequency written between quotes (`uhf: "282.2"`) counts, as in the build.
 - The heading comes from the collection: `flights` gives "Patrouilles", `bases` and `airports-*` "Aérodromes", any other "Autres".
   A channel can give it itself with `kind:` (`support`, `carrier`, `jtac`, `flight`, `beacon`, `airfield`, `other`):
 

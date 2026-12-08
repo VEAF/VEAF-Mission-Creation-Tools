@@ -1,6 +1,6 @@
 # 05 — In-game measurements
 
-Status: 🧑 waiting-human — raid 5 (PRD): the climb works, but the bomber was hit by its own GBU-38, and the respawn finding behind `targetsReplaced` did not reproduce; David decides what next
+Status: ✅ done — raid 5 measured the climb point (PRD); the bomber hit by its own GBU-38 is split to FIX-CAMPAIGN-BOMBER-OWN-BOMB
 Type: check (David's DCS, no pilot; everything through the bridge)
 
 On a copy of the campaign mission carrying the bridge (`Campagne_Oronte_R60.miz`), aircraft and targets spawned on Cyprus, away from the campaign's zones; probes in `D:\dev\_VEAF\tmp\raid-checks-2026-12-08\`.

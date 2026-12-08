@@ -1,6 +1,6 @@
 # FIX-CAMPAIGN-RAID-EFFECTIVENESS — a bomber raid the players buy actually hits something
 
-Status: 🔄 in-progress
+Status: ✅ done
 
 The players of the Oronte campaign (Syria, 2026-12-07) bought two bomber raids in the shop (`bomber`, 1,300 credits: a BARCAP of two F-15C, a SEAD of two F/A-18C with HARM, a B-1B).
 Neither did what it was paid for.
@@ -100,3 +100,4 @@ Two findings of raid 5, open for David:
 - **The bomber hit by its own GBU-38**, 6 s after its first releases, at 8 147 m. Never seen in the four raids of the morning (released at 26–33 km too). Cause unknown.
 - **`attack-unit-on-a-respawned-unit-is-dropped` is not confirmed.** Its "new ids" were inferred from raid 3, not read. Measured in raid 5: the garrison group spawned again whole (`spawnGroup(1)`, 17 units) and a dead unit brought back by `reinforce` both kept their ids (`Idlib garrison #9` = 200069 before and after). `targetsReplaced` does not fire in those cases, and why raid 3 released nothing stays unexplained.
 
+Closed 2026-12-08, David: merged with the climb point measured; the bomber hit by its own bomb goes to [FIX-CAMPAIGN-BOMBER-OWN-BOMB](../FIX-CAMPAIGN-BOMBER-OWN-BOMB/PRD.md).

@@ -6,10 +6,6 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
-### [FIX-CAMPAIGN-RAID-EFFECTIVENESS](FIX-CAMPAIGN-RAID-EFFECTIVENESS/PRD.md) · 🔄
-
-The two bomber raids the Oronte players bought on 2026-12-07 hit nothing: flights taxied from the parking, the SEAD fired its HARMs one at a time and died, the B-1B's Mk-84 strung out over 5 km and killed no vehicle. David's four decisions (2026-12-08): runway take-off staggered, a SEAD salvo then home, GBU-38 one per vehicle, and the raid bought escorted or alone. Measured in game through the bridge.
-
 ### [FEAT-CAMPAIGN-CHAINED-MISSIONS](FEAT-CAMPAIGN-CHAINED-MISSIONS/PRD.md) · 🔄
 
 A campaign of chained persistent missions: each mission covers a limited sector, has objectives (destruction first) and ends when they are met; `campaign next` builds the next one from a reduced bridgehead, and a national economy carries over, so the capacity destroyed in one sector lowers the enemy's starting stock in the next. Garrison and SAM tables become settable per campaign, so red can field Western or Israeli equipment while players stay blue. Framed by the control session on 2026-12-06 from David's Israel scenario on the Syria map; six tickets, one PR. Tickets 01 to 05 implemented on 2026-12-06 and waiting for flight checks (🧑); 06 (the Israel campaign) is not started.

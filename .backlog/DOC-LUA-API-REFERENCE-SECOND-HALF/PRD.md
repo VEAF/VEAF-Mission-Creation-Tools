@@ -1,0 +1,22 @@
+# DOC-LUA-API-REFERENCE-SECOND-HALF — finish the review of LUA_API_REFERENCE
+
+Status: ⬜ ready
+
+Split from the 6.43.0 doc review (David, 2026-12-08: cut the Lua review, release, finish after).
+
+## Where it stands
+
+The 6.43.0 review checked `doc/LUA_API_REFERENCE.md` and `.en.md` against `src/scripts/veaf/`: 587 items, 444 matching, 135 contradicted, 6 not found.
+
+- The `veaf.lua` section (up to `### veafEventHandler.lua`) is corrected in both languages.
+- From `### veafEventHandler.lua` to the end, both languages are still as they were before the review: the partial French corrections were reverted so French and English say the same thing.
+
+The worst defects left are examples that crash or do nothing: `veaf.logger` (does not exist) in eleven English examples, `registerCommandHandler` without `security` (refused by an `assert`), `veafAssets.info` and `GetInformationOnMission` documented with named keys while they take positional parameters (`veaf.safeUnpack`), carrier operation parameters shown as named, `setBaseLevel("info")`, `breakString` returning a table, spawn functions returning a group name and not a table. The per-module "version history" is invented.
+
+[corrections.md](corrections.md) is the review's list (in French, as written during the review): part 1, nineteen French corrections to carry into English; part 2, thirty-one corrections not made yet, each with its `file:line` proof. Line numbers date from 2026-12-08; trust the quoted texts.
+
+## Tickets
+
+1. [01 — correct the second half](tickets/01-correct-the-second-half.md)
+2. [02 — document veafSkynetIadsHelper and veafTransportMission](tickets/02-new-sections.md)
+3. [03 — code defects found by the review](tickets/03-code-defects.md)

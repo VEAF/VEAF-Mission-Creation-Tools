@@ -92,6 +92,8 @@ class TestTheDynamicBlock:
             "max_convoys": 3,
             "players_per_convoy": 3,
             "defended_radius": 25000,
+            "assault_speed": 55,
+            "supply_speed": 70,
             "helicopter": {"red": "Mi-8MT"},
             "supply_crate": "Zone supplies",
             "economy": {"start_credits": 800, "prices": {"jtac": 300}},

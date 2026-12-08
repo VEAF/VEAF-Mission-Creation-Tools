@@ -1519,11 +1519,17 @@ local function convoyStub(self, options)
   local this = self
   veafSpawn = {
     spawnedConvoys = {},
-    spawnConvoy = function(spot, name, _, _, _, side, _, _, _, _, _, destination, _, size, armor, _, _, _, armorTypes)
-      table.insert(
-        this.spawns,
-        { spot = spot, name = name, side = side, destination = destination, size = size, armor = armor, types = armorTypes }
-      )
+    spawnConvoy = function(spot, name, _, _, _, side, _, _, speed, _, _, destination, _, size, armor, _, _, _, armorTypes)
+      table.insert(this.spawns, {
+        spot = spot,
+        name = name,
+        side = side,
+        speed = speed,
+        destination = destination,
+        size = size,
+        armor = armor,
+        types = armorTypes,
+      })
       if options.fail then
         return nil
       end
@@ -1590,6 +1596,13 @@ function TestCampaignSupplyConvoys:test_a_delivery_leaves_its_source_as_a_convoy
   luaunit.assertNotNil(veafCampaignLogistics.deliveries[1].convoy)
   luaunit.assertEquals(veafCampaignLogistics.deliveries[1].cost, 6)
   luaunit.assertTrue(senaki:garrisonDamaged(), "nothing is brought back before it arrives")
+end
+
+-- FIX-CAMPAIGN-CONVOY-SPEED: a supply convoy drives at `supply_speed`, not at the assault's
+function TestCampaignSupplyConvoys:test_a_supply_convoy_drives_at_supply_speed()
+  senakiNeedsConvoys(self, { assault_speed = 30, supply_speed = 80 })
+  veafCampaignLogistics.dispatchDeliveries(0)
+  luaunit.assertEquals(self.spawns[1].speed, 80)
 end
 
 function TestCampaignSupplyConvoys:test_the_convoy_is_a_supply_record_and_no_assault()
@@ -3546,12 +3559,12 @@ end
 function TestCampaignSitacSupply:test_a_road_convoy_takes_the_axis_of_its_entry_in_units()
   local senaki = senakiNeedsConvoys(self)
   veafCampaignLogistics.dispatchDeliveries(0)
-  convoyTo(self, { x = 150000, z = 0 }) -- 50 km from Senaki, at 40 km/h
+  convoyTo(self, { x = 150000, z = 0 }) -- 50 km from Senaki, at the 70 km/h of `supply_speed`
   local sitac = veafCampaign.stateTable().sitac
   local delivery = sitac.supply.red.deliveries[1]
   luaunit.assertEquals(delivery.phase, "on_road")
   luaunit.assertEquals(delivery.how, "convoy")
-  luaunit.assertEquals(delivery.eta, 4500)
+  luaunit.assertEquals(delivery.eta, 2571)
   luaunit.assertEquals(delivery.cost, veafCampaignLogistics.deliveries[1].cost)
   luaunit.assertEquals(delivery.route, { pair(200000), pair(senaki:getCenter().x) })
   local fromUnits

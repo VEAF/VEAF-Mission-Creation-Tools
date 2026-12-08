@@ -878,7 +878,7 @@ end
 --- Where a delivery stands in its journey, for the web map (FEAT-CAMPAIGN-SITAC-UNITS 05): `waiting_calm` while its zone cannot be
 --- supplied (under fire, an enemy convoy near, an enemy on the ground), `waiting_delay` while the supply delay runs, `staged` once its
 --- convoy stands in view, `on_road` while a convoy drives. `eta` is the seconds left when it can be told: for a road convoy, the
---- straight line to its zone at `assault_speed` (an under-estimate); none while the zone cannot be supplied for a reason other than a
+--- straight line to its zone at `supply_speed` (an under-estimate); none while the zone cannot be supplied for a reason other than a
 --- recent loss.
 --- @param delivery table
 --- @param zone table|nil the zone it is for
@@ -907,7 +907,7 @@ function veafCampaignLogistics.deliveryPhase(delivery, zone, now)
     end
     local point, center = lead:getPoint(), zone:getCenter()
     local metres = math.sqrt((point.x - center.x) ^ 2 + (point.z - center.z) ^ 2)
-    return "on_road", math.floor(metres / (veafCampaign.setting("assault_speed") / 3.6) + 0.5)
+    return "on_road", math.floor(metres / (veafCampaign.convoySpeed("supply") / 3.6) + 0.5)
   end
   local due = veafCampaignLogistics.dueAt(delivery)
   if zone then

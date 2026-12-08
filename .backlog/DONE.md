@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-CAMPAIGN-CONVOY-SPEED](FIX-CAMPAIGN-CONVOY-SPEED/PRD.md) · ✅
+
+Campaign convoys held their 40 km/h on roads of 78 to 158 km (2 to 4 h, Bouclier de l'Oronte, 2026-12-07): supply convoys now drive at their own `supply_speed` (70 km/h), assaults at `assault_speed` raised to 55 km/h, for the spawn, the expected time and retirement, and the SITAC ETA. Flight check on the Campagne server.
+
 ### [FIX-OPERATION-ZONE-DOUBLE-REGISTRATION](FIX-OPERATION-ZONE-DOUBLE-REGISTRATION/PRD.md) · ✅
 
 An operation's `addTaskingOrder` registered again a zone the configuration had already added, so `veafCombatZone.zonesList` held it twice: `AddZone` now registers a name once. Merged in #1209; seen in game on *Marteau du Golan* on 2026-12-07: 10 zones, each once.

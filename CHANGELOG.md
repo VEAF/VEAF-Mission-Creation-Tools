@@ -81,6 +81,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **Each zone of the `sitac` block says why it is awake** (FEAT-CAMPAIGN-SITAC-PARITY ticket 05, David, 2026-12-07): `wake_reason` is `always` (a front zone, or the target of a sortie), `player` or `ai`, absent when nothing calls for the zone (a sleeping zone waiting for a place among the awake ones has one). Read from the dormancy pass, which does not change. The bot passes it to the game master's view only; the website shows it to the game master on hovering a zone.
 
+- **Campaign supply convoys get their own speed, and both kinds drive faster** (FIX-CAMPAIGN-CONVOY-SPEED, David, 2026-12-07): on *Bouclier de l'Oronte* the convoys held their 40 km/h but on roads of 78 to 158 km, two to four hours. A supply convoy now drives at the new `dynamic.supply_speed` (70 km/h), an assault at `assault_speed` (raised from 40 to 55 km/h); the spawn, the expected time and retirement delay logged at the departure, and the SITAC delivery ETA each read the convoy's own speed.
+
 ## [6.42.0] — 2026-12-04
 
 - **The vehicles of a zone's garrison drive about it and scatter when attacked** (FIX-CAMPAIGN-REX-FIELD-REPORTS 01, Rex's report of 2026-11-29): armour, artillery and lorries of a persistent campaign's zones now move to a random point of their zone every ten minutes or so, in platoons, and use DCS's "disperse on attack" when hit; infantry, air defence and the SAM sites under Skynet stay put. The new `dynamic.garrison` block chooses `behaviour: wander` (default) or `static`, and the range, the pause and the dispersal time. What the campaign records does not depend on where a vehicle stands: sleep, wake, repair and capture work as before. Not measured in game: a flight check stays.

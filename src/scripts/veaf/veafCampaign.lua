@@ -117,7 +117,10 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   -- 20 km/h, on roads longer than 38 to 61 km: the timeout retired every one of them by construction. An assault
   -- drives at `assault_speed` (km/h), and is retired after its expected time on the road, `convoy_timeout` at least;
   -- where it stands is logged every `convoy_report_seconds`
-  assault_speed = 40,
+  -- FIX-CAMPAIGN-CONVOY-SPEED: on 2026-12-07 the convoys held their 40 km/h, but on roads of 78 to 158 km (2 to 4 h):
+  -- a supply convoy now drives at `supply_speed`, an assault at `assault_speed` (veafCampaign.convoySpeed)
+  assault_speed = 55,
+  supply_speed = 70,
   convoy_report_seconds = 300,
   -- FIX-CAMPAIGN-THIRD-SERVER-FLIGHT 07: the assault on Menagh vanished under a player's guns on 2026-11-19, retired as
   -- "fell back" on one sample of the convoy watch's state. A fall-back counts once it has lasted `fall_back_seconds`,
@@ -3190,7 +3193,7 @@ function veafCampaign.sendConvoy(side, from, to, purchased)
     veafCampaign.SIDES[side],
     0,
     5,
-    veafCampaign.setting("assault_speed"),
+    veafCampaign.convoySpeed("assault"),
     false,
     false,
     destination,
@@ -3354,7 +3357,7 @@ function veafCampaign.sendSupplyConvoy(side, from, to, types, cost)
     coalitionId,
     0,
     5,
-    veafCampaign.setting("assault_speed"),
+    veafCampaign.convoySpeed("supply"),
     false,
     false,
     destination,
@@ -3456,7 +3459,18 @@ veafCampaign.ROAD_DETOUR = 1.3
 --- Minutes an assault convoy takes to get moving: 3 to 7 on 2026-11-17 (Tacview), the longest kept.
 veafCampaign.CONVOY_START_SECONDS = 420
 
---- An assault convoy's expected time on the road, and the time after which it is retired: half as long again as
+--- The speed a convoy is ordered to drive at, in km/h: `supply_speed` for a supply convoy, `assault_speed` for an
+--- assault (FIX-CAMPAIGN-CONVOY-SPEED).
+--- @param kind string|nil the convoy record's `kind`: "supply", or nil for an assault
+--- @return number
+function veafCampaign.convoySpeed(kind)
+  if kind == "supply" then
+    return veafCampaign.setting("supply_speed")
+  end
+  return veafCampaign.setting("assault_speed")
+end
+
+--- A convoy's expected time on the road, and the time after which it is retired: half as long again as
 --- expected, `convoy_timeout` at least (ticket 05). Logged at its departure, so a timeout can be told from a stuck
 --- convoy.
 --- @param record table the convoy's record
@@ -3464,7 +3478,7 @@ veafCampaign.CONVOY_START_SECONDS = 420
 --- @param to table its target zone
 function veafCampaign.planConvoyTime(record, from, to)
   local length, routed = veafCampaign.roadLength(from:getCenter(), to:getCenter())
-  local speed = veafCampaign.setting("assault_speed")
+  local speed = veafCampaign.convoySpeed(record.kind)
   local expected = veafCampaign.CONVOY_START_SECONDS + length / (speed / 3.6)
   record.timeout = math.max(veafCampaign.setting("convoy_timeout"), math.floor(expected * 1.5))
   record.expected = math.floor(expected)

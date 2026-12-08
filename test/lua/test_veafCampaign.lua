@@ -1696,6 +1696,7 @@ function TestVeafCampaignAssault:setUp()
         spot = spot,
         name = name,
         side = side,
+        speed = speed,
         destination = destination,
         defense = defense,
         size = size,
@@ -1740,6 +1741,16 @@ function TestVeafCampaignAssault:tearDown()
   veafUnits.DefaultPathfindingUnitType = self.savedUnits
   dcs_mocks.searchObjectsObjects = {}
   tearDownSuite(self)
+end
+
+-- FIX-CAMPAIGN-CONVOY-SPEED: an assault drives at `assault_speed`, not at the supply convoys'
+function TestVeafCampaignAssault:test_an_assault_drives_at_assault_speed()
+  veafCampaign.data.dynamic = { assault_speed = 30, supply_speed = 80 }
+  veafCampaign.initialize()
+  veafCampaign.pendingAssaults["Poti|blue"] = nil
+  timer.setTime(600)
+  veafCampaign.beat()
+  luaunit.assertEquals(self.spawns[1].speed, 30)
 end
 
 function TestVeafCampaignAssault:test_a_neutral_zone_at_the_start_is_the_target_of_both_neighbours()

@@ -1,6 +1,6 @@
 # 01 — Escorted or not, at purchase
 
-Status: ⬜ ready
+Status: ✅ done
 Type: code (Lua runtime, shop)
 
 The shop's *Bomber raid* item stays the escorted package (BARCAP + SEAD + bomber, 1,300 credits). A second item, *Bomber raid, unescorted* (`bomber_alone`, 600 credits, see the PRD), sends the bomber alone: no BARCAP, no SEAD, no escort, whatever `bombers.escort` says.

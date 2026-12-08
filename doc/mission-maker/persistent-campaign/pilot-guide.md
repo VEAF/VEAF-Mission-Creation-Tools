@@ -77,7 +77,8 @@ F10 → Autres → VEAF → Campagne → **Boutique**. Chaque article donne la l
 | BARCAP | une CAP devant une zone ennemie, hors de portée de ses défenses, pour couvrir ceux qui vont la frapper | 400 |
 | Hélico de capture | un hélicoptère qui va prendre une zone neutre | 250 |
 | Hélico de ravitaillement | un hélicoptère qui va ravitailler une de vos zones abîmées | 200 |
-| Raid de bombardiers | BARCAP, SEAD et bombardier sur une zone ennemie, ses bâtiments d'abord | 1300 |
+| Raid de bombardiers escorté | BARCAP, SEAD et bombardier sur une zone ennemie, ses bâtiments d'abord | 1300 |
+| Raid de bombardiers sans escorte | le bombardier seul sur une zone ennemie | 600 |
 | Vol CAS | un vol d'attaque qui frappe les unités au sol d'une zone ennemie, puis rentre | 500 |
 | Vol SEAD | un vol qui frappe la défense antiaérienne d'une zone ennemie, puis rentre | 600 |
 | Escorte de mon groupe | deux chasseurs pour votre groupe, au-dessus de l'aérodrome le plus proche | 300 |
@@ -136,7 +137,7 @@ Les détails, avec les délais, sont dans [Ravitaillement et reconstruction](sup
 - **Les sapeurs.** Déposez le groupe CTLD « Sappers » à moins de 5 km des bâtiments d'une usine ennemie : il y marche, pose ses charges, et elles sautent 2 minutes plus tard. Chaque bâtiment détruit rapporte 100 crédits.
 - **Les convois.** Un convoi ennemi est annoncé à son départ, avec son axe sur la carte : c'est une cible. Détruit en route, il ne ravitaille rien.
 - **Les hélicoptères de ravitaillement et de capture ennemis** sont annoncés aussi : interceptez-les. Quand l'un d'eux reconstruit un bâtiment d'usine, l'annonce « Renseignement » vous le dit à son arrivée.
-- **Les raids de bombardiers** sont annoncés. La SEAD part la première, le bombardier la suit, puis repart par l'axe dégagé : c'est votre fenêtre d'interception.
+- **Les raids de bombardiers** sont annoncés. Tout décolle de la piste. La SEAD part la première et tire tous ses missiles antiradar d'une salve, le bombardier la suit, puis repart par l'axe dégagé : c'est votre fenêtre d'interception.
 
 ## Transporter de l'armement {#warehouse}
 

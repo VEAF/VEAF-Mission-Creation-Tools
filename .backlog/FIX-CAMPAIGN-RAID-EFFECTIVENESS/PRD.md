@@ -35,4 +35,37 @@ It sits at the SEAD flight's price (600) and below the CAS flight's (500 + the r
 
 ## Measured
 
-(filled in by ticket 05)
+2026-12-08, David's DCS, `Campagne_Oronte_R60.miz` with the bridge, everything spawned on Cyprus (probes in `D:\dev\_VEAF\tmp\raid-checks-2026-12-08\`).
+
+### Runway (ticket 02)
+
+A B-1B, two F-15C (escort), two F/A-18C (SEAD), two F-15C (BARCAP) spawned `From Runway` at Akrotiri, 30 s apart, on the same threshold.
+No collision: DCS held each flight on the ground until the runway was clear.
+Take-off 106 s after the B-1B's spawn, then 169 s, 235 s, 299 s: one flight every ~65 s, whatever the spawn gap (`known-limitations.yaml`: `runway-starts-wait-their-turn`).
+`RAID_STAGGER` stays 30 s: it only orders the spawns.
+
+### SEAD (ticket 03)
+
+Two F/A-18C carrying 4 AGM-88 each (the probe's loadout; the campaign's default SEAD loadout carries 2), one `AttackUnit` on the Kub's search radar, weapon ARM, `expend = "All"`, `groupAttack = true`, RTB on out of ARM.
+
+- Run 1: the eight HARMs left in 12 s (3 s apart, both aircraft together), 63–66 km from the Kub, at 2,500 m; the pair turned home at once. The Kub was destroyed meanwhile by two B-1B left weapons free (see below), and the HARMs, ~180 s in flight, fell on its wreck.
+- Run 2, alone: the same salvo (eight HARMs in 12 s, ~66 km); impacts 16 to 60 m from the radar ~185 s after launch; the radar destroyed, the pair on its way home.
+
+### Guided bombs (ticket 04)
+
+A B-1B with `GBU-38*84` (pylons 1–3 `GBU-38*16`; DCS counts 84 rounds), at 7,000 m, against eight vehicles in a 150 m ring.
+
+| Task | Releases | Result |
+|---|---|---|
+| one `AttackUnit` per vehicle (GuidedBomb, `expend = "One"`) at the first waypoint, route over the target | 8 in two salvos 18 s apart, from ~25 km | 7 of 8 killed, impacts 8–37 m |
+| one `Bombing` per vehicle's position | 14 for 8 points (a string of 9) | 8 of 8 killed: rejected, not one bomb per target |
+| `CarpetBombing`, as before | the whole load | (the server's raid 2: nothing destroyed) |
+| `AttackUnit` list pushed in flight (`pushTask`), route turning back before the target | 4 at 26 km, a 4-min loop, then 4 more | 8 of 8 killed, closest approach 7 km; ROE weapons free: it went on to bomb a Kub 23 km away |
+| **`setTask`: a new mission from where it is, ROE open fire, one `AttackUnit` per vehicle, back 20 km the way it came, home** | 2 then 6, 19 s apart, from ~25 km | 6 of 8 killed, impacts 6–19 m, closest approach 10.5 km, a decoy pair 3 km off its axis left alone |
+
+The lot uses the last row.
+The zone's unit ids are only known once it is in the world, so the bomber is given its targets in flight (`armGuidedBomber`), not at its spawn.
+A GBU-38 is guided (`desc.guidance = 1`, INS), a Mk-84 is not: that is how the runtime tells a guided bomber from a carpet bomber.
+
+Factory buildings (statics, `AttackUnit` on their id): each GBU-38 hit takes ~294 points of life (Workshop A 1600 → 1306 → 424).
+BUILDINGS_RESULT

@@ -1,6 +1,6 @@
 # 02 — The bot plugin opens the lease, keeps the last table, serves it to the game master
 
-Status: 🧑 waiting-human (VEAF/DCSServerBot#7 open, reviewed; its merge waits for David's go)
+Status: ✅ done (VEAF/DCSServerBot#7 merged on David's go)
 Type: feature
 Repository: `VEAF/DCSServerBot` (the campaign plugin of FEAT-CAMPAIGN-BOT-PLUGIN)
 

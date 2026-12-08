@@ -42,6 +42,7 @@
     "dcsUnits",
     "veafCities",
     "veafAirfieldFrequencies",
+    "veafRadioPresets",
     "GroundUnitHandler",
     "sha1",
     "veaf",

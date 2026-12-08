@@ -14,6 +14,7 @@ from veaf_libs.lua_config_generator import (
     _emit_airwave_zone,
     _emit_lua_string,
     _emit_menu_node,
+    _emit_radio_presets,
     _emit_module_radio_menu,
     _emit_user_menus,
     _resolve_deps,
@@ -2095,6 +2096,47 @@ def test_mission_channels_are_written_for_the_scripts():
 def test_no_mission_channel_no_block():
     assert "MissionChannels" not in generate_config_lua({})
     assert "MissionChannels" not in generate_config_lua({}, mission_channels={})
+
+
+# ---------------------------------------------------------------------------
+# The named channels of the radio plan, for DCSServerBot and the website's live radio
+# ---------------------------------------------------------------------------
+
+_MAGIC = {"side": "blue", "kind": "support", "name": "Magic", "title": 'Magic "AWACS"', "freq": 282.2, "mod": "AM"}
+
+
+def test_radio_presets_are_written_and_the_module_started():
+    lua = generate_config_lua({}, radio_presets=[_MAGIC])
+    assert "if veafRadioPresets then" in lua
+    assert (
+        '{ side = "blue", kind = "support", name = "Magic", title = "Magic \\"AWACS\\"", freq = 282.2, mod = "AM" },'
+        in lua
+    )
+    assert "    veafRadioPresets.initialize()" in lua
+
+
+def test_no_radio_preset_no_block():
+    assert "veafRadioPresets" not in generate_config_lua({})
+    assert "veafRadioPresets" not in generate_config_lua({}, radio_presets=[])
+
+
+def test_radio_presets_block_runs_as_lua():
+    # GIVEN the block, after a stand-in of the module that records its start
+    block = "
+".join(_emit_radio_presets([_MAGIC, {**_MAGIC, "name": "Archer", "freq": 40.5, "mod": "FM"}]))
+    source = "veafRadioPresets = { initialize = function() STARTED = true end }
+" + block + """
+assert(STARTED, "initialize() not called")
+assert(#veafRadioPresets.Plan == 2)
+assert(veafRadioPresets.Plan[1].title == 'Magic "AWACS"')
+assert(veafRadioPresets.Plan[2].freq == 40.5 and veafRadioPresets.Plan[2].mod == "FM")
+print("ok")
+"""
+    # WHEN
+    result = run_lua(source)
+    # THEN
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "ok"
 
 
 # ---------------------------------------------------------------------------

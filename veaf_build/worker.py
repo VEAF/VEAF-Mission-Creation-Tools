@@ -118,6 +118,7 @@ LUA_BUNDLE_SCRIPTS: list[str] = [
     "veafCommands.lua",
     "veafInterpreter.lua",
     "veafRadio.lua",
+    "veafRadioPresets.lua",
     "veafRemote.lua",
     "veafSpawnCore.lua",
     "veafSpawnParser.lua",

@@ -640,6 +640,32 @@ def _emit_mission_channels(mission_channels: Mapping[int, Mapping[str, object]])
     return lines
 
 
+def _emit_radio_presets(radio_presets: Sequence[Mapping[str, object]]) -> list[str]:
+    """Emit ``veafRadioPresets.Plan``: the named channels of the mission's radio plan, and start the module.
+
+    ``veafRadioPresets`` sends the list to DCSServerBot, which serves it to the website's live radio.
+    Guarded on the module, so a mission built against scripts that predate it still loads its configuration.
+
+    Args:
+        radio_presets: ``{side, kind, name, title, freq, mod}`` per channel
+            (``presets_injector.mission_radio_presets``).
+
+    Returns:
+        The Lua lines, a blank line last.
+    """
+    lines = [
+        "-- ── Named radio channels of the mission's plan, for DCSServerBot (src/presets.yaml) ─────",
+        "if veafRadioPresets then",
+        "    veafRadioPresets.Plan = {",
+    ]
+    for channel in radio_presets:
+        fields = [f"{key} = {_lua_key(channel[key])}" for key in ("side", "kind", "name", "title")]
+        fields += [f"freq = {float(channel['freq'])!r}", f"mod = {_lua_key(channel['mod'])}"]
+        lines.append(f"        {{ {', '.join(fields)} }},")
+    lines += ["    }", "    veafRadioPresets.initialize()", "end", ""]
+    return lines
+
+
 def _whole_if_it_can_be(value: float) -> float | int:
     """Return *value* as an ``int`` when it is a whole number, unchanged otherwise.
 
@@ -2282,6 +2308,7 @@ def generate_config_lua(
     checklist_images: Mapping[str, Sequence[str]] | None = None,
     mission_channels: Mapping[int, Mapping[str, object]] | None = None,
     campaign_data: Mapping[str, object] | None = None,
+    radio_presets: Sequence[Mapping[str, object]] | None = None,
 ) -> str:
     """Render ``veaf-config.lua`` from the full *mission_yaml* content dict.
 
@@ -2308,6 +2335,10 @@ def generate_config_lua(
         ``veaf-tools campaign next`` wrote to the file the ``CAMPAIGN`` module's
         ``data_file`` names. Emitted as ``veafCampaign.data`` before the module
         initialises; ignored when the module is not enabled.
+    radio_presets:
+        The named channels of the mission's radio plan (``{side, kind, name, title, freq, mod}``),
+        which ``veafRadioPresets`` sends to DCSServerBot for the website's live radio. Nothing is
+        emitted when empty.
 
     Returns
     -------
@@ -2355,6 +2386,8 @@ def generate_config_lua(
 
     if mission_channels:
         lines.extend(_emit_mission_channels(mission_channels))
+    if radio_presets:
+        lines.extend(_emit_radio_presets(radio_presets))
 
     # ── Security ──────────────────────────────────────────────────────────
     security_cfg: dict = mission_yaml.get("security") or {}

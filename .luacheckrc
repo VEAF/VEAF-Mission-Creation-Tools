@@ -74,7 +74,7 @@ globals = {
   "veafEventHandler", "veafGeo", "veafGrass", "veafGroundAI",
   "veafI18n", "veafInterpreter", "veafMarkers", "veafMath", "veafMissileGuardian",
   "veafMissionDb", "veafMove",
-  "veafNamedPoints", "veafOpposition", "veafQraManager", "veafRadio", "veafReactiveZone", "veafRecorder", "veafRemote",
+  "veafNamedPoints", "veafOpposition", "veafQraManager", "veafRadio", "veafRadioPresets", "veafReactiveZone", "veafRecorder", "veafRemote",
   "veafSanctuary", "veafScheduler", "veafSecurity", "veafShortcuts", "veafSupport",
   "veafSkynet", "veafSkynetMonitor",
   "veafDcsSpawner", "veafSpawn", "veafSpawnableAircraftsEditor",

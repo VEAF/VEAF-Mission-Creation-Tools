@@ -10,6 +10,10 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 A blue pilot on a blue rear base of the campaign had no CTLD logistics on 2026-12-07: the logistics module took the campaign's ownership for a capture (class A→B) and waited for ground troops a sleeping zone never puts in the world, and Abu al-Duhur's garrison stands out of the probe's 2 km. Two fixes decided by David: a friendly player wakes his zone, and a campaign base's logistic zone follows the campaign's owner with no troops required.
 
+### [FEAT-CAMPAIGN-SITAC-PARITY](FEAT-CAMPAIGN-SITAC-PARITY/PRD.md) · 🔄
+
+A real full-screen campaign map on the website, with a clean UI, carrying the 12 features the old SITAC had and the new one lost or half-kept (ruler, ranking and stats, cursor coordinates and formats, markpoints, settings, objectives, zoom labels, sortable tables, missions on the map, ejected pilots, freshness, language), and the convoy truck placed at the convoy's real progress for the game master or once detected (today always at two thirds of the line). The embedded view becomes a compact map. One repository (`VEAF/website-2026`), four tickets, mockup approved by David first (2026-12-07). Merged in VEAF/website-2026#252; VMCT names each convoy's group in the `sitac` block (#1449). Ticket 05 (David, 2026-12-07): sleeping zones seen at a glance, and why a zone is awake for the game master.
+
 ### [FEAT-CAMPAIGN-CHAINED-MISSIONS](FEAT-CAMPAIGN-CHAINED-MISSIONS/PRD.md) · 🔄
 
 A campaign of chained persistent missions: each mission covers a limited sector, has objectives (destruction first) and ends when they are met; `campaign next` builds the next one from a reduced bridgehead, and a national economy carries over, so the capacity destroyed in one sector lowers the enemy's starting stock in the next. Garrison and SAM tables become settable per campaign, so red can field Western or Israeli equipment while players stay blue. Framed by the control session on 2026-12-06 from David's Israel scenario on the Syria map; six tickets, one PR. Tickets 01 to 05 implemented on 2026-12-06 and waiting for flight checks (🧑); 06 (the Israel campaign) is not started.
@@ -36,7 +40,7 @@ The website map gets levels: visitor (the SITAC as it is today, the bot's `publi
 
 ### [FEAT-CAMPAIGN-SITAC-REALTIME](FEAT-CAMPAIGN-SITAC-REALTIME/PRD.md) · 🔄
 
-A "Real-time" switch for the game master on the website map: while it is on, the mission sends the players' aircraft every second and the ground units every 3 s to the bot, which serves them to the site; zones stay on the 60 s state file plus a push at each capture. On demand with a lease, so nothing runs when no game master looks. Three tickets: VMCT, the bot plugin, the website (David, 2026-12-07). Ticket 01 (VMCT) done; ticket 02 (the bot plugin, VEAF/DCSServerBot#7) reviewed, waiting for David's go to merge; ticket 03 (the website) waits for the full-screen page of FEAT-CAMPAIGN-SITAC-PARITY.
+A "Real-time" switch for the game master on the website map: while it is on, the mission sends the players' aircraft every second and the ground units every 3 s to the bot, which serves them to the site; zones stay on the 60 s state file plus a push at each capture. On demand with a lease, so nothing runs when no game master looks. Three tickets: VMCT, the bot plugin, the website (David, 2026-12-07). Ticket 01 (VMCT) done; ticket 02 (the bot plugin, VEAF/DCSServerBot#7) reviewed, waiting for David's go to merge; ticket 03 (the website) can start: the full-screen page of FEAT-CAMPAIGN-SITAC-PARITY is merged (VEAF/website-2026#252).
 
 ## 🧑 Waiting for a human
 

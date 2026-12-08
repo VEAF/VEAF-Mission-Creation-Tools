@@ -4871,6 +4871,10 @@ function veafCampaign.sitacTable(withoutUnits)
         capture = entry.capture and { side = entry.capture.side, seconds = entry.capture.seconds } or nil,
         structures = structures,
         awake = zone.awake ~= false,
+        -- why the dormancy pass wants it awake (`always`, `player`, `ai`...), absent when nothing does; a sleeping
+        -- zone has one while it waits for a place: the website shows it to the game master only, the bot's lower
+        -- views drop it (FEAT-CAMPAIGN-SITAC-PARITY 05)
+        wake_reason = zone.wakeReason,
       })
     end
   end
@@ -4899,7 +4903,15 @@ function veafCampaign.sitacTable(withoutUnits)
   local convoys = {}
   for _, record in ipairs(veafCampaign.convoys) do
     if not record.ended then
-      table.insert(convoys, { side = record.side, from = record.from, to = record.to, units = #(record.alive or {}) })
+      -- `group` is the `group` of its vehicles in the `units` block: the website tells apart by it two convoys of one
+      -- side to the same zone, to place each truck at its own lead vehicle (FEAT-CAMPAIGN-SITAC-PARITY)
+      table.insert(convoys, {
+        side = record.side,
+        from = record.from,
+        to = record.to,
+        units = #(record.alive or {}),
+        group = record.name,
+      })
     end
   end
   local sides = {}

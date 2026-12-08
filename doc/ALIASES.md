@@ -75,7 +75,7 @@ Le niveau tiré est lui-même décalé de ±1 une fois sur cinq dans chaque sens
 |-------|-------------|
 | `-ewr` | EWR 55G6 Mast |
 | `-dogear` | Radar Dog Ear |
-| `-blue_ewr` | EWR F-117 Domed (US) |
+| `-blue_ewr` | EWR AN/FPS-117 sous dôme (US) |
 
 ## Matériel de la WW2
 

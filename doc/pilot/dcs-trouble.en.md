@@ -16,19 +16,18 @@ recognises.
 
 You have never typed a command line: that is fine, there is only one.
 
-1. **Download** the VEAF tools archive from the
-   [releases page](https://github.com/VEAF/VEAF-Mission-Creation-Tools/releases) and unpack it
-   wherever you like.
-2. **Open that folder** in Windows Explorer, type `powershell` in the address bar and press Enter: a
-   blue window opens, already sitting in that folder.
+1. **Download** the file `veaf-logs-<version>.exe` from the [releases page](https://github.com/VEAF/VEAF-Mission-Creation-Tools/releases), under *Assets* of the latest release.
+   It is a single file, there is nothing to unpack.
+   Put it in the folder of your choice and rename it `veaf-logs.exe`.
+2. **Open that folder** in Windows Explorer, type `powershell` in the address bar and press Enter: a blue window opens, already sitting in that folder.
 3. **Type**:
 
     ```powershell
     .\veaf-logs.exe
     ```
 
-    A window opens on your current `dcs.log`. You can also drag a log file onto `veaf-logs.exe`
-    directly, without the command line at all.
+    A window opens on your current `dcs.log`.
+    Double-clicking `veaf-logs.exe` does the same, and you can also drag a log file onto `veaf-logs.exe`: no command line needed.
 
 !!! note "Why the `.\` in front of the name"
     PowerShell — the default Windows command prompt — does **not** look for programs in the current
@@ -38,7 +37,9 @@ You have never typed a command line: that is fine, there is only one.
 
 ## Keep only what matters {#filter}
 
-In the drop-down at the top, pick the **Diagnostic** profile. It keeps only errors and warnings, with
+The viewer's menus and buttons are in French; this page quotes them as they appear on screen.
+
+In the drop-down at the top, pick the **Diagnostic (erreurs + contexte)** profile. It keeps only errors and warnings, with
 a few lines around them for context. On an ordinary session log that commonly turns 400 severe lines
 into about thirty.
 

@@ -1,6 +1,6 @@
 # VEAF Mission Creation Tools — Documentation
 
-VEAF MCT turns a standard DCS mission into a dynamic, player-driven sandbox — 30+ Lua modules, a build pipeline, and a CLI tool that does the heavy lifting.
+VEAF MCT turns a standard DCS mission into a dynamic, player-driven sandbox — 50+ Lua modules, a build pipeline, and a CLI tool that does the heavy lifting.
 
 Complete toolkit for creating dynamic [DCS World](https://www.digitalcombatsimulator.com/) missions using VEAF Lua scripts and automation tools.
 
@@ -74,7 +74,7 @@ flowchart TD
     A["Base .miz\n(DCS Editor)"] -->|veaf-tools mission extract| B["Mission folder\n(src/ + mission.yaml)"]
     B --- C["published/\n(VEAF scripts)"]
     B -->|veaf-tools mission build| D[".miz ready to fly"]
-    D -->|DCS loads| E["30+ Lua modules active"]
+    D -->|DCS loads| E["50+ Lua modules active"]
     E -->|Players use| F["F10 markers · Radio menus"]
 ```
 
@@ -90,7 +90,7 @@ flowchart TD
 | Reference | Description |
 |-----------|-------------|
 | [Lua API Reference](LUA_API_REFERENCE.en.md) | Full API for the Lua runtime modules |
-| [CLI Reference](CLI_REFERENCE.en.md) | `veaf-tools` — all 45 commands, their arguments and every option |
+| [CLI Reference](CLI_REFERENCE.en.md) | `veaf-tools` — every command, its arguments and every option |
 | [Updater & release tools](TOOLS_REFERENCE.en.md) | `veaf-tools-updater` and `veaf-build`: install, update, publish |
 | [Testing Guide](TESTING.en.md) | Lua unit test suite and CI/CD pipeline |
 | [Roadmap](ROADMAP.en.md) | Planned features and known limitations |
@@ -110,9 +110,9 @@ It is also the tools' acceptance check, run before every release — see [the mi
 
 ### Mission Makers
 
-> **The `.\` is required.** The default Windows terminal is PowerShell, which does not search the
-> current directory — on purpose. `cmd.exe` accepts both forms, so `.\` works everywhere. See
-> [PowerShell or Command Prompt?](mission-maker/GUIDE.en.md#powershell-vs-cmd).
+> **The `.\` is required.** The default Windows terminal is PowerShell, which does not search the current directory — on purpose.
+> `cmd.exe` accepts both forms, so `.\` works everywhere.
+> See [PowerShell or Command Prompt?](mission-maker/GUIDE.en.md#powershell-vs-cmd).
 
 ```powershell
 # 1. Download veaf-tools-updater.exe from the GitHub release page and run it:
@@ -129,6 +129,8 @@ Then, depending on your starting point:
 
 **You only have a `.miz` file:**
 ```powershell
+.\veaf-tools.exe mission prepare .
+# → creates mission.yaml (the module choice) and the folder structure
 .\veaf-tools.exe mission extract my-mission.miz
 # → edit mission.yaml to enable the modules you want
 .\veaf-tools.exe mission build

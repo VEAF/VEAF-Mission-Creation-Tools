@@ -129,7 +129,8 @@ Un **alias** est un raccourci préparé par le créateur de la mission. Il comme
 | `-sa22` | Escouade SA-22 Greyhound (Pantsir-S1) |
 | `-shilka` | DCA ZSU-23-4 Shilka |
 | `-manpads` | Équipe de MANPADS (missiles sol-air portables) |
-| `-samLR` | Batterie SAM longue portée aléatoire |
+| `-samLR` | Défense aérienne moyenne portée aléatoire (malgré son nom, pas de longue portée) |
+| `-samVLR` | Batterie SAM longue portée aléatoire, adaptée à l'époque de la mission |
 | `-samSR` | Batterie SAM courte portée aléatoire |
 
 **Alias de véhicules et navires courants :**
@@ -154,16 +155,15 @@ Pour tout ce qui n'est pas couvert par un alias, vous pouvez écrire directement
 **Faire apparaître une unité — `_spawn unit` :**
 
 ```
-_spawn unit, name F-16C
+_spawn unit, name shilka
 _spawn unit, name T-80UD, multiplier 4, hdg 270
-_spawn unit, name SA-6
 ```
 
 Options courantes :
 
 | Option | Description | Exemple |
 |--------|-------------|---------|
-| `name [TYPE]` | Type d'unité DCS (obligatoire) | `name F-16C` |
+| `name [TYPE]` | Type d'unité DCS (obligatoire) | `name T-80UD` |
 | `multiplier [N]` | Nombre d'unités dans le groupe | `multiplier 4` |
 | `hdg [DEG]` | Cap initial en degrés | `hdg 270` |
 | `alt [FT]` | Altitude en pieds (aéronefs) | `alt 15000` |
@@ -173,11 +173,11 @@ Options courantes :
 **Faire apparaître un groupe prédéfini — `_spawn group` :**
 
 ```
-_spawn group, name CAP-2
+_spawn group, name sa6
 _spawn group, name RED-SAM-SITE, hdg 180
 ```
 
-Les groupes doivent avoir été définis dans la configuration de la mission par son créateur.
+Le nom est celui d'un groupe du catalogue VEAF (par exemple `sa6`, la batterie SA-6) ou d'un groupe que le créateur de la mission a défini.
 
 **Faire apparaître un hélicoptère avec une tâche :**
 
@@ -202,14 +202,14 @@ _spawn cap, name Su-27, alt 25000, capradius 20
 -escort f15-fox3
 ```
 
-Le marqueur `-escort` se pose à côté de l'avion à escorter ; pour votre propre avion, *F10 → VEAF → APPARITION → +Escorte-moi* suffit.
+Le marqueur `-escort` se pose à côté de l'avion à escorter ; pour votre propre avion, *F10 → VEAF → APPARITION → Escorte-moi (…)* suffit.
 Détails dans [veafSpawn — AWACS](../mission-maker/scripts/veafSpawn.md#awacs) et [escorte](../mission-maker/scripts/veafSpawn.md#escort).
 
 **Fumée, fusées éclairantes, explosions :**
 
 ```
 _spawn smoke, color red
-_spawn flare, power 1000000, shells 5
+_spawn flare, shells 5
 _spawn bomb, power 500, shells 3
 ```
 
@@ -250,10 +250,10 @@ Ce que l'info affiche dépend de la ressource : pour un ravitailleur, sa positio
 
 Deux autres commandes peuvent apparaître dans le sous-menu d'une ressource :
 
-- **Respawn [Nom]** — la fait réapparaître si elle a été détruite. Disponible pour tout le monde.
-- **Dispose of [Nom]** — la retire de la mission. Réservée aux joueurs authentifiés.
+- **Réapparition de [Nom]** — la fait réapparaître si elle a été détruite. Disponible pour tout le monde.
+- **Retirer [Nom]** — la retire de la mission. Réservée aux joueurs authentifiés.
 
-Une ressource que le créateur de la mission n'a pas rendue consultable n'a pas de sous-menu du tout : son **Respawn [Nom]** figure directement dans le menu MOYENS.
+Une ressource que le créateur de la mission n'a pas rendue consultable n'a pas de sous-menu du tout : sa **Réapparition de [Nom]** figure directement dans le menu MOYENS.
 
 ### Porte-avions
 
@@ -261,23 +261,23 @@ Les opérations aériennes du porte-avions ont leur propre menu **OPS PORTE-AVIO
 
 | Action | Chemin dans le menu |
 |--------|---------------------|
-| Mettre le porte-avions face au vent (45 minutes) | CARRIER OPS → [camp] → [Nom] → Start carrier air operations for 45 minutes |
-| Mettre le porte-avions face au vent (90 minutes) | CARRIER OPS → [camp] → [Nom] → Start carrier air operations for 90 minutes |
-| Arrêter les opérations et reprendre la route | CARRIER OPS → [camp] → [Nom] → End air operations |
-| Obtenir les infos (BRC, TACAN, ICLS, radio) | CARRIER OPS → [camp] → [Nom] → ATC - Request informations |
+| Mettre le porte-avions face au vent (45 minutes) | OPS PORTE-AVIONS → [camp] → [Nom] → Démarrer les opérations aériennes pour 45 minutes |
+| Mettre le porte-avions face au vent (90 minutes) | OPS PORTE-AVIONS → [camp] → [Nom] → Démarrer les opérations aériennes pour 90 minutes |
+| Arrêter les opérations et reprendre la route | OPS PORTE-AVIONS → [camp] → [Nom] → Fin des opérations aériennes |
+| Obtenir les infos (BRC, TACAN, ICLS, radio) | OPS PORTE-AVIONS → [camp] → [Nom] → ATC — Demander les informations |
 
 > 📷 *Capture à venir : sous-menu de récupération du porte-avions.*
 
 **Procédure d'appontage :**
 
-1. **Demandez les opérations aériennes** 10 à 15 minutes avant l'approche (*Start carrier air operations for 45 minutes*). Le porte-avions se place face au vent pour offrir le vent relatif visé sur le pont (environ 20 à 25 nœuds selon le porte-avions).
-2. **Consultez les infos** (*ATC - Request informations*) :
+1. **Demandez les opérations aériennes** 10 à 15 minutes avant l'approche (*Démarrer les opérations aériennes pour 45 minutes*). Le porte-avions se place face au vent pour offrir le vent relatif visé sur le pont (environ 20 à 25 nœuds selon le porte-avions).
+2. **Consultez les infos** (*ATC — Demander les informations*) :
    - **BRC** (*Base Recovery Course*) : le cap du pont pour l'appontage ;
    - **canal TACAN** (ex. 73X) : pour la navigation jusqu'au porte-avions ;
    - **canal ICLS** (ex. 13) : pour le guidage sur le plan de descente (F/A-18C, F-14) ;
    - **fréquence ATC**.
 3. **Approchez et appontez** en suivant le TACAN puis l'ICLS.
-4. **Après l'appontage**, choisissez *End air operations* pour rendre sa route au porte-avions.
+4. **Après l'appontage**, choisissez *Fin des opérations aériennes* pour rendre sa route au porte-avions.
 
 > Les opérations aériennes s'arrêtent automatiquement au bout de 45 minutes (90 minutes si vous avez choisi l'option longue).
 
@@ -326,10 +326,10 @@ Le générateur **CAS** (*Close Air Support*, appui aérien rapproché) crée un
 **Déroulement :**
 
 1. **Générer** — posez un marqueur `_cas` sur la carte (avec des paramètres optionnels, voir plus bas). Le sous-menu **MISSION CAS**, en dernier dans F10 → VEAF, est là en permanence : sans mission CAS en cours, ses entrées répondent « Pas de mission CAS : posez un marqueur -cas sur la carte F10 ».
-2. **Marquer la zone** — *Target markers → Request smoke on target area* ou *Request illumination flare over target area* (3 minutes de délai entre deux marquages).
-3. **Obtenir les infos** — *Target information* : position, composition des unités, état.
+2. **Marquer la zone** — *Marquage de l'objectif → Demander de la fumée sur l'objectif* ou *Demander une fusée éclairante sur l'objectif* (3 minutes d'attente entre deux fumées, 2 minutes entre deux fusées).
+3. **Obtenir les infos** — *Infos sur l'objectif* : position, composition des unités, état.
 4. **Engager** — attaquez les cibles marquées.
-5. **Avancer** — la zone passe automatiquement à la suivante quand toutes les unités sont détruites, ou utilisez *Skip current objective*.
+5. **Avancer** — la zone passe automatiquement à la suivante quand toutes les unités sont détruites, ou utilisez *Passer l'objectif en cours*.
 
 > 📷 *Capture à venir : fumée marquant une cible CAS.*
 
@@ -443,7 +443,8 @@ Un avion ne peut pas être créé ainsi : passez par une patrouille CAP.
 Une batterie de défense aérienne est un groupe, pas une unité : utilisez son raccourci, par exemple `-sa6`.
 
 **Les unités que j'ai fait apparaître ont disparu. Est-ce normal ?**
-Oui, certaines missions imposent une limite de distance (environ 40 à 50 NM) : l'IA est nettoyée si vous vous éloignez trop.
+Les scripts VEAF ne retirent pas d'eux-mêmes ce que vous avez fait apparaître : seuls vous (menu *Mes spawns*), un membre de confiance (`-destroy`) ou la désactivation d'une zone de combat le font.
+Si des unités disparaissent autrement, c'est qu'elles ont été détruites, ou qu'un script propre à cette mission fait le ménage : demandez à son créateur.
 
 **Comment passer à la cible CAS suivante ?**
 F10 → MISSION CAS → *Passer l'objectif en cours*. Pour repartir de zéro, posez un nouveau marqueur `_cas`.

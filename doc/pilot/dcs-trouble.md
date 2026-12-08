@@ -16,19 +16,18 @@ qu'il reconnaît.
 
 Vous n'avez jamais tapé une ligne de commande : ce n'est pas grave, il y en a une seule.
 
-1. **Téléchargez** l'archive des outils VEAF depuis la
-   [page des releases](https://github.com/VEAF/VEAF-Mission-Creation-Tools/releases), et
-   décompressez-la où vous voulez.
-2. **Ouvrez le dossier** obtenu dans l'explorateur Windows, puis tapez `powershell` dans la barre
-   d'adresse et validez : une fenêtre bleue s'ouvre, déjà placée dans ce dossier.
+1. **Téléchargez** le fichier `veaf-logs-<version>.exe` depuis la [page des releases](https://github.com/VEAF/VEAF-Mission-Creation-Tools/releases), rubrique *Assets* de la dernière release.
+   C'est un seul fichier, il n'y a rien à décompresser.
+   Rangez-le dans le dossier de votre choix et renommez-le `veaf-logs.exe`.
+2. **Ouvrez ce dossier** dans l'explorateur Windows, puis tapez `powershell` dans la barre d'adresse et validez : une fenêtre bleue s'ouvre, déjà placée dans ce dossier.
 3. **Tapez** :
 
     ```powershell
     .\veaf-logs.exe
     ```
 
-    Une fenêtre s'ouvre sur votre `dcs.log` courant. Vous pouvez aussi glisser un fichier de journal
-    sur `veaf-logs.exe` directement, sans passer par la ligne de commande.
+    Une fenêtre s'ouvre sur votre `dcs.log` courant.
+    Un double-clic sur `veaf-logs.exe` fait la même chose, et vous pouvez aussi glisser un fichier de journal sur `veaf-logs.exe` : pas besoin de ligne de commande.
 
 !!! note "Pourquoi `.\` devant le nom"
     PowerShell — l'invite de commandes par défaut de Windows — ne cherche **pas** les programmes dans
@@ -38,7 +37,7 @@ Vous n'avez jamais tapé une ligne de commande : ce n'est pas grave, il y en a u
 
 ## Ne garder que ce qui compte {#filter}
 
-Dans la liste déroulante en haut, choisissez le profil **Diagnostic**. Il ne garde que les erreurs et
+Dans la liste déroulante en haut, choisissez le profil **Diagnostic (erreurs + contexte)**. Il ne garde que les erreurs et
 les avertissements, avec quelques lignes autour pour les expliquer. Sur un journal de session
 ordinaire, cela ramène couramment 400 lignes graves à une trentaine.
 

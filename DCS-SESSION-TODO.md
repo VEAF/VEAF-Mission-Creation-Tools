@@ -59,6 +59,26 @@ R36 (the C-130 on Ramstein stand #111, 997 m out, reads `EQUIPMENT (AB_Ramstein)
 removed; GermanyCW turned out to have type-100 stands, so M2 was not needed. R4's answer — a C-130 on a
 `100` is moved up to 1 473 m away or seated inside a hangar — is in `known-limitations.yaml`.
 
+### R61. A campaign base keeps its CTLD logistics, and a friendly player wakes his zone (#1450, #1455) — **no pilot for items 1, 2 and 4; a helicopter hovering for item 3**
+
+[`FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS`](.backlog/FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS/PRD.md) 01 and 02, and the load half of FEAT-CAMPAIGN-OBJECTIVE-LOGISTICS. On the mocks only: a base red in the `.miz` and blue in the campaign opens for blue at once, and a friendly player within `friendly_wake_radius` (5 km), landed or under 300 m and 150 km/h, wakes his zone. What the mocks cannot show: CTLD's real menu and smoke, and DCS's own altitude and speed of a hovering helicopter.
+
+**Prepare**: a copy of the Campagne mission (`Campagne_Oronte`) built from `develop` with the bridge, its current `persistent.state` beside it, security off; a blue Mi-8 or UH-1H slot cold at Taftanaz (blue in the campaign, red in the `.miz`), and a game master slot.
+
+1. **Load.** Start the mission, read `dcs.log`.
+   - **`followCampaignOwner: the campaign gives Taftanaz to coalition 2, AB_Taftanaz serves it`, and no `reclassified A→B` for Taftanaz, Aleppo, Kuweires or Abu al-Duhur**: the campaign's owner reaches the logistics module.
+   - **`reclassified A→B` for one of them**: the fix is not in the build, or the campaign set the owner before CTLD; the lot is not done.
+2. **The logistic zone at Taftanaz.** Take the helicopter slot, stay on the ground, engines off. Open F10 → CTLD.
+   - **The load and unpack commands of a logistic zone, and the green smoke on request**: a campaign base serves its owner with no troops on the ground.
+   - **No logistics**: read `dcs.log` for `followCampaignOwner` and `AB_Taftanaz`; note what it says.
+3. **A friendly player wakes his zone.** Pick a blue rear zone that `dcs.log` shows asleep since the load. Hover the helicopter low and slow (under 300 m, under 150 km/h) within 5 km of its centre.
+   - **`wakes for a friendly player, N km` in `dcs.log` within one beat, and its garrison in the world**: ticket 01 works on a real aircraft.
+   - **Nothing until the helicopter lands**: DCS's height or speed of a hovering helicopter misses the limits; note the values read through the bridge.
+   - **Nothing even landed**: the friendly wake does not run; read `dcs.log` for the zone.
+4. **An objective without a runway, at load.** In `dcs.log`, find the objectives held by a side.
+   - **One `followCampaignObjective: <name> is held by coalition N, OBJ_<name> serves it` per held objective without a runway, and its green zone on the F10 map**: FEAT-CAMPAIGN-OBJECTIVE-LOGISTICS opens at load as written.
+   - **No such line**: the objectives are not handed to the logistics module; the lot reopens.
+
 ### R58. A menu reserved to one side is not shown to the other side's slot (#1317) — **no pilot needed**
 
 Branch `fix/1317-human-group-coalition`. `veafRadio` now records each human group's side from the birth event (`unitCoalition`); before, it stayed `nil` and every side guard let every group through. On the mocks: a blue and a red group get their side, and a blue per-pilot menu is rendered for the blue group only. What the mocks cannot show: what DCS hands over for a real slot, and for a dynamic slot.

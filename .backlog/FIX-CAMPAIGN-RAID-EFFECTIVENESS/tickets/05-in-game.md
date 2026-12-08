@@ -1,6 +1,6 @@
 # 05 — In-game measurements
 
-Status: 🔄 in-progress
+Status: 🧑 waiting-human — David chooses how to fix the unescorted bomber's route: (a) a climb point carrying its tasks, (b) arm it at take-off, or (c) leave the unescorted raid out of this lot (PRD, *The bought raids*)
 Type: check (David's DCS, no pilot; everything through the bridge)
 
 On a copy of the campaign mission carrying the bridge (`Campagne_Oronte_R60.miz`), aircraft and targets spawned on Cyprus, away from the campaign's zones; probes in `D:\dev\_VEAF\tmp\raid-checks-2026-12-08\`.

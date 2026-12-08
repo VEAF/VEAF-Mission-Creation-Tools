@@ -8,7 +8,7 @@
 
 ## Objectif
 
-Définit des zones de combat nommées dans l'éditeur de mission que les joueurs peuvent activer et désactiver via le menu radio F10. Chaque zone suit l'état des unités ennemies, déclenche des événements quand un objectif est atteint, gère la notation et peut contenir plusieurs groupes d'unités avec des règles de spawn.
+Définit des zones de combat nommées dans l'éditeur de mission que les joueurs peuvent activer et désactiver via le menu radio F10. Chaque zone suit l'état des unités ennemies, déclenche des événements quand un objectif est atteint et peut contenir plusieurs groupes d'unités avec des règles de spawn.
 
 ---
 
@@ -16,17 +16,15 @@ Définit des zones de combat nommées dans l'éditeur de mission que les joueurs
 
 - `veafRadio` — menu F10
 - `veafSpawn` — backend de spawn d'unités
-- `veafMarkers` — commandes de marqueur optionnelles
+- `veafInterpreter` — exécute les tags `#command`
+- `veafSecurity` — sécurise l'activation et la désactivation
 
 ---
 
 ## Activation
 
-```lua
-veafCombatZone.initialize()
-```
-
-Chaque zone est créée et initialisée séparément (voir ci-dessous).
+Le module est actif par défaut : `veafCombatZone.initialize()` est appelé tout seul au démarrage, après la configuration de la mission, et construit le menu radio à partir des zones **déjà enregistrées**.
+Chaque zone est créée puis enregistrée avec `veafCombatZone.AddZone(zone)` (voir ci-dessous) ; le build le fait pour vous à partir de `mission.yaml`.
 
 ---
 
@@ -73,7 +71,7 @@ modules:
 |-------|------|--------|-------------|
 | `event_message_combatzonecomplete` | string \| null | *(défaut module)* | Message diffusé quand une zone se termine. `null` le supprime. |
 | `watchdog_check_interval` | entier | `60` | Secondes entre deux vérifications du watchdog |
-| `radio_menu_name` | string | `"COMBAT ZONES"` | Libellé du menu de premier niveau F10 |
+| `radio_menu_name` | string | « ZONES DE COMBAT » (« COMBAT ZONES » en anglais) | Libellé du menu de premier niveau F10 |
 | `combat_zone_menu_name` | string | *(défaut)* | Libellé du sous-menu des opérations de zone |
 | `operation_menu_name` | string | *(défaut)* | Libellé du sous-menu des opérations |
 
@@ -93,6 +91,7 @@ modules:
 | `show_zone_position_info` | booléen | `true` | Non | `false` : le rapport F10 n'affiche ni les coordonnées de la zone ni sa météo |
 | `smoke_and_flare` | booléen | `true` | Non | `false` : la zone ne propose ni fumigène ni fusée éclairante pour se signaler |
 | `radio_menu_disabled` | booléen | `false` | Non | `true` : la zone n'apparaît pas du tout dans le menu F10 |
+| `user_activation_disabled` | booléen | `false` | Non | `true` : les joueurs ne peuvent ni activer ni désactiver la zone depuis le menu F10 (`:disableUserActivation()`) |
 | `rename_units_sequentially` | booléen | `true` | Non | `false` : les unités gardent leur nom d'origine à l'apparition, au lieu d'être renommées en séquence. Voir [ci-dessous](#rename-units) |
 | `enemy_coalition` | `RED` \| `BLUE` | `RED` | Non | Coalition **hostile** : ses unités sont celles qu'il faut détruire pour terminer la zone, et celles que le rapport F10 annonce comme « ennemis ». `BLUE` pour une zone jouée **côté rouge** (voir ci-dessous) |
 | `radio_menu_coalition` | `RED` \| `BLUE` \| `ALL` | *(camp qui joue la zone)* | Non | Coalition à qui le menu F10 de la zone est proposé. Par défaut : le camp opposé à `enemy_coalition`. `ALL` le montre aux deux camps (voir ci-dessous) |
@@ -279,9 +278,9 @@ ne correspond pas à celui qui joue la zone.
 > différence ; une mission avec des slots rouges qui doivent garder l'accès aux zones bleues doit
 > ajouter `radio_menu_coalition: ALL` sur ces zones.
 
-Le menu parent (`COMBAT ZONES`, et le sous-menu de `radio_group_name`) reste visible par tout le
+Le menu parent (`ZONES DE COMBAT`, et le sous-menu de `radio_group_name`) reste visible par tout le
 monde : un groupe radio peut contenir des zones des deux camps. Chaque camp voit donc l'entrée
-`COMBAT ZONES` sans les zones de l'autre.
+`ZONES DE COMBAT` sans les zones de l'autre.
 
 Côté Lua : `VeafCombatZone:setRadioMenuCoalition(coalition.side.RED)` ou `"all"`.
 
@@ -289,7 +288,7 @@ Côté Lua : `VeafCombatZone:setRadioMenuCoalition(coalition.side.RED)` ou `"all
 
 ## Fonctionnement
 
-Placez toutes les unités qui doivent apparaître dans la zone directement dans l'éditeur de mission DCS, à l'intérieur de la trigger zone, **et nommez leurs groupes en commençant par le nom de la zone** — c'est [la règle du préfixe](#zone-membership), la seule qui décide de ce que la zone contient. Au démarrage de la mission, VEAF les retire toutes — la zone est vide. Quand un joueur active la zone via le menu F10, toutes les unités réapparaissent à des positions aléatoires dans le rayon de la zone. Quand toutes les unités ennemies sont détruites, la zone est marquée comme terminée (un callback optionnel se déclenche, les zones chaînées optionnelles s'activent).
+Placez toutes les unités qui doivent apparaître dans la zone directement dans l'éditeur de mission DCS, à l'intérieur de la trigger zone, **et nommez leurs groupes en commençant par le nom de la zone** — c'est [la règle du préfixe](#zone-membership), la seule qui décide de ce que la zone contient. Au démarrage de la mission, VEAF les retire toutes — la zone est vide. Quand un joueur active la zone via le menu F10, chaque groupe réapparaît autour de sa position d'origine, dispersé dans son [rayon d'apparition](#spawn-radius) (50 m par défaut, 0 pour un objet statique). Quand toutes les unités ennemies sont détruites, la zone est marquée comme terminée (un callback optionnel se déclenche, les zones chaînées optionnelles s'activent).
 
 Vous concevez ainsi tout visuellement dans l'éditeur, tout en gardant la zone inactive au démarrage de la mission.
 
@@ -301,22 +300,24 @@ Vous concevez ainsi tout visuellement dans l'éditeur, tout en gardant la zone i
 4. **Enregistrez la zone** dans `mission-script.lua` :
 
 ```lua
-VeafCombatZone:new()
-  :setMissionEditorZoneName("CZ-Alpha")        -- nom de la trigger zone DCS
-  :setFriendlyName("Alpha")                    -- libellé du menu radio
-  :setBriefing("Strike Alpha — Colonne blindée")
-  :initialize()
+veafCombatZone.AddZone(
+  VeafCombatZone:new()
+    :setMissionEditorZoneName("CZ-Alpha")        -- nom de la trigger zone DCS
+    :setFriendlyName("Alpha")                    -- libellé du menu radio
+    :setBriefing("Strike Alpha — Colonne blindée")
+)
 ```
 
-`veafCombatZone.initialize()` doit d'abord être appelé au niveau du module.
+`AddZone` initialise la zone et l'enregistre.
+Enregistrez toutes vos zones **avant** l'appel de `veafCombatZone.initialize()`, qui construit le menu radio : une zone ajoutée après n'y apparaît pas.
 
 ---
 
 ### La règle du préfixe — ce que la zone ramasse {#zone-membership}
 
-**Un groupe appartient à la zone si, et seulement si, son nom commence par le nom de la trigger
-zone.** La casse est ignorée, et rien d'autre n'est examiné. Se trouver dans le cercle est
-nécessaire, mais ne suffit pas.
+**Un groupe appartient à la zone quand deux conditions sont réunies : il a des unités dans la trigger zone, et son nom commence par le nom de la trigger zone.**
+La casse est ignorée.
+Se trouver dans le cercle est donc nécessaire, mais ne suffit pas : c'est le nom qui fait le tri parmi les groupes du cercle.
 
 Le nom qui compte est celui de la **trigger zone DCS** — `zone_name` en YAML,
 `:setMissionEditorZoneName(...)` en Lua. Ce n'est pas le `friendly_name` affiché dans le menu radio,
@@ -392,7 +393,7 @@ Les noms d'unités et de groupes dans l'éditeur de mission DCS peuvent porter d
 | `#spawnradius=N` | `#spawnradius=200` | Rayon de dispersion en mètres autour de la position enregistrée du groupe. Sans ce tag, voir [`#spawnradius`](#spawn-radius) |
 | `#spawnchance=N` | `#spawnchance=50` | Probabilité en pourcentage (0–100) que ce groupe apparaisse réellement. Voir [`#spawnchance`](#spawn-chance) |
 | `#spawncount=N` | `#spawncount=2` | Nombre d'éléments d'un même `#spawngroup` **garantis** à l'apparition. Voir [`#spawncount`](#spawn-chance) |
-| `#spawngroup="name"` | `#spawngroup="SAM"` | Remplace le nom du groupe d'apparition (utile pour cibler un template nommé) |
+| `#spawngroup="name"` | `#spawngroup="SAM"` | Range l'élément dans un lot nommé, sur lequel s'applique `#spawncount`. Sans ce tag, le lot porte le nom du groupe. Ne change pas le groupe qui apparaît |
 | `#spawndelay=N` | `#spawndelay=120` | Délai en secondes avant l'apparition de ce groupe après l'activation de la zone |
 | `#command="cmd"` | `#command="-spawn sa-11"` | Exécute une commande VEAF au lieu de faire apparaître ce groupe ; l'unité sert de déclencheur et est détruite |
 | `#alarm=N` | `#alarm=2` | État d'alerte donné à ce groupe : `0` AUTO, `1` VERT, `2` ROUGE. Sans ce tag, l'état dépend de la nature du groupe — voir [`#alarm`](#alarm-state) |
@@ -442,7 +443,7 @@ La valeur est tirée **une fois par mission**, à la lecture des noms au démarr
     `#spawnradius=100-300` était lu comme `100`, sans message : vous obteniez la borne basse en croyant avoir un intervalle. Si vous en avez écrit, ils prennent effet maintenant — et le rayon peut donc être plus grand qu'avant.
 
 !!! note "`#alarm` n'accepte pas d'intervalle"
-    L'état d'alerte est une énumération (`0` AUTO, `1` VERT, `2` ROUGE) : `#alarm=0-2` n'est pas un état au hasard, c'est une faute de frappe. Le tag la refuse comme il refuse déjà une valeur hors bornes.
+    L'état d'alerte est une énumération (`0` AUTO, `1` VERT, `2` ROUGE) : `#alarm=0-2` n'est pas un état au hasard, c'est une faute de frappe. Attention : le tag n'en lit que le premier chiffre, donc `#alarm=0-2` donne AUTO, sans avertissement.
 
 ### Où les tags sont lus {#tag-sources}
 
@@ -480,7 +481,8 @@ CZ-Alpha-SUPPLY-CONVOY            ← AUTO, sans rien écrire
 CZ-Alpha-SA6-AMBUSH #alarm=0      ← discrète volontairement
 ```
 
-Une valeur illisible ou hors bornes (`#alarm=7`, `#alarm=x`) retombe sur ROUGE et le signale dans le log, plutôt que de faire échouer la zone.
+Une valeur hors bornes (`#alarm=7`) retombe sur ROUGE et le signale dans le log, plutôt que de faire échouer la zone.
+Une valeur illisible (`#alarm=x`) est signalée dans le log et ignorée : le groupe garde l'état par défaut de sa nature (AUTO pour un groupe mobile, ROUGE pour un statique).
 
 !!! note "Uniquement pour les groupes de mission"
     Le tag s'applique aux groupes que la zone fait apparaître elle-même. Sur une unité `#command=`, passez l'état d'alerte dans la commande (`-spawn ..., alarm 2`), l'apparition étant gérée par l'interpréteur de marqueurs VEAF.
@@ -595,7 +597,7 @@ restent dans les deux cas.
 | `veafCombatZone.SecondsBetweenWatchdogChecks` | `60` | Fréquence de vérification du watchdog de zone (s) |
 | `veafCombatZone.SecondsBetweenSmokeRequests` | `180` | Délai entre marquages fumée (s) |
 | `veafCombatZone.SecondsBetweenFlareRequests` | `120` | Délai entre marquages fusée (s) |
-| `veafCombatZone.RadioMenuName` | `"COMBAT ZONES"` | Libellé du sous-menu F10 |
+| `veafCombatZone.RadioMenuName` | `"menu.combatzone.root"` | Clé [i18n](veafI18n.md) du menu F10 (« ZONES DE COMBAT » / « COMBAT ZONES ») |
 | `veafCombatZone.DefaultSpawnRadiusForUnits` | `50` | Rayon de dispersion par défaut (m) |
 | `veafCombatZone.DefaultSpawnRadiusForStatics` | `0` | Idem pour les objets statiques (m) |
 ## Rayon de dispersion : les trois niveaux {#spawn-radius-levels}
@@ -638,16 +640,18 @@ COMBATZONE:
 
 ## Définir une zone
 
-Dans le cas le plus courant, les éléments sont créés automatiquement à partir des unités placées dans la trigger zone DCS via `:addZoneElementsFromZoneNamed(...)` :
+Dans le cas le plus courant, les éléments sont créés automatiquement, à l'initialisation de la zone, à partir des groupes placés dans la trigger zone DCS ([la règle du préfixe](#zone-membership)) :
 
 ```lua
-local strikeZone = VeafCombatZone:new()
-  :setMissionEditorZoneName("CZ-Strike-Alpha")     -- nom de la trigger zone DCS
-  :setFriendlyName("Strike Alpha")                 -- libellé du menu radio
-  :setBriefing("Détruire tous les véhicules. Prévoir de l'AAA et des MANPADS.")
-  :addZoneElementsFromZoneNamed("CZ-Strike-Alpha")
-  :initialize()
+local strikeZone = veafCombatZone.AddZone(
+  VeafCombatZone:new()
+    :setMissionEditorZoneName("CZ-Strike-Alpha")     -- nom de la trigger zone DCS
+    :setFriendlyName("Strike Alpha")                 -- libellé du menu radio
+    :setBriefing("Détruire tous les véhicules. Prévoir de l'AAA et des MANPADS.")
+)
 ```
+
+`:addZoneElementsFromZoneNamed(nom)` sert à autre chose : il reprend les éléments d'une **autre** zone, déjà enregistrée (c'est ce que génère `includes`).
 
 On peut aussi construire et attacher un élément manuellement avec `:addZoneElement(...)` :
 
@@ -655,7 +659,7 @@ On peut aussi construire et attacher un élément manuellement avec `:addZoneEle
 local element = VeafCombatZoneElement:new()
   :setName("CZ-Strike-Alpha-ARMOR")
   :setDcsGroup(true)
-  :setSpawnGroup("CZ-Strike-Alpha-ARMOR")    -- nom du groupe DCS à faire apparaître
+  :setSpawnGroup("CZ-Strike-Alpha-ARMOR")    -- lot de l'élément, pour #spawncount
   :setSpawnRadius(100)
 
 strikeZone:addZoneElement(element)
@@ -670,9 +674,9 @@ strikeZone:addZoneElement(element)
 | `:setBriefing(text)` | Texte complet du briefing |
 | `:setOnCompletedHook(fn)` | Callback quand tous les ennemis sont détruits |
 | `:addZoneElement(element)` | Ajouter un élément à la zone |
-| `:addZoneElementsFromZoneNamed(zoneName)` | Créer les éléments à partir des unités d'une trigger zone |
+| `:addZoneElementsFromZoneNamed(zoneName)` | Reprendre les éléments d'une autre zone déjà enregistrée |
 | `:addSpawnedGroup(groupOrName)` | Déclarer un groupe déjà apparu comme appartenant à la zone |
-| `:setActive(bool)` | Activer la zone au démarrage |
+| `:setActive(bool)` | Positionne le drapeau « active » sans rien faire apparaître ; pour démarrer une zone, utilisez `veafCombatZone.ActivateZone(nom, true)` ou `active_at_start: true` |
 | `:setTraining(bool)` | Mode entraînement |
 | `:setCompletable(bool)` | La zone peut être marquée comme terminée |
 | `:enableUserActivation()` / `:disableUserActivation()` | Autoriser/interdire l'activation par les joueurs |
@@ -687,24 +691,28 @@ strikeZone:addZoneElement(element)
 | `:setPosition(pos)` | Position de l'élément |
 | `:setDcsGroup(bool)` | L'élément référence un groupe DCS |
 | `:setDcsStatic(bool)` | L'élément référence un objet statique DCS |
-| `:setSpawnGroup(name)` | Nom du groupe DCS à faire apparaître |
+| `:setSpawnGroup(name)` | Lot de l'élément, sur lequel s'applique `setSpawnCount` (voir `#spawngroup`) |
 | `:setVeafCommand(cmd)` | Commande VEAF à exécuter au lieu d'un spawn |
 | `:setRoute(route)` | Route IA de l'élément |
 | `:setCoalition(side)` | Coalition de l'élément |
-| `:setSpawnRadius(m)` | Rayon de dispersion autour du centre de la zone |
+| `:setSpawnRadius(m)` | Rayon de dispersion autour de la position de l'élément |
 | `:setSpawnChance(pct)` | Probabilité d'apparition (0–100) |
-| `:setSpawnCount(n)` | Nombre d'exemplaires à faire apparaître |
+| `:setSpawnCount(n)` | Nombre d'éléments de son lot garantis à l'apparition (voir `#spawncount`) |
 | `:setSpawnDelay(s)` | Délai avant apparition (secondes) |
 
 ---
 
 ## Menu radio F10 (par zone)
 
-- **Activer** — faire apparaître les groupes d'unités de la zone
-- **Désactiver** — faire disparaître les unités, réinitialiser la zone
-- **Infos** — statut, nombre d'unités restantes, briefing
-- **Fumée** — marquer la zone avec de la fumée (délai applicable)
-- **Fusée éclairante** — marquer la zone avec des fusées
+Sous **F10 → Autres → VEAF → ZONES DE COMBAT → [zone]** :
+
+- **Infos** — statut, nombre d'unités restantes, briefing (toujours présent)
+- **Activer la zone** — faire apparaître les groupes d'unités de la zone (zone inactive)
+- **Désactiver la zone** — faire disparaître les unités, réinitialiser la zone (zone active)
+- **Demander de la fumée ROUGE sur l'objectif** — marquer la zone avec de la fumée (zone active ; « Fumée indisponible » pendant le délai)
+- **Demander une fusée éclairante sur l'objectif** — marquer la zone avec une fusée (zone active ; « Fusée indisponible » pendant le délai)
+
+Les deux entrées de marquage n'existent que si la fumée et les fusées sont activées pour la zone.
 
 > **Sécurité :** par défaut, les commandes d'activation/désactivation sont sécurisées : le groupe agit au niveau de son occupant le moins gradé (voir [veafSecurity](veafSecurity.md)). Seul le [mode entraînement](#training-mode) supprime cette restriction. Les demandes d'infos, fumée et fusée sont toujours accessibles à tous.
 
@@ -739,17 +747,17 @@ local operation = VeafCombatOperation:new()
   :setFriendlyName("Operation Thunder")
   :setBriefing("Détruire les deux colonnes blindées avant qu'elles atteignent Senaki.")
 
-operation:addTaskingOrder(alphaZone)                 -- première tâche
+operation:addTaskingOrder(alphaZone)                 -- première tâche (trigger zone "OP-THUNDER-ALPHA")
 operation:addTaskingOrder(bravoZone, { "OP-THUNDER-ALPHA" })  -- débloquée après Alpha
 operation:initialize()
 ```
 
-`VeafCombatOperation = VeafCombatZone:new()` — l'opération hérite de `VeafCombatZone`. Les tâches sont ajoutées avec `:addTaskingOrder(zone, requiredComplete)`, où `zone` est une `VeafCombatZone` et `requiredComplete` la liste optionnelle des noms de zones devant être terminées avant que celle-ci soit activée. L'opération apparaît dans le menu radio comme une seule entrée.
+`VeafCombatOperation = VeafCombatZone:new()` — l'opération hérite de `VeafCombatZone`. Les tâches sont ajoutées avec `:addTaskingOrder(zone, requiredComplete)`, où `zone` est une `VeafCombatZone` et `requiredComplete` la liste optionnelle des noms de trigger zone des tâches, **déjà ajoutées à l'opération**, devant être terminées avant que celle-ci soit activée. L'opération apparaît dans le menu radio comme une seule entrée.
 
 Son menu propose les infos, le briefing de chaque tâche active et, comme celui d'une zone, la commande **Activer la zone** (ou **Désactiver la zone** quand elle tourne — le libellé est celui des zones).
 Cette commande est sécurisée, sauf en mode entraînement, et absente quand l'activation par les joueurs est coupée (`disableUserActivation()`).
 Désactiver l'opération désactive aussi ses zones, et retire donc leurs unités ; la réactiver ne fait pas réapparaître une zone qui tourne déjà.
-Une opération peut aussi démarrer seule (`active_at_start: true`) ou par la commande de marqueur `-zonestart`.
+Une opération peut aussi démarrer seule (`active_at_start: true`) ou par la commande de marqueur `-zonestart` ; `-zonestop` l'arrête.
 
 Par défaut l'opération se range directement sous le menu des zones de combat.
 Le sous-menu **Opérations** n'existe que si `operation_menu_name` est renseigné dans `combat_zone_settings`.
@@ -784,7 +792,7 @@ Quand plusieurs zones chaînées sont définies, **une seule est tirée au hasar
 Mettre une zone en mode entraînement change deux choses :
 
 - **Pas de sécurité** : n'importe quel joueur peut activer ou désactiver la zone via le menu radio (normalement ces commandes sont réservées au niveau effectif du groupe — voir [veafSecurity](veafSecurity.md)).
-- **État détaillé** : le message d'info de la zone liste les unités restantes et leurs positions approximatives (via fumée ou relèvements), donnant aux pilotes une vue claire de ce qu'il reste.
+- **État détaillé** : le message d'info de la zone compte les unités restantes par type, donnant aux pilotes une vue claire de ce qu'il reste. Il ne donne pas leurs positions : c'est la fumée, posée au centre des unités restantes, qui les situe.
 
 ```lua
 VeafCombatZone:new()

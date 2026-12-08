@@ -30,13 +30,13 @@ What will your players experience?
 |---------------|--------|--------------|
 | Places a marker with `_spawn ...` | [veafSpawn](veafSpawn.en.md) | Units appear at marker position |
 | Places a marker with `_cas` | [veafCasMission](veafCasMission.en.md) | Random target zone generated |
-| Opens F10 → COMBAT ZONES → Activate zone | [veafCombatZone](veafCombatZone.en.md) | Pre-built combat area activates |
+| Opens F10 → Other → VEAF → COMBAT ZONES → [zone] → Activate zone | [veafCombatZone](veafCombatZone.en.md) | Pre-built combat area activates |
 | Enters an air-waves zone | [veafAirWaves](veafAirWaves.en.md) | Wave-based air combat starts |
-| Opens F10 → ASSETS → [asset] | [veafAssets](veafAssets.en.md) | Info, respawn |
-| Opens F10 → CARRIER OPS → Start carrier air operations for 45 minutes | [veafCarrierOperations](veafCarrierOperations.en.md) | Carrier turns into wind |
+| Opens F10 → Other → VEAF → ASSETS → [asset] | [veafAssets](veafAssets.en.md) | Info, respawn |
+| Opens F10 → Other → VEAF → CARRIER OPS → CARRIER OPS - BLUE → [carrier] → Start carrier air operations for 45 minutes | [veafCarrierOperations](veafCarrierOperations.en.md) | Carrier turns into wind |
 | Enters a protected zone | [veafQraManager](veafQraManager.en.md) | AI interceptors scramble |
 | Types `_auth elevate` | [veafSecurity](veafSecurity.en.md) | The group rises to the requester's level for 2 minutes |
-| Flies in a sanctuary area | [veafSanctuary](veafSanctuary.en.md) | Hostile missiles neutralized |
+| An enemy pilot loiters in a sanctuary zone | [veafSanctuary](veafSanctuary.en.md) | They are warned, then their aircraft is destroyed |
 
 ### By frequency of use
 

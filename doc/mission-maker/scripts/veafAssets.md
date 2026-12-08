@@ -8,7 +8,7 @@
 
 ## Objectif
 
-Gère les ressources persistantes d'une mission — ravitailleurs, AWACS, JTAC. Fournit des entrées dans le menu radio F10 pour chaque ressource : informations (position, TACAN, fréquence), réapparition après perte, et désactivation optionnelle.
+Gère les ressources persistantes d'une mission — ravitailleurs, AWACS, JTAC. Fournit des entrées dans le menu radio F10 pour chaque ressource : état et texte d'information (TACAN, fréquence… tels que vous les écrivez), réapparition après perte, et désactivation optionnelle.
 
 ---
 
@@ -45,8 +45,8 @@ modules:
         information: 'Tacan 51Y\nU251.00 (21)'  # guillemets simples : \n est conservé tel quel → échappement Lua valide
         linked: null                    # nom d'une ressource liée (optionnel)
         jtac: 1688                      # code laser — la ressource est un JTAC qui illumine avec ce code (optionnel)
-        freq: null                      # fréquence de remplacement pour l'affichage infos (optionnel)
-        mod: null                       # modulation radio (AM | FM, optionnel)
+        freq: null                      # fréquence radio du JTAC, avec jtac (optionnel)
+        mod: null                       # modulation radio du JTAC (AM | FM, optionnel)
         coalition: null                 # BLUE | RED : montrée à ce camp seulement (absent : aux deux)
 ```
 
@@ -61,8 +61,8 @@ modules:
 | `assets[].information` | string | — | Non | Texte d'info affiché aux joueurs — utiliser du YAML entre guillemets simples `'ligne1\nligne2'` ou `"ligne1\\nligne2"` (entre guillemets doubles) pour obtenir un `\n` Lua valide |
 | `assets[].linked` | string | `null` | Non | Nom d'un groupe à faire réapparaître en même temps que la ressource. ⚠️ Ce n'est **pas** ce qui déclare une escorte — voir [Escorter une ressource](#escorting-an-asset) |
 | `assets[].jtac` | nombre | `null` | Non | Code laser : la ressource est un JTAC qui illumine automatiquement avec ce code (nécessite CTLD) |
-| `assets[].freq` | nombre | `null` | Non | Fréquence de remplacement pour l'affichage des infos (MHz) |
-| `assets[].mod` | string | `null` | Non | Modulation radio de remplacement (`AM` ou `FM`) |
+| `assets[].freq` | nombre | `null` | Non | Avec `jtac` : fréquence radio sur laquelle le JTAC parle, transmise à CTLD (MHz) |
+| `assets[].mod` | string | `null` | Non | Avec `jtac` : modulation radio du JTAC (`AM` ou `FM`) |
 | `assets[].coalition` | string | — | Non | `BLUE` ou `RED` : l'entrée n'apparaît que dans le menu Assets de ce camp ; absente, chez les deux. Quand le camp rouge est jouable, la fréquence d'un ravitailleur rouge ne s'affiche plus chez les bleus |
 
 > Le groupe DCS référencé par `name` doit exister dans l'éditeur de mission.
@@ -95,7 +95,7 @@ veafAssets.Assets = {
   {
     name        = "KC-135 Texaco",       -- nom du groupe DCS dans la mission
     description = "Texaco (KC-135)",
-    information = "Tacan 51Y\nU251.00 (21)",  -- texte des Infos (truthy → ajoute le bouton Infos)
+    information = "Tacan 51Y\nU251.00 (21)",  -- texte des Infos (présent → ajoute le bouton Infos)
     disposable  = false,   -- permettre aux joueurs de le désactiver
   },
   {
@@ -119,7 +119,7 @@ veafAssets.Assets = {
 |-------|------|--------|-------------|
 | `name` | string | Oui | Nom du groupe DCS dans la mission (sert aussi d'identifiant interne) |
 | `description` | string | Oui | Libellé affiché dans le menu F10 |
-| `information` | string | Non | Texte des infos affiché aux joueurs ; non vide → ajoute le bouton Infos |
+| `information` | string | Non | Texte des infos affiché aux joueurs ; présent, même vide, il ajoute le bouton Infos |
 | `disposable` | boolean | Non | Permettre aux joueurs autorisés de désactiver la ressource |
 
 > Les porte-avions sont gérés par le module séparé [veafCarrierOperations](veafCarrierOperations.md), pas par `veafAssets`.
@@ -171,7 +171,8 @@ jusqu'au bout puis rentre.
 
 ## Menu radio F10
 
-Les ressources apparaissent sous **F10 → MOYENS** (**ASSETS** dans une mission en anglais). Une ressource sans `information` ni `disposable` est une simple commande **Réapparition de [description]** ; sinon un sous-menu est créé avec :
+Les ressources apparaissent sous **F10 → Autres → VEAF → MOYENS** (**ASSETS** dans une mission en anglais).
+Une ressource sans `information`, sans `disposable` et sans `coalition` est une simple commande **Réapparition de [description]** ; sinon un sous-menu est créé avec :
 
 - **Réapparition de [description]** — fait réapparaître le groupe à sa position d'origine
 - **Infos sur [description]** — affiche le texte d'information (si `information` est renseigné)
@@ -182,7 +183,8 @@ Les ressources apparaissent sous **F10 → MOYENS** (**ASSETS** dans une mission
 ## Notes
 
 - Le groupe DCS doit exister dans l'éditeur de mission avec exactement le nom utilisé dans `name`
-- Les informations du ravitailleur (TACAN, fréquence) sont lues depuis les paramètres de route/waypoint du groupe DCS
+- Les informations affichées (TACAN, fréquence) sont le texte de `information`, tel quel : le module ne les lit pas dans les tâches du groupe DCS
+- Depuis `mission.yaml`, chaque ressource reçoit un `information` (vide si vous n'en donnez pas) : elle a donc toujours son sous-menu avec **Infos sur …**. `disposable` ne se règle qu'en Lua
 
 ---
 

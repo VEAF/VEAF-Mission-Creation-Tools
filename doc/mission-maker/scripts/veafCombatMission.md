@@ -130,7 +130,7 @@ combat_missions:
 | Champ | Type | Défaut | Requis | Description |
 |-------|------|--------|--------|-------------|
 | `group_name` | string | — | Oui | Nom logique du vol CAP. **Le groupe DCS placé dans l'éditeur doit être nommé `OnDemand-<group_name>`** : le runtime préfixe `OnDemand-` (depuis la v5). Ex. `group_name: CAP-Alpha` → groupe DCS `OnDemand-CAP-Alpha` |
-| `menu_name` | string | — | Non | Libellé du menu F10 |
+| `menu_name` | string | `group_name` | Non | Libellé du menu F10 |
 | `briefing` | string | — | Non | Texte de briefing affiché aux joueurs |
 | `default` | booléen | `false` | Non | **Sécurise** les commandes Activer / Désactiver de la CAP : `true` les réserve aux pilotes qui ont le niveau de sécurité requis. Avec `false`, la valeur par défaut, **tout joueur** peut lancer ou arrêter la CAP. C'est le paramètre `secured` de `veafCombatMission.addCapMission` ; le nom de la clé ne le dit pas |
 | `activated` | booléen | `true` | Non | **Affiche** la CAP dans le menu F10, déclinée en niveaux (Good, Excellent) et en tailles (1, 2 groupes). Avec `false`, elle n'a aucune entrée de menu. C'est le paramètre `radioMenuEnabled` de `veafCombatMission.addCapMission`. Aucune des deux clés ne démarre la CAP : une CAP ne part que quand on l'active |

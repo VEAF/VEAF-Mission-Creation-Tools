@@ -40,9 +40,9 @@ modules:
     enabled: true          # default: true
     logLevel: info        # optional log level override
     shortcuts:            # custom alias definitions
-      - name: "smoke"                 # alias name (used as -smoke in markers)
-        description: "Smoke shortcut" # shown in radio help
-        command: "/_smoke"            # VEAF command to execute
+      - name: "-redsmoke"             # alias name, dash included: it is what the player types
+        description: "Red smoke"      # describes the alias in the exported alias list
+        command: "_spawn smoke, color red"  # VEAF command to execute
         bypass_security: false        # true = skips the command's level check (always available)
 ```
 
@@ -51,9 +51,9 @@ modules:
 | `enabled` | boolean | `true` | No | Enable or disable the module |
 | `logLevel` | string | *(global)* | No | Per-module log level override |
 | `shortcuts` | object[] | `[]` | No | Additional custom aliases |
-| `shortcuts[].name` | string | — | Yes | Alias name — players type `-name` in a map marker |
-| `shortcuts[].description` | string | — | No | Description shown in radio help |
-| `shortcuts[].command` | string | — | Yes | Full VEAF command to execute (e.g. `/_smoke`) |
+| `shortcuts[].name` | string | — | Yes | Alias name, **dash included** (`-redsmoke`): the exact text the player types in a marker. A name written without the dash is never recognised |
+| `shortcuts[].description` | string | — | No | Description of the alias, carried into the exported alias list (`AliasesList.json`) |
+| `shortcuts[].command` | string | — | Yes | Full VEAF command to execute, as it would be typed in a marker (e.g. `_spawn smoke, color red`) |
 | `shortcuts[].bypass_security` | boolean | `false` | No | If true, this alias ignores the security system |
 
 ### Minimal example
@@ -63,14 +63,10 @@ modules:
   SHORTCUTS:
     enabled: true
     shortcuts:
-      - name: "cas"
+      - name: "-mycas"           # a name already taken (here `-cas`) would replace the built-in alias
         description: "Request CAS"
-        command: "/_spawn group, name CAS-Template"
+        command: "_spawn group, name CAS-Template"
 ```
-
----
-
-Mission makers can also add custom aliases in `mission-script.lua`:
 
 ---
 

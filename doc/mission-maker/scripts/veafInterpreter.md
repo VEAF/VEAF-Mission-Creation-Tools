@@ -1,6 +1,5 @@
 # veafInterpreter — Commandes embarquées dans les unités
 
-
 **ID du module :** `INTERPRETER` | **Fichier :** `veafInterpreter.lua`
 
 ---
@@ -80,7 +79,7 @@ La commande à l'intérieur de la balise utilise la même syntaxe que les marque
     Une balise `#veafInterpreter` mal orthographiée ne produit donc rien au démarrage — vérifiez
     vos clés dans la [référence des alias](../../ALIASES.md).
 
-Toutes les commandes comprises par le système de marqueurs VEAF fonctionnent ici. Voir la [référence des commandes VEAF](../../LUA_API_REFERENCE.md) pour la liste complète.
+Toutes les commandes comprises par le système de marqueurs VEAF fonctionnent ici. Voir [veafSpawn](veafSpawn.md) et la [référence des alias](../../ALIASES.md) pour la liste complète.
 
 ---
 
@@ -112,7 +111,7 @@ Une batterie SA-11 complète apparaît à la position de l'unité dans l'éditeu
    ```
 3. Au démarrage de la mission, l'interpréteur crée un convoi à la position du groupe, suivant la route tracée. Le groupe d'origine est détruit.
 
-   `dest` est **obligatoire** pour un convoi : c'est le point nommé vers lequel il roule. `size` est le nombre de véhicules (défaut 10).
+   `dest` est **obligatoire** pour un convoi : c'est le point nommé vers lequel il roule. `size` est le nombre de véhicules : sans `size`, l'alias `-convoy` en tire un entre 6 et 15 (la commande brute `_spawn convoy` en met 10).
 
 ### Plusieurs sites SAM avec des noms uniques
 

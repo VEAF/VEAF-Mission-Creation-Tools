@@ -15,7 +15,7 @@
 
 ## Prérequis
 
-- `veaf-tools` (ou `veaf-tools.exe`) à jour.
+- `veaf-tools.exe` à jour (lancez `.\veaf-tools-updater.exe`).
 - L'archive de release Foothold de la carte visée (p. ex. Caucasus) — voir ci-dessous.
 - Le profil de conversion **`foothold`** (livré avec les outils).
 
@@ -92,8 +92,8 @@ Nouvelle version Lekaa ──► convert-other --update ──► (re)validate �
 
 ## 1. Initialiser (adopter)
 
-```bash
-veaf-tools convert other Foothold_CA_4.4.1_Multi_Language_Coldwar-Modern-Vietnam.zip <dossier-mission> --profile foothold
+```powershell
+.\veaf-tools.exe convert other Foothold_CA_4.4.1_Multi_Language_Coldwar-Modern-Vietnam.zip <dossier-mission> --profile foothold
 ```
 
 `convert-other` extrait le `.miz` (de l'archive si besoin), détecte les scripts chargés par
@@ -146,7 +146,6 @@ modules:
   ctld: false
   aien: false
   csar: false
-  hercules: false
   skynet: false
   tum: false
 ```
@@ -166,7 +165,7 @@ changez (le reste de `Foothold Config.lua` reste intact et se met à jour tout s
   renommage amont fait échouer `validate` et le build ;
 - le `target` doit **désigner un script de la mission**. Sinon l'override serait chargé en
   dernier, après le script de setup qui a déjà lu les réglages, et n'aurait donc aucun effet —
-  une panne silencieuse, désormais bloquée.
+  une panne silencieuse, que `validate` bloque.
 
 ```yaml
 config_override:
@@ -245,8 +244,8 @@ récentes de Lekaa embarquent les appareils et les armements de l'époque, séle
 
 ## 3. Valider
 
-```bash
-veaf-tools mission validate <dossier-mission>
+```powershell
+.\veaf-tools.exe mission validate <dossier-mission>
 ```
 
 Vérifie la syntaxe, la sémantique des modules, l'existence des `custom_scripts`,
@@ -255,9 +254,14 @@ existe** dans le code Foothold injecté.
 
 ## 4. Construire les deux variantes
 
-```bash
-veaf-tools mission build <dossier-mission>
+```powershell
+Set-Location <dossier-mission>
+.\veaf-tools.exe mission build
 ```
+
+Lancez le build **depuis le dossier de mission** : le premier argument de `mission build` est le nom de la mission, pas son dossier.
+Sans argument, le nom vient de `mission.name` dans `mission.yaml`.
+Si `veaf-tools.exe` n'est pas dans ce dossier, appelez-le par son chemin complet : `& "C:\chemin\vers\veaf-tools.exe" mission build`.
 
 Un seul build produit **deux** `.miz` : `…_MODERN.miz` et `…_COLD_WAR.miz`. Chaque
 variante : config amont intacte → petit `veaf-config-override.lua` réassignant
@@ -278,8 +282,8 @@ l'ère). C'est l'étape de validation finale avant de publier le dossier mission
 Quand Foothold sort une nouvelle release, téléchargez la nouvelle archive et ré-importez-la
 **dans le même dossier** :
 
-```bash
-veaf-tools convert other <nouvelle_release.zip> <dossier-mission> --profile foothold --update
+```powershell
+.\veaf-tools.exe convert other <nouvelle_release.zip> <dossier-mission> --profile foothold --update
 ```
 
 `--update` rafraîchit les scripts tiers et la base de mission, **préserve votre
@@ -287,7 +291,7 @@ veaf-tools convert other <nouvelle_release.zip> <dossier-mission> --profile foot
 `Splash_Damage_<version>_leka.lua` → `Splash_Damage.lua`).
 
 Il **aligne aussi les `delay_seconds:` sur l'étalement de la nouvelle version**, **supprime les scripts que Lekaa ne fournit plus** et **réécrit `custom_scripts:` sur ce que charge la nouvelle version**, dans son ordre de chargement.
-C'est ce qui couvre un renommage amont : en 5.3.0, `zoneCommander.lua` devient `zoneCommanderv2.lua` sur les dix cartes, et l'ancienne liste aurait chargé l'ancien moteur avec la nouvelle config.
+C'est ce qui couvre un renommage amont : en 5.3.0, `zoneCommander.lua` devient `zoneCommanderv2.lua` dans toutes les missions, et l'ancienne liste aurait chargé l'ancien moteur avec la nouvelle config.
 Vos propres scripts restent dans la liste, après ceux de Lekaa.
 
 Le rapport (`convert-other-report.md`) énumère tout : scripts ajoutés, mis à jour, supprimés, entrées de `custom_scripts:` ajoutées ou retirées, et chaque délai écrit.

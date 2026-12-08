@@ -55,14 +55,12 @@ modules:
         respawn_default_offset: [0, 0]   # [delta_lat_m, delta_lon_m] décalage depuis le centre
         respawn_radius: 1000             # rayon de dispersion autour du point de spawn (mètres)
         delay_before_activation: 60      # secondes avant la première vague après entrée des joueurs
-        delay_between_waves: 120         # délai fixe entre les vagues (ignoré si min/max définis)
-        min_seconds_between_waves: 60    # délai inter-vague aléatoire minimum
-        max_seconds_between_waves: 180   # délai inter-vague aléatoire maximum
+        delay_between_waves: 120         # délai fixe entre les vagues (remplacé par min_seconds_between_waves s'il est donné)
         max_altitude_ft: 30000          # plafond de détection des joueurs en pieds — un joueur au-dessus n'est pas compté dans la zone
         min_altitude_ft: 1000           # plancher de détection des joueurs en pieds
         max_seconds_outside_ia: 300     # secondes avant de considérer une unité IA hors zone comme perdue
         minimum_life_percent: 10        # pourcentage de vie (0–100) sous lequel une unité IA est considérée comme détruite (défaut : 0)
-        reset_when_dying: false         # réinitialiser toutes les vagues quand un joueur meurt
+        reset_when_dying: false         # réinitialiser toutes les vagues quand un joueur meurt (défaut : true)
         closed_once_active: false       # true = mort c'est mort : un intrus est averti, pris sous le feu, puis détruit
         max_seconds_outside_players: 30 # délai de l'escalade (sortie de zone, intrus d'une zone fermée)
         # links: ["Maykop"]             # bases, FARP, navires, groupes ou statics dont dépend la zone
@@ -71,7 +69,6 @@ modules:
         message_wait_for_humans: "En attente des joueurs..."
         message_wave_deployed: "Vague en approche !"
         message_end_zone: "Zone libérée !"
-        message_end_all: "Toutes les zones libérées !"
         waves:
           - groups: "su27-flight"       # nom de groupe DCS, liste YAML de noms, ou commande VEAF
             delay: 0                    # secondes après cette vague avant la suivante ; -1 = simultané
@@ -130,9 +127,9 @@ se lit pas.
 | Champ | Type | Défaut | Description |
 |-------|------|--------|-------------|
 | `delay_before_activation` | entier | `0` | Secondes avant la première vague après entrée des joueurs |
-| `delay_between_waves` | entier | `0` | Délai fixe entre les vagues (remplacé par min/max) |
-| `min_seconds_between_waves` | entier | — | Délai aléatoire minimum entre les vagues |
-| `max_seconds_between_waves` | entier | — | Délai aléatoire maximum entre les vagues |
+| `delay_between_waves` | entier | `0` | Délai fixe entre les vagues |
+| `min_seconds_between_waves` | entier | — | Remplace `delay_between_waves` quand il est donné. Le délai reste **fixe** : les scripts n'ont pas de délai tiré au hasard |
+| `max_seconds_between_waves` | entier | — | **Sans effet** : lu par aucun script, il est ignoré au build |
 | `max_altitude_ft` | entier | — | Plafond de détection des joueurs : un joueur au-dessus n'est pas compté dans la zone |
 | `min_altitude_ft` | entier | — | Plancher de détection des joueurs : un joueur en dessous n'est pas compté dans la zone |
 | `max_seconds_outside_ia` | entier | — | Secondes avant qu'un groupe IA hors zone soit éliminé |
@@ -233,7 +230,7 @@ modules:
 | `:setMinimumAltitudeInFeet(n)` | Plancher de détection des joueurs (en pieds) |
 | `:setMaximumAltitudeInFeet(n)` | Plafond de détection des joueurs (en pieds) |
 | `:setMinimumLifeForAiInPercent(n)` | Pourcentage de vie (0–100) sous lequel une unité IA est considérée comme détruite (défaut : 0) |
-| `:setResetWhenDying(bool)` | Réinitialiser la zone quand un joueur meurt |
+| `:setResetWhenDying(bool)` | Réinitialiser la zone quand un joueur meurt (défaut : `true`) |
 | `:setSilent(bool)` | Supprimer tous les messages |
 | `:setDrawZone(bool)` | Dessiner le contour de la zone sur la carte |
 | `:setOnStart(fn)` | Callback `(zoneName, playerUnits)` quand la zone s'active |
@@ -272,7 +269,7 @@ modules:
 :addWave({
   groups  = { "Fighter 1", "Fighter 2", "Fighter 3", "Fighter 4", "Fighter 5" },
   number  = "1-3",   -- choisir entre 1 et 3 de ces groupes au hasard
-  bias    = 2,        -- démarrer le tirage aléatoire au 3e groupe (index 2+1)
+  bias    = 2,        -- les 2 premiers groupes ne sont jamais tirés ; le 5e l'est 3 fois sur 5
   delay   = 30,       -- attendre 30 s avant la vague suivante une fois celle-ci nettoyée
 })
 ```
@@ -287,7 +284,9 @@ Si `number` dépasse la longueur de la liste, un même groupe peut être tiré p
 
 ### `bias` — pencher vers les variantes plus difficiles
 
-`bias` décale l'index de départ du tirage aléatoire vers la fin de la liste. Un `bias` de 0 (défaut) tire uniformément dans toute la liste. Un `bias` de 3 sur une liste de 6 groupes rend les 3 premières entrées moins susceptibles d'être choisies.
+`bias` décale l'index tiré vers la fin de la liste : le script tire un index entre 1 et la longueur de la liste, ajoute `bias`, puis ramène le résultat au dernier groupe s'il dépasse.
+Un `bias` de 0 (défaut) tire uniformément dans toute la liste.
+Un `bias` de 3 sur une liste de 6 groupes rend les 3 premières entrées **impossibles** à tirer, et le dernier groupe sort une fois sur deux.
 
 L'usage typique consiste à ordonner les groupes du plus facile au plus difficile — en début de campagne, `bias` reste à 0, puis vous l'augmentez au fil du temps pour rendre l'opposition progressivement plus dangereuse :
 

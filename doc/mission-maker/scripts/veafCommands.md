@@ -42,6 +42,9 @@ partie.
 Les gestionnaires sont essayés par priorité croissante. Le premier qui renvoie `true` traite
 l'événement et le marqueur est retiré.
 
+Un gestionnaire qui déclare son mot-clé (`_move`, `_opposition`…) n'est essayé que si le texte du marqueur le contient.
+Le contrôle de sécurité ne vient qu'ensuite : un marqueur « RDV ici » ne déclenche donc aucune demande de mot de passe.
+
 | Priorité | Module |
 |----------|--------|
 | 10 | `veafShortcuts` — les alias, qui se réécrivent en commandes brutes |
@@ -51,8 +54,8 @@ l'événement et le marqueur est retiré.
 | 50 | `veafSecurity` |
 | 60 | `veafMove` |
 | 62 | `veafGroundAI` |
-| 70 | `veafRadio` |
-| 80 | `veafRemote` |
+| 70 | `veafRadio`, `veafOpposition` (`_opposition`) |
+| 80 | réservée à `veafRemote`, qui n'enregistre aucun gestionnaire aujourd'hui |
 
 Les alias passent en premier **par construction** : ils traduisent `-sa6` en `_spawn group, name ...`
 avant que les modules ne voient le texte.

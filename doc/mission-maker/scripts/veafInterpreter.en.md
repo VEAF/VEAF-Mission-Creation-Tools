@@ -1,6 +1,5 @@
 # veafInterpreter — Unit-Embedded Commands
 
-
 **Module ID:** `INTERPRETER` | **File:** `veafInterpreter.lua`
 
 ---
@@ -80,7 +79,7 @@ The command inside the tag is the same syntax used for F10 map markers — the `
     `#veafInterpreter` tag therefore does nothing at mission start — check your keys against the
     [alias reference](../../ALIASES.en.md).
 
-All commands understood by the VEAF marker system work here. See the [VEAF command reference](../../LUA_API_REFERENCE.en.md) for the full list.
+All commands understood by the VEAF marker system work here. See [veafSpawn](veafSpawn.en.md) and the [alias reference](../../ALIASES.en.md) for the full list.
 
 ---
 
@@ -112,7 +111,7 @@ A full SA-11 battery spawns at the unit's editor position. The alias already car
    ```
 3. At mission start the interpreter creates a convoy at the group's position, following the drawn route. The original group is destroyed.
 
-   `dest` is **mandatory** for a convoy: it is the named point it drives to. `size` is the number of vehicles (default 10).
+   `dest` is **mandatory** for a convoy: it is the named point it drives to. `size` is the number of vehicles: without `size`, the `-convoy` alias draws one between 6 and 15 (the raw `_spawn convoy` command uses 10).
 
 ### Multiple SAM sites with unique names
 

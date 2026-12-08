@@ -108,7 +108,7 @@ précédent avant, c'est exactement le chemin qui y mène.
 
 **D'où ça vient, presque toujours.** Le catalogue de CTLD donne des exemples : `extract1` …
 `extract25` et `logistic1` … `logistic10`. Aucune mission VEAF ne les contient, et une mission créée
-avant FIX-IN-GAME-TEST-FINDINGS les a gardés : 35 avertissements au démarrage, qui noient les autres.
+avant la version 6.26.0 les a gardés : 35 avertissements au démarrage, qui noient les autres.
 Une mission créée depuis part avec les deux listes vides.
 
 **Les issues.** Vider la liste dans `ctld-tools`, ou n'y laisser que les groupes (`extractableGroups`)
@@ -125,7 +125,7 @@ lecteur YAML de CTLD lit `extractableGroups: []   # note` comme le texte `"[]   
 La mission marche : CTLD prend chaque réglage absent à sa valeur par défaut, et l'annonce aux joueurs au démarrage.
 C'est un avertissement, pas une erreur.
 
-**L'issue.** `veaf-tools mission ctld-upgrade` dans le dossier de mission : il ajoute chaque réglage manquant à sa valeur par défaut, dans la section où le catalogue le range, et met `configVersion` à jour.
+**L'issue.** `.\veaf-tools.exe mission ctld-upgrade`, lancé dans le dossier de mission : il ajoute chaque réglage manquant à sa valeur par défaut, dans la section où le catalogue le range, et met `configVersion` à jour.
 Aucune de vos valeurs ne change, et les listes ne sont pas touchées : une liste absente est un retrait voulu.
 Seule exception : une liste que CTLD a ajoutée après la version de votre fichier (les caisses et chargements de la Fat Cow sont arrivés avec le catalogue `2.3.0`). Vous ne pouvez pas l'avoir retirée : la commande l'écrit, et `validate` la compte parmi les réglages manquants.
 

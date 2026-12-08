@@ -51,7 +51,7 @@ You earn credits by destroying, taking, delivering:
 | an ejected pilot brought to the MASH | 200 |
 | a zone taken | 200 |
 | a delivery to a friendly zone | 100 |
-| a task completed | 200 to 300 |
+| a task completed | 200 to 400 |
 
 **Half of a victory is acquired only on landing.** It is kept on board until you land at a friendly airfield, FARP or carrier, and lost if you eject or die first.
 
@@ -81,7 +81,7 @@ F10 → Other → VEAF → Campaign → **Shop**. Each item lists the zones it a
 | Unescorted bomber raid | the bomber alone on an enemy zone | 600 |
 | CAS flight | an attack flight that strikes the ground units of an enemy zone, then returns | 500 |
 | SEAD flight | a flight that strikes an enemy zone's air defence, then returns | 600 |
-| Escort my group | two fighters for your group, over the nearest airfield | 300 |
+| Escort for my group | two fighters for your group, over the nearest airfield | 300 |
 | Tanker | a tanker (boom or basket) put back in the air out of the defences' range | 300 |
 
 Only one CAS flight and one SEAD flight are airborne at a time.
@@ -126,7 +126,7 @@ You resupply a damaged friendly zone with:
 - or the "Resupply helicopter" purchase in the shop.
 
 These deliveries act at once, without waiting for the network, and earn 100 credits.
-They follow the same rule as the AI: a zone under fire, with an enemy convoy within 5 km or an enemy vehicle in it, receives nothing.
+They follow the same rule as the AI: a zone under fire, with an enemy assault convoy within 5 km or an enemy vehicle in it, receives nothing.
 The details, with the delays, are in [Resupply and rebuilding](supply.en.md).
 
 **For a factory**: a destroyed building is not rebuilt before 30 minutes, whatever the enemy does. After that, a delivery rebuilds one at a time.
@@ -143,9 +143,9 @@ The details, with the delays, are in [Resupply and rebuilding](supply.en.md).
 
 By helicopter or transport aircraft:
 
-1. Landed on an airfield of your side: F10 → Campaign → Warehouse → **Load ordnance**.
-2. Landed on **another** airfield of your side: **Unload ordnance** drops what is on board and earns 50 credits.
-3. **Ordnance on board** tells you what you carry.
+1. Landed on an airfield of your side: F10 → Other → VEAF → Campaign → Warehouse → **Load weapons**.
+2. Landed on **another** airfield of your side: **Unload weapons** drops what is on board and earns 50 credits.
+3. **Cargo** tells you what you carry.
 
 The load is lost with the aircraft and with the server.
 
@@ -157,12 +157,9 @@ See [Reserved commands](../PERSISTENT_CAMPAIGN.en.md#reserved-commands).
 
 ## The website map {#site-map}
 
-[veaf.org/campaign](https://www.veaf.org/campaign) shows the campaign live: zones, front, links, convoys, airborne players, tankers and AWACS with their orbit, pilot leaderboard.
+[veaf.org/campaign](https://www.veaf.org/campaign) shows the campaign: zones, front, convoys, players in flight, tankers and AWACS, missions, ejected pilots and ranking.
+It also gives a ruler (distance, bearing and flight time), markpoints of your own, and the coordinates of the objects you click.
+It updates with the campaign's save, about once a minute.
 
-- **Three profiles**: Public, Advanced pilot, Game master. The page always opens on Public. The profile selector lets you see what a lower level sees.
-- **A click on a unit or a zone** gives its coordinates in degrees, minutes, seconds and in MGRS.
-- **Four base maps**: Satellite, Plan, Relief, Olympus. Your choice is remembered.
-- **Layers** (zones, convoys, players, support) can be ticked. The Advanced pilot level adds detected units and the supply network.
-- It exists in French and English.
-
-The map is as fresh as the campaign's last save.
+Everything is in [The campaign map on veaf.org](site-map.en.md).
+To listen and talk on SRS from the website, see [Radio on the website](../../pilot/web-radio.en.md).

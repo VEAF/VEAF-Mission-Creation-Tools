@@ -448,7 +448,7 @@ is moving its anchor, and the shape follows for free.
 
 **Six shapes ship because six shapes were measured**: `Line` (with `lineMode` `segment` or `segments`,
 and `closed` for a shape that joins up), `Polygon` in `rect` mode (`width`/`height`/`angle`, **no**
-points), `TextBox` (`text`/`font`/`fontSize`; the font is taken from a real drawing — one absent from DCS
+points), `TextBox` (`text`, `font_size` written as `fontSize`; the font is not a parameter, it is taken from a real drawing — one absent from DCS
 renders as nothing), and — added 2026-08-15 from `bridge-Syria-editeur.miz` (ticket 10) — `Polygon`
 in `circle` mode (`radius`, no points or angle), `oval` (`r1`/`r2`/`angle`), and `free` (`points`
 relative to the anchor like a `Line`, a free-form filled area, three or more points).
@@ -723,7 +723,7 @@ Timestamped backup before the write; no deduplication.
 Third action family: edit the **text** of the `.lua` files embedded in the `.miz`
 (`l10n/DEFAULT/**/*.lua`), **without a rebuild** — neither the raw `mission.lua` tables
 (editor-parity) nor the `mission.yaml` pipeline (VMCT action). Shared brick:
-`mission_tools.rewrite_miz_members` copies the archive through verbatim and swaps only the
+`mission_tools.miz_tools.rewrite_miz_members` copies the archive through verbatim and swaps only the
 targeted members (no Lua-table re-serialization). Timestamped backup before each write.
 
 ### `replace_in_mission_files` — generic search-replace
@@ -872,7 +872,7 @@ Each one is the matching `veaf-tools campaign` command (`campaign_manager.Campai
   about a vehicle, static or FARP at 0 m (in the sea) and a ship above 0 m (on land), where the theatre
   has an elevation grid; otherwise "surface not checked". 3 m is land: DCS never reads below 0 (ticket 04).
 - `add_air_group(task="AFAC")` — a **laser drone** like GermanyCW-v6's: first point with
-  `SetUnlimitedFuel` then a `Circle` orbit at the group's altitude and speed. The lasing is CTLD's, from the
+  `SetUnlimitedFuel` then a `Circle` orbit at the group's altitude and speed, **only for an air start** (`start: "air"`); on any other start no orbit is written and the action returns a warning. The lasing is CTLD's, from the
   `modules.ASSETS` entry (`jtac`, `freq`, `mod`); CTLD moves it to `JTAC_droneAltitude`, it designates
   vehicles only, within 10 km (ticket 06).
 - `geocode`: one request a second at most (Nominatim); a 429 waits what `Retry-After` asks (30 s at most)
@@ -1194,7 +1194,7 @@ with its rule and the consuming module. Check a proposed name against these befo
 Read-only. A **locator** (not a schema validator): confirms a VEAF module exists (via the
 canonical `lua_module_scanner` list), returns its doc page, and — when `mission_yaml_path` is
 given — its enabled state. Each module's config keys live in its doc page.
-It knows the community scripts the build ships too (CTLD, CSAR, AIEN, STTS, TUM, MIST): `kind` is `veaf` or `community`.
+It knows the community scripts the build ships too (CTLD, CSAR, AIEN, STTS, TUM, MIST, Skynet): `kind` is `veaf` or `community`.
 
 ```json
 {"module_id": "QRA", "mission_yaml_path": "path/to/mission.yaml"}
@@ -1271,7 +1271,7 @@ Write. On an **empty** target folder:
 }
 ```
 
-- **Refuses a non-empty folder** — scaffolding only initializes an empty one.
+- **Refuses a non-empty folder** — scaffolding only initializes an empty one; hidden entries (`.git`, `.claude`…) do not count.
 - `template` — `minimal` / `standard` / `full`. The interactive `custom` tier is **not** supported
   here (its TUI picker has no TTY under a subprocess); the calling LLM must **ask the Mission Maker
   which template** and pass it as a parameter.
@@ -1314,7 +1314,7 @@ design-time (no running DCS).
 Foundation: `veaf_libs.coordinates` — pure-Python Transverse Mercator WGS84 (no `pyproj`), whose
 per-theatre constants come from the vendored `data/dcs-maps.yaml` (MIT export of
 [VEAF/dcs-maps](https://github.com/VEAF/dcs-maps), see [ADR 0015](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/docs/adr/0015-coordinate-projection-port.md))
-— **all DCS theatres** (Caucasus, Syria, PersianGulf, Marianas, Normandy, Nevada, SinaiMap,
+— **all DCS theatres** (Caucasus, Syria, PersianGulf, MarianaIslands, MarianaIslandsWWII, Normandy, Nevada, SinaiMap,
 GermanyCW, Kola, TheChannel, Falklands, Afghanistan, Iraq). Since DCS theatres **are the real world
 projected**, this bridges `DCS x/y ↔ real-world lat/lon`.
 
@@ -1450,7 +1450,7 @@ The enemy side is the one opposite the side holding the most player slots (blue 
 
 ### `set_training_plan`
 
-Write. Writes the `training:` block of `mission.yaml` (comments preserved, backed up first), after the build's own checks (`mission_builder.training_variants.check_training`): refused with every problem listed, otherwise the next build also produces `_TRAINING_A2G`, `_CAP`, `_SEAD` and `_ALL`.
+Write. Writes the `training:` block of `mission.yaml` (comments preserved, backed up first), after the build's own checks (`mission_builder.training_variants.check_training`): refused with every problem listed, otherwise the next build also produces `_TRAINING_A2G`, `_TRAINING_CAP`, `_TRAINING_SEAD` and `_TRAINING_ALL`.
 
 ```json
 {"mission_path": "path/to/mission-folder", "training": {"elements": [{"groups": ["SA-10 *"], "kind": "sam_lr"}], "randomize": []}}

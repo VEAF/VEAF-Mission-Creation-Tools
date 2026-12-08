@@ -6,8 +6,8 @@ Vous volez dans une mission DCS qui utilise les scripts VEAF. Cette section couv
 
 ## Démarrage rapide — 2 minutes
 
-1. **Appuyez sur F10** → cherchez le sous-menu **VEAF** sous **Other**
-2. **Explorez les sous-menus** : Assets (ravitailleurs, AWACS, porte-avions), Missions, CAS, Spawn
+1. **Appuyez sur F10** → cherchez le sous-menu **VEAF** sous **Autre**
+2. **Explorez les sous-menus** : MOYENS (ravitailleurs, AWACS, porte-avions), MISSIONS, MISSION CAS, APPARITION
 3. **Placez un marqueur** sur la carte F10, tapez `-sa6` et validez — une batterie SAM apparaît
 
 C'est tout. Vous utilisez les VEAF Mission Creation Tools.
@@ -20,9 +20,10 @@ C'est tout. Vous utilisez les VEAF Mission Creation Tools.
 |----------------|---------|-------------|
 | **Spawner des unités** | Marqueur F10 : `-alias` (ex : `-sa6`, `-armor`, `-farp`) | Créer des unités à la position du marqueur — voir [liste des raccourcis](../mission-maker/scripts/veafShortcuts.md) |
 | **Entraînement CAS** | Marqueur F10 : `_cas` | Cibles au sol aléatoires avec difficulté configurable ; le menu radio **MISSION CAS** sert ensuite à les renseigner et à demander de la fumée |
-| **Activer des missions** | Menu F10 → MISSIONS → [Nom] → Activate | Scénarios de combat pré-construits (CAP, strike, SEAD…) |
+| **Activer des missions** | Menu F10 → MISSIONS → [Nom] → Activer la mission | Scénarios de combat pré-construits (CAP, strike, SEAD…) |
 | **Zones de combat** | Menu F10 → ZONES DE COMBAT → [Zone] → Activer la zone | Zones de combat persistantes avec objectifs |
-| **Gérer les assets** | Menu F10 → MOYENS | Info ravitailleur/AWACS, recovery porte-avions, respawn |
+| **Gérer les assets** | Menu F10 → MOYENS | Infos ravitailleur/AWACS, réapparition, retrait ; les opérations porte-avions ont leur propre menu, **OPS PORTE-AVIONS** |
+| **Checklists guidées** | Menu F10 → ASSISTANCE → [procédure] | La mission encadre le bon interrupteur dans votre cockpit et coche la ligne dès qu'il est dans la bonne position — voir [checklists guidées](../mission-maker/scripts/veafAssist.md#for-pilots) |
 | **Élever son groupe** | Marqueur F10 : `_auth elevate` | Monter le groupe à votre propre niveau pendant 2 minutes (le menu F10 agit au niveau du membre le moins gradé du groupe) |
 
 ---

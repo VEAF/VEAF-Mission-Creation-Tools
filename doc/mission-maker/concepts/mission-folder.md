@@ -12,9 +12,16 @@ build.
 > dans le dossier courant — exprès. `cmd.exe` accepte les deux formes, donc `.\` marche partout.
 > Voir [PowerShell ou invite de commandes ?](../GUIDE.md#powershell-vs-cmd).
 
+Placez d'abord `veaf-tools-updater.exe` dans un dossier vide, puis lancez-le depuis ce dossier.
+Il y pose `veaf-tools.exe` et `published/`, où `prepare` va chercher les fichiers qu'il copie.
+Sans `published/`, `prepare` s'arrête sur une erreur.
+
 ```powershell
+.\veaf-tools-updater.exe
 .\veaf-tools.exe prepare --template minimal --theatre Caucasus
 ```
+
+`prepare` remplit le dossier courant : c'est lui, le dossier de mission.
 
 Douze fichiers apparaissent :
 
@@ -59,9 +66,10 @@ déclencheurs VEAF — le build les retire avant de les réinjecter.
 
 ## Le piège {#gotcha}
 
-**Le `.miz` produit et les scripts sont résolus depuis le dossier courant, pas depuis l'argument.**
-Lancez toujours `.\veaf-tools.exe` **depuis** le dossier de mission ; lancé d'ailleurs avec le dossier
-en argument, il cherche `published/` au mauvais endroit et écrit le `.miz` à côté.
+**Le premier argument de `build` est le nom de la mission, pas son dossier.**
+Le dossier est le deuxième argument, et vaut par défaut le dossier courant.
+Lancé d'ailleurs, `.\veaf-tools.exe build ..\ma-mission` prend `..\ma-mission` pour un nom : l'outil travaille alors dans le dossier courant, y cherche `mission.yaml` et `published/`, et n'y trouve pas votre mission.
+Lancez toujours `.\veaf-tools.exe` **depuis** le dossier de mission.
 
 Et `.gitignore` n'est **jamais** écrasé, même avec `--force` : c'est votre fichier.
 

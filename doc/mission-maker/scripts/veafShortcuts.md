@@ -40,9 +40,9 @@ modules:
     enabled: true          # défaut : true
     logLevel: info        # surcharge optionnelle du niveau de log
     shortcuts:            # définitions d'aliases personnalisés
-      - name: "smoke"                 # nom de l'alias (tapé en -smoke dans les marqueurs)
-        description: "Raccourci fumée" # affiché dans l'aide radio
-        command: "/_smoke"            # commande VEAF à exécuter
+      - name: "-fumeerouge"           # nom de l'alias, tiret compris : c'est ce que le joueur tape
+        description: "Fumée rouge"     # décrit l'alias dans la liste exportée des alias
+        command: "_spawn smoke, color red"  # commande VEAF à exécuter
         bypass_security: false        # true = saute le contrôle de niveau de la commande (toujours disponible)
 ```
 
@@ -51,9 +51,9 @@ modules:
 | `enabled` | booléen | `true` | Non | Activer ou désactiver le module |
 | `logLevel` | string | *(global)* | Non | Surcharge du niveau de log par module |
 | `shortcuts` | objet[] | `[]` | Non | Alias personnalisés supplémentaires |
-| `shortcuts[].name` | string | — | Oui | Nom de l'alias — les joueurs tapent `-nom` dans un marqueur |
-| `shortcuts[].description` | string | — | Non | Description affichée dans l'aide radio |
-| `shortcuts[].command` | string | — | Oui | Commande VEAF complète à exécuter (ex : `/_smoke`) |
+| `shortcuts[].name` | string | — | Oui | Nom de l'alias, **tiret compris** (`-fumeerouge`) : c'est le texte exact que le joueur tape dans un marqueur. Un nom écrit sans le tiret n'est jamais reconnu |
+| `shortcuts[].description` | string | — | Non | Description de l'alias, reprise dans la liste exportée des alias (`AliasesList.json`) |
+| `shortcuts[].command` | string | — | Oui | Commande VEAF complète à exécuter, comme on la taperait dans un marqueur (ex : `_spawn smoke, color red`) |
 | `shortcuts[].bypass_security` | booléen | `false` | Non | Si true, cet alias ignore le système de sécurité |
 
 ### Exemple minimal
@@ -63,14 +63,10 @@ modules:
   SHORTCUTS:
     enabled: true
     shortcuts:
-      - name: "cas"
+      - name: "-moncas"          # un nom déjà pris (ici `-cas`) remplacerait l'alias intégré
         description: "Demander CAS"
-        command: "/_spawn group, name CAS-Template"
+        command: "_spawn group, name CAS-Template"
 ```
-
----
-
-Les créateurs de missions peuvent également ajouter des alias personnalisés dans `mission-script.lua` :
 
 ---
 

@@ -117,19 +117,19 @@ Sur un serveur dont le `MissionScripting.lua` retire `net`, l'éclairage reste c
 
 ## Menu radio F10
 
-Le menu de premier niveau **CARRIER OPS** contient un sous-menu **CARRIER OPS - BLUE** et un sous-menu **CARRIER OPS - RED**, chacun avec un sous-menu par porte-avions (nommé d'après le groupe porte-avions). Lorsque les opérations sont arrêtées, chaque sous-menu de porte-avions propose :
+Le menu **OPS PORTE-AVIONS** (F10 → Autres → VEAF → OPS PORTE-AVIONS) contient un sous-menu **OPS PORTE-AVIONS - BLEU** et un sous-menu **OPS PORTE-AVIONS - ROUGE**, chacun avec un sous-menu par porte-avions (nommé d'après le groupe porte-avions). Lorsque les opérations sont arrêtées, chaque sous-menu de porte-avions propose :
 
-- **Start carrier air operations for 45 minutes** — virage face au vent et ouverture d'une fenêtre de récupération de 45 minutes
-- **Start carrier air operations for 90 minutes** — idem, pour 90 minutes (`MAX_OPERATIONS_DURATION` × 2)
-- **ATC - Request informations** — TACAN, ICLS, LINK 4 / ACLS, tour, BRC et temps restant, plus la navigation courante et la météo
+- **Démarrer les opérations aériennes pour 45 minutes** — virage face au vent et ouverture d'une fenêtre de récupération de 45 minutes
+- **Démarrer les opérations aériennes pour 90 minutes** — idem, pour 90 minutes (`MAX_OPERATIONS_DURATION` × 2)
+- **ATC — Demander les informations** — TACAN, ICLS, LINK 4 / ACLS, tour, BRC et temps restant, plus la navigation courante et la météo
 
-Pendant les opérations, les deux entrées *Start* sont remplacés par :
+Pendant les opérations, les deux entrées *Démarrer* sont remplacées par :
 
-- **End air operations** — arrête la récupération et renvoie le porte-avions sur sa route initiale
+- **Fin des opérations aériennes** — arrête la récupération et renvoie le porte-avions sur sa route initiale
 
-> Par défaut, les entrées *Start*/*End* sont sécurisés : le groupe agit au niveau de son occupant le moins gradé (voir [veafSecurity](veafSecurity.md)). Positionnez `veafCarrierOperations.DisableSecurity = true` pour les rendre accessibles à tous.
+> Par défaut, les entrées *Démarrer* et *Fin* sont sécurisées : le groupe agit au niveau de son occupant le moins gradé (voir [veafSecurity](veafSecurity.md)). Positionnez `veafCarrierOperations.DisableSecurity = true` pour les rendre accessibles à tous.
 
-**Chaque camp ne voit que son propre sous-menu.** Un pilote rouge ne voit pas **CARRIER OPS - BLUE**, et réciproquement. Avant la 6.15.10, les deux sous-menus étaient visibles de tous : un rouge pouvait démarrer et arrêter les opérations du porte-avions bleu. Le menu **CARRIER OPS** de premier niveau reste commun, parce qu'il porte l'aide.
+**Chaque camp ne voit que son propre sous-menu.** Un pilote rouge ne voit pas **OPS PORTE-AVIONS - BLEU**, et réciproquement. Avant la 6.15.10, les deux sous-menus étaient visibles de tous : un rouge pouvait démarrer et arrêter les opérations du porte-avions bleu. Le menu **OPS PORTE-AVIONS** de premier niveau reste commun, parce qu'il porte l'aide (**AIDE**).
 
 ---
 

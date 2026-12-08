@@ -31,6 +31,7 @@ It reappears exactly as it was.
 | An enemy player aircraft | 60 km (`wake_radius`), or its defence's range plus 20 km if that goes further |
 | An enemy aircraft in flight, AI included | its air defence's range plus 20 km |
 | An enemy ground group that is not a garrison | 10 km (`ground_wake_radius`) |
+| A player of its own side, landed or flying low (under 300 m above the ground) and slow (under 150 km/h) | 5 km (`friendly_wake_radius`): a helicopter coming to load finds its base guarded |
 
 A zone goes back to sleep when nobody has come for 10 minutes (`sleep_seconds`), except near the front.
 At most 12 rear zones are awake at once (`max_awake_zones`).
@@ -74,7 +75,7 @@ The full tables are in [Credits and shop](../PERSISTENT_CAMPAIGN.en.md#shop) and
 - **Helicopters and A-10s are rarely targeted**: a 25% draw (`air.cap_helicopter_chance`), made once per aircraft.
 - **Light sweeps.** When no fighter is airborne, a light aircraft may leave (20% chance per minute, `air.sweep_chance`).
 - **Strikes.** Every 15 minutes (`air.strike_seconds`), a CAS or SEAD strike, alternating, on a zone bordering enemy territory. CAS leaves aside a zone covered by a defence of 15 km range or more: that is SEAD's job.
-- **Bomber raids.** Every hour (`bombers.seconds`), a combined raid targets one of our factories from a base more than 80 km away. Everything takes off from the runway. The SEAD leaves first and fires all its anti-radiation missiles in one salvo, the bomber follows 30 seconds behind, then leaves by the way it came. That is the players' interception window.
+- **Bomber raids.** Every hour (`bombers.seconds`), a combined raid targets first one of our factories or depots with a building still standing, else our zone with the most units, from a base more than 80 km away. Everything takes off from the runway. The SEAD leaves first and fires all its anti-radiation missiles in one salvo, the bomber follows 30 seconds behind, then leaves by the way it came. That is the players' interception window.
 - **Escort** is bought in the shop: two fighters for your own group.
 
 Everything takes off from an enemy airfield, never from nowhere: a pilot can intercept it on the ground or at take-off.
@@ -96,7 +97,7 @@ See [AWACS and tankers](../PERSISTENT_CAMPAIGN.en.md#support).
 ## Air defence {#air-defence}
 
 Both sides' SAMs run under Skynet: a red site shuts down under an anti-radiation missile, then lights up again.
-Long-range SAMs are rare (two per side at most), and the CAP and strikes steer around them.
+Long-range SAMs are rare (two per side at most, by default), and the CAP and strikes steer around them.
 See [SAM sites under Skynet](../PERSISTENT_CAMPAIGN.en.md#skynet).
 
 ## Intelligence {#intel}
@@ -121,7 +122,8 @@ File names, their backup and the reset are in [Administer](admin.en.md#save-file
 
 ## End of game {#end}
 
-The game ends when a side holds no zone any more: victory if it is the enemy, defeat if it is us.
+Without objectives, the game ends when a side holds no zone any more: victory if it is the enemy, defeat if it is us.
+With [objectives](../PERSISTENT_CAMPAIGN.en.md#objectives), victory comes when they are all met; defeat, when we hold no zone any more or an objective to spare is hit.
 It is announced to everyone, and the campaign starts again from zero at the next mission load.
 
 ## Understanding what the AI does: the log {#debug-log}

@@ -16,13 +16,13 @@ l'écran sous forme d'image.
 Le module ne connaît aucun appareil : les checklists sont des **données**, écrites en YAML et
 converties par la construction de la mission.
 
-Un seul appareil est livré avec une checklist : le **F-16C** (démarrage moteur).
+Deux appareils sont livrés avec une checklist : le **F-16C** (démarrage à froid) et le **F-14B(U)** (démarrage moteur).
 
 ---
 
 ## Pour le pilote {#for-pilots}
 
-Menu radio F10 → `ASSISTANCE`. Une entrée par checklist applicable à l'appareil : si votre appareil
+Menu radio F10 → Autres → VEAF → `ASSISTANCE`. Une entrée par checklist applicable à l'appareil : si votre appareil
 n'en a aucune, aucune entrée n'apparaît.
 
 Une fois la checklist lancée, deux entrées apparaissent **à la racine du menu VEAF** — pas dans
@@ -37,7 +37,7 @@ Le sous-menu `ASSISTANCE` garde les commandes occasionnelles :
 
 | Entrée | Effet |
 |---|---|
-| Masquer / afficher la checklist | Cache ou réaffiche l'image |
+| Masquer / afficher la checklist | Cache ou réaffiche l'image *(absente pour une checklist en `display: text`, qui n'a pas d'image)* |
 | Arrêter l'assistance | Termine la session, efface l'encadré et l'image |
 
 Deux comportements qu'il vaut mieux connaître d'avance :
@@ -312,7 +312,7 @@ fait une action qu'il n'a pas faite :
   **refusés** : seuls `true` et `false` sont acceptés, pour qu'une faute de frappe n'ouvre pas la trappe.
 - **La construction vous avertit**, en nommant la checklist et le numéro de chaque étape concernée. Elle
   ne refuse pas : sinon vous ne pourriez pas construire la mission que vous voulez justement essayer.
-- **Le pilote le voit à l'écran** au démarrage de la checklist : « ⚠ N étape(s) se valident d'office ».
+- **Le pilote le voit à l'écran** au démarrage de la checklist : « ⚠ N étape(s) se valident d'office (devCondition) — checklist de mise au point ».
   C'est le garde-fou qui ne dépend de la lecture d'aucun journal.
 
 ### Lire la position d'un interrupteur : `argument` {#switch-reading}
@@ -350,7 +350,7 @@ Mesures et détails :
 ### Trouver un `param` {#find-a-param}
 
 Ce qu'on peut lire, c'est **l'effet** d'une commande, pas la commande. Sur un F-16C au parking,
-78 grandeurs sont publiées, parmi lesquelles :
+DCS publie 562 grandeurs, dont 78 ont une valeur non nulle ; parmi elles :
 
 | Paramètre | Ce qu'il vaut |
 |---|---|
@@ -364,13 +364,13 @@ Ce qu'on peut lire, c'est **l'effet** d'une commande, pas la commande. Sur un F-
 | `BASE_SENSOR_FUEL_TOTAL` | carburant restant |
 
 La liste dépend de l'appareil : chaque module publie ce qu'il veut. Pour voir celle du vôtre,
-appelez `list_cockpit_params()` dans l'environnement de la mission — elle renvoie un `NOM:valeur` par ligne.
+appelez `list_cockpit_params()` dans l'environnement des déclencheurs (`net.dostring_in("mission", …)`), pas dans celui des scripts VEAF — elle renvoie un `NOM:valeur` par ligne.
 
 ### Trouver l'élément à encadrer {#find-element}
 
 **Le plus simple reste d'écrire un `control` et de laisser
 [le résolveur](#instructor-path) le trouver** : il connaît les contrôles des appareils indexés
-(F-16C, A-10C II, AH-64D, F-14B et F-14B(U)) et il vous donne le nom exact.
+(F-16C, F/A-18C, A-10C II, AH-64D, F-14B et F-14B(U)) et il vous donne le nom exact.
 
 Pour un appareil qui n'est pas indexé, le nom se lit dans les fichiers du module, dans votre
 installation DCS :

@@ -1,6 +1,5 @@
 # veafRadio — Gestionnaire du menu radio F10
 
-
 **Module ID :** `RADIO` | **Fichier :** `veafRadio.lua`
 
 ---
@@ -16,6 +15,8 @@ Le menu « Autre » F10 de DCS est l'interface principale entre les joueurs et l
 ```lua
 veafRadio.initialize()
 ```
+
+> **Activé par défaut** dans le `mission.yaml` livré (`RADIO: true` sous `modules:`) ; le build appelle `initialize()` pour vous, avec les réglages de `init:`.
 
 Paramètres optionnels :
 
@@ -45,6 +46,7 @@ modules:
     logLevel: info        # surcharge optionnelle du niveau de log
     init:
       help_menus: false   # true affiche les entrées "Aide" intégrées dans les menus radio (défaut : false)
+      create_menus: true  # false ne construit aucun menu F10 VEAF (défaut : true)
     menu_stats: false     # journaliser la taille et les changements du menu F10 (défaut : false)
 ```
 
@@ -53,6 +55,7 @@ modules:
 | `enabled` | booléen | `true` | Non | Activer ou désactiver le module |
 | `logLevel` | string | *(global)* | Non | Surcharge du niveau de log par module |
 | `init.help_menus` | booléen | `false` | Non | `true` affiche les entrées « Aide » intégrées dans les menus radio (zones de combat, CAS, assets, move, missile guardian) ; elles sont masquées par défaut, comme dans toutes les missions VEAF depuis la v5 |
+| `init.create_menus` | booléen | `true` | Non | `false` ne construit **aucun** menu F10 VEAF : les commandes restent accessibles par les marqueurs |
 | `menu_stats` | booléen | `false` | Non | Écrire dans `dcs.log`, à chaque rafraîchissement, la taille du menu F10 et ce qui a changé — voir [Surveiller le menu F10](#menu-stats) |
 
 ### Exemple minimal
@@ -78,6 +81,44 @@ radio menu stats: 3 added, 1 removed since the last report; 412 live entries (ev
 
 Les lignes sont de niveau `info`. Une mission qui baisse son niveau de log (`global_log_level: warning` ou `error`) les masque : ajoutez alors `logLevel: info` sous `RADIO`, qui prime sur le niveau global.
 Une fois la mesure faite, retirez l'option.
+
+---
+
+## Parler sur SRS {#srs}
+
+Le module fait parler la mission sur SRS : messages lus par une voix de synthèse, ou fichiers MP3 diffusés sur une fréquence.
+
+### La commande de marqueur `_radio`
+
+```
+_radio transmit, message Bienvenue sur Kobuleti, freq 251, mod AM, name ATIS
+_radio play, path briefing.mp3, freq 251
+```
+
+| Option | Défaut | Description |
+|--------|--------|-------------|
+| `message` | — | Texte lu par la voix de synthèse (`_radio transmit`) |
+| `path` | — | Fichier MP3 à diffuser (`_radio play`) |
+| `freq` | `251` | Fréquence en MHz |
+| `mod` | `AM` | Modulation, `AM` ou `FM` |
+| `name` | `SRS` | Nom de l'émetteur dans SRS |
+| `quiet` | — | Ne pas afficher le message à l'écran |
+
+La commande est réservée aux pilotes `SENIOR_PILOT` (niveau 10 ou plus dans le `veaf-pilots.txt` du serveur) : elle émet sur une fréquence que tout le monde écoute.
+Les alias `-send` et `-play` la lancent (voir [veafShortcuts](veafShortcuts.md#alias-level)).
+
+### Par où passe la voix
+
+- **Sur un serveur piloté par DCSServerBot**, la mission confie le message au bot ; son plugin `srsgateway` le transmet à la passerelle SRS VEAF, et rien n'est lancé sur la machine.
+  Pour garder l'ancien chemin sur un serveur dont le bot n'a pas ce plugin, écrivez `veafRadio.SRS_VIA_DCSSERVERBOT = false` dans `mission-script.lua`.
+- **Sinon**, le module lance `DCS-SR-ExternalAudio.exe`, configuré par `DCS-SimpleRadio-Standalone\SRS_for_scripting_config.lua` dans le dossier `Saved Games` du serveur.
+  Sans ce fichier, rien n'est émis, et le journal le dit au niveau `debug`.
+
+### Les canaux nommés du plan radio
+
+Quand le plan radio de la mission (`src/presets.yaml`) nomme des canaux, le build les écrit dans la mission, et `veafRadioPresets` les envoie à DCSServerBot.
+Le site VEAF propose alors ces canaux par leur nom dans sa radio en direct ; sans DCSServerBot, rien n'est envoyé.
+Voir [Préréglages radio](../concepts/radio-presets.md#website).
 
 ---
 

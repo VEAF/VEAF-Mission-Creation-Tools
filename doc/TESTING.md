@@ -56,8 +56,9 @@ La version **5.1** est vérifiée : chaque candidat est interrogé avec `lua -v`
 `string.format('%d', ...)` intolérant aux nombres fractionnaires, donc une exécution sous 5.4
 produit des dizaines d'échecs qui ressemblent à des régressions et n'en sont pas.
 
-Sous Windows, `scoop install lua51` fournit Lua 5.1.5. Attention : son shim `lua` remplace celui
-d'une autre version de Lua déjà installée par scoop ; le shim `lua51` permet de garder les deux.
+Sous Windows, aucun paquet Scoop ne fournit Lua 5.1 (vérifié le 2026-09-21) : `scoop install lua` installe la 5.5, que `test-lua` refuse.
+Avec DCS installé, il n'y a rien à installer (voir ci-dessus).
+Sinon, utilisez un binaire [LuaBinaries](https://luabinaries.sourceforge.net/) extrait dans `C:\Program Files (x86)\Lua\5.1\`, ou l'installateur LuaForWindows.
 
 ---
 
@@ -282,7 +283,7 @@ trigger.myNewConstant = 42
 
 ## Pipeline CI/CD
 
-Le workflow GitHub Actions (`.github/workflows/lua-ci.yml`) s'exécute à chaque push et pull request :
+Le workflow GitHub Actions (`.github/workflows/lua-ci.yml`) s'exécute à chaque push sur `develop` et sur chaque pull request :
 
 ### Jobs
 
@@ -295,7 +296,7 @@ Le workflow GitHub Actions (`.github/workflows/lua-ci.yml`) s'exécute à chaque
 **`luacheck`** — Ubuntu latest
 1. Checkout du dépôt
 2. Installation de `lua5.1` + `luacheck` via LuaRocks
-3. Analyse statique de `src/scripts/veaf/` avec `luacheck --config .luacheckrc` (globaux non définis, variables inutilisées, shadowing)
+3. Analyse statique de `src/scripts/veaf/` avec `luacheck --config .luacheckrc` (globales non déclarées ; variables inutilisées et shadowing sont ignorés par `.luacheckrc`)
 4. Échec si une violation est détectée
 
 **`stylua-check`** — Ubuntu latest
@@ -307,7 +308,7 @@ Le workflow GitHub Actions (`.github/workflows/lua-ci.yml`) s'exécute à chaque
 **`lua-coverage`** — Ubuntu latest
 1. Checkout du dépôt
 2. Installation de `lua5.1` + `luacov` via LuaRocks, puis de Poetry et des dépendances
-3. Exécution de `poetry run test-lua --cov-fail-under 83.0` (couverture ligne via luacov)
+3. Exécution de `poetry run test-lua --cov-fail-under 86.0` (couverture ligne via luacov)
 4. Échec si la couverture passe sous le plancher à effet cliquet (le nombre ne fait que monter)
 
 ### Exécuter StyLua localement
@@ -330,10 +331,14 @@ Configuration StyLua (`.stylua.toml`) :
 
 ```toml
 column_width = 140
-line_endings = "Windows"
+line_endings = "Unix"
 indent_type = "Spaces"
 indent_width = 2
 quote_style = "AutoPreferDouble"
 call_parentheses = "Always"
 collapse_simple_statement = "Never"
+space_after_function_names = "Never"
+
+[sort_requires]
+enabled = false
 ```

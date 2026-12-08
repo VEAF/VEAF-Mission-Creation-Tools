@@ -1,6 +1,6 @@
 # Référence CLI — `veaf-tools`
 
-Les **45 commandes** de `veaf-tools`, avec leurs arguments et **toutes** leurs options. C'est une
+Les **49 commandes** de `veaf-tools`, avec leurs arguments et **toutes** leurs options. C'est une
 page de référence : elle dit ce que chaque commande accepte, pas comment mener une mission de bout
 en bout. Pour cela, lisez le [guide du créateur de mission](mission-maker/GUIDE.md), qui raconte
 l'enchaînement, et la [référence du pipeline](PIPELINE_REFERENCE.md), qui détaille chaque étape du
@@ -19,9 +19,9 @@ commande indique son alias plat sous son tableau.
 Trois choses valent pour **toutes** les commandes :
 
 - **`--lang fr` / `--lang en`** est une option globale, à placer avant la commande :
-  `veaf-tools --lang en mission build`. Elle change la langue des messages *et* de l'aide.
-- **Tout drapeau booléen a sa forme négative automatique.** `--dev-mode` s'annule avec
-  `--no-dev-mode` ; les tableaux ci-dessous ne listent que la forme positive.
+  `.\veaf-tools.exe --lang en mission build`. Elle change la langue des messages *et* de l'aide.
+- **Un drapeau booléen déclaré sans nom explicite a sa forme négative automatique.** `--dev-mode` s'annule avec `--no-dev-mode`, `--verbose` avec `--no-verbose` ; les tableaux ci-dessous ne listent que la forme positive.
+  Les drapeaux déclarés avec un nom explicite, comme `--strict`, `--force` ou `--dry-run`, n'en ont pas : `--no-strict` est refusé.
 - **Une commande appelée sans une option obligatoire ouvre l'assistant interactif** au lieu
   d'échouer, pré-rempli avec ce que vous avez déjà tapé. `--tui` le force, une invocation nue
   aussi.
@@ -69,8 +69,8 @@ Construit un fichier mission DCS (.miz) depuis un dossier de mission VEAF.
 | `--log-modules` | `str` | *(aucun)* | Liste de modules séparés par des virgules à conserver au niveau de log complet. Tous les autres modules sont réduits au niveau 'error'. Exemple : --log-modules 'SPAWN,RADIO' |
 | `--pause` | `boolean` | `false` | Si activé, le script attend que l'utilisateur appuie sur une touche avant de quitter. |
 
-```bash
-veaf-tools mission build MaMission --profile PROD
+```powershell
+.\veaf-tools.exe mission build MaMission --profile TEST
 ```
 
 *Alias plat : `veaf-tools build`*
@@ -90,8 +90,8 @@ Met ctld-config.yaml au niveau du catalogue CTLD livré avec les outils : ajoute
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 | `--pause` | `boolean` | `false` | Si activé, le script attend que l'utilisateur appuie sur une touche avant de quitter. |
 
-```bash
-veaf-tools mission ctld-upgrade .
+```powershell
+.\veaf-tools.exe mission ctld-upgrade .
 ```
 
 *Alias plat : `veaf-tools ctld-upgrade`*
@@ -115,8 +115,8 @@ Exporte une mission .miz ou un dossier de mission en JSON/YAML/Markdown (analyse
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 | `--pause` | `boolean` | `false` | Si activé, le script attend que l'utilisateur appuie sur une touche avant de quitter. |
 
-```bash
-veaf-tools mission export MaMission.miz --format yaml --output mission.yaml
+```powershell
+.\veaf-tools.exe mission export MaMission.miz mission.yaml --format yaml
 ```
 
 *Alias plat : `veaf-tools export`*
@@ -140,8 +140,8 @@ Les groupes que le build a injectés depuis un catalogue d'avions (`spawnables.y
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 | `--pause` | `boolean` | `false` | Si activé, le script attend que l'utilisateur appuie sur une touche avant de quitter. |
 
-```bash
-veaf-tools mission extract MaMission.miz ./src/mission
+```powershell
+.\veaf-tools.exe mission extract MaMission.miz ./src/mission
 ```
 
 *Alias plat : `veaf-tools extract`*
@@ -202,8 +202,8 @@ Initialise un dossier de mission VEAF avec les modèles par défaut.
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 | `--force` | `boolean` | `false` | Ne pas demander de confirmation avant de remplacer les fichiers existants (équivalent à appuyer sur A). |
 
-```bash
-veaf-tools mission prepare MaMission --template
+```powershell
+.\veaf-tools.exe mission prepare MaMission --template standard
 ```
 
 *Alias plat : `veaf-tools prepare`*
@@ -224,8 +224,8 @@ Valide un dossier de mission avant le build : signale les problèmes de config e
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 | `--pause` | `boolean` | `false` | Si activé, le script attend que l'utilisateur appuie sur une touche avant de quitter. |
 
-```bash
-veaf-tools mission validate .
+```powershell
+.\veaf-tools.exe mission validate .
 ```
 
 *Alias plat : `veaf-tools validate`*
@@ -244,8 +244,8 @@ Génère un modèle mission.yaml documenté pour un dossier de mission.
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 | `--pause` | `boolean` | `false` | Si activé, le script attend que l'utilisateur appuie sur une touche avant de quitter. |
 
-```bash
-veaf-tools convert generate-config
+```powershell
+.\veaf-tools.exe convert generate-config
 ```
 
 *Alias plat : `veaf-tools generate-config`*
@@ -267,8 +267,8 @@ Migre un fichier missionConfig.lua au format v6 (mission-script.lua).
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 | `--pause` | `boolean` | `false` | Si activé, le script attend que l'utilisateur appuie sur une touche avant de quitter. |
 
-```bash
-veaf-tools convert migrate-config ./src
+```powershell
+.\veaf-tools.exe convert migrate-config .\src\scripts\missionConfig.lua
 ```
 
 *Alias plat : `veaf-tools migrate-config`*
@@ -293,8 +293,8 @@ Adopte une mission .miz tierce (non-VEAF) sur la chaîne d'outils v6.
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 | `--pause` | `boolean` | `false` | Si activé, le script attend que l'utilisateur appuie sur une touche avant de quitter. |
 
-```bash
-veaf-tools convert other Foothold.miz ./foothold
+```powershell
+.\veaf-tools.exe convert other Foothold.miz ./foothold
 ```
 
 *Alias plat : `veaf-tools convert-other`*
@@ -320,8 +320,8 @@ Convertit un dossier de mission VEAF v5 au format v6.
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 | `--pause` | `boolean` | `false` | Si activé, le script attend que l'utilisateur appuie sur une touche avant de quitter. |
 
-```bash
-veaf-tools convert v5 . --icao UGKO
+```powershell
+.\veaf-tools.exe convert v5 . --icao UGKO
 ```
 
 *Alias plat : `veaf-tools convert-v5`*
@@ -354,8 +354,8 @@ Extrait les modèles de groupes aériens d'une mission .miz vers un fichier YAML
 | `--lua-input` | `str` | *(aucun)* | Chemin vers un fichier Lua (ex. settings-templates.lua) à utiliser à la place du fichier .miz. |
 | `--pause` | `boolean` | `false` | Si activé, le script attend que l'utilisateur appuie sur une touche avant de quitter. |
 
-```bash
-veaf-tools content extract-aircraft-groups MaMission.miz aircraft-templates.yaml
+```powershell
+.\veaf-tools.exe content extract-aircraft-groups MaMission.miz --output-spawnables src\spawnables.yaml
 ```
 
 *Alias plat : `veaf-tools extract-aircraft-groups`*
@@ -380,8 +380,8 @@ Injecte des modèles de groupes aériens depuis un fichier YAML dans une mission
 | `--template-file` | `str` | `src/spawnables.yaml` | Chemin vers le fichier YAML contenant les groupes aériens. |
 | `--pause` | `boolean` | `false` | Si activé, le script attend que l'utilisateur appuie sur une touche avant de quitter. |
 
-```bash
-veaf-tools content inject-aircraft-groups MaMission.miz aircraft-templates.yaml out.miz
+```powershell
+.\veaf-tools.exe content inject-aircraft-groups MaMission.miz out.miz --template-file src\spawnables.yaml
 ```
 
 *Alias plat : `veaf-tools inject-aircraft-groups`*
@@ -404,10 +404,10 @@ Liste ce que le catalogue de groupes d'aéronefs livré avec veaf-tools contient
 | `--add-new` | `boolean` | `false` | Recopie toutes les entrées que le catalogue livré a et que le vôtre n'a pas. |
 | `--pause` | `boolean` | `false` | Si activé, le script attend que l'utilisateur appuie sur une touche avant de quitter. |
 
-```bash
-veaf-tools content pull-aircraft-groups
-veaf-tools content pull-aircraft-groups --kind dynamic-template --add "F-14BU Template"
-veaf-tools content pull-aircraft-groups --add-new
+```powershell
+.\veaf-tools.exe content pull-aircraft-groups
+.\veaf-tools.exe content pull-aircraft-groups --kind dynamic-template --add "F-14BU Template"
+.\veaf-tools.exe content pull-aircraft-groups --add-new
 ```
 
 *Alias plat : `veaf-tools pull-aircraft-groups`*
@@ -431,7 +431,7 @@ Avec `--apply`, elle écrit les aérodromes choisis dans la collection `bases` d
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 | `--pause` | `boolean` | `false` | Si activé, le script attend que l'utilisateur appuie sur une touche avant de quitter. |
 
-```bash
+```powershell
 .\veaf-tools.exe content airfield-channels
 .\veaf-tools.exe content airfield-channels --apply "Batumi" --apply "Kutaisi" --apply "Vaziani"
 ```
@@ -455,8 +455,8 @@ Injecte des préréglages radio depuis un fichier YAML dans une mission .miz.
 | `--validate-report` | `str` | *(aucun)* | Enregistre un rapport Markdown de validation des fréquences dans ce fichier (signale TOUS les types d'appareils, pas seulement les critiques DCS). |
 | `--pause` | `boolean` | `false` | Si activé, le script attend que l'utilisateur appuie sur une touche avant de quitter. |
 
-```bash
-veaf-tools content inject-presets MaMission.miz ./src/presets.yaml
+```powershell
+.\veaf-tools.exe content inject-presets MaMission.miz --presets-file .\src\presets.yaml
 ```
 
 *Alias plat : `veaf-tools inject-presets`*
@@ -484,8 +484,8 @@ Extrait les waypoints d'une mission .miz vers un fichier YAML.
 | `--lua-input` | `str` | *(aucun)* | Chemin vers un fichier Lua (ex. settings-waypoints.lua) à utiliser à la place du fichier .miz. |
 | `--pause` | `boolean` | `false` | Si activé, le script attend que l'utilisateur appuie sur une touche avant de quitter. |
 
-```bash
-veaf-tools content extract-waypoints MaMission.miz waypoints.yaml
+```powershell
+.\veaf-tools.exe content extract-waypoints MaMission.miz --output-yaml waypoints.yaml
 ```
 
 *Alias plat : `veaf-tools extract-waypoints`*
@@ -509,8 +509,8 @@ Injecte des waypoints depuis un fichier YAML dans une mission .miz.
 | `--waypoints-file` | `str` | `waypoints.yaml` | Chemin vers le fichier YAML contenant les définitions de waypoints. |
 | `--pause` | `boolean` | `false` | Si activé, le script attend que l'utilisateur appuie sur une touche avant de quitter. |
 
-```bash
-veaf-tools content inject-waypoints MaMission.miz waypoints.yaml out.miz
+```powershell
+.\veaf-tools.exe content inject-waypoints MaMission.miz out.miz --waypoints-file waypoints.yaml
 ```
 
 *Alias plat : `veaf-tools inject-waypoints`*
@@ -533,8 +533,8 @@ Injecte des variantes météo depuis une configuration YAML dans des missions .m
 | `--convert-lua` | `boolean` | `false` | Convertir la configuration Lua legacy en YAML et quitter. |
 | `--pause` | `boolean` | `false` | Si activé, le script attend que l'utilisateur appuie sur une touche avant de quitter. |
 
-```bash
-veaf-tools content inject-weather MaMission
+```powershell
+.\veaf-tools.exe content inject-weather MaMission
 ```
 
 *Alias plat : `veaf-tools inject-weather`*
@@ -670,8 +670,8 @@ Explorer un cockpit : nommez un contrôle pour le voir, ou bougez-en un pour le 
 | `--api-key` | `str` | *(aucun)* | Jeton Bearer superuser de dcs-serve. (variable d'environnement `DCS_BRIDGE_API_KEY`) |
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 
-```bash
-veaf-tools cockpit explore-cockpit "main pwr"
+```powershell
+.\veaf-tools.exe cockpit explore-cockpit F-16C_50 --control "main pwr"
 ```
 
 *Alias plat : `veaf-tools explore-cockpit`*
@@ -692,8 +692,8 @@ Complète les champs techniques d'une checklist guidée écrite en langage coura
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 | `--pause` | `boolean` | `false` | Si activé, le script attend que l'utilisateur appuie sur une touche avant de quitter. |
 
-```bash
-veaf-tools cockpit resolve-checklist checklists/f16c-start.yaml
+```powershell
+.\veaf-tools.exe cockpit resolve-checklist checklists/f16c-start.yaml
 ```
 
 *Alias plat : `veaf-tools resolve-checklist`*
@@ -717,8 +717,8 @@ Vérifie une checklist résolue dans un vrai cockpit (DCS doit tourner ici).
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 | `--pause` | `boolean` | `false` | Si activé, le script attend que l'utilisateur appuie sur une touche avant de quitter. |
 
-```bash
-veaf-tools cockpit verify-checklist checklists/f16c-start.yaml
+```powershell
+.\veaf-tools.exe cockpit verify-checklist checklists/f16c-start.yaml
 ```
 
 *Alias plat : `veaf-tools verify-checklist`*
@@ -740,8 +740,8 @@ Capture les aérodromes d'un théâtre depuis une mission-pont en cours (via dcs
 | `--parking` | `boolean` | `false` | Capture aussi les emplacements de parking de chaque aérodrome dans parking/<théâtre>.json. |
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 
-```bash
-veaf-tools dcs capture-map --parking
+```powershell
+.\veaf-tools.exe dcs capture-map --parking
 ```
 
 *Alias plat : `veaf-tools capture-map`*
@@ -761,8 +761,8 @@ Injecte le dcs-bridge + un trigger de démarrage dans un .miz (mission-pont).
 | `--bridge-lua` | `str` | *(aucun)* | dcs-bridge.lua local à embarquer (défaut : téléchargement). |
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 
-```bash
-veaf-tools dcs inject-bridge MaMission.miz
+```powershell
+.\veaf-tools.exe dcs inject-bridge MaMission.miz
 ```
 
 *Alias plat : `veaf-tools inject-bridge`*
@@ -812,7 +812,7 @@ se fige environ 1,5 s à chaque lot, sans conséquence sur une mission que perso
 | `--dcs-serve` | `str` | *(aucun)* | L'exécutable dcs-serve à lancer quand aucun ne tourne (par défaut : à côté de veaf-tools, ou dans le PATH). |
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 
-```bash
+```powershell
 .\veaf-tools.exe dcs clear-ground-sweep Caucasus --zones-from MaMission.miz
 ```
 
@@ -848,7 +848,7 @@ Là où la carte est boisée, lancez aussi [`forest-check`](#forest-check), qui 
 | `--dcs-serve` | `str` | *(aucun)* | L'exécutable dcs-serve à lancer quand aucun ne tourne. |
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 
-```bash
+```powershell
 .\veaf-tools.exe dcs clear-ground-check build\MaMission.miz
 ```
 
@@ -911,7 +911,7 @@ en mètres).
 | `--dcs-serve` | `str` | *(aucun)* | L'exécutable dcs-serve à lancer quand aucun ne tourne. |
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 
-```bash
+```powershell
 .\veaf-tools.exe dcs scenery-objects Syria --around -64230,352140,100
 ```
 
@@ -943,7 +943,7 @@ Une place est retenue quand le sol y est de la terre (ni eau, ni route, ni piste
 | `--dcs-serve` | `str` | *(aucun)* | L'exécutable dcs-serve à lancer quand aucun ne tourne. |
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 
-```bash
+```powershell
 .\veaf-tools.exe dcs farp-spot MarianaIslands --at -22300,-12450
 ```
 
@@ -987,7 +987,7 @@ Relevez un théâtre quand il n'est pas publié, ou pour remplacer une grille t�
 | `--dcs-serve` | `str` | *(aucun)* | L'exécutable dcs-serve à lancer quand aucun ne tourne. |
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 
-```bash
+```powershell
 .\veaf-tools.exe dcs terrain-sweep Caucasus
 ```
 
@@ -1219,8 +1219,8 @@ Affiche les informations sur VEAF Mission Creation Tools.
 |---|---|---|---|
 | `--modules` | `boolean` | `false` | Affiche la liste des modules Lua VEAF embarqués. |
 
-```bash
-veaf-tools about
+```powershell
+.\veaf-tools.exe about
 ```
 
 ### `veaf-tools doctor` {#doctor}
@@ -1254,8 +1254,8 @@ Pose une question sur la documentation VEAF (assistant IA). Sans question, déma
 |---|---|---|---|
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 
-```bash
-veaf-tools ask "comment activer une zone de combat au démarrage ?"
+```powershell
+.\veaf-tools.exe ask "comment activer une zone de combat au démarrage ?"
 ```
 
 L'assistant tourne sur un quota gratuit partagé avec le chatbot du site : un jour chargé,
@@ -1288,8 +1288,8 @@ Elle sort en erreur (code 1) quand aucun assistant n'est trouvé ou qu'un régla
 
 Démarre le serveur MCP d'édition de mission assistée par LLM (stdio). Déclaré dans votre assistant IA par [`ai-setup`](#ai-setup).
 
-```bash
-veaf-tools mcp
+```powershell
+.\veaf-tools.exe mcp
 ```
 
 **Voir aussi** : [developer/mission-editing-mcp.md](developer/mission-editing-mcp.md)
@@ -1306,6 +1306,6 @@ Afficher et gérer la configuration utilisateur globale (~/veafmct.yaml).
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 | `--pause` | `boolean` | `false` | Si activé, le script attend que l'utilisateur appuie sur une touche avant de quitter. |
 
-```bash
-veaf-tools user-config --show
+```powershell
+.\veaf-tools.exe user-config
 ```

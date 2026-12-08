@@ -23,9 +23,13 @@ Three situations, one rule:
 
 | Your `src/dynamic-slot-templates.yaml` | What the build injects |
 |---|---|
-| absent, or empty | the shipped catalogue, in full — and the build says so in its report |
+| absent, or empty | the shipped catalogue, filtered (see below the table) — and the build says so in its report |
 | holding at least one group | **yours, alone**: the shipped catalogue is no longer read |
 | either of those, with `dynamic_slot_templates: false` in `mission.yaml` | nothing |
+
+The shipped catalogue goes through two filters, and your own file through none.
+The first removes the aircraft of another era than the mission's.
+The second removes the templates of a coalition that has no base offering dynamic slots; `all_sides: true` under `pipeline: dynamic_slot_templates:` keeps them, for a coalition that captures one in game.
 
 In other words, an empty file means "I add nothing to the shipped catalogue", and **not** "I want no
 dynamic slots". To inject nothing at all, it is `dynamic_slot_templates: false` under the
@@ -55,7 +59,7 @@ Then take one template by name, or every missing one:
 
 **A template you already have is never replaced**, even when the shipped catalogue holds a different
 version of it — which is exactly why this command exists instead of an automatic merge. The report
-lists them as kept, so you know what was left aside and why. And a template you deleted on purpose
+gives their number; add `--verbose` to read their names. And a template you deleted on purpose
 stays deleted until you ask for it back.
 
 The same mechanism covers [spawnable groups](spawnables.en.md): same shipped catalogue, same
@@ -149,7 +153,7 @@ links".
 ## The gotcha {#gotcha}
 
 **The shipped templates are a starting point, not a ready-made catalogue.** DCS gives the pilot the
-aircraft exactly *as the template describes it*. Among the shipped templates, only a quarter carry a
+aircraft exactly *as the template describes it*. Among the shipped templates, fewer than a third carry a
 payload: an A-10C II or an F/A-18C comes out armed and painted, a UH-1H or an AV-8B comes out
 **bare**.
 
@@ -165,7 +169,7 @@ read for this mission. That is the intent — your payloads are your payloads �
 [`pull-aircraft-groups`](#pull-new-templates) is there to fetch what you are missing.
 
 !!! warning "Two warnings worth reading"
-    The build now reports two situations that break nothing and still leave the slots unusable. **A
+    The build reports two situations that break nothing and still leave the slots unusable. **A
     template link that leads nowhere**: DCS renders it as *Group template: None* in the Resource
     Manager, which reads like a deliberate choice. Those are leftovers from an earlier build, on a
     warehouse your configuration does not target — declare the coalition concerned, or clear them in
@@ -176,7 +180,7 @@ read for this mission. That is the intent — your payloads are your payloads �
 !!! note "The stock is filtered by what the field can park"
     **DCS only offers what the airfield can park**, and the build takes that into account: the stock
     is filled only with what the field's parking actually accepts. An airfield with helicopter-only
-    spots is no longer given 149 aircraft types that will never appear. The build says nothing about
+    spots is not given aircraft types that would never appear. The build says nothing about
     it — this is not an error, it is the stock becoming accurate. The filter applies on every map whose parking data ships, that is all of them but **Iraq and Nevada**; on those two the behaviour is unchanged.
 
 ## Going further {#more}

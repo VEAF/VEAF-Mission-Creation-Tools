@@ -52,12 +52,13 @@ correspond. Un rôle inconnu fait échouer le build.
 
 ## Le piège {#gotcha}
 
-**Un canal sans fréquence dans la bande du rôle est retiré, sans aucun message.** Un canal qui ne déclare
+**Un canal sans fréquence dans la bande du rôle est retiré.** Un canal qui ne déclare
 qu'une `uhf:` placé dans `primary_2` (VHF) disparaît de la liste projetée — le numéro de canal reste
 vide sur la radio. Une fréquence littérale, elle, n'est jamais retirée.
 
-Symptôme à surveiller : `presets-validation-report.md` apparaît à la racine du dossier de mission
-après un build. Il n'est écrit que s'il y a un problème, et supprimé quand il n'y en a plus.
+Le build donne un warning par canal retiré, et `validate` le donne aussi, avant tout build.
+Le même constat va dans `presets-validation-report.md`, à la racine du dossier de mission.
+Ce fichier n'est écrit que s'il y a un problème, et supprimé quand il n'y en a plus.
 
 ## Une radio a une capacité {#capacity}
 
@@ -67,7 +68,7 @@ Le build donne un seul warning pour toutes les radios coupées, qui nomme pour c
 La coupe vaut aussi pour les presets affectés à la main dans `presets_assignments` : le CH-47F bleu des défauts ne reçoit que les 20 premiers canaux de `radio_fm_30`, la liste elle-même restant à 30.
 
 Exemple : les deux radios FM de l'OH-58D Kiowa tiennent 21 presets, `C`, `M` puis 1 à 19.
-Un `fm_supplement` de 30 entrées leur en donnait 32, et le client DCS plantait au spawn en multijoueur ; le build les arrête maintenant à 21.
+Un `fm_supplement` de 30 entrées leur en donnait 32, et le client DCS plantait au spawn en multijoueur ; le build les arrête à 21.
 Pour que le Kiowa ait toute la liste, gardez les listes FM à 20 entrées au plus.
 
 Chaque radio de chaque appareil a sa capacité : le nombre de canaux que le module de l'appareil déclare lui-même, dans sa table `panelRadio`.

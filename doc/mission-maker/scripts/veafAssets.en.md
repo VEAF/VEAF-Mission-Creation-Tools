@@ -9,7 +9,7 @@
 
 ## Purpose
 
-Manages the persistent assets in a mission — tankers, AWACS, JTACs. Provides F10 radio menu entries for each asset: information (position, TACAN, frequency), respawn after loss, and optional disposal.
+Manages the persistent assets in a mission — tankers, AWACS, JTACs. Provides F10 radio menu entries for each asset: status and information text (TACAN, frequency… as you write them), respawn after loss, and optional disposal.
 
 ---
 
@@ -46,8 +46,8 @@ modules:
         information: 'Tacan 51Y\nU251.00 (21)'  # single-quoted: \n is preserved as-is → valid Lua escape
         linked: null                    # linked asset name (optional)
         jtac: 1688                      # laser code — the asset is a JTAC lasing with this code (optional)
-        freq: null                      # override frequency for info display (optional)
-        mod: null                       # radio modulation (AM | FM, optional)
+        freq: null                      # the JTAC's radio frequency, with jtac (optional)
+        mod: null                       # the JTAC's radio modulation (AM | FM, optional)
         coalition: null                 # BLUE | RED: shown to that side only (absent: both)
 ```
 
@@ -62,8 +62,8 @@ modules:
 | `assets[].information` | string | — | No | Info text displayed to players — use single-quoted YAML `'line1\nline2'` or `"line1\\nline2"` (double-quoted) to get a `\n` Lua escape |
 | `assets[].linked` | string | `null` | No | Name of a group to respawn along with the asset. ⚠️ This is **not** what declares an escort — see [Escorting an asset](#escorting-an-asset) |
 | `assets[].jtac` | number | `null` | No | Laser code: the asset is a JTAC that automatically lases with this code (requires CTLD) |
-| `assets[].freq` | number | `null` | No | Override frequency for the info display (MHz) |
-| `assets[].mod` | string | `null` | No | Radio modulation override (`AM` or `FM`) |
+| `assets[].freq` | number | `null` | No | With `jtac`: the radio frequency the JTAC talks on, passed to CTLD (MHz) |
+| `assets[].mod` | string | `null` | No | With `jtac`: the JTAC's radio modulation (`AM` or `FM`) |
 | `assets[].coalition` | string | — | No | `BLUE` or `RED`: the entry is shown in that side's Assets menu only; absent, to both. With red playable, a red tanker's frequency no longer shows to blue |
 
 > The DCS group referenced by `name` must exist in the mission editor.
@@ -96,7 +96,7 @@ veafAssets.Assets = {
   {
     name        = "KC-135 Texaco",       -- DCS group name in the mission
     description = "Texaco (KC-135)",
-    information = "Tacan 51Y\nU251.00 (21)",  -- info text (truthy → adds the Info button)
+    information = "Tacan 51Y\nU251.00 (21)",  -- info text (present → adds the Info button)
     disposable  = false,   -- allow players to despawn it
   },
   {
@@ -120,7 +120,7 @@ veafAssets.Assets = {
 |-------|------|----------|-------------|
 | `name` | string | Yes | DCS group name in the mission (also used as the internal identifier) |
 | `description` | string | Yes | Label shown in F10 menu |
-| `information` | string | No | Info text shown to players; non-empty → adds the Info button |
+| `information` | string | No | Info text shown to players; present, even empty, it adds the Info button |
 | `disposable` | boolean | No | Allow authorised players to despawn the asset |
 
 > Carriers are handled by the separate [veafCarrierOperations](veafCarrierOperations.en.md) module, not by `veafAssets`.
@@ -171,7 +171,8 @@ home.
 
 ## F10 Radio Menu
 
-Assets appear under **F10 → ASSETS**. An asset with neither `information` nor `disposable` is a plain **Respawn [description]** command; otherwise a submenu is created with:
+Assets appear under **F10 → Other → VEAF → ASSETS** (**MOYENS** in a French mission).
+An asset with no `information`, no `disposable` and no `coalition` is a plain **Respawn [description]** command; otherwise a submenu is created with:
 
 - **Respawn [description]** — respawns the group at its original position
 - **Get info on [description]** — displays the information text (if `information` is set)
@@ -182,7 +183,8 @@ Assets appear under **F10 → ASSETS**. An asset with neither `information` nor 
 ## Notes
 
 - The DCS group must exist in the mission editor with the exact name used in `name`
-- Tanker information (TACAN, frequency) is read from the DCS group's waypoint/route settings
+- The information shown (TACAN, frequency) is the `information` text, as written: the module does not read it from the DCS group's tasks
+- From `mission.yaml`, every asset gets an `information` (empty if you give none): it therefore always has its submenu with **Get info on …**. `disposable` can only be set in Lua
 
 ---
 

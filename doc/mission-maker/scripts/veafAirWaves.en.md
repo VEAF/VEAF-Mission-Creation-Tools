@@ -56,14 +56,12 @@ modules:
         respawn_default_offset: [0, 0]   # [lat_delta_m, lon_delta_m] spawn offset from zone centre
         respawn_radius: 1000             # scatter radius around spawn offset (metres)
         delay_before_activation: 60      # seconds to wait after players enter before first wave
-        delay_between_waves: 120         # fixed delay between waves (ignored if min/max set)
-        min_seconds_between_waves: 60    # minimum inter-wave delay (random range)
-        max_seconds_between_waves: 180   # maximum inter-wave delay (random range)
+        delay_between_waves: 120         # fixed delay between waves (replaced by min_seconds_between_waves when given)
         max_altitude_ft: 30000          # player detection ceiling in feet — a player above it is not counted in the zone
         min_altitude_ft: 1000           # player detection floor in feet
         max_seconds_outside_ia: 300     # seconds before an AI group is considered lost outside zone
         minimum_life_percent: 10        # life percentage (0–100) below which an AI unit counts as destroyed (default: 0)
-        reset_when_dying: false         # reset all waves when a player dies
+        reset_when_dying: false         # reset all waves when a player dies (default: true)
         closed_once_active: false       # true = dead is dead: an intruder is warned, shot at, then destroyed
         max_seconds_outside_players: 30 # the escalation delay (leaving the zone, intruder in a closed zone)
         # links: ["Maykop"]             # airbases, FARPs, ships, groups or statics the zone depends on
@@ -72,7 +70,6 @@ modules:
         message_wait_for_humans: "Waiting for players..."
         message_wave_deployed: "Wave inbound!"
         message_end_zone: "Zone cleared!"
-        message_end_all: "All zones cleared!"
         waves:
           - groups: "su27-flight"       # DCS group name, YAML list of names, or VEAF command
             delay: 0                    # seconds after this wave is cleared before the next; -1 = concurrent
@@ -129,9 +126,9 @@ now checks the file it generates and refuses to ship one that does not parse.
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `delay_before_activation` | integer | `0` | Seconds before first wave after players enter |
-| `delay_between_waves` | integer | `0` | Fixed inter-wave delay (overridden by min/max) |
-| `min_seconds_between_waves` | integer | — | Random minimum inter-wave delay |
-| `max_seconds_between_waves` | integer | — | Random maximum inter-wave delay |
+| `delay_between_waves` | integer | `0` | Fixed inter-wave delay |
+| `min_seconds_between_waves` | integer | — | Replaces `delay_between_waves` when given. The delay stays **fixed**: the scripts have no randomly drawn delay |
+| `max_seconds_between_waves` | integer | — | **No effect**: no script reads it, and the build drops it |
 | `max_altitude_ft` | integer | — | Player detection ceiling: a player above it is not counted in the zone |
 | `min_altitude_ft` | integer | — | Player detection floor: a player below it is not counted in the zone |
 | `max_seconds_outside_ia` | integer | — | Seconds before off-zone AI group is discarded |
@@ -231,7 +228,7 @@ modules:
 | `:setMinimumAltitudeInFeet(n)` | Player detection floor (in feet) |
 | `:setMaximumAltitudeInFeet(n)` | Player detection ceiling (in feet) |
 | `:setMinimumLifeForAiInPercent(n)` | Life percentage (0–100) below which an AI unit counts as destroyed (default: 0) |
-| `:setResetWhenDying(bool)` | Reset the zone when a player dies |
+| `:setResetWhenDying(bool)` | Reset the zone when a player dies (default: `true`) |
 | `:setSilent(bool)` | Suppress all messages |
 | `:setDrawZone(bool)` | Draw zone outline on map |
 | `:setOnStart(fn)` | Callback `(zoneName, playerUnits)` when zone activates |
@@ -270,7 +267,7 @@ modules:
 :addWave({
   groups  = { "Fighter 1", "Fighter 2", "Fighter 3", "Fighter 4", "Fighter 5" },
   number  = "1-3",   -- pick between 1 and 3 of these groups at random
-  bias    = 2,        -- start the random pick from the 3rd group (index 2+1)
+  bias    = 2,        -- the first 2 groups are never picked; the 5th is picked 3 times out of 5
   delay   = 30,       -- wait 30 s before spawning the next wave after this one is cleared
 })
 ```
@@ -285,7 +282,9 @@ If `number` exceeds the list length, the same group can be picked more than once
 
 ### `bias` — skewing towards harder variants
 
-`bias` shifts the starting index of the random selection towards the end of the list. A `bias` of 0 (default) picks from the whole list uniformly. A `bias` of 3 on a 6-group list means the first 3 entries are less likely to be chosen.
+`bias` shifts the drawn index towards the end of the list: the script draws an index between 1 and the list length, adds `bias`, then brings the result back to the last group if it overshoots.
+A `bias` of 0 (default) picks from the whole list uniformly.
+A `bias` of 3 on a 6-group list makes the first 3 entries **impossible** to pick, and the last group comes out one time in two.
 
 The typical pattern is to order groups from easiest to hardest — early in a campaign `bias` stays at 0, and you increase it over time to make the opposition progressively more dangerous:
 

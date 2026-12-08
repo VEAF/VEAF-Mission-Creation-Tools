@@ -104,7 +104,7 @@ first, as that is exactly the path leading to it.
 
 **Where it comes from, almost always.** CTLD's catalogue gives examples: `extract1` … `extract25`
 and `logistic1` … `logistic10`. No VEAF mission holds them, and a mission created before
-FIX-IN-GAME-TEST-FINDINGS kept them: 35 warnings at start, burying the others. A mission created
+version 6.26.0 kept them: 35 warnings at start, burying the others. A mission created
 since starts with both lists empty.
 
 **The ways out.** Empty the list in `ctld-tools`, or keep only the groups (`extractableGroups`) and
@@ -121,7 +121,7 @@ reads `extractableGroups: []   # note` as the text `"[]   # note"`.
 The mission works: CTLD runs each missing setting on its default, and tells the players so at mission start.
 It is a warning, not an error.
 
-**The way out.** `veaf-tools mission ctld-upgrade` in the mission folder: it adds each missing setting at its default, in the section the catalogue puts it in, and updates `configVersion`.
+**The way out.** `.\veaf-tools.exe mission ctld-upgrade`, run in the mission folder: it adds each missing setting at its default, in the section the catalogue puts it in, and updates `configVersion`.
 None of your values changes, and lists are not touched: a missing list is an intentional removal.
 The one exception is a list CTLD added after your file's version (the Fat Cow's crates and loadouts arrived in catalogue `2.3.0`): you cannot have removed it, so the command writes it in, and `validate` counts it among the missing settings.
 

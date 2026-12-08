@@ -59,7 +59,7 @@ modules:
 | `veafCasMission.SecondsBetweenFlareRequests` | `120` | Flare cooldown (s) |
 | `veafCasMission.RedCasGroupName` | `"Red CAS Group"` | DCS group name for red CAS units |
 | `veafCasMission.BlueCasGroupName` | `"Blue CAS Group"` | DCS group name for blue CAS units |
-| `veafCasMission.RadioMenuName` | `"CAS MISSION"` | F10 submenu label |
+| `veafCasMission.RadioMenuName` | `"menu.casmission.root"` | [i18n](veafI18n.en.md) key of the F10 submenu ("CAS MISSION" in English, "MISSION CAS" in French) |
 
 ---
 
@@ -79,7 +79,7 @@ Options:
 | `defense` | 0–5 | 1 | Air-defense level of the escort, rolled ±1 — see [what a level places](#defense-levels) |
 | `armor` | 0–5 | 1 | Armour level (0=infantry, 5=heavy MBT) — see [what a tier holds](#armour-tiers) |
 | `spacing` | 1–5 | 1 | Spacing between the group's units |
-| `side` | blue/red | *(marker coalition)* | Coalition of targets |
+| `side` | blue/red | *(the coalition opposed to the marker's)* | Coalition of targets |
 | `disperse` | seconds | — | Targets disperse when attacked; a bare `disperse` = 15 seconds |
 | `password` | text | — | Security password (see [veafSecurity](veafSecurity.en.md)) |
 
@@ -119,20 +119,22 @@ Air-defense groups in `MODERN`:
 | 0 | AAV7, trucks (no air defense) | ZU-23, S-60 (0–1 each) |
 | 1 | Vulcan, Avenger (0–1) | Shilka, ZSU-57-2 |
 | 2 | Vulcan, Avenger | SA-9, Shilka, ZSU-57-2, S-60 |
-| 3 | Gepard, Linebacker, Avenger | SA-13, SA-9, Shilka, ZSU-57-2 |
-| 4 | Roland, Chaparral, Gepard | SA-8, SA-13, Shilka, ZSU-57-2 |
+| 3 | Gepard, Linebacker, Avenger | SA-13, SA-9, Shilka, ZSU-57-2, S-60 |
+| 4 | Roland, Chaparral, Gepard | SA-8, SA-13, Shilka, ZSU-57-2, S-60 |
 | 5 | Hawk, Chaparral, Gepard | SA-15, SA-8, SA-13, SA-19, ZSU-57-2, S-60 |
 
 ---
 
 ## F10 Radio Menu
 
-The **CAS MISSION** submenu is created as soon as the module initialises, with a **HELP** entry. Once a mission has been generated (via the `_cas` marker), it additionally exposes:
+The **CAS MISSION** submenu (F10 → Other → VEAF → CAS MISSION) is created as soon as the module initialises.
+It keeps the same entries all mission long, whether a CAS mission is running or not; with no mission running, each entry says so.
 
+- **HELP** — recalls the `_cas` marker syntax
 - **Target information** — display target position, composition, and status
-- **Skip current objective** — abandon the current zone and generate a new one (secured command)
-- **Target markers → Request smoke on target area** — mark the zone with smoke (3-minute cooldown)
-- **Target markers → Request illumination flare over target area** — mark the zone with an illumination flare (2-minute cooldown)
+- **Skip current objective** — remove the current targets; for new ones, place a new `_cas` marker (secured command)
+- **Target markers → Request smoke on target area** — red smoke on the zone (3-minute cooldown between requests)
+- **Target markers → Request illumination flare over target area** — an illumination flare over the zone (2-minute cooldown)
 
 ---
 

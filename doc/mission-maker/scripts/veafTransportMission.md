@@ -18,6 +18,8 @@ Crée une mission d'entraînement au transport et à la logistique en hélicopt�
 - `veafMarkers` — gestionnaire d'événement de marqueur (`_transport`)
 - `veafSpawn`, `veafUnits`, `veafNamedPoints`, `veafSecurity`
 
+Le build ajoute `SPAWN` quand `TRANSPORTMISSION` est activé.
+
 ---
 
 ## Activation
@@ -26,7 +28,7 @@ Crée une mission d'entraînement au transport et à la logistique en hélicopt�
 veafTransportMission.initialize()
 ```
 
-> **Activé par défaut** dans le `mission.yaml` livré. Piloté par marqueur (`_transport`), sans configuration requise — posez simplement un marqueur `_transport`.
+> **Activé par défaut** dans le `mission.yaml` livré (`TRANSPORTMISSION: true` sous `modules:`) ; le build appelle `initialize()` pour vous. Piloté par marqueur (`_transport`), sans configuration requise — posez simplement un marqueur `_transport`.
 
 ---
 
@@ -41,7 +43,9 @@ veafTransportMission.initialize()
 
 ## Commande par marqueur
 
-Posez un marqueur sur la carte F10 et tapez `_transport` dans son texte, suivi, si besoin, de paramètres séparés par des virgules.
+Posez un marqueur sur la carte F10 et tapez `_transport` dans son texte, suivi de paramètres séparés par des virgules ; `from` est obligatoire.
+La commande est réservée aux pilotes `SENIOR_PILOT` (niveau 10 ou plus dans le `veaf-pilots.txt` du serveur) ; les autres doivent donner le mot de passe avec `password`.
+Le marqueur est effacé sauf si la sécurité refuse la commande.
 
 ```text
 _transport, size 3, defense 2, from FARP London
@@ -55,27 +59,28 @@ _transport, size 3, defense 2, from FARP London
 | `defense <n>` | `0`–`5` | `0` | Couverture anti-aérienne le long de la route (`1` = légère, `5` = lourde) |
 | `blocade <n>` | `0`–`5` | `0` | **Sans effet** : le paramètre est accepté mais la génération du blocus n'est pas implémentée (TODO dans le code) |
 | `from <point nommé>` | point nommé | — | Point de départ **obligatoire** où apparaît le cargo |
-| `password <mdp>` | string | — | Mot de passe de sécurité débloquant la commande |
+| `password <mdp>` | string | — | Mot de passe qui ouvre la commande à un pilote qui n'est pas `SENIOR_PILOT` |
 
 ---
 
 ## Menu radio F10
 
-Le menu **TRANSPORT MISSION** propose toujours :
+Le menu **F10 → Autres → VEAF → MISSION DE TRANSPORT** propose toujours :
 
-- **HELP** — rappel d'utilisation
+- **AIDE** — rappel d'utilisation
 
 Une fois une mission générée, il ajoute :
 
-- **Drop zone information** — nombre d'unités amies sur la zone de livraison, ainsi que ses coordonnées (Lat/Lon, MGRS, relèvement/distance depuis le bullseye), altitude et vent
-- **Skip current objective** — annule la mission en cours et fait le ménage
-- **Drop zone markers** (sous-menu)
-  - **Request smoke on drop zone** — fumigène vert sur la zone de livraison
-  - **Request illumination flare over drop zone**
+- **Infos sur la zone de largage** — nombre d'unités amies sur la zone de livraison, ainsi que ses coordonnées (Lat/Lon, MGRS, relèvement/distance depuis le bullseye), altitude et vent
+- **Passer l'objectif en cours** — annule la mission en cours et fait le ménage ; réservé aux pilotes `SENIOR_PILOT`
+- **Marquage de la zone de largage** (sous-menu)
+  - **Demander de la fumée sur la zone de largage** — fumigène vert sur la zone de livraison ; la demande suivante est possible 3 minutes plus tard
+  - **Demander une fusée éclairante sur la zone de largage** — la demande suivante est possible 2 minutes plus tard
 
 ---
 
 ## Voir aussi
 
 - [veafCombatZone](veafCombatZone.md) — pour les zones d'objectif de combat
-- [Référence API Lua](../../LUA_API_REFERENCE.md) — API complète de `veafTransportMission`
+- [veafNamedPoints](veafNamedPoints.md) — déclarer le point nommé donné à `from`
+- [veafSecurity](veafSecurity.md) — niveaux des pilotes et mots de passe

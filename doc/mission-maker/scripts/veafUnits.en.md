@@ -21,8 +21,8 @@ This page is for **developers**. A mission maker goes through the aliases, docum
 ## Finding a group or a unit {#lookup}
 
 `veafUnits.findGroup(alias)` and `veafUnits.findUnit(alias)` search both databases by **alias, case
-insensitively**. A group carries several aliases; that is what lets `-sa6`, `-SA6` and its synonyms
-mean the same thing.
+insensitively**. A group carries several aliases; that is what lets `_spawn group, name sa6`, `name SA6`
+and its synonyms mean the same thing (the `-sa6` alias runs that command).
 
 An alias that is not found returns `nil`, and the caller decides what to say — this module does not
 talk to the player.
@@ -39,9 +39,11 @@ point.
 - **With no heading given the group faces north** (`hdg = 0`).
 - `spacing` separates the units from each other; it is expressed in multiples of the unit's size, not
   in metres.
+- **A group heading for a destination is placed in a column**, one unit per row; the places fixed
+  by the group no longer apply.
 
 `veafUnits.checkPositionForUnit` refuses a position that does not suit the unit — that is what stops a
-tank from spawning in water. Since `FEAT-SCENERY-AWARE-SPAWN`, the search for a valid point goes
+tank from spawning in water. The search for a valid point goes
 through `veaf.findSpawnPoint`, which also knows how to avoid villages and forests.
 
 For an aircraft the rule is about altitude: a position **under the terrain** is refused, and the command
@@ -55,7 +57,7 @@ requested altitude is the thing to look at.
 
 `veafUnits.removePathfindingFixUnit(groupName)` removes a unit added artificially to a group to unblock
 DCS's route computation. A group spawning with a destination gets that fix, and the unit is removed
-after a delay.
+5 seconds later (`veafUnits.delayBeforePathfindingFix`).
 
 ---
 

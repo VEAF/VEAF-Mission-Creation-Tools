@@ -11,7 +11,7 @@
 
 ## The save files {#save-files}
 
-In the campaign's folder, four files:
+In the campaign's save folder (`<Saved Games>\DCS\Missions\Saves\<campaign name>\`), four files:
 
 | File | Content |
 |---|---|
@@ -24,10 +24,12 @@ At startup, the mission reads the most recent of the whole files, and the log sa
 
 If DCS is killed mid-write, the other file stays whole: the mission starts from the most recent of the two.
 
+At a victory or a defeat, the mission also writes `persistent.result` into this folder: `campaign next --result` reads it to prepare the next mission (see [Chained missions](../PERSISTENT_CAMPAIGN.en.md#chain)).
+
 ### Back up a campaign {#backup}
 
 Copy **all four** files.
-To restore, put them side by side in the campaign's folder: the mission picks the whole ones itself.
+To restore, put them side by side in this save folder: the mission picks the whole ones itself.
 Always copy both files of each pair: one may be cut, and the other is then the only whole one.
 
 ### What is not restored after a restart {#not-restored}
@@ -52,7 +54,7 @@ A campaign already running keeps what its save drew:
 - a removed zone is ignored, and the log says so;
 - a garrison already drawn keeps its composition: to draw it again with new rules, a reset is needed.
 
-The check refuses a zone added after the start as long as the `campaign-state.yaml` file in the campaign's folder exists. For a persistent campaign it keeps nothing useful: delete it.
+The check refuses a zone added after the start as long as the `campaign-state.yaml` file in the campaign's folder exists. For a persistent campaign it keeps nothing useful: delete it, then run `campaign init` and `campaign next` again on the campaign's folder.
 
 ## Monitor {#monitor}
 
@@ -79,7 +81,8 @@ flowchart LR
 
 - Each save adds a `sitac` block to the state file. The bot's `campaign` plugin reads both state files and keeps the most recent whole one.
 - The website refreshes the map every 30 seconds: it is as fresh as the save.
-- The reverse proxy must let `/serverapi/campaign/list` and `/serverapi/campaign/sitac` through to the bot.
+- The reverse proxy must let through to the bot, from the website's address only, `/serverapi/campaign/list`, `/serverapi/campaign/sitac` and `/serverapi/campaign/live` as GET, and `/serverapi/campaign/live/lease` as POST.
+  The last two serve the game master's "Real time" button; without them the button fails and the map stays at one-minute freshness.
 - `player_side` in `campaign.yaml` tells the bot and the website which side to speak of in the public view.
 
 ### The three levels and the roles {#roles}

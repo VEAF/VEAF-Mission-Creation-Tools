@@ -26,17 +26,25 @@ injects, rebuilding ten times in a row produces the same result ten times.
 
 ## The pipeline steps {#pipeline-steps}
 
-Each runs **if its file is present**, in this order:
+They run in this order:
 
 | Step | File | Card |
 |---|---|---|
-| `presets` | `src/presets.yaml` | [radio presets](radio-presets.en.md) |
 | `spawnable_aircrafts` | `src/spawnables.yaml` | [spawnable groups](spawnables.en.md) |
 | `dynamic_slot_templates` | `src/dynamic-slot-templates.yaml` | [dynamic slots](dynamic-slots.en.md) |
+| `presets` | `src/presets.yaml` | [radio presets](radio-presets.en.md) |
 | `waypoints` | `src/waypoints.yaml` | — |
 | `warehouses` | `src/warehouses.yaml` | [dynamic slots](dynamic-slots.en.md) |
 | `spawn_data` | `src/spawn-groups.yaml` | — |
 | `weather` | `src/versions.yaml` | [weather variants](weather-variants.en.md) |
+
+Most of them run only when their file is present.
+Three are exceptions:
+
+- `spawnable_aircrafts` and `dynamic_slot_templates` take the shipped catalogue when your file holds no group;
+- `spawn_data` always runs, with or without `src/spawn-groups.yaml`: the VEAF spawn database must ship with the mission.
+
+The radio presets come after the two aircraft catalogues: they must find the slots those created.
 
 To switch one off:
 
@@ -61,7 +69,7 @@ exits non-zero on an error; `--strict` also makes it exit on a plain warning.
 |---|---|
 | `build My-Mission.miz` | `My-Mission.miz` |
 | `build My-Mission` (no `.miz`) | `My-Mission_YYYYMMDD.miz` — today's date is appended |
-| `build` (nothing) | the name comes from `mission.name` in `mission.yaml` |
+| `build` (nothing) | `mission.name` from `mission.yaml`, followed by the date, for example `My-Mission_YYYYMMDD.miz`; `mission.date_suffix: false` drops the date |
 
 ## The gotcha {#gotcha}
 

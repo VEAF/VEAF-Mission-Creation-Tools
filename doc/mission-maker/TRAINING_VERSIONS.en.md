@@ -110,11 +110,11 @@ The build and `validate_mission` refuse the block, naming each problem:
 Nothing more than the usual build, from the mission folder:
 
 ```powershell
-.\veaf-tools.exe build
+.\veaf-tools.exe mission build
 ```
 
 The build announces the five missions then, for each training version, how many groups it took out and how many draws it laid.
-For one version only: `.\veaf-tools.exe build --profile TRAINING_SEAD`.
+For one version only: `.\veaf-tools.exe mission build --profile TRAINING_SEAD`.
 
 ## With the AI assistant {#with-the-ai}
 

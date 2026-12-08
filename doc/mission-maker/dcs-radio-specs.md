@@ -45,9 +45,8 @@ Appareils critiques actuellement connus :
 | MiG-19P | `MiG-19P` | 100–150 MHz |
 | Gazelle SA342M | `SA342M` | 30–87.975 MHz (FM uniquement) |
 
-Pour les autres appareils, DCS enregistre les fréquences silencieusement sans planter. Les
-problèmes restent signalés dans le `presets-validation-report.md` généré automatiquement après
-chaque build.
+Pour les autres appareils, DCS enregistre les fréquences silencieusement sans planter.
+Les problèmes restent signalés dans le `presets-validation-report.md` que le build écrit dans le dossier de la mission, seulement quand il y a un problème à signaler.
 
 Si vous découvrez un autre appareil qui pousse DCS à rejeter la mission, ajoutez
 `dcs_rejects_on_load: true` à son entrée dans

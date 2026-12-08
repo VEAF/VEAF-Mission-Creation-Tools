@@ -30,13 +30,13 @@ Que vivront vos joueurs ?
 |---------------|--------|-----------------|
 | Place un marqueur avec `_spawn ...` | [veafSpawn](veafSpawn.md) | Des unités apparaissent à la position du marqueur |
 | Place un marqueur avec `_cas` | [veafCasMission](veafCasMission.md) | Zone de cibles aléatoire générée |
-| Ouvre F10 → ZONES DE COMBAT → Activer la zone | [veafCombatZone](veafCombatZone.md) | Zone de combat prédéfinie activée |
+| Ouvre F10 → Autres → VEAF → ZONES DE COMBAT → [zone] → Activer la zone | [veafCombatZone](veafCombatZone.md) | Zone de combat prédéfinie activée |
 | Entre dans une zone de vagues aériennes | [veafAirWaves](veafAirWaves.md) | Combat aérien par vagues lancé |
-| Ouvre F10 → MOYENS → [ressource] | [veafAssets](veafAssets.md) | Info, respawn |
-| Ouvre F10 → OPS PORTE-AVIONS → Start carrier air operations for 45 minutes | [veafCarrierOperations](veafCarrierOperations.md) | Le porte-avions se met face au vent |
+| Ouvre F10 → Autres → VEAF → MOYENS → [ressource] | [veafAssets](veafAssets.md) | Info, respawn |
+| Ouvre F10 → Autres → VEAF → OPS PORTE-AVIONS → OPS PORTE-AVIONS - BLEU → [porte-avions] → Démarrer les opérations aériennes pour 45 minutes | [veafCarrierOperations](veafCarrierOperations.md) | Le porte-avions se met face au vent |
 | Entre dans une zone protégée | [veafQraManager](veafQraManager.md) | Des intercepteurs IA décollent |
 | Tape `_auth elevate` | [veafSecurity](veafSecurity.md) | Le groupe monte au niveau du demandeur pendant 2 minutes |
-| Vole dans une zone sanctuaire | [veafSanctuary](veafSanctuary.md) | Missiles hostiles neutralisés |
+| Un pilote ennemi s'attarde dans une zone sanctuaire | [veafSanctuary](veafSanctuary.md) | Il est averti, puis son avion est détruit |
 
 ### Par fréquence d'utilisation
 

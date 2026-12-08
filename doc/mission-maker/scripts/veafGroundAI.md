@@ -181,7 +181,7 @@ Le pilote automatique de convoi fait le travail à sa place, **sans personne aux
 
 Un convoi rouge fait exactement la même chose, du côté rouge.
 
-**Il parle comme un équipage à la radio**, en commençant par son **indicatif** : « Mule, contact avant, 3 ennemis à 2500 m au 045, on engage le combat. » La direction (avant, arrière, gauche, droite) est donnée par rapport au cap du convoi. Le compte rendu de contact vient d'abord ; les messages tactiques (« les véhicules non armés se replient ») suivent 15 s plus tard.
+**Il parle comme un équipage à la radio**, en commençant par son **indicatif** : « Mule, contact avant, 3 ennemis à 2500 m au 045, on engage le combat. » La direction (avant, arrière, gauche, droite) est donnée par rapport au cap du convoi. Le compte rendu de contact vient d'abord ; les messages tactiques (« les véhicules non armés se replient ») suivent une quinzaine de secondes plus tard.
 
 ### Quels groupes {#convoy-groups}
 
@@ -240,15 +240,15 @@ utilisent ce module :
 |-------|---------------|
 | `-ai_set` | `_gc` — attache un pilote automatique au groupe le plus proche ; écrivez son nom derrière |
 | `-arty1`, `-arty2`, `-arty3` | Fait apparaître une batterie **et** lui attache son pilote automatique nommé `arty-1`, `arty-2`, `arty-3` |
-| `-arty1_aim`, `-arty2_aim`, `-arty3_aim` | Ordre de réglage à la batterie correspondante |
-| `-arty1_fire`, `-arty2_fire`, `-arty3_fire` | Ordre d'efficacité à la batterie correspondante |
+| `-arty1_aim`, `-arty2_aim`, `-arty3_aim` | Ordre de réglage à la batterie correspondante (dispersion 15 à 30 m) |
+| `-arty1_fire`, `-arty2_fire`, `-arty3_fire` | Ordre d'efficacité à la batterie correspondante (40 à 80 obus, dispersion 50 à 150 m) |
 
-Ces alias de tir **se terminent volontairement par `target` sans valeur** : vous écrivez les
-coordonnées juste après, et elles complètent l'ordre.
+Ces alias de tir **se terminent volontairement par le verbe `aim` ou `fire`, sans valeur** : vous écrivez les coordonnées juste après, et elles deviennent la valeur du verbe.
+Leurs obus et leur dispersion remplacent les valeurs par défaut des [trois ordres](#order-syntax).
 
 ```
 -arty1                          # la batterie apparaît et son pilote automatique démarre
--arty1_aim 42 N 42 E            # elle se règle sur ces coordonnées
+-arty1_aim 37T GG 12345 12345   # elle se règle sur ces coordonnées
 -arty1_fire                     # puis tire pour de bon, sur la même cible
 ```
 

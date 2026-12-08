@@ -12,11 +12,10 @@ the project. No delivery date is committed.
 
 ## The three axes
 
-**Persistent campaign.** A persistence module saving a mission's state between runs — the DCS units
-as well as the VEAF state machines (CAS missions, combat zones, QRA) — and on top of it, dynamic
-persistent campaign generation built entirely on VEAF tooling. The dependency path: drop MiST, then
-persistence, then the campaign — the first step is done, the VEAF scripts no longer call MiST and it
-is no longer injected by default.
+**Persistent campaign.** A dynamic, persistent campaign built entirely on VEAF tooling.
+The path went through three steps: drop MiST, then persistence, then the campaign.
+All three have shipped: the VEAF scripts no longer call MiST and it is no longer injected by default, and the [persistent campaign](mission-maker/persistent-campaign/overview.en.md) runs on a server and resumes where it stopped.
+The axis goes on with what the campaign can do, not with its foundations.
 
 **AI-assisted tooling.** Describe a mission in French or English and get its `mission.yaml` with its
 spawns and zones — at *design time*, using the mission maker's own AI tooling rather than VEAF

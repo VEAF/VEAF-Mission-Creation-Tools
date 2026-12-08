@@ -41,8 +41,8 @@ sections réellement contrôlées :
 
 | Ce qui est contrôlé | Sections de `mission.yaml` |
 |---|---|
-| Des **groupes** posés dans l'éditeur | `modules.ASSETS` (`name`, `linked`), `modules.QRA` (`simple_groups`, `groups_by_enemy_count`), `cap_missions`, `combat_missions` |
-| Des **zones de déclenchement** | `modules.AIRWAVES` (`trigger_zone_name`), `modules.QRA` (`trigger_zone`), `modules.COMBATZONE` (`zone_name`) |
+| Des **groupes** posés dans l'éditeur | `modules.ASSETS` (`name`, `linked`), `modules.QRA` (`simple_groups`, `groups_by_enemy_count`), `modules.AIRWAVES` (`groups`, `friendly_groups`, `support_groups` de chaque vague), `cap_missions`, `combat_missions` |
+| Des **zones de déclenchement** | `modules.AIRWAVES` (`trigger_zone_name`), `modules.QRA` (`trigger_zone`), `modules.SANCTUARY` (`trigger_zone`), `modules.COMBATZONE` (`zone_name`) |
 | Des **unités** (ou des groupes) | `modules.SANCTUARY` (`polygon_units`) |
 | Des **aérodromes** | `modules.QRA` (`airport_link`) |
 | Des **sous-zones** déclarées ailleurs dans le YAML | `modules.COMBATZONE`, opérations (`tasking_orders`, `dependencies`) |
@@ -151,7 +151,8 @@ YAML, pas un cercle sur la carte.
 
 > Le static 'CZ_Wunsdorf-HQ' (.Command Center) n'a pas de shape_name : DCS peut le refuser au
 > chargement de la mission (« unknown static shape_name ») et l'objet n'existera pas. Écrire
-> shape_name = "ComCenter" sur l'unité, comme le fait l'éditeur de mission.
+> shape_name = "ComCenter" sur l'unité, comme le fait l'éditeur de mission. L'action MCP
+> repair_static_shapes les complète toutes.
 
 **Dans l'éditeur.** Le statique est dans la mission, mais DCS ne sait pas quel modèle dessiner. Il
 le devine pour beaucoup de types, pas pour tous : un poste de commandement ou un dépôt de munitions
@@ -159,10 +160,9 @@ sans `shape_name` n'est pas créé du tout. Dans une zone de combat, l'objectif 
 en jeu, et la zone tire ses éléments parmi ce qui reste.
 
 **D'où ça vient.** L'éditeur écrit toujours ce champ ; il manque sur un statique posé par un outil.
-Les actions MCP l'écrivent depuis FIX-IN-GAME-TEST-FINDINGS ; ce message repère les missions
-construites avant.
+Les actions MCP l'écrivent depuis la version 6.26.0 ; ce message repère les missions construites avant.
 
-**Les issues.** Ajouter `shape_name` sur l'unité avec la valeur donnée, ou replacer le statique dans
+**Les issues.** Ajouter `shape_name` sur l'unité avec la valeur donnée, lancer l'action MCP `repair_static_shapes` qui les complète toutes, ou replacer le statique dans
 l'éditeur ou avec `add_group`.
 
 ## Pour aller plus loin {#more}

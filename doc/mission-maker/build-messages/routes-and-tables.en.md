@@ -82,9 +82,10 @@ does not resurrect anything: if you deleted a group by mistake, it is not coming
 > presets.yaml is configured but the mission has no player aircraft to apply radio presets to.
 
 **In the editor.** Radio presets apply to aircraft with a unit at **Client** or **Player** skill —
-the slots pilots sit in. Your mission has none, so the step has nothing to do.
+the slots pilots sit in. Dynamic-slot templates count too.
+Your mission has neither, so the step has nothing to do.
 
-**The ways out.** Open player slots in the editor, or turn the step off in `mission.yaml`:
+**The ways out.** Open player slots in the editor, open [dynamic slots](../concepts/dynamic-slots.en.md), or turn the step off in `mission.yaml`:
 
 ```yaml
 pipeline:
@@ -110,8 +111,8 @@ Mind the mission's README or briefing: if they announce this channel to the pilo
 
 > waypoints.yaml is configured but the mission has no aircraft groups to inject waypoints into.
 
-The twin of the previous one, with a broader criterion: here any **group** of planes or helicopters
-will do, player or AI. Having none means the mission holds nothing that flies.
+The twin of [presets with no player aircraft](#validate-presets-no-aircraft), with a broader criterion: here any **group** of planes or helicopters
+will do, player or AI, or a dynamic-slot template. Having none means the mission holds nothing that flies.
 
 **The ways out.** The same: place air groups, or turn `pipeline.waypoints` off.
 

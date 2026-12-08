@@ -1,0 +1,160 @@
+# La radio sur le site VEAF
+
+Le site VEAF sait écouter et parler sur SRS, depuis le navigateur, sans DCS ni client SRS.
+On s'en sert pour suivre ce qui se dit sur un serveur, pour tenir une fréquence depuis le sol (contrôleur, game master), ou pour envoyer un message lu par une voix de synthèse.
+Les pilotes en vol vous entendent sur leur radio SRS, comme n'importe quel autre joueur.
+
+## Ce qu'il faut {#requirements}
+
+- **Un compte sur le site, connecté.**
+- **Le droit radio.** Un administrateur du site le donne, à la main ou à partir de vos rôles sur le Discord VEAF.
+  Sans ce droit, le lien vers la radio n'apparaît pas, et la page répond « Vous n'avez pas accès à la radio. ».
+- **Un navigateur récent.** La page vérifie elle-même que le navigateur sait faire de la radio en direct ; sinon elle le dit et conseille un Chrome, Edge ou Firefox récent.
+- **Un micro, pour parler seulement.** Écouter n'en demande pas.
+  Le navigateur demande l'accès au micro à la première émission, pas à la connexion.
+  Cette première pression n'émet pas : autorisez le micro, puis appuyez de nouveau pour parler.
+  S'il est refusé, la page affiche « Le micro n'est pas accessible : autorisez-le dans le navigateur. » : autorisez le micro pour veaf.org dans les réglages du navigateur, puis réessayez.
+- **Un serveur DCS démarré, avec un serveur SRS connu du site.**
+
+## Où la trouver {#where}
+
+La radio a deux entrées, qui partagent la même connexion :
+
+- **la page Message radio** (<https://www.veaf.org/radio>), par le menu du site, ou par l'icône d'antenne à côté d'un serveur sur la page des serveurs ;
+- **le casque de la carte de campagne**, dans les outils de la barre du haut (voir [La radio depuis la carte](#map-radio)).
+
+La connexion reste ouverte quand on passe de la page radio à la carte de campagne, et inversement.
+Elle se ferme dès qu'on va sur une autre page du site.
+
+## Se connecter et écouter {#listen}
+
+1. Sur la page Message radio, choisissez le serveur DCS dans la liste **Serveur DCS**.
+2. Dans le cadre **Radio en direct**, cliquez sur **Se connecter**.
+3. Choisissez la **Coalition** sous laquelle vous apparaissez dans SRS : Bleu, Rouge ou Neutre.
+4. Réglez la radio : tapez la fréquence en MHz et choisissez AM ou FM, ou prenez un canal dans la liste **Canal**.
+   **Ajouter une radio** en ajoute une autre, jusqu'à dix.
+5. Cliquez sur **Appliquer**.
+
+Vous entendez alors les fréquences réglées.
+Le nom de celui qui parle s'affiche sous la radio, qui s'encadre en vert pendant son émission.
+
+Dans SRS, les pilotes vous voient sous l'indicatif **WEB** suivi de votre pseudo du site.
+
+**La liste Canal** propose :
+
+- les canaux que la mission publie pour la coalition choisie, rangés par rubrique (patrouilles, soutien, aérodromes…) ;
+- la fréquence VHF de chaque aérodrome, telle que DCS la donne.
+
+Une mission qui ne publie aucun canal laisse seulement les aérodromes et la saisie à la main.
+Le nom du canal s'affiche au-dessus de la radio ; « Manuel » veut dire que la fréquence n'est pas celle d'un canal.
+
+**Toute modification demande Appliquer.**
+Tant qu'elle n'est pas appliquée, on ne peut ni parler ni envoyer de message sur la radio modifiée.
+
+## Les réglages d'écoute {#audio}
+
+| Réglage | Effet |
+|---|---|
+| Effets radio | les filtres, le souffle et les clics de début et de fin d'émission, comme dans le client SRS |
+| Gain automatique | ramène chaque voix à un niveau régulier, comme le client SRS |
+| Annulation d'écho (haut-parleurs) | retire du micro le son des haut-parleurs ; inutile au casque, coupée par défaut |
+| Volume, G / D | le volume de chaque radio et sa place entre l'oreille gauche et l'oreille droite |
+
+Le navigateur retient les trois cases (effets, gain, écho) ; le volume et la place gauche-droite ne sont pas retenus d'une visite à l'autre.
+
+## Parler {#talk}
+
+Il y a deux façons de parler sur une radio :
+
+- maintenir le bouton **Parler** de la radio ;
+- maintenir la **touche pour parler** (push-to-talk), qui émet sur la radio choisie.
+
+La radio choisie est celle dont le rond est coché devant « Radio 1 », « Radio 2 »…
+Les touches **1** à **9** et **0** choisissent les radios 1 à 10, comme dans SRS.
+
+**La touche pour parler** est la barre d'espace, au départ.
+Pour en prendre une autre, cliquez sur **Changer** à côté de « Touche pour parler », puis appuyez sur la touche voulue.
+Échap annule.
+Les chiffres, Échap, Tab et la touche Windows ne peuvent pas servir.
+Le navigateur retient votre touche.
+
+Les touches marchent même quand le panneau radio de la carte est fermé.
+Elles ne font rien pendant la saisie dans un champ de texte.
+
+!!! warning "La touche ne marche que dans la fenêtre du site"
+    Le navigateur ne reçoit les touches que quand sa fenêtre est au premier plan.
+    Si vous êtes dans DCS, la touche pour parler du site ne fait rien.
+    En vol, gardez votre client SRS habituel : la radio du site sert à ceux qui ne sont pas dans le cockpit.
+
+Quitter la fenêtre du navigateur pendant une émission la coupe.
+
+**Simultané.**
+Cochez **Simultané** sur une radio pour qu'elle émette aussi quand une autre parle, comme l'émission simultanée de SRS.
+Une même émission part sur 4 fréquences au plus : la radio choisie et 3 radios en simultané.
+
+**Veille garde.**
+Cochez **Veille garde** pour entendre aussi la garde de la bande : 243,0 sur une radio UHF, 121,5 sur une radio VHF.
+Ce qui arrive sur la garde s'affiche en rouge.
+Il n'y a pas de veille de garde en FM.
+Parler sur la garde est réservé aux administrateurs.
+
+**Durée.**
+Une émission est coupée au bout d'une durée maximale, rappelée sous les radios.
+Le nombre d'émissions par minute est aussi limité, sauf pour les administrateurs ; au-delà, la page affiche « Trop d'émissions en une minute, patientez un peu. ».
+
+## Suivre un pilote {#follow}
+
+La liste **Suivre un pilote** donne les pilotes connectés à SRS, rangés en Bleus, Rouges et Autres.
+Choisissez un pilote : vos radios prennent ses fréquences, et suivent ses changements de fréquence.
+La coalition passe sur la sienne.
+
+Changer une radio à la main arrête le suivi ; le bouton **Ne plus suivre** aussi.
+Si le pilote quitte SRS, le suivi s'arrête et la page le dit.
+
+## Envoyer un message en synthèse vocale {#tts}
+
+Deux formulaires envoient un texte lu par une voix de synthèse :
+
+- **le formulaire du haut de la page Message radio** : un serveur DCS, une ou plusieurs fréquences (10 au plus), une coalition, le texte (1 000 caractères au plus) et la voix ;
+- **le bouton Synthèse de chaque radio**, une fois connecté : il envoie le texte sur la fréquence de cette radio.
+
+Chaque message est journalisé avec son auteur.
+Le nombre de messages par minute est limité de la même façon ; au-delà, la page affiche « Trop de messages, réessayez dans une minute. ».
+L'option « Émettre aussi sur la garde » est réservée aux administrateurs.
+
+## La radio depuis la carte de campagne {#map-radio}
+
+Sur la [carte de campagne](../mission-maker/persistent-campaign/site-map.md), le casque des outils ouvre la radio du **serveur de la campagne**.
+
+1. Cliquez sur le casque.
+2. Cliquez sur **Se connecter**.
+3. Réglez les radios comme sur la page radio, puis **Appliquer**.
+
+Le panneau se ferme et se rouvre sans couper la radio.
+Une pastille sur le casque montre l'état : verte quand la radio est connectée, rouge pendant que vous émettez.
+Si la radio écoute déjà un autre serveur (choisi sur la page radio), le panneau propose de passer sur celui de la campagne.
+
+**Le bouton Radio d'un objet de la carte.**
+Tant que la radio écoute le serveur de la campagne, le panneau de coordonnées de certains objets offre un bouton **Radio** :
+
+| Objet cliqué | Bouton | Ce qu'il fait |
+|---|---|---|
+| un aérodrome | Radio : VHF de cet aérodrome | règle la radio choisie sur la fréquence VHF de l'aérodrome |
+| l'avion d'un joueur | Radio : suivre ce pilote | suit ce pilote dans SRS (voir [Suivre un pilote](#follow)) ; s'il n'est pas dans SRS, règle la radio choisie sur l'UHF de sa patrouille |
+| un ravitailleur ou un AWACS | Radio : sa fréquence | règle la radio choisie sur la fréquence de cet appareil |
+
+Le bouton règle la radio tout de suite, sans Appliquer, si les radios ajoutées ont déjà été appliquées.
+Pendant une émission, il est refusé.
+Un message dit ce qui a été fait, ou pourquoi rien n'a été fait : par exemple, pas de fréquence VHF connue pour cet aérodrome, ou un pilote absent de SRS dont la mission ne publie pas le canal de patrouille.
+L'UHF de patrouille d'un pilote absent de SRS n'est trouvée qu'avec le [temps réel du game master](../mission-maker/persistent-campaign/site-map.md#realtime) allumé : sans lui, la carte ne connaît pas le nom de son avion.
+
+## Les limites {#limits}
+
+- **Une session par personne.** Ouvrir la radio dans un second onglet ferme la première (« La radio a été ouverte dans un autre onglet. »).
+- **Des places limitées.** Le nombre d'auditeurs est borné, par serveur et au total ; au-delà, la page répond « Trop d'auditeurs sur la radio en direct : réessayez plus tard. ».
+- **Dix radios au plus.**
+- **Une session dure 2 heures au plus** ; la page se reconnecte alors d'elle-même.
+- **Pas d'écoute hors des pages radio** : changer de page sur le site coupe la radio, sauf entre la page Message radio et la carte de campagne.
+- **La page radio est en français seulement**, même quand la carte de campagne est en anglais.
+- **Une exclusion de la radio** coupe tout de suite la session en cours.
+  Un rôle retiré ne prend effet qu'à la reconnexion suivante, au plus tard 2 heures après.

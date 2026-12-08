@@ -25,6 +25,7 @@ modules:
   SPAWN: true         # spawn units from the F10 map
   SHORTCUTS: true     # the built-in aliases (-shilka, -sa2, …)
   INTERPRETER: true
+  SECURITY: true      # the /secu commands; RADIO needs it
   # Community scripts: written out even when off — see "The gotcha" below
   STTS: false
   CTLD: false         # configured in ctld-config.yaml, beside this file
@@ -71,6 +72,7 @@ thing. For a VEAF module the first is "infrastructure, active"; the second is "o
 **community script** a bare `SCRIPT:` reads as "off" — so an old `MIST:` line inherited from a
 `mission.yaml` written when MiST was mandatory now leaves MiST out, which is what almost every
 mission wants.
+One exception: if one of your scripts calls `mist.`, the build puts MiST back by itself.
 
 **The five *opt-out* community scripts work the other way round from VEAF modules.** `STTS`, `CTLD`,
 `AIEN`, `CSAR` and `SKYNET` are **active when you do not mention them**: their absence from the

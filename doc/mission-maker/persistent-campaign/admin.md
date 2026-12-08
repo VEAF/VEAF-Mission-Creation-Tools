@@ -11,7 +11,7 @@
 
 ## Les fichiers de sauvegarde {#save-files}
 
-Dans le dossier de la campagne, quatre fichiers :
+Dans le dossier de sauvegarde de la campagne (`<Saved Games>\DCS\Missions\Saves\<nom de la campagne>\`), quatre fichiers :
 
 | Fichier | Contenu |
 |---|---|
@@ -24,10 +24,12 @@ Au démarrage, la mission lit le plus récent des deux fichiers entiers, et le j
 
 Si DCS est arrêté de force au milieu d'une écriture, l'autre fichier reste entier : on repart du plus récent des deux.
 
+À une victoire ou une défaite, la mission écrit aussi `persistent.result` dans ce dossier : c'est lui que lit `campaign next --result` pour préparer la mission suivante (voir [Des missions enchaînées](../PERSISTENT_CAMPAIGN.md#chain)).
+
 ### Sauvegarder une campagne {#backup}
 
 Copiez **les quatre** fichiers.
-Pour restaurer, remettez-les côte à côte dans le dossier de la campagne : la mission choisit elle-même ceux qui sont entiers.
+Pour restaurer, remettez-les côte à côte dans ce dossier de sauvegarde : la mission choisit elle-même ceux qui sont entiers.
 Copiez toujours les deux fichiers de chaque paire : l'un peut être coupé, l'autre est alors le seul entier.
 
 ### Ce qui n'est pas repris après un redémarrage {#not-restored}
@@ -52,7 +54,7 @@ Une campagne déjà en cours garde ce que sa sauvegarde a déjà fixé :
 - une zone retirée est ignorée, et le journal le dit ;
 - une garnison déjà générée garde sa composition : pour la générer de nouveau avec de nouvelles règles, il faut une remise à zéro.
 
-La vérification refuse une zone ajoutée après le démarrage tant que le fichier `campaign-state.yaml` du dossier de la campagne existe. Pour une campagne persistante, il ne garde rien d'utile : supprimez-le.
+La vérification refuse une zone ajoutée après le démarrage tant que le fichier `campaign-state.yaml` du dossier de la campagne existe. Pour une campagne persistante, il ne garde rien d'utile : supprimez-le, puis relancez `campaign init` et `campaign next` sur le dossier de la campagne.
 
 ## Surveiller {#monitor}
 
@@ -79,7 +81,8 @@ flowchart LR
 
 - Chaque sauvegarde ajoute un bloc `sitac` au fichier d'état. Le plugin `campaign` du bot lit les deux fichiers d'état et garde le plus récent qui soit entier.
 - Le site rafraîchit la carte toutes les 30 secondes : elle est aussi fraîche que la sauvegarde.
-- Le reverse proxy doit laisser passer `/serverapi/campaign/list` et `/serverapi/campaign/sitac` vers le bot.
+- Le reverse proxy doit laisser passer vers le bot, depuis l'adresse du site seulement, `/serverapi/campaign/list`, `/serverapi/campaign/sitac` et `/serverapi/campaign/live` en GET, et `/serverapi/campaign/live/lease` en POST.
+  Les deux dernières servent au bouton « Temps réel » du game master ; sans elles, le bouton échoue et la carte reste à la minute.
 - `player_side` dans `campaign.yaml` dit au bot et au site de quel camp parler en vue publique.
 
 ### Les trois niveaux et les rôles {#roles}

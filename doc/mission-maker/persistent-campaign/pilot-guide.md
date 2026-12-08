@@ -51,7 +51,7 @@ Vous en gagnez en détruisant, en prenant, en livrant :
 | un pilote éjecté ramené au MASH | 200 |
 | une zone prise | 200 |
 | une livraison dans une zone amie | 100 |
-| une tâche accomplie | 200 à 300 |
+| une tâche accomplie | 200 à 400 |
 
 **La moitié d'une victoire n'est acquise qu'à l'atterrissage.** Elle est gardée à bord jusqu'à ce que vous vous posiez sur un aérodrome, une FARP ou un porte-avions ami, et perdue si vous vous éjectez ou mourez avant.
 
@@ -126,7 +126,7 @@ Vous ravitaillez une zone amie abîmée avec :
 - ou l'achat « Hélico de ravitaillement » à la boutique.
 
 Ces livraisons agissent tout de suite, sans attendre le réseau, et rapportent 100 crédits.
-Elles obéissent à la même règle que l'IA : une zone sous le feu, avec un convoi ennemi à moins de 5 km ou un véhicule ennemi dedans, ne reçoit rien.
+Elles obéissent à la même règle que l'IA : une zone sous le feu, avec un convoi d'assaut ennemi à moins de 5 km ou un véhicule ennemi dedans, ne reçoit rien.
 Les détails, avec les délais, sont dans [Ravitaillement et reconstruction](supply.md).
 
 **Pour une usine** : un bâtiment détruit ne se reconstruit pas avant 30 minutes, quoi que fasse l'ennemi. Passé ce délai, une livraison en reconstruit un à la fois.
@@ -143,7 +143,7 @@ Les détails, avec les délais, sont dans [Ravitaillement et reconstruction](sup
 
 En hélicoptère ou en avion de transport :
 
-1. Posé sur un aérodrome de votre camp : F10 → Campagne → Entrepôt → **Charger de l'armement**.
+1. Posé sur un aérodrome de votre camp : F10 → Autres → VEAF → Campagne → Entrepôt → **Charger de l'armement**.
 2. Posé sur un **autre** aérodrome de votre camp : **Décharger l'armement** dépose ce qui est à bord et rapporte 50 crédits.
 3. **Armement à bord** dit ce que vous transportez.
 
@@ -157,12 +157,9 @@ Voir [Les commandes réservées](../PERSISTENT_CAMPAIGN.md#reserved-commands).
 
 ## La carte du site {#site-map}
 
-[veaf.org/campaign](https://www.veaf.org/campaign) montre la campagne en direct : zones, front, liaisons, convois, joueurs en vol, ravitailleurs et AWACS avec leur orbite, classement des pilotes.
+[veaf.org/campaign](https://www.veaf.org/campaign) montre la campagne : zones, front, convois, joueurs en vol, ravitailleurs et AWACS, missions, pilotes éjectés et classement.
+Elle donne aussi une règle (distance, cap et temps de vol), des repères à vous, et les coordonnées des objets qu'on clique.
+Elle se met à jour avec la sauvegarde de la campagne, environ une fois par minute.
 
-- **Trois profils** : Public, Pilote avancé, Maître de jeu. La page s'ouvre toujours en Public. Le sélecteur de profil permet de voir ce que voit un niveau plus bas.
-- **Un clic sur une unité ou une zone** donne ses coordonnées en degrés, minutes, secondes et en MGRS.
-- **Quatre fonds de carte** : Satellite, Plan, Relief, Olympus. Votre choix est retenu.
-- **Les couches** (zones, convois, joueurs, soutien) se cochent. Le niveau Pilote avancé ajoute les unités détectées et le réseau de ravitaillement.
-- Elle existe en français et en anglais.
-
-La carte est aussi fraîche que la dernière sauvegarde de la campagne.
+Tout est décrit dans [La carte de campagne sur veaf.org](site-map.md).
+Pour écouter et parler sur SRS depuis le site, voir [La radio sur le site](../../pilot/web-radio.md).

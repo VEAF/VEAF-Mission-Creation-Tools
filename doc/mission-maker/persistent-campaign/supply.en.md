@@ -183,7 +183,7 @@ The full list is in [All the settings](../PERSISTENT_CAMPAIGN.en.md#settings).
    The zones it feeds are repaired later.
 3. The factory supplies itself.
    With a single building standing, trucks appear next to its buildings 15 minutes after the last loss, announced to the blue side.
-   The players have two minutes to destroy them: the delivery lands at 17 minutes.
+   The players have two minutes to destroy them; otherwise the zone is resupplied at minute 17.
 4. The destroyed buildings do not come back before 30 minutes.
    After that, a supply helicopter is sent, even if the garrison is intact.
    It rebuilds **one** building per flight.

@@ -1,0 +1,162 @@
+# Radio on the VEAF website
+
+The VEAF website can listen and talk on SRS, from the browser, with neither DCS nor an SRS client.
+Use it to follow what is said on a server, to hold a frequency from the ground (controller, game master), or to send a message read by a synthetic voice.
+Pilots in flight hear you on their SRS radio, like any other player.
+
+The radio pages of the website are in French only: this page gives each label in French, with its meaning.
+
+## What you need {#requirements}
+
+- **An account on the website, signed in.**
+- **The radio right.** A site administrator gives it, by hand or from your roles on the VEAF Discord.
+  Without it, the link to the radio does not show, and the page answers « Vous n'avez pas accès à la radio. » (you have no access to the radio).
+- **A recent browser.** The page checks by itself that the browser can play live radio; otherwise it says so and recommends a recent Chrome, Edge or Firefox.
+- **A microphone, to talk only.** Listening needs none.
+  The browser asks for the microphone at the first transmission, not at connection.
+  That first press does not transmit: allow the microphone, then press again to talk.
+  When it is refused, the page shows « Le micro n'est pas accessible : autorisez-le dans le navigateur. » (the microphone is not available: allow it in the browser): allow the microphone for veaf.org in the browser's settings, then try again.
+- **A running DCS server, with an SRS server the site knows.**
+
+## Where to find it {#where}
+
+The radio has two entrances, which share the same connection:
+
+- **the Message radio page** (<https://www.veaf.org/radio>), from the site menu, or from the antenna icon next to a server on the servers page;
+- **the headset of the campaign map**, among the tools of the top bar (see [Radio from the campaign map](#map-radio)).
+
+The connection stays open when you go from the radio page to the campaign map, and back.
+It closes as soon as you go to another page of the site.
+
+## Connecting and listening {#listen}
+
+1. On the Message radio page, pick the DCS server in the **Serveur DCS** list.
+2. In the **Radio en direct** (live radio) box, click **Se connecter** (connect).
+3. Pick the **Coalition** you show under in SRS: Bleu (blue), Rouge (red) or Neutre (neutral).
+4. Tune the radio: type the frequency in MHz and pick AM or FM, or take a channel from the **Canal** list.
+   **Ajouter une radio** (add a radio) adds another one, up to ten.
+5. Click **Appliquer** (apply).
+
+You then hear the tuned frequencies.
+The name of whoever talks shows under the radio, which turns green during the transmission.
+
+In SRS, pilots see you under the callsign **WEB** followed by your site nickname.
+
+**The Canal list** offers:
+
+- the channels the mission publishes for the chosen coalition, sorted by heading (flights, support, airfields…);
+- each airfield's VHF frequency, as DCS gives it.
+
+A mission that publishes no channel leaves only the airfields and typing by hand.
+The channel's name shows above the radio; « Manuel » means the frequency is not a channel's.
+
+**Every change needs Appliquer.**
+As long as it is not applied, you can neither talk nor send a message on the changed radio.
+
+## Listening settings {#audio}
+
+| Setting | Effect |
+|---|---|
+| Effets radio | the filters, the hiss and the start and end clicks of a transmission, as in the SRS client |
+| Gain automatique | brings each voice to an even level, as the SRS client |
+| Annulation d'écho (haut-parleurs) | removes the loudspeakers' sound from the microphone; useless with a headset, off by default |
+| Volume, G / D | each radio's volume and its place between the left (G) and the right (D) ear |
+
+The browser remembers the three boxes (effects, gain, echo); the volume and the left-right place are not kept from one visit to the next.
+
+## Talking {#talk}
+
+There are two ways to talk on a radio:
+
+- hold the radio's **Parler** (talk) button;
+- hold the **push-to-talk key**, which transmits on the selected radio.
+
+The selected radio is the one whose round button is ticked before « Radio 1 », « Radio 2 »…
+Keys **1** to **9** and **0** select radios 1 to 10, as in SRS.
+
+**The push-to-talk key** is the space bar, at first.
+To take another one, click **Changer** (change) next to « Touche pour parler », then press the key you want.
+Escape cancels.
+Digits, Escape, Tab and the Windows key cannot be used.
+The browser remembers your key.
+
+The keys work even when the map's radio panel is closed.
+They do nothing while you type in a text field.
+
+!!! warning "The key only works in the website's window"
+    The browser only gets the keys when its window is in front.
+    When you are in DCS, the site's push-to-talk key does nothing.
+    In flight, keep your usual SRS client: the site's radio is for those who are not in the cockpit.
+
+Leaving the browser window during a transmission ends it.
+
+**Simultané (simultaneous).**
+Tick **Simultané** on a radio for it to transmit too when another one talks, as SRS's simultaneous transmission.
+One transmission goes out on 4 frequencies at most: the selected radio and 3 radios in simultaneous.
+
+**Veille garde (guard watch).**
+Tick **Veille garde** to also hear the band's guard: 243.0 on a UHF radio, 121.5 on a VHF radio.
+What comes on the guard shows in red.
+There is no guard watch in FM.
+Talking on the guard is kept for administrators.
+
+**Duration.**
+A transmission is cut after a maximum duration, recalled under the radios.
+The number of transmissions per minute is also limited, except for administrators; beyond it, the page shows « Trop d'émissions en une minute, patientez un peu. » (too many transmissions in a minute, wait a little).
+
+## Following a pilot {#follow}
+
+The **Suivre un pilote** (follow a pilot) list gives the pilots connected to SRS, sorted in Bleus, Rouges and Autres (blue, red, others).
+Pick a pilot: your radios take his frequencies, and follow his frequency changes.
+The coalition switches to his.
+
+Changing a radio by hand stops the following; so does the **Ne plus suivre** (stop following) button.
+When the pilot leaves SRS, the following stops and the page says so.
+
+## Sending a text-to-speech message {#tts}
+
+Two forms send a text read by a synthetic voice:
+
+- **the form at the top of the Message radio page**: a DCS server, one or more frequencies (10 at most), a coalition, the text (1,000 characters at most) and the voice;
+- **the Synthèse button of each radio**, once connected: it sends the text on that radio's frequency.
+
+Every message is logged with its author.
+The number of messages per minute is limited the same way; beyond it, the page shows « Trop de messages, réessayez dans une minute. » (too many messages, try again in a minute).
+The « Émettre aussi sur la garde » (also transmit on the guard) option is kept for administrators.
+
+## Radio from the campaign map {#map-radio}
+
+On the [campaign map](../mission-maker/persistent-campaign/site-map.en.md), the headset among the tools opens the radio of the **campaign's server**.
+
+1. Click the headset.
+2. Click **Se connecter**.
+3. Tune the radios as on the radio page, then **Appliquer**.
+
+The panel closes and opens again without cutting the radio.
+A dot on the headset shows the state: green when the radio is connected, red while you transmit.
+When the radio already listens to another server (picked on the radio page), the panel offers to switch to the campaign's.
+
+**The Radio button of a map object.**
+As long as the radio listens to the campaign's server, the coordinates panel of some objects offers a **Radio** button:
+
+| Object clicked | Button | What it does |
+|---|---|---|
+| an airfield | Radio: this airfield's VHF | tunes the selected radio to the airfield's VHF frequency |
+| a player's aircraft | Radio: follow this pilot | follows that pilot in SRS (see [Following a pilot](#follow)); when he is not in SRS, tunes the selected radio to his flight's UHF |
+| a tanker or an AWACS | Radio: its frequency | tunes the selected radio to that aircraft's frequency |
+
+The button tunes the radio at once, with no Appliquer, once the added radios have been applied.
+It is refused during a transmission.
+A message says what was done, or why nothing was: for instance, no VHF frequency known for that airfield, or a pilot missing from SRS whose flight channel the mission does not publish.
+The flight UHF of a pilot missing from SRS is only found with the [game master's real time](../mission-maker/persistent-campaign/site-map.en.md#realtime) on: without it, the map does not know his aircraft's name.
+
+## Limits {#limits}
+
+- **One session per person.** Opening the radio in a second tab closes the first one (« La radio a été ouverte dans un autre onglet. », the radio was opened in another tab).
+- **Limited seats.** The number of listeners is capped, per server and in total; beyond it, the page answers « Trop d'auditeurs sur la radio en direct : réessayez plus tard. » (too many listeners on the live radio: try again later).
+- **Ten radios at most.**
+- **A session lasts 2 hours at most**; the page then reconnects by itself.
+- **No listening outside the radio pages**: moving to another page of the site cuts the radio, except between the Message radio page and the campaign map.
+- **The radio page is in French only**, even when the campaign map is in English.
+- **A radio ban** cuts the current session at once.
+  A removed role only takes effect at the next reconnection, 2 hours later at most.

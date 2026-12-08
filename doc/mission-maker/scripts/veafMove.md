@@ -24,9 +24,14 @@ Fournit des commandes pour déplacer ou téléporter des groupes DCS existants, 
 veafMove.initialize()
 ```
 
+> **Activé par défaut** dans le `mission.yaml` livré (`MOVE: true` sous `modules:`) ; le build appelle `initialize()` pour vous.
+
 ---
 
 ## Commandes de marqueur (côté joueur)
+
+> **Réservées aux pilotes `SENIOR_PILOT`** (niveau 10 ou plus dans le `veaf-pilots.txt` du serveur) : déplacer un ravitailleur ou un AFAC touche tous ceux qui volent.
+> Ces commandes n'acceptent pas de mot-clé `password` ; voir [veafSecurity](veafSecurity.md).
 
 ### Déplacer un groupe
 
@@ -34,7 +39,8 @@ veafMove.initialize()
 _move group, name [NOM_GROUPE]
 ```
 
-Déplace le groupe nommé vers la position du marqueur. Les unités terrestres traceront un itinéraire vers la destination ; les aéronefs voleront directement.
+Déplace le groupe nommé vers la position du marqueur, en ligne droite : le groupe reçoit une route d'un seul point, sans calcul d'itinéraire par les routes.
+Accepte les mots-clés optionnels `speed`/`spd` (défaut `20`, valeur transmise telle quelle à DCS) et `alt`/`altitude` (valeur transmise telle quelle à DCS).
 
 ### Déplacer un ravitailleur
 
@@ -50,7 +56,8 @@ Recalcule la route d'orbite du ravitailleur nommé pour qu'elle commence à la p
 _move tankermission, name [NOM_GROUPE]
 ```
 
-Trouve le ravitailleur le plus proche du marqueur et modifie sa vitesse (`speed`/`spd`) et son altitude (`alt`/`altitude`) sans déplacer l'orbite.
+Trouve le ravitailleur le plus proche du marqueur et modifie sa vitesse (`speed`/`spd`, en nœuds) et son altitude (`alt`/`altitude`, en pieds) sans déplacer l'orbite.
+Le `name` est exigé par la commande mais n'est pas lu : c'est la position du marqueur qui désigne le ravitailleur.
 
 ### Déplacer un AFAC
 
@@ -58,7 +65,17 @@ Trouve le ravitailleur le plus proche du marqueur et modifie sa vitesse (`speed`
 _move afac, name [NOM_GROUPE]
 ```
 
-Déplace l'orbite de l'AFAC nommé vers la position du marqueur. Accepte les mots-clés optionnels `speed`/`spd`, `alt`/`altitude`, `heading`/`hdg` et `immortal`.
+Déplace l'orbite de l'AFAC nommé vers la position du marqueur. Accepte les mots-clés optionnels `speed`/`spd` (défaut 150 nœuds), `alt`/`altitude` (défaut 15 000 pieds), `heading`/`hdg` et `immortal`.
+
+---
+
+## Menu radio F10
+
+Le sous-menu **DÉPLACER** (F10 → Autres → VEAF → DÉPLACER) contient une entrée **AIDE**, puis deux entrées par ravitailleur de la mission : **<ravitailleur> - WEST** et **<ravitailleur> - EAST**.
+Chacune téléporte le ravitailleur sur votre position, avec une branche de ravitaillement orientée à l'ouest (270°) ou à l'est (90°).
+La vitesse et l'altitude de l'orbite dépendent de votre avion (par exemple 250 nœuds et 12 000 pieds pour un A-10C, 400 nœuds et 22 000 pieds pour un F/A-18C) ; un avion absent de la table garde celles du ravitailleur.
+
+Les ravitailleurs listés sont ceux dont le type est `KC130`, `KC-135`, `KC135MPRS`, `KJ-2000` ou `IL-78M` ; quand le ravitailleur est déclaré dans [veafAssets](veafAssets.md), le menu affiche sa description.
 
 ---
 

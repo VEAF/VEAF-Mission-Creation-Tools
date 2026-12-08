@@ -1,11 +1,10 @@
 # veafMissileGuardian — Missile Interception
 
-
 **Module ID:** `MISSILEGUARDIAN` | **File:** `veafMissileGuardian.lua`
 
 ---
 
-> **Experimental / incomplete module.** This module is a skeleton (version `0.0.2`). The classes described below exist, but the protection logic is not yet implemented (`veafMissileGuardian.getLargeScaleProtector()` and the protector watchdog are stubs). Use for exploratory purposes only.
+> **Experimental / incomplete module.** This module is a skeleton. The classes described below exist, but the protection logic is not yet implemented (`veafMissileGuardian.getLargeScaleProtector()` and the protector watchdog are stubs). Use for exploratory purposes only.
 
 ---
 
@@ -17,6 +16,8 @@ Aims to intercept and destroy incoming missiles to protect designated assets. A 
 
 ## Dependencies
 
+- `veafRadio` — F10 menu
+
 ---
 
 ## Enable
@@ -25,7 +26,10 @@ Aims to intercept and destroy incoming missiles to protect designated assets. A 
 veafMissileGuardian.initialize()
 ```
 
-`initialize()` builds the "GUARDIAN" radio menu. Then define a guardian:
+> **Disabled by default** in the shipped `mission.yaml`: uncomment `MISSILEGUARDIAN: true` under `modules:`.
+> The build then calls `initialize()` for you; do not write it in `mission-script.lua`.
+
+`initialize()` builds the **GUARDIAN** radio menu (F10 → Other → VEAF → GUARDIAN). Then define a guardian in `mission-script.lua`:
 
 ```lua
 local guardian = VeafMG_Guardian:new()
@@ -62,15 +66,13 @@ Established by reading the code on 2026-08-24 rather than inferred:
 | What you can do | State |
 |---|---|
 | Build a guardian, give it units and a zone, attach it with `start()` | works |
-| **Be warned** when a shot targets a protected unit inside the zone | works |
+| **Be warned** when a shot targets a protected unit inside the zone | works, if the targeted unit is flown by a player: an AI gets no message |
 | Have the missile destroyed in flight | **not implemented** — there is no watchdog at all, and `veafMissileGuardian.getLargeScaleProtector()` is a stub returning `nil` |
 | `veafMissileGuardian.AddGuardian` / `ActivateGuardian` / `DesactivateGuardian` | **refuse**: the module has no guardian storage, and the class has neither `activate` nor `desactivate`. They warn in the DCS log instead of raising |
-| List guardians from the radio menu | **not implemented**: the "GUARDIAN" menu holds a Help entry and nothing else |
+| List guardians from the radio menu | **not implemented**: the **GUARDIAN** menu holds a **HELP** entry and nothing else |
 
-Up to 6.15.36 the warning to the pilot was followed by a **Lua error on every shot** (the missing
-protector), and the three verbs above raised on a function that was never written. So the one behaviour
-this page describes — warning the target — is now complete, and the rest is explicitly refused rather
-than silently broken.
+Up to 6.15.36 the warning to the pilot was followed by a **Lua error on every shot** (the missing protector), and the three verbs above raised on a function that was never written.
+So the one behaviour this page describes — warning the target — is now complete, and the rest is explicitly refused rather than silently broken.
 
 ## Notes
 

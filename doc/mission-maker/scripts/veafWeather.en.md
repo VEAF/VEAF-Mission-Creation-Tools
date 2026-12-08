@@ -18,8 +18,10 @@ Two distinct roles:
 
 ## Dependencies
 
-- `veafRadio` — optional weather menu
+- `veafRadio` — the weather menu, always built
 - `veafNamedPoints` — for location-based weather reports
+- `veafAirbases` and `veafAirfieldFrequencies` — airfields and tower frequencies
+- `veafEventHandler`, `veafRemote`, `veafTime` — slot welcome brief, chat commands, sunrise and sunset
 
 ---
 
@@ -29,7 +31,7 @@ Two distinct roles:
 veafWeather.initialize()
 ```
 
-No parameters required.
+> **Enabled by default** in the shipped `mission.yaml` (`WEATHER: true` under `modules:`); the build calls `initialize()` for you.
 
 ---
 
@@ -70,14 +72,16 @@ versions:
 
 ## F10 Radio Menu
 
-When the `WEATHER` module is enabled, a **"WEATHER AND ATC"** submenu appears in the F10 menu:
+When the `WEATHER` module is enabled, a **F10 → Other → VEAF → WEATHER AND ATC** submenu appears:
 
 | Entry | Available to | What it shows |
 |-------|-------------|---------------|
-| Weather on closest point | Per group | Wind, visibility, QNH, temperature at nearest named point |
-| ATC on closest airbase | Per group | Runway in use, QFE/QNH, pattern info and [tower frequencies](#tower-frequencies) at nearest airbase |
+| Weather on closest point | Per group | Wind, visibility, QNH and QFE, temperature at nearest named point — units and format suited to the player's aircraft |
+| ATC on closest airbase | Per group | Runway in use, wind, visibility and clouds, temperature, QNH, sunrise or sunset and [tower frequencies](#tower-frequencies) at nearest airbase |
 | ATC and weather in one go | Per group | Both reports combined |
-| Fog settings → ... | All (secured) | Change fog conditions (see below) |
+| Fog settings → ... | `SENIOR_PILOT` pilots | Change fog conditions (see below) |
+
+These commands are also reachable from the multiplayer chat (see [Chat commands](#chat-commands)).
 
 ---
 
@@ -94,9 +98,10 @@ The remaining arguments are optional: `getWeatherString(vec3, dcsElementName, un
 
 ### QNH units {#qnh-units}
 
-The QNH and QFE are always shown **in hPa and in inHg**, whatever the aircraft or the theatre: in the slot welcome message, the weather report, the ATIS (a carrier's included) and a combat zone's weather.
+The QNH (and the QFE, in the weather report) are always shown **in hPa and in inHg**, whatever the aircraft or the theatre: in the slot welcome message, the weather report, the ATIS (a carrier's included) and a combat zone's weather.
 A pilot sets the altimeter in whichever unit it takes, without converting: `1013Hpa|29.91inHg`.
-Eastern aircraft (MiG, Su, Russian helicopters…), a Russian carrier and a combat zone's weather get mmHg as well: `1013Hpa|29.91inHg|760mmHg`.
+The weather report of an Eastern aircraft (MiG, Su, Russian helicopters…), a Russian carrier's ATIS and a combat zone's weather get mmHg as well: `1013Hpa|29.91inHg|760mmHg`.
+An airfield's ATIS and the slot welcome brief do not, even for a MiG.
 
 The unit system picked for the aircraft still changes the wind, the visibility and the altitudes; it no longer drops any pressure unit.
 
@@ -184,7 +189,7 @@ For the wind the mission sets, see [Weather variants — the wind](../concepts/w
 
 ---
 
-## Chat / Remote Commands
+## Chat / Remote Commands {#chat-commands}
 
 These commands go through the chat window (requires `veafRemote` and the
 [server hook](veafServerHook.en.md)) — this module has no marker command. The three aliases
@@ -192,13 +197,15 @@ These commands go through the chat window (requires `veafRemote` and the
 
 | Chat command | Effect |
 |-------------|--------|
-| `/atis` (or `/weather`, `/atc`, with no argument) | ATC + weather report at current position |
+| `/atis` (or `/weather`, `/atc`, with no argument or followed by `all`) | ATC + weather report at current position |
 | `/weather weather` | Weather report only |
 | `/atc atc` | ATIS of the nearest airbase only |
 | `/weather fog FOG_STATIC_MEDIUM` | Activate a named fog constant |
 | `/weather fog FOG_ANIMATED_10M_NO` | Animated fog clear over 10 minutes |
 
 The fog name is case-insensitive. Use the exact constant names listed above (without the `veafWeather.` prefix).
+
+> ⚠️ **`fog` through the chat is not protected**: unlike the radio menu, any connected pilot can change the fog with `/weather fog …`.
 
 ---
 
@@ -209,7 +216,9 @@ in service** derived from the wind, and the current weather.
 
 ```
 Welcome to Kobuleti — runway in service 13
-WIND 270/10 QNH 1013 ...
+Wind 270°M @ 10kts
+…
+QNH 1013Hpa|29.91inHg
 Tower 262.000 UHF / 133.000 VHF / 40.800 FM — TACAN 67X
 ```
 
@@ -220,13 +229,13 @@ A few choices worth knowing:
 
 - **It is delayed by a few seconds.** A pilot who has just entered his aircraft is still loading his
   cockpit, and a message shown at that instant is one he never reads.
-- **It repeats on every slot entry.** A pilot who changes airfield wants the new airfield's runway, and
-  "once per session" would withhold exactly the information that changed.
+- **It comes once per slot and per mission.** A pilot who changes slot gets the new airfield's runway;
+  taking again a slot already taken in the same mission does not repeat the brief.
 - **A carrier has no runway in service** — it turns into the wind, so the runway is mobile. It gives its
   **current heading (true)** instead, in the same words the carrier group's ATC uses. A **helipad** has
   neither: it gives the weather alone.
-- The **full** report (ATIS) stays in the radio menu. The greeting is deliberately shorter: a message that
-  fills the screen at every slot change stops being read.
+- The brief's weather is the radio menu's ATIS without its header: the brief adds the airfield and its
+  runway in service.
 
 - It ends with the [tower frequencies](#tower-frequencies), as the ATIS does.
 

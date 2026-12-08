@@ -15,14 +15,14 @@ From the executable shipped with the release:
 
 With no argument it reopens the last session's files, falling back to the current
 `dcs.log` (`Saved Games\DCS\Logs\dcs.log`). You can also pass it a path, or drop a
-file onto it.
+file onto the `veaf-logs.exe` icon.
 
 `veaf-logs.exe` is a standalone Windows program written in Go: one file of about fifteen megabytes, with no Python or anything else to install.
 Its sources are in `src/go/veaf-logs/`, whose `README.md` says how to build it.
 
 ## A remote server's log {#remote}
 
-`File › Open a remote log…` (Ctrl+Shift+O) follows the `dcs.log` of a DCS server over
+`File › Open a remote log…` (`Fichier › Ouvrir un journal distant…`, Ctrl+Shift+O) follows the `dcs.log` of a DCS server over
 SSH, with the same filters, rules and profiles as a local file. One machine often
 hosts several DCS instances: declare the machine once, then one log per instance,
 in `~/veafmct.yaml` (see [the global user configuration](GUIDE.en.md#global-user-configuration)):
@@ -33,7 +33,7 @@ servers:
     host: dcs.veaf.org
     user: veaf
     port: 22                  # optional
-    key: ~/.ssh/id_ed25519    # optional: the SSH agent and default keys otherwise
+    key: ~/.ssh/id_ed25519    # optional: id_ed25519, id_ecdsa or id_rsa from ~/.ssh otherwise
     logs:
       private1: C:/Users/veaf/Saved Games/private1_server/Logs/dcs.log
       public1: C:/Users/veaf/Saved Games/public1_server/Logs/dcs.log
@@ -171,8 +171,8 @@ The dropdown at the top holds a complete filter set — category states, search
 criteria, context spans. Three profiles ship with the tool:
 
 - **Tout** — no filter at all, the way out when you have lost yourself;
-- **Lecture** — ED noise hidden;
-- **Diagnostic** — errors and warnings, with three lines of context.
+- **Lecture (sans le bruit ED)** — ED noise hidden;
+- **Diagnostic (erreurs + contexte)** — errors and warnings, with three lines of context.
 
 `Enregistrer…` saves a profile; the shipped ones can be neither edited nor
 deleted. As soon as a filter changes, the dropdown falls back to "Session
@@ -317,7 +317,8 @@ including a `VEAF|W|` that is a warning. `veaf-logs` reads it from the prefix:
 filtering on WARNING does bring up VEAF, CTLD and CSAR warnings.
 
 **Archives open directly.** The `.zip` files in `Saved Games\DCS\Logs` also carry
-the memory dump, the mission and the dxdiag report: the log is picked for you.
+the memory dump, the mission and the dxdiag report: only the `.log` and `.txt` files are offered.
+When more than one remains, a list asks which one to open.
 
 **The log is never locked.** On Windows a file held open cannot be renamed — and
 that is exactly what DCS does to its `dcs.log` on every launch. `veaf-logs` opens

@@ -6,7 +6,9 @@
 
 ## Objectif
 
-Fournit des données de bases aériennes (position, altitude, caps de piste) et configure les services ATC pour les bases DCS utilisées dans la mission. Alimente `veafNamedPoints` et le menu radio F10.
+Fournit des données de bases aériennes (position, altitude, caps de piste) et leurs fréquences ATC (`getAtcFrequencies`).
+Ce module ne configure pas l'ATC de DCS : il lit ce que DCS et le plan radio de la mission en disent.
+Alimente `veafNamedPoints` et le menu radio F10 « MÉTÉO ET ATC » de [veafWeather](veafWeather.md).
 
 ---
 

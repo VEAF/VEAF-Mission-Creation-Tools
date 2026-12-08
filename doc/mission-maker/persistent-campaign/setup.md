@@ -19,26 +19,28 @@ L'installation de l'assistant est dans [Installer l'assistant](../AI_ASSISTANT_I
 
 ## Voie 2 : en ligne de commande {#with-the-cli}
 
-```powershell
-.\veaf-tools.exe campaign init C:\Campagnes\Georgie
-```
-
-`init` crée le dossier avec un exemple de `campaign.yaml` à réécrire.
-Vous décrivez ensuite la campagne (voir plus bas), puis :
+1. Créez le dossier de la campagne, par exemple `C:\Campagnes\Georgie`.
+2. Copiez-y l'exemple livré, [`campaign-folder-persistent/campaign.yaml`](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/src/defaults/campaign-folder-persistent/campaign.yaml), et réécrivez-le pour votre campagne (voir plus bas).
+3. Préparez dans ce dossier la mission modèle, `template\`, comme n'importe quel dossier de mission : voir [Le dossier de campagne](../CAMPAIGN.md#campaign-folder).
+4. Contrôlez la campagne, créez son état de départ, puis fabriquez la mission :
 
 ```powershell
 .\veaf-tools.exe campaign validate C:\Campagnes\Georgie
+.\veaf-tools.exe campaign init C:\Campagnes\Georgie
 .\veaf-tools.exe campaign next C:\Campagnes\Georgie
 ```
 
 - `validate` contrôle le fichier et signale chaque défaut connu. Une erreur arrête, un avertissement se lit.
+- `init` écrit l'état de départ de la campagne (`campaign-state.yaml`) depuis `campaign.yaml`. Il refuse d'écraser un état existant.
 - `next` fabrique la mission et ses briefings dans `missions\mission-01\`. Relancé sur le même dossier, il met la mission à jour sans toucher à votre travail.
 
 Puis on construit la mission du dossier `missions\mission-01\mission` comme n'importe quelle mission VEAF :
 
 ```powershell
-.\veaf-tools.exe mission build C:\Campagnes\Georgie\missions\mission-01\mission
+.\veaf-tools.exe mission build mission.miz C:\Campagnes\Georgie\missions\mission-01\mission
 ```
+
+Le premier argument, `mission.miz`, laisse `mission.yaml` donner son nom au fichier ; le second est le dossier de la mission.
 
 `campaign apply` ne sert pas ici : il n'y a pas d'« entre deux missions ».
 
@@ -93,7 +95,7 @@ Une bonne carte met au moins une usine et un dépôt par camp, et des liaisons q
 ### Les SAM longue portée {#long-range-sams}
 
 `long_range_sam: true` sur une zone y pose un SAM longue portée.
-La validation en refuse plus de deux par camp, et deux d'un même camp à moins de 120 km : deux SA-5 trop proches ont couvert tout un front le premier soir joué.
+Par défaut, la validation en refuse plus de deux par camp, et deux d'un même camp à moins de 120 km (`long_range_sams.per_side` et `min_spacing`) : deux SA-5 trop proches ont couvert tout un front le premier soir joué.
 Réservez-les aux points clés : une grande base, une usine, un dépôt.
 Voir [Les SAM longue portée](../PERSISTENT_CAMPAIGN.md#long-range-sams).
 

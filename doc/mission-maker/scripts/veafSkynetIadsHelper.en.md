@@ -145,7 +145,7 @@ See [Groups appearing during the mission](#dynamic-spawn) for the detail and for
 A spawn command can put the `ewr` keyword on a group:
 
 ```text
-_spawn group, name SA-10 skynet ewr
+_spawn group, name SA-10, skynet true, ewr
 ```
 
 The site then becomes a **watch site**: it keeps its radar on permanently and sees for itself instead
@@ -155,9 +155,8 @@ What it costs: permanently lit, it is **visible and targetable** — a HARM will
 price of the watch, and it is why the advice is to sacrifice a short-range battery rather than the
 system being protected.
 
-> Up to Skynet 3.5.0 the option had **no effect at all** on SA-10, SA-6, SA-5, Patriot and Hawk: two
-> internal sweeps put those five types straight back to watch-off just after marking them. They have
-> been removed.
+> Before the move to Skynet 3.5.0 the option had **no effect at all** on SA-10, SA-6, SA-5, Patriot and Hawk: two sweeps in the VEAF module put those five types straight back to watch-off just after marking them.
+> They have been removed.
 
 ### Diagnosing: why does this site not light up {#diagnosing-a-dark-site}
 
@@ -341,7 +340,7 @@ travelled — which is what makes the path of a report readable at a glance.
 |-------|--------|
 | `"off"` | Nothing is drawn (**default**) |
 | `"on"` | The view is shown from the start of the mission |
-| `"radio"` | A *Show / Hide the spotter view* switch appears in the F10 menu, under **SPOTTER NETWORK**. The view starts **off**: that is the point of a switch, and it is the cautious choice given what the view shows |
+| `"radio"` | A *Show / Hide the spotter view* switch appears in the F10 menu, under **SPOTTER NETWORK**. The view starts **off**: that is the point of a switch, and it is the cautious choice given what the view shows. While the view is shown, a second entry switches between *Show only the active pockets* and *Show the whole network* (whole network by default; one setting for both coalitions) |
 
 > ⚠️ **Quote the value.** YAML reads a bare `on` or `off` as a boolean, not as a word. Both are
 > accepted and understood (`spotter_view: on` works), but `spotter_view: "on"` is the spelling that
@@ -536,7 +535,7 @@ WARN SKYNET [red iads]: the last-line-of-defence radius (min/max, in metres) was
      asked for 20000/15000, Skynet stands at 10000/15000. Check the value in mission.yaml
 ```
 
-> These four settings are **global to both coalitions**. Only `dynamic_spawn` is per network.
+> These five settings are **global to both coalitions**. Only `dynamic_spawn` is per network.
 
 ### Startup delay — `veafSkynet.DelayForStartup`
 
@@ -662,4 +661,3 @@ end
 ## See also
 
 - [Skynet IADS](https://github.com/VEAF/Skynet-IADS) — source and documentation of the script, which ships with VEAF; VEAF's fork of [walder/Skynet-IADS](https://github.com/walder/Skynet-IADS)
-- [Lua API Reference](../../LUA_API_REFERENCE.en.md) — full `veafSkynet` API

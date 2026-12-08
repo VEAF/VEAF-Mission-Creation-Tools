@@ -44,7 +44,7 @@ Currently known critical aircraft:
 | Gazelle SA342M | `SA342M` | 30–87.975 MHz (FM only) |
 
 Every other aircraft stores the frequencies silently without crashing. Such problems are still
-reported in the `presets-validation-report.md` generated after each build.
+reported in the `presets-validation-report.md` the build writes into the mission folder (only when there is something to report).
 
 If you find another aircraft that makes DCS reject the mission, add `dcs_rejects_on_load: true` to
 its entry in `src/python/veaf-tools/presets_injector/data/dcs-radio-specs-overrides.yaml` and open

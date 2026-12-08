@@ -57,9 +57,8 @@ qui vaut le détour :
 Un harnais qui poserait ses unités de test « quelque part de vide » verrait les événements de mort ne pas remonter
 et conclurait que le code est cassé. C'est une journée perdue sur un non-bug, et ça ne se déduit pas.
 
-> ⚠️ **Ces coordonnées ne sont pas encore vérifiées ici.** Elles viennent de leur dépôt, et ce dépôt a
-> déjà trouvé deux affirmations fausses dans leur documentation. Tuer une unité à cette ancre et
-> observer l'événement arriver fait partie du ticket 01 du lot.
+> **L'ancre est vérifiée en jeu (2026-08-15).** Une unité posée à `(-32220, 405386)` puis détruite a bien produit un événement de mort, que le harnais a reçu, sur un sol `land` à environ 242 m.
+> Le contre-exemple au-dessus de l'eau reste, lui, une affirmation de `dcs-sms`, non mesurée ici.
 
 ## Ajouter une vérification
 
@@ -117,6 +116,7 @@ n'importe quel théâtre.
 
 ---
 
-## Ce qui reste à faire
+## Historique
 
-Le lot [`FEAT-DCS-SMOKE-HARNESS`](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/.backlog/archive/FEAT-DCS-SMOKE-HARNESS.md) porte le détail : la mission de test committée (ticket 01) et sa vérification d'ancre en jeu.
+Le lot [`FEAT-DCS-SMOKE-HARNESS`](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/.backlog/archive/FEAT-DCS-SMOKE-HARNESS.md) est clos depuis le 2026-08-15.
+La mission de test du contrat ci-dessus est committée sous forme de dossier source : `test/veaf-tools/smoke-test-mission` (Syria, ancre `(-32220, 405386)`).

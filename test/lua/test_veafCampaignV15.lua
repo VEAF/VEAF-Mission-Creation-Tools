@@ -2434,6 +2434,29 @@ function TestCampaignBombers:test_the_players_buy_a_raid()
   luaunit.assertAlmostEquals(self.flights[2].params.target.x, 20, 0.01)
 end
 
+function TestCampaignBombers:test_the_players_buy_a_raid_without_escort()
+  -- FIX-CAMPAIGN-RAID-EFFECTIVENESS 01 (David, 2026-12-08): the bomber alone, cheaper; no escort even when
+  -- `bombers.escort` is on, no SEAD even when an air defence covers the target
+  start({ bombers = { min_distance = 50000, escort = true } }, function(d)
+    d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
+  end)
+  veafCampaignEconomy.credits = 2000
+  luaunit.assertEquals(veafCampaignEconomy.price("bomber_alone"), 600)
+  luaunit.assertTrue(veafCampaignEconomy.buy({ "bomber_alone", "Zugdidi" }))
+  luaunit.assertEquals(veafCampaignEconomy.credits, 1400)
+  luaunit.assertEquals(rolesFlown(self), { "campaign_bomber" })
+  luaunit.assertNil(self.flights[1].params.hold)
+end
+
+function TestCampaignBombers:test_the_ai_raid_and_the_escorted_purchase_keep_the_whole_package()
+  start({ bombers = { min_distance = 50000, escort = true } }, function(d)
+    d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
+  end)
+  veafCampaignLogistics.stocks.red = 1000
+  veafCampaignOps.sendRaid("red", veafCampaign.zones["Kobuleti"])
+  luaunit.assertEquals(rolesFlown(self), { "zone_defense", "campaign_strike", "campaign_bomber", "campaign_escort" })
+end
+
 function TestCampaignBombers:test_the_garrison_aim_is_the_densest_cluster_of_live_units()
   start()
   local poti = veafCampaign.zones["Poti"]

@@ -2315,7 +2315,8 @@ veaf.i18nCatalog = {
     en = "The buildings of the depot of %s are destroyed: it supplies nothing until rebuilt.",
   },
   ["campaign.shop.item.assault"] = { fr = "Assaut", en = "Assault" },
-  ["campaign.shop.item.bomber"] = { fr = "Raid de bombardiers", en = "Bomber raid" },
+  ["campaign.shop.item.bomber"] = { fr = "Raid de bombardiers escorté", en = "Escorted bomber raid" },
+  ["campaign.shop.item.bomber_alone"] = { fr = "Raid de bombardiers sans escorte", en = "Unescorted bomber raid" },
   ["campaign.shop.refused_no_bomber"] = {
     fr = "pas de bombardier, ou aucun terrain à nous assez loin de la cible",
     en = "no bomber, or no airfield of ours far enough from the target",

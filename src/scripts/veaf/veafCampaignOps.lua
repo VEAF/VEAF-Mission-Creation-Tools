@@ -1986,8 +1986,10 @@ end
 --- @param side string the side sending it
 --- @param target table the zone
 --- @param purchased boolean|nil
+--- @param alone boolean|nil the bomber alone, as the players may buy it: no BARCAP, no SEAD, no escort
+--- (FIX-CAMPAIGN-RAID-EFFECTIVENESS 01)
 --- @return table|nil the raid's record
-function veafCampaignOps.sendRaid(side, target, purchased)
+function veafCampaignOps.sendRaid(side, target, purchased, alone)
   local origin = veafCampaignOps.raidOrigin(side, target)
   if not (origin and veafCampaignOps.aircraft(side, "bomber")) then
     veafCampaign.debug(
@@ -2005,7 +2007,7 @@ function veafCampaignOps.sendRaid(side, target, purchased)
     )
     return nil
   end
-  local defence = veafCampaignOps.aircraft(side, "sead") and veafCampaignOps.coveringAirDefence(target)
+  local defence = not alone and veafCampaignOps.aircraft(side, "sead") and veafCampaignOps.coveringAirDefence(target) or nil
   local price = veafCampaignOps.raidPrice(side, defence ~= nil)
   if not purchased and not veafCampaign.canPay(side, price) then
     veafCampaignOps.counters.unpaid = veafCampaignOps.counters.unpaid + 1
@@ -2020,13 +2022,14 @@ function veafCampaignOps.sendRaid(side, target, purchased)
     target = target.name,
     from = origin.name,
     purchased = purchased or nil,
+    alone = alone or nil,
     startedAt = now,
     airdromeId = airbase and airbase:getID(),
     -- its flights leave one field together: the one-runway-start rule of spawnFlight does not hold them apart
     package = string.format("raid %s %s %d", side, target.name, math.floor(now)),
   }
   local station = veafCampaignOps.barcapStation(side, target)
-  if station and veafCampaignOps.aircraft(side, "cap") then
+  if station and not alone and veafCampaignOps.aircraft(side, "cap") then
     record.barcap = veafCampaignOps.spawnFlight(
       side,
       "cap",
@@ -2133,7 +2136,7 @@ function veafCampaignOps.spawnRaidBomber(record)
     return false
   end
   local group = Group.getByName(record.name)
-  if veafCampaign.setting("bombers", "escort") and group and veafCampaignOps.aircraft(record.side, "cap") then
+  if veafCampaign.setting("bombers", "escort") and not record.alone and group and veafCampaignOps.aircraft(record.side, "cap") then
     record.escort = veafCampaignOps.spawnFlight(record.side, "cap", origin, "campaign_escort", {
       groupId = group:getID(),
       airdromeId = record.airdromeId,

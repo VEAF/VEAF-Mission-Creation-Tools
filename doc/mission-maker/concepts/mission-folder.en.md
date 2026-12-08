@@ -11,9 +11,16 @@ your scripts, and the tools. It is your unit of work — the `.miz` is now just 
 > current directory — on purpose. `cmd.exe` accepts both forms, so `.\` works everywhere. See
 > [PowerShell or Command Prompt?](../GUIDE.en.md#powershell-vs-cmd).
 
+First put `veaf-tools-updater.exe` in an empty folder, then run it from that folder.
+It lays down `veaf-tools.exe` and `published/`, where `prepare` finds the files it copies.
+Without `published/`, `prepare` stops with an error.
+
 ```powershell
+.\veaf-tools-updater.exe
 .\veaf-tools.exe prepare --template minimal --theatre Caucasus
 ```
+
+`prepare` fills the current folder: that folder is the mission folder.
 
 Twelve files appear:
 
@@ -58,10 +65,10 @@ The `.miz` is exploded into `src/mission/`. The round trip is **repeatable**: op
 
 ## The gotcha {#gotcha}
 
-**The produced `.miz` and the scripts are resolved from the current directory, not from the
-argument.** Always run `.\veaf-tools.exe` **from** the mission folder; run from elsewhere with the
-folder as an argument, it looks for `published/` in the wrong place and writes the `.miz` beside
-itself.
+**The first argument of `build` is the mission's name, not its folder.**
+The folder is the second argument, and defaults to the current directory.
+Run from elsewhere, `.\veaf-tools.exe build ..\my-mission` takes `..\my-mission` for a name: the tool then works in the current directory, looks for `mission.yaml` and `published/` there, and does not find your mission.
+Always run `.\veaf-tools.exe` **from** the mission folder.
 
 And `.gitignore` is **never** overwritten, not even with `--force`: it is yours.
 

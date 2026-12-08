@@ -24,9 +24,13 @@ Trois situations, et une seule règle :
 
 | Votre `src/dynamic-slot-templates.yaml` | Ce que le build injecte |
 |---|---|
-| absent, ou vide | le catalogue livré, en entier — et le build le dit dans son compte rendu |
+| absent, ou vide | le catalogue livré, filtré (voir sous le tableau) — et le build le dit dans son compte rendu |
 | contenant au moins un groupe | **le vôtre, seul** : le catalogue livré n'est plus consulté |
 | n'importe lequel des deux, avec `dynamic_slot_templates: false` dans `mission.yaml` | rien |
+
+Le catalogue livré passe par deux filtres, et votre propre fichier par aucun.
+Le premier retire les appareils d'une autre époque que celle de la mission.
+Le second retire les modèles d'une coalition qui n'a aucune base à slots dynamiques ; `all_sides: true` sous `pipeline: dynamic_slot_templates:` les garde, pour une coalition qui en capture une en jeu.
 
 Autrement dit, un fichier vide veut dire « je n'ajoute rien au catalogue livré », et **pas** « je
 ne veux pas de slots dynamiques ». Pour ne rien injecter du tout, c'est `dynamic_slot_templates:
@@ -56,7 +60,7 @@ Puis prendre un modèle nommément, ou tous ceux qui manquent :
 
 **Un modèle que vous avez déjà n'est jamais remplacé**, même si le catalogue livré en a une version
 différente — c'est bien pour ça que la commande existe plutôt qu'une fusion automatique. Le compte
-rendu les liste comme conservés, pour que vous sachiez ce qui a été laissé de côté et pourquoi.
+rendu donne leur nombre ; ajoutez `--verbose` pour lire leurs noms.
 Et un modèle que vous avez supprimé exprès reste supprimé tant que vous ne le redemandez pas.
 
 Le même mécanisme vaut pour [les groupes spawnables](spawnables.md) : c'est le même catalogue livré
@@ -150,7 +154,7 @@ de modèle ».
 ## Le piège {#gotcha}
 
 **Les modèles livrés sont un point de départ, pas un catalogue prêt à l'emploi.** DCS sert au pilote
-l'appareil *tel que le modèle le décrit*. Sur les modèles fournis par défaut, un quart seulement
+l'appareil *tel que le modèle le décrit*. Sur les modèles fournis par défaut, moins d'un tiers
 porte un emport : un A-10C II ou un F/A-18C sortent armés et peints, un UH-1H ou un AV-8B sortent
 **nus**.
 
@@ -166,7 +170,7 @@ consulté pour cette mission. C'est voulu — vos emports sont vos emports — e
 [`pull-aircraft-groups`](#pull-new-templates) est là pour aller rechercher ce qui vous manque.
 
 !!! warning "Deux avertissements à lire"
-    Le build signale désormais deux situations qui ne cassent rien et rendent pourtant les slots
+    Le build signale deux situations qui ne cassent rien et rendent pourtant les slots
     inutilisables. **Un lien de modèle qui ne mène nulle part** : DCS l'affiche en *Group template:
     None* dans le Resource Manager, ce qui ressemble à un choix délibéré. C'est le reste d'une
     construction plus ancienne, sur un entrepôt que votre configuration ne cible pas — déclarez la
@@ -178,7 +182,7 @@ consulté pour cette mission. C'est voulu — vos emports sont vos emports — e
 !!! note "Le stock est filtré par ce que le terrain peut garer"
     **DCS ne propose que ce que le terrain peut garer**, et le build en tient compte : le stock
     n'est rempli qu'avec ce que le parking de l'aérodrome accepte réellement. Un terrain qui n'a que
-    des emplacements hélicoptères ne se voit plus attribuer 149 types d'avions qui n'apparaîtront
+    des emplacements hélicoptères ne reçoit pas des types d'avions qui n'apparaîtraient
     jamais. Le build ne dit rien à ce sujet — ce n'est pas une erreur, c'est le stock qui devient
     juste. Ce filtrage s'applique sur toutes les cartes dont les données de parking sont embarquées, c'est-à-dire toutes sauf **Iraq et Nevada** ; sur ces deux-là le comportement est inchangé.
 

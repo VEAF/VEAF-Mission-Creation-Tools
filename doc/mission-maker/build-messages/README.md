@@ -53,7 +53,7 @@ script ; le build, lui, préfère vous livrer le `.miz` pour que vous puissiez c
 ## Si votre message n'est pas ici {#not-listed}
 
 Ces pages ne couvrent pas tout, et ça ne sert à rien de prétendre le contraire : les outils peuvent
-afficher environ **cent** messages différents, dont une bonne partie sont de simples comptes rendus
+afficher **plusieurs centaines** de messages différents, dont une bonne partie sont de simples comptes rendus
 d'avancement (« Injection des scripts VEAF… ») ou tiennent tout entiers dans leur phrase.
 
 Celles-ci couvrent les messages qui ont réellement coûté quelque chose à quelqu'un : ceux qui

@@ -84,7 +84,7 @@ might legitimately want to change. The answer is: yes, but somewhere else — in
 you loaded several scripts; in v6, `custom_scripts:` does it for you, and throws in control over
 order and delays.
 
-**It always comes after the previous message**, never on its own: it is a detail about a file
+**It always comes right after the ["unexpected Lua file" message](#builder-unexpected-lua-file)**, never on its own: it is a detail about a file
 already flagged as unexpected.
 
 **The ways out.** Migrate to `custom_scripts:` and delete the loader, or leave it as it is — it

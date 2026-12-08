@@ -85,10 +85,10 @@ il ne ressuscite rien : si vous avez supprimé un groupe par erreur, il ne revie
 > préréglages radio.
 
 **Dans l'éditeur.** Les préréglages radio s'appliquent aux appareils dont une unité est en
-compétence **Client** ou **Player** — les places que des pilotes occupent. Votre mission n'en a
-aucune, donc l'étape n'a rien à faire.
+compétence **Client** ou **Player** — les places que des pilotes occupent. Les modèles de slots dynamiques comptent aussi.
+Votre mission n'a ni l'un ni l'autre, donc l'étape n'a rien à faire.
 
-**Les issues.** Ouvrir des places joueur dans l'éditeur, ou couper l'étape dans `mission.yaml` :
+**Les issues.** Ouvrir des places joueur dans l'éditeur, ouvrir des [slots dynamiques](../concepts/dynamic-slots.md), ou couper l'étape dans `mission.yaml` :
 
 ```yaml
 pipeline:
@@ -117,8 +117,8 @@ Pensez au README ou au briefing de la mission : s'ils annoncent ce canal aux pil
 > waypoints.yaml est configuré mais la mission n'a aucun groupe d'aéronefs où injecter des
 > waypoints.
 
-Le jumeau du précédent, avec un critère plus large : ici il suffit d'un **groupe** d'avions ou
-d'hélicoptères, joueur ou IA. N'en avoir aucun veut dire que la mission n'a rien qui vole.
+Le jumeau des [préréglages sans appareil joueur](#validate-presets-no-aircraft), avec un critère plus large : ici il suffit d'un **groupe** d'avions ou
+d'hélicoptères, joueur ou IA, ou un modèle de slot dynamique. N'en avoir aucun veut dire que la mission n'a rien qui vole.
 
 **Les issues.** Les mêmes : poser des groupes aériens, ou couper `pipeline.waypoints`.
 

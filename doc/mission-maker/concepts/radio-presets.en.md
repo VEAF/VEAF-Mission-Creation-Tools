@@ -52,12 +52,13 @@ role fails the build.
 
 ## The gotcha {#gotcha}
 
-**A channel with no frequency in the role's band is dropped, silently.** A channel declaring only a
+**A channel with no frequency in the role's band is dropped.** A channel declaring only a
 `uhf:` value placed under `primary_2` (VHF) disappears from the projected list — that channel number
 stays empty on the radio. A literal frequency, on the other hand, is never dropped.
 
-The symptom to watch for: `presets-validation-report.md` appearing at the root of the mission folder
-after a build. It is only written when something is wrong, and deleted once nothing is.
+The build gives one warning per dropped channel, and `validate` gives it too, before any build.
+The same finding goes into `presets-validation-report.md`, at the root of the mission folder.
+That file is only written when something is wrong, and deleted once nothing is.
 
 ## A radio has a capacity {#capacity}
 
@@ -67,7 +68,7 @@ The build gives one warning for every radio it cut, naming for each the type, th
 The cut applies to the presets assigned by hand in `presets_assignments` too: the shipped blue CH-47F gets only the first 20 channels of `radio_fm_30`, the list itself staying at 30.
 
 Example: the OH-58D Kiowa's two FM radios hold 21 presets, `C`, `M` then 1 to 19.
-A 30-entry `fm_supplement` gave them 32, and the DCS client crashed at spawn in multiplayer; the build now stops them at 21.
+A 30-entry `fm_supplement` gave them 32, and the DCS client crashed at spawn in multiplayer; the build stops them at 21.
 For the Kiowa to get the whole list, keep FM lists at 20 entries or fewer.
 
 Every radio of every aircraft has its capacity: the channel count the aircraft's module declares itself, in its `panelRadio` table.

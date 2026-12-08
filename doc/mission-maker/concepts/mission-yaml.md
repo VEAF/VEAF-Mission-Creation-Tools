@@ -26,6 +26,7 @@ modules:
   SPAWN: true         # faire apparaître des unités depuis la carte F10
   SHORTCUTS: true     # les alias intégrés (-shilka, -sa2, …)
   INTERPRETER: true
+  SECURITY: true      # les commandes /secu ; RADIO en a besoin
   # Scripts communautaires : écrits même éteints — voir « Le piège » plus bas
   STTS: false
   CTLD: false         # configuré dans ctld-config.yaml, à côté de ce fichier
@@ -73,6 +74,7 @@ la même chose. Pour un module VEAF, le premier est « infrastructure, active »
 « éteinte ». Pour un **script communautaire**, un `SCRIPT:` sans valeur se lit « éteint » — une
 vieille ligne `MIST:` héritée d'un `mission.yaml` écrit du temps où MiST était obligatoire laisse
 donc désormais MiST de côté, ce que veut presque toute mission.
+Exception : si un de vos scripts appelle `mist.`, le build remet MiST de lui-même.
 
 **Les cinq scripts communautaires *opt-out* marchent à l'envers des modules VEAF.** `STTS`, `CTLD`,
 `AIEN`, `CSAR` et `SKYNET` sont **actifs quand on ne les mentionne pas** : leur absence du bloc

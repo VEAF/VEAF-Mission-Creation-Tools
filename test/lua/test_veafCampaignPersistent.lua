@@ -128,20 +128,29 @@ end
 
 local SAVE = "C:\\Saved Games\\DCS\\Missions\\Saves\\Caucasus Front\\persistent.state"
 
---- Players' aircraft where the list says, as coalition.getPlayers hands them over: blue unless `side` says.
+--- Players' aircraft where the list says, as coalition.getPlayers hands them over: blue unless `side` says,
+--- or `{ [BLUE] = points, [RED] = points }` with `side` "both". In the air at 200 m/s unless a point says
+--- `ground = true`, or its `y` (altitude, the ground being at 0) and `speed` (m/s).
 local function playersAt(points, side)
+  local bySide = points
+  if side ~= "both" then
+    bySide = { [side or BLUE] = points }
+  end
   coalition.getPlayers = function(asked)
-    if asked ~= (side or BLUE) then
-      return {}
-    end
     local units = {}
-    for _, point in ipairs(points) do
+    for _, point in ipairs(bySide[asked] or {}) do
       table.insert(units, {
         isExist = function()
           return true
         end,
+        inAir = function()
+          return not point.ground
+        end,
+        getVelocity = function()
+          return { x = point.ground and 0 or (point.speed or 200), y = 0, z = 0 }
+        end,
         getPoint = function()
-          return { x = point.x, y = 0, z = point.z or 0 }
+          return { x = point.x, y = point.y or 0, z = point.z or 0 }
         end,
         -- `ammo`: the `desc` of what the aircraft carries, two of each (FEAT-CAMPAIGN-CONVOYS-FOLLOW-STRIKERS)
         getAmmo = function()
@@ -316,6 +325,59 @@ function TestCampaignAirfields:test_dcs_captures_no_airfield_of_a_persistent_cam
   veafCampaign.initialize()
   world.getAirbases = saved
   luaunit.assertEquals(calls, { { "Minakh", false } })
+end
+
+--- Airbases that answer getByName, and a recorder standing for veafTransportMission.followCampaignOwner.
+local function followedOwners()
+  local followed, setTo = {}, {}
+  local savedGetByName, savedTransport = Airbase.getByName, veafTransportMission
+  Airbase.getByName = function(name)
+    return {
+      autoCapture = function() end,
+      setCoalition = function(_, side)
+        setTo[name] = side
+      end,
+    }
+  end
+  veafTransportMission = {
+    followCampaignOwner = function(name, side, announce)
+      -- after setCoalition: the logistics read the owner DCS was given
+      table.insert(followed, { name, side, announce, setTo[name] == side })
+    end,
+  }
+  return followed, function()
+    Airbase.getByName, veafTransportMission = savedGetByName, savedTransport
+  end
+end
+
+function TestCampaignAirfields:test_the_logistics_follow_the_owner_the_campaign_sets()
+  -- FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS 02: Taftanaz, red in the .miz, blue in the campaign, had no logistics
+  local data = persistentData()
+  data.zones[1].airbase = "Kobuleti"
+  data.zones[2].airbase = "Senaki-Kolkhi"
+  veafCampaign.data = data
+  local followed, restore = followedOwners()
+  veafCampaign.initialize()
+  local atLoad = #followed
+  veafCampaign.zones["Senaki"]:capturedBy("blue")
+  veafCampaign.zones["Kobuleti"]:becomeNeutral()
+  restore()
+  luaunit.assertEquals(atLoad, 2)
+  luaunit.assertEquals(followed[1], { "Kobuleti", BLUE, false, true }, "at load, silent")
+  luaunit.assertEquals(followed[2], { "Senaki-Kolkhi", RED, false, true })
+  luaunit.assertEquals(followed[3], { "Senaki-Kolkhi", BLUE, true, true }, "a capture is announced")
+  luaunit.assertEquals(followed[4], { "Kobuleti", coalition.side.NEUTRAL, true, true }, "a zone turned neutral too")
+end
+
+function TestCampaignAirfields:test_without_the_logistics_module_the_campaign_still_sets_its_airbases()
+  local data = persistentData()
+  data.zones[1].airbase = "Kobuleti"
+  veafCampaign.data = data
+  local _, restore = followedOwners()
+  veafTransportMission = nil
+  local ok = pcall(veafCampaign.initialize)
+  restore()
+  luaunit.assertTrue(ok)
 end
 
 -- ---------------------------------------------------------------------------
@@ -621,6 +683,63 @@ function TestCampaignDormancy:test_a_friendly_player_wakes_nothing()
   veafCampaign.initialize()
   playersAt({ { x = 102000 } }, RED)
   passes(4)
+  luaunit.assertFalse(veafCampaign.zones["Poti"].awake)
+end
+
+-- FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS 01: on 2026-12-07 Rex landed at Taftanaz, a blue zone of the rear,
+-- and found it empty. Poti is red and in the rear: red players are its friends.
+
+function TestCampaignDormancy:test_a_friendly_player_on_the_ground_in_his_zone_wakes_it()
+  veafCampaign.data = persistentData()
+  veafCampaign.initialize()
+  playersAt({ { x = 101000, ground = true } }, RED)
+  passes(3)
+  luaunit.assertTrue(veafCampaign.zones["Poti"].awake)
+  luaunit.assertEquals(veafCampaign.zones["Poti"].wakeReason, "friendly")
+  local said = 0
+  for _, line in ipairs(dcs_mocks.logs) do
+    if line.text:find("wakes for a friendly player, 1 km", 1, true) then
+      said = said + 1
+    end
+  end
+  luaunit.assertEquals(said, 1)
+end
+
+function TestCampaignDormancy:test_a_friendly_helicopter_coming_in_low_and_slow_wakes_it()
+  veafCampaign.data = persistentData()
+  veafCampaign.initialize()
+  playersAt({ { x = 104000, y = 100, speed = 30 } }, RED) -- 4 km out, 100 m, 108 km/h
+  passes(3)
+  luaunit.assertTrue(veafCampaign.zones["Poti"].awake)
+end
+
+function TestCampaignDormancy:test_a_friendly_player_high_fast_or_far_wakes_nothing()
+  veafCampaign.data = persistentData()
+  veafCampaign.initialize()
+  playersAt({
+    { x = 101000, y = 1000, speed = 30 }, -- slow, but 1000 m up
+    { x = 101000, y = 100, speed = 100 }, -- low, but 360 km/h
+    { x = 108000, ground = true }, -- on the ground 8 km away
+  }, RED)
+  passes(4)
+  luaunit.assertFalse(veafCampaign.zones["Poti"].awake)
+end
+
+function TestCampaignDormancy:test_the_friendly_wake_settings_are_read_from_the_campaign()
+  veafCampaign.data = persistentData({ friendly_wake_radius = 10000, friendly_wake_altitude = 2000, friendly_wake_speed = 400 })
+  veafCampaign.initialize()
+  playersAt({ { x = 108000, y = 1000, speed = 100 } }, RED) -- 8 km, 1000 m, 360 km/h
+  passes(3)
+  luaunit.assertTrue(veafCampaign.zones["Poti"].awake)
+end
+
+function TestCampaignDormancy:test_under_the_cap_an_enemy_wins_over_a_friend()
+  -- one rear zone awake at most: Zugdidi wanted by an enemy player, Poti by a friend on its field
+  veafCampaign.data = persistentData({ max_awake_zones = 1, wake_radius = 10000 })
+  veafCampaign.initialize()
+  playersAt({ [BLUE] = { { x = 152000 } }, [RED] = { { x = 100500, ground = true } } }, "both")
+  passes(4)
+  luaunit.assertTrue(veafCampaign.zones["Zugdidi"].awake)
   luaunit.assertFalse(veafCampaign.zones["Poti"].awake)
 end
 

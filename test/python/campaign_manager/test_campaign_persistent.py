@@ -125,6 +125,9 @@ class TestTheDynamicBlock:
             "support": {"assets": ["AWACS Magic"], "awacs_standoff": 120000},
             "skynet": {"enabled": False},
             "realtime": {"players_seconds": 2, "ground_seconds": 5, "batch_units": 30},
+            "friendly_wake_radius": 4000,
+            "friendly_wake_altitude": 200,
+            "friendly_wake_speed": 120,
         }
         dynamic = _persistent(dynamic=block).dynamic
         for key, value in block.items():
@@ -164,6 +167,9 @@ class TestTheDynamicBlock:
             ({"network": {"threat_radius": -1}}, "dynamic.network.threat_radius"),
             ({"network": {"convoy_units": -1}}, "dynamic.network.convoy_units"),
             ({"infantry_radius": 0}, "dynamic.infantry_radius"),
+            ({"friendly_wake_radius": 0}, "dynamic.friendly_wake_radius"),
+            ({"friendly_wake_altitude": -1}, "dynamic.friendly_wake_altitude"),
+            ({"friendly_wake_speed": "slow"}, "dynamic.friendly_wake_speed"),
             ({"economy": {"credits_per_point": 0}}, "dynamic.economy.credits_per_point"),
             ({"economy": {"upgrades_per_zone": -1}}, "dynamic.economy.upgrades_per_zone"),
             ({"economy": {"rescue": -1}}, "dynamic.economy.rescue"),

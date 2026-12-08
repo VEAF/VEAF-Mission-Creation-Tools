@@ -730,7 +730,7 @@ local function resolveAirbaseLogisticsSettings()
 end
 
 --- Per-airfield state this lot keeps, keyed by airbase name:
---- `{ zoneName, coalition, class, point, registered, registeredCoalition, active, holder, displayName, dcsAirbase, homeCoalition, leftClassA, occupationCoalition, occupationSince, circle }`.
+--- `{ zoneName, coalition, class, point, registered, registeredCoalition, active, holder, displayName, dcsAirbase, homeCoalition, leftClassA, occupationCoalition, occupationSince, circle, campaignOwned }`.
 ---
 --- `coalition` is the LAST KNOWN holder, the value the class-A tick compares each read against;
 --- `homeCoalition` is the one the zone was first registered under and never changes — the tick
@@ -749,7 +749,10 @@ end
 --- clears the clock rather than pausing it. `circle` holds
 --- the one VeafCircleOnMap per airfield ticket 04 draws, created once and reused.
 ---
---- `class` is snapshotted on the FIRST evaluation and only the tick moves it, A→B: "A" for a
+--- `campaignOwned` is set by `followCampaignOwner`: a persistent campaign decides this field, which stays class A
+--- for the side the campaign gives it, and the tick leaves it alone.
+---
+--- `class` is snapshotted on the FIRST evaluation and only the tick moves it, A→B — or a campaign, back to A: "A" for a
 --- field held by a coalition (blue or red) at mission start, "B" for the rest. Tickets 02 and
 --- 03 read that snapshot to follow the field through the mission, and at first evaluation
 --- nothing can have been captured yet — on GermanyCW v6, CTLD is ready eleven seconds before
@@ -1096,17 +1099,87 @@ local function updateClassBLogistics(state, logger)
   end
 end
 
+--- A persistent campaign tells the module who owns one of its bases (FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS 02).
+---
+--- From the first call on, the campaign alone decides for this field: it is class A with `side` as its
+--- home side, and the tick stops reading `getCoalition()` and probing for troops. On 2026-12-07 the
+--- campaign (module order 240) set Taftanaz blue after the snapshot taken at CTLD's start (order 50);
+--- the tick read that as a capture, reclassified the field A→B, and waited for blue ground troops a
+--- sleeping rear zone never puts in the world. Abu al-Duhur, awake, had its garrison 2 to 3 km from
+--- the stand, out of the 2 km probe. Missions without a campaign never call this and keep both classes.
+---
+--- Blue or red serves the zone for that side, neutral takes it out of service. A maker's own logistic
+--- zone covering the stand stays in charge, as at initialisation. A field the module keeps no state for
+--- (logistics off, CTLD not ready yet) is left alone: an initialisation that runs later reads the
+--- owner the campaign already set.
+--- @param airbaseName string the airbase's DCS name
+--- @param side number the `coalition.side.*` the campaign gives it
+--- @param announce boolean|nil true to tell the sides (a capture), false at load
+function veafTransportMission.followCampaignOwner(airbaseName, side, announce)
+  local state = veafTransportMission.airbaseLogisticState[airbaseName]
+  if not state then
+    return
+  end
+  local logger = veaf.loggers.get(veafTransportMission.Id)
+  local firstCall = not state.campaignOwned
+  state.campaignOwned = true
+  state.class = "A"
+  state.leftClassA = false
+  state.occupationCoalition = nil
+  state.occupationSince = nil
+  state.coalition = side
+  state.homeCoalition = side
+  local isSide = side == coalition.side.BLUE or side == coalition.side.RED
+  if not firstCall and state.active == isSide and state.holder == (isSide and side or nil) then
+    return -- unchanged: no CTLD call, no message
+  end
+
+  local previous = state.holder
+  if not isSide then
+    if state.active then
+      releaseLogisticZone(state)
+      if announce then
+        announceLogisticTransition(previous, "transport.airbase_logistics_lost", state)
+      end
+      logger:info("followCampaignOwner: the campaign made %s neutral, deactivated %s", state.displayName, state.zoneName)
+    end
+    return
+  end
+
+  if not state.point then
+    state.point = veafTransportMission.findAirbaseLogisticsPoint(state.dcsAirbase)
+    if not state.point then
+      return -- no usable parking: no zone we can place here
+    end
+  end
+  if not state.registered then
+    local coveringZones = CTLDZoneManager.getInstance():getLogisticZonesAtPoint(state.point, side)
+    if coveringZones and #coveringZones > 0 then
+      return -- the maker's own zone covers the stand and stays in charge
+    end
+  end
+  if serveLogisticZone(state, side) then
+    if announce then
+      if previous and previous ~= side then
+        announceLogisticTransition(previous, "transport.airbase_logistics_lost", state)
+      end
+      announceLogisticTransition(side, "transport.airbase_logistics_gained", state)
+    end
+    logger:info("followCampaignOwner: the campaign gives %s to coalition %s, %s serves it", state.displayName, veaf.p(side), state.zoneName)
+  end
+end
+
 --- One 30-second evaluation of every airfield this module keeps state for.
 ---
 --- Class A is decided by `getCoalition()` alone and acts only on a difference, so a tick where
 --- nothing moved sends no message, writes no log line and calls no CTLD method — the guard that
 --- keeps a captured field from rebuilding every player's Request Equipment menu each half minute.
 --- Class B is the only class that runs the ground-unit probe, and only for its own handful of
---- fields, never the whole theatre.
+--- fields, never the whole theatre. A campaign base is skipped: `followCampaignOwner` decides it.
 function veafTransportMission.updateAirbaseLogisticsZones()
   local logger = veaf.loggers.get(veafTransportMission.Id)
   for _, state in pairs(veafTransportMission.airbaseLogisticState) do
-    if state.class == "A" then
+    if state.class == "A" and not state.campaignOwned then -- a campaign base is always class A
       updateClassALogistics(state, logger)
     elseif state.class == "B" then
       updateClassBLogistics(state, logger)

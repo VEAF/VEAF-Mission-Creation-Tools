@@ -38,6 +38,9 @@ already forbids one, so reaching that state means the table was edited at run ti
 Handlers are tried in ascending priority. The first to return `true` consumes the event and the
 marker is removed.
 
+A handler that declares its keyphrase (`_move`, `_opposition`…) is only tried when the marker text contains it.
+The security check comes after that: a marker reading "RDV here" therefore triggers no password prompt.
+
 | Priority | Module |
 |----------|--------|
 | 10 | `veafShortcuts` — aliases, which rewrite themselves into raw commands |
@@ -47,8 +50,8 @@ marker is removed.
 | 50 | `veafSecurity` |
 | 60 | `veafMove` |
 | 62 | `veafGroundAI` |
-| 70 | `veafRadio` |
-| 80 | `veafRemote` |
+| 70 | `veafRadio`, `veafOpposition` (`_opposition`) |
+| 80 | reserved for `veafRemote`, which registers no handler today |
 
 Aliases come first **by construction**: they translate `-sa6` into `_spawn group, name ...` before
 any module sees the text.

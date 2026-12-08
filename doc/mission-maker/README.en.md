@@ -47,9 +47,9 @@ The [concept cards](concepts/README.en.md) are what you reopen afterwards, one a
 
 ### 1. Install the tools
 
-> **The `.\` is required.** The default Windows terminal is PowerShell, which does not search the
-> current directory — on purpose. `cmd.exe` accepts both forms, so `.\` works everywhere. See
-> [PowerShell or Command Prompt?](GUIDE.en.md#powershell-vs-cmd).
+> **The `.\` is required.** The default Windows terminal is PowerShell, which does not search the current directory — on purpose.
+> `cmd.exe` accepts both forms, so `.\` works everywhere.
+> See [PowerShell or Command Prompt?](GUIDE.en.md#powershell-vs-cmd).
 
 ```powershell
 # Download veaf-tools-updater.exe from the latest GitHub release and place it in your mission project folder.
@@ -66,13 +66,16 @@ This downloads `veaf-tools.exe` and the VEAF Lua scripts to your working directo
 
 Create a standard `.miz` mission (place your own units, waypoints, weather, etc.). No need to add any VEAF trigger — the build tool handles that.
 
-### 3. Extract the mission
+### 3. Prepare the mission folder, then extract the mission into it
 
 ```powershell
+.\veaf-tools.exe mission prepare .
 .\veaf-tools.exe mission extract my-mission.miz
 ```
 
-This extracts the `.miz` into a mission folder structure (current directory by default) that you can version-control and configure.
+`mission prepare` creates `mission.yaml` (the module choice) and the mission folder structure.
+`mission extract` then extracts the `.miz` into it (current directory by default); that folder is what you version-control and configure.
+`extract` alone does not create `mission.yaml`: always run `prepare` first.
 
 ### 4. Configure modules
 
@@ -101,7 +104,7 @@ The build tool reads the mission folder, **automatically injects** the VEAF load
 | [veafAirWaves](scripts/veafAirWaves.en.md) | Wave-based air combat missions |
 | [veafSecurity](scripts/veafSecurity.en.md) | Password protection for multiplayer servers |
 
-See the [full scripts catalogue](scripts/README.en.md) for all 17+ modules.
+See the [full scripts catalogue](scripts/README.en.md) module by module.
 
 ---
 

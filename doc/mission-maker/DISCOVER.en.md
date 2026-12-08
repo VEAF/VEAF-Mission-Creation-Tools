@@ -17,7 +17,7 @@ recomposes into a `.miz` at every build, injecting the VEAF scripts as it goes.
 ```mermaid
 flowchart LR
     ME[DCS Mission Editor] -->|extract| SRC[src/mission]
-    SRC --> BUILD[veaf-tools build]
+    SRC --> BUILD[veaf-tools mission build]
     YAML[mission.yaml] --> BUILD
     LUA[VEAF scripts] --> BUILD
     BUILD --> MIZ[playable .miz]
@@ -56,9 +56,9 @@ modules:
 
 ### 3. The build
 
-`veaf-tools build` reads the folder, **generates** `veaf-config.lua` from `mission.yaml`, injects
-the triggers that load the VEAF scripts at start-up, then runs the optional pipeline steps whose
-file it finds. You **never** add a VEAF trigger by hand in the DCS editor.
+`veaf-tools mission build` reads the folder, **generates** `veaf-config.lua` from `mission.yaml`, and injects the triggers that load the VEAF scripts at start-up.
+It then runs the pipeline steps (piece 5 below).
+You **never** add a VEAF trigger by hand in the DCS editor.
 
 → [card: the build and its pipeline](concepts/build.en.md)
 
@@ -71,7 +71,10 @@ block chooses which are loaded, and in what order.
 
 ### 5. What the pipeline injects
 
-Each file under `src/` feeds one step, and that step only runs if the file is there:
+Each file under `src/` feeds one pipeline step.
+Most steps only run if their file is there.
+Three are exceptions: without `spawnables.yaml` or `dynamic-slot-templates.yaml`, the build injects the catalogue shipped with the tools, filtered to the mission's era; and the `_spawn` data is always injected, `spawn-groups.yaml` only adding yours to it.
+Each step can be turned off with `<step>: false` under `pipeline:` in `mission.yaml`.
 
 | File | What it produces in the mission |
 |---|---|

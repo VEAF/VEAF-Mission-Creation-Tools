@@ -26,8 +26,8 @@ build ne sait pas ce que vous en voulez.
 > mission.yaml pour supprimer cet avertissement.
 
 **Lisez bien la deuxième phrase : le fichier *est* embarqué.** Rien n'est laissé de côté, rien
-n'est perdu. Le build vous signale seulement qu'il le charge sans savoir quand vous vouliez qu'il
-le soit.
+n'est perdu. Le build vous signale seulement qu'il le charge sans savoir à quel moment vous voulez qu'il
+soit chargé.
 
 **Comment le reproduire.** Déposez n'importe quel `.lua` dans `src/scripts/` sans le déclarer, et
 reconstruisez.
@@ -90,7 +90,7 @@ pourriez légitimement vouloir modifier. La réponse est : oui, mais ailleurs �
 c'était la manière de charger plusieurs scripts ; en v6, `custom_scripts:` le fait à votre place,
 avec en prime le contrôle de l'ordre et des délais.
 
-**Il arrive toujours après le message précédent**, jamais seul : c'est une précision sur un fichier
+**Il arrive toujours juste après le message [« fichier Lua inattendu »](#builder-unexpected-lua-file)**, jamais seul : c'est une précision sur un fichier
 déjà signalé comme inattendu.
 
 **Les issues.** Migrer vers `custom_scripts:` puis supprimer le loader, ou le laisser tel quel — il

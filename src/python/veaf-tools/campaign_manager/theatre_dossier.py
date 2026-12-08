@@ -71,6 +71,7 @@ SHOP_PRICES: dict[str, int] = {
     "capture": 250,
     "resupply": 200,
     "bomber": 1300,
+    "bomber_alone": 600,
     "assault": 300,
     "escort": 300,
     "cas": 500,

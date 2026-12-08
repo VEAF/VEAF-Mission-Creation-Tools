@@ -1,6 +1,6 @@
 # VEAF Mission Creation Tools — Documentation
 
-VEAF MCT transforme une mission DCS standard en un bac à sable dynamique piloté par les joueurs — plus de 30 modules Lua, un pipeline de build, et un outil CLI qui fait le gros du travail.
+VEAF MCT transforme une mission DCS standard en un bac à sable dynamique piloté par les joueurs — plus de 50 modules Lua, un pipeline de build, et un outil CLI qui fait le gros du travail.
 
 Ensemble complet d'outils pour créer des missions [DCS World](https://www.digitalcombatsimulator.com/) dynamiques avec les scripts Lua VEAF.
 
@@ -63,7 +63,7 @@ Ensemble complet d'outils pour créer des missions [DCS World](https://www.digit
 
 </div>
 
-Tout le reste du créateur de missions est dans le [guide du créateur de missions](mission-maker/README.md) ; pour contribuer aux outils, voyez le [guide du développeur](developer/README.md).
+Tout le reste, côté créateur de missions, est dans le [guide du créateur de missions](mission-maker/README.md) ; pour contribuer aux outils, voyez le [guide du développeur](developer/README.md).
 
 ---
 
@@ -74,7 +74,7 @@ flowchart TD
     A[".miz de base\n(Éditeur DCS)"] -->|veaf-tools mission extract| B["Dossier mission\n(src/ + mission.yaml)"]
     B --- C["published/\n(scripts VEAF)"]
     B -->|veaf-tools mission build| D[".miz prêt à voler"]
-    D -->|DCS charge| E["plus de 30 modules Lua actifs"]
+    D -->|DCS charge| E["plus de 50 modules Lua actifs"]
     E -->|Les joueurs utilisent| F["Marqueurs F10 · Menus radio"]
 ```
 
@@ -90,7 +90,7 @@ flowchart TD
 | Référence | Description |
 |-----------|-------------|
 | [Référence API Lua](LUA_API_REFERENCE.md) | API complète des modules Lua runtime |
-| [Référence CLI](CLI_REFERENCE.md) | `veaf-tools` — les 37 commandes, leurs arguments et toutes leurs options |
+| [Référence CLI](CLI_REFERENCE.md) | `veaf-tools` — toutes les commandes, leurs arguments et toutes leurs options |
 | [Mise à jour & publication](TOOLS_REFERENCE.md) | `veaf-tools-updater` et `veaf-build` : installer, mettre à jour, publier |
 | [Guide de tests](TESTING.md) | Suite de tests Lua unitaires et pipeline CI/CD |
 | [Feuille de route](ROADMAP.md) | Fonctionnalités prévues et limitations connues |
@@ -110,8 +110,8 @@ C'est aussi la recette des outils, rejouée avant chaque release — voir [le gu
 
 ### Créateurs de missions
 
-> **Le `.\` est obligatoire.** Le terminal Windows par défaut est PowerShell, qui ne cherche pas
-> dans le dossier courant — exprès. `cmd.exe` accepte les deux formes, donc `.\` marche partout.
+> **Le `.\` est obligatoire.** Le terminal Windows par défaut est PowerShell, qui ne cherche pas dans le dossier courant — exprès.
+> `cmd.exe` accepte les deux formes, donc `.\` marche partout.
 > Voir [PowerShell ou invite de commandes ?](mission-maker/GUIDE.md#powershell-vs-cmd).
 
 ```powershell
@@ -129,6 +129,8 @@ Ensuite, selon votre point de départ :
 
 **Vous n'avez qu'un fichier `.miz` :**
 ```powershell
+.\veaf-tools.exe mission prepare .
+# → crée mission.yaml (le choix des modules) et la structure du dossier
 .\veaf-tools.exe mission extract ma-mission.miz
 # → éditez mission.yaml pour activer les modules souhaités
 .\veaf-tools.exe mission build

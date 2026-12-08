@@ -59,7 +59,7 @@ Example: a layer that wraps `veaf.getCarrierATCdata` declares `CARRIER` with `in
 | a submenu per pilot in multi-slot groups, answer to the clicking pilot only | `veafRadio.addSubMenuPerPilot(title, parent)` and `veaf.outTextForUnit(unitName, …)` |
 | a password-free shortcut that admits a few options | `VeafAlias:setAllowedOptions{…}` — see [veafShortcuts](scripts/veafShortcuts.en.md#bypass-options) |
 
-Per-group F10 commands now follow the pilots present: when a pilot leaves his slot, his wingmen get the group's commands back.
+Per-group F10 commands follow the pilots present: when a pilot leaves his slot, his wingmen get the group's commands back.
 A layer that fixed this itself (BFR replaced `veafRadio.refreshRadioSubmenu`) can drop its fix.
 
 ## What changed since v5 {#v5-changes}
@@ -107,7 +107,7 @@ A layer that read CTLD v1's internals goes through its events and its managers:
 | `ctld.completeAASystems` | events `OnAASystemDeployed`, `OnAASystemRepaired`, `OnAASystemRearmed` |
 | `ctld.addCallback` (player actions) | `EventDispatcher.getInstance():subscribe(name, callback)` on `OnTroopsDeployed`, `OnCrateLoaded`, `OnCrateUnpacked`, `OnVehicleLoaded`, `OnVehicleUnloaded`, `OnJTACSpawned`… |
 
-CTLD 2.1.0 publishes 51 events; their list is in `CTLD.lua` (`EventDispatcher:publish`).
+CTLD 2.2 publishes 50 events; their list is in `CTLD.lua` (`EventDispatcher:publish`).
 Each subscriber receives a table describing the action (`carrierUnitName`, `player`, `fob.name`…).
 VMCT adds no interface of its own until a BFR need is not covered by those events.
 
@@ -120,7 +120,7 @@ VMCT adds no interface of its own until a BFR need is not covered by those event
 | VEAF weather welcome each time a slot is taken | two welcomes if the layer has its own | `WEATHER.welcomeBrief: false` |
 | every airfield becomes a CTLD logistic zone | crates and troops on any field held | `CTLD.manage_airbase_logistics: false` |
 | menus paginated beyond 10 entries | long menus split in pages | `veafRadio.doNotPaginate(menu)` |
-| VEAF messages in the language of the machine that builds | | an explicit `mission.language` |
+| VEAF messages in the tools' language on the machine that runs the build | | an explicit `mission.language: fr` |
 
 ## What to test in game {#in-game-checks}
 

@@ -1,6 +1,6 @@
 # 03 — the mission's own base channel is given beside the DCS tower
 
-Status: 🧑 waiting-human — the in-game check (R40)
+Status: ✅ done — seen in game 2026-12-07 (R40)
 
 David, 2026-10-01: when a mission's radio plan gives an airfield its own frequency, the ATIS and the
 welcome brief give **both** — the DCS tower and the mission's channel.
@@ -18,3 +18,5 @@ welcome brief give **both** — the DCS tower and the mission's channel.
   e.g. `Tower 260.000 UHF / 131.000 VHF — mission channel Base-Batumi: 270.300 UHF / 130.300 VHF`.
 - Tested on the mocks (same, different, absent), and once in DCS on a copy of Open Training Caucasus v6
   before its base channels are corrected — the case the decision was made for.
+
+Seen in game 2026-12-07 (R40): see ticket 02, the last four rows of its table.

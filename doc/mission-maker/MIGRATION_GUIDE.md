@@ -33,7 +33,7 @@ flowchart TD
 
 1. Installez `veaf-tools-updater.exe` — téléchargez depuis la [dernière release GitHub](https://github.com/VEAF/VEAF-Mission-Creation-Tools/releases/tag/published-latest)
 
-   > **Sécurité Windows :** Windows peut bloquer les fichiers `.exe` téléchargés depuis Internet. Si le fichier ne s'exécute pas, cliquez droit dessus → **Propriétés** → onglet **Général** → cochez **Débloquer** en bas de la fenêtre → **OK**.
+   > **Sécurité Windows :** Windows peut bloquer les fichiers `.exe` téléchargés depuis Internet. Si le fichier ne s'exécute pas, faites un clic droit dessus → **Propriétés** → onglet **Général** → cochez **Débloquer** en bas de la fenêtre → **OK**.
 
 2. Exécutez l'updater une fois pour installer `veaf-tools.exe` et tous les scripts VEAF :
 
@@ -57,7 +57,7 @@ flowchart TD
 
 | Domaine | v5 | v6 |
 |---------|----|----|
-| **Trigger DCS** | Triggers `DO SCRIPT FILE` manuels pointant vers chaque fichier `.lua` | Trigger unique injecté automatiquement par `veaf-tools mission build` ; aucun travail de trigger manuel |
+| **Trigger DCS** | Triggers `DO SCRIPT FILE` manuels pointant vers chaque fichier `.lua` | Triggers de chargement injectés automatiquement par `veaf-tools mission build` ; aucun travail de trigger manuel |
 | **Chaîne de build** | Pas d'étape de build — scripts chargés directement depuis le disque au démarrage de la mission | `.\veaf-tools.exe mission build` assemble le `.miz` depuis `src/mission/` + `src/scripts/` |
 | **Script de build** | `build.cmd` complexe avec une ligne par commande d'injection | Pas de `build.cmd` — lancez simplement `.\veaf-tools-updater.exe` puis `.\veaf-tools.exe mission build` ; vos propres étapes vont dans un script à vous ([Vos propres étapes après le build](#post-build-steps)) |
 | **Pipeline d'auto-injection** | Chaque commande d'injection devait être ajoutée manuellement à `build.cmd` | `veaf-tools mission build` auto-détecte et exécute chaque étape quand le fichier correspondant est présent dans `src/` |
@@ -65,7 +65,7 @@ flowchart TD
 | **Config au moment du build** | Pas de fichier de config au moment du build | `mission.yaml` — contrôle les niveaux de log, l'activation/désactivation des modules, les surcharges d'étapes du pipeline |
 | **Activation/désactivation de modules** | Éditer `missionConfig.lua` (ou simplement omettre l'appel à `initialize()`) | Bloc `modules:` dans `mission.yaml` ; génère `veaf-config.lua` automatiquement |
 | **Configuration de modules** | Affectation directe : `veafSpawn.SpawnKeyphrase = "_spawn"` dans `missionConfig.lua` | La même affectation directe fonctionne toujours dans `mission-script.lua` ; ou `veaf.setConfig("MODULE_ID", "key", value)` pour les surcharges pilotées par config |
-| **Pattern d'init des modules** | Appels nus `veafXxx.initialize()` | Auto-généré dans `veaf-config.lua` par `veaf-tools mission build` ; aucun appel `initialize()` manuel nécessaire |
+| **Pattern d'init des modules** | Appels directs `veafXxx.initialize()` | Auto-généré dans `veaf-config.lua` par `veaf-tools mission build` ; aucun appel `initialize()` manuel nécessaire |
 | **Emplacement de la config** | Initialisation dispersée dans des scripts de trigger DCS ou un fichier Lua séparé | `mission.yaml` génère `veaf-config.lua` au moment du build ; code Lua personnalisé optionnel dans `mission-script.lua` |
 | **Migration de la config** | Réécriture manuelle | `.\veaf-tools.exe convert v5` — une seule commande migre `missionConfig.lua`, convertit les fichiers pipeline (préréglages, waypoints, météo, groupes d'aéronefs) et génère `mission.yaml` + `mission-script.lua`. Utilisez `migrate-config` uniquement pour migrer `missionConfig.lua` seul. |
 | **Niveaux de log des modules** | Définis par module en assignant `veafXxx.LogLevel` avant l'init | Section `modules: → MODULE_ID: logLevel:` dans `mission.yaml` ou option CLI `--log-modules` |
@@ -106,7 +106,7 @@ Exécutez le convertisseur tout-en-un :
 
 Cette commande unique gère tout en une seule passe :
 
-- **Migration de `missionConfig.lua`** — commente les appels `doFile()` qui chargent les scripts VEAF (le builder les injecte automatiquement), enveloppe les appels nus `veafXxx.initialize()` dans des gardes `if veafXxx then … end`.
+- **Migration de `missionConfig.lua`** — commente les appels `doFile()` qui chargent les scripts VEAF (le builder les injecte automatiquement), entoure les appels directs `veafXxx.initialize()` de gardes `if veafXxx then … end`.
 - **Conversion des configs pipeline** — convertit les fichiers de config v5 (préréglages radio, waypoints, météo, groupes d'aéronefs) du format Lua vers le YAML v6.
 - **Génération de `mission.yaml`** — crée `mission.yaml` avec les sections `modules:` et `pipeline:` correctes.
 - **Promotion de `src/mission/` en v6** — réécrit le `.miz` éclaté (`src/mission/`) au format v6 : un build de base migre les triggers v5 hérités **sur disque**, après avoir sauvegardé l'original dans `backup_v5/src/mission/`. Activé par défaut ; tout le contenu de l'éditeur (groupes, routes, unités) est préservé — seule la couche de triggers v5 hérités est purgée. Utilisez `--no-promote` pour l'ignorer.
@@ -129,21 +129,21 @@ Si votre pipeline contient des versions météo `realweather`, fournissez le cod
 
 Les anciens triggers DCS `DO SCRIPT FILE` sont supprimés automatiquement par `veaf-tools mission build` à l'étape suivante — aucune action manuelle requise.
 
-> **Promotion de `src/mission/` en v6 (activée par défaut)** : `convert-v5` termine en réécrivant `src/mission/` au format v6 (build de base + extraction), ce qui rend la bascule v6 définitive et évite de re-migrer les triggers v5 à chaque build. L'original est sauvegardé dans `backup_v5/src/mission/`. Si vous préférez d'abord vérifier les configs générées et builder vous-même, désactivez l'étape avec `--no-promote` ; vous pourrez relancer `convert-v5` plus tard pour promouvoir.
+> **Promotion de `src/mission/` en v6 (activée par défaut)** : `convert-v5` termine en réécrivant `src/mission/` au format v6 (build de base + extraction), ce qui rend la bascule v6 définitive et évite de re-migrer les triggers v5 à chaque build. L'original est sauvegardé dans `backup_v5/src/mission/`. Si vous préférez d'abord vérifier les configs générées et construire vous-même, désactivez l'étape avec `--no-promote` ; vous pourrez relancer `convert-v5` plus tard pour promouvoir.
 
 > **Si vous n'avez besoin de migrer que `missionConfig.lua`** sans convertir les fichiers pipeline, utilisez `.\veaf-tools.exe convert migrate-config src\scripts\missionConfig.lua` directement.
 
 #### 4. Vérifier les patterns v5 supprimés
 
-Ce que devient chaque construction v5 — certaines ont été renommées, d'autres sont inchangées et n'ont donc rien à migrer :
+Ce que devient chaque élément de la v5 — certains ont été renommés, d'autres sont inchangées et n'ont donc rien à migrer :
 
 | v5 | v6 |
 |----|-----|
-| `veaf.SecurityDisabled = true` | Les **deux** orthographes fonctionnent : `veafSecurity.SecurityDisabled` est le nom recommandé, `veaf.SecurityDisabled` reste honoré. Rien à changer dans l'urgence |
-| `veafSpawn.Keyphrase` défini au niveau global | Toujours `veafSpawn.Keyphrase` — inchangé |
+| `veaf.SecurityDisabled = true` | Toujours `veaf.SecurityDisabled` — inchangé. L'ancien `veafSecurity.SecurityDisabled` marche encore, mais il est déprécié et écrit un avertissement dans `dcs.log` : remplacez-le par `veaf.SecurityDisabled`. En v6, le plus simple reste `security: disabled: true` dans `mission.yaml` |
+| `veafSpawn.SpawnKeyphrase` défini au niveau global | Toujours `veafSpawn.SpawnKeyphrase` — inchangé |
 | Table `veafAssets.Assets` inline | Même format de table — inchangé |
 | Chargement de fichiers `.lua` individuels via `DO SCRIPT FILE` | Automatique — ne pas ajouter ces triggers manuellement |
-| Scripts `IADS` chargés manuellement | Chargez-les via `src/scripts/` — ils sont pris en charge automatiquement |
+| Scripts `IADS` chargés manuellement | Skynet est livré avec VEAF : activez `modules.SKYNET` dans `mission.yaml`, sans copier le script. Un autre script à vous va dans `src/scripts/`, qui est chargé automatiquement |
 
 #### 5. Vérifier avec un build de test
 
@@ -153,18 +153,19 @@ Ce que devient chaque construction v5 — certaines ont été renommées, d'autr
 
 Ouvrez le `.miz` résultant dans DCS, chargez la mission et confirmez :
 - Pas de triggers `DO SCRIPT FILE` en double dans l'éditeur de triggers
-- Le trigger chargeur VEAF MCT v6 est présent (nommé quelque chose comme `VEAF scripts loader`)
+- Les triggers de chargement VEAF MCT v6 sont présents : `VEAF scripts loading method`, `VEAF scripts loading - static`, `Mission scripts loading - static`…
 - Les menus radio et les commandes de marqueurs fonctionnent comme prévu
 
 #### 6. Configurer le contrôle de version
 
+Créez d'abord le fichier `.gitignore` (voir le [.gitignore recommandé](#recommended-gitignore)) : `published/`, `veaf-tools.exe` et `*.miz` sont des artefacts de build, ils ne vont pas dans Git.
+Puis :
+
 ```powershell
 git init
-git add src/ .gitignore
+git add src/ mission.yaml .gitignore
 git commit -m "feat: migration de ma-mission vers VEAF MCT v6"
 ```
-
-Ajoutez `published/` et `*.miz` à `.gitignore` — ce sont des artefacts de build.
 
 #### Une mission avec sa propre couche de scripts {#own-script-layer}
 
@@ -216,11 +217,13 @@ cd ma-mission
 
 #### 2. Installer VEAF MCT v6
 
+Copiez `veaf-tools-updater.exe` dans le dossier et exécutez :
+
 ```powershell
 .\veaf-tools-updater.exe
 ```
 
-#### 3. Extraire le .miz vanilla puis builder
+#### 3. Extraire le .miz vanilla puis construire
 
 Extrayez votre `.miz` vanilla dans le dossier source, puis lancez le build qui injecte les scripts VEAF MCT et reconstruit un nouveau `.miz` :
 
@@ -230,10 +233,10 @@ Extrayez votre `.miz` vanilla dans le dossier source, puis lancez le build qui i
 ```
 
 Cela :
-1. Extrait `vanilla.miz` dans `src/mission/`
-2. Crée `mission.yaml` et `src/scripts/mission-script.lua` par défaut
-3. Injecte le trigger chargeur VEAF MCT v6
-4. Reconstruit un nouveau `.miz` à côté du dossier
+1. `extract` extrait `vanilla.miz` dans `src/mission/`
+2. `build` crée les fichiers par défaut qui manquent : `mission.yaml`, `src/scripts/mission-script.lua`…
+3. `build` injecte les triggers de chargement VEAF MCT v6
+4. `build` écrit un nouveau `.miz` daté dans le dossier de la mission
 
 #### 4. Optionnel : préparer le dossier avec les défauts seulement
 
@@ -263,10 +266,10 @@ modules:
     enabled: true
   SPAWN:
     enabled: true
-  # Décommenter pour activer les missions CAS :
+  # Les missions CAS sont actives par défaut ; pour les couper :
   # CASMISSION:
-  #   enabled: true
-  # Décommenter pour activer les opérations carrier :
+  #   enabled: false
+  # Décommenter pour activer les opérations de porte-avions :
   # CARRIER:
   #   enabled: true
 ```
@@ -278,7 +281,7 @@ Consultez la [référence YAML](../MISSION_YAML_REFERENCE.md) et les guides de s
 #### 6. Conserver votre contenu de mission existant
 
 Tout ce que vous avez construit dans l'éditeur de missions DCS (unités, triggers, waypoints, zones) est préservé. VEAF ne supprime ni n'écrase le contenu de la mission — il se contente de :
-- Ajouter un seul trigger de chargeur au démarrage de la mission
+- Ajouter ses triggers de chargement au démarrage de la mission
 - Ajouter des entrées de menu radio F10 au moment de l'exécution
 - Répondre aux commandes de marqueurs sur la carte F10
 
@@ -287,7 +290,7 @@ Vos triggers personnalisés, statiques et groupes sont intacts.
 #### 7. Tester et itérer
 
 ```powershell
-# Rebuilder après chaque changement de config
+# Reconstruire après chaque changement de config
 .\veaf-tools.exe mission build
 ```
 
@@ -321,10 +324,11 @@ ma-mission/
 └── mission_20260516.miz        ← sortie du build (NE PAS commiter)
 ```
 
-### .gitignore recommandé
+### .gitignore recommandé {#recommended-gitignore}
 
 ```gitignore
 published/
+veaf-tools.exe
 *.miz
 *.log
 __pycache__/
@@ -358,24 +362,16 @@ L'activation/désactivation des modules se configure dans `mission.yaml` → `mo
 
 ### « impossible de charger le fichier de préréglages » après une conversion
 
-Un `src/presets.yaml` déjà présent avant la conversion pouvait être écrit selon le **schéma v5** :
-même nom, même format de fichier, mais une structure interne différente (`presets_definition:` au
-lieu de `presets_collection:`, un niveau `coalitions:` en trop, les radios définies en ligne dans
-chaque préréglage). `convert-v5` le laissait alors en place — il était au bon endroit — et le build
-échouait à l'étape suivante.
+Un `src/presets.yaml` déjà présent avant la conversion peut être écrit selon le **schéma v5** : même nom, même format de fichier, mais une structure interne différente (`presets_definition:` au lieu de `presets_collection:`, un niveau `coalitions:` en trop, les radios définies en ligne dans chaque préréglage).
 
-`convert-v5` détecte désormais ce cas **par la structure du fichier** et le réécrit sur place, en
-conservant l'original dans `backup_v5/src/presets.yaml`. Le rapport de conversion le signale, avec
-un avertissement pour chaque point qu'il n'a pas pu trancher seul (une radio dont les canaux
-couvrent plusieurs bandes, par exemple).
+`convert-v5` détecte ce cas **par la structure du fichier** et le réécrit sur place, en conservant l'original dans `backup_v5/src/presets.yaml`.
+Le rapport de conversion le signale, avec un avertissement pour chaque point qu'il n'a pas pu trancher seul (une radio dont les canaux couvrent plusieurs bandes, par exemple).
 
-Si vous éditez ce fichier à la main, sachez que le lecteur refuse maintenant une section qu'il ne
-connaît pas au lieu de l'ignorer en silence, et qu'il nomme la clé fautive, ce qu'il y a trouvé et
-ce qu'il attendait.
+Si vous éditez ce fichier à la main, sachez que le lecteur refuse une section qu'il ne connaît pas au lieu de l'ignorer en silence, et qu'il nomme la clé fautive, ce qu'il y a trouvé et ce qu'il attendait.
 
-### Le trigger "VEAF scripts loader" apparaît deux fois
+### Les scripts VEAF sont chargés deux fois
 
-Un ancien trigger `DO SCRIPT FILE` manuel coexiste avec le trigger auto-injecté v6. `veaf-tools mission build` supprime les anciens triggers v5 automatiquement (option `--migrate-from-v5`, active par défaut) — relancer le build suffit. Une suppression manuelle dans l'éditeur DCS n'est nécessaire que si vous avez explicitement désactivé cette migration (`--no-migrate-from-v5`).
+Un ancien trigger `DO SCRIPT FILE` manuel coexiste avec les triggers de chargement injectés par la v6. `veaf-tools mission build` supprime les anciens triggers v5 automatiquement (option `--migrate-from-v5`, active par défaut) — relancer le build suffit. Une suppression manuelle dans l'éditeur DCS n'est nécessaire que si vous avez explicitement désactivé cette migration (`--no-migrate-from-v5`).
 
 ### Les menus radio n'apparaissent pas
 
@@ -418,4 +414,4 @@ Exécutez `.\veaf-tools-updater.exe` d'abord — le dossier `published/` est man
 
 - [Guide du créateur de missions](GUIDE.md) — workflow général de création de missions
 - [Référence des scripts](scripts/README.md) — tous les modules disponibles
-- [Référence CLI](../CLI_REFERENCE.md) — les 37 commandes de `veaf-tools`, arguments et options
+- [Référence CLI](../CLI_REFERENCE.md) — les 49 commandes de `veaf-tools`, arguments et options

@@ -633,7 +633,12 @@ local function _isWW2()
   return veaf.config.ww2 or veaf.config.era == veaf.ERA.WW2
 end
 
+--- The side whose short-range air defence a side draws: itself, unless a campaign gave it another one
+--- (`veafCasMission.applyTypeTables`, `air_defense_like`).
+veafCasMission.AIR_DEFENSE_STYLE = {}
+
 local function _addDefenseForGroups(group, side, defense, multiple, forInfantry)
+  side = veafCasMission.AIR_DEFENSE_STYLE[side] or side
   veaf.loggers.get(veafCasMission.Id):trace(
     string.format(
       "_addDefenseForGroups(defense=[%s], side=[%s], multiple=[%s], forInfantry=[%s])",
@@ -794,6 +799,7 @@ end
 --- has its own variant of that level in veaf-units.yaml, `generateAirDefenseGroup-<SIDE>-<N>` otherwise
 function veafCasMission.generateAirDefenseGroup(groupName, defense, side)
   side = side or veafCasMission.SIDE_RED
+  side = veafCasMission.AIR_DEFENSE_STYLE[side] or side
 
   -- generate a primary air defense platoon
   local _actualDefense = defense
@@ -878,6 +884,66 @@ veafCasMission.MEDIUM_RANGE_AIR_DEFENSE_GROUPS = {
     [veaf.ERA.WW2] = { "generateAirDefenseGroup-RED-WW2-4" },
   },
 }
+
+--- The side a campaign's `garrison_types` block names, as the side tables are keyed.
+local TYPE_TABLE_SIDES = { red = coalition.side.RED, blue = coalition.side.BLUE }
+
+--- Replace, for the mission's era, the types a side's garrisons are drawn from with the ones a campaign declares
+--- (FEAT-CAMPAIGN-CHAINED-MISSIONS 05): red Western or Israeli equipment against blue players, say. What the
+--- block does not name stays as the tables above have it.
+--- `spec[side]` may hold `armor` and `infantry_ifv` (a list of types per armour level), `infantry` and the two
+--- battery lists `long_range_sam` and `medium_range_sam` (a list of types or group aliases), and `air_defense_like`:
+--- the side whose short-range air defence this side draws, since those levels are written into the code per side.
+--- @param spec table the data table's `garrison_types`
+--- @return boolean true when something was replaced
+function veafCasMission.applyTypeTables(spec)
+  if type(spec) ~= "table" then
+    return false
+  end
+  local era = veaf.config.era or veaf.ERA.MODERN
+  local changed = false
+  local function list(value)
+    return type(value) == "table" and #value > 0 and value or nil
+  end
+  local function byLevel(target, levels)
+    if type(levels) ~= "table" then
+      return
+    end
+    for level, types in pairs(levels) do
+      if list(types) and tonumber(level) then
+        target[tonumber(level)] = types
+        changed = true
+      end
+    end
+  end
+  for sideName, tables in pairs(spec) do
+    local side = TYPE_TABLE_SIDES[sideName]
+    if side and type(tables) == "table" then
+      veafCasMission.ARMOR_TYPES[side][era] = veafCasMission.ARMOR_TYPES[side][era] or {}
+      byLevel(veafCasMission.ARMOR_TYPES[side][era], tables.armor)
+      veafCasMission.INFANTRY_IFV_TYPES[side][era] = veafCasMission.INFANTRY_IFV_TYPES[side][era] or {}
+      byLevel(veafCasMission.INFANTRY_IFV_TYPES[side][era], tables.infantry_ifv)
+      if list(tables.infantry) then
+        veafCasMission.INFANTRY_TYPES[side][era] = tables.infantry
+        changed = true
+      end
+      if list(tables.long_range_sam) then
+        veafCasMission.LONG_RANGE_AIR_DEFENSE_GROUPS[side][era] = tables.long_range_sam
+        changed = true
+      end
+      if list(tables.medium_range_sam) then
+        veafCasMission.MEDIUM_RANGE_AIR_DEFENSE_GROUPS[side][era] = tables.medium_range_sam
+        changed = true
+      end
+      local like = TYPE_TABLE_SIDES[tables.air_defense_like]
+      if like then
+        veafCasMission.AIR_DEFENSE_STYLE[side] = like ~= side and like or nil
+        changed = true
+      end
+    end
+  end
+  return changed
+end
 
 --- A battery drawn from one of the tables above, for the mission's era and the side, with the era's swaps.
 local function _generateBattery(groups, caller, groupName, side)

@@ -53,7 +53,7 @@ non-zero on a mere warning too. That is the command for a script; the build pref
 ## If your message is not here {#not-listed}
 
 These pages do not cover everything, and there is no point pretending otherwise: the tools can print
-about **a hundred** different messages, many of which are plain progress reports ("Injecting VEAF
+**several hundred** different messages, many of which are plain progress reports ("Injecting VEAF
 scripts…") or say everything they have to say in their own sentence.
 
 What these pages cover are the messages that actually cost somebody something: the ones that block,

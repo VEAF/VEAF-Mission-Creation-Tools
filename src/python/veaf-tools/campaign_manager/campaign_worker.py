@@ -28,8 +28,18 @@ from campaign_manager.mission_conditions import folder_date
 from campaign_manager.mission_deck import MissionDeckReport, mission_deck
 from campaign_manager.mission_picture import find_built_mission, read_mission_picture
 from campaign_manager.models import CampaignDefinition, CampaignState, Objective
+from campaign_manager.national_economy import NationalEconomy, national_economy, with_national_economy
 from campaign_manager.next_mission import BRIEFING_LANGUAGES, NextMissionReport, prepare_next_mission
 from campaign_manager.objective_waypoints import flight_plan_numbers
+from campaign_manager.registry import (
+    REGISTRY_FILE,
+    CampaignRegistry,
+    load_registry,
+    read_result,
+    record_result,
+    save_registry,
+)
+from campaign_manager.sectors import mission_view
 from campaign_manager.theatre_dossier import theatre_dossier
 from campaign_manager.theatre_kneeboard import kneeboard_pages, write_kneeboard
 from campaign_manager.turn_manager import (
@@ -215,11 +225,63 @@ class CampaignWorker:
             folder=archive,
         )
 
-    def next(self, players: tuple[int, int] | None = None) -> tuple[list[ValidationIssue], NextMissionReport | None]:
+    def _chain(
+        self, campaign: CampaignDefinition, result: Path | None
+    ) -> tuple[
+        list[ValidationIssue],
+        CampaignDefinition | None,
+        CampaignState | None,
+        CampaignRegistry | None,
+        NationalEconomy | None,
+    ]:
+        """Cut a campaign of chained missions down to the mission being built.
+
+        The registry says which mission that is: the one after the last finished. A result file, when given, finishes
+        the mission being played first. Nothing is written here: the caller saves the registry once the mission is built.
+
+        Args:
+            campaign: The campaign, with sectors.
+            result: The result file of the mission just finished, or ``None``.
+
+        Returns:
+            Every issue found, then the campaign as the coming mission sees it, its starting state, the registry
+            including the result and the enemy's economy computed for the mission; all ``None`` when any issue is an
+            error.
+        """
+        registry, issues = load_registry(self.folder / REGISTRY_FILE, campaign.name)
+        if registry is None:
+            return issues, None, None, None, None
+        if result is not None:
+            finished, read_issues = read_result(result)
+            if finished is None:
+                return issues + read_issues, None, None, None, None
+            if registry.current > len(campaign.sectors):
+                return [*issues, ValidationIssue(ERROR, t("campaign.issue.chain_finished"))], None, None, None, None
+            recorded, record_issues = record_result(registry, finished, campaign.sectors[registry.current - 1].name)
+            if recorded is None:
+                return issues + record_issues, None, None, None, None
+            if finished.outcome == "defeat":
+                # a lost mission is played again: it is recorded, and the next one is the same sector
+                recorded.missions.pop()
+            registry = recorded
+        if registry.current > len(campaign.sectors):
+            return [*issues, ValidationIssue(ERROR, t("campaign.issue.chain_finished"))], None, None, None, None
+        view = mission_view(campaign, registry.current)
+        economy = national_economy(campaign, registry, view)
+        view = with_national_economy(view, economy, campaign)
+        state = initial_state(view)
+        state.mission = registry.current - 1
+        return issues, view, state, registry, economy
+
+    def next(
+        self, players: tuple[int, int] | None = None, result: Path | None = None
+    ) -> tuple[list[ValidationIssue], NextMissionReport | None]:
         """Create, or refresh, the next mission's folder: ``missions/mission-NN/mission``.
 
         Args:
             players: How many players are expected tonight, beating `campaign.yaml`'s `players`.
+            result: The result file of the mission just won, for a campaign of chained missions: it is recorded in the
+                registry and the next sector is built. Without it the mission being played is built again.
 
         Returns:
             Every issue found, and the report — ``None`` when any issue is an error.
@@ -227,14 +289,26 @@ class CampaignWorker:
         campaign, issues = load_campaign(self.campaign_file)
         if campaign is None:
             return issues, None
-        if not self.state_file.exists():
-            return [*issues, ValidationIssue(ERROR, t("campaign.issue.not_started", path=self.state_file))], None
-        state, state_issues = load_state(self.state_file)
-        if state is None:
-            return issues + state_issues, None
-        mismatch = validate_state(campaign, state)
-        if mismatch:
-            return issues + mismatch, None
+        registry: CampaignRegistry | None = None
+        economy: NationalEconomy | None = None
+        if campaign.sectors:
+            chain_issues, view, state, registry, economy = self._chain(campaign, result)
+            if view is None or state is None:
+                return issues + chain_issues, None
+            issues = issues + chain_issues
+            campaign = view
+        else:
+            if result is not None:
+                return [*issues, ValidationIssue(ERROR, t("campaign.issue.result_without_sectors"))], None
+            if not self.state_file.exists():
+                return [*issues, ValidationIssue(ERROR, t("campaign.issue.not_started", path=self.state_file))], None
+            loaded, state_issues = load_state(self.state_file)
+            if loaded is None:
+                return issues + state_issues, None
+            state = loaded
+            mismatch = validate_state(campaign, state)
+            if mismatch:
+                return issues + mismatch, None
         issues = issues + campaign_warnings(campaign, self.folder)
         folder = self.mission_folder(state.mission + 1) / MISSION_SUBFOLDER
         # the tasks name the zones the waypoints go to; a defect in briefing.yaml is the deck's to report
@@ -278,8 +352,13 @@ class CampaignWorker:
                 )
             except (OSError, KeyError, ValueError) as error:
                 issues.append(ValidationIssue(WARNING, t("campaign.issue.kneeboard_failed", error=error)))
+        if registry is not None and result is not None:
+            save_registry(registry, self.folder / REGISTRY_FILE)
         return issues, replace(
-            report, deck=deck.path if deck else None, mission_deck=deck.mission_deck if deck else None
+            report,
+            deck=deck.path if deck else None,
+            mission_deck=deck.mission_deck if deck else None,
+            economy=economy,
         )
 
     def briefing(self) -> tuple[list[ValidationIssue], DeckReport | None]:
@@ -293,14 +372,21 @@ class CampaignWorker:
         campaign, issues = load_campaign(self.campaign_file)
         if campaign is None:
             return issues, None
-        if not self.state_file.exists():
-            return [*issues, ValidationIssue(ERROR, t("campaign.issue.not_started", path=self.state_file))], None
-        state, state_issues = load_state(self.state_file)
-        if state is None:
-            return issues + state_issues, None
-        mismatch = validate_state(campaign, state)
-        if mismatch:
-            return issues + mismatch, None
+        if campaign.sectors:
+            chain_issues, view, chained, _, _ = self._chain(campaign, None)
+            if view is None or chained is None:
+                return issues + chain_issues, None
+            campaign, state = view, chained
+        else:
+            if not self.state_file.exists():
+                return [*issues, ValidationIssue(ERROR, t("campaign.issue.not_started", path=self.state_file))], None
+            loaded, state_issues = load_state(self.state_file)
+            if loaded is None:
+                return issues + state_issues, None
+            state = loaded
+            mismatch = validate_state(campaign, state)
+            if mismatch:
+                return issues + mismatch, None
         deck_issues, report = self._deck(campaign, state)
         folder = self.mission_folder(state.mission + 1) / MISSION_SUBFOLDER
         # the theatre dossier needs no built mission: only the episodic mission deck reads one
@@ -376,7 +462,13 @@ class CampaignWorker:
             return issues
         issues = issues + campaign_warnings(campaign, self.folder)
         coming = 1
-        if self.state_file.exists():
+        if campaign.sectors:
+            registry, registry_issues = load_registry(self.folder / REGISTRY_FILE, campaign.name)
+            if registry is None:
+                return issues + registry_issues
+            coming = registry.completed + 1
+            campaign = mission_view(campaign, min(coming, len(campaign.sectors)))
+        elif self.state_file.exists():
             state, state_issues = load_state(self.state_file)
             if state is None:
                 return issues + state_issues

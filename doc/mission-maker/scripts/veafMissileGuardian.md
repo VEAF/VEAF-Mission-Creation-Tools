@@ -4,7 +4,7 @@
 
 ---
 
-> **Module expérimental / incomplet.** Ce module est à l'état de squelette (version `0.0.2`). Les classes décrites ci-dessous existent mais la logique de protection n'est pas encore implémentée (`veafMissileGuardian.getLargeScaleProtector()` et le watchdog du protecteur sont des ébauches). À utiliser uniquement à des fins exploratoires.
+> **Module expérimental / incomplet.** Ce module est à l'état de squelette. Les classes décrites ci-dessous existent mais la logique de protection n'est pas encore implémentée (`veafMissileGuardian.getLargeScaleProtector()` et le watchdog du protecteur sont des ébauches). À utiliser uniquement à des fins exploratoires.
 
 ---
 
@@ -16,6 +16,8 @@ Vise à intercepter et détruire les missiles entrants pour protéger des ressou
 
 ## Dépendances
 
+- `veafRadio` — menu F10
+
 ---
 
 ## Activation
@@ -24,7 +26,10 @@ Vise à intercepter et détruire les missiles entrants pour protéger des ressou
 veafMissileGuardian.initialize()
 ```
 
-`initialize()` construit le menu radio « GUARDIAN ». Puis définir un gardien :
+> **Désactivé par défaut** dans le `mission.yaml` livré : décommentez `MISSILEGUARDIAN: true` sous `modules:`.
+> Le build appelle alors `initialize()` pour vous ; ne l'écrivez pas dans `mission-script.lua`.
+
+`initialize()` construit le menu radio **GUARDIAN** (F10 → Autres → VEAF → GUARDIAN). Définissez ensuite un gardien dans `mission-script.lua` :
 
 ```lua
 local guardian = VeafMG_Guardian:new()
@@ -35,13 +40,13 @@ local guardian = VeafMG_Guardian:new()
 guardian:start()                     -- enregistrer le gestionnaire d'événements
 ```
 
-`guardian:stop()` désenregistre le gestionnaire d'événements.
+`guardian:stop()` retire le gestionnaire d'événements.
 
 ---
 
 ## Méthodes du builder (`VeafMG_Guardian`)
 
-Le gardien est construit avec `VeafMG_Guardian:new()`. Chaque setter retourne le gardien, ce qui permet le chaînage.
+Le gardien est construit avec `VeafMG_Guardian:new()`. Chaque setter renvoie le gardien, ce qui permet le chaînage.
 
 | Méthode | Description |
 |---------|-------------|
@@ -50,7 +55,7 @@ Le gardien est construit avec `VeafMG_Guardian:new()`. Chaque setter retourne le
 | `:addProtectedUnit(value)` | Ajouter une unité DCS à protéger (nom ou objet unité) |
 | `:setProtectedZone(value)` | Polygone (liste de points) délimitant la zone de protection |
 | `:start()` | Enregistrer le gestionnaire d'événements |
-| `:stop()` | Désenregistrer le gestionnaire d'événements |
+| `:stop()` | Retirer le gestionnaire d'événements |
 
 ---
 
@@ -61,15 +66,13 @@ Le gardien est construit avec `VeafMG_Guardian:new()`. Chaque setter retourne le
 | Ce que vous pouvez faire | État |
 |---|---|
 | Construire un gardien, lui donner des unités et une zone, l'attacher avec `start()` | fonctionne |
-| **Être averti** quand un tir vise une unité protégée dans la zone | fonctionne |
+| **Être averti** quand un tir vise une unité protégée dans la zone | fonctionne, si l'unité visée est pilotée par un joueur : une IA ne reçoit pas de message |
 | Faire détruire le missile en vol | **pas implémenté** — il n'y a aucun watchdog, et `veafMissileGuardian.getLargeScaleProtector()` est une ébauche qui renvoie `nil` |
 | `veafMissileGuardian.AddGuardian` / `ActivateGuardian` / `DesactivateGuardian` | **refusent** : le module n'a pas de stockage de gardiens, et la classe n'a ni `activate` ni `desactivate`. Elles écrivent un avertissement dans le journal DCS au lieu de planter |
-| Lister les gardiens depuis le menu radio | **pas implémenté** : le menu « GUARDIAN » ne contient qu'une entrée d'aide |
+| Lister les gardiens depuis le menu radio | **pas implémenté** : le menu **GUARDIAN** ne contient qu'une entrée **AIDE** |
 
-Jusqu'à la 6.15.36, l'avertissement au pilote était suivi d'une **erreur Lua à chaque tir** (le protecteur
-manquant), et les trois verbes ci-dessus plantaient sur une fonction qui n'avait jamais été écrite. Le
-comportement que cette page décrit — avertir la cible — est donc désormais complet ; le reste est
-explicitement refusé plutôt que silencieusement cassé.
+Jusqu'à la 6.15.36, l'avertissement au pilote était suivi d'une **erreur Lua à chaque tir** (le protecteur manquant), et les trois verbes ci-dessus plantaient sur une fonction qui n'avait jamais été écrite.
+Le comportement que cette page décrit — avertir la cible — est donc désormais complet ; le reste est explicitement refusé plutôt que silencieusement cassé.
 
 ## Notes
 

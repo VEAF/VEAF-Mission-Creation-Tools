@@ -57,6 +57,7 @@ local _moduleOrder = {
   "veafGroundAI",
   "veafMissileGuardian",
   "veafCampaign",
+  "veafCampaignObjectives",
   "veafCampaignOps",
   "veafCampaignEconomy",
   "veafCampaignLogistics",

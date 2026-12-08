@@ -128,20 +128,29 @@ end
 
 local SAVE = "C:\\Saved Games\\DCS\\Missions\\Saves\\Caucasus Front\\persistent.state"
 
---- Players' aircraft where the list says, as coalition.getPlayers hands them over: blue unless `side` says.
+--- Players' aircraft where the list says, as coalition.getPlayers hands them over: blue unless `side` says,
+--- or `{ [BLUE] = points, [RED] = points }` with `side` "both". In the air at 200 m/s unless a point says
+--- `ground = true`, or its `y` (altitude, the ground being at 0) and `speed` (m/s).
 local function playersAt(points, side)
+  local bySide = points
+  if side ~= "both" then
+    bySide = { [side or BLUE] = points }
+  end
   coalition.getPlayers = function(asked)
-    if asked ~= (side or BLUE) then
-      return {}
-    end
     local units = {}
-    for _, point in ipairs(points) do
+    for _, point in ipairs(bySide[asked] or {}) do
       table.insert(units, {
         isExist = function()
           return true
         end,
+        inAir = function()
+          return not point.ground
+        end,
+        getVelocity = function()
+          return { x = point.ground and 0 or (point.speed or 200), y = 0, z = 0 }
+        end,
         getPoint = function()
-          return { x = point.x, y = 0, z = point.z or 0 }
+          return { x = point.x, y = point.y or 0, z = point.z or 0 }
         end,
         -- `ammo`: the `desc` of what the aircraft carries, two of each (FEAT-CAMPAIGN-CONVOYS-FOLLOW-STRIKERS)
         getAmmo = function()
@@ -316,6 +325,96 @@ function TestCampaignAirfields:test_dcs_captures_no_airfield_of_a_persistent_cam
   veafCampaign.initialize()
   world.getAirbases = saved
   luaunit.assertEquals(calls, { { "Minakh", false } })
+end
+
+--- Airbases that answer getByName, and a recorder standing for veafTransportMission.followCampaignOwner.
+local function followedOwners()
+  local followed, setTo = {}, {}
+  local savedGetByName, savedTransport = Airbase.getByName, veafTransportMission
+  Airbase.getByName = function(name)
+    return {
+      autoCapture = function() end,
+      setCoalition = function(_, side)
+        setTo[name] = side
+      end,
+    }
+  end
+  veafTransportMission = {
+    followCampaignOwner = function(name, side, announce)
+      -- after setCoalition: the logistics read the owner DCS was given
+      table.insert(followed, { name, side, announce, setTo[name] == side })
+    end,
+  }
+  return followed, function()
+    Airbase.getByName, veafTransportMission = savedGetByName, savedTransport
+  end
+end
+
+function TestCampaignAirfields:test_the_logistics_follow_the_owner_the_campaign_sets()
+  -- FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS 02: Taftanaz, red in the .miz, blue in the campaign, had no logistics
+  local data = persistentData()
+  data.zones[1].airbase = "Kobuleti"
+  data.zones[2].airbase = "Senaki-Kolkhi"
+  veafCampaign.data = data
+  local followed, restore = followedOwners()
+  veafCampaign.initialize()
+  local atLoad = #followed
+  veafCampaign.zones["Senaki"]:capturedBy("blue")
+  veafCampaign.zones["Kobuleti"]:becomeNeutral()
+  restore()
+  luaunit.assertEquals(atLoad, 2)
+  luaunit.assertEquals(followed[1], { "Kobuleti", BLUE, false, true }, "at load, silent")
+  luaunit.assertEquals(followed[2], { "Senaki-Kolkhi", RED, false, true })
+  luaunit.assertEquals(followed[3], { "Senaki-Kolkhi", BLUE, true, true }, "a capture is announced")
+  luaunit.assertEquals(followed[4], { "Kobuleti", coalition.side.NEUTRAL, true, true }, "a zone turned neutral too")
+end
+
+function TestCampaignAirfields:test_without_the_logistics_module_the_campaign_still_sets_its_airbases()
+  local data = persistentData()
+  data.zones[1].airbase = "Kobuleti"
+  veafCampaign.data = data
+  local _, restore = followedOwners()
+  veafTransportMission = nil
+  local ok = pcall(veafCampaign.initialize)
+  restore()
+  luaunit.assertTrue(ok)
+end
+
+function TestCampaignAirfields:test_an_objective_without_a_runway_has_its_logistics_follow_the_owner()
+  -- FEAT-CAMPAIGN-OBJECTIVE-LOGISTICS 01: Rex, 2026-12-07, no green zone on a captured objective
+  local data = persistentData()
+  data.zones[1].airbase = "Kobuleti" -- an airdrome: its AB_ zone, never an OBJ_ one
+  data.zones[2].airbase = "a FARP" -- a helipad has no runway
+  data.zones[3].radius = 3000
+  veafCampaign.data = data
+  local followed = {}
+  local savedGetByName, savedTransport = Airbase.getByName, veafTransportMission
+  Airbase.getByName = function(name)
+    return {
+      getDesc = function()
+        return { category = name == "Kobuleti" and Airbase.Category.AIRDROME or Airbase.Category.HELIPAD }
+      end,
+    }
+  end
+  veafTransportMission = {
+    followCampaignObjective = function(name, point, radius, side, atLoad, displayName)
+      table.insert(followed, { name = name, x = point.x, radius = radius, side = side, atLoad = atLoad, displayName = displayName })
+    end,
+  }
+  local ok, failure = pcall(function()
+    veafCampaign.initialize()
+    veafCampaign.zones["Poti"]:capturedBy("blue")
+    veafCampaign.zones["Zugdidi"]:becomeNeutral()
+  end)
+  Airbase.getByName, veafTransportMission = savedGetByName, savedTransport
+  luaunit.assertTrue(ok, tostring(failure))
+
+  luaunit.assertEquals(#followed, 5)
+  luaunit.assertEquals(followed[1], { name = "Senaki", x = 50000, radius = 2000, side = RED, atLoad = true, displayName = "Senaki" })
+  luaunit.assertEquals(followed[2], { name = "Poti", x = 100000, radius = 3000, side = RED, atLoad = true, displayName = "Poti" })
+  luaunit.assertEquals(followed[3].name, "Zugdidi")
+  luaunit.assertEquals({ followed[4].name, followed[4].side, followed[4].atLoad }, { "Poti", BLUE, false }, "a capture owes the hold")
+  luaunit.assertEquals({ followed[5].name, followed[5].side, followed[5].atLoad }, { "Zugdidi", coalition.side.NEUTRAL, false })
 end
 
 -- ---------------------------------------------------------------------------
@@ -621,6 +720,63 @@ function TestCampaignDormancy:test_a_friendly_player_wakes_nothing()
   veafCampaign.initialize()
   playersAt({ { x = 102000 } }, RED)
   passes(4)
+  luaunit.assertFalse(veafCampaign.zones["Poti"].awake)
+end
+
+-- FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS 01: on 2026-12-07 Rex landed at Taftanaz, a blue zone of the rear,
+-- and found it empty. Poti is red and in the rear: red players are its friends.
+
+function TestCampaignDormancy:test_a_friendly_player_on_the_ground_in_his_zone_wakes_it()
+  veafCampaign.data = persistentData()
+  veafCampaign.initialize()
+  playersAt({ { x = 101000, ground = true } }, RED)
+  passes(3)
+  luaunit.assertTrue(veafCampaign.zones["Poti"].awake)
+  luaunit.assertEquals(veafCampaign.zones["Poti"].wakeReason, "friendly")
+  local said = 0
+  for _, line in ipairs(dcs_mocks.logs) do
+    if line.text:find("wakes for a friendly player, 1 km", 1, true) then
+      said = said + 1
+    end
+  end
+  luaunit.assertEquals(said, 1)
+end
+
+function TestCampaignDormancy:test_a_friendly_helicopter_coming_in_low_and_slow_wakes_it()
+  veafCampaign.data = persistentData()
+  veafCampaign.initialize()
+  playersAt({ { x = 104000, y = 100, speed = 30 } }, RED) -- 4 km out, 100 m, 108 km/h
+  passes(3)
+  luaunit.assertTrue(veafCampaign.zones["Poti"].awake)
+end
+
+function TestCampaignDormancy:test_a_friendly_player_high_fast_or_far_wakes_nothing()
+  veafCampaign.data = persistentData()
+  veafCampaign.initialize()
+  playersAt({
+    { x = 101000, y = 1000, speed = 30 }, -- slow, but 1000 m up
+    { x = 101000, y = 100, speed = 100 }, -- low, but 360 km/h
+    { x = 108000, ground = true }, -- on the ground 8 km away
+  }, RED)
+  passes(4)
+  luaunit.assertFalse(veafCampaign.zones["Poti"].awake)
+end
+
+function TestCampaignDormancy:test_the_friendly_wake_settings_are_read_from_the_campaign()
+  veafCampaign.data = persistentData({ friendly_wake_radius = 10000, friendly_wake_altitude = 2000, friendly_wake_speed = 400 })
+  veafCampaign.initialize()
+  playersAt({ { x = 108000, y = 1000, speed = 100 } }, RED) -- 8 km, 1000 m, 360 km/h
+  passes(3)
+  luaunit.assertTrue(veafCampaign.zones["Poti"].awake)
+end
+
+function TestCampaignDormancy:test_under_the_cap_an_enemy_wins_over_a_friend()
+  -- one rear zone awake at most: Zugdidi wanted by an enemy player, Poti by a friend on its field
+  veafCampaign.data = persistentData({ max_awake_zones = 1, wake_radius = 10000 })
+  veafCampaign.initialize()
+  playersAt({ [BLUE] = { { x = 152000 } }, [RED] = { { x = 100500, ground = true } } }, "both")
+  passes(4)
+  luaunit.assertTrue(veafCampaign.zones["Zugdidi"].awake)
   luaunit.assertFalse(veafCampaign.zones["Poti"].awake)
 end
 
@@ -931,6 +1087,138 @@ function TestCampaignReinforce:test_a_unit_brought_back_does_not_stand_on_its_wr
   local unit = senaki.entry.garrison[1].units[1]
   luaunit.assertEquals({ unit.x, unit.z }, { added.units[1].x, added.units[1].y }, "recorded where it now stands")
   luaunit.assertEquals({ unit.homeX, unit.homeZ }, { 10, 20 }, "its first place is kept")
+end
+
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 05: the wreck is cleared with `world.removeJunk`, then the unit stands where it stood
+--- Record what `world.removeJunk` is asked and in which order with the spawn; `cleared` is what it answers.
+local function junkSpy(self, cleared)
+  self.events, self.junk = {}, {}
+  self.savedRemoveJunk, self.savedAddGroup = world.removeJunk, veaf.addGroup
+  local this = self
+  world.removeJunk = function(volume)
+    table.insert(this.events, "clear")
+    table.insert(this.junk, volume)
+    return cleared
+  end
+  local addGroup = veaf.addGroup
+  veaf.addGroup = function(group)
+    table.insert(this.events, "spawn")
+    return addGroup(group)
+  end
+end
+
+local function junkRestore(self)
+  world.removeJunk, veaf.addGroup = self.savedRemoveJunk or world.removeJunk, self.savedAddGroup or veaf.addGroup
+end
+
+function TestCampaignReinforce:test_the_real_place_of_a_death_is_recorded()
+  local data = persistentData()
+  data.zones[2].garrison = garrison("Senaki", {})
+  veafCampaign.data = data
+  veafCampaign.initialize()
+  veafCampaign.zones["Senaki"]:spawnGroup(1) -- indexes its units
+  veafCampaign.onUnitDead({
+    initiator = {
+      unitName = veafCampaign.unitName(veafCampaign.zones["Senaki"].entry.garrison[1], 1),
+      getPoint = function()
+        return { x = 333, y = 5, z = 444 }
+      end,
+    },
+  })
+  local unit = veafCampaign.zones["Senaki"].entry.garrison[1].units[1]
+  luaunit.assertFalse(unit.alive)
+  luaunit.assertEquals({ unit.diedX, unit.diedZ }, { 333, 444 })
+end
+
+function TestCampaignReinforce:test_a_unit_whose_death_place_is_unknown_is_still_lost()
+  local data = persistentData()
+  data.zones[2].garrison = garrison("Senaki", {})
+  veafCampaign.data = data
+  veafCampaign.initialize()
+  veafCampaign.zones["Senaki"]:spawnGroup(1)
+  veafCampaign.onUnitDead({ initiator = { unitName = veafCampaign.unitName(veafCampaign.zones["Senaki"].entry.garrison[1], 1) } })
+  local unit = veafCampaign.zones["Senaki"].entry.garrison[1].units[1]
+  luaunit.assertFalse(unit.alive)
+  luaunit.assertNil(unit.diedX)
+end
+
+function TestCampaignReinforce:test_the_wreck_is_cleared_in_a_small_sphere_where_the_unit_died_before_it_is_spawned()
+  junkSpy(self, 1)
+  local data = persistentData()
+  data.zones[2].garrison = garrison("Senaki", { 1 })
+  veafCampaign.data = data
+  veafCampaign.initialize()
+  local senaki = veafCampaign.zones["Senaki"]
+  senaki.awake = true
+  local unit = senaki.entry.garrison[1].units[1]
+  unit.diedX, unit.diedZ = 500, 600 -- a vehicle that drove away from its recorded place
+  self.events = {}
+  senaki:reinforce()
+  junkRestore(self)
+  luaunit.assertEquals(self.events, { "clear", "spawn" }, "clear, then spawn")
+  luaunit.assertEquals(#self.junk, 1)
+  luaunit.assertEquals(self.junk[1].id, world.VolumeType.SPHERE)
+  luaunit.assertEquals(self.junk[1].params.radius, veafCampaign.WRECK_CLEAR_RADIUS)
+  luaunit.assertTrue(veafCampaign.WRECK_CLEAR_RADIUS <= 20, "a small sphere, never the whole zone")
+  luaunit.assertEquals({ self.junk[1].params.point.x, self.junk[1].params.point.z }, { 500, 600 })
+  luaunit.assertNil(unit.diedX, "the death is forgotten once its wreck is cleared")
+end
+
+function TestCampaignReinforce:test_a_unit_brought_back_after_its_wreck_was_cleared_stands_where_it_stood()
+  junkSpy(self, 1)
+  local data = persistentData()
+  data.zones[2].garrison = garrison("Senaki", { 1 })
+  veafCampaign.data = data
+  veafCampaign.initialize()
+  local senaki = veafCampaign.zones["Senaki"]
+  senaki.awake = true
+  local unit = senaki.entry.garrison[1].units[1]
+  unit.homeX, unit.homeZ, unit.revives, unit.x, unit.z = 10, 20, 2, 40, 50 -- drifted by an earlier fallback
+  senaki:reinforce()
+  junkRestore(self)
+  local added = dcs_mocks.groupsAdded[1].group
+  luaunit.assertEquals({ added.units[1].x, added.units[1].y }, { 10, 20 })
+  luaunit.assertEquals({ unit.x, unit.z }, { 10, 20 })
+  luaunit.assertNil(unit.revives)
+end
+
+function TestCampaignReinforce:test_the_unit_aside_of_its_wreck_is_the_fallback_when_nothing_was_cleared()
+  junkSpy(self, 0)
+  local data = persistentData()
+  data.zones[2].garrison = garrison("Senaki", { 1 })
+  veafCampaign.data = data
+  veafCampaign.initialize()
+  local senaki = veafCampaign.zones["Senaki"]
+  senaki.awake = true
+  senaki:reinforce()
+  junkRestore(self)
+  local added = dcs_mocks.groupsAdded[1].group
+  luaunit.assertTrue(distance(added.units[1].x, added.units[1].y, 10, 20) >= 10)
+end
+
+function TestCampaignReinforce:test_the_number_of_wrecks_cleared_is_logged()
+  junkSpy(self, 2)
+  local data = persistentData()
+  data.zones[2].garrison = garrison("Senaki", { 1, 3 })
+  veafCampaign.data = data
+  veafCampaign.initialize()
+  dcs_mocks.logs = {}
+  veafCampaign.zones["Senaki"]:reinforce()
+  junkRestore(self)
+  luaunit.assertEquals(#dcs_mocks.findLog("4 wreck%(s%) cleared for 2 unit%(s%) brought back"), 1)
+end
+
+function TestCampaignReinforce:test_a_removeJunk_that_fails_is_no_reason_not_to_bring_the_unit_back()
+  junkSpy(self, 0)
+  world.removeJunk = function()
+    error("no junk today")
+  end
+  local data = persistentData()
+  data.zones[2].garrison = garrison("Senaki", { 1 })
+  veafCampaign.data = data
+  veafCampaign.initialize()
+  luaunit.assertTrue(veafCampaign.zones["Senaki"]:reinforce())
+  junkRestore(self)
 end
 
 function TestCampaignReinforce:test_a_unit_destroyed_again_is_brought_back_on_neither_wreck()
@@ -1358,6 +1646,30 @@ function TestCampaignConvoyGoal:test_an_assault_is_given_the_time_its_road_takes
   luaunit.assertTrue(record.ended)
 end
 
+-- FIX-CAMPAIGN-CONVOY-SPEED: Kilis to Jisr al-Shughur, 158 km of road, took 244 min at 40 km/h on 2026-12-07
+function TestCampaignConvoyGoal:test_a_supply_convoy_is_given_the_time_its_road_takes_at_supply_speed()
+  veafCampaign.data = persistentData({ convoy_timeout = 2700, assault_speed = 30, supply_speed = 70 })
+  veafCampaign.initialize()
+  local findPath = land.findPathOnRoads
+  land.findPathOnRoads = function()
+    return { { x = 0, y = 0 }, { x = 30000, y = 0 }, { x = 30000, y = 30000 } } -- 60 km of road
+  end
+  local record = { name = "Senaki - Kobuleti supply", kind = "supply", side = "red", from = "Senaki", to = "Kobuleti", sentAt = 0 }
+  veafCampaign.planConvoyTime(record, veafCampaign.zones["Senaki"], veafCampaign.zones["Kobuleti"])
+  land.findPathOnRoads = findPath
+  -- 7 min to start, 60 km at 70 km/h = 51 min: 58 min expected, not the 127 of the assault speed
+  luaunit.assertEquals(math.floor(record.expected / 60), 58)
+end
+
+function TestCampaignConvoyGoal:test_supply_and_assault_convoys_have_their_own_speed()
+  luaunit.assertEquals(veafCampaign.DYNAMIC_DEFAULTS.supply_speed, 70)
+  luaunit.assertEquals(veafCampaign.DYNAMIC_DEFAULTS.assault_speed, 55)
+  veafCampaign.data = persistentData({ assault_speed = 30, supply_speed = 80 })
+  luaunit.assertEquals(veafCampaign.convoySpeed("supply"), 80)
+  luaunit.assertEquals(veafCampaign.convoySpeed("assault"), 30)
+  luaunit.assertEquals(veafCampaign.convoySpeed(nil), 30, "a record without a kind is an assault")
+end
+
 function TestCampaignConvoyGoal:test_an_assault_that_falls_back_ends_and_counts_as_a_failure()
   veafCampaign.data = persistentData({ route_failures = 2 })
   veafCampaign.initialize()
@@ -1527,6 +1839,51 @@ end
 function TestCampaignDeliveries:test_a_jtac_team_is_not_a_delivery()
   dcs_mocks.searchObjectsObjects = { troopUnit("JTAC Group-14") }
   luaunit.assertFalse(veafCampaign.collectDeliveries(veafCampaign.zones["Kobuleti"]))
+end
+
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 04: a crate or troops cannot reinforce a zone under fire or with an enemy on the ground
+function TestCampaignDeliveries:test_a_crate_is_kept_while_the_zone_is_under_fire()
+  dcs_mocks.searchObjectsObjects = { staticAt("crate 1") }
+  veafCampaign.zones["Kobuleti"].lastLossAt = timer.getTime()
+  luaunit.assertFalse(veafCampaign.collectDeliveries(veafCampaign.zones["Kobuleti"]))
+  luaunit.assertEquals(self.destroyedCrates, {}, "the crate is not consumed")
+  luaunit.assertTrue(veafCampaign.zones["Kobuleti"]:strengthPercent() < 100)
+  veafCampaign.zones["Kobuleti"].lastLossAt = nil
+  luaunit.assertTrue(veafCampaign.collectDeliveries(veafCampaign.zones["Kobuleti"]))
+end
+
+function TestCampaignDeliveries:test_troops_are_kept_while_an_enemy_stands_on_the_ground()
+  local enemy = {
+    isExist = function()
+      return true
+    end,
+    getLife = function()
+      return 10
+    end,
+    isActive = function()
+      return true
+    end,
+    getCoalition = function()
+      return RED
+    end,
+    getName = function()
+      return "an enemy tank"
+    end,
+    getDesc = function()
+      return { category = Unit.Category.GROUND_UNIT }
+    end,
+  }
+  dcs_mocks.searchObjectsObjects = { troopUnit("Rifle squad-12"), enemy }
+  luaunit.assertFalse(veafCampaign.collectDeliveries(veafCampaign.zones["Kobuleti"]))
+  luaunit.assertTrue(veafCampaign.zones["Kobuleti"]:strengthPercent() < 100)
+  dcs_mocks.searchObjectsObjects = { troopUnit("Rifle squad-12") }
+  luaunit.assertTrue(veafCampaign.collectDeliveries(veafCampaign.zones["Kobuleti"]))
+end
+
+function TestCampaignDeliveries:test_deliver_itself_refuses_a_zone_that_cannot_be_supplied()
+  veafCampaign.zones["Kobuleti"].lastLossAt = timer.getTime()
+  luaunit.assertFalse(veafCampaign.deliver(veafCampaign.zones["Kobuleti"], "blue", "helicopter"))
+  luaunit.assertTrue(veafCampaign.zones["Kobuleti"]:strengthPercent() < 100)
 end
 
 function TestCampaignDeliveries:test_a_zone_with_nothing_missing_takes_no_delivery()

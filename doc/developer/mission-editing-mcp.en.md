@@ -132,7 +132,7 @@ A prompt **does not copy** the mission prompt: it returns a short message that g
 - **`campagne_persistante`** is a **real campaign** of several missions, played evening after evening, each a step (`campaign_next`). No mission prompt describes its steps: the message carries the sequence itself (`campaign_init` with the `multi-mission` example, `campaign_validate`, `campaign_next`) and asks for one mission at a time. It is the only one of the four with no mission prompt behind it.
 
 - An argument is a **closed** answer the mission prompt asks **first** (the map, the era, the template, the side, the name). What needs a discussion or a table to validate stays with the prompt: the scenario and objectives, a dynamic mission's front and zones, the escorts, the mission to take inspiration from.
-- **No date, time or weather**: none of the three prompts asks for them (the scenario proposes them; the Open Training derives the date from the era; a dynamic mission fixes none, the server sets it at each load).
+- **No date, time or weather**: none of the four prompts asks for them (the scenario proposes them; the Open Training derives the date from the era; a dynamic mission fixes none, the server sets it at each load).
 - The argument descriptions are in French, a pilot reads them. `langue` is `fr` or `en` (anything else is refused) and picks the language of the mission prompt and of the mission.
 - An optional field left blank (an empty string or spaces, what some clients send) counts as absent. Without `dossier`, the message tells the model to ask where to create the mission: nothing is invented.
 - A missing required argument is refused by the server (an internal error on the client side).
@@ -448,7 +448,7 @@ is moving its anchor, and the shape follows for free.
 
 **Six shapes ship because six shapes were measured**: `Line` (with `lineMode` `segment` or `segments`,
 and `closed` for a shape that joins up), `Polygon` in `rect` mode (`width`/`height`/`angle`, **no**
-points), `TextBox` (`text`/`font`/`fontSize`; the font is taken from a real drawing — one absent from DCS
+points), `TextBox` (`text`, `font_size` written as `fontSize`; the font is not a parameter, it is taken from a real drawing — one absent from DCS
 renders as nothing), and — added 2026-08-15 from `bridge-Syria-editeur.miz` (ticket 10) — `Polygon`
 in `circle` mode (`radius`, no points or angle), `oval` (`r1`/`r2`/`angle`), and `free` (`points`
 relative to the anchor like a `Line`, a free-form filled area, three or more points).
@@ -723,7 +723,7 @@ Timestamped backup before the write; no deduplication.
 Third action family: edit the **text** of the `.lua` files embedded in the `.miz`
 (`l10n/DEFAULT/**/*.lua`), **without a rebuild** — neither the raw `mission.lua` tables
 (editor-parity) nor the `mission.yaml` pipeline (VMCT action). Shared brick:
-`mission_tools.rewrite_miz_members` copies the archive through verbatim and swaps only the
+`mission_tools.miz_tools.rewrite_miz_members` copies the archive through verbatim and swaps only the
 targeted members (no Lua-table re-serialization). Timestamped backup before each write.
 
 ### `replace_in_mission_files` — generic search-replace
@@ -785,7 +785,7 @@ initialise):
 
 - `campaign_status(campaign_folder)` — where the campaign stands: missions applied, each zone's owner, garrison strength, kind and neighbours, reserves, objectives met or not, the last mission's changes. Read-only.
 - `campaign_apply(campaign_folder, state_file)` — merges a flown mission's state file, plays the turn between missions, judges the objectives, writes and returns the FR/EN debriefing; refuses a file already applied, from another campaign or skipping a mission, writing nothing.
-- `campaign_next(campaign_folder, players?)` — creates (a copy of `template/`) or refreshes `missions/mission-NN/mission`: airfields to their owner through `set_airbase_coalition`, `src/campaign-data.yaml`, the `CAMPAIGN` module in `mission.yaml`, and, on a folder it creates, the strategic situation as the briefing and the date, time and weather fixed in the mission (one mission, no variant; the day after the last mission, a solar time computed on the campaign's ground, a weather drawn with the ground visible); writes the strategic briefing deck next to it, and the mission briefing when the mission is built; returns the folder, `conditions`, the decks and the factual part of the strategic briefing in FR and EN. Its description asks Claude to set the date and time from the campaign's progress and to keep the ground visible, and to ask how many players are expected tonight: `players` (a count, or a range `"5-7"`, beating `campaign.yaml`'s `players`) writes the mission's `opposition:` block.
+- `campaign_next(campaign_folder, players?, result?)` — creates (a copy of `template/`) or refreshes `missions/mission-NN/mission`: airfields to their owner through `set_airbase_coalition`, `src/campaign-data.yaml`, the `CAMPAIGN` module in `mission.yaml`, and, on a folder it creates, the strategic situation as the briefing and the date, time and weather fixed in the mission (one mission, no variant; the day after the last mission, a solar time computed on the campaign's ground, a weather drawn with the ground visible); writes the strategic briefing deck next to it, and the mission briefing when the mission is built; returns the folder, `conditions`, the decks and the factual part of the strategic briefing in FR and EN. Its description asks Claude to set the date and time from the campaign's progress and to keep the ground visible, and to ask how many players are expected tonight: `players` (a count, or a range `"5-7"`, beating `campaign.yaml`'s `players`) writes the mission's `opposition:` block. `result` (chained missions, `sectors` in `campaign.yaml`): the `persistent.result` of the mission just won, recorded in `campaign-registry.yaml` before the next sector is built; a defeat is played again.
 - `campaign_briefing(campaign_folder)` — writes `missions/mission-NN/<operation>_mission-NN_briefing-campagne.pptx` and its strategic map from the campaign (facts) and `briefing.yaml` (prose); returns the paths, the page count, whether the prose was there, whether the map had to do without tiles, the sections `briefing.yaml` may hold, and `mission_deck`: the mission briefing (`<operation>_mission-NN_briefing-mission.pptx`, tactical maps), read from the built mission — `None` and a warning saying how to build while there is no `.miz`. Its description carries the writing rules: a military situation brief, no game mechanics outside the annex, the enemy kept to uneven intelligence.
 
 - `campaign_init(campaign_folder, example?)` — with `example` (`persistent` or `multi-mission`), on a folder with no `campaign.yaml`: copies the shipped example (`published/src/defaults/campaign-folder-persistent` or `campaign-folder`, else the repository's) and creates the folder, draws no state, and returns `{started: false, copied}`. Without `example`: `campaign init`, the starting state drawn from `campaign.yaml`, returning `{started: true, state_file, warnings}`. Never overwrites a `campaign.yaml` nor a state (lot FEAT-PERSISTENT-CAMPAIGN-AI).
@@ -872,7 +872,7 @@ Each one is the matching `veaf-tools campaign` command (`campaign_manager.Campai
   about a vehicle, static or FARP at 0 m (in the sea) and a ship above 0 m (on land), where the theatre
   has an elevation grid; otherwise "surface not checked". 3 m is land: DCS never reads below 0 (ticket 04).
 - `add_air_group(task="AFAC")` — a **laser drone** like GermanyCW-v6's: first point with
-  `SetUnlimitedFuel` then a `Circle` orbit at the group's altitude and speed. The lasing is CTLD's, from the
+  `SetUnlimitedFuel` then a `Circle` orbit at the group's altitude and speed, **only for an air start** (`start: "air"`); on any other start no orbit is written and the action returns a warning. The lasing is CTLD's, from the
   `modules.ASSETS` entry (`jtac`, `freq`, `mod`); CTLD moves it to `JTAC_droneAltitude`, it designates
   vehicles only, within 10 km (ticket 06).
 - `geocode`: one request a second at most (Nominatim); a 429 waits what `Retry-After` asks (30 s at most)
@@ -1194,7 +1194,7 @@ with its rule and the consuming module. Check a proposed name against these befo
 Read-only. A **locator** (not a schema validator): confirms a VEAF module exists (via the
 canonical `lua_module_scanner` list), returns its doc page, and — when `mission_yaml_path` is
 given — its enabled state. Each module's config keys live in its doc page.
-It knows the community scripts the build ships too (CTLD, CSAR, AIEN, STTS, TUM, MIST): `kind` is `veaf` or `community`.
+It knows the community scripts the build ships too (CTLD, CSAR, AIEN, STTS, TUM, MIST, Skynet): `kind` is `veaf` or `community`.
 
 ```json
 {"module_id": "QRA", "mission_yaml_path": "path/to/mission.yaml"}
@@ -1271,7 +1271,7 @@ Write. On an **empty** target folder:
 }
 ```
 
-- **Refuses a non-empty folder** — scaffolding only initializes an empty one.
+- **Refuses a non-empty folder** — scaffolding only initializes an empty one; hidden entries (`.git`, `.claude`…) do not count.
 - `template` — `minimal` / `standard` / `full`. The interactive `custom` tier is **not** supported
   here (its TUI picker has no TTY under a subprocess); the calling LLM must **ask the Mission Maker
   which template** and pass it as a parameter.
@@ -1314,7 +1314,7 @@ design-time (no running DCS).
 Foundation: `veaf_libs.coordinates` — pure-Python Transverse Mercator WGS84 (no `pyproj`), whose
 per-theatre constants come from the vendored `data/dcs-maps.yaml` (MIT export of
 [VEAF/dcs-maps](https://github.com/VEAF/dcs-maps), see [ADR 0015](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/docs/adr/0015-coordinate-projection-port.md))
-— **all DCS theatres** (Caucasus, Syria, PersianGulf, Marianas, Normandy, Nevada, SinaiMap,
+— **all DCS theatres** (Caucasus, Syria, PersianGulf, MarianaIslands, MarianaIslandsWWII, Normandy, Nevada, SinaiMap,
 GermanyCW, Kola, TheChannel, Falklands, Afghanistan, Iraq). Since DCS theatres **are the real world
 projected**, this bridges `DCS x/y ↔ real-world lat/lon`.
 
@@ -1450,7 +1450,7 @@ The enemy side is the one opposite the side holding the most player slots (blue 
 
 ### `set_training_plan`
 
-Write. Writes the `training:` block of `mission.yaml` (comments preserved, backed up first), after the build's own checks (`mission_builder.training_variants.check_training`): refused with every problem listed, otherwise the next build also produces `_TRAINING_A2G`, `_CAP`, `_SEAD` and `_ALL`.
+Write. Writes the `training:` block of `mission.yaml` (comments preserved, backed up first), after the build's own checks (`mission_builder.training_variants.check_training`): refused with every problem listed, otherwise the next build also produces `_TRAINING_A2G`, `_TRAINING_CAP`, `_TRAINING_SEAD` and `_TRAINING_ALL`.
 
 ```json
 {"mission_path": "path/to/mission-folder", "training": {"elements": [{"groups": ["SA-10 *"], "kind": "sam_lr"}], "randomize": []}}

@@ -19,8 +19,10 @@ Les rapports sont générés au format METAR, lisible par un pilote.
 
 ## Dépendances
 
-- `veafRadio` — menu météo optionnel
-- `veafNamedPoints` — pour les rapports météo basés sur la localisation
+- `veafRadio` — le menu météo, toujours construit
+- `veafNamedPoints` — pour les rapports météo liés à une position
+- `veafAirbases` et `veafAirfieldFrequencies` — terrains et fréquences de la tour
+- `veafEventHandler`, `veafRemote`, `veafTime` — accueil à la prise de slot, commandes de chat, lever et coucher du soleil
 
 ---
 
@@ -29,6 +31,8 @@ Les rapports sont générés au format METAR, lisible par un pilote.
 ```lua
 veafWeather.initialize()
 ```
+
+> **Activé par défaut** dans le `mission.yaml` livré (`WEATHER: true` sous `modules:`) ; le build appelle `initialize()` pour vous.
 
 ---
 
@@ -69,7 +73,7 @@ versions:
 
 ## Rapport météo au runtime
 
-Obtenir un rapport météo pour une position (un `vec3`) :
+Pour obtenir un rapport météo à une position (un `vec3`) :
 
 ```lua
 local report = veafWeatherData.getWeatherString(position)
@@ -80,9 +84,10 @@ Les arguments suivants sont optionnels : `getWeatherString(vec3, dcsElementName,
 
 ### Unités du QNH {#qnh-units}
 
-Le QNH et le QFE s'affichent toujours **en hPa et en inHg**, quel que soit l'appareil ou le théâtre : à l'accueil de slot, dans le rapport météo, dans l'ATIS (y compris celui d'un porte-avions) et dans la météo d'une zone de combat.
-Un pilote cale son altimètre dans l'unité qu'il prend, sans conversion : `1013Hpa|29.91inHg`.
-Les appareils de l'Est (MiG, Su, hélicoptères russes…), un porte-avions russe et la météo d'une zone de combat ont en plus le mmHg : `1013Hpa|29.91inHg|760mmHg`.
+Le QNH (et le QFE, dans le rapport météo) s'affichent toujours **en hPa et en inHg**, quel que soit l'appareil ou le théâtre : à l'accueil de slot, dans le rapport météo, dans l'ATIS (y compris celui d'un porte-avions) et dans la météo d'une zone de combat.
+Un pilote cale son altimètre dans l'unité qu'il utilise, sans conversion : `1013Hpa|29.91inHg`.
+Le rapport météo d'un appareil de l'Est (MiG, Su, hélicoptères russes…), l'ATIS d'un porte-avions russe et la météo d'une zone de combat ont en plus le mmHg : `1013Hpa|29.91inHg|760mmHg`.
+L'ATIS d'un terrain et l'accueil de slot n'en ont pas, même pour un MiG.
 
 Le système d'unités choisi pour l'appareil change toujours le vent, la visibilité et les altitudes ; il ne retire plus aucune unité de pression.
 
@@ -90,16 +95,16 @@ Le système d'unités choisi pour l'appareil change toujours le vent, la visibil
 
 ## Menu radio F10
 
-Le sous-menu **WEATHER AND ATC** du menu radio F10 permet aux joueurs d'obtenir des informations détaillées sur la météo et la base aérienne la plus proche.
+Le sous-menu **F10 → Autres → VEAF → MÉTÉO ET ATC** permet aux joueurs d'obtenir des informations détaillées sur la météo et la base aérienne la plus proche.
 
 | Entrée | Accessible à | Ce qu'elle affiche |
 |--------|--------------|--------------------|
-| Weather on closest point | Par groupe | Vent, visibilité, QNH, température au point nommé le plus proche — unités et format adaptés à l'appareil du joueur |
-| ATC on closest airbase | Par groupe | Piste en service, QFE/QNH, informations de circuit et [fréquences de la tour](#tower-frequencies) sur la base la plus proche |
-| ATC and weather in one go | Par groupe | Les deux rapports d'un coup |
-| Fog settings → … | Tous (sécurisé) | Modifier les conditions de brouillard (voir plus bas) |
+| Météo sur le point le plus proche | Par groupe | Vent, visibilité, QNH et QFE, température au point nommé le plus proche — unités et format adaptés à l'appareil du joueur |
+| ATC de la base la plus proche | Par groupe | Piste en service, vent, visibilité et nuages, température, QNH, lever ou coucher du soleil et [fréquences de la tour](#tower-frequencies) sur la base la plus proche |
+| ATC et météo d'un coup | Par groupe | Les deux rapports d'un coup |
+| Réglages du brouillard → … | Pilotes `SENIOR_PILOT` | Modifier les conditions de brouillard (voir plus bas) |
 
-Ces commandes sont aussi accessibles depuis le chat multijoueur (avec le hook serveur VEAF) : `atc`
+Ces commandes sont aussi accessibles depuis le chat multijoueur (voir [Commandes chat](#chat-commands)).
 
 ---
 
@@ -107,11 +112,11 @@ Ces commandes sont aussi accessibles depuis le chat multijoueur (avec le hook se
 
 Le brouillard peut être contrôlé en cours de mission — utile pour l'immersion, les scénarios d'entraînement ou les événements scriptés.
 
-> ⚠️ **Dépendant de la carte/version DCS** : le contrôle du brouillard utilise l'API moderne de DCS (`world.weather.setFogThickness` / `setFogAnimation`). Il est vérifié fonctionnel sur le **Caucase**. Si le brouillard ne change pas en jeu sur une carte donnée, c'est une **limitation de DCS** (support du brouillard variable selon la carte/version), pas un bug de VEAF.
+> ⚠️ **Dépendant de la carte/version DCS** : le contrôle du brouillard utilise l'API moderne de DCS (`world.weather.setFogThickness` / `setFogAnimation`). Son fonctionnement est vérifié sur le **Caucase**. Si le brouillard ne change pas en jeu sur une carte donnée, c'est une **limitation de DCS** (prise en charge du brouillard variable selon la carte/version), pas un bug de VEAF.
 
 ### Constantes prédéfinies
 
-Trois familles de brouillard sont disponibles. S'active avec `:activate()` :
+Trois familles de brouillard sont disponibles. Chacune s'active avec `:activate()` :
 
 **Brouillard dynamique** — recalcule la densité périodiquement selon les conditions météo :
 
@@ -175,7 +180,7 @@ L'ATIS, le rapport météo et la LASTE demandent le vent à DCS (`atmosphere.get
 
 | Réglage | Défaut | Rôle |
 |---|---|---|
-| `veafWeather.MaxWindTopFeet` | `2000` | Hauteur sol jusqu'où le vent max est cherché |
+| `veafWeather.MaxWindTopFeet` | `2000` | Hauteur au-dessus du sol jusqu'à laquelle le vent max est cherché |
 | `veafWeather.MaxWindStepFeet` | `100` | Pas d'échantillonnage |
 | `veafWeather.MaxWindShowAboveSurfaceKnots` | `5` | Écart au vent au sol à partir duquel la ligne s'affiche |
 | `veafWeather.announceGusts` | `false` | Annoncer les rafales |
@@ -185,7 +190,7 @@ Pour le vent que la mission règle, voir [Variantes météo — le vent](../conc
 
 ---
 
-## Commandes chat / à distance
+## Commandes chat / à distance {#chat-commands}
 
 Ces commandes passent par le tchat (nécessite `veafRemote` et le [hook serveur](veafServerHook.md)) —
 il n'existe pas de commande de marqueur pour ce module. Les trois alias `/weather`, `/atc` et `/atis`
@@ -193,13 +198,15 @@ sont interchangeables ; c'est le mot qui suit qui choisit l'action :
 
 | Commande | Effet |
 |----------|-------|
-| `/atis` (ou `/weather`, `/atc`, sans argument) | Rapport ATC + météo à la position courante |
+| `/atis` (ou `/weather`, `/atc`, sans argument ou suivi de `all`) | Rapport ATC + météo à la position courante |
 | `/weather weather` | Rapport météo seul |
 | `/atc atc` | ATIS de la base aérienne la plus proche seul |
 | `/weather fog FOG_STATIC_MEDIUM` | Activer une constante de brouillard |
 | `/weather fog FOG_ANIMATED_10M_NO` | Dissipation animée en 10 minutes |
 
 Le nom de la constante est insensible à la casse (sans le préfixe `veafWeather.`).
+
+> ⚠️ **`fog` par le chat n'est pas protégé** : contrairement au menu radio, n'importe quel pilote connecté peut changer le brouillard avec `/weather fog …`.
 
 ---
 
@@ -210,7 +217,9 @@ proche, la **piste en service** déduite du vent, et la météo du moment.
 
 ```
 Bienvenue à Kobuleti — piste en service 13
-WIND 270/10 QNH 1013 ...
+Vent 270°M @ 10kts
+…
+QNH 1013Hpa|29.91inHg
 Tour 262.000 UHF / 133.000 VHF / 40.800 FM — TACAN 67X
 ```
 
@@ -221,13 +230,13 @@ Quelques choix à connaître :
 
 - **Il est différé de quelques secondes.** Un pilote qui vient d'entrer dans son appareil charge encore
   son cockpit ; un message affiché à cet instant est un message qu'il ne lit pas.
-- **Il se répète à chaque prise de slot.** Un pilote qui change de terrain veut la piste du nouveau
-  terrain, et « une fois par session » retiendrait justement l'information qui a changé.
+- **Il vient une fois par slot et par mission.** Un pilote qui change de slot reçoit la piste du nouveau
+  terrain ; reprendre un slot déjà pris dans la même mission ne redonne pas l'accueil.
 - **Un porte-avions n'a pas de piste en service** — il se met au vent, donc la piste est mobile. Il
   annonce à la place son **cap actuel (vrai)**, dans les mêmes termes que l'ATC du groupe aéronaval.
   Une **hélisurface** n'a ni l'un ni l'autre : elle donne la météo seule.
-- Le rapport **complet** (ATIS) reste disponible dans le menu radio. L'accueil est volontairement plus
-  court : un message qui remplit l'écran à chaque changement de slot cesse d'être lu.
+- La météo de l'accueil est celle de l'ATIS du menu radio, sans son en-tête : l'accueil y ajoute le
+  terrain et sa piste en service.
 
 - Il finit par les [fréquences de la tour](#tower-frequencies), comme l'ATIS.
 
@@ -252,7 +261,7 @@ Tour 260.000 UHF / 131.000 VHF / 40.400 FM — TACAN 16X
 ```
 
 Les scripts de mission n'ont aucun moyen de demander ces fréquences à DCS : elles viennent d'une table livrée avec les scripts (`veafAirfieldFrequencies.lua`), relevée dans DCS et régénérée par `veaf-build update-dcs-data --airfield-freqs`.
-Un porte-avions, une FARP ou un terrain absent de la table n'ont pas de ligne du tout, plutôt qu'une ligne vide ou inventée.
+Un porte-avions, un FARP ou un terrain absent de la table n'ont pas de ligne du tout, plutôt qu'une ligne vide ou inventée.
 
 Si le plan radio de la mission donne au terrain **son propre canal** — une entrée de la collection `bases` de `src/presets.yaml` —, et que ce canal diffère de la tour DCS, une seconde ligne le donne, sous le titre que le pilote lit dans ses presets :
 

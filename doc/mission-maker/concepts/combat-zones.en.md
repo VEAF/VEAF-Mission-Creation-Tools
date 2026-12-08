@@ -31,7 +31,7 @@ modules:
 `zone_name` is the only required key; it is the trigger zone's name, character for character.
 `friendly_name` is what the player reads in the menu; without it, they read `zone_name`.
 
-In game: **F10 "Other" → COMBAT ZONES → Alpha Zone → Activate zone**. The message
+In game: **F10 → Other → VEAF → COMBAT ZONES → Alpha Zone → Activate zone**. The message
 "VeafCombatZone Alpha Zone has been activated." appears, the contents show up a second later, and
 the zone report follows.
 
@@ -81,11 +81,11 @@ Markers inside names tune the spawn behaviour:
 | `#spawnradius=200` | random dispersion, in metres | 50 m (group), 0 m (static) |
 | `#spawndelay=60` | delayed spawn, in seconds | no delay |
 
-!!! warning "This changes existing missions"
+!!! warning "`#spawnchance` really denies a spawn"
     `#spawnchance` **really does deny** a spawn: a group at 50 % spawns half the time, and a group
     at 0 % never spawns. The guarantee of a number stays with `#spawncount`: two groups asked for
-    out of four give exactly two, drawn at random. Missions that used `#spawnchance` will therefore
-    see **fewer** spawns than before.
+    out of four give exactly two, drawn at random.
+    Since version 6.18.0, a mission that used `#spawnchance` therefore sees **fewer** spawns than before.
 
 ## Going further {#more}
 

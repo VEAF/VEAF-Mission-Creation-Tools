@@ -59,41 +59,49 @@ R36 (the C-130 on Ramstein stand #111, 997 m out, reads `EQUIPMENT (AB_Ramstein)
 removed; GermanyCW turned out to have type-100 stands, so M2 was not needed. R4's answer — a C-130 on a
 `100` is moved up to 1 473 m away or seated inside a hangar — is in `known-limitations.yaml`.
 
-### R59. A moved tanker stays a tanker and takes its escort along; a `-awacs` AWACS has a callsign — **no pilot needed**
+### R62. Shipped lots waiting on DCS with no entry here until 2026-12-08 — **no pilot needed**
 
-[`FIX-DCS-CHECKS-2026-12-04`](.backlog/FIX-DCS-CHECKS-2026-12-04/PRD.md) tickets 01, 02 and 03, branch `fix/dcs-checks-2026-12-04` (issue #1378).
-On the mocks: the moved route opens a minute ahead of the tanker on a waypoint carrying its Tanker task, beacon and unlimited fuel; the escort linked as `Arco 1 - Escort` is found; a `-awacs` AWACS is submitted with a callsign.
-What the mocks cannot show: when DCS starts the Tanker task, whether the tanker flies its new first waypoint without circling, and whether an escort joins a spawned AWACS.
+Found by the backlog reconciliation of 2026-12-08: these lots are 🧑 with their code merged, and their in-game check lived only in their ticket. Each item names the ticket that holds the full procedure.
 
-**Prepare**: rebuild the Persian Gulf OT copy `D:\dev\_VEAF\tmp\dcs-checks-2026-12-04\M8-PersianGulf\` from this branch, and the demo mission's check copy `DCS-CHECKS-M1-Demo-FR.miz` too (bridge in both).
+1. **Combat missions under MISSIONS** — [`FIX-COMBATMISSION-MENU-MISSING`](.backlog/FIX-COMBATMISSION-MENU-MISSING/PRD.md) 01 and 02. Rebuild the Caucasus Open Training v6 from `develop`, start it, open F10 → VEAF.
+   - **No « Activer la mission » at the VEAF root, and « Interception-VIP », « Attaque-Gudauta » and « Vague-Tu-160 » under MISSIONS from the start**: both tickets hold; close the lot.
+   - **The missions at the root, or MISSIONS empty**: the rebuild after the declarations does not run; read `dcs.log` for `veafCombatMission`.
+2. **The briefing in the kneeboard** — [`FIX-COWORK-SESSION-FINDINGS`](.backlog/FIX-COWORK-SESSION-FINDINGS/PRD.md) 08. Any mission built with briefing pages, one slot, open the kneeboard.
+   - **The briefing pages shown, in order, a JPEG page read like a PNG one**: close the lot.
+   - **A page missing, out of order, or a JPEG blank**: note which; the ticket reopens.
+3. **`farp-spot` against DCS** — [`FIX-FARP-PLACEMENT`](.backlog/FIX-FARP-PLACEMENT/PRD.md) 03. With the bridge on the Marianas OT, run `.\veaf-tools.exe dcs farp-spot MarianaIslands --at -22300,-12450` (Merizo, the example of `doc/CLI_REFERENCE.md`).
+   - **A spot about 1.2 km away, 2.5 m over 80 m, the one the mission's probe found**: close the lot.
+   - **Another spot, or none**: note the spot and its slope; the search or the slope test differs from the probe.
+4. **The parked F10 commands against the 8191 ceiling** — [`FEAT-RADIO-MENU-WATCH`](.backlog/FEAT-RADIO-MENU-WATCH/PRD.md) 04. Load a mission as a multiplayer server, park 9 000 commands for group 999999 through the bridge with VMCT's own call, have a client join.
+   - **`commandCount enormous` in the server's `dcs.log`**: the ceiling is real; the ticket's fix (submenus of a thousand) is due.
+   - **No such line, the client's menu works**: no ceiling at 9 000; close the ticket with the count.
+5. **The MarianaIslands sweeps** — [`FIX-OPEN-TRAINING-MARIANAS-FINDINGS`](.backlog/FIX-OPEN-TRAINING-MARIANAS-FINDINGS/PRD.md) 07. Run `terrain-sweep MarianaIslands`, `capture-map --parking` and `clear-ground-sweep` on MarianaIslands; ship the parking capture and the clear-ground catalogue. No verdict to read: the files are the result.
+6. **DCS's MGRS against the site's** — [`FEAT-CAMPAIGN-SITAC-UNITS`](.backlog/FEAT-CAMPAIGN-SITAC-UNITS/PRD.md) 06. On the Syria mission through the bridge, read `coord.LOtoLL` and `coord.LLtoMGRS` for 20 points spread over the map; the ticket compares them with the site's conversion.
+   - **Under 1 m everywhere**: the site may convert any point itself.
+   - **Above 1 m**: the ticket finds which part DCS does differently before the site shows any point.
+7. **An Open Training photo shoot end to end** — [`FIX-RECON-OT-FINDINGS`](.backlog/FIX-RECON-OT-FINDINGS/PRD.md). The four recon commands on one Open Training mission, no local script, as `doc/CLI_REFERENCE.md` (#recon-photos) says.
+   - **One picture per combat zone, rings and labels drawn, names in `veaf-config.lua` last**: close the lot.
+   - **A command stops or a picture is empty**: note which command and which zone.
 
-1. Persian Gulf OT, slot « Stennis F/A-18C #2 » on deck, engines running. Take note of the UTC time at each step (`dcs.log`).
-   1. Native comms menu (`\`) → Tanker: Arco 1 is listed.
-   2. F10 → VEAF → DÉPLACER → « Arco 1 … — ouest - WEST ».
-   3. Open the native Tanker menu again **20 s** after the command, then **90 s** after.
-   4. F10 map: find Arco 1 and its escort.
-   5. `grep -i "escort" dcs.log` for the lines of the move.
+### R61. A campaign base keeps its CTLD logistics, and a friendly player wakes his zone (#1450, #1455) — **no pilot for items 1, 2 and 4; a helicopter hovering for item 3**
 
-   | Seen | Means |
-   |---|---|
-   | Arco 1 in the Tanker menu at 90 s (or already at 20 s) | ticket 01 ✅ |
-   | Arco 1 still absent at 90 s, back after about 3 min | the Tanker task waits for a later waypoint: ticket 01 re-opened, note when it came back |
-   | Arco 1 circles near where it appeared before going to its race-track | the first waypoint is too close: ticket 01 re-opened, note the circle's size |
-   | The escort flies beside Arco 1 near its new race-track, no `not found` line | ticket 02 ✅ |
-   | `Arco 1 - Escort not found` or `carries no Escort task` in the log | ticket 02 re-opened, with the line |
+[`FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS`](.backlog/FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS/PRD.md) 01 and 02, and the load half of FEAT-CAMPAIGN-OBJECTIVE-LOGISTICS. On the mocks only: a base red in the `.miz` and blue in the campaign opens for blue at once, and a friendly player within `friendly_wake_radius` (5 km), landed or under 300 m and 150 km/h, wakes his zone. What the mocks cannot show: CTLD's real menu and smoke, and DCS's own altitude and speed of a hovering helicopter.
 
-2. Demo mission, the A-10C II slot at Kutaisi. Through the bridge, `veafShortcuts.executeCommand` at sea west of Sukhumi:
-   1. `-awacs hdg 90, escort fox3` (red A-50, as on 2026-12-04). Read `Group.getByName("AWACS A-50"):getUnit(1):getCallsign()`.
-   2. Wait 3 min, then read the distance between the AWACS and `AWACS A-50 escort`, and whether the escort is in the air.
-   3. Same with `-awacs hdg 90, escort fox3, side blue` (a blue E-3A, `AWACS E-3A`).
+**Prepare**: a copy of the Campagne mission (`Campagne_Oronte`) built from `develop` with the bridge, its current `persistent.state` beside it, security off; a blue Mi-8 or UH-1H slot cold at Taftanaz (blue in the campaign, red in the `.miz`), and a game master slot.
 
-   | Seen | Means |
-   |---|---|
-   | callsign `101` (red) / `Overlord11` or the next free one (blue), no `buildSpeech` error at the spawn | ticket 03's fix holds |
-   | callsign `-1` | the callsign is not submitted: ticket 03 re-opened |
-   | both escorts within 2 NM of their AWACS after 3 min | ticket 03 ✅ and FEAT-AWACS-ESCORT-COMMANDS 04 can go on to R41 item 2 |
-   | the blue escort joins, the red one lands | not the callsign: a red escort will not escort a spawned A-50; new ticket, with both runs |
-   | both escorts land | not the callsign either: compare with `Overlord 1`'s escort (task, `groupId`, route) |
+1. **Load.** Start the mission, read `dcs.log`.
+   - **`followCampaignOwner: the campaign gives Taftanaz to coalition 2, AB_Taftanaz serves it`, and no `reclassified A→B` for Taftanaz, Aleppo, Kuweires or Abu al-Duhur**: the campaign's owner reaches the logistics module.
+   - **`reclassified A→B` for one of them**: the fix is not in the build, or the campaign set the owner before CTLD; the lot is not done.
+2. **The logistic zone at Taftanaz.** Take the helicopter slot, stay on the ground, engines off. Open F10 → CTLD.
+   - **The load and unpack commands of a logistic zone, and the green smoke on request**: a campaign base serves its owner with no troops on the ground.
+   - **No logistics**: read `dcs.log` for `followCampaignOwner` and `AB_Taftanaz`; note what it says.
+3. **A friendly player wakes his zone.** Pick a blue rear zone that `dcs.log` shows asleep since the load. Hover the helicopter low and slow (under 300 m, under 150 km/h) within 5 km of its centre.
+   - **`wakes for a friendly player, N km` in `dcs.log` within one beat, and its garrison in the world**: ticket 01 works on a real aircraft.
+   - **Nothing until the helicopter lands**: DCS's height or speed of a hovering helicopter misses the limits; note the values read through the bridge.
+   - **Nothing even landed**: the friendly wake does not run; read `dcs.log` for the zone.
+4. **An objective without a runway, at load.** In `dcs.log`, find the objectives held by a side.
+   - **One `followCampaignObjective: <name> is held by coalition N, OBJ_<name> serves it` per held objective without a runway, and its green zone on the F10 map**: FEAT-CAMPAIGN-OBJECTIVE-LOGISTICS opens at load as written.
+   - **No such line**: the objectives are not handed to the logistics module; the lot reopens.
 
 ### R58. A menu reserved to one side is not shown to the other side's slot (#1317) — **no pilot needed**
 
@@ -116,26 +124,6 @@ Branch `fix/1317-human-group-coalition`. `veafRadio` now records each human grou
    - **`TEST 1317 BLUE` is not listed**: verified; close #1317.
    - **It is listed**: the side guard does not hold in game — re-open #1317 with the output of step 3.
 5. If there is a red dynamic slot: take it, then repeat steps 3 and 4. Same verdicts; this is the case Sharko flagged.
-
-### R57. A VEAF FARP under CTLD 2: troops at the FARP, and nothing left once it is destroyed — **no pilot, someone sitting in a helicopter slot**
-
-Issue #1320, branch `fix/1320-farp-ctld2`. On the mocks: `-farp` registers a CTLD troop zone beside the logistic zone, and a FARP static read as destroyed (`isExist()` false or `getLife()` 0, or no longer found by name once found) unregisters both within 10 s. What the mocks cannot show: what DCS answers for a destroyed FARP static, and whether CTLD then offers troops and crates.
-
-**Prepare**: a scratch mission built from the branch with CTLD on, security off, the bridge (`dcs_bridge`), a blue CH-47F or UH-1H slot **cold on the ground** at an open spot, and an editor FARP named `FARP Editor` elsewhere on the map.
-
-1. `dcs.log` at start-up: no line `FARP FARP Editor destroyed` in the first minute.
-   - **There is one**: the editor FARP's name does not resolve the way `-farp`'s does; its zones were removed by mistake. Stop and report.
-2. No need to fly to `FARP Editor` (a blue one): through the bridge, `CTLDZoneManager.getInstance():getTroopZoneAtPoint(Airbase.getByName("FARP Editor"):getPoint(), 2)` returns a zone (blue editor FARP), and nil with `1`.
-   - **nil with `2`**: the editor FARP's zones still serve no coalition; report it.
-3. Sit in the helicopter. Place a map marker 80 m from it with `-farp, name Test`. `dcs.log` shows `CTLDZoneManager: FOB troop zone 'Test' r=150m` beside `FOB logistic zone 'Test'`.
-4. Open the CTLD F10 menu in the helicopter.
-   - **Troops can be loaded, and crates requested**: point (1) of the issue is fixed.
-   - **No troop entry, or CTLD says no pickup zone**: the troop zone does not reach the helicopter; note CTLD's exact message.
-5. Destroy the FARP static through the bridge: `trigger.action.explosion(StaticObject.getByName("Test"):getPoint(), 1000)`. Then read `local s = StaticObject.getByName("Test"); return s and {s:isExist(), s:getLife()}`.
-   - Write the answer in `known-limitations.yaml` (`kind: dcs`, dated): found or not, `isExist`, `getLife`. If the FARP stands (`getLife()` above 0), say so and repeat with a larger power; that a FARP resists, too, is a measurement.
-6. Within 10 s of the destruction, `dcs.log` shows `FARP Test destroyed: removing its CTLD logistic and troop zones`, then CTLD's `logistic zone 'Test' unregistered` and `troop zone 'Test' unregistered`. Open the CTLD F10 menu again.
-   - **No crate request and no troop loading**: point (2) of the issue is fixed; close the item.
-   - **Crates or troops still offered, or no VEAF line**: the destroyed FARP is not read as destroyed; the step-5 answer says why.
 
 ### R56. Skynet 3.7.0 and CTLD 2.1.1, from the shipped build — **no pilot for items 1 to 5, a pilot sitting in a helicopter for item 6**
 
@@ -173,7 +161,7 @@ A copy of the Persian Gulf OT built from `develop` (6.41.0+20087877), in `D:\dev
 
 ### R56. #1378 — a tanker moved by `veafMove` leaves DCS's native Tanker menu — **measured 2026-12-04**
 
-**Fixed on branch `fix/dcs-checks-2026-12-04`** (FIX-DCS-CHECKS-2026-12-04 tickets 01 and 02): the check is R59 item 1.
+**Fixed on branch `fix/dcs-checks-2026-12-04`** (FIX-DCS-CHECKS-2026-12-04 tickets 01 and 02), seen 2026-12-07: the escort moves with its tanker; the Tanker menu comes back 151 s after the move, not a minute — [`FIX-DCS-CHECKS-2026-12-07`](.backlog/FIX-DCS-CHECKS-2026-12-07/PRD.md) ticket 03.
 
 Issue #1378 (Oulsky, Persian Gulf Open Training). Measured with David on 2026-12-04, DCS 2.9.32, the Persian Gulf OT rebuilt from `develop` (6.41.0+20087877), slot « Stennis F/A-18C #2 » on deck, engines running, COMM 1 on preset 4 (Arco 1, 291.0 AM):
 
@@ -372,6 +360,8 @@ On the mocks: the tiers, the hysteresis, the marker and its security, the "Auto 
 
 ### R45. A convoy under fire, from the shipped build — **no pilot needed**
 
+**2026-12-07**: item 3 not run, no SRS server on DAVID-BUREAU. Item 2 cut short twice; the second time both groups fell back on the road (1–17 m), at 4–7 m/s, the trucks out of the BMPs' sight within 30 s. First time: an `armor 0, defense 0` convoy stayed on the road, unseen by the BMPs, then fell back and called for help, its trucks driving off by the road; where it ends is not measured, and `GROUNDAI.convoys` from `mission.yaml` needs its own mission.
+
 **Measured 2026-12-04** on `DCS-CHECKS-M1-Demo-FR.miz` (6.41.0+d256a55f), the convoy spawned through the bridge (`veafShortcuts.executeCommand`) in the `Embuscade` zone, David in a blue A-10C II slot on the ground at Kutaisi:
 
 - `armor 1, defense 0` is not a weak convoy: it came with 4 IFV Warrior, saw one BMP-2 at a time, fought, and destroyed two of the three without calling.
@@ -433,30 +423,9 @@ The 62 Lua tests and the Python suite prove what `veafCampaign` hands to DCS and
 7. Kill the server process in the middle of mission 2.
    - **Verified**: `mission-02.state` (or its `.tmp`) holds the last interval, and `campaign apply` reads it.
 
-### R43. QRA and air waves on their shared base — **a pilot for items 4 and 5 only**
-
-[`FEAT-AIRWAVES-QRA-MERGE`](.backlog/FEAT-AIRWAVES-QRA-MERGE/PRD.md) and #1078.
-The 54 Lua suites prove what the two modules hand to DCS through `veafReactiveZone`; they cannot say how a zone on a moving carrier, a group spawned thirty seconds late, or a human flying into a closed zone actually behave.
-
-**Run** on a mission built from the branch (security off, `security.disabled: true`), log level of `QRA`, `AIRWAVES` and `REACTIVEZONE` at `debug`:
-
-1. An existing QRA block, untouched (the Syria Open Training's, with its `airport_link`), and a blue fighter flown into its zone with `fiddle.sh`.
-   - **Verified**: the QRA scrambles where it did on 6.27.0, and re-arms after the fighter leaves.
-   - **Re-opened**: no scramble, or a scramble somewhere else — compare `unitsInZone=` in the trace with the 6.27.0 log of the same mission.
-2. A QRA with `follow_unit:` the carrier, and the carrier sailing; a blue fighter put 5 NM from where the carrier **now** is, then 5 NM from where it **started**.
-   - **Verified**: the first scrambles, the second does not.
-   - **Re-opened**: the zone stayed where the carrier started — `getFollowedUnit` found nothing; check the unit name, or the `linkUnit` id of the trigger zone against `veafMissionDb.unitsById`.
-3. An air-wave zone whose wave is a command with `, delayed 30` appended (the keyword `veafSpawnParser.lua` reads; syntax to confirm on the first try), red players.
-   - **Verified**: the wave appears 30 s later **for blue**, the zone stays `ACTIVE` meanwhile, and destroying the group moves it to the next wave.
-   - **Re-opened, the side**: the wave is red — the command named a side of its own, or `getCoalition()` did not answer blue.
-   - **Re-opened, the wait**: the zone goes `NEXTWAVE` before the group appears — `hasPendingSpawns` saw nothing; the command returned false.
-4. An air-wave zone with `friendly_groups: ["<a tanker>"]` on its first wave; shoot the tanker down with `fiddle.sh` (`Group.getByName(…):destroy()` is not a death — use an explosion).
-   - **Verified**: *perdu (plus d'alliés à défendre)*, and the zone resets.
-5. An air-wave zone with `closed_once_active: true`: a pilot enters, the wave starts, a second slot flies in.
-   - **Verified**: the second pilot reads *la zone est fermée*, then flak after 30 s, then is destroyed after 60 s; the first pilot is left alone.
-   - **Re-opened**: the first pilot is treated as an intruder — not airborne at activation, so not in the roster; note it, the roster is taken at activation.
-
 ### R42. A CAP splits over two targets, and lets a leaving one go — **no pilot needed**
+
+**Measured 2026-12-07**: item 1 ✅ twice (each blue aircraft its own target and its own shots; ticket 02 closed). Item 2 ❌: a blue CAP chased a red that turned away 62 km off until 79 km from its zone centre, with no watchdog order — DCS's own pursuit; [`FIX-DCS-CHECKS-2026-12-07`](.backlog/FIX-DCS-CHECKS-2026-12-07/PRD.md) ticket 02. Beware the demo's carrier escorts and red air when choosing where to run it.
 
 [`FEAT-CAP-WATCHDOG`](.backlog/FEAT-CAP-WATCHDOG/PRD.md) tickets 02 and 03.
 The mocks prove what the watchdog hands to DCS; they cannot say whether DCS lets an aircraft's own `EngageUnit` (on the **unit** controller) win over its group's tasks — the whole of ticket 02 rests on that.
@@ -474,11 +443,13 @@ The mocks prove what the watchdog hands to DCS; they cannot say whether DCS lets
 
 ### R41. `-awacs` and `-escort` — does the escort defend? — **no pilot needed for the AWACS half**
 
+**Measured 2026-12-07**: item 2 ✅ (the escort of `Texaco 1` engaged a red two-ship, shot both down, came back to 0.4 NM); item 3 ✅ for the marker (*Escort me* needs a pilot airborne); item 4 not answered — the neutral C-130 was added by script, and a group added by script is not escorted whatever its side ([`FIX-DCS-CHECKS-2026-12-07`](.backlog/FIX-DCS-CHECKS-2026-12-07/PRD.md) ticket 01); it needs a neutral airplane placed in the Mission Editor.
+
 **Measured 2026-12-04** on `DCS-CHECKS-M1-Demo-FR.miz` (6.41.0+d256a55f), bridge readings:
 
 - Item 1, the AWACS: ✅. `-awacs hdg 90, escort fox3` spawned a **red** `AWACS A-50` (red is the command's default side) at FL300, 294 kt, on its race-track (track 090, then turning back through 039, 339, 277); the message gave 251.000 MHz AM; Skynet logged it added to `red iads` with a 204 km radar range.
 - Item 1, the escort: ❌. `AWACS A-50 escort` (an F-15C, one aircraft) never joined: it went down and landed at Gudauta.
-  The `-awacs` AWACS now gets a callsign (FIX-DCS-CHECKS-2026-12-04 ticket 03); R59 item 2 checks whether its escort joins.
+  The `-awacs` AWACS now gets a callsign (FIX-DCS-CHECKS-2026-12-04 ticket 03); Seen 2026-12-07: it does not, a group added by script is not escorted at all — [`FIX-DCS-CHECKS-2026-12-07`](.backlog/FIX-DCS-CHECKS-2026-12-07/PRD.md) ticket 01.
   Three escorts respawned through the bridge did the same: `#2` with the `Escort` task also pushed by `controller:setTask`, `#3` with the group's main task forced to `Escort` (the clone keeps the template's, `Intercept`).
   The single-waypoint route is not the cause: `Overlord 1 escort`, placed in the editor, also has one waypoint and follows its E-3A.
   **The discriminating run**: `veafSpawn.spawnEscort("fox3", "Overlord 1", …)` — same code, but escorting the editor's E-3A — joined it at FL300 within 2 min (1.1 NM and closing).
@@ -505,25 +476,6 @@ The mocks prove what is handed to DCS; three things only DCS can answer: whether
 4. A `-escort fox3` marker next to a **neutral** AI airplane (a country of the neutral coalition).
    - **Verified**: the blue escort follows the neutral airplane.
    - **Re-opened**: it spawns, then flies its waypoint and goes home — DCS does not take an `Escort` task on a group of another coalition; the doc must then say friendly only, and `findEscortableAircraft` drop the neutral side.
-
-### R40. The welcome brief and the ATIS give the tower's frequencies — **no pilot needed**
-
-[`FEAT-AIRFIELD-FREQS-IN-ATIS`](.backlog/FEAT-AIRFIELD-FREQS-IN-ATIS/PRD.md), tickets 02 and 03.
-The lines are built from a table rendered at build time and from `veafAirbases.MissionChannels` in `veaf-config.lua`; the mocks prove the text, not that `Airbase:getID()` in DCS is the airdrome id the table is keyed by.
-
-**Run** on a copy of Open Training Caucasus v6 built from the branch **before** its base channels are corrected (its `Base-Batumi` is on 270.3 where DCS's tower is 260.0), through `fiddle.sh`:
-`return veafWeatherAtis.getAtisString(veafAirbases.getAirbaseByName("Batumi"))`, then the same for a field whose `bases` channel matches DCS, and for the carrier if the mission has one.
-Then take a slot on Batumi, or call `veafWeather.buildWelcomeBrief(Unit.getByName("<a parked unit>"))`.
-
-- **Verified**: Batumi's ATIS ends with `Tour 260.000 UHF / 131.000 VHF / 40.400 FM — TACAN 16X` — what Batumi's card shows in the F10 view — followed by `Canal de la mission …: 270.300 UHF …`; the matching field has one line; the carrier has none.
-- **Re-opened, the key**: no `Tour` line on Batumi at all, or another field's frequencies — `getID()` does not answer the airdrome id in DCS; log `veafAirbases.getAirbaseByName("Batumi").DcsAirbase:getID()`.
-- **Re-opened, the match**: the tower line right but no mission-channel line — read `veafAirbases.MissionChannels` in the live mission to tell a build that wrote nothing from a lookup that missed it.
-
-**Then the silenced tower**: run `veaf.silenceAtcOnAllAirbases()` in the live mission and ask both ATIS again.
-The ATIS records once an hour per field, so clear it first: `veafWeatherAtis.ListInEffect = {}`.
-
-- **Verified**: Batumi now gives the mission channel alone (`Canal de la mission …`, no `Tour` line); a field with no `bases` channel still gives its `Tour` line.
-- **Re-opened**: Batumi still shows `Tour 260.000 …` — `getRadioSilentMode()` does not answer `true` after `setRadioSilentMode(true)`; log it on the airbase.
 
 ### R35. Combat-zone ground units start warm — the thermal look
 

@@ -56,8 +56,9 @@ refused rather than used. That is deliberate — Lua 5.2 removed `unpack` and ma
 `string.format('%d', ...)` reject a fractional number, so a run under 5.4 produces dozens of
 failures that look like regressions and are not.
 
-On Windows, `scoop install lua51` provides Lua 5.1.5. Note that its `lua` shim replaces the one
-of any other Lua already installed through scoop; the `lua51` shim lets you keep both.
+On Windows, no Scoop package ships Lua 5.1 (checked 2026-09-21): `scoop install lua` installs 5.5, which `test-lua` refuses.
+With DCS installed there is nothing to install (see above).
+Otherwise, take a [LuaBinaries](https://luabinaries.sourceforge.net/) binary extracted to `C:\Program Files (x86)\Lua\5.1\`, or the LuaForWindows installer.
 
 ---
 
@@ -190,6 +191,7 @@ luaunit.assertIsTrue(ok, err)
 | `test_veafGroundAI_convoy.lua` | Convoy under fire: the watch, the split, fight or fall back, the call for help, the `_gc` orders |
 | `test_veafRadio.lua` | Radio menu tree construction |
 | `test_veafRadio_pilots.lua` | F10 menu in multiplayer: commands bound to pilots present, group-reserved menus, per-pilot menus |
+| `test_veafRadioPresets.lua` | Sending the mission's radio channels to DCSServerBot: list, counter, retries |
 | `test_veafQraManager.lua` | QRA state machine, zone management |
 | `test_veafAirWaves.lua` | Wave scheduling, group assignment |
 | `test_veafReactiveZone.lua` | Base shared by QRA and AirWaves: zone, mobile zone, spawn, links, deferred spawns |
@@ -199,10 +201,14 @@ luaunit.assertIsTrue(ok, err)
 | `test_veafSupport.lua` | AWACS and tankers held out of reach, without shuttling |
 | `test_veafMissileGuardian.lua` | Missile intercept logic |
 | `test_veafCampaign.lua` | Multi-mission campaign: garrisons drawn, recorded, and their losses |
+| `test_veafCampaignObjectives.lua` | Objectives of a persistent mission: factory destroyed, zone captured, convoys and raids intercepted, battery destroyed, zone to spare, victory when all are met, saved state |
 | `test_veafCampaignPersistent.lua` | Persistent campaign: save read back, victory, defeat, reset, sleeping zones, reinforcement, counter-attacks, CTLD 2 deliveries, self-check |
 | `test_veafCampaignLive.lua` | Persistent campaign: supply helicopters, enemy air, Hunter, credits, shop, tasks, intelligence, spy team, ranking figures |
 | `test_veafCampaignV15.lua` | Persistent campaign V1.5: factories and depots, resources and production, supply network, paid spawns, sappers, weapon stocks, bombers, territory |
 | `test_veafCampaignSitac.lua` | Persistent campaign: the state file's `sitac` block for the web map (positions, kinds, counts, connections, convoys, sides; players, ranking, ejected pilots, tasks, AWACS and tankers), ignored by the reload |
+| `test_veafCampaignRealtime.lua` | Persistent campaign: real time to DCSServerBot (lease opened, renewed and run out, the players' aircraft every second with heading and speed, ground units in batches, each once per pass), the `campaignRefresh` push after the save that holds a capture |
+| `test_veafCampaignSaveSlots.lua` | Persistent campaign: the save written a little at a time (snapshot in memory, batches, closing keyword, two files in turn), the reload of the newest whole file after a stop in the middle of a write, the one-go write at the end of the campaign and of the mission, the garrison units' place |
+| `test_veafCampaignSceneryFile.lua` | Persistent campaign: the destroyed scenery in its own file, written only when an object falls (a burst, one write), two files in turn with the closing keyword, the state no longer carrying it once the file is whole, the reload and the migration of an older state, the one-go write at the end of the campaign and of the mission |
 | `test_campaignEconomySim.lua` | Persistent campaign: the economy simulator plays the Oronte campaign with the real code and keeps the average team's pacing (first CAP, Hawk) and red's (SEAD); see [Testing the balance](mission-maker/PERSISTENT_CAMPAIGN.en.md#economy-simulator) |
 | `test_veafCasMission.lua` | CAS threat package generation |
 | `test_veafCasMission_menu.lua` | Fixed CAS MISSION menu: no entry added or removed during a mission, answers with no mission running |
@@ -277,7 +283,7 @@ trigger.myNewConstant = 42
 
 ## CI/CD Pipeline
 
-The GitHub Actions workflow (`.github/workflows/lua-ci.yml`) runs on every push and pull request:
+The GitHub Actions workflow (`.github/workflows/lua-ci.yml`) runs on every push to `develop` and on every pull request:
 
 ### Jobs
 
@@ -290,7 +296,7 @@ The GitHub Actions workflow (`.github/workflows/lua-ci.yml`) runs on every push 
 **`luacheck`** — Ubuntu latest
 1. Checkout repository
 2. Install `lua5.1` + `luacheck` via LuaRocks
-3. Run static analysis on `src/scripts/veaf/` with `luacheck --config .luacheckrc` (undefined globals, unused variables, shadowing)
+3. Run static analysis on `src/scripts/veaf/` with `luacheck --config .luacheckrc` (undeclared globals; unused variables and shadowing are ignored by `.luacheckrc`)
 4. Fail if any violation is found
 
 **`stylua-check`** — Ubuntu latest
@@ -302,7 +308,7 @@ The GitHub Actions workflow (`.github/workflows/lua-ci.yml`) runs on every push 
 **`lua-coverage`** — Ubuntu latest
 1. Checkout repository
 2. Install `lua5.1` + `luacov` via LuaRocks, then Poetry and dependencies
-3. Run `poetry run test-lua --cov-fail-under 83.0` (luacov line coverage)
+3. Run `poetry run test-lua --cov-fail-under 86.0` (luacov line coverage)
 4. Fail if coverage drops below the ratchet floor (the number only ever goes up)
 
 ### Running StyLua Locally
@@ -325,10 +331,14 @@ StyLua configuration (`.stylua.toml`):
 
 ```toml
 column_width = 140
-line_endings = "Windows"
+line_endings = "Unix"
 indent_type = "Spaces"
 indent_width = 2
 quote_style = "AutoPreferDouble"
 call_parentheses = "Always"
 collapse_simple_statement = "Never"
+space_after_function_names = "Never"
+
+[sort_requires]
+enabled = false
 ```

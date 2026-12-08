@@ -61,6 +61,12 @@ connections:
 # at most, 60 km apart at least: `medium_range_sams: { per_side: 3, min_spacing: 60000 }`.
 dynamic:
   save_seconds: 60
+  save_batch_units: 50   # what a save writes per tick: it is written a little at a time, never in one frame
+  # what the mission sends DCSServerBot while a game master has the website map's "Real-time" switch on
+  realtime:
+    players_seconds: 1   # the players' aircraft, every second
+    ground_seconds: 3    # the ground units, every 3 seconds...
+    batch_units: 50      # ...this many per tick, so a pass over many units spans several ticks
   wake_radius: 60000
   ground_wake_radius: 10000
   infantry_radius: 600   # a drawn garrison's infantry holds one position this near the zone's centre (metres)
@@ -75,6 +81,11 @@ dynamic:
   takeoff_threat_range: 40000
   sleep_seconds: 600
   max_awake_zones: 12
+  # a player of a zone's side wakes it: landed within this many metres of its centre, or in the air lower than
+  # friendly_wake_altitude (metres above the ground) and slower than friendly_wake_speed (km/h), a helicopter coming to load
+  friendly_wake_radius: 5000
+  friendly_wake_altitude: 300
+  friendly_wake_speed: 150
   attacks: [red]
   attack_seconds: 900
   supply: [red]
@@ -98,6 +109,7 @@ dynamic:
   factory:
     buildings: 3
     per_hour: 180
+    rebuild_seconds: 1800   # a destroyed building stays destroyed at least this long (mission time), a supply helicopter notwithstanding
   network:
     hop_seconds: 600
     convoy_units: 6       # a repair drives from its factory or depot as a convoy of at most this many vehicles (an air defence group comes whole); 0 = a timer then a spawn in place
@@ -105,6 +117,9 @@ dynamic:
     # Uncomment to repair it anyway after this long, at the side's own cost:
     # isolated_seconds: 3600
     threat_radius: 5000   # no repair while an enemy convoy stands this near the zone's centre (metres)
+    under_fire_seconds: 300          # a delivery's delay starts once the zone has been quiet this long (a unit or a building lost resets it)
+    damaged_factory_seconds: 300     # a factory adds this per destroyed building to the start of its deliveries
+    staging_seconds: 120             # a zone that supplies itself shows a static convoy this long before its units come back
   demolition:
     troops: Sappers
   warehouse:

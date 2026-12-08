@@ -8,7 +8,7 @@
 
 ## Objectif
 
-Définit des zones qui font apparaître des vagues récurrentes d'aéronefs IA. Quand le nombre requis de joueurs humains entre dans la zone, la première vague est lancée. À chaque vague détruite, la suivante apparaît (avec des délais optionnels). Supporte la mise à l'échelle selon le nombre de joueurs, la réinitialisation à la mort d'un joueur et des messages radio personnalisés.
+Définit des zones qui font apparaître des vagues récurrentes d'aéronefs IA. Quand le nombre requis de joueurs humains entre dans la zone, la première vague est lancée. À chaque vague détruite, la suivante apparaît (avec des délais optionnels). Gère l'adaptation au nombre de joueurs, la réinitialisation à la mort d'un joueur et des messages radio personnalisés.
 
 ---
 
@@ -55,14 +55,12 @@ modules:
         respawn_default_offset: [0, 0]   # [delta_lat_m, delta_lon_m] décalage depuis le centre
         respawn_radius: 1000             # rayon de dispersion autour du point de spawn (mètres)
         delay_before_activation: 60      # secondes avant la première vague après entrée des joueurs
-        delay_between_waves: 120         # délai fixe entre les vagues (ignoré si min/max définis)
-        min_seconds_between_waves: 60    # délai inter-vague aléatoire minimum
-        max_seconds_between_waves: 180   # délai inter-vague aléatoire maximum
+        delay_between_waves: 120         # délai fixe entre les vagues (remplacé par min_seconds_between_waves s'il est donné)
         max_altitude_ft: 30000          # plafond de détection des joueurs en pieds — un joueur au-dessus n'est pas compté dans la zone
         min_altitude_ft: 1000           # plancher de détection des joueurs en pieds
         max_seconds_outside_ia: 300     # secondes avant de considérer une unité IA hors zone comme perdue
         minimum_life_percent: 10        # pourcentage de vie (0–100) sous lequel une unité IA est considérée comme détruite (défaut : 0)
-        reset_when_dying: false         # réinitialiser toutes les vagues quand un joueur meurt
+        reset_when_dying: false         # réinitialiser toutes les vagues quand un joueur meurt (défaut : true)
         closed_once_active: false       # true = mort c'est mort : un intrus est averti, pris sous le feu, puis détruit
         max_seconds_outside_players: 30 # délai de l'escalade (sortie de zone, intrus d'une zone fermée)
         # links: ["Maykop"]             # bases, FARP, navires, groupes ou statics dont dépend la zone
@@ -71,7 +69,6 @@ modules:
         message_wait_for_humans: "En attente des joueurs..."
         message_wave_deployed: "Vague en approche !"
         message_end_zone: "Zone libérée !"
-        message_end_all: "Toutes les zones libérées !"
         waves:
           - groups: "su27-flight"       # nom de groupe DCS, liste YAML de noms, ou commande VEAF
             delay: 0                    # secondes après cette vague avant la suivante ; -1 = simultané
@@ -130,9 +127,9 @@ se lit pas.
 | Champ | Type | Défaut | Description |
 |-------|------|--------|-------------|
 | `delay_before_activation` | entier | `0` | Secondes avant la première vague après entrée des joueurs |
-| `delay_between_waves` | entier | `0` | Délai inter-vague fixe (surchargé par min/max) |
-| `min_seconds_between_waves` | entier | — | Délai inter-vague aléatoire minimum |
-| `max_seconds_between_waves` | entier | — | Délai inter-vague aléatoire maximum |
+| `delay_between_waves` | entier | `0` | Délai fixe entre les vagues |
+| `min_seconds_between_waves` | entier | — | Remplace `delay_between_waves` quand il est donné. Le délai reste **fixe** : les scripts n'ont pas de délai tiré au hasard |
+| `max_seconds_between_waves` | entier | — | **Sans effet** : lu par aucun script, il est ignoré au build |
 | `max_altitude_ft` | entier | — | Plafond de détection des joueurs : un joueur au-dessus n'est pas compté dans la zone |
 | `min_altitude_ft` | entier | — | Plancher de détection des joueurs : un joueur en dessous n'est pas compté dans la zone |
 | `max_seconds_outside_ia` | entier | — | Secondes avant qu'un groupe IA hors zone soit éliminé |
@@ -176,7 +173,7 @@ modules:
 ```
 
 !!! warning "Ce menu n'est pas sécurisé"
-    Sans `radio_menu_restrict_to_group`, le sous-menu est posé pour **tous les joueurs**, des deux
+    Sans `radio_menu_restrict_to_group`, le sous-menu est proposé à **tous les joueurs**, des deux
     camps, et ses commandes s'exécutent sans demander de niveau de sécurité. Sur un serveur public,
     n'importe quel pilote peut arrêter ou réinitialiser une zone pendant que d'autres y combattent.
     Réservez-le à un groupe de Mission Master avec `radio_menu_restrict_to_group` — en sachant que tout
@@ -216,7 +213,7 @@ modules:
 | `:setZoneCenterFromCoordinates(coords)` | Centre de la zone depuis une chaîne de coordonnées |
 | `:setZoneRadius(m)` | Rayon de la zone en mètres (avec un centre) |
 | `:setDescription(text)` | Libellé pour les messages et les logs |
-| `:addWave(...)` | Ajouter une vague — voir [Définition d'une vague](#définition-dune-vague) |
+| `:addWave(...)` | Ajouter une vague — voir [Définition d'une vague](#wave-definition) |
 | `:resetWaves()` | Vider toutes les vagues ajoutées (utile après `veaf.deepCopy`) |
 | `:addPlayerCoalition(side)` | Ajouter une coalition dont les joueurs comptent (ex : `coalition.side.BLUE`) |
 | `:setRespawnRadius(m)` | Rayon de dispersion des spawns (défaut : 250 m) |
@@ -226,14 +223,14 @@ modules:
 | `:setClosedOnceActive(bool)` | Fermer la zone une fois lancée : mort c'est mort |
 | `:setFollowUnit(unitName)` | La zone suit cette unité, un porte-avions par exemple |
 | `:addLink(name)` | Faire dépendre la zone d'une base, d'un FARP, d'un navire, d'un groupe ou d'un static |
-| `:setLinkMinLifePercent(pct)` | Santé minimale d'une base liée (0–1, défaut `0,9`) |
+| `:setLinkMinLifePercent(pct)` | Vie minimale d'une base liée (0–1, défaut `0,9`) |
 | `:setCoalition(side)` | Camp des vagues (défaut : l'opposé des joueurs) |
 | `:setDelayBetweenWaves(n)` | Délai par défaut en secondes entre les vagues |
 | `:setDelayBeforeActivation(n)` | Secondes après l'entrée des joueurs avant la première vague |
 | `:setMinimumAltitudeInFeet(n)` | Plancher de détection des joueurs (en pieds) |
 | `:setMaximumAltitudeInFeet(n)` | Plafond de détection des joueurs (en pieds) |
 | `:setMinimumLifeForAiInPercent(n)` | Pourcentage de vie (0–100) sous lequel une unité IA est considérée comme détruite (défaut : 0) |
-| `:setResetWhenDying(bool)` | Réinitialiser la zone quand un joueur meurt |
+| `:setResetWhenDying(bool)` | Réinitialiser la zone quand un joueur meurt (défaut : `true`) |
 | `:setSilent(bool)` | Supprimer tous les messages |
 | `:setDrawZone(bool)` | Dessiner le contour de la zone sur la carte |
 | `:setOnStart(fn)` | Callback `(zoneName, playerUnits)` quand la zone s'active |
@@ -254,7 +251,7 @@ modules:
 
 ---
 
-## Définition d'une vague
+## Définition d'une vague {#wave-definition}
 
 `addWave(...)` accepte plusieurs formes — de la plus simple à la plus puissante :
 
@@ -272,7 +269,7 @@ modules:
 :addWave({
   groups  = { "Fighter 1", "Fighter 2", "Fighter 3", "Fighter 4", "Fighter 5" },
   number  = "1-3",   -- choisir entre 1 et 3 de ces groupes au hasard
-  bias    = 2,        -- démarrer le tirage aléatoire au 3e groupe (index 2+1)
+  bias    = 2,        -- les 2 premiers groupes ne sont jamais tirés ; le 5e l'est 3 fois sur 5
   delay   = 30,       -- attendre 30 s avant la vague suivante une fois celle-ci nettoyée
 })
 ```
@@ -287,9 +284,11 @@ Si `number` dépasse la longueur de la liste, un même groupe peut être tiré p
 
 ### `bias` — pencher vers les variantes plus difficiles
 
-`bias` décale l'index de départ du tirage aléatoire vers la fin de la liste. Un `bias` de 0 (défaut) tire uniformément dans toute la liste. Un `bias` de 3 sur une liste de 6 groupes rend les 3 premières entrées moins susceptibles d'être choisies.
+`bias` décale l'index tiré vers la fin de la liste : le script tire un index entre 1 et la longueur de la liste, ajoute `bias`, puis ramène le résultat au dernier groupe s'il dépasse.
+Un `bias` de 0 (défaut) tire uniformément dans toute la liste.
+Un `bias` de 3 sur une liste de 6 groupes rend les 3 premières entrées **impossibles** à tirer, et le dernier groupe sort une fois sur deux.
 
-Le motif typique consiste à ordonner les groupes du plus facile au plus difficile — en début de campagne, `bias` reste à 0, puis vous l'augmentez au fil du temps pour rendre l'opposition progressivement plus dangereuse :
+L'usage typique consiste à ordonner les groupes du plus facile au plus difficile — en début de campagne, `bias` reste à 0, puis vous l'augmentez au fil du temps pour rendre l'opposition progressivement plus dangereuse :
 
 ```lua
 -- Un pool de vagues ordonné par difficulté. Ajustez bias= dynamiquement dans des callbacks.
@@ -316,7 +315,7 @@ Lorsque `delay` est **négatif**, la vague suivante apparaît immédiatement apr
 
 ### Ce que fait un groupe de chasse {#fighter-group-task}
 
-Un groupe dont la **tâche** (dans l'éditeur) est `CAP` ou `Intercept` reçoit son travail du script quand sa
+Un groupe dont la **tâche** (dans l'éditeur) est `CAP` ou `Intercept` reçoit sa mission du script quand sa
 route n'en prévoit pas : s'il ne porte aucune tâche d'engagement des aéronefs (`EngageTargets` ou
 `EngageTargetsInZone` avec des cibles *Air*), il est lancé en **défense de zone** :
 
@@ -340,7 +339,7 @@ Une commande `-cap` listée dans une vague défend elle aussi la zone des vagues
 
 ### Commandes VEAF comme groupes {#spawn-offset}
 
-Au lieu d'un nom de groupe DCS, vous pouvez utiliser n'importe quelle commande de spawn VEAF (la même syntaxe qu'un marqueur de la carte F10). La commande est exécutée à la position d'apparition, ajustable avec un préfixe `[latDelta,lonDelta]` (en mètres, relatif au centre de la zone).
+Au lieu d'un nom de groupe DCS, vous pouvez utiliser n'importe quelle commande de spawn VEAF (la même syntaxe qu'un marqueur de la carte F10). La commande est exécutée à la position d'apparition, ajustable avec un préfixe `[latDelta,lonDelta]` (en mètres, par rapport au centre de la zone).
 
 Le **premier** nombre déplace l'apparition sur l'axe nord-sud, le **second** sur l'axe est-ouest. Les deux sont positifs vers le nord et vers l'est :
 
@@ -356,7 +355,7 @@ Le **premier** nombre déplace l'apparition sur l'axe nord-sud, le **second** su
 !!! warning "Changement de comportement"
     Jusqu'à la correction de ce défaut, les deux nombres étaient appliqués aux mauvais axes : le premier déplaçait l'apparition vers l'**est** et le second vers le **sud**, quels que soient leurs noms. Si votre mission utilise un décalage non nul — par ce préfixe ou par `setRespawnDefaultOffset` —, son point d'apparition change lors de la mise à jour qui apporte ce correctif, et un décalage que vous aviez réglé à l'œil sur l'ancien comportement doit être réécrit tel qu'il se lit.
 
-Cela permet de monter facilement des menaces étagées venant de directions différentes, sans pré-placer de groupes dans l'éditeur de mission DCS.
+Cela permet de monter facilement des menaces étagées venant de directions différentes, sans placer de groupes à l'avance dans l'éditeur de mission DCS.
 
 ---
 
@@ -444,7 +443,7 @@ zoneSouth
 
 ## Cycle de vie de la zone (machine d'états)
 
-Chaque `AirWaveZone` progresse à travers un ensemble d'états nommés. Les connaître aide à lire les logs ou à écrire des callbacks.
+Chaque `AirWaveZone` passe par une série d'états nommés. Les connaître aide à lire les logs ou à écrire des callbacks.
 
 ```
 STOP ──start()──► READY
@@ -471,7 +470,7 @@ STOP ──start()──► READY
 | `STOP` | Zone inactive — `stop()` a été appelé ou la zone n'a jamais démarré. |
 | `READY` | Zone démarrée, en attente de joueurs. |
 | `WAITING_FOR_MORE_HUMANS` | Au moins un joueur est dans la zone ; le minuteur d'activation tourne. |
-| `NEXTWAVE` | État de routage transitoire : décide immédiatement entre `OVER` et `WAITING_FOR_NEXTWAVE`. |
+| `NEXTWAVE` | État d'aiguillage transitoire : décide immédiatement entre `OVER` et `WAITING_FOR_NEXTWAVE`. |
 | `WAITING_FOR_NEXTWAVE` | Prochain slot de vague disponible ; le délai entre vagues décompte. |
 | `ACTIVE` | La vague courante est spawnée et vivante. |
 | `OVER` | Toutes les vagues ont été détruites — la zone est terminée. |

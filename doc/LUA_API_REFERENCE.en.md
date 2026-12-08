@@ -31,6 +31,7 @@
    - [veafCarrierOperations.lua](#veafcarrieroperationslua) - Carrier ops
 7. [Communication & Control](#communication--control)
    - [veafRadio.lua](#veafradiolua) - Radio menus
+   - [veafRadioPresets.lua](#veafradiopresetslua) - The mission's radio channels, for DCSServerBot
 8. [Support Systems](#support-systems)
    - [veafWeather.lua](#veafweatherlua) - Weather system
    - [veafTime.lua](#veaftimelua) - Time management
@@ -47,7 +48,7 @@ The VEAF (Virtual European Air Force) Lua modules provide a comprehensive framew
 
 ### Key Features
 
-- **33+ Lua modules** providing runtime functionality
+- **More than 60 Lua modules** providing runtime functionality
 - **Event-driven architecture** using DCS World event system
 - **Modular design** allowing selective module usage
 - **Extensive logging** with configurable log levels
@@ -57,11 +58,13 @@ The VEAF (Virtual European Air Force) Lua modules provide a comprehensive framew
 
 ### Module Loading Order
 
-Modules must be loaded in dependency order:
+Modules must be loaded in dependency order, and that order matters for every module:
 1. `veaf.lua` (core - must be first)
-2. `veafEventHandler.lua`
-3. `veafMarkers.lua`
-4. Other modules (any order)
+2. The modules in the order of the `LUA_BUNDLE_SCRIPTS` list in `veaf_build/worker.py`
+
+A module always comes after the modules whose table it extends.
+So `veafScheduler`, `veafMath`, `veafGeo`, `veafMissionDb`, `veafDcsSpawner`, `veafI18n`, `dcsUnits` and `veafCacheManager` load before `veafEventHandler.lua` and `veafMarkers.lua`.
+The build bundles the modules in that order: there is nothing to do by hand.
 
 ### Conventions Used
 
@@ -104,23 +107,23 @@ veafModuleName = veafModuleName or {}
 
 -- Module metadata
 veafModuleName.Id = "MODULE_ID"
-veafModuleName.LogLevel = "info"  -- or "debug", "trace"
+--veafModuleName.LogLevel = "trace"  -- left commented out: nil means "info"
 
--- Logger initialization
-veafModuleName.logger = veaf.loggers.new(veafModuleName.Id, veafModuleName.LogLevel)
+-- Logger creation; the logger is fetched later with veaf.loggers.get
+veaf.loggers.new(veafModuleName.Id, veafModuleName.LogLevel)
 
 -- Initialization function
 function veafModuleName.initialize()
-  veafModuleName.logger:info("Initializing module")
+  veaf.loggers.get(veafModuleName.Id):info("Initializing module")
   -- Initialization code
 end
 
--- Start function (if applicable)
-function veafModuleName.start()
-  veafModuleName.logger:info("Starting module")
-  -- Start monitoring/services
-end
+-- Registration with the framework (config defaults, initialization order)
+veaf.registerModule(veafModuleName.Id, veafModuleName.initialize, { enable = true }, 100)
 ```
+
+`veaf.loggers.new` is not used to keep a reference: modules call `veaf.loggers.get(Id)` each time they log.
+In a built mission, the generated `veaf-config.lua` calls the `initialize()` of each enabled module, in its own order.
 
 ### Logging Levels
 
@@ -136,9 +139,15 @@ All modules use standardized logging:
 
 **Setting Log Levels:**
 ```lua
-veafModuleName.LogLevel = "debug"
-veaf.loggers.setBaseLevel("info")  -- Global default
+veaf.loggers.setBaseLevel(veaf.Logger.LEVEL["debug"])  -- global cap: a number, never a string
+veaf.loggers.get(veafModuleName.Id):setModuleLevel("debug")  -- a level for one module
 ```
+
+`veaf.BaseLogLevel` (3, that is `info`, by default) caps the level of every logger.
+A `veafModuleName.LogLevel = "debug"` on its own therefore stays at `info`, unless the cap is raised or `setLevel(value, true)` forces the level.
+`setModuleLevel` bypasses that cap: it is what a module's `logLevel` in `mission.yaml` applies.
+`veaf.ForcedLogLevel` (the `global_log_level` of `mission.yaml`) imposes a level on every logger that has no level of its own.
+`setBaseLevel` expects a number: a string such as `"info"` raises a Lua comparison error.
 
 ---
 
@@ -157,9 +166,8 @@ veaf.BuildVersion = "6.7.x+<sha>"  -- build stamp (package version + git sha) in
 veaf.Development = false  -- Enable development features
 veaf.HideNamesFromSpawnedGroups = true  -- hides the zone and the type in spawned group names; set per mission with `mission.hide_names_from_spawned_groups`
 veaf.BaseLogLevel = 3  -- Default log level (info); acts as a cap for module log levels
-veaf.DEFAULT_GROUND_SPEED_KPH = 30
-veaf.DEFAULT_GROUND_SPEED_KTS = 16.2
-veaf.DEFAULT_SPEED_KTS = 350
+veaf.DEFAULT_GROUND_SPEED_KPH = 30  -- default speed of veaf.generateVehiclesRoute, in km/h
+veaf.Diagnostics = false  -- when true, veaf.diag writes its DIAG| lines at info level
 ```
 
 #### Localization (i18n) & pilot feedback
@@ -207,7 +215,7 @@ Convert Lua object to JSON string.
 ```lua
 local data = {name = "Strike", type = "mission"}
 local json = veaf.json.stringify(data)
--- Result: '{"name":"Strike","type":"mission"}'
+-- Result: '{"name":"Strike", "type":"mission"}' (key order is not guaranteed)
 ```
 
 ##### `veaf.json.parse(str, pos, end_delim)`
@@ -220,12 +228,12 @@ Parse JSON string to Lua object.
 - `pos` (number, optional) - Starting position (default: 1)
 - `end_delim` (string, optional) - End delimiter
 
-**Returns:** `table` - Parsed Lua object
+**Returns:** `any, number` - The decoded Lua value, then the position after the value read
 
 **Example:**
 ```lua
 local json = '{"name":"Strike","type":"mission"}'
-local data = veaf.json.parse(json)
+local data = veaf.json.parse(json)  -- the second return value (position) is ignored here
 -- Result: {name = "Strike", type = "mission"}
 ```
 
@@ -254,7 +262,7 @@ Split string by separator into array.
 **Parameters:**
 
 - `str` (string) - String to split
-- `sep` (string) - Separator character/string
+- `sep` (string) - Separator characters: each character of `sep` splits the string (`";,"` splits on `;` and on `,`)
 
 **Returns:** `table` - Array of substrings
 
@@ -284,12 +292,12 @@ Break string around separator (returns 2 parts).
 - `str` (string) - String to break
 - `sep` (string) - Separator
 
-**Returns:** `string, string` - Two parts (before and after separator)
+**Returns:** `table` - A table `{before, after}`; with no separator, `{str, nil}`
 
 **Example:**
 ```lua
-local before, after = veaf.breakString("key=value", "=")
--- Result: before="key", after="value"
+local parts = veaf.breakString("key=value", "=")
+-- Result: parts[1]="key", parts[2]="value"
 ```
 
 ##### `veaf.escapeRegex(stringToEscape)`
@@ -323,20 +331,20 @@ local len = veaf.length(t)
 
 ##### `veaf.arrayRemoveWhen(t, fnKeep)`
 
-Remove elements from array based on condition.
+Remove elements from an array in place, based on a condition.
 
 **Parameters:**
 
-- `t` (table) - Array to filter
-- `fnKeep` (function) - Keep function: `function(element) return boolean end`
+- `t` (table) - Array to filter, modified in place
+- `fnKeep` (function) - Keep function: `function(t, i, j) return boolean end`, where `t[i]` is the element examined; it returns `true` to keep it
 
-**Returns:** `table` - Modified array
+**Returns:** `boolean` - `true` when at least one element was removed
 
 **Example:**
 ```lua
 local numbers = {1, 2, 3, 4, 5}
-veaf.arrayRemoveWhen(numbers, function(n) return n > 3 end)
--- Result: {1, 2, 3}
+veaf.arrayRemoveWhen(numbers, function(t, i) return t[i] <= 3 end)
+-- Result: numbers is {1, 2, 3}
 ```
 
 ##### `veaf.shuffle(tbl)`
@@ -362,14 +370,14 @@ Check if table contains element.
 
 ##### `veaf.randomlyChooseFrom(aTable, bias)`
 
-Choose random element from table with optional bias.
+Choose a random element from an array, with an optional index offset.
 
 **Parameters:**
 
-- `aTable` (table) - Table to choose from
-- `bias` (number, optional) - Bias factor (default: 1.0)
+- `aTable` (table) - Array to choose from
+- `bias` (number, optional) - Offset added to the drawn index, clamped to `[1, #aTable]` (default: 0)
 
-**Returns:** `any` - Random element
+**Returns:** `any` - Random element, or `nil` when the array is empty
 
 **Example:**
 ```lua
@@ -393,7 +401,7 @@ Convert 3D vector to human-readable string.
 ```lua
 local pos = {x=1000, y=50, z=2000}
 local str = veaf.vecToString(pos)
--- Result: "x=1000, y=50, z=2000"
+-- Result: " x=1000.0 y=50.0 z=2000.0"
 ```
 
 ##### `veaf.findPointInZone(spawnSpot, dispersion, isShip)`
@@ -403,10 +411,10 @@ Find random spawn point within zone with dispersion.
 **Parameters:**
 
 - `spawnSpot` (vec3) - Center position
-- `dispersion` (number) - Radius in meters
+- `dispersion` (number) - Radius in meters; it grows after each rejected try
 - `isShip` (boolean, optional) - Find water location
 
-**Returns:** `vec3` - Random point within zone
+**Returns:** `vec2` - Point `{x, y}` where `y` is the east-west axis (a vec3's `z`), or `nil` after 1000 tries
 
 ##### `veaf.placePointOnLand(vec3)`
 
@@ -427,14 +435,20 @@ The search degrades in three bounded tiers:
 
 1. **Every criterion, clearance from scenery included** - through the `Disposition` DCS
    singleton, which returns points clear of buildings and forests.
+   When no point fits, the search retries with a smaller clearance, taken from `veaf.SPAWN_CLEARANCE_STEPS`.
+   This tier is skipped when `radius` is 0: a zero radius means "exactly here".
 2. **Every criterion except that clearance** - validated random draws within the radius.
 3. **Failure** - returns `nil`; the caller reports it and aborts the spawn.
+
+Full signature: `veaf.findSpawnPoint(vec3, radius, safeRadius, surfaces, noRandomFallback)`.
 
 **Parameters:**
 
 - `vec3` (vec3) - Centre of the search
-- `radius` (number) - Search radius in metres, used by the random tier
+- `radius` (number) - Search radius in metres; no tier returns a point farther away
 - `safeRadius` (number, optional) - Required clearance (default `veaf.DEFAULT_SPAWN_CLEARANCE`)
+- `surfaces` (table, optional) - Accepted surfaces, by name (default `veaf.DEFAULT_SPAWN_TERRAIN`: `LAND`, `SHALLOW_WATER`, `ROAD`, `RUNWAY`)
+- `noRandomFallback` (boolean, optional) - When `true`, skips tier 2 and returns `nil` if tier 1 finds nothing
 
 **Returns:** `vec3` placed on land, or `nil` when no acceptable point was found
 
@@ -442,6 +456,7 @@ The search degrades in three bounded tiers:
 
 - `veaf.SPAWN_SEARCH_ATTEMPTS` (default 10) - candidates examined per tier
 - `veaf.DEFAULT_SPAWN_CLEARANCE` (default 100) - requested clearance, in metres
+- `veaf.SPAWN_CLEARANCE_STEPS` (default `{ 50, 25, 10 }`) - fallback clearances of tier 1, in metres; only those smaller than `safeRadius` are used
 - `veaf.doNotAvoidScenery` (default `false`) - when `true`, skips tier 1
 
 > **Note:** `Disposition` is a **native but undocumented** DCS API, absent from
@@ -507,10 +522,10 @@ Calculate heading from point1 to point2.
 
 **Parameters:**
 
-- `point1` (vec3) - Starting point
-- `point2` (vec3) - Destination point
+- `point1` (vec2) - Starting point `{x, y}`; the function reads `x` and `y`, not `z`
+- `point2` (vec2) - Destination point `{x, y}`
 
-**Returns:** `number` - Heading in degrees (0-360)
+**Returns:** `number` - Heading in **radians**, from 0 to 2π
 
 ##### `veaf.getBearingAndRangeFromTo(fromPoint, toPoint)`
 
@@ -521,12 +536,12 @@ Calculate bearing and range between two points.
 - `fromPoint` (vec3) - Starting point
 - `toPoint` (vec3) - Destination point
 
-**Returns:** `number, number` - Bearing (degrees), Range (meters)
+**Returns:** `number, number, number, number` - Bearing (degrees, rounded), range (meters), range (km, rounded), range (NM, rounded)
 
 **Example:**
 ```lua
 local bearing, range = veaf.getBearingAndRangeFromTo(pos1, pos2)
-veaf.logger:info("Target at %d° for %.0f meters", bearing, range)
+veaf.loggers.get(veaf.Id):info("Target at %d° for %.0f meters", bearing, range)
 ```
 
 ##### `veaf.computeLLFromString(value)`
@@ -537,13 +552,14 @@ Parse latitude/longitude from string.
 
 - `value` (string) - Lat/Lon string (various formats supported)
 
-**Returns:** `table` - `{lat=number, lon=number}` or nil
+**Returns:** `number, number` - Latitude then longitude, or `nil` when the string cannot be read
 
 **Supported Formats:**
 
-- DMS: `N 43°15'30" E 005°45'20"`
-- Decimal: `43.258333, 5.755556`
-- MGRS: (via conversion)
+- DMS: `N 43°15'30" E 005°45'20"`, or `N43:15:30E005:45:20`
+- Degrees and decimal minutes: `N43:15.5E005:45.33`
+- Decimal degrees: `N43.258333E005.755556` (the hemisphere letters are mandatory)
+- MGRS: `37T GG 12345 12345`, with or without spaces
 
 ##### `veaf.computeCoordinatesOffsetFromRoute(startingPoint, destinationPoint, distanceFromStartingPoint, offset)`
 
@@ -573,7 +589,7 @@ Add unit to group definition.
 - `unitName` (string) - Unit name
 - `skill` (string) - Skill level: "Average", "Good", "High", "Excellent", "Random"
 
-**Returns:** `table` - Modified group table
+**Returns:** None - the unit is added to `group`; when no point fits, nothing is added and a line is logged
 
 ##### `veaf.getAveragePosition(group)`
 
@@ -581,9 +597,9 @@ Get center position of group.
 
 **Parameters:**
 
-- `group` (table or DCS Group) - Group object or table
+- `group` (DCS Group or string) - Group or group name
 
-**Returns:** `vec3` - Average position
+**Returns:** `vec3` - Average position, or `nil` when the group is missing or empty
 
 ##### `veaf.getAvgGroupPos(groupName)`
 
@@ -619,8 +635,8 @@ Move group to position.
 
 - `groupName` (string) - Group name
 - `pos` (vec3) - Destination
-- `speed` (number, optional) - Speed in m/s (default: 30 kph)
-- `altitude` (number, optional) - Altitude override
+- `speed` (number) - Speed in m/s, mandatory
+- `altitude` (number, optional) - Altitude override (default: 0)
 
 **Returns:** `boolean` - Success
 
@@ -631,12 +647,12 @@ Prepare ground group for combat.
 **Parameters:**
 
 - `group` (DCS Group or string) - Group or group name
-- `alarm` (boolean, optional) - Alarm state (default: false)
-- `disperseTime` (number, optional) - Time to disperse in seconds
+- `alarm` (number, optional) - DCS alarm state from 0 to 2 (default: `veaf.defaultAlarmState`, that is 2); an out-of-range value takes the default
+- `disperseTime` (number, optional) - Time to disperse under attack, in seconds (default: 0)
 
 **Returns:** None
 
-**Description:** Sets group to combat ready state, optionally disperses units.
+**Description:** Turns the group's AI on, sets its alarm state and dispersal, and sets its ROE to `WEAPON_FREE`.
 
 ##### `veaf.getGroupsOfCoalition(coa)`
 
@@ -668,15 +684,15 @@ Find units in circular area.
 - `center` (vec3) - Circle center
 - `radius` (number) - Radius in meters
 - `includeStatics` (boolean, optional) - Include statics
-- `onlyTheseUnits` (table, optional) - Filter to these units only
+- `onlyTheseUnits` (table, optional) - List of unit or static **names**, examined alone
 
-**Returns:** `table` - Array of units/statics
+**Returns:** `table` - Table keyed by unit name: `{ [name] = unit }`; the `#` operator returns 0 on it
 
 **Example:**
 ```lua
 local targetPos = {x=1000, y=0, z=2000}
-local enemyUnits = veaf.findUnitsInCircle(targetPos, 500, false)
-veaf.logger:info("Found %d enemy units", #enemyUnits)
+local unitsNearby = veaf.findUnitsInCircle(targetPos, 500, false)
+veaf.loggers.get(veaf.Id):info("Found %d units", veaf.length(unitsNearby))
 ```
 
 ##### `veaf.isUnitInZone(unitOrName, zoneOrName)`
@@ -692,23 +708,23 @@ Check if unit is inside trigger zone.
 
 ##### `veaf.isUnitAlive(unit)`
 
-Check if unit is alive.
+Check if unit exists and is active.
 
 **Parameters:**
 
-- `unit` (DCS Unit or string) - Unit or unit name
+- `unit` (DCS Unit) - Unit object; a name does not work (see `veaf.fixUnitsTable`)
 
 **Returns:** `boolean` - True if alive
 
 ##### `veaf.getUnitLifeRelative(unit)`
 
-Get unit health as percentage.
+Get unit health relative to its initial life.
 
 **Parameters:**
 
-- `unit` (DCS Unit or string) - Unit or unit name
+- `unit` (DCS Unit) - Unit object; a name does not work
 
-**Returns:** `number` - Health percentage (0-100)
+**Returns:** `number` - Ratio from 0 to 1; 0 when the unit is not alive; the raw life for an object with no initial life (static)
 
 ##### `veaf.fixUnitsTable(unitsOrNames)`
 
@@ -726,25 +742,29 @@ Convert unit names to unit objects.
 
 Generate vehicle movement route.
 
+Full signature: `veaf.generateVehiclesRoute(startPoint, destination, onRoad, speed, patrol, groupName)`.
+
 **Parameters:**
 
 - `startPoint` (vec3) - Starting position
-- `destination` (vec3) - Destination position
-- `onRoad` (boolean) - Use roads when possible
-- `speed` (number) - Speed in m/s
-- `groupName` (string, optional) - Group name for logging
+- `destination` (string) - Name of a named point (`veafNamedPoints`) or a coordinate readable by `veaf.computeLLFromString`
+- `onRoad` (boolean, optional) - Use roads (default: false)
+- `speed` (number, optional) - Speed in **km/h** (default: `veaf.DEFAULT_GROUND_SPEED_KPH`, that is 30)
+- `patrol` (boolean, optional) - When `true`, adds a return to the start and starts `veaf.PatrolWatchdog` to repeat the route (default: false)
+- `groupName` (string, optional) - Group name, required when `patrol` is `true`
 
-**Returns:** `table` - Route table
+**Returns:** `table` - Route table, or `nil` when the destination is not found (the pilot gets a message)
 
 **Route Table Structure:**
 ```lua
 {
   [1] = {
     x = number,
-    y = number,
-    action = "On Road" or "Off Road",
-    speed = number,
-    type = "Turning Point"
+    y = number,  -- east-west axis (a vec3's z)
+    alt = number,
+    action = "Off Road",  -- first point; then "On Road" on roads, "Diamond" off road
+    speed = number,  -- in m/s (the km/h speed divided by 3.6)
+    type = "Turning Point",
   },
   -- ... more waypoints
 }
@@ -759,7 +779,7 @@ Monitor patrol route and repeat.
 - `groupName` (string) - Group name
 - `patrolRoute` (table) - Route table
 - `speed` (number) - Speed in m/s
-- `firstPass` (boolean) - Is first iteration
+- `firstPass` (string or false) - Internal watch state: `"notSeen"` at start, then `"seenOnce"` or `false`
 
 **Returns:** None (schedules itself)
 
@@ -773,20 +793,16 @@ Get tanker information.
 
 - `tankerGroupName` (string) - Tanker group name
 
-**Returns:** `table` - Tanker data structure
+**Returns:** `table` - Data read from the mission, or `nil` when the group is not placed in the editor; each field is missing when the mission does not set it
 
 **Tanker Data Structure:**
 ```lua
 {
-  name = "Texaco-1",
-  type = "KC-135",
-  TACANchannel = "61X",
-  TACANfrequency = "1088 MHz",
-  TACANmorse = "\u2013\u2022 \u2022\u2022\u2022\u2022 \u2013\u2022\u2022",
-  RadioFrequency = "251.0 MHz",
-  RadioModulation = "AM",
-  callsign = "Texaco 1-1",
-  position = vec3
+  tankerCallsign = "Texaco11",  -- callsign.name of the first unit
+  tankerFrequency = 251,  -- group frequency, when communication is on
+  tankerTacanChannel = 61,  -- channel of the first TACAN task found in the route
+  tankerTacanMode = "Y",  -- modeChannel of that task
+  tankerTacanTask = {},  -- the TACAN task itself
 }
 ```
 
@@ -797,23 +813,18 @@ Get carrier ATC information.
 **Parameters:**
 
 - `carrierGroupName` (string) - Carrier group name
-- `carrierUnitName` (string, optional) - Specific unit name
+- `carrierUnitName` (string) - Name of the carrier unit in that group, mandatory
 
-**Returns:** `table` - ATC data
+**Returns:** `table` - ATC data, or `nil` when the group is not placed in the editor; each field is missing when the mission does not program it
 
 **ATC Data Structure:**
 ```lua
 {
-  name = "CVN-73",
-  callsign = "Mother",
-  RadioFrequency = "127.5 MHz",
-  RadioModulation = "AM",
-  TACANchannel = "73X",
-  TACANfrequency = "1205 MHz",
-  TACANmorse = "\u2013\u2022\u2022\u2022 \u2022\u2022\u2022\u2013 \u2013\u2022\u2022",
-  ICLS = "13",
-  position = vec3,
-  heading = number
+  tower = "127.50 AM (Check Freq. Plan)",  -- frequency and modulation of the unit
+  tacan = "73X (TRU)",  -- ActivateBeacon task: channel, mode, callsign
+  icls = 13,  -- ActivateICLS task: channel
+  link4 = "336.00MHz",  -- ActivateLink4 task
+  acls = true,  -- ActivateACLS task present
 }
 ```
 
@@ -858,10 +869,14 @@ Display text message to unit.
 
 - `unitName` (string) - Target unit name
 - `message` (string) - Message text
-- `duration` (number, optional) - Display duration in seconds (default: 5)
+- `duration` (number) - Display duration in seconds, passed as is to DCS
 - `forAllGroup` (boolean, optional) - Show to all group members
 
 **Returns:** None
+
+An empty message is refused.
+When the named unit is gone, nothing is shown: the message was meant for it, not for the whole server.
+With no `unitName`, the message is shown to everyone.
 
 **Example:**
 ```lua
@@ -884,27 +899,39 @@ Display text to entire group.
 
 ##### `veaf.convertMachSpeed(mach, altitude, temperature)`
 
-Convert Mach number to true airspeed.
+Convert Mach number to true (TAS) and indicated (IAS) airspeeds.
 
 **Parameters:**
 
 - `mach` (number) - Mach number
-- `altitude` (number) - Altitude in meters
-- `temperature` (number, optional) - Temperature offset in °C
+- `altitude` (number, optional) - Altitude in meters (default: 10000)
+- `temperature` (number, optional) - Air temperature in °C (default: standard atmosphere at that altitude)
 
-**Returns:** `number` - True airspeed in knots
+**Returns:** `table` - The table of `veaf.convertSpeeds`
 
 ##### `veaf.convertTrueAirSpeed(ktas, altitude, temperature)`
 
-Convert true airspeed to Mach.
+Convert true airspeed to Mach and indicated airspeed.
 
 **Parameters:**
 
 - `ktas` (number) - True airspeed in knots
-- `altitude` (number) - Altitude in meters
-- `temperature` (number, optional) - Temperature offset
+- `altitude` (number, optional) - Altitude in meters (default: 10000)
+- `temperature` (number, optional) - Air temperature in °C (default: standard atmosphere)
 
-**Returns:** `number` - Mach number
+**Returns:** `table` - The table of `veaf.convertSpeeds`
+
+##### `veaf.convertIndicatedAirSpeed(kias, altitude, temperature)`
+
+Convert indicated airspeed to Mach and true airspeed.
+
+**Parameters:**
+
+- `kias` (number) - Indicated airspeed in knots
+- `altitude` (number, optional) - Altitude in meters (default: 10000)
+- `temperature` (number, optional) - Air temperature in °C (default: standard atmosphere)
+
+**Returns:** `table` - The table of `veaf.convertSpeeds`
 
 ##### `veaf.convertSpeeds(mach, kias, ktas, altitude, temperature, pressure)`
 
@@ -915,16 +942,16 @@ Convert between speed formats.
 - `mach` (number, optional) - Mach number
 - `kias` (number, optional) - Indicated airspeed (knots)
 - `ktas` (number, optional) - True airspeed (knots)
-- `altitude` (number) - Altitude in meters
-- `temperature` (number, optional) - Temperature offset
-- `pressure` (number, optional) - Pressure in hPa
+- `altitude` (number, optional) - Altitude in meters (default: 10000)
+- `temperature` (number, optional) - Air temperature in °C (default: standard atmosphere)
+- `pressure` (number, optional) - Static pressure in **Pa** (default: standard atmosphere)
 
-**Returns:** `table` - `{mach, kias, ktas}`
+**Returns:** `table` - `{Mach, KIAS, KTAS, IAS_ms, TAS_ms}` (knots and m/s)
 
 **Example:**
 ```lua
 local speeds = veaf.convertSpeeds(0.9, nil, nil, 10000)
--- Result: {mach=0.9, kias=calculated, ktas=calculated}
+-- Result: speeds.Mach = 0.9, speeds.KIAS and speeds.KTAS computed
 ```
 
 ##### `veaf.getMagneticDeclination()`
@@ -941,7 +968,7 @@ Get wind at position.
 
 - `point` (vec3) - Position
 
-**Returns:** `table` - `{direction=number, strength=number}`
+**Returns:** `number, number, vec3` - Direction the wind blows from (degrees), strength (m/s), raw DCS wind vector
 
 #### Math & Utility Functions
 
@@ -984,13 +1011,13 @@ Get opposite heading.
 
 ##### `veaf.laserCodeToDigit(code)`
 
-Convert laser code to digit.
+Split a laser code into its four digits.
 
 **Parameters:**
 
 - `code` (number) - Laser code (e.g., 1688)
 
-**Returns:** `number` - Digit representation
+**Returns:** `table` - `{thousands, hundreds, tens, units}`; for 1688: `{thousands=1, hundreds=6, tens=8, units=8}`
 
 #### Country & Coalition Functions
 
@@ -1000,9 +1027,9 @@ Get DCS country ID from name.
 
 **Parameters:**
 
-- `countryName` (string) - Country name (e.g., "USA", "Russia")
+- `countryName` (string) - Country name, case-insensitive (e.g., "USA", "Russia")
 
-**Returns:** `number` - Country ID or nil
+**Returns:** `number` - Country ID, or **0** when the country is unknown; beware, 0 is also Russia's ID
 
 ##### `veaf.getCountryName(countryId)`
 
@@ -1020,14 +1047,12 @@ Get default country for coalition.
 
 **Parameters:**
 
-- `coalition` (coalition) - Coalition ID
+- `coalition` (coalition or string) - Coalition ID (default: 1, red), or name `"red"`/`"blue"`/`"neutral"`
 
-**Returns:** `number` - Country ID
+**Returns:** `string` - Lowercase country name: the first country of that coalition in the mission
 
-**Default Mapping:**
-
-- Blue → USA (2)
-- Red → Russia (0)
+The countries `usa` and `russia` come first when they belong to the coalition.
+Otherwise the function takes the first country in alphabetical order.
 
 ##### `veaf.getCoalitionForCountry(countryName, asNumber)`
 
@@ -1036,9 +1061,9 @@ Get coalition for country.
 **Parameters:**
 
 - `countryName` (string) - Country name
-- `asNumber` (boolean, optional) - Return as number instead of coalition object
+- `asNumber` (boolean, optional) - Return a number (0, 1, 2) instead of a name
 
-**Returns:** `coalition` or `number` - Coalition
+**Returns:** `string` or `number` - `"red"`, `"blue"` or `"neutral"`, or their value 1, 2, 0 with `asNumber`; `nil` when the country is unknown
 
 ##### `veaf.getAirbaseForCoalition(airbase_name, coa)`
 
@@ -1077,7 +1102,7 @@ Load airbase initial health data.
 
 **Returns:** None
 
-**Description:** Must be called before using `veaf.getAirbaseLife()`.
+**Description:** `veaf.lua` already calls it at load time: a mission does not need to call it.
 
 ##### `veaf.getAirbaseLife(airbase_name, percentage, loading)`
 
@@ -1086,18 +1111,23 @@ Get airbase health/damage.
 **Parameters:**
 
 - `airbase_name` (string) - Airbase name
-- `percentage` (boolean, optional) - Return as percentage
-- `loading` (boolean, optional) - Loading initial data
+- `percentage` (boolean, optional) - Return a ratio instead of life points
+- `loading` (boolean, optional) - Loading mode, used by `veaf.loadAirbasesLife0`
 
-**Returns:** `number` - Health value (0-1 or 0-100 if percentage)
+**Returns:** `number` - Raw life points, or a ratio from 0 to 1 with `percentage`; `-1` when the airbase has no measurable life
 
 ##### `veaf.getPolygonFromUnits(unitNames)`
 
-Create polygon from unit positions.
+Create polygon from the positions of marker units.
+
+!!! warning "The marker units are destroyed"
+
+    The function reads the position of each unit, then destroys it (`unit:destroy()`).
+    Only pass units placed to serve as markers.
 
 **Parameters:**
 
-- `unitNames` (table) - Array of unit names
+- `unitNames` (table) - Array of unit names; a group name takes the first unit of the group
 
 **Returns:** `table` - Array of vec3 positions
 
@@ -1167,15 +1197,18 @@ Schedule mission end at specific time.
 - `endTimeHour` (number) - Hour (0-23)
 - `endTimeMinute` (number) - Minute (0-59)
 - `checkIntervalInSeconds` (number) - Check frequency
-- `checkMessage` (string, optional) - Message to display
-- Additional parameters for message formatting
+- `checkMessage` (string, optional) - Message shown as is at every check, with no formatting
+- `delay1`, `message1`, `delay2`, `message2`, `delay3`, `message3` (optional) - Up to three warnings before the end: each message is shown, then the function waits for its delay, in seconds
 
 **Returns:** None
 
+At the set time, after the warnings, the function shows the end message and sets **flag 666** to 1.
+A trigger of the mission, set in the editor, must end the mission on that flag.
+
 **Example:**
 ```lua
--- End mission at 14:30 (2:30 PM)
-veaf.endMissionAt(14, 30, 60, "Mission ends at %s")
+-- End mission at 14:30, with a warning 10 minutes before the actual end
+veaf.endMissionAt(14, 30, 60, nil, 600, "The mission ends in 10 minutes")
 ```
 
 ##### `veaf.getDcsTypeName(dcsElementName)`
@@ -1200,24 +1233,22 @@ Pretty-print/serialize object.
 - `level` (number, optional) - Indentation level
 - `skip` (table, optional) - Keys to skip
 - `includeMeta` (boolean, optional) - Include metatables
-- `dontRecurse` (table, optional) - Objects not to recurse
+- `dontRecurse` (boolean, optional) - When `true`, does not walk into nested tables
 
 **Returns:** `string` - Serialized representation
+
+A vec3 is written on one line, `{x=…, z=…, y=…}`; `nil` is written `[nil]`, a boolean `[true]` or `[false]`.
 
 **Example:**
 ```lua
 local data = {name = "Strike", units = {1, 2, 3}}
-local str = veaf.p(data)
-print(str)
--- Output:
--- {
---   name = "Strike",
---   units = {
---     [1] = 1,
---     [2] = 2,
---     [3] = 3
---   }
--- }
+veaf.loggers.get(veaf.Id):info("data=%s", veaf.p(data))
+-- Output (one key per line, sorted):
+--  .name=Strike
+--  .units=
+--   .1=1
+--   .2=2
+--   .3=3
 ```
 
 ##### `veaf.serialize(name, value, level)`
@@ -1234,17 +1265,17 @@ Serialize value to Lua code string.
 
 ##### `veaf.exportAsJson(data, name, jsonify, filename, export_path)`
 
-Export data to JSON file.
+Export data to a JSON file shaped `{ "name": [ … ] }`.
 
 **Parameters:**
 
-- `data` (any) - Data to export
-- `name` (string) - Variable name
-- `jsonify` (boolean) - Convert to JSON (vs Lua)
-- `filename` (string, optional) - Output filename
-- `export_path` (string, optional) - Export directory path
+- `data` (table) - Data to export, walked with `pairs`
+- `name` (string) - Name of the file's root key
+- `jsonify` (function) - Function `function(key, value) return string end` that writes one JSON entry
+- `filename` (string, optional) - Output filename (default: `name .. ".json"`)
+- `export_path` (string, optional) - Export directory, ending with a separator (default: `VEAF_EXPORT_DIR`, else `lfs.writedir()`, else `TEMP`)
 
-**Returns:** `boolean` - Success flag
+**Returns:** None; with no usable directory or when the file cannot be opened, the function does nothing
 
 **Example:**
 ```lua
@@ -1252,8 +1283,141 @@ local missions = {
   {name = "CAP Alpha", type = "air"},
   {name = "Strike Bravo", type = "ground"}
 }
-veaf.exportAsJson(missions, "missions", true, "missions.json")
+veaf.exportAsJson(missions, "missions", function(key, value)
+  return "    " .. veaf.json.stringify(value)
+end, "missions.json")
 ```
+
+#### Other Public Functions
+
+These `veaf.lua` functions also serve mission makers and module authors.
+
+##### `veaf.registerModule(id, initFn, defaults, order)`
+
+Register a module with the framework.
+
+**Parameters:**
+
+- `id` (string) - Module identifier (`veafX.Id`)
+- `initFn` (function) - Zero-argument function that initializes the module
+- `defaults` (table, optional) - Default values merged into `veaf.config[id]`, never overwriting a value already set
+- `order` (number, optional) - Intended initialization order (default: 100)
+
+**Returns:** None
+
+##### `veaf.getConfig(moduleId)`, `veaf.setConfig(moduleId, key, value)`, `veaf.isEnabled(moduleId)`
+
+Read and write a module's configuration, `veaf.config[moduleId]`.
+
+- `getConfig` returns the module's configuration table, or an empty table.
+- `setConfig` sets one key; a `logLevel` key sets the level of the module's logger at once.
+- `isEnabled` returns `true` unless the configuration sets `enable = false`.
+
+##### `veaf.safeNumber(value, options)`
+
+Convert a marker parameter to a number, never raising an error.
+
+**Parameters:**
+
+- `value` (any) - Value as typed
+- `options` (table, optional) - `default` when the value is not a number, `min` and `max` to clamp
+
+**Returns:** `number` - The clamped value, or `options.default`
+
+##### `veaf.safeNumberInRange(value, min, max)`
+
+Convert a parameter to a number and **reject** it when it falls outside `[min, max]`.
+
+**Returns:** `number` or `nil`
+
+##### `veaf.reportUnknownParameters(options, moduleLabel, requesterCoalition)`
+
+Tell the pilot, in a single message, about the marker keywords no rule recognises, with a suggestion.
+
+**Parameters:**
+
+- `options` (table) - Table produced by `veaf.parseMarkerText` with `reportUnknownKeys`
+- `moduleLabel` (string) - `Id` of the calling module, the prefix of its log lines
+- `requesterCoalition` (number, optional) - Side that placed the marker; `nil` for everyone
+
+**Returns:** `boolean` - `true` when something was reported; the caller then aborts the command
+
+##### `veaf.parseMarkerText(text, spec)`
+
+Parse a marker's text following the specification a module declares (`commands`, `parameters`, `separator`, `validate`…).
+Ready-made rules live in `veaf.markerRules` (`number`, `boundedNumber`, `text`, `flag`…).
+
+**Returns:** `table` - The options read, or `nil` when the text is not a command of this module
+
+##### `veaf.getUnitsInTriggerZone(zoneName, unitNames, moduleId)`
+
+Return the units of the list that are inside a trigger zone, circular or quad-point.
+
+**Parameters:**
+
+- `zoneName` (string) - Zone name
+- `unitNames` (table) - Names of the units to test
+- `moduleId` (string, optional) - `Id` of the calling module, for the error log
+
+**Returns:** `table` - The units inside the zone, or `nil` when the zone is missing or its shape cannot be read (not the same as an empty zone)
+
+##### `veaf.isGroupCombatEffective(groupOrName)`
+
+Tell whether a group can still fight: a SAM site with no tracking radar cannot, even with launchers left.
+
+**Parameters:**
+
+- `groupOrName` (DCS Group or string) - Group or group name
+
+**Returns:** `boolean` - `false` when the group is gone, empty or no longer able to fight
+
+Special groups are declared in `veaf.ImportantUnitsByGroupPattern`.
+
+##### `veaf.findGroupByPartialName(name)`
+
+Find a group from the name given to a spawn, which VEAF decorates (`arty-1` becomes `[b]-arty-1#7`).
+
+**Returns:** `DCS Group` or `nil`; when ambiguous, `nil` then the list of candidate names
+
+##### `veaf.isTerrainValid(point, surfaces)`
+
+Tell whether a point stands on one of the given surfaces.
+
+**Parameters:**
+
+- `point` (vec2 or vec3) - Point to test
+- `surfaces` (table or string) - Surface name or list of names (`veaf.DRIVABLE_TERRAIN`, `veaf.OPEN_WATER`, `veaf.WATER_TERRAIN`…)
+
+**Returns:** `boolean`
+
+##### `veaf.resolveSideAndCountry(countryName, carrierSide)`
+
+Choose the side and the country of a `country X` spawn.
+A country in no coalition of the mission takes the side of the command, with a country of that side and a warning in the log.
+
+**Returns:** `number, string` - The side (0, 1 or 2) then the country to use
+
+##### `veaf.getStaticsOfCoalition(coa)`, `veaf.getUnitsNamesOfCoalition(includeStatics, coa)`, `veaf.getUnitsOfAllCoalitions(includeStatics)`
+
+Companions of `veaf.getUnitsOfCoalition`: the statics of a coalition, the unit **names**, or the units of every coalition.
+
+##### `veaf.diag(loggerId, text, ...)`
+
+Write a line prefixed `DIAG|` at info level, whatever the module's level, when `veaf.Diagnostics` is `true`.
+It serves a watched session: turn it on through `module_settings` in `mission.yaml`, then turn it off.
+
+##### `veafGeo` Aliases
+
+`veafGeo.lua` also exposes these functions under `veaf.`:
+
+- `veaf.getRandomPointInCircle(point, radius)` - Random point in a circle, as a vec2 `{x, y}`
+- `veaf.toStringLL(lat, lon, acc, dms)` - Lat/lon coordinate as text
+- `veaf.toStringMGRS(mgrs, acc)` - MGRS coordinate as text
+- `veaf.toStringBR(reference, position, altitude, metric)` - Bearing and range as text
+- `veaf.pointInPolygon(point, polygon, maxAltitude)` - Is the point inside the polygon?
+- `veaf.getUnitsInPolygon(unitNames, polygon, maxAltitude)` - Units inside a polygon
+- `veaf.getUnitsInCircularZone(unitNames, zoneName)` - Units inside a circular zone
+- `veaf.getAvgGroupPos(groupName)` - Average position of a group
 
 #### Logger Class
 
@@ -1263,7 +1427,7 @@ The `veaf.Logger` class provides structured logging with levels.
 
 ```lua
 -- Global loggers
-veaf.loggers.setBaseLevel("info")  -- Set default level
+veaf.loggers.setBaseLevel(veaf.Logger.LEVEL["info"])  -- Global cap: a number
 local logger = veaf.loggers.new("MYMODULE", "debug")  -- Create logger
 local existingLogger = veaf.loggers.get("MYMODULE")  -- Get existing
 
@@ -3979,28 +4143,32 @@ Parse radio marker text.
 }
 ```
 
-##### `veafRadio.transmitMessage(message, frequencies, modulations, name, coalition, position, quiet)`
+##### `veafRadio.transmitMessage(message, frequencies, modulations, name, coalition, position, quiet, voice)`
 
 Transmit message via SRS.
 
 **Parameters:**
 
 - `message` (string) - Message text (TTS)
-- `frequencies` (table) - Array of frequencies
-- `modulations` (table) - Array of modulations
+- `frequencies` (string) - Frequencies in MHz, comma-separated: `"251.0,305.0"`
+- `modulations` (string) - Modulations, one per frequency or one for all: `"AM,FM"`
 - `name` (string) - Transmission name/callsign
 - `coalition` (coalition, optional) - Coalition
 - `position` (vec3, optional) - Transmission origin
 - `quiet` (boolean, optional) - Suppress confirmation
+- `voice` (string, optional) - Name of a voice of the VEAF SRS gateway; no effect with `DCS-SR-ExternalAudio.exe`
 
 **Returns:** None
+
+**Description:** On a server run by DCSServerBot (`dcsbot.sendBotTable` exists), the message goes to the bot's `srsgateway` plugin, which hands it to the VEAF SRS gateway; `DCS-SR-ExternalAudio.exe` is not started.
+Without the bot, or with `veafRadio.SRS_VIA_DCSSERVERBOT = false`, the mission starts the exe as before ([Make the mission speak](mission-maker/scripts/veafGroundAI.en.md#srs-voice)).
 
 **Example:**
 ```lua
 veafRadio.transmitMessage(
   "All aircraft, return to base",
-  {251.0, 305.0},
-  {"AM", "AM"},
+  "251.0,305.0",
+  "AM,AM",
   "Tower",
   coalition.side.BLUE,
   airbasePos,
@@ -4014,8 +4182,8 @@ Play MP3 file via SRS.
 
 **Parameters:**
 
-- `path` (string) - MP3 file path
-- Other parameters same as `transmitMessage`
+- `path` (string) - MP3 or OGG file path; with DCSServerBot, the file must be in a folder the `srsgateway` plugin allows
+- Other parameters same as `transmitMessage`, without `voice`
 
 **Returns:** None
 
@@ -4023,8 +4191,8 @@ Play MP3 file via SRS.
 ```lua
 veafRadio.playToRadio(
   "D:\\Sounds\\airraid.mp3",
-  {305.0},
-  {"AM"},
+  "305.0",
+  "AM",
   "Alert",
   coalition.side.BLUE,
   nil,
@@ -4073,6 +4241,31 @@ Handle unit birth (add to radio menu).
 ##### `veafRadio.initialize()`
 
 Initialize radio module.
+
+**Returns:** None
+
+---
+
+### veafRadioPresets.lua
+
+Sends DCSServerBot the named channels of the mission's radio plan (Magic, Texaco, the flights, the airfields), for the VEAF website's radio.
+The build writes the list into `veaf-config.lua` (`veafRadioPresets.Plan`) and starts the module; nothing to declare in `mission.yaml`.
+Without DCSServerBot in the mission (no `dcsbot` table), nothing is sent and nothing breaks.
+
+##### `veafRadioPresets.Plan`
+
+The channels: `{ side, kind, name, title, freq, mod }` each (`freq` in MHz, `mod` `"AM"` or `"FM"`), written by the build from `src/presets.yaml` ([Radio presets](mission-maker/concepts/radio-presets.en.md#website)).
+
+##### `veafRadioPresets.send()`
+
+Sends the whole list to the bot (command `radioPresets`, with `seq`, the mission's counter, and `theatre`).
+The bot also calls it when it reconnects to a running mission (`radioPresetsRequest`).
+
+**Returns:** `true` when the list went out; `false` without a channel or without the bot
+
+##### `veafRadioPresets.initialize()`
+
+First send `FIRST_SEND_SECONDS` (1 s, in mission time: it stops while the server is paused) after the start, then every `RETRY_SECONDS` (30 s) while the bot is not there, `MAX_TRIES` (10) times at most.
 
 **Returns:** None
 

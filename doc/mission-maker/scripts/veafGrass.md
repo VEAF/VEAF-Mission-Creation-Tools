@@ -6,7 +6,7 @@
 
 ## Objectif
 
-Configure des pistes en herbe non préparées pour une utilisation dans les missions DCS. Fournit des données de positionnement, des fréquences radio et des aides à l'atterrissage pour les zones d'atterrissage en campagne qui ne sont pas des bases aériennes DCS standard.
+Configure des pistes en herbe non préparées pour les missions DCS. Fournit des données de positionnement, des fréquences radio et des aides à l'atterrissage pour les zones d'atterrissage en campagne qui ne sont pas des bases aériennes DCS standard.
 
 ---
 
@@ -16,7 +16,7 @@ Configure des pistes en herbe non préparées pour une utilisation dans les miss
 veafGrass.initialize()
 ```
 
-`veafGrass.initialize()` programme `veafGrass.buildFarpsUnits` quelques secondes après le démarrage de la mission (le temps que les autres modules soient chargés) et enregistre un gestionnaire d'événement de naissance. Il n'y a **pas de classe builder** : tout est piloté par les noms donnés aux objets dans l'éditeur de mission DCS.
+`veafGrass.initialize()` programme `veafGrass.buildFarpsUnits` quelques secondes après le démarrage de la mission (le temps que les autres modules soient chargés) et enregistre un gestionnaire d'événement d'apparition (*birth*). Il n'y a **pas de classe builder** : tout est piloté par les noms donnés aux objets dans l'éditeur de mission DCS.
 
 ---
 
@@ -55,7 +55,7 @@ Au démarrage, `veafGrass.buildFarpsUnits(hiddenOnMFD)` ajoute un décor de FARP
 
 Le décor (tentes, dépôts, escorte) est placé à distance fixe du FARP, dans la direction de son cap. Depuis la 6.15.11, **si l'emplacement prévu est déjà occupé par une unité ou un objet statique, le module tourne autour du FARP jusqu'à trouver du terrain libre** — il garde la distance et change la direction, pour que l'escorte reste près du FARP qu'elle sert.
 
-C'est le cas courant plus qu'un cas limite : on pose un FARP statique dans la mission (c'est lui qui autorise l'apparition sur ce FARP une fois la zone prise), puis on lance `-farp` par-dessus. Avant, l'escorte se posait sur les plateformes, assez près pour qu'un hélicoptère qui atterrit y trouve un camion.
+C'est le cas courant plus qu'un cas limite : on pose un FARP statique dans la mission (c'est lui qui autorise l'apparition sur ce FARP une fois la zone prise), puis on lance `-farp` par-dessus. Avant, l'escorte s'installait sur les plateformes, assez près pour qu'un hélicoptère qui atterrit y trouve un camion.
 
 Quatre précisions :
 
@@ -95,5 +95,5 @@ Le contenu déposé est défini par la table `veafGrass.WAREHOUSE_ITEMS`. La tab
 
 ## Voir aussi
 
-- [veafAssets](veafAssets.md) — pour les ravitailleurs et AWACS gérés aux bases régulières
+- [veafAssets](veafAssets.md) — pour les ravitailleurs et AWACS gérés sur les bases classiques
 - [Référence API Lua](../../LUA_API_REFERENCE.md) — API complète de `veafGrass`

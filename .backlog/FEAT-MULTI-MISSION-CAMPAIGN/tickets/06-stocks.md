@@ -1,6 +1,6 @@
 # 06 — Stocks: warehouses, ground reserve, SAM missiles
 
-Status: 🧑 waiting-human
+Status: 🚫 won't fix (never measured; closed 2026-12-07 on David's word)
 
 David, 2026-10-06: keep munitions, aircraft and ground units, so that the strategic side is real — destroying the enemy's logistics means fewer tanks facing us, making a SAM network fire 90 % of its missiles makes it less aggressive.
 

@@ -124,9 +124,9 @@ modules:
   #   SHORTCUTS:
   #     enabled: true
   #     shortcuts:
-  #       - name: smoke
-  #         description: Smoke command shortcut
-  #         command: /_smoke
+  #       - name: "-redsmoke"   # the dash is part of the name: it is what the player types in a marker
+  #         description: Red smoke
+  #         command: "_spawn smoke, color red"
   #         bypass_security: false
   # ── Features ─────────────────────────────────────────────────────────────
   MOVE: true

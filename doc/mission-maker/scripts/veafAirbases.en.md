@@ -1,13 +1,14 @@
 # veafAirbases — Airbase Data and ATC
 
-
 **Module ID:** `AIRBASES` | **File:** `veafAirbases.lua`
 
 ---
 
 ## Purpose
 
-Provides airbase data (position, elevation, runway headings) and configures ATC services for DCS airbases used in the mission. Feeds data to `veafNamedPoints` and the F10 radio menu.
+Provides airbase data (position, elevation, runway headings) and their ATC frequencies (`getAtcFrequencies`).
+This module does not configure DCS's ATC: it reads what DCS and the mission's radio plan say about it.
+Feeds data to `veafNamedPoints` and the "WEATHER AND ATC" F10 radio menu of [veafWeather](veafWeather.en.md).
 
 ---
 

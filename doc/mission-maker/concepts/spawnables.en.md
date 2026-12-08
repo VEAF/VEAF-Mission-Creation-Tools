@@ -46,7 +46,7 @@ DCS editor, name it with the `veafSpawn-` prefix, then extract it:
 ### Until you have extracted anything {#shipped-catalogue}
 
 A freshly prepared folder gets an **empty** `src/spawnables.yaml`, and the build then injects the
-spawnable-group catalogue shipped with veaf-tools. Empty therefore means "I add nothing to the
+spawnable-group catalogue shipped with veaf-tools, without the aircraft of another era than the mission's. Empty therefore means "I add nothing to the
 shipped catalogue", not "I want nothing" — to inject nothing, it is `spawnable_aircrafts: false`
 under `pipeline:` in `mission.yaml`.
 
@@ -60,7 +60,7 @@ yours:
 ```
 
 The full rule, with the table of all three cases, is on the
-[Dynamic slots](dynamic-slots.en.md#shipped-catalogue) page: both catalogues behave exactly alike.
+[Dynamic slots](dynamic-slots.en.md#shipped-catalogue) page: both catalogues behave alike, with one difference: the coalition filter only applies to dynamic slots.
 
 ## The gotcha {#gotcha}
 

@@ -71,7 +71,7 @@ Sous Windows, le terminal que vous obtenez par défaut — celui du menu context
 
 L'invite de commandes (`cmd.exe`), elle, cherche dans le dossier courant et accepte les deux formes. **`.\veaf-tools.exe` marche donc dans les deux shells** : c'est la forme portable, et la seule que cette documentation écrit.
 
-Les trois écarts entre les deux shells qui mordent vraiment :
+Les trois écarts entre les deux shells qui piègent vraiment :
 
 | | PowerShell | `cmd.exe` |
 |---|---|---|
@@ -83,7 +83,7 @@ Les trois écarts entre les deux shells qui mordent vraiment :
 
 Téléchargez `veaf-tools-updater.exe` depuis la [dernière release GitHub](https://github.com/VEAF/VEAF-Mission-Creation-Tools/releases/tag/published-latest) et placez-le dans le dossier de votre projet de mission.
 
-> **Sécurité Windows :** Windows peut bloquer les fichiers `.exe` téléchargés depuis Internet. Si le fichier ne s'exécute pas, cliquez droit dessus → **Propriétés** → onglet **Général** → cochez **Débloquer** en bas de la fenêtre → **OK**.
+> **Sécurité Windows :** Windows peut bloquer les fichiers `.exe` téléchargés depuis Internet. Si le fichier ne s'exécute pas, faites un clic droit dessus → **Propriétés** → onglet **Général** → cochez **Débloquer** en bas de la fenêtre → **OK**.
 
 Puis exécutez :
 
@@ -147,12 +147,12 @@ Ou inspecter/modifier les valeurs de manière interactive :
 .\veaf-tools.exe user-config --unset lang
 ```
 
-**Ordre de détection de la langue** (le premier qui correspond gagne) :
+**Ordre de détection de la langue** (le premier qui correspond est retenu) :
 1. Option CLI `--lang`
 2. Variable d'environnement `VEAF_LANG`
 3. `~/veafmct.yaml` → clé `lang:`
 4. Locale du système (registre Windows / locale système sur Linux–macOS)
-5. `en` (fallback intégré)
+5. `en` (valeur de repli intégrée)
 
 ---
 
@@ -185,8 +185,9 @@ Pour démarrer votre propre mission, partez plutôt de `mission prepare` que d'u
 1. Créez un dossier pour votre projet de mission (c'est votre dépôt Git)
 2. Copiez votre fichier `.miz` existant dedans
 3. Exécutez `.\veaf-tools-updater.exe` pour récupérer tous les scripts VEAF
-4. Extrayez votre mission : `.\veaf-tools.exe mission extract ma-mission.miz`
-5. Configurez les modules dans `mission.yaml` et éventuellement `src/scripts/mission-script.lua`
+4. Préparez le dossier : `.\veaf-tools.exe mission prepare .` crée `mission.yaml` et la structure du dossier ; `extract` seul ne crée pas `mission.yaml`
+5. Extrayez votre mission : `.\veaf-tools.exe mission extract ma-mission.miz`
+6. Configurez les modules dans `mission.yaml` et éventuellement `src/scripts/mission-script.lua`
 
 Structure de projet recommandée :
 
@@ -232,7 +233,8 @@ Si vous avez un `src/scripts/mission-script.lua` personnalisé, il est aussi inj
 3. Injecte de nouveaux triggers `DO SCRIPT FILE` pour tous les scripts VEAF + vos scripts personnalisés
 4. Écrit le `.miz` final
 
-Le build complet exécute ensuite les étapes optionnelles du pipeline dont les fichiers de configuration sont présents (presets, waypoints, groupes d'aéronefs, météo) :
+Le build complet exécute ensuite les étapes du pipeline (presets, waypoints, groupes d'aéronefs, météo).
+La plupart ne tournent que si leur fichier de configuration est présent ; les deux étapes d'aéronefs injectent le catalogue livré quand votre fichier est absent ou vide, et les données de spawn sont toujours injectées (voir [Configurer le pipeline de build](#configuring-pipeline)) :
 
 ```mermaid
 flowchart TD
@@ -265,7 +267,7 @@ flowchart TD
 
 > **Note — templates et slots multijoueur** : les groupes injectés depuis `spawnables.yaml` et `dynamic-slot-templates.yaml` sont des **modèles** réutilisables. Pour éviter qu'ils n'apparaissent comme slots sélectionnables dans le briefing multijoueur, le build les masque automatiquement de la liste des slots (`hiddenOnPlanner`/`hiddenOnMFD`) et les verrouille par un mot de passe. Le spawn dynamique (qui référence le template par son nom) reste pleinement fonctionnel.
 
-> **Les modèles fournis sont un point de départ, pas un catalogue prêt à l'emploi.** Quand un pilote prend un slot dynamique, DCS lui donne l'appareil **tel qu'il est décrit dans le modèle** : emport, livrée, fréquences. Or sur les 52 modèles livrés par défaut, **9 seulement ont un emport** — un A-10C II ou un F-14B sortent armés et peints, un UH-1H, un F/A-18C ou un M-2000C sortent **nus**. Ce n'est pas un défaut du build : le lien modèle → appareil fonctionne, c'est le modèle qui est vide.
+> **Les modèles fournis sont un point de départ, pas un catalogue prêt à l'emploi.** Quand un pilote prend un slot dynamique, DCS lui donne l'appareil **tel qu'il est décrit dans le modèle** : emport, livrée, fréquences. Or sur les 122 modèles livrés par défaut, **36 seulement ont un emport** — un A-10C II, un F-14B ou un F/A-18C sortent armés, un UH-1H, un AV-8B ou un Ka-50 sortent **nus** (compté sur le catalogue livré le 2026-12-08). Ce n'est pas un défaut du build : le lien modèle → appareil fonctionne, c'est le modèle qui est vide.
 >
 > Pour donner à vos pilotes des appareils équipés, configurez-les **une fois** dans une mission (dans l'éditeur DCS, avec l'emport et la livrée que vous voulez), puis régénérez le fichier depuis cette mission :
 >
@@ -275,7 +277,7 @@ flowchart TD
 >
 > Cela réécrit `src/dynamic-slot-templates.yaml` avec vos modèles. Le prochain build les injecte, et les slots dynamiques proposent des appareils prêts à décoller.
 >
-> **Ajoutez `--merge` pour enrichir le catalogue au lieu de le repartir de zéro.** Sans cette option le fichier est régénéré à partir de la seule mission, donc les modèles d'une deuxième mission — ou un modèle que vous avez retouché à la main — sont perdus. Avec elle, la mission gagne sur un groupe de même nom et **chaque remplacement est nommé** dans le compte rendu, tandis que tout ce que la mission ne porte pas est conservé :
+> **Ajoutez `--merge` pour enrichir le catalogue au lieu de le repartir de zéro.** Sans cette option le fichier est régénéré à partir de la seule mission, donc les modèles d'une deuxième mission — ou un modèle que vous avez retouché à la main — sont perdus. Avec elle, la mission l'emporte sur un groupe de même nom et **chaque remplacement est nommé** dans le compte rendu, tandis que tout ce que la mission ne porte pas est conservé :
 >
 > ```powershell
 > .\veaf-tools.exe content extract-aircraft-groups deuxieme-mission.miz --kind dynamic-template --merge
@@ -354,7 +356,7 @@ modules:
 ```
 
 Un `MIST: false` ne l'emporte pas sur la détection : si l'un de vos scripts appelle MiST, il est
-injecté quand même. Honorer le drapeau reviendrait à casser la mission en vol pour respecter une
+injecté quand même. Respecter ce réglage reviendrait à casser la mission en vol pour obéir à une
 ligne de configuration.
 
 > **Si votre `mission.yaml` contient déjà une ligne `MIST:` sans valeur**, elle voulait dire
@@ -392,15 +394,23 @@ Définissez les mots de passe (hachages SHA-1 — c'est ce que `veafSecurity` co
 ```yaml
 security:
   disabled: false
-  password_hashes:
+  password_hashes:              # ouvre KNOWN_PILOT et SENIOR_PILOT
     - "<hachage SHA-1 de votre mot de passe>"
+  password_mm_hashes:           # le mot de passe Mission Master (palier MM)
+    - "<hachage SHA-1 du mot de passe Mission Master>"
 ```
+
+`password_hashes` remplace les mots de passe livrés, qui sont publics.
+Dès que vous le déclarez, plus aucun mot de passe n'ouvre le palier `ADMIN` : il vient alors du niveau du pilote dans `veaf-pilots.txt`.
+`.\veaf-tools.exe password-hash` calcule le hachage d'un mot de passe.
 
 ---
 
 ## Configurer le pipeline de build {#configuring-pipeline}
 
-Au-delà des modules Lua exécutés dans DCS, `veaf-tools mission build` peut enchaîner des **étapes de pipeline** au moment du build : elles injectent des données dans le `.miz` (préréglages radio, points de cheminement, groupes d'aéronefs, variantes météo) à partir de fichiers YAML séparés placés dans `src/`. Chaque étape est **auto-détectée** (elle s'exécute si son fichier de config existe) et se pilote depuis la section `pipeline:` de `mission.yaml`.
+Au-delà des modules Lua exécutés dans DCS, `veaf-tools mission build` peut enchaîner des **étapes de pipeline** au moment du build : elles injectent des données dans le `.miz` (préréglages radio, points de cheminement, groupes d'aéronefs, variantes météo) à partir de fichiers YAML séparés placés dans `src/`. Les étapes presets, waypoints, warehouses et météo sont **auto-détectées** : elles s'exécutent si leur fichier de config existe.
+Les deux étapes d'aéronefs (`spawnable_aircrafts`, `dynamic_slot_templates`) injectent le catalogue livré, filtré sur l'époque de la mission, quand votre fichier est absent ou vide ; l'étape `spawn_data` tourne toujours.
+Toutes se pilotent depuis la section `pipeline:` de `mission.yaml`, et `<étape>: false` en coupe une.
 
 | Étape | Rôle | Schéma détaillé |
 |-------|------|-----------------|
@@ -427,7 +437,7 @@ Voir la [Référence Pipeline](../PIPELINE_REFERENCE.md) pour le schéma complet
 `src/waypoints.yaml` déclare des **plans de vol**, chacun avec des critères : coalition, catégorie
 (`plane` / `helicopter`), type d'appareil, pays. Les critères qu'un plan ne pose pas sont des jokers.
 
-> **Le plan le plus précis gagne.** Parmi ceux qui correspondent, celui qui pose le **plus** de critères
+> **Le plan le plus précis l'emporte.** Parmi ceux qui correspondent, celui qui pose le **plus** de critères
 > est retenu — où qu'il soit écrit dans le fichier.
 
 ```yaml
@@ -449,7 +459,7 @@ Un F-16C bleu correspond aux deux et reçoit `f16_flight_plan`. Un autre avion b
 tout. L'ordre de déclaration ne tranche qu'une **égalité** de précision, et seulement dans ce cas.
 
 !!! warning "Ce comportement a changé en 6.15.42"
-    Avant, c'était le **premier** plan compatible qui gagnait, donc l'ordre de déclaration décidait — et
+    Avant, c'était le **premier** plan compatible qui l'emportait, donc l'ordre de déclaration décidait — et
     un plan précis écrit après un plan large était inatteignable. Ce fichier et le code annonçaient tous
     deux la règle de précision depuis des années sans qu'elle soit implémentée ; c'est elle qui l'est
     désormais.
@@ -466,7 +476,7 @@ les reçoivent.
     `dynamic-slot-templates.yaml`). Les slots que ces fichiers créent n'existaient donc pas encore quand
     les waypoints étaient injectés.
 
-    Mesuré sur la mission de fumée du dépôt : **105** groupes pilotés par un humain, **1** seul portait un
+    Mesuré sur la mission de smoke test du dépôt : **105** groupes pilotés par un humain, **1** seul portait un
     waypoint du plan — celui qui était déjà dans le `.miz` source. À la position corrigée : **105 sur
     105**.
 
@@ -497,7 +507,7 @@ Le waypoint est **ajouté à la fin** du plan, donc la numérotation de vos poin
 Un plan qui ne déclare **aucun** waypoint (`waypoints: {}`) le reçoit aussi : c'est la façon d'écrire
 « juste le bullseye » pour un type d'avion. Seul un groupe **sans** plan de vol n'en reçoit pas.
 
-!!! note "Votre déclaration gagne toujours"
+!!! note "Votre déclaration l'emporte toujours"
     Si votre plan de vol déclare déjà un waypoint nommé `BULLSEYE`, c'est **le vôtre** qui est utilisé,
     avec vos coordonnées. Rien n'est ajouté et rien n'est remplacé.
 
@@ -534,7 +544,7 @@ Le build vous dit combien il en a ajouté.
 |----------|----------------|
 | `prepare` | Initialise/rafraîchit un dossier de mission depuis le scaffold par défaut ; `--template minimal\|standard\|full\|custom` génère un `mission.yaml` avec le jeu de modules correspondant (`custom` = choix interactif) ; `--list-templates` pour les lister. `--theatre <nom>` génère aussi une mission vierge synthétique pour cette carte DCS dans `src/mission/` (sans passer par DCS pour démarrer), et met les aérodromes de cette carte (ceux qui ont un TACAN d'abord) sur la deuxième radio du `src/presets.yaml` livré, dont le plan est sinon celui du Caucase — un plan déjà modifié est laissé tel quel, et le build avertit de tout canal nommé d'après un aérodrome d'une autre carte ; `--list-theatres` pour lister les cartes supportées. Le fichier généré inclut le même préambule documenté que `convert-v5` (guide de syntaxe YAML, `global_log_level:`, `mission:`, `security:`, `pipeline:`) |
 | `build` | Construit la mission depuis `src/` — injecte les triggers VEAF, produit un `.miz`. Valide au passage les références de `mission.yaml` vers le Mission Editor (zones de déclenchement, groupes, unités, aérodromes) et affiche un **récapitulatif bien visible en fin de build** pour les références absentes — **sans bloquer** (le `.miz` est généré quand même, pour que vous puissiez corriger dans le Mission Editor et itérer). Le `zone_name` d'une **opération** COMBATZONE n'est pas vérifié (ce n'est qu'un libellé, pas une trigger zone requise) |
-| `validate` | Vérifie le dossier de mission **avant** le build — signale les erreurs de config et les risques runtime sans builder (sortie non nulle en cas d'erreur ; `--strict` échoue aussi sur les avertissements) |
+| `validate` | Vérifie le dossier de mission **avant** le build — signale les erreurs de config et les risques runtime sans construire (sortie non nulle en cas d'erreur ; `--strict` échoue aussi sur les avertissements) |
 | `ctld-upgrade` | Met `ctld-config.yaml` au niveau du catalogue CTLD livré avec les outils : ajoute les réglages absents à leur valeur par défaut, sans changer les vôtres ni toucher à vos listes — seule une liste que CTLD a ajoutée après la version de votre fichier, comme celles de la Fat Cow, est écrite ([détail](build-messages/modules.md#validate-ctld-catalogue-gap)) |
 | `extract` | Extrait un `.miz` vers un dossier source (à exécuter une fois pour initialiser votre dépôt) |
 | `export` | Exporte un `.miz` en **JSON** (défaut), **YAML** ou **Markdown** (résumé lisible) : `export mission.miz out.json --format json`. L'analyse est **purement Python** (parser `luadata`) et **n'exécute jamais de Lua** — alternative sûre à l'interprétation d'un `.miz` non fiable (risque d'exécution de code). Sans fichier de sortie, écrit sur la sortie standard |
@@ -569,7 +579,7 @@ Le build vous dit combien il en a ajouté.
 | `explore-cockpit` | Explorer un cockpit : nommez un contrôle pour le voir, ou bougez-en un pour le faire nommer. |
 | `generate-config` | Génère un modèle mission.yaml documenté pour un dossier de mission. |
 | `inject-bridge` | Injecte le dcs-bridge + un trigger de démarrage dans un .miz (mission-pont). |
-| `ai-setup` | Branche les assistants IA du PC (Claude Desktop, Claude Code, Codex, Antigravity, Gemini CLI, OpenCode) sur les outils VEAF — voir [Créer avec une IA](AI_ASSISTANT_INSTALL.md). |
+| `ai-setup` | Branche les assistants IA du PC (Claude Desktop, Claude Code, Codex, Antigravity, Gemini CLI, OpenCode, Cherry Studio) sur les outils VEAF — voir [Créer avec une IA](AI_ASSISTANT_INSTALL.md). |
 | `mcp` | Démarre le serveur MCP d'édition de mission assistée par LLM (stdio). Déclaré dans votre assistant IA par `ai-setup`. |
 | `migrate-config` | Migre un fichier missionConfig.lua au format v6 (mission-script.lua). |
 | `resolve-checklist` | Complète les champs techniques d'une checklist guidée écrite en langage courant. |
@@ -609,7 +619,7 @@ La commande `build` lit `mission.yaml` et exécute chaque étape activée du pip
 <details>
 <summary>Avancé : exécuter les étapes du pipeline individuellement</summary>
 
-Si vous devez exécuter une seule étape en isolation (ex : injecter la météo uniquement, sans rebuild complet) :
+Si vous devez exécuter une seule étape en isolation (ex : injecter la météo uniquement, sans reconstruction complète) :
 
 ```powershell
 # Injecter les préréglages radio uniquement
@@ -624,7 +634,7 @@ Si vous devez exécuter une seule étape en isolation (ex : injecter la météo 
 
 </details>
 
-Commitez le contenu de `src/` dans Git — pas le `.miz` construit. Utilisez `extract` une fois pour initialiser le dossier source depuis une mission existante :
+Commitez le contenu de `src/` dans Git — pas le `.miz` construit. Utilisez `extract` une fois pour initialiser le dossier source depuis une mission existante, après `mission prepare` qui crée `mission.yaml` :
 
 ```powershell
 .\veaf-tools.exe mission extract ma-mission.miz
@@ -752,7 +762,7 @@ local defenseZone = AirWaveZone:new()
 
 > **Voir en jeu** : étape 15 « Hélicoptères : FARP, CTLD, CSAR » de la [mission de démo](https://github.com/VEAF/VEAF-Demo-Mission-v6#la-visite-guidée).
 
-[CTLD](https://github.com/VEAF/CTLD) (transport de troupes et logistique) et [CSAR](https://github.com/ciribob/DCS-CSAR) (Combat Search and Rescue) sont des scripts tiers que VEAF supporte nativement : vous n'avez ni à les charger ni à les initialiser vous-même. Ils ne se configurent pas de la même façon — **CSAR se règle dans `mission.yaml`, CTLD dans son propre fichier.**
+[CTLD](https://github.com/VEAF/CTLD) (transport de troupes et logistique) et [CSAR](https://github.com/ciribob/DCS-CSAR) (Combat Search and Rescue) sont des scripts tiers que VEAF prend en charge nativement : vous n'avez ni à les charger ni à les initialiser vous-même. Ils ne se configurent pas de la même façon — **CSAR se règle dans `mission.yaml`, CTLD dans son propre fichier.**
 
 ### Configurer CTLD : `ctld-config.yaml` + ctld-tools
 
@@ -774,7 +784,7 @@ L'outil ne vient **pas** avec VEAF MCT. Il est publié avec CTLD : ouvrez les [r
 
     Ne vous fiez pas non plus au premier élément de la liste : l'entrée **« CTLD dev build »** n'est pas une release, mais la compilation du dernier commit fusionné, et elle repasse en tête à chaque reconstruction. Les vraies releases portent une étiquette `published-v…` — c'est parmi celles-là que vous choisissez, avec le critère ci-dessous.
 
-Prenez la release **qui correspond à la version de CTLD embarquée dans votre VEAF MCT** : l'outil et le moteur évoluent ensemble. Cette version est écrite en clair dans l'entête du script installé chez vous, `published/src/scripts/community/CTLD.lua` :
+Prenez la release **qui correspond à la version de CTLD embarquée dans votre VEAF MCT** : l'outil et le moteur évoluent ensemble. Cette version est écrite en clair dans l'en-tête du script installé chez vous, `published/src/scripts/community/CTLD.lua` :
 
 ```text
     CTLD.lua - Combined Transport and Logistics Dispatcher for DCS World
@@ -865,6 +875,15 @@ Passez `manage_airbase_logistics` à `false` pour qu'aucun aérodrome ne soit en
 !!! warning "L'occupation se compte en unités **au sol**"
     La sonde d'occupation ne regarde que les unités terrestres dans un rayon de `airbase_occupation_radius` (2 000 m par défaut) autour de l'aérodrome. Un transport qui se pose sur un champ capturé **ne l'ouvre pas** : un avion au sol n'est pas une unité terrestre. Il faut des troupes ou des véhicules au sol, à vous, sans ennemi en face, pendant deux minutes.
 
+**Dans une campagne persistante, la campagne décide.** Le module `veafCampaign` dit à la logistique qui tient chacune de ses bases, au chargement comme à chaque prise. La base reste en classe A pour ce camp : sa zone est ouverte tant que la campagne la lui donne, sans troupes au sol, et une zone neutre la ferme. Sans cela, une base rouge dans le `.miz` et bleue dans la campagne passait en classe B au premier tick et attendait des troupes : une zone de l'arrière endormie n'en a pas, et la garnison d'une zone éveillée peut se tenir à plus de 2 km du point logistique (Taftanaz et Abu al-Duhur, 2026-12-07). Une mission sans campagne garde les deux classes.
+
+**Les objectifs sans piste d'une campagne ont aussi leur zone.** Un objectif de campagne sans piste (une ville, un dépôt, un FARP) reçoit une zone logistique `OBJ_<nom de la zone>` quand un camp le tient, au centre de l'objectif, du même rayon que celle d'un aérodrome (`airbase_logistics_radius`), avec son cercle vert sur la carte F10.
+Au chargement, l'objectif tenu par un camp est ouvert tout de suite pour lui, comme une base.
+Après une prise, la zone s'ouvre selon la règle de la classe B : deux minutes continues de troupes au sol du nouveau propriétaire, sans ennemi, dans le rayon de l'objectif (sa clé `radius`, 2 000 m par défaut). Le camp reçoit alors le message « gagnée ».
+Une fois ouverte, elle le reste tant que la campagne donne l'objectif à ce camp, même quand sa garnison s'endort.
+Elle se ferme quand le camp perd l'objectif (zone neutre ou prise), et ce camp est prévenu.
+Un aérodrome garde sa zone `AB_` : il n'a jamais de zone `OBJ_` en plus. Avec `manage_airbase_logistics: false`, aucun objectif n'a de zone non plus.
+
 Les transitions sont annoncées en jeu dans la langue de la mission (`transport.airbase_logistics_gained` / `transport.airbase_logistics_lost`), mais pas symétriquement. Quand un champ tenu est capturé, **le camp qui le perd est prévenu sur-le-champ** ; le preneur, lui, n'entend rien à cet instant — la zone reste **éteinte** pour lui jusqu'à ce que les deux minutes d'occupation au sol l'ouvrent réellement, et ce n'est qu'à ce moment qu'il reçoit le message « gagnée ». Annoncer « vous pouvez charger » à la capture serait un mensonge que l'activation suivante contredirait. Un cercle **vert translucide** est dessiné sur la carte F10 autour de chaque aérodrome dont la logistique est active, visible pour la coalition qui le tient.
 
 !!! note "L'écart accepté des 250 m"
@@ -878,7 +897,7 @@ CTLD parle la langue de votre mission : VEAF aligne sa langue sur `mission.langu
 
 Deux cas où ce n'est pas ce qui se passe :
 
-- vous avez mis un `i18n_lang:` dans votre `ctld-config.yaml` — votre réglage explicite gagne, c'est voulu ;
+- vous avez mis un `i18n_lang:` dans votre `ctld-config.yaml` — votre réglage explicite l'emporte, c'est voulu ;
 - CTLD ne parle pas cette langue. Il fournit `en`, `fr`, `es` et `ko` ; pour toute autre, il reste dans sa langue par défaut et l'écrit une fois dans le journal, plutôt que d'afficher la clé de traduction à la place de chaque texte.
 
 #### Ce qui a changé par rapport à CTLD v1
@@ -891,14 +910,27 @@ Deux cas où ce n'est pas ce qui se passe :
 | `ctld.initialize(configurationCallback)` dans `mission-script.lua` | rien à écrire : le build génère le démarrage de CTLD |
 
 !!! note "CTLD 2.1.0 : trois comportements de la v1 reviennent par défaut"
-    Les outils livrent CTLD 2.1.0 depuis la 6.39.0. Trois défauts changent par rapport à CTLD 2.0.0 :
+    La 6.39.0 a fait passer les outils à CTLD 2.1.0. Trois défauts changent par rapport à CTLD 2.0.0 :
 
     - **Les groupes déposés agissent seuls.** Troupes et véhicules déposés vont vers l'ennemi le plus proche dans `maximumSearchDistance` (4000 m), sinon marchent vers un point au hasard dans `maximumMoveDistance` (2000 m). Mettez les deux à `0` pour qu'ils restent où ils sont déposés.
-    - **Ce que CTLD crée se conduit** (joueurs Combined Arms, game masters). `spawnedUnitsPlayerCanDrive: false` rend le comportement de 2.0.0.
+    - **Ce que CTLD crée se conduit** (joueurs Combined Arms, game masters). `spawnedUnitsPlayerCanDrive: false` rétablit le comportement de 2.0.0.
     - **Une zone `troopZones` ou `wpZones` marquée `no` reste inactive** jusqu'à son activation.
 
     Un `ctld-config.yaml` existant garde ses valeurs : `validate` signale les nouveaux réglages, `ctld-upgrade` les écrit à leur valeur par défaut.
     Le groupe d'un système SAM s'appelle désormais `<type>_CTLD_AA_<id>` : adaptez un script de mission qui cherchait l'ancien nom.
+
+!!! note "CTLD 2.2 : les troupes sont Excellent par défaut"
+    Les outils livrent CTLD 2.2.1 depuis la 6.43.0.
+    Le nouveau réglage `troopSkill` fixe le niveau des troupes : `Average`, `Good`, `High`, `Excellent` ou `Random`, `Excellent` par défaut.
+    Avant, les troupes étaient `High`, et les troupes parachutées tiraient un niveau au hasard, soldat par soldat.
+    Sur un `ctld-config.yaml` plus ancien, `.\veaf-tools.exe mission ctld-upgrade` écrit ce réglage à sa valeur par défaut.
+
+    Les parachutistes animés demandent le mod [ParaSim](https://github.com/FullGas1/ParaSim/releases) 0.3.0 ou plus récent sur le serveur.
+    Sans lui, CTLD garde son parachute virtuel, comme avant.
+
+    La couche des balises sur la carte disparaît, avec ses cinq réglages.
+    Une configuration qui les règle encore se charge comme avant.
+    Le détail : [notes de version de CTLD 2.2.0](https://github.com/VEAF/CTLD/releases/tag/published-v2.2.0).
 
 !!! warning "Missions construites avec veaf-tools 6.14.0 ou antérieur : reconstruisez-les"
     Ces versions n'écrivaient pas la ligne qui démarre CTLD. Dans le jeu, cela se voit ainsi :
@@ -1051,7 +1083,7 @@ Depuis la 6.15.28, deux issues et rien entre les deux :
 | au sec, ou dans l'eau avec du sec à moins de **500 m** | un CSAR au point sec le plus proche |
 | en pleine eau, rien de sec à moins de 500 m | **aucun CSAR** — le pilote est perdu, et un message le dit à sa coalition |
 
-Le second cas n'est pas « un CSAR inaccessible » : c'est l'absence de CSAR. Pas de MAYDAY, pas de balise ADF, pas de groupe de blessé posé au fond de l'eau jusqu'à la fin de la mission. Un flight n'attend donc pas un sauvetage qui n'existe pas.
+Le second cas n'est pas « un CSAR inaccessible » : c'est l'absence de CSAR. Pas de MAYDAY, pas de balise ADF, pas de groupe de blessé posé au fond de l'eau jusqu'à la fin de la mission. Un vol n'attend donc pas un sauvetage qui n'existe pas.
 
 L'eau peu profonde ne compte pas comme la pleine mer : un survivant qui a pied à quelques mètres d'une plage reste récupérable là où il est.
 
@@ -1082,7 +1114,7 @@ modules:
 !!! note "Un cas où les modes 1 et 2 ne s'appliquent pas"
     Les modes 1 et 2 verrouillent **un appareil précis**, désigné par son identifiant DCS. Quand le
     pilote s'est éjecté et que son appareil a déjà disparu du monde, cet identifiant n'existe plus :
-    la sanction est alors **passée**, et le journal DCS le dit (`csarMode … the sanction is skipped`).
+    la sanction est alors **ignorée**, et le journal DCS le dit (`csarMode … the sanction is skipped`).
 
     Ce n'est pas un choix par défaut mais un refus délibéré : verrouiller un appareil au hasard
     priverait de son avion un pilote qui n'a rien fait. Le mode `3` n'a pas ce problème — il ne
@@ -1107,7 +1139,7 @@ CSAR, lui, garde l'ancien mécanisme : `veaf-scripts.lua` détecte la table glob
 
 ### Fallback Lua — CSAR dans mission-script.lua {#csar-lua-fallback}
 
-Pour les surcharges par type d'appareil ou d'autres paramètres complexes non supportés par YAML :
+Pour les surcharges par type d'appareil ou d'autres paramètres complexes non pris en charge par YAML :
 
 ```lua
 if csar then
@@ -1160,7 +1192,7 @@ dcs_bridge:
   lua_path: /chemin/vers/VEAF-dcs-bridge/src/lua/dcs-bridge.lua
 ```
 
-Le chemin peut être absolu ou relatif au dossier de la mission.
+Le chemin peut être absolu, ou relatif au dossier depuis lequel vous lancez `veaf-tools` : en pratique le dossier de la mission, d'où se lance le build.
 
 ### Ordre de chargement
 
@@ -1201,7 +1233,7 @@ Si le journal montre une erreur que vous ne vous expliquez pas, [Obtenir de l'ai
 ## Ressources
 
 - [Référence des scripts](scripts/README.md) — tous les scripts avec les détails de configuration
-- [Référence CLI](../CLI_REFERENCE.md) — les 37 commandes de `veaf-tools`, arguments et options
+- [Référence CLI](../CLI_REFERENCE.md) — les 49 commandes de `veaf-tools`, arguments et options
 - [Référence API Lua](../LUA_API_REFERENCE.md) — documentation complète de l'API Lua
 - [Mission de démo v6](https://github.com/VEAF/VEAF-Demo-Mission-v6) — chaque fonctionnalité en jeu, avec une visite guidée ([voir plus haut](#demo-mission))
 - [Discord VEAF](https://www.veaf.org/discord) — aide communautaire

@@ -75,7 +75,7 @@ modules:
 
 ---
 
-## Supported Carrier Types
+## Supported Carrier Types {#supported-carrier-types}
 
 The module knows the angled-deck offset for all stock DCS carriers:
 
@@ -118,7 +118,7 @@ On a server whose `MissionScripting.lua` removes `net`, the lights stay as DCS s
 
 ## F10 Radio Menu
 
-The top-level **CARRIER OPS** menu holds a **CARRIER OPS - BLUE** and a **CARRIER OPS - RED** submenu, each containing one submenu per carrier (named after the carrier group). When operations are stopped, each carrier submenu offers:
+The **CARRIER OPS** menu (F10 → Other → VEAF → CARRIER OPS) holds a **CARRIER OPS - BLUE** and a **CARRIER OPS - RED** submenu, each containing one submenu per carrier (named after the carrier group). When operations are stopped, each carrier submenu offers:
 
 - **Start carrier air operations for 45 minutes** — turn into the wind and open a 45-minute recovery window
 - **Start carrier air operations for 90 minutes** — same, for 90 minutes (`MAX_OPERATIONS_DURATION` × 2)

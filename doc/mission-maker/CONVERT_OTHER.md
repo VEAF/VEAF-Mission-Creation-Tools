@@ -12,8 +12,8 @@ mission n'a jamais été construite avec les outils VEAF, on l'**adopte**.
 
 ## Usage
 
-```bash
-veaf-tools convert other <mission.miz> <dossier-de-sortie>
+```powershell
+.\veaf-tools.exe convert other <mission.miz> <dossier-de-sortie>
 ```
 
 Sans argument (dans un terminal interactif), la commande ouvre l'assistant TUI
@@ -26,8 +26,8 @@ Les missions tierces sont souvent distribuées sous forme d'**archive `.zip`** p
 gestion de configuration, le manuel et un raccourci. Passez l'archive que vous avez
 téléchargée, `convert-other` adopte le `.miz` qu'elle contient :
 
-```bash
-veaf-tools convert other Foothold_CA_4.4.1_Multi_Language_Coldwar-Modern-Vietnam.zip <dossier-de-sortie> --profile foothold
+```powershell
+.\veaf-tools.exe convert other Foothold_CA_4.4.1_Multi_Language_Coldwar-Modern-Vietnam.zip <dossier-de-sortie> --profile foothold
 ```
 
 Seul le membre `.miz` est lu ; rien d'autre dans l'archive n'est écrit où que ce soit
@@ -42,6 +42,7 @@ nomme ce qu'elle a trouvé plutôt que de deviner quelle mission vous visiez.
 | `--force` | Écraser un `mission.yaml` existant (sinon il est laissé intact) |
 | `--report-file` | Chemin du rapport Markdown (défaut `<sortie>/convert-other-report.md`) |
 | `--profile` | Profil de conversion (nom fourni, p. ex. `foothold`, ou chemin vers un `.yaml`) |
+| `--update` | Mettre à jour un dossier déjà adopté vers une nouvelle version amont (voir [plus bas](#update)) |
 
 ## Profils de conversion
 
@@ -63,8 +64,8 @@ connaissance propre à une famille de missions est appliquée — **données, pa
   Si un module incompatible est activé, **`veaf-tools mission validate` et le build
   échouent** — y compris si vous l'activez à la main plus tard.
 
-```bash
-veaf-tools convert other <mission.miz> <dossier-de-sortie> --profile foothold
+```powershell
+.\veaf-tools.exe convert other <mission.miz> <dossier-de-sortie> --profile foothold
 ```
 
 ### Profils livrés
@@ -78,7 +79,7 @@ Voir [FOOTHOLD](FOOTHOLD.md) pour la procédure complète à chaque version.
 
 ## Ce que fait la commande
 
-1. **Extrait** le `.miz` dans le dossier de mission (les scripts atterrissent
+1. **Extrait** le `.miz` dans le dossier de mission (les scripts arrivent
    dans `src/scripts/`). Les copies tierces des scripts communautaires connus
    (CTLD, CSAR, AIEN…) sont **conservées** telles quelles (iso-fonctionnel), au
    lieu d'être remplacées par les versions VEAF.
@@ -134,13 +135,13 @@ exécuté : la vérification est une recherche mot entier en Python pur.)
 - Construisez puis testez la mission dans DCS pour confirmer le comportement
   iso-fonctionnel.
 
-## Mettre à jour vers un `.miz` upstream plus récent (`--update`)
+## Mettre à jour vers un `.miz` upstream plus récent (`--update`) {#update}
 
 Quand l'auteur tiers publie une nouvelle version (p. ex. une montée de version
 Foothold de Lekaa), ré-importez-la dans votre dossier déjà adopté avec `--update` :
 
-```bash
-veaf-tools convert other <nouveau-upstream.miz> <dossier-sortie> --profile foothold --update
+```powershell
+.\veaf-tools.exe convert other <nouveau-upstream.miz> <dossier-sortie> --profile foothold --update
 ```
 
 Le nouvel upstream peut aussi être l'archive `.zip` de release — même règle, exactement un

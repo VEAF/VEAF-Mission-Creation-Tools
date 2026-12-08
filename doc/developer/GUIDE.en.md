@@ -53,11 +53,15 @@ VEAF-Mission-Creation-Tools/
 ├── build-and-release.py          # Backward-compat shim (use veaf-build instead)
 ├── src/
 │   ├── scripts/veaf/             # Lua runtime modules
+│   ├── scripts/community/        # Vendored third-party scripts (MiST, CTLD, Skynet…)
+│   ├── defaults/                 # Default mission folder (mission.yaml…)
 │   └── python/veaf-tools/        # Python CLI source
-│       ├── veaf-tools.py         # Entry point
+│       ├── veaf-tools.py         # Entry point (delegates to veaf_tools.app)
+│       ├── veaf_tools/           # CLI commands (thin adapters)
 │       ├── veaf_libs/            # Shared utilities (logger, progress, miz)
 │       ├── mission_tools/        # Core .miz read/write
-│       └── *_injector/           # One folder per CLI command
+│       ├── veaf_mission_mcp/     # Mission-editing MCP server
+│       └── mission_builder/, campaign_manager/, *_injector/…  # The commands' logic
 ├── published/                    # Compiled Lua output
 ├── dist/                         # PyInstaller .exe output
 ├── build/                        # Temporary build workspace
@@ -65,6 +69,9 @@ VEAF-Mission-Creation-Tools/
 │   ├── lua/                      # Lua unit tests
 │   └── python/                   # Python unit tests
 ├── doc/                          # Documentation
+├── docs/                         # Agent notes, ADRs
+├── services/support-bot/         # Discord support bot
+├── vendored.yaml                 # Vendored third-party pins
 ├── .backlog/                     # Lot backlog (PRDs + tickets)
 └── .github/
     └── workflows/                # CI/CD GitHub Actions
@@ -140,34 +147,32 @@ Or download from [git-scm.com](https://git-scm.com/download/win).
 
 #### 4. Lua 5.1 (for unit tests)
 
-Lua 5.1 is required to run tests locally. Version **5.1** is mandatory — versions 5.2+ are not compatible with DCS World code.
+Lua 5.1 is required to run tests locally.
+Version **5.1** is mandatory: DCS embeds Lua 5.1, and under 5.2+ the suite fails in dozens of places that are not regressions.
 
-Via [Scoop](https://scoop.sh/) (recommended Windows package manager):
+**If DCS World is installed on your machine, there is nothing to install.**
+DCS ships a genuine Lua 5.1.5, `<DCS install folder>\bin\luae.exe`, and `poetry run test-lua` finds it on its own through the Windows registry (key `Eagle Dynamics\DCS World` or `DCS World OpenBeta`).
 
-```powershell
-# Install Scoop if not already present
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression
+Otherwise, install a Lua 5.1:
 
-# Install Lua 5.1
-scoop install lua51
-```
+- download a binary from [LuaBinaries](https://luabinaries.sourceforge.net/) (`lua-5.1.x_Win64_bin.zip`);
+- extract it to `C:\Program Files (x86)\Lua\5.1\`: `poetry run test-lua` looks for `lua.exe` there even when it is not on PATH;
+- or extract it elsewhere and add the folder to the system PATH.
 
-> If another Lua version is already installed through scoop, `lua51` **replaces its `lua` shim**
-> (the package declares one). The `lua51` shim stays available for both, and
-> `poetry run test-lua` knows how to find it — but the bare `lua` command in your terminal will
-> have changed version.
+The [LuaForWindows](https://github.com/rjpcomputing/luaforwindows/releases) installer also installs a Lua 5.1.
 
-Alternatively, download a binary from [LuaBinaries](https://luabinaries.sourceforge.net/) (`lua-5.1.x_Win64_bin.zip`), extract it, and add the folder to the system PATH.
+> **No Lua 5.1 in Scoop** (checked 2026-09-21): `scoop install lua` installs 5.5, which `test-lua` refuses, and the `lua-for-windows` package declares a `lua.exe` its own archive does not contain.
+> There is no `lua51` package.
 
 Verify:
 
 ```powershell
-lua -v   # Lua 5.1.x expected
+poetry run test-lua   # finds the interpreter, then runs the suite
 ```
 
-If it is not 5.1, `poetry run test-lua` refuses to run and prints what it found: running the suite
-under 5.4 produces dozens of failures that look like regressions in the VEAF code and are not.
+`poetry run test-lua` tries, in order, `lua5.1`, `lua51` and `lua` on PATH, then `C:\Program Files (x86)\Lua\5.1\lua.exe`, then the DCS `luae.exe`.
+It queries each one with `lua -v` and keeps only a 5.1.
+If it finds none, it refuses to run and prints what it found, with install instructions.
 
 #### 5. StyLua 2.4.0 (Lua code quality) {#stylua-setup}
 
@@ -222,9 +227,15 @@ poetry run pytest     # Python tests
 | `typer` | CLI framework |
 | `rich` | Terminal UI (progress bars, tables) |
 | `pyyaml` | Config file loading |
-| `luadata` | Lua serialisation/deserialisation |
-| `pyinstaller` | Build Windows executables |
-| `pillow` | Image processing (weather icons) |
+| `pyinstaller` | Build Windows executables (`build` group) |
+| `pillow` | Briefing and campaign map images (`mission_briefing/`, `campaign_manager/`) |
+| `python-pptx`, `fpdf2` | PowerPoint briefing decks and their PDF |
+| `pydantic` | Configuration models |
+| `avwx-engine`, `astral` | Real METARs, sunrise and sunset times (weather) |
+| `mcp` | Mission-editing MCP server |
+
+The full list is `[tool.poetry.dependencies]` in `pyproject.toml`.
+`luadata` (Lua serialisation) is not a dependency: it is a vendored copy, in `src/python/veaf-tools/luadata/`.
 
 ---
 
@@ -238,25 +249,25 @@ Every Lua module follows this pattern:
 moduleName = {}
 
 moduleName.Id = "MODULE_ID"
--- moduleName.LogLevel = "trace"  -- uncomment to increase verbosity
+-- moduleName.LogLevel = "trace"  -- capped at info outside a --dev build (see Logging)
 
 veaf.loggers.new(moduleName.Id, moduleName.LogLevel)
 
 function moduleName.initialize()
   -- register with markers, radio, event handler
 end
-
-function moduleName.start()
-  -- start watchdogs, scheduled tasks
-end
 ```
+
+`initialize()` is the rule, not an obligation: a library with nothing to register (`veafSpawn`, `veafI18n`…) has none.
+Modules have no `start()` function: watchdogs and scheduled tasks are started from `initialize()`, with `veaf.scheduleFunction`.
 
 ### Dependency Order
 
-1. `veaf.lua` — must be first
-2. `veafEventHandler.lua`
-3. `veafMarkers.lua`, `veafRadio.lua`, `veafSecurity.lua`
-4. All other modules (any order)
+`veaf.lua` always comes first.
+The other modules follow the order of the `LUA_BUNDLE_SCRIPTS` list in `veaf_build/worker.py`, and **the order matters**: a module comes after any module whose table it extends.
+The foundations open the list (`veafScheduler`, `veafMath`, `veafGeo`, `veafMissionDb`…), then `veafEventHandler`, `veafMarkers`, `veafRadio`, and the rest.
+A new module is added to that list; a file absent from it (and from `LUA_BUNDLE_EXCLUDED`) would be missing from the bundle, and `test_lua_bundle_manifest` rejects it.
+In dynamic mode, `src/scripts/VeafDynamicLoader.lua` carries its own list.
 
 ### Logging
 
@@ -267,6 +278,10 @@ veaf.loggers.get(moduleName.Id):trace("Trace: %s", veaf.lp(table))
 ```
 
 Log levels: `error` (1) → `warning` (2) → `info` (3) → `debug` (4) → `trace` (5). Default is `info` (3).
+
+That default is also a **cap**: `veaf.BaseLogLevel` is 3, and a logger created with a chattier level (`moduleName.LogLevel = "trace"`) is brought back to `info`.
+Only `veaf-build build --dev` lifts the cap (`veaf.Development = true` raises `BaseLogLevel` to `trace`).
+To raise the level of a normal mission, go through `mission.yaml` (below).
 
 **`info` or `debug`?** `info` is read by someone who did not go looking for it: a module loading, a
 version, a mission-wide setting, something refused, something that will not work. `debug` is the
@@ -294,13 +309,17 @@ modules:
     logLevel: trace
 ```
 
-This generates `veaf.setConfig("MODULE_ID", "logLevel", "...")` calls in `veaf-config.lua`. Or use `--log-modules SPAWN,RADIO` on the CLI to silence everything else.
+This generates `veaf.setConfig("MODULE_ID", "logLevel", "...")` calls in `veaf-config.lua`. A module's level outranks `global_log_level`.
+Or use `--log-modules SPAWN,RADIO` on the CLI: every other module drops to `error`.
 
 For **per-module runtime** control (no rebuild), add the Lua call directly in `mission-script.lua`:
 
 ```lua
 veaf.loggers.get("SPAWN"):setLevel("debug", true)  -- force=true bypasses BaseLogLevel cap
 ```
+
+This call has no effect on a mission that sets `global_log_level`: the global level replaces the logger's own.
+In that case, use `modules: SPAWN: logLevel` at build time.
 
 ### Scheduling a function
 
@@ -376,7 +395,8 @@ reaching 60 now carries into the degree, as the decimal layout already did) and 
 
 ### What the mission holds
 
-`veafMissionDb.lua` answers three questions, and accumulates nothing else.
+`veafMissionDb.lua` first answers three questions: what the editor placed, who the players are, which names VEAF took.
+It also holds unit id allocation (`veaf.getNextUnitId`) and the destroyed-scenery register (`veaf.getDestroyedSceneryInZones`, `veaf.isSceneryDestroyed`).
 
 **The editor snapshot** — every group and unit placed in the Mission Editor, read once from
 `env.mission`. A *mission record* is not a live object: it exists for a unit that has not spawned yet
@@ -387,6 +407,8 @@ exists at all.
 veaf.getUnitRecord(unitName)      -- x, y, alt, type, groupName, coalition, coalitionId, category…
 veaf.getGroupRecord(groupName)
 veaf.getGroupRecordById(groupId)
+veaf.getUnitRecordById(unitId)
+veaf.getGroupRecordForObject(name) -- a group name, or the name of one of its units (statics)
 veaf.getAllUnitRecords()          -- to iterate
 veaf.getAllGroupRecords()
 veaf.getBullseye("blue")          -- straight from env.mission
@@ -419,15 +441,18 @@ directly. `veaf.mist.getUnitData` was removed: it had no caller.
 
 ### CLI Architecture
 
-Each `veaf-tools.exe` subcommand is implemented as a `*_injector/` package:
+Each `veaf-tools.exe` command is a thin adapter, in `veaf_tools/commands/`, over a package that holds the logic: a `*_injector/` (`weather_injector`, `presets_injector`…), or `mission_builder`, `mission_extractor`, `campaign_manager`, `mission_briefing`.
+A package follows the Worker / Manager / data-model pattern:
 
 ```
-weather_injector/
-├── weather_worker.py    # Entry point (run() method)
-├── weather_manager.py   # Data transformation logic
-├── models.py            # Dataclass definitions
-└── weather_README.py    # Help/documentation strings
+waypoints_injector/
+├── waypoints_injector_worker.py   # Entry point: a class that inherits BaseWorker and implements work()
+├── waypoints_manager.py           # Data transformation logic
+└── waypoints_injector_README.py   # Help/documentation strings
 ```
+
+Data models go in a `models.py`, or in a `models/` package when there are many (`weather_injector/models/`).
+`BaseWorker` lives in `veaf_libs/base_worker.py`.
 
 ### Logger Pattern
 
@@ -443,12 +468,12 @@ logger.error("Failed", raise_exception=True)
 ### Adding a New Tool
 
 1. Create `src/python/veaf-tools/new_feature_injector/`
-2. Implement `new_feature_worker.py` with a `run()` method
+2. Implement `new_feature_injector_worker.py`: a class that inherits `BaseWorker` and implements `work()`
 3. Register the command with `typer` under `veaf_tools/commands/`, then file it in a group in
    `veaf_tools/command_tree.py` — an unplaced command fails the tests, because it would vanish from
    `--help`. Nothing goes into `veaf-tools.py`: that entry point delegates to
    `veaf_tools.app.main()` and knows no commands.
-4. Add YAML config schema in `models.py`
+4. Add the YAML config schema in the package's `models.py`
 
 ### Shared Test Helpers {#shared-test-helpers}
 
@@ -497,12 +522,17 @@ What it does:
 
 ### Publishing a Release
 
-Use the release assistant prompt at `.prompts/generate-release-notes.md` to run the full release preparation interactively. It guides you through:
-1. Extracting changes from `[Unreleased]` in `CHANGELOG.md`
-2. Consolidation interview (theme, breaking changes, highlights)
-3. Writing and validating `RELEASE_NOTES.md`
-4. Administrative closure (CHANGELOG version bump, `pyproject.toml`, ROADMAP)
-5. Git commands to copy-paste
+Run the Claude Code `/release` command (`.claude/commands/release.md`) to prepare the release interactively.
+It guides you through:
+- **Step 0**: the pre-release checks (demo mission acceptance run, review of the whole documentation)
+- **Step 1**: Extracting changes from `[Unreleased]` in `CHANGELOG.md`
+- **Step 2**: Consolidation interview (theme, breaking changes, highlights)
+- **Step 3**: Writing and validating `RELEASE_NOTES.md`
+- **Step 4**: Administrative closure (CHANGELOG version bump, `pyproject.toml`, ROADMAP)
+- **Step 5**: Git operations (the flow below)
+- **Step 6**: Checking the publication, then the Discord announcement
+
+> Do not use `.prompts/generate-release-notes.md`: that prompt is stale, it opens the release PR to `develop` and pushes a single tag.
 
 #### Release flow (git flow) {#release-flow}
 
@@ -531,7 +561,7 @@ git merge origin/master -m "Merge branch 'master' into develop [skip ci]"
 git push origin develop
 ```
 
-> **`[skip ci]` on the back-merge:** it carries exactly the code the release pull request just tested, and running it again redid seven workflows for nothing.
+> **`[skip ci]` on the back-merge:** it carries exactly the code the release pull request just tested, and running it again redid a dozen workflows for nothing.
 > The `dev` docs and the bot's `develop` image catch up on the next merge into `develop`.
 > For the same reason the checks no longer run on a push to `master`: only the workflows that publish something (the bot's `latest` image, the chatbot worker) still do.
 
@@ -579,7 +609,7 @@ poetry run test-lua
 
 Exit code `0` = all pass, `1` = failures.
 
-Works on Windows, Linux, and inside the DevContainer (auto-detects `lua5.1` / `lua51` / `lua` / Windows fallback path). Every candidate is **queried with `lua -v`**: a 5.2+ interpreter is refused, with install instructions, rather than used — otherwise 5.4's incompatibilities look like regressions in the VEAF code.
+Works on Windows, Linux, and inside the DevContainer (auto-detects `lua5.1` / `lua51` / `lua` / Windows fallback path / the DCS `luae.exe`). Every candidate is **queried with `lua -v`**: a 5.2+ interpreter is refused, with install instructions, rather than used — otherwise 5.4's incompatibilities look like regressions in the VEAF code.
 
 ### Filtered Run
 
@@ -605,7 +635,7 @@ lua test/lua/test_veafSpawn.lua
 ### Infrastructure
 
 - **Framework:** [luaunit](https://github.com/bluebird75/luaunit) (bundled in `test/lua/luaunit.lua`)
-- **DCS stubs:** `test/lua/dcs_mocks.lua` — stubs for all DCS API namespaces
+- **DCS stubs:** `test/lua/dcs_mocks.lua` — DCS API stubs; `poetry run audit-dcs-mocks` lists the calls VEAF makes that the stubs do not cover
 - **Module loader:** `test/lua/veaf_loader.lua`
 - No DCS installation required
 
@@ -633,16 +663,23 @@ Luacheck is enforced by the `Luacheck` CI job.
 
 ### CI Jobs
 
+The names in the first column are the ones GitHub shows under the PR and that branch protection requires.
+
 | Job | What it checks |
 |-----|---------------|
 | `Lua Unit Tests` | Every test suite passes |
-| `Luacheck` | No undefined globals, unused vars, or shadowing in `src/scripts/veaf/` |
+| `Luacheck` | No undeclared global in `src/scripts/veaf/` (DCS and VEAF globals are listed in `.luacheckrc`); unused variables and shadowing are ignored by the configuration |
 | `StyLua Formatting` | No formatting violations in `src/scripts/veaf/` and `test/lua/` |
 | `Lua Coverage` | Line coverage (luacov) above the ratchet floor (`--cov-fail-under`) — blocking |
 | `python-quality` | ruff lint + format (`src/python/ test/python/ veaf_build/`), mypy (`src/python/veaf-tools`), pytest |
 | `exe-smoke` | The packaged executable starts (`--help`) and runs a real command — the only job that can see a packaging defect, which is invisible from a checkout |
-| `Docs Check` | Documentation links and anchors, FR/EN pairing, pages missing from the menu |
-| `Release` | Triggered on `published-v*` tag push — builds and publishes to GitHub |
+| `veaf-logs-exe-smoke` | The same check for the `veaf-logs` executable |
+| `Links, anchors, translations, nav (+ repo-wide links)` | `Docs Check` workflow: documentation links and anchors, FR/EN pairing, pages missing from the menu |
+| `Gitleaks` | No committed secret |
+| `quality`, `container` | `Support Bot` workflow: support bot quality and image |
+| `Go vet, tests and parity` | `Go CI` workflow |
+
+The `Release` workflow is not a PR check: it is triggered by pushing a `published-v*` tag, and builds and publishes to GitHub.
 
 All CI jobs must be green before a PR can be merged. Exception: `dcs-mock-coverage` is
 `continue-on-error` — informative, it does not block the merge.
@@ -664,7 +701,7 @@ poetry run docs-check
 The `Docs Check` CI job runs exactly that command, which chains **three passes**: the main pass
 over `doc/` (the table below), a relative-link pass over the rest of the repository (`.backlog/`,
 `docs/`, the root pages), and a documentation-coverage pass (every capability the code defines
-must be named by its reference page). The main pass refuses four kinds of rot that had quietly
+must be named by its reference page). The main pass refuses the kinds of rot that had quietly
 accumulated before it existed (see the `DOC-AUDIT-PASS` lot):
 
 | Check | Why |
@@ -672,6 +709,7 @@ accumulated before it existed (see the `DOC-AUDIT-PASS` lot):
 | relative `.md` link to a file that does not exist | six links were returning 404 **in production** |
 | cross-page anchor the target does not expose | a section renumbering had left links behind |
 | cross-page anchor derived from a heading | it breaks on the first reword and **differs between FR and EN**; declare `{#anchor}` |
+| English page linking to the French version of a translated page | 239 such links had piled up across 38 pages before anyone counted |
 | FR page with no `.en.md`, or absent from the `nav` | one page went untranslated for months, serving French on its English URL |
 
 **Anchor convention**: the anchor name is **English** and identical in both languages; the visible
@@ -704,12 +742,15 @@ The version you enter is also the one stamped into the pages — otherwise repub
 
 ### Releasing a new version
 
-Push a `published-v*` tag — the `Release` CI workflow does everything automatically:
+Push **both** tags from `master`, once the release pull request is merged — the `Release` CI workflow does the rest automatically:
 
 ```bash
-git tag published-v<version>
-git push origin published-v<version>
+git tag published-v<version>      # → executables, published.zip, capture kit
+git tag v<version>                # → versioned documentation + "latest" alias
+git push origin published-v<version> v<version>
 ```
+
+The full process (release branch, PR target, merge method, back-merge) is described in [Release flow](#release-flow).
 
 ---
 
@@ -722,7 +763,7 @@ instead of the `published/` folder shipped with veaf-tools.
 ### Prerequisites
 
 1. Clone VEAF-Mission-Creation-Tools locally
-2. Build the Lua bundle: `poetry run veaf-build build` → produces `build/veaf-scripts.lua`
+2. Build the Lua bundle: `poetry run veaf-build build --skip-python` → produces `build/veaf-scripts.lua` (without `--skip-python`, the build also rebuilds the executables, which takes several minutes)
 
 ### Activation (priority order — first match wins)
 
@@ -743,7 +784,7 @@ instead of the `published/` folder shipped with veaf-tools.
 When passed via CLI, both `dev_mode` and `scripts_path` are persisted in `mission.yaml`.
 
 Persisting rewrites the `build:` section **only**: everything around it — comments, other
-sections, including any placed **after** it — is preserved, and line endings stay LF. Until
+sections, including any placed **after** it — is preserved, and line endings stay LF. Before
 6.15.2 that held only for content *before* the section: the build truncated the file at its
 marker, so a block written after `build:` vanished on the next build, silently.
 
@@ -751,7 +792,7 @@ marker, so a block written after `build:` vanished on the next build, silently.
 
 | Mode | Scripts source |
 |------|---------------|
-| `dev_mode: false` (default) | `published/src/scripts/veaf/veaf-scripts.lua` (released copy) |
+| `dev_mode: false` (default) | `<scripts_path>/src/scripts/veaf/veaf-scripts.lua`, or `<mission folder>/published/src/scripts/veaf/veaf-scripts.lua` without a `scripts_path` (released copy) |
 | `dev_mode: true` | `<scripts_path>/build/veaf-scripts.lua` (local build output) |
 
 ### Example workflow
@@ -761,11 +802,11 @@ marker, so a block written after `build:` vanished on the next build, silently.
 code src/scripts/veaf/veafSpawn.lua
 
 # 2. Rebuild the Lua bundle
-poetry run veaf-build build
+poetry run veaf-build build --skip-python
 
 # 3. Build a test mission using the local scripts
 cd path/to/my-mission
-veaf-tools mission build --dev-mode --scripts-path path/to/VEAF-Mission-Creation-Tools
+.\veaf-tools.exe mission build --dev-mode --scripts-path "path\to\VEAF-Mission-Creation-Tools"
 ```
 
 ---
@@ -776,7 +817,7 @@ veaf-tools mission build --dev-mode --scripts-path path/to/VEAF-Mission-Creation
 
 - **Feature work:** create `feature/xxx` from `develop`, open PR → `develop`
 - **Bug fixes:** create `fix/xxx` from `develop`, open PR → `develop`
-- **Hotfixes to production:** `fix/xxx` from `master`, PR → `master`
+- **No hotfix branch:** an urgent fix also starts from `develop` and ships with the next release; nothing is ever committed directly to `master`
 - **Releases:** `release/X.Y.Z` (no `v`) from `develop`, PR → `master`
 
 ### Commit Convention
@@ -806,5 +847,5 @@ docs(api): document veafMove tanker helpers
 
 - [Lua API Reference](../LUA_API_REFERENCE.en.md) — full public API for the modules
 - [Testing Guide](../TESTING.en.md) — test infrastructure details
-- [CLI Reference](../CLI_REFERENCE.en.md) — all 25 `veaf-tools` commands and every option
+- [CLI Reference](../CLI_REFERENCE.en.md) — every `veaf-tools` command and every option
 - [Roadmap](../ROADMAP.en.md) — planned work

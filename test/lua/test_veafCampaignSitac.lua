@@ -151,6 +151,7 @@ function TestCampaignSitac:setUp()
     csar = csar,
     getPlayers = coalition.getPlayers,
     getTankerData = veaf.getTankerData,
+    getGroupData = veaf.getGroupData,
   }
   veafEventHandler.callbacks = {}
   land.getSurfaceType = function()
@@ -163,6 +164,10 @@ function TestCampaignSitac:setUp()
   env.mission = { theatre = "Syria" }
   veafCampaignEconomy, veafCampaignLogistics = nil, nil
   veafSupport, csar = nil, nil
+  veaf.getGroupData = function()
+    return nil
+  end
+  veafCampaign.supportRoutes = {}
   memoryFileSystem(self)
   veafCampaign.listeners = {}
   veafCampaign.saveParts = {}
@@ -179,6 +184,8 @@ function TestCampaignSitac:tearDown()
   veafCampaignEconomy, veafCampaignLogistics = self.saved.economy, self.saved.logistics
   veafSupport, csar = self.saved.support, self.saved.csar
   coalition.getPlayers, veaf.getTankerData = self.saved.getPlayers, self.saved.getTankerData
+  veaf.getGroupData = self.saved.getGroupData
+  veafCampaign.supportRoutes = {}
   veafCampaign.data = nil
   veafCampaign.listeners = {}
   veafCampaign.saveParts = {}
@@ -249,6 +256,26 @@ function TestCampaignSitac:test_a_zone_says_whether_it_is_awake()
   luaunit.assertFalse(sitacZone(sitac, "Kafr Naya").awake)
 end
 
+--- FEAT-CAMPAIGN-SITAC-PARITY 05: the game master sees on the website why a zone is awake. The block carries what
+--- the dormancy pass decided, nothing more: no reason when nothing keeps the zone awake.
+function TestCampaignSitac:test_a_zone_says_why_it_is_awake()
+  veafCampaign.zones["Anadan"].awake = true
+  veafCampaign.zones["Anadan"].wakeReason = "player"
+  veafCampaign.zones["Tal Rifaat"].wakeReason = "always"
+  veafCampaign.zones["Kafr Naya"].wakeReason = nil
+  local sitac = veafCampaign.stateTable().sitac
+  luaunit.assertEquals(sitacZone(sitac, "Anadan").wake_reason, "player")
+  luaunit.assertEquals(sitacZone(sitac, "Tal Rifaat").wake_reason, "always")
+  luaunit.assertNil(sitacZone(sitac, "Kafr Naya").wake_reason)
+end
+
+function TestCampaignSitac:test_a_zone_woken_by_a_friendly_player_says_so()
+  -- FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS 01: a player of its own side landed on it
+  veafCampaign.zones["Anadan"].awake = true
+  veafCampaign.zones["Anadan"].wakeReason = "friendly"
+  luaunit.assertEquals(sitacZone(veafCampaign.stateTable().sitac, "Anadan").wake_reason, "friendly")
+end
+
 function TestCampaignSitac:test_the_connections_are_pairs_of_zone_names()
   local sitac = veafCampaign.stateTable().sitac
   luaunit.assertEquals(sitac.connections, { { "Minakh", "Kafr Naya" }, { "Kafr Naya", "Tal Rifaat" }, { "Tal Rifaat", "Anadan" } })
@@ -263,7 +290,187 @@ function TestCampaignSitac:test_a_convoy_under_way_gives_its_side_route_and_unit
   }
   local sitac = veafCampaign.stateTable().sitac
   veafCampaign.refreshConvoy = saved
-  luaunit.assertEquals(sitac.convoys, { { side = "blue", from = "Minakh", to = "Kafr Naya", units = 2 } })
+  luaunit.assertEquals(sitac.convoys, { { side = "blue", from = "Minakh", to = "Kafr Naya", units = 2, group = "convoy 1" } })
+end
+
+--- FEAT-CAMPAIGN-SITAC-PARITY: the website places a convoy's truck at its lead vehicle, and reads its vehicles in the
+--- `units` block by `group`. Without the group in the convoy entry, two convoys of one side to the same zone could
+--- not be told apart.
+function TestCampaignSitac:test_two_convoys_to_the_same_zone_name_their_own_group()
+  local saved = veafCampaign.refreshConvoy
+  veafCampaign.refreshConvoy = function() end
+  veafCampaign.convoys = {
+    { name = "convoy 1", side = "blue", from = "Minakh", to = "Kafr Naya", alive = { "M-1 Abrams" }, absorbed = {} },
+    { name = "convoy 2", side = "blue", from = "Tal Rifaat", to = "Kafr Naya", alive = { "M-2 Bradley" }, absorbed = {} },
+  }
+  local sitac = veafCampaign.stateTable().sitac
+  veafCampaign.refreshConvoy = saved
+  luaunit.assertEquals(sitac.convoys[1].group, "convoy 1")
+  luaunit.assertEquals(sitac.convoys[2].group, "convoy 2")
+end
+
+-- ---------------------------------------------------------------------------
+-- The `units` block (FEAT-CAMPAIGN-SITAC-UNITS 01)
+-- ---------------------------------------------------------------------------
+
+--- The block's units of that kind, in order.
+local function sitacUnits(sitac, kind)
+  local list = {}
+  for _, unit in ipairs(sitac.units) do
+    if unit.kind == kind then
+      table.insert(list, unit)
+    end
+  end
+  return list
+end
+
+function TestCampaignSitac:test_every_zone_carries_the_mgrs_dcs_computes()
+  local sitac = veafCampaign.stateTable().sitac
+  for _, entry in ipairs(sitac.zones) do
+    luaunit.assertEquals(entry.mgrs, "37S BV 12345 67890")
+  end
+end
+
+function TestCampaignSitac:test_blue_garrison_units_are_listed_and_always_detected()
+  local sitac = veafCampaign.stateTable().sitac
+  local units = {}
+  for _, unit in ipairs(sitacUnits(sitac, "garrison")) do
+    if unit.zone == "Minakh" then
+      table.insert(units, unit)
+    end
+  end
+  luaunit.assertEquals(#units, 3)
+  luaunit.assertEquals(units[1].side, "blue")
+  luaunit.assertEquals(units[1].type, "T-72B")
+  luaunit.assertEquals(units[1].group, "Minakh garrison")
+  luaunit.assertEquals(units[1].mgrs, "37S BV 12345 67890")
+  luaunit.assertTrue(units[1].detected)
+  luaunit.assertNil(units[1].route)
+  -- the unit's own record (x = 10, z = 20), not its zone's centre
+  luaunit.assertAlmostEquals(units[1].lat, 36.0001, 1e-9)
+  luaunit.assertAlmostEquals(units[1].lon, 37.0002, 1e-9)
+end
+
+function TestCampaignSitac:test_a_dead_garrison_unit_is_left_out()
+  veafCampaign.zones["Kafr Naya"].entry.garrison = garrison("Kafr Naya", 2)
+  local count = 0
+  for _, unit in ipairs(sitacUnits(veafCampaign.stateTable().sitac, "garrison")) do
+    if unit.zone == "Kafr Naya" then
+      count = count + 1
+      luaunit.assertEquals(unit.type, "Ural-375")
+    end
+  end
+  luaunit.assertEquals(count, 1)
+end
+
+function TestCampaignSitac:test_red_garrison_units_are_tagged_with_the_reveal_of_their_zone()
+  dcs_mocks.currentTime = 100
+  veafCampaign.zones["Kafr Naya"].revealedUntil = 500
+  local units = sitacUnits(veafCampaign.stateTable().sitac, "garrison")
+  local seen = {}
+  for _, unit in ipairs(units) do
+    if unit.side == "red" then
+      seen[unit.zone] = unit.detected
+    end
+  end
+  luaunit.assertEquals(seen, { ["Kafr Naya"] = true, Anadan = false })
+  -- the reveal ends: the same units read false at the next save
+  dcs_mocks.currentTime = 600
+  for _, unit in ipairs(sitacUnits(veafCampaign.stateTable().sitac, "garrison")) do
+    if unit.zone == "Kafr Naya" then
+      luaunit.assertFalse(unit.detected)
+    end
+  end
+end
+
+function TestCampaignSitac:test_a_neutral_zone_has_no_unit_in_the_block()
+  veafCampaign.zones["Tal Rifaat"].entry.garrison = garrison("Tal Rifaat")
+  for _, unit in ipairs(veafCampaign.stateTable().sitac.units) do
+    luaunit.assertNotEquals(unit.zone, "Tal Rifaat")
+  end
+end
+
+function TestCampaignSitac:test_a_convoy_lists_its_vehicles_and_its_route_on_the_first_one()
+  local saved = veafCampaign.convoyUnits
+  veafCampaign.convoyUnits = function()
+    local function vehicle(typeName, x)
+      return {
+        getTypeName = function()
+          return typeName
+        end,
+        getPoint = function()
+          return { x = x, y = 0, z = 10000 }
+        end,
+      }
+    end
+    return { vehicle("M-1 Abrams", 20000), vehicle("M-2 Bradley", 20100) }
+  end
+  veafCampaign.convoys = {
+    {
+      name = "convoy 1",
+      side = "blue",
+      from = "Minakh",
+      to = "Kafr Naya",
+      alive = { "M-1 Abrams", "M-2 Bradley" },
+      absorbed = {},
+      axisFrom = { x = 0, y = 0, z = 0 },
+      axisTo = { x = 50000, y = 0, z = 0 },
+    },
+  }
+  local convoy = sitacUnits(veafCampaign.stateTable().sitac, "convoy")
+  veafCampaign.convoyUnits = saved
+  luaunit.assertEquals(#convoy, 2)
+  luaunit.assertEquals(convoy[1].side, "blue")
+  luaunit.assertEquals(convoy[1].type, "M-1 Abrams")
+  luaunit.assertEquals(convoy[1].group, "convoy 1")
+  luaunit.assertEquals(convoy[1].zone, "Kafr Naya")
+  luaunit.assertTrue(convoy[1].detected)
+  luaunit.assertEquals(convoy[1].mgrs, "37S BV 12345 67890")
+  luaunit.assertAlmostEquals(convoy[1].lat, 36.2, 1e-9)
+  luaunit.assertEquals(convoy[1].route, { { 36, 37 }, { 36.5, 37 } })
+  luaunit.assertNil(convoy[2].route)
+end
+
+function TestCampaignSitac:test_a_red_convoy_is_detected_once_the_players_were_told()
+  local saved = veafCampaign.convoyUnits
+  veafCampaign.convoyUnits = function()
+    return {
+      {
+        getTypeName = function()
+          return "T-72B"
+        end,
+        getPoint = function()
+          return { x = 1, y = 0, z = 1 }
+        end,
+      },
+    }
+  end
+  local record = {
+    name = "convoy 2",
+    side = "red",
+    from = "Anadan",
+    to = "Tal Rifaat",
+    alive = { "T-72B" },
+    absorbed = {},
+    axisFrom = { x = 0, y = 0, z = 0 },
+    axisTo = { x = 1, y = 0, z = 1 },
+  }
+  veafCampaign.convoys = { record }
+  luaunit.assertFalse(sitacUnits(veafCampaign.stateTable().sitac, "convoy")[1].detected)
+  record.reported = true
+  luaunit.assertTrue(sitacUnits(veafCampaign.stateTable().sitac, "convoy")[1].detected)
+  veafCampaign.convoyUnits = saved
+end
+
+function TestCampaignSitac:test_an_ended_convoy_is_not_listed()
+  local saved = veafCampaign.convoyUnits
+  veafCampaign.convoyUnits = function()
+    error("an ended convoy must not be read")
+  end
+  veafCampaign.convoys =
+    { { name = "convoy 3", side = "blue", from = "Minakh", to = "Kafr Naya", alive = {}, absorbed = {}, ended = true } }
+  luaunit.assertEquals(sitacUnits(veafCampaign.stateTable().sitac, "convoy"), {})
+  veafCampaign.convoyUnits = saved
 end
 
 function TestCampaignSitac:test_each_side_has_its_credits_and_stock()
@@ -466,6 +673,294 @@ function TestCampaignSitac:test_the_support_aircraft_are_placed_with_their_kind_
   luaunit.assertEquals({ support[2].name, support[2].kind, support[2].tacan }, { "Arco", "tanker_boom", "51Y" })
   luaunit.assertEquals({ support[3].name, support[3].kind }, { "Texaco", "tanker_basket" })
   luaunit.assertEquals(support[4], { name = "Shell", alive = false })
+end
+
+--- The sorted latitudes of a front segment's two ends: with the test's projection, a vertical bisector is a latitude.
+local function segmentLatitudes(segment)
+  local lats = { segment[1][1], segment[2][1] }
+  table.sort(lats)
+  return lats
+end
+
+function TestCampaignSitac:test_the_front_is_the_edges_between_cells_of_different_owners()
+  local sitac = veafCampaign.stateTable().sitac
+  -- blue | red | neutral | red, a zone every 50 km: three borders, midway between the zones
+  luaunit.assertEquals(#sitac.front, 3)
+  local latitudes = {}
+  for _, segment in ipairs(sitac.front) do
+    local lats = segmentLatitudes(segment)
+    -- a border is a straight line: both ends on the same bisector
+    luaunit.assertAlmostEquals(lats[1], lats[2], 1e-9)
+    table.insert(latitudes, lats[1])
+  end
+  table.sort(latitudes)
+  luaunit.assertAlmostEquals(latitudes[1], 36.25, 1e-9)
+  luaunit.assertAlmostEquals(latitudes[2], 36.75, 1e-9)
+  luaunit.assertAlmostEquals(latitudes[3], 37.25, 1e-9)
+end
+
+function TestCampaignSitac:test_a_front_end_is_a_latitude_longitude_pair()
+  local segment = veafCampaign.stateTable().sitac.front[1]
+  luaunit.assertEquals(#segment, 2)
+  for _, point in ipairs(segment) do
+    luaunit.assertEquals(#point, 2)
+    luaunit.assertIsNumber(point[1])
+    luaunit.assertIsNumber(point[2])
+  end
+end
+
+function TestCampaignSitac:test_there_is_no_front_when_one_owner_holds_every_zone()
+  for _, name in ipairs({ "Minakh", "Kafr Naya", "Tal Rifaat", "Anadan" }) do
+    veafCampaign.zones[name].entry.owner = "blue"
+  end
+  luaunit.assertEquals(veafCampaign.stateTable().sitac.front, {})
+end
+
+function TestCampaignSitac:test_the_front_follows_a_change_of_owner()
+  luaunit.assertEquals(#veafCampaign.stateTable().sitac.front, 3)
+  veafCampaign.zones["Kafr Naya"].entry.owner = "blue"
+  -- blue blue | neutral | red
+  luaunit.assertEquals(#veafCampaign.stateTable().sitac.front, 2)
+end
+
+function TestCampaignSitac:test_each_zone_has_its_cell_with_its_owner()
+  local territory = veafCampaign.stateTable().sitac.territory
+  local owners, names = {}, {}
+  for _, cell in ipairs(territory) do
+    table.insert(names, cell.zone)
+    table.insert(owners, cell.owner)
+    luaunit.assertTrue(#cell.polygon >= 3)
+    for _, point in ipairs(cell.polygon) do
+      luaunit.assertEquals(#point, 2)
+    end
+  end
+  luaunit.assertEquals(names, { "Minakh", "Kafr Naya", "Tal Rifaat", "Anadan" })
+  luaunit.assertEquals(owners, { "blue", "red", "neutral", "red" })
+end
+
+function TestCampaignSitac:test_a_cell_holds_its_zone_centre()
+  local territory = veafCampaign.stateTable().sitac.territory
+  local cell = territory[2] -- Kafr Naya, at x = 50 km: from 25 km to 75 km, so 36.25 to 36.75
+  local minLat, maxLat = math.huge, -math.huge
+  for _, point in ipairs(cell.polygon) do
+    minLat, maxLat = math.min(minLat, point[1]), math.max(maxLat, point[1])
+  end
+  luaunit.assertAlmostEquals(minLat, 36.25, 1e-9)
+  luaunit.assertAlmostEquals(maxLat, 36.75, 1e-9)
+end
+
+function TestCampaignSitac:test_the_front_and_the_cells_come_from_one_computation()
+  veafCampaign.stateTable()
+  local calls = 0
+  local voronoi = veafCampaign.voronoiCells
+  veafCampaign.voronoiCells = function(...)
+    calls = calls + 1
+    return voronoi(...)
+  end
+  local ok, err = pcall(veafCampaign.stateTable)
+  veafCampaign.voronoiCells = voronoi
+  luaunit.assertTrue(ok, tostring(err))
+  -- nothing changed since the first call: the cache answers both
+  luaunit.assertEquals(calls, 0)
+end
+
+function TestCampaignSitac:test_the_borders_say_nothing_of_the_garrisons()
+  local sitac = veafCampaign.stateTable().sitac
+  local text = veafCampaign.serialize({ front = sitac.front, territory = sitac.territory })
+  luaunit.assertNotStrContains(text, "T-72B")
+  luaunit.assertNotStrContains(text, "garrison")
+end
+
+-- ---------------------------------------------------------------------------
+-- FEAT-CAMPAIGN-SITAC-ROUTES: the bullseye and the support aircraft's planned routes
+-- ---------------------------------------------------------------------------
+
+--- A Mission Editor waypoint (`y` is the runtime `z`), carrying an Orbit task when `orbit` is given.
+local function waypoint(x, y, alt, speed, orbit)
+  local point = { x = x, y = y, alt = alt, speed = speed }
+  if orbit then
+    point.task = { id = "ComboTask", params = { tasks = { { id = "Orbit", params = orbit } } } }
+  end
+  return point
+end
+
+--- Hands the SUPPORT module `names` as its assets, and each of them a group record with these route points.
+local function supportWithRoutes(routes)
+  local names = {}
+  for name in pairs(routes) do
+    table.insert(names, name)
+  end
+  table.sort(names)
+  veafSupport = {
+    setting = function(key)
+      return key == "assets" and names or nil
+    end,
+  }
+  veaf.getGroupData = function(name)
+    return routes[name] and { route = { points = routes[name] } } or nil
+  end
+end
+
+function TestCampaignSitac:test_the_bullseye_of_each_side_the_mission_declares_is_written_as_lat_lon()
+  env.mission = {
+    theatre = "Syria",
+    coalition = { blue = { bullseye = { x = 50000, y = 20000 } }, red = { bullseye = { x = -10000, y = 30000 } } },
+  }
+  local bullseye = veafCampaign.stateTable().sitac.bullseye
+  -- the mission table's `y` is the runtime `z`: it is the longitude's axis
+  luaunit.assertAlmostEquals(bullseye.blue.latitude, 36.5, 1e-9)
+  luaunit.assertAlmostEquals(bullseye.blue.longitude, 37.2, 1e-9)
+  luaunit.assertAlmostEquals(bullseye.red.latitude, 35.9, 1e-9)
+  luaunit.assertAlmostEquals(bullseye.red.longitude, 37.3, 1e-9)
+end
+
+function TestCampaignSitac:test_a_side_with_no_bullseye_is_left_out()
+  luaunit.assertEquals(veafCampaign.stateTable().sitac.bullseye, {})
+  env.mission = { theatre = "Syria", coalition = { blue = { bullseye = { x = 0, y = 0 } }, red = {} } }
+  local bullseye = veafCampaign.stateTable().sitac.bullseye
+  luaunit.assertNotNil(bullseye.blue)
+  luaunit.assertNil(bullseye.red)
+end
+
+function TestCampaignSitac:test_a_tanker_carries_its_route_and_its_race_track()
+  supportWithRoutes({
+    Arco = {
+      waypoint(0, 0, 3000, 150),
+      waypoint(10000, 20000, 7000, 200, { pattern = "Race-Track", altitude = 7620, speed = 210 }),
+      waypoint(10000, 60000, 7000, 200),
+      waypoint(0, 80000, 3000, 150),
+    },
+  })
+  veafCampaignEconomy = { BOOM_TANKERS = { ["KC-135"] = true }, BASKET_TANKERS = {} }
+  groupOf("Arco", flying("KC-135", 0, 7000, { attributes = { Tankers = true } }))
+  local arco = veafCampaign.stateTable().sitac.support[1]
+  luaunit.assertEquals(#arco.route, 4)
+  luaunit.assertAlmostEquals(arco.route[2].latitude, 36.1, 1e-9)
+  luaunit.assertAlmostEquals(arco.route[2].longitude, 37.2, 1e-9)
+  luaunit.assertEquals({ arco.route[2].altitude, arco.route[2].speed }, { 7000, 200 })
+  luaunit.assertEquals(arco.orbit.pattern, "Race-Track")
+  luaunit.assertEquals({ arco.orbit.altitude, arco.orbit.speed }, { 7620, 210 })
+  -- a race-track flies from the waypoint carrying the task to the next one
+  luaunit.assertEquals(#arco.orbit.points, 2)
+  luaunit.assertAlmostEquals(arco.orbit.points[1].longitude, 37.2, 1e-9)
+  luaunit.assertAlmostEquals(arco.orbit.points[2].longitude, 37.6, 1e-9)
+end
+
+function TestCampaignSitac:test_an_awacs_circle_is_one_point()
+  supportWithRoutes({
+    Overlord = {
+      waypoint(0, 0, 5000, 150),
+      waypoint(10000, 20000, 9000, 180, { pattern = "Circle", altitude = 9000, speed = 180 }),
+      waypoint(0, 80000, 5000, 150),
+    },
+  })
+  groupOf("Overlord", flying("E-3A", 50000, 9000, { attributes = { AWACS = true } }))
+  local overlord = veafCampaign.stateTable().sitac.support[1]
+  luaunit.assertEquals(overlord.orbit.pattern, "Circle")
+  luaunit.assertEquals(#overlord.orbit.points, 1)
+  luaunit.assertAlmostEquals(overlord.orbit.points[1].latitude, 36.1, 1e-9)
+  luaunit.assertEquals(#overlord.route, 3)
+end
+
+function TestCampaignSitac:test_a_route_with_no_orbit_has_no_orbit_block()
+  supportWithRoutes({ Arco = { waypoint(0, 0, 3000, 150), waypoint(10000, 20000, 3000, 150) } })
+  groupOf("Arco", flying("KC-135", 0, 7000, { attributes = { Tankers = true } }))
+  local arco = veafCampaign.stateTable().sitac.support[1]
+  luaunit.assertEquals(#arco.route, 2)
+  luaunit.assertNil(arco.orbit)
+end
+
+function TestCampaignSitac:test_a_mission_with_no_route_for_the_asset_writes_neither()
+  supportWithRoutes({})
+  veafSupport.setting = function(key)
+    return key == "assets" and { "Arco" } or nil
+  end
+  groupOf("Arco", flying("KC-135", 0, 7000, { attributes = { Tankers = true } }))
+  local arco = veafCampaign.stateTable().sitac.support[1]
+  luaunit.assertEquals(arco.name, "Arco")
+  luaunit.assertNil(arco.route)
+  luaunit.assertNil(arco.orbit)
+end
+
+function TestCampaignSitac:test_a_support_that_is_gone_carries_no_route()
+  supportWithRoutes({ Shell = { waypoint(0, 0, 3000, 150), waypoint(10000, 20000, 3000, 150) } })
+  luaunit.assertEquals(veafCampaign.stateTable().sitac.support, { { name = "Shell", alive = false } })
+end
+
+function TestCampaignSitac:test_the_route_is_read_once_and_capped()
+  local points = {}
+  for i = 1, 100 do
+    table.insert(points, waypoint(i * 1000, 0, 3000, 150))
+  end
+  supportWithRoutes({ Arco = points })
+  -- the tanker's radio is read from its group data on every save too: only the route's reads are counted
+  veaf.getTankerData = function()
+    return {}
+  end
+  local reads = 0
+  local read = veaf.getGroupData
+  veaf.getGroupData = function(name)
+    reads = reads + 1
+    return read(name)
+  end
+  groupOf("Arco", flying("KC-135", 0, 7000, { attributes = { Tankers = true } }))
+  luaunit.assertEquals(#veafCampaign.stateTable().sitac.support[1].route, veafCampaign.SITAC_MAX_ROUTE_POINTS)
+  veafCampaign.stateTable()
+  luaunit.assertEquals(reads, 1)
+end
+
+-- ---------------------------------------------------------------------------
+-- A unit's family on the map (FEAT-CAMPAIGN-SITAC-UNIT-ICONS 01)
+-- ---------------------------------------------------------------------------
+
+--- One type of each family, read from the DCS unit database the mission ships (measured 2026-12-08).
+function TestCampaignSitac:test_every_family_is_read_from_the_dcs_attributes()
+  local expected = {
+    -- missiles: a launcher, a radar, a command post, a missile-and-gun vehicle, a MANPADS soldier
+    ["Hawk ln"] = "sam",
+    ["Hawk sr"] = "sam",
+    ["S-300PS 54K6 cp"] = "sam",
+    ["2S6 Tunguska"] = "sam",
+    ["Soldier stinger"] = "sam",
+    -- guns: a towed gun, a self-propelled gun that carries a radar
+    ["ZU-23 Emplacement"] = "aaa",
+    ["ZSU-23-4 Shilka"] = "aaa",
+    ["Gepard"] = "aaa",
+    ["T-72B"] = "heavy_armor",
+    ["Merkava_Mk4"] = "heavy_armor",
+    -- an IFV, an APC, an armed light vehicle, a truck
+    ["BMP-2"] = "light_vehicle",
+    ["BTR-80"] = "light_vehicle",
+    ["M1043 HMMWV Armament"] = "light_vehicle",
+    ["Ural-375"] = "light_vehicle",
+    ["Soldier M4"] = "infantry",
+    -- artillery, an early-warning radar, a locomotive, a type the database does not know
+    ["M-109"] = "other",
+    ["1L13 EWR"] = "other",
+    ["Locomotive"] = "other",
+    ["no such type"] = "other",
+  }
+  for typeName, role in pairs(expected) do
+    luaunit.assertEquals(veafCampaign.unitRole(typeName), role, typeName)
+  end
+  -- a record with no type must not stop the save
+  luaunit.assertEquals(veafCampaign.unitRole(nil), "other")
+end
+
+function TestCampaignSitac:test_a_type_s_family_is_read_once()
+  luaunit.assertEquals(veafCampaign.unitRole("BMP-1"), "light_vehicle")
+  local saved = dcsUnits.DcsUnitsDatabase["BMP-1"]
+  dcsUnits.DcsUnitsDatabase["BMP-1"] = nil
+  local role = veafCampaign.unitRole("BMP-1")
+  dcsUnits.DcsUnitsDatabase["BMP-1"] = saved
+  luaunit.assertEquals(role, "light_vehicle")
+end
+
+function TestCampaignSitac:test_a_sitac_unit_carries_its_family()
+  for _, unit in ipairs(veafCampaign.stateTable().sitac.units) do
+    luaunit.assertEquals(unit.role, veafCampaign.unitRole(unit.type), unit.type)
+  end
+  luaunit.assertEquals(veafCampaign.sitacUnitOf({ x = 10, z = 20, type = "T-72B" }).role, "heavy_armor")
 end
 
 os.exit(luaunit.LuaUnit.run())

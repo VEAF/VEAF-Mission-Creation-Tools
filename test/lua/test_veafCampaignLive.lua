@@ -212,6 +212,36 @@ function TestCampaignHelicopters:test_a_neutral_zone_bordered_comes_first()
   luaunit.assertEquals({ target.name, kind }, { "Poti", "capture" })
 end
 
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 04: the capture helicopter does not land on a neutral zone where an enemy stands
+function TestCampaignHelicopters:test_no_capture_helicopter_for_a_neutral_zone_where_an_enemy_stands()
+  start()
+  dcs_mocks.searchObjectsObjects = {
+    {
+      isExist = function()
+        return true
+      end,
+      getLife = function()
+        return 10
+      end,
+      isActive = function()
+        return true
+      end,
+      getCoalition = function()
+        return BLUE
+      end,
+      getName = function()
+        return "a blue tank"
+      end,
+      getDesc = function()
+        return { category = Unit.Category.GROUND_UNIT }
+      end,
+    },
+  }
+  luaunit.assertNil(veafCampaignOps.supplyTarget("red"))
+  dcs_mocks.searchObjectsObjects = {}
+  luaunit.assertEquals(veafCampaignOps.supplyTarget("red").name, "Poti")
+end
+
 function TestCampaignHelicopters:test_then_the_most_damaged_zone()
   start()
   veafCampaign.zones["Poti"].entry.owner = "blue"
@@ -219,6 +249,60 @@ function TestCampaignHelicopters:test_then_the_most_damaged_zone()
   veafCampaign.zones["Senaki"].entry.garrison = garrison("Senaki", { 1 })
   local target, kind = veafCampaignOps.supplyTarget("red")
   luaunit.assertEquals({ target.name, kind }, { "Zugdidi", "resupply" })
+end
+
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 03: no 15-point helicopter for a building that cannot be rebuilt yet
+function TestCampaignHelicopters:test_a_zone_whose_only_damage_is_buildings_in_their_delay_gets_no_helicopter()
+  start()
+  veafCampaign.zones["Poti"].entry.owner = "blue"
+  local zugdidi = veafCampaign.zones["Zugdidi"]
+  zugdidi.entry.kind = "factory"
+  zugdidi:drawStructures()
+  zugdidi:onStructureLost(1)
+  luaunit.assertNil(veafCampaignOps.supplyTarget("red"))
+  luaunit.assertFalse(zugdidi:isRepairable())
+  -- the zone is chosen by the strength of its garrison, as before: a lost unit makes it a target again
+  zugdidi.entry.garrison = garrison("Zugdidi", { 1 })
+  luaunit.assertEquals(veafCampaignOps.supplyTarget("red").name, "Zugdidi")
+end
+
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 06: a factory whose garrison is whole gets a helicopter for a building past its delay
+local function brokenFactory(name, down)
+  local zone = veafCampaign.zones[name]
+  zone.entry.kind = "factory"
+  zone:drawStructures()
+  zone:onStructureLost(1)
+  zone.lastLossAt = nil -- the quiet period is another rule
+  zone:followFactory(down)
+  return zone
+end
+
+function TestCampaignHelicopters:test_a_whole_garrison_with_a_building_past_its_delay_is_a_target()
+  start()
+  veafCampaign.zones["Poti"].entry.owner = "blue"
+  local zugdidi = brokenFactory("Zugdidi", 1800)
+  luaunit.assertFalse(zugdidi:garrisonDamaged())
+  local target, kind = veafCampaignOps.supplyTarget("red")
+  luaunit.assertEquals({ target.name, kind }, { "Zugdidi", "resupply" })
+end
+
+function TestCampaignHelicopters:test_a_building_one_second_short_of_its_delay_is_no_target()
+  start()
+  veafCampaign.zones["Poti"].entry.owner = "blue"
+  brokenFactory("Zugdidi", 1799)
+  luaunit.assertNil(veafCampaignOps.supplyTarget("red"))
+end
+
+function TestCampaignHelicopters:test_the_order_is_capture_then_the_damaged_garrison_then_the_factory()
+  start()
+  local zugdidi = brokenFactory("Zugdidi", 1800)
+  luaunit.assertEquals(veafCampaignOps.supplyTarget("red").name, "Poti", "the neutral capture first")
+  veafCampaign.zones["Poti"].entry.owner = "blue"
+  luaunit.assertEquals(veafCampaignOps.supplyTarget("red").name, "Zugdidi", "the factory when nothing else is damaged")
+  veafCampaign.zones["Senaki"].entry.garrison = garrison("Senaki", { 1 })
+  local target, kind = veafCampaignOps.supplyTarget("red")
+  luaunit.assertEquals({ target.name, kind }, { "Senaki", "resupply" }, "a damaged garrison before a rebuild")
+  luaunit.assertTrue(zugdidi:isRepairable())
 end
 
 function TestCampaignHelicopters:test_it_flies_the_transport_job_from_the_nearest_own_zone()
@@ -233,6 +317,17 @@ function TestCampaignHelicopters:test_it_flies_the_transport_job_from_the_neares
   local told = dcs_mocks.messagesContaining(veaf.t("campaign.speaker.intel"))
   luaunit.assertEquals(#told, 1)
   luaunit.assertEquals(told[1].target, coalition.side.BLUE)
+end
+
+-- FEAT-CAMPAIGN-SITAC-UNITS 05: the record keeps what the supply block needs, and the flight itself is unchanged
+function TestCampaignHelicopters:test_the_record_keeps_its_cost_takeoff_point_landing_spot_and_speed()
+  start()
+  local record = veafCampaignOps.sendHelicopter("red", veafCampaign.zones["Poti"], "capture")
+  luaunit.assertEquals(record.cost, veafCampaign.unitPrice("Mi-8MT"))
+  luaunit.assertEquals(record.speed, veafAircraftSpawn.HELICOPTER_SPEED or 40)
+  local group = self.helicopters[1].group.units[1]
+  luaunit.assertEquals({ record.start.x, record.start.z }, { group.x, group.y }, "where it was put in the world")
+  luaunit.assertEquals(record.landing.x, veafNamedPoints.getPoint("CAMPAIGN SUPPLY Poti").x)
 end
 
 -- FIX-CAMPAIGN-SECOND-SERVER-FLIGHT 04: four Mi-8 sent to Afrin's centre, a town, turned back at once
@@ -287,6 +382,26 @@ local function flying(name, point, inAir)
   })
 end
 
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 06: the helicopter rebuilds one building per visit; the next goes once its own delay is over
+function TestCampaignHelicopters:test_it_rebuilds_one_building_per_visit_and_the_next_waits_for_its_own_delay()
+  start()
+  veafCampaign.zones["Poti"].entry.owner = "blue"
+  local zugdidi = brokenFactory("Zugdidi", 1800)
+  zugdidi:onStructureLost(2)
+  zugdidi.lastLossAt = nil
+  local record = veafCampaignOps.sendHelicopter("red", zugdidi, "resupply")
+  flying(record.name, { x = 150010 }, false)
+  veafCampaignOps.followHelicopter(record, 100)
+  luaunit.assertTrue(zugdidi.entry.structures[1].alive, "the building past its delay is rebuilt")
+  luaunit.assertFalse(zugdidi.entry.structures[2].alive, "one building per visit")
+  luaunit.assertFalse(zugdidi:isRepairable(), "the second building has not waited its own 30 minutes")
+  veafCampaignOps.followHelicopter(record, 230)
+  luaunit.assertEquals(record.outcome, "delivered")
+  luaunit.assertNil(veafCampaignOps.supplyTarget("red"), "no next helicopter yet")
+  zugdidi:followFactory(1800)
+  luaunit.assertEquals(veafCampaignOps.supplyTarget("red").name, "Zugdidi", "the next one, for the next building")
+end
+
 function TestCampaignHelicopters:test_landed_back_away_from_its_zone_it_has_failed_at_once()
   -- 2026-11-16: two Mi-8 for Afrin landed back at Aleppo 3 minutes after leaving, and kept their place 20 minutes
   start()
@@ -323,6 +438,39 @@ function TestCampaignHelicopters:test_landed_in_a_damaged_friendly_zone_it_reinf
   luaunit.assertNil(record.done)
   veafCampaignOps.followHelicopter(record, 130)
   luaunit.assertEquals(record.outcome, "delivered")
+end
+
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 04: a helicopter landed in a zone under fire waits, and fails at its timeout
+function TestCampaignHelicopters:test_a_helicopter_landed_in_a_zone_under_fire_waits_and_retries()
+  start()
+  local zugdidi = veafCampaign.zones["Zugdidi"]
+  zugdidi.entry.garrison = garrison("Zugdidi", { 1 })
+  local record = veafCampaignOps.sendHelicopter("red", zugdidi, "resupply")
+  flying(record.name, { x = 150010 }, false)
+  zugdidi.lastLossAt = 90
+  veafCampaignOps.followHelicopter(record, 100)
+  luaunit.assertTrue(zugdidi:garrisonDamaged(), "nothing returns under fire")
+  luaunit.assertNil(record.unloadUntil)
+  luaunit.assertNil(record.done)
+  veafCampaignOps.followHelicopter(record, 200)
+  luaunit.assertTrue(zugdidi:garrisonDamaged())
+  timer.setTime(800) -- calm: the hold of `under_fire_seconds` is over
+  veafCampaignOps.followHelicopter(record, 800)
+  luaunit.assertFalse(zugdidi:garrisonDamaged())
+  luaunit.assertNotNil(record.unloadUntil)
+end
+
+function TestCampaignHelicopters:test_a_held_helicopter_fails_at_its_timeout()
+  start()
+  local zugdidi = veafCampaign.zones["Zugdidi"]
+  zugdidi.entry.garrison = garrison("Zugdidi", { 1 })
+  local record = veafCampaignOps.sendHelicopter("red", zugdidi, "resupply")
+  flying(record.name, { x = 150010 }, false)
+  zugdidi.lastLossAt = 1e9 -- always under fire
+  veafCampaignOps.followHelicopter(record, 100)
+  luaunit.assertNil(record.done)
+  veafCampaignOps.followHelicopter(record, record.startedAt + record.timeout)
+  luaunit.assertEquals(record.outcome, "failed")
 end
 
 -- FIX-CAMPAIGN-FIFTH-SERVER-FLIGHT 04: on 2026-11-22, Bassel Al-Assad -> Jisr al-Shughur, 57 km at 40 m/s, some 24 minutes
@@ -840,6 +988,24 @@ function TestCampaignShop:setUp()
     end,
   }
   start({ economy = { start_credits = 100 }, air = {} })
+end
+
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 06: the shop sells a resupply helicopter for a building past its delay, never before
+function TestCampaignShop:test_a_resupply_helicopter_is_sold_for_a_building_past_its_delay_only()
+  veafCampaignEconomy.credits = 1000
+  veafCampaign.zones["Senaki"].entry.owner = "blue" -- the helicopter needs a zone of ours to take off from
+  local kobuleti = veafCampaign.zones["Kobuleti"]
+  kobuleti.entry.kind = "factory"
+  kobuleti:drawStructures()
+  kobuleti:onStructureLost(1)
+  kobuleti.lastLossAt = nil
+  kobuleti:followFactory(1799)
+  luaunit.assertFalse(kobuleti:garrisonDamaged())
+  luaunit.assertFalse(veafCampaignEconomy.buy({ "resupply", "Kobuleti" }), "a building still inside its delay")
+  luaunit.assertEquals(veafCampaignEconomy.credits, 1000, "nothing charged")
+  kobuleti:followFactory(1)
+  luaunit.assertTrue(veafCampaignEconomy.buy({ "resupply", "Kobuleti" }), "past its delay, the garrison whole")
+  luaunit.assertEquals(veafCampaignEconomy.credits, 1000 - veafCampaignEconomy.price("resupply"))
 end
 
 function TestCampaignShop:test_kills_captures_and_deliveries_earn_credits()
@@ -1474,6 +1640,35 @@ function TestCampaignTasks:test_the_board_is_drawn_from_the_situation()
   luaunit.assertEquals(kinds, { "capture:Poti", "resupply:Kobuleti", "air:nil" })
 end
 
+-- FEAT-CAMPAIGN-SUPPLY-STAGING 06: a "resupply" task for a building past its delay, none before; done once rebuilt
+function TestCampaignTasks:test_a_resupply_task_is_posted_for_a_building_past_its_delay_only()
+  start({ air = {} })
+  veafCampaign.zones["Poti"].entry.owner = "blue"
+  local kobuleti = veafCampaign.zones["Kobuleti"]
+  kobuleti.entry.kind = "factory"
+  kobuleti:drawStructures()
+  kobuleti:onStructureLost(1)
+  kobuleti.lastLossAt = nil
+  kobuleti:followFactory(1799)
+  luaunit.assertFalse(kobuleti:garrisonDamaged())
+  local function resupplies()
+    local zones = {}
+    for _, candidate in ipairs(veafCampaignEconomy.candidateTasks()) do
+      if candidate.kind == "resupply" then
+        table.insert(zones, candidate.zone)
+      end
+    end
+    return zones
+  end
+  luaunit.assertEquals(resupplies(), {}, "still inside its delay")
+  kobuleti:followFactory(1)
+  luaunit.assertEquals(resupplies(), { "Kobuleti" })
+  veafCampaignEconomy.post({ kind = "resupply", zone = "Kobuleti" })
+  luaunit.assertNil(veafCampaignEconomy.taskState(veafCampaignEconomy.tasks[1]))
+  luaunit.assertTrue(kobuleti:repairStructure())
+  luaunit.assertEquals(veafCampaignEconomy.taskState(veafCampaignEconomy.tasks[1]), "done")
+end
+
 function TestCampaignTasks:test_a_task_done_pays_and_frees_its_place()
   start({ air = {}, economy = { start_credits = 0 } })
   veafCampaignEconomy.refreshTasks()
@@ -1705,6 +1900,14 @@ function TestCampaignTakeoff:test_too_few_free_stands_start_on_the_runway()
   local point, positions = veafCampaignOps.takeoffFrom(airbase, 2)
   luaunit.assertEquals({ point.type, point.action }, { "TakeOff", "From Runway" })
   luaunit.assertEquals(#positions, 2)
+  luaunit.assertNil(positions[1].parking)
+end
+
+function TestCampaignTakeoff:test_a_raid_flight_starts_on_the_runway_even_with_free_stands()
+  -- FIX-CAMPAIGN-RAID-EFFECTIVENESS 02 (David, 2026-12-08): a raid's flights taxied slowly from the parking
+  local airbase = airbaseWithStands({ { 4, 72 }, { 5, 72 } })
+  local point, positions = veafCampaignOps.takeoffFrom(airbase, 2, nil, true)
+  luaunit.assertEquals({ point.type, point.action }, { "TakeOff", "From Runway" })
   luaunit.assertNil(positions[1].parking)
 end
 
@@ -2226,6 +2429,53 @@ function TestCampaignGroundKill:test_a_garrison_sam_found_by_the_campaign_alone_
   veafCampaign.unitIndex["Senaki garrison #1"] = { zone = veafCampaign.zones["Senaki"], group = 1, unit = 1 }
   veafCampaignEconomy.onKill(goneKill("Senaki garrison #1"))
   luaunit.assertEquals(veafCampaignEconomy.sitacStats()["Zip"].SAM, 1)
+end
+
+-- FIX-CAMPAIGN-MANPAD-KILL-REWARD: a MANPAD shooter is an Infantry unit and a SAM, and pays as a SAM
+local MANPAD_SHOOTER = { Infantry = true, MANPADS = true, ["SAM related"] = true, ["Air Defence"] = true }
+local MANPAD_COMM = { Infantry = true, ["MANPADS AUX"] = true, ["SAM related"] = true, ["Air Defence"] = true }
+
+function TestCampaignGroundKill:test_a_manpad_shooter_found_by_name_pays_as_a_sam()
+  veafCampaignEconomy.onKill(killOf("Igla #1", MANPAD_SHOOTER))
+  local zip = veafCampaignEconomy.sitacStats()["Zip"]
+  luaunit.assertEquals(zip.SAM, 1)
+  luaunit.assertNil(zip.Infantry)
+  luaunit.assertEquals(#loggedLines("CREDITS Zip +30 (kill)"), 1)
+end
+
+function TestCampaignGroundKill:test_a_manpad_comm_post_pays_as_a_sam_too()
+  veafCampaignEconomy.onKill(killOf("Igla comm #1", MANPAD_COMM))
+  luaunit.assertEquals(veafCampaignEconomy.sitacStats()["Zip"].SAM, 1)
+end
+
+function TestCampaignGroundKill:test_a_manpad_shooter_gone_by_name_pays_as_a_sam()
+  veafCampaignEconomy.onKill(goneKill("Igla #2", { side = RED, attributes = MANPAD_SHOOTER }))
+  local zip = veafCampaignEconomy.sitacStats()["Zip"]
+  luaunit.assertEquals(zip.SAM, 1)
+  luaunit.assertNil(zip.Infantry)
+  luaunit.assertEquals(#loggedLines("CREDITS Zip +30 (kill)"), 1)
+end
+
+function TestCampaignGroundKill:test_a_manpad_shooter_found_by_its_type_pays_as_a_sam()
+  Unit.getDescByName = function(typeName)
+    return { attributes = typeName == "SA-18 Igla-S manpad" and MANPAD_SHOOTER or {} }
+  end
+  local event = goneKill("Senaki garrison #1")
+  event.dcsTarget = nil
+  veafCampaign.unitIndex["Senaki garrison #1"] = { zone = veafCampaign.zones["Senaki"], group = 1, unit = 1 }
+  veafCampaign.zones["Senaki"].entry.garrison = garrison("Senaki", nil, { "SA-18 Igla-S manpad" })
+  veafCampaignEconomy.onKill(event)
+  luaunit.assertEquals(veafCampaignEconomy.sitacStats()["Zip"].SAM, 1)
+  luaunit.assertEquals(#loggedLines("CREDITS Zip +30 (kill)"), 1)
+end
+
+function TestCampaignGroundKill:test_an_ordinary_infantryman_stays_infantry()
+  veafCampaignEconomy.onKill(killOf("Rifleman #1", { Infantry = true }))
+  veafCampaignEconomy.onKill(goneKill("Rifleman #2", { side = RED, attributes = { Infantry = true } }))
+  local zip = veafCampaignEconomy.sitacStats()["Zip"]
+  luaunit.assertEquals(zip.Infantry, 2)
+  luaunit.assertNil(zip.SAM)
+  luaunit.assertEquals(#loggedLines("CREDITS Zip +10 (kill)"), 2)
 end
 
 function TestCampaignGroundKill:test_an_assault_convoy_found_by_the_campaign_alone_is_counted()

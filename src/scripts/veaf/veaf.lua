@@ -5617,6 +5617,30 @@ function veaf.getZonePropertyNumber(zoneName, key, default, min, max)
   end
   return value
 end
+--- Names of the hidden ground groups the build injects on the bullseye of a side that has no unit
+--- (`mission_builder/coalition_placeholder.py`): DCS drops a country with no unit when the mission is saved,
+--- so the placeholder only has to exist in the `.miz`. Kept in step with the builder by
+--- `test/python/mission_builder/test_coalition_placeholder.py`.
+veaf.BUILD_PLACEHOLDER_GROUPS = { "VEAF-placeholder-blue", "VEAF-placeholder-red" }
+
+--- Destroy the build's placeholder groups (FIX-PLACEHOLDER-GROUP-SEEN-AS-ENEMY).
+--- Hidden on the map but alive for the scripts, a placeholder was read as an enemy: on 2026-12-07 a red one
+--- stopped a blue supply convoy whose lookout saw it. Called once, when veaf.lua loads, before any module
+--- starts looking for enemies.
+---@return number destroyed How many placeholder groups were destroyed.
+function veaf.destroyBuildPlaceholders()
+  local destroyed = 0
+  for _, name in ipairs(veaf.BUILD_PLACEHOLDER_GROUPS) do
+    local group = Group.getByName(name)
+    if group and group:isExist() then
+      group:destroy()
+      destroyed = destroyed + 1
+      veaf.loggers.get(veaf.Id):info("Destroyed the build placeholder group [%s]", name)
+    end
+  end
+  return destroyed
+end
+
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 -- initialisation
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -5647,6 +5671,9 @@ veaf._discoverTriggerZones()
 
 --store maximum airbase lifes
 veaf.loadAirbasesLife0()
+
+-- the build's hidden placeholder groups would be read as enemies
+veaf.destroyBuildPlaceholders()
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 -- changes to AIEN

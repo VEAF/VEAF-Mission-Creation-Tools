@@ -182,7 +182,7 @@ The convoy autopilot does the work instead, **with nobody at the controls**.
 
 A red convoy does exactly the same, on the red side.
 
-**It speaks like a crew on the radio**, opening with its **callsign**: "Mule, contact ahead, 3 enemies at 2500 m bearing 045, engaging." The direction (ahead, behind, left, right) is given from the convoy's heading. The contact report comes first; the tactical messages ("the unarmed vehicles are falling back") follow 15 s later.
+**It speaks like a crew on the radio**, opening with its **callsign**: "Mule, contact ahead, 3 enemies at 2500 m bearing 045, engaging." The direction (ahead, behind, left, right) is given from the convoy's heading. The contact report comes first; the tactical messages ("the unarmed vehicles are falling back") follow some fifteen seconds later.
 
 ### Which groups {#convoy-groups}
 
@@ -208,7 +208,11 @@ These are also the markers a game master sends to steer a convoy.
 
 ### Making the mission speak {#srs-voice}
 
-The voice goes through SRS (`DCS-SR-ExternalAudio.exe`). VEAF reads its configuration from `Saved Games\DCS\DCS-SimpleRadio-Standalone\SRS_for_scripting_config.lua`, on the machine hosting the mission; without that file the call goes out as text only:
+On a server run by DCSServerBot, the voice goes through the bot: the mission sends it the message (`dcsbot.sendBotTable`), its `srsgateway` plugin hands it to the VEAF SRS gateway, and nothing is started on the machine.
+The bot then needs that plugin, configured (gateway address, key); the SRS configuration below is no longer used.
+To keep the old path on a server whose bot does not have that plugin, set `veafRadio.SRS_VIA_DCSSERVERBOT = false` in a mission script.
+
+Without DCSServerBot, the voice goes through SRS (`DCS-SR-ExternalAudio.exe`). VEAF reads its configuration from `Saved Games\DCS\DCS-SimpleRadio-Standalone\SRS_for_scripting_config.lua`, on the machine hosting the mission; without that file the call goes out as text only:
 
 ```lua
 if not SERVER_CONFIG then SERVER_CONFIG = {} end
@@ -236,15 +240,15 @@ The mission also needs `os`: a `MissionScripting.lua` that removes it, as DCS's 
 |-------|--------------|
 | `-ai_set` | `_gc` — attaches an autopilot to the nearest group; write its name after it |
 | `-arty1`, `-arty2`, `-arty3` | Spawns a battery **and** attaches its autopilot, named `arty-1`, `arty-2`, `arty-3` |
-| `-arty1_aim`, `-arty2_aim`, `-arty3_aim` | Ranging order to the matching battery |
-| `-arty1_fire`, `-arty2_fire`, `-arty3_fire` | Fire-for-effect order to the matching battery |
+| `-arty1_aim`, `-arty2_aim`, `-arty3_aim` | Ranging order to the matching battery (spread 15 to 30 m) |
+| `-arty1_fire`, `-arty2_fire`, `-arty3_fire` | Fire-for-effect order to the matching battery (40 to 80 shells, spread 50 to 150 m) |
 
-Those firing aliases **deliberately end on `target` with no value**: you type the coordinates right
-after, and they complete the order.
+Those firing aliases **deliberately end on the verb `aim` or `fire`, with no value**: you type the coordinates right after, and they become the verb's value.
+Their shells and spread replace the defaults of the [three orders](#order-syntax).
 
 ```
 -arty1                          # the battery appears and its autopilot starts
--arty1_aim 42 N 42 E            # it ranges in on those coordinates
+-arty1_aim 37T GG 12345 12345   # it ranges in on those coordinates
 -arty1_fire                     # then fires in earnest, at the same target
 ```
 

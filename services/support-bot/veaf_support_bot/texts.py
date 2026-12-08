@@ -93,8 +93,9 @@ _TEXTS: Final[dict[str, dict[str, str]]] = {
             "réessayant."
         ),
         "ask.error.no_thread": (
-            "Je n'ai pas pu ouvrir de fil pour cette question — il me manque probablement la "
-            "permission « Créer des fils publics ». Voici quand même la réponse."
+            "Je n'ai pas pu ouvrir de fil pour cette question. Pour ça, il me faut les permissions "
+            "« Créer des fils publics » et « Voir les anciens messages ». Voici quand même la "
+            "réponse."
         ),
         # Not an upstream failure: a bug on this side. It still gets a sentence, because the
         # alternative is a « le bot réfléchit » qui ne se résout jamais.
@@ -476,8 +477,8 @@ _TEXTS: Final[dict[str, dict[str, str]]] = {
             "help."
         ),
         "ask.error.no_thread": (
-            "I could not open a thread for this question — I am probably missing the "
-            '"Create Public Threads" permission. Here is the answer anyway.'
+            'I could not open a thread for this question. That takes the "Create Public '
+            'Threads" and "Read Message History" permissions. Here is the answer anyway.'
         ),
         # Not an upstream failure: a bug on this side. It still gets a sentence, because the
         # alternative is a "the bot is thinking" that never resolves.

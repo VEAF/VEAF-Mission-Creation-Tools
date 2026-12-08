@@ -1,6 +1,5 @@
 # veafRadio — F10 Radio Menu Builder
 
-
 **Module ID:** `RADIO` | **File:** `veafRadio.lua`
 
 ---
@@ -16,6 +15,8 @@ The F10 "Other" menu in DCS is the primary interface between players and VEAF sc
 ```lua
 veafRadio.initialize()
 ```
+
+> **Enabled by default** in the shipped `mission.yaml` (`RADIO: true` under `modules:`); the build calls `initialize()` for you, with the `init:` settings.
 
 Optional parameters:
 
@@ -45,6 +46,7 @@ modules:
     logLevel: info        # optional log level override
     init:
       help_menus: false   # true shows the built-in "Help" entries in radio menus (default: false)
+      create_menus: true  # false builds no VEAF F10 menu at all (default: true)
     menu_stats: false     # log the F10 menu's size and changes (default: false)
 ```
 
@@ -53,6 +55,7 @@ modules:
 | `enabled` | boolean | `true` | No | Enable or disable the module |
 | `logLevel` | string | *(global)* | No | Per-module log level override |
 | `init.help_menus` | boolean | `false` | No | `true` shows the built-in "Help" entries of the radio menus (combat zones, CAS, assets, move, missile guardian); they are hidden by default, as in every VEAF mission since v5 |
+| `init.create_menus` | boolean | `true` | No | `false` builds **no** VEAF F10 menu at all: the commands stay reachable through markers |
 | `menu_stats` | boolean | `false` | No | Write to `dcs.log`, on every refresh, the F10 menu's size and what changed — see [Watching the F10 menu](#menu-stats) |
 
 ### Minimal example
@@ -78,6 +81,44 @@ radio menu stats: 3 added, 1 removed since the last report; 412 live entries (ev
 
 The lines are at `info` level. A mission that lowers its log level (`global_log_level: warning` or `error`) hides them: then add `logLevel: info` under `RADIO`, which outranks the global level.
 Once the measurement is done, remove the option.
+
+---
+
+## Speaking on SRS {#srs}
+
+The module makes the mission speak on SRS: messages read by a synthetic voice, or MP3 files played on a frequency.
+
+### The `_radio` marker command
+
+```
+_radio transmit, message Welcome to Kobuleti, freq 251, mod AM, name ATIS
+_radio play, path briefing.mp3, freq 251
+```
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `message` | — | Text read by the synthetic voice (`_radio transmit`) |
+| `path` | — | MP3 file to play (`_radio play`) |
+| `freq` | `251` | Frequency in MHz |
+| `mod` | `AM` | Modulation, `AM` or `FM` |
+| `name` | `SRS` | Name of the transmitter in SRS |
+| `quiet` | — | Do not show the message on screen |
+
+The command is reserved to `SENIOR_PILOT` pilots (level 10 or more in the server's `veaf-pilots.txt`): it transmits on a frequency everybody listens to.
+The `-send` and `-play` aliases run it (see [veafShortcuts](veafShortcuts.en.md#alias-level)).
+
+### Which way the voice goes
+
+- **On a server run by DCSServerBot**, the mission hands the message to the bot; its `srsgateway` plugin passes it to the VEAF SRS gateway, and nothing is started on the machine.
+  To keep the old path on a server whose bot has no such plugin, write `veafRadio.SRS_VIA_DCSSERVERBOT = false` in `mission-script.lua`.
+- **Otherwise**, the module starts `DCS-SR-ExternalAudio.exe`, configured by `DCS-SimpleRadio-Standalone\SRS_for_scripting_config.lua` in the server's `Saved Games` folder.
+  Without that file, nothing is transmitted, and the log says so at `debug` level.
+
+### The radio plan's named channels
+
+When the mission's radio plan (`src/presets.yaml`) names channels, the build writes them into the mission, and `veafRadioPresets` sends them to DCSServerBot.
+The VEAF website then offers those channels by name in its live radio; without DCSServerBot, nothing is sent.
+See [Radio presets](../concepts/radio-presets.en.md#website).
 
 ---
 

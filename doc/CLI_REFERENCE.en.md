@@ -1,6 +1,6 @@
 # CLI reference — `veaf-tools`
 
-All **44 `veaf-tools` commands**, with their arguments and **every** option. This is a reference
+All **49 `veaf-tools` commands**, with their arguments and **every** option. This is a reference
 page: it says what each command accepts, not how to take a mission from start to finish. For that,
 read the [mission maker's guide](mission-maker/GUIDE.en.md), which tells the story in order, and the
 [pipeline reference](PIPELINE_REFERENCE.en.md), which details each build step.
@@ -18,9 +18,9 @@ below its table.
 Three things hold for **every** command:
 
 - **`--lang fr` / `--lang en`** is a global option and goes before the command:
-  `veaf-tools --lang en mission build`. It changes the language of the messages *and* of the help.
-- **Every boolean flag has an automatic negative form.** `--dev-mode` is cancelled by
-  `--no-dev-mode`; the tables below list only the positive spelling.
+  `.\veaf-tools.exe --lang en mission build`. It changes the language of the messages *and* of the help.
+- **A boolean flag declared without an explicit name has an automatic negative form.** `--dev-mode` is cancelled by `--no-dev-mode`, `--verbose` by `--no-verbose`; the tables below list only the positive spelling.
+  Flags declared with an explicit name, such as `--strict`, `--force` or `--dry-run`, have none: `--no-strict` is refused.
 - **A command invoked without a required option opens the interactive wizard** instead of failing,
   pre-filled with what you already typed. `--tui` forces it, and so does a bare invocation.
 
@@ -67,11 +67,11 @@ Build a DCS mission (.miz) from a VEAF mission folder.
 | `--log-modules` | `str` | *(none)* | Comma-separated list of module IDs to keep at full log level. All other modules are silenced to 'error' level. Example: --log-modules 'SPAWN,RADIO' |
 | `--pause` | `boolean` | `false` | If set, the script will pause when finished and wait for the user to press a key. |
 
-```bash
-veaf-tools mission build MaMission --profile PROD
+```powershell
+.\veaf-tools.exe mission build MaMission --profile TEST
 ```
 
-*Flat alias : `veaf-tools build`*
+*Flat alias: `veaf-tools build`*
 
 **See also** : [PIPELINE_REFERENCE.md](PIPELINE_REFERENCE.en.md)
 
@@ -88,11 +88,11 @@ Bring ctld-config.yaml up to the CTLD catalogue the tools vendor: add the settin
 | `--verbose` | `boolean` | `false` | If set, the script will output a lot of debug information. |
 | `--pause` | `boolean` | `false` | If set, the script will pause when finished and wait for the user to press a key. |
 
-```bash
-veaf-tools mission ctld-upgrade .
+```powershell
+.\veaf-tools.exe mission ctld-upgrade .
 ```
 
-*Flat alias : `veaf-tools ctld-upgrade`*
+*Flat alias: `veaf-tools ctld-upgrade`*
 
 **See also** : [mission-maker/build-messages/modules.en.md](mission-maker/build-messages/modules.en.md#validate-ctld-catalogue-gap)
 
@@ -113,11 +113,11 @@ Export a .miz or mission folder to JSON/YAML/Markdown (pure-Python parse, never 
 | `--verbose` | `boolean` | `false` | If set, the script will output a lot of debug information. |
 | `--pause` | `boolean` | `false` | If set, the script will pause when finished and wait for the user to press a key. |
 
-```bash
-veaf-tools mission export MaMission.miz --format yaml --output mission.yaml
+```powershell
+.\veaf-tools.exe mission export MaMission.miz mission.yaml --format yaml
 ```
 
-*Flat alias : `veaf-tools export`*
+*Flat alias: `veaf-tools export`*
 
 **See also** : [developer/export-json-contract.md](developer/export-json-contract.en.md)
 
@@ -138,11 +138,11 @@ The groups the build injected from an aircraft catalogue (`spawnables.yaml`, `dy
 | `--verbose` | `boolean` | `false` | If set, the script will output a lot of debug information. |
 | `--pause` | `boolean` | `false` | If set, the script will pause when finished and wait for the user to press a key. |
 
-```bash
-veaf-tools mission extract MaMission.miz ./src/mission
+```powershell
+.\veaf-tools.exe mission extract MaMission.miz ./src/mission
 ```
 
-*Flat alias : `veaf-tools extract`*
+*Flat alias: `veaf-tools extract`*
 
 ### `veaf-tools mission combat-log` {#combat-log}
 
@@ -159,7 +159,7 @@ An unreadable line (a file cut short by a crash) is skipped and counted.
 | `--json` | `boolean` | `false` | Print the recap as JSON. |
 
 ```powershell
-.eaf-tools.exe mission combat-log veaf-combat-log-20261029-211814.jsonl
+.\veaf-tools.exe mission combat-log veaf-combat-log-20261029-211814.jsonl
 ```
 
 *Flat alias: `veaf-tools combat-log`*
@@ -178,7 +178,7 @@ No argument, no option.
 .\veaf-tools.exe mission password-hash
 ```
 
-*Flat alias : `veaf-tools password-hash`*
+*Flat alias: `veaf-tools password-hash`*
 
 **See also** : [veafSecurity](mission-maker/scripts/veafSecurity.en.md)
 
@@ -200,11 +200,11 @@ Initialize a VEAF mission folder with default templates.
 | `--verbose` | `boolean` | `false` | If set, the script will output a lot of debug information. |
 | `--force` | `boolean` | `false` | Do not ask before replacing existing files (same as pressing A). |
 
-```bash
-veaf-tools mission prepare MaMission --template
+```powershell
+.\veaf-tools.exe mission prepare MaMission --template standard
 ```
 
-*Flat alias : `veaf-tools prepare`*
+*Flat alias: `veaf-tools prepare`*
 
 **See also** : [mission-maker/GUIDE.md](mission-maker/GUIDE.en.md)
 
@@ -222,11 +222,11 @@ Validate a mission folder before build: report config and runtime issues, exit n
 | `--verbose` | `boolean` | `false` | If set, the script will output a lot of debug information. |
 | `--pause` | `boolean` | `false` | If set, the script will pause when finished and wait for the user to press a key. |
 
-```bash
-veaf-tools mission validate .
+```powershell
+.\veaf-tools.exe mission validate .
 ```
 
-*Flat alias : `veaf-tools validate`*
+*Flat alias: `veaf-tools validate`*
 
 **See also** : [mission-maker/GUIDE.md](mission-maker/GUIDE.en.md)
 
@@ -242,11 +242,11 @@ Generate a documented mission.yaml template for a mission folder.
 | `--verbose` | `boolean` | `false` | If set, the script will output a lot of debug information. |
 | `--pause` | `boolean` | `false` | If set, the script will pause when finished and wait for the user to press a key. |
 
-```bash
-veaf-tools convert generate-config
+```powershell
+.\veaf-tools.exe convert generate-config
 ```
 
-*Flat alias : `veaf-tools generate-config`*
+*Flat alias: `veaf-tools generate-config`*
 
 **See also** : [MISSION_YAML_REFERENCE.md](MISSION_YAML_REFERENCE.en.md)
 
@@ -265,11 +265,11 @@ Migrate a missionConfig.lua to v6 format (mission-script.lua).
 | `--verbose` | `boolean` | `false` | If set, the script will output a lot of debug information. |
 | `--pause` | `boolean` | `false` | If set, the script will pause when finished and wait for the user to press a key. |
 
-```bash
-veaf-tools convert migrate-config ./src
+```powershell
+.\veaf-tools.exe convert migrate-config .\src\scripts\missionConfig.lua
 ```
 
-*Flat alias : `veaf-tools migrate-config`*
+*Flat alias: `veaf-tools migrate-config`*
 
 **See also** : [mission-maker/MIGRATION_GUIDE.md](mission-maker/MIGRATION_GUIDE.en.md)
 
@@ -291,11 +291,11 @@ Adopt a third-party (non-VEAF) .miz mission onto the v6 toolchain.
 | `--verbose` | `boolean` | `false` | If set, the script will output a lot of debug information. |
 | `--pause` | `boolean` | `false` | If set, the script will pause when finished and wait for the user to press a key. |
 
-```bash
-veaf-tools convert other Foothold.miz ./foothold
+```powershell
+.\veaf-tools.exe convert other Foothold.miz ./foothold
 ```
 
-*Flat alias : `veaf-tools convert-other`*
+*Flat alias: `veaf-tools convert-other`*
 
 **See also** : [mission-maker/CONVERT_OTHER.md](mission-maker/CONVERT_OTHER.en.md)
 
@@ -318,11 +318,11 @@ Convert a v5-style VEAF mission folder to v6 format.
 | `--verbose` | `boolean` | `false` | If set, the script will output a lot of debug information. |
 | `--pause` | `boolean` | `false` | If set, the script will pause when finished and wait for the user to press a key. |
 
-```bash
-veaf-tools convert v5 . --icao UGKO
+```powershell
+.\veaf-tools.exe convert v5 . --icao UGKO
 ```
 
-*Flat alias : `veaf-tools convert-v5`*
+*Flat alias: `veaf-tools convert-v5`*
 
 **See also** : [mission-maker/MIGRATION_GUIDE.md](mission-maker/MIGRATION_GUIDE.en.md)
 
@@ -352,11 +352,11 @@ Extract aircraft group templates from a .miz mission to a YAML file.
 | `--lua-input` | `str` | *(none)* | Path to a Lua file (e.g., settings-templates.lua) to extract from instead of a .miz mission. |
 | `--pause` | `boolean` | `false` | If set, the script will pause when finished and wait for the user to press a key. |
 
-```bash
-veaf-tools content extract-aircraft-groups MaMission.miz aircraft-templates.yaml
+```powershell
+.\veaf-tools.exe content extract-aircraft-groups MaMission.miz --output-spawnables src\spawnables.yaml
 ```
 
-*Flat alias : `veaf-tools extract-aircraft-groups`*
+*Flat alias: `veaf-tools extract-aircraft-groups`*
 
 **See also** : [PIPELINE_REFERENCE.md](PIPELINE_REFERENCE.en.md)
 
@@ -378,11 +378,11 @@ Inject aircraft group templates from a YAML file into a .miz mission.
 | `--template-file` | `str` | `src/spawnables.yaml` | Path to the YAML file containing aircraft groups. |
 | `--pause` | `boolean` | `false` | If set, the script will pause when finished and wait for the user to press a key. |
 
-```bash
-veaf-tools content inject-aircraft-groups MaMission.miz aircraft-templates.yaml out.miz
+```powershell
+.\veaf-tools.exe content inject-aircraft-groups MaMission.miz out.miz --template-file src\spawnables.yaml
 ```
 
-*Flat alias : `veaf-tools inject-aircraft-groups`*
+*Flat alias: `veaf-tools inject-aircraft-groups`*
 
 **See also** : [PIPELINE_REFERENCE.md](PIPELINE_REFERENCE.en.md)
 
@@ -402,13 +402,13 @@ List what the aircraft-group catalogue shipped with veaf-tools has that your mis
 | `--add-new` | `boolean` | `false` | Copy in every entry the shipped catalogue has and yours does not. |
 | `--pause` | `boolean` | `false` | If set, the script will pause when finished and wait for the user to press a key. |
 
-```bash
-veaf-tools content pull-aircraft-groups
-veaf-tools content pull-aircraft-groups --kind dynamic-template --add "F-14BU Template"
-veaf-tools content pull-aircraft-groups --add-new
+```powershell
+.\veaf-tools.exe content pull-aircraft-groups
+.\veaf-tools.exe content pull-aircraft-groups --kind dynamic-template --add "F-14BU Template"
+.\veaf-tools.exe content pull-aircraft-groups --add-new
 ```
 
-*Flat alias : `veaf-tools pull-aircraft-groups`*
+*Flat alias: `veaf-tools pull-aircraft-groups`*
 
 **See also** : [Dynamic slots](mission-maker/concepts/dynamic-slots.en.md#shipped-catalogue)
 
@@ -429,12 +429,12 @@ With `--apply`, it writes the chosen airfields into the `bases` collection of `s
 | `--verbose` | `boolean` | `false` | If enabled, displays detailed debug information. |
 | `--pause` | `boolean` | `false` | If enabled, the script waits for a key press before exiting. |
 
-```bash
+```powershell
 .\veaf-tools.exe content airfield-channels
 .\veaf-tools.exe content airfield-channels --apply "Batumi" --apply "Kutaisi" --apply "Vaziani"
 ```
 
-*Flat alias : `veaf-tools airfield-channels`*
+*Flat alias: `veaf-tools airfield-channels`*
 
 ### `veaf-tools content inject-presets` {#inject-presets}
 
@@ -453,11 +453,11 @@ Inject radio presets from a YAML file into a .miz mission.
 | `--validate-report` | `str` | *(none)* | Write a Markdown validation report of all frequency issues to this file (reports ALL aircraft types, not only DCS-critical ones). |
 | `--pause` | `boolean` | `false` | If set, the script will pause when finished and wait for the user to press a key. |
 
-```bash
-veaf-tools content inject-presets MaMission.miz ./src/presets.yaml
+```powershell
+.\veaf-tools.exe content inject-presets MaMission.miz --presets-file .\src\presets.yaml
 ```
 
-*Flat alias : `veaf-tools inject-presets`*
+*Flat alias: `veaf-tools inject-presets`*
 
 **See also** : [PIPELINE_REFERENCE.md](PIPELINE_REFERENCE.en.md)
 
@@ -482,11 +482,11 @@ Extract waypoints from a .miz mission to a YAML file.
 | `--lua-input` | `str` | *(none)* | Path to a Lua file (e.g., settings-waypoints.lua) to extract from instead of a .miz mission. |
 | `--pause` | `boolean` | `false` | If set, the script will pause when finished and wait for the user to press a key. |
 
-```bash
-veaf-tools content extract-waypoints MaMission.miz waypoints.yaml
+```powershell
+.\veaf-tools.exe content extract-waypoints MaMission.miz --output-yaml waypoints.yaml
 ```
 
-*Flat alias : `veaf-tools extract-waypoints`*
+*Flat alias: `veaf-tools extract-waypoints`*
 
 **See also** : [PIPELINE_REFERENCE.md](PIPELINE_REFERENCE.en.md)
 
@@ -507,11 +507,11 @@ Inject waypoints from a YAML file into a .miz mission.
 | `--waypoints-file` | `str` | `waypoints.yaml` | Path to the YAML file containing waypoint definitions. |
 | `--pause` | `boolean` | `false` | If set, the script will pause when finished and wait for the user to press a key. |
 
-```bash
-veaf-tools content inject-waypoints MaMission.miz waypoints.yaml out.miz
+```powershell
+.\veaf-tools.exe content inject-waypoints MaMission.miz out.miz --waypoints-file waypoints.yaml
 ```
 
-*Flat alias : `veaf-tools inject-waypoints`*
+*Flat alias: `veaf-tools inject-waypoints`*
 
 **See also** : [PIPELINE_REFERENCE.md](PIPELINE_REFERENCE.en.md)
 
@@ -531,17 +531,17 @@ Inject weather variants from a YAML config into .miz missions.
 | `--convert-lua` | `boolean` | `false` | Convert legacy Lua configuration to YAML and exit. |
 | `--pause` | `boolean` | `false` | If set, the script will pause when finished and wait for the user to press a key. |
 
-```bash
-veaf-tools content inject-weather MaMission
+```powershell
+.\veaf-tools.exe content inject-weather MaMission
 ```
 
-*Flat alias : `veaf-tools inject-weather`*
+*Flat alias: `veaf-tools inject-weather`*
 
 **See also** : [PIPELINE_REFERENCE.md](PIPELINE_REFERENCE.en.md)
 
 ## Campaign — `veaf-tools campaign`
 
-A [multi-mission campaign](mission-maker/CAMPAIGN.en.md) is run with these four commands, in the order `init`, then `next` and `apply` for every mission.
+A [multi-mission campaign](mission-maker/CAMPAIGN.en.md) is run with these five commands, in the order `init`, then `next` and `apply` for every mission.
 
 ### `veaf-tools campaign init` {#campaign-init}
 
@@ -562,7 +562,7 @@ An existing state is never overwritten: it holds the missions already flown.
 .\veaf-tools.exe campaign init C:\Campaigns\Caucasus
 ```
 
-*Flat alias : `veaf-tools campaign-init`*
+*Flat alias: `veaf-tools campaign-init`*
 
 ### `veaf-tools campaign validate` {#campaign-validate}
 
@@ -581,7 +581,7 @@ Check a campaign folder: campaign.yaml, and the campaign state against it.
 .\veaf-tools.exe campaign validate C:\Campaigns\Caucasus
 ```
 
-*Flat alias : `veaf-tools campaign-validate`*
+*Flat alias: `veaf-tools campaign-validate`*
 
 ### `veaf-tools campaign apply` {#campaign-apply}
 
@@ -603,7 +603,7 @@ Refuses a file already applied, one from another campaign, or one that skips a m
 .\veaf-tools.exe campaign apply mission-01.state C:\Campaigns\Caucasus
 ```
 
-*Flat alias : `veaf-tools campaign-apply`*
+*Flat alias: `veaf-tools campaign-apply`*
 
 ### `veaf-tools campaign next` {#campaign-next}
 
@@ -616,6 +616,7 @@ Create, or refresh, the next mission's folder from the campaign state.
 | Options | Type | Default | Description |
 |---|---|---|---|
 | `--players` | `str` | — | How many players are expected tonight: a count (`6`) or a range (`5-7`). Sizes the mission's air opposition ([`opposition:` block](mission-maker/scripts/veafQraManager.en.md#opposition-level)), beating `campaign.yaml`'s `players`. |
+| `--result` | `str` | — | Chained missions (`sectors` in `campaign.yaml`): the `persistent.result` file the server wrote when the mission was won. It is recorded in `campaign-registry.yaml`, then the next sector is built (see [chained missions](mission-maker/PERSISTENT_CAMPAIGN.en.md#chain)). A defeat is played again. |
 | `--verbose` | `boolean` | `false` | If set, the script will output a lot of debug information. |
 | `--pause` | `boolean` | `false` | If set, the script will pause when finished and wait for the user to press a key. |
 
@@ -625,7 +626,7 @@ The folder is copied from `template/` the first time, and only refreshed afterwa
 .\veaf-tools.exe campaign next C:\Campaigns\Caucasus
 ```
 
-*Flat alias : `veaf-tools campaign-next`*
+*Flat alias: `veaf-tools campaign-next`*
 
 ### `veaf-tools campaign briefing` {#campaign-briefing}
 
@@ -646,7 +647,7 @@ Writes `missions/mission-NN/<operation>_mission-NN_briefing-campagne.pptx` and i
 .\veaf-tools.exe campaign briefing C:\Campaigns\Caucasus
 ```
 
-*Flat alias : `veaf-tools campaign-briefing`*
+*Flat alias: `veaf-tools campaign-briefing`*
 
 **See also** : [mission-maker/CAMPAIGN.md](mission-maker/CAMPAIGN.en.md)
 
@@ -667,11 +668,11 @@ Explore a live cockpit: name a control to see it, or move one to name it.
 | `--api-key` | `str` | *(none)* | dcs-serve superuser Bearer token. (environment variable `DCS_BRIDGE_API_KEY`) |
 | `--verbose` | `boolean` | `false` | If set, the script will output a lot of debug information. |
 
-```bash
-veaf-tools cockpit explore-cockpit "main pwr"
+```powershell
+.\veaf-tools.exe cockpit explore-cockpit F-16C_50 --control "main pwr"
 ```
 
-*Flat alias : `veaf-tools explore-cockpit`*
+*Flat alias: `veaf-tools explore-cockpit`*
 
 **See also** : [mission-maker/scripts/veafAssist.md](mission-maker/scripts/veafAssist.en.md)
 
@@ -689,11 +690,11 @@ Fill in the technical fields of a guided checklist written in plain words.
 | `--verbose` | `boolean` | `false` | If set, the script will output a lot of debug information. |
 | `--pause` | `boolean` | `false` | If set, the script will pause when finished and wait for the user to press a key. |
 
-```bash
-veaf-tools cockpit resolve-checklist checklists/f16c-start.yaml
+```powershell
+.\veaf-tools.exe cockpit resolve-checklist checklists/f16c-start.yaml
 ```
 
-*Flat alias : `veaf-tools resolve-checklist`*
+*Flat alias: `veaf-tools resolve-checklist`*
 
 **See also** : [mission-maker/scripts/veafAssist.md](mission-maker/scripts/veafAssist.en.md)
 
@@ -714,11 +715,11 @@ Check a resolved checklist against a real cockpit (needs DCS running here).
 | `--verbose` | `boolean` | `false` | If set, the script will output a lot of debug information. |
 | `--pause` | `boolean` | `false` | If set, the script will pause when finished and wait for the user to press a key. |
 
-```bash
-veaf-tools cockpit verify-checklist checklists/f16c-start.yaml
+```powershell
+.\veaf-tools.exe cockpit verify-checklist checklists/f16c-start.yaml
 ```
 
-*Flat alias : `veaf-tools verify-checklist`*
+*Flat alias: `veaf-tools verify-checklist`*
 
 **See also** : [mission-maker/scripts/veafAssist.md](mission-maker/scripts/veafAssist.en.md)
 
@@ -737,11 +738,11 @@ Capture a theatre's airbases from a running bridge mission (via dcs-serve) into 
 | `--parking` | `boolean` | `false` | Also capture every airfield's parking slots into parking/<theatre>.json. |
 | `--verbose` | `boolean` | `false` | If set, the script will output a lot of debug information. |
 
-```bash
-veaf-tools dcs capture-map --parking
+```powershell
+.\veaf-tools.exe dcs capture-map --parking
 ```
 
-*Flat alias : `veaf-tools capture-map`*
+*Flat alias: `veaf-tools capture-map`*
 
 **See also** : [developer/capture-airbases.md](developer/capture-airbases.en.md)
 
@@ -758,11 +759,11 @@ Embed the dcs-bridge + a start trigger into a .miz, turning it into a bridge mis
 | `--bridge-lua` | `str` | *(none)* | Local dcs-bridge.lua to embed (default: download the latest). |
 | `--verbose` | `boolean` | `false` | If set, the script will output a lot of debug information. |
 
-```bash
-veaf-tools dcs inject-bridge MaMission.miz
+```powershell
+.\veaf-tools.exe dcs inject-bridge MaMission.miz
 ```
 
-*Flat alias : `veaf-tools inject-bridge`*
+*Flat alias: `veaf-tools inject-bridge`*
 
 **See also** : [developer/dcs-data.md](developer/dcs-data.en.md)
 
@@ -808,11 +809,11 @@ about 1.5 s at each batch, which does not matter on a mission nobody is flying.
 | `--dcs-serve` | `str` | *(none)* | The dcs-serve executable to start when none is running (default: next to veaf-tools, or on PATH). |
 | `--verbose` | `boolean` | `false` | If enabled, displays detailed debugging information. |
 
-```bash
+```powershell
 .\veaf-tools.exe dcs clear-ground-sweep Caucasus --zones-from MyMission.miz
 ```
 
-*Flat alias : `veaf-tools clear-ground-sweep`*
+*Flat alias: `veaf-tools clear-ground-sweep`*
 
 ### `veaf-tools dcs clear-ground-check` {#clear-ground-check}
 
@@ -843,11 +844,11 @@ Where the map is wooded, run [`forest-check`](#forest-check) as well, which read
 | `--dcs-serve` | `str` | *(none)* | The dcs-serve executable to start when none is running. |
 | `--verbose` | `boolean` | `false` | If enabled, displays detailed debugging information. |
 
-```bash
+```powershell
 .\veaf-tools.exe dcs clear-ground-check build\MyMission.miz
 ```
 
-*Flat alias : `veaf-tools clear-ground-check`*
+*Flat alias: `veaf-tools clear-ground-check`*
 
 ### `veaf-tools dcs forest-check` {#forest-check}
 
@@ -876,7 +877,7 @@ The DCS folder is the one DCS wrote in the Windows registry; `--dcs-dir` gives a
 .\veaf-tools.exe dcs forest-check build\MyMission.miz
 ```
 
-*Flat alias : `veaf-tools forest-check`*
+*Flat alias: `veaf-tools forest-check`*
 
 ### `veaf-tools dcs scenery-objects` {#scenery-objects}
 
@@ -904,11 +905,11 @@ instructions, waiting. Points are in mission coordinates (`x` north, `y` east, m
 | `--dcs-serve` | `str` | *(none)* | The dcs-serve executable to start when none is running. |
 | `--verbose` | `boolean` | `false` | If enabled, prints detailed debugging information. |
 
-```bash
+```powershell
 .\veaf-tools.exe dcs scenery-objects Syria --around -64230,352140,100
 ```
 
-*Flat alias : `veaf-tools scenery-objects`*
+*Flat alias: `veaf-tools scenery-objects`*
 
 ### `veaf-tools dcs farp-spot` {#farp-spot}
 
@@ -936,13 +937,13 @@ A spot is kept when the ground there is earth (not water, road or runway), when 
 | `--dcs-serve` | `str` | *(none)* | The dcs-serve executable to start when none is running. |
 | `--verbose` | `boolean` | `false` | If enabled, prints detailed debugging information. |
 
-```bash
+```powershell
 .\veaf-tools.exe dcs farp-spot MarianaIslands --at -22300,-12450
 ```
 
 The point is given with `--at` rather than as two arguments: a negative number in second position would be read as an option.
 
-*Flat alias : `veaf-tools farp-spot`*
+*Flat alias: `veaf-tools farp-spot`*
 
 ### `veaf-tools dcs terrain-sweep` {#terrain-sweep}
 
@@ -980,11 +981,11 @@ Sweep a theatre when it is not published, or to replace a downloaded grid.
 | `--dcs-serve` | `str` | *(none)* | The dcs-serve executable to start when none runs. |
 | `--verbose` | `boolean` | `false` | If enabled, shows detailed debug information. |
 
-```bash
+```powershell
 .\veaf-tools.exe dcs terrain-sweep Caucasus
 ```
 
-*Flat alias : `veaf-tools terrain-sweep`*
+*Flat alias: `veaf-tools terrain-sweep`*
 
 ### Talking to a mission running in DCS: the VEAF bridge {#dcs-bridge}
 
@@ -1021,7 +1022,7 @@ Plus the [bridge options](#dcs-bridge).
 .\veaf-tools.exe dcs smoke-test
 ```
 
-*Flat alias : `veaf-tools smoke-test`*
+*Flat alias: `veaf-tools smoke-test`*
 
 **See also** : [developer/smoke-harness.md](developer/smoke-harness.en.md)
 
@@ -1043,7 +1044,7 @@ Writes the test copy `mission-check` runs against: the built mission, the [VEAF 
 .\veaf-tools.exe dcs mission-check-prepare MyMission.miz
 ```
 
-*Flat alias : `veaf-tools mission-check-prepare`*
+*Flat alias: `veaf-tools mission-check-prepare`*
 
 ### `veaf-tools dcs mission-check` {#mission-check}
 
@@ -1073,7 +1074,7 @@ Plus the [bridge options](#dcs-bridge).
 .\veaf-tools.exe dcs mission-check MyMission.miz
 ```
 
-*Flat alias : `veaf-tools mission-check`*
+*Flat alias: `veaf-tools mission-check`*
 
 ### Reconnaissance photos — `recon-prepare`, `recon-plan`, `recon-shoot`, `recon-render` {#recon-photos}
 
@@ -1143,7 +1144,7 @@ The banner gives the target's position in DDM and MGRS.
 | `--bridge-lua` | `str` | *(none)* | A local dcs-bridge.lua to embed; downloaded from the VEAF-dcs-bridge repository otherwise. |
 | `--verbose` | `boolean` | `false` | If enabled, prints detailed debug information. |
 
-*Flat alias : `veaf-tools recon-prepare`*
+*Flat alias: `veaf-tools recon-prepare`*
 
 #### `veaf-tools dcs recon-plan` {#recon-plan}
 
@@ -1161,7 +1162,7 @@ Plus the [bridge options](#dcs-bridge).
 
 The command lists combat zones only: an AWACS, a tanker or a lone radar is no objective. An objective with no combat zone of that name in the mission is reported and left out. The folder of `--out` is created when it does not exist.
 
-*Flat alias : `veaf-tools recon-plan`*
+*Flat alias: `veaf-tools recon-plan`*
 
 #### `veaf-tools dcs recon-shoot` {#recon-shoot}
 
@@ -1187,7 +1188,7 @@ The F11 camera is moved from DCS's `export` state, which the bridge reaches thro
 
 With `--capture dcs`, the picture comes from DCS's screenshot command (`LoSetCommand(257)`), sent through the bridge: DCS writes the image to its `Screenshots` folder, and the command reads it then deletes it. With `--capture window`, the DCS window must be on the primary screen and visible: a grab of all screens returns the DirectX window black, and a black grab is retried up to eight times.
 
-*Flat alias : `veaf-tools recon-shoot`*
+*Flat alias: `veaf-tools recon-shoot`*
 
 #### `veaf-tools dcs recon-render` {#recon-render}
 
@@ -1200,7 +1201,7 @@ With `--capture dcs`, the picture comes from DCS's screenshot command (`LoSetCom
 
 Writes `<shot>.jpg`, `<shot>.json` and `recon.json`, the ordered list of shots. The JSON carries what the briefing reads — `zone` (the objective's combat zone: the shot's `zone` key, otherwise the one of the first `groups` prefix), `title`, `heading`, `pitch` (negative looking down), `x`/`y` and `altitude_m` (the camera, in mission coordinates), `order` — then the rest of the shot: camera, target in DCS coordinates, latitude/longitude and DMS, time, units.
 
-*Flat alias : `veaf-tools recon-render`*
+*Flat alias: `veaf-tools recon-render`*
 
 ## The tool itself
 
@@ -1212,8 +1213,8 @@ Show information about VEAF Mission Creation Tools.
 |---|---|---|---|
 | `--modules` | `boolean` | `false` | Show the list of embedded VEAF Lua modules. |
 
-```bash
-veaf-tools about
+```powershell
+.\veaf-tools.exe about
 ```
 
 ### `veaf-tools doctor` {#doctor}
@@ -1247,8 +1248,8 @@ Ask a question about the VEAF documentation (AI assistant). With no question, st
 |---|---|---|---|
 | `--verbose` | `boolean` | `false` | If set, the script will output a lot of debug information. |
 
-```bash
-veaf-tools ask "comment activer une zone de combat au démarrage ?"
+```powershell
+.\veaf-tools.exe ask "comment activer une zone de combat au démarrage ?"
 ```
 
 The assistant runs on a free allowance shared with the website chatbot: on a busy day it can run
@@ -1281,8 +1282,8 @@ It exits with an error (code 1) when no assistant is found or a setting could no
 
 Start the LLM-assisted mission-editing MCP server (stdio). Declared in your AI assistant by [`ai-setup`](#ai-setup).
 
-```bash
-veaf-tools mcp
+```powershell
+.\veaf-tools.exe mcp
 ```
 
 **See also** : [developer/mission-editing-mcp.md](developer/mission-editing-mcp.en.md)
@@ -1299,6 +1300,6 @@ Show and manage the global user configuration (~/veafmct.yaml).
 | `--verbose` | `boolean` | `false` | If set, the script will output a lot of debug information. |
 | `--pause` | `boolean` | `false` | If set, the script will pause when finished and wait for the user to press a key. |
 
-```bash
-veaf-tools user-config --show
+```powershell
+.\veaf-tools.exe user-config
 ```

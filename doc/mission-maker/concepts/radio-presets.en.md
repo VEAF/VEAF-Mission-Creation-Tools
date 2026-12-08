@@ -52,12 +52,13 @@ role fails the build.
 
 ## The gotcha {#gotcha}
 
-**A channel with no frequency in the role's band is dropped, silently.** A channel declaring only a
+**A channel with no frequency in the role's band is dropped.** A channel declaring only a
 `uhf:` value placed under `primary_2` (VHF) disappears from the projected list — that channel number
 stays empty on the radio. A literal frequency, on the other hand, is never dropped.
 
-The symptom to watch for: `presets-validation-report.md` appearing at the root of the mission folder
-after a build. It is only written when something is wrong, and deleted once nothing is.
+The build gives one warning per dropped channel, and `validate` gives it too, before any build.
+The same finding goes into `presets-validation-report.md`, at the root of the mission folder.
+That file is only written when something is wrong, and deleted once nothing is.
 
 ## A radio has a capacity {#capacity}
 
@@ -67,7 +68,7 @@ The build gives one warning for every radio it cut, naming for each the type, th
 The cut applies to the presets assigned by hand in `presets_assignments` too: the shipped blue CH-47F gets only the first 20 channels of `radio_fm_30`, the list itself staying at 30.
 
 Example: the OH-58D Kiowa's two FM radios hold 21 presets, `C`, `M` then 1 to 19.
-A 30-entry `fm_supplement` gave them 32, and the DCS client crashed at spawn in multiplayer; the build now stops them at 21.
+A 30-entry `fm_supplement` gave them 32, and the DCS client crashed at spawn in multiplayer; the build stops them at 21.
 For the Kiowa to get the whole list, keep FM lists at 20 entries or fewer.
 
 Every radio of every aircraft has its capacity: the channel count the aircraft's module declares itself, in its `panelRadio` table.
@@ -83,6 +84,31 @@ A radio stops at its last channel; a page that is not enough continues on `prese
 DCS **stretches the image to fill the kneeboard window**, whatever its proportions.
 The pages are drawn at 2:3, the shape of the cockpit kneeboard and of the default window.
 A pilot who resized the window sees the pages distorted: the `00-veaf-calibration.png` page, added to every mission that has kneeboards, is the test pattern — resize the window until its circles are round.
+
+## On the VEAF website {#website}
+
+A mission rebuilt with these scripts sends DCSServerBot the named channels of its plan: those `channel_lists:` puts on each coalition's radios.
+The VEAF website's radio then offers them by name, under headings: a member picks "Magic" instead of typing 282.200.
+
+- An entry is one channel per band: `Archer` on the UHF radio and on the VHF radio gives two channels.
+- The band gives the modulation: `fm` gives FM, `uhf` and `vhf` give AM. A `mod:` in the entry wins (0 = AM, 1 = FM).
+- A bare frequency (`01: 30`) has no name: it is not sent.
+  An entry without alias but with a title (`01: {freq: 251, title: Tower}`) is sent under that title, in the heading of its `kind:`, else "Autres" (other).
+- A frequency written between quotes (`uhf: "282.2"`) counts, as in the build.
+- The heading comes from the collection: `flights` gives "Patrouilles", `bases` and `airports-*` "Aérodromes", any other "Autres".
+  A channel can give it itself with `kind:` (`support`, `carrier`, `jtac`, `flight`, `beacon`, `airfield`, `other`):
+
+  ```yaml
+  channels_collection:
+    tactical:
+      Magic:
+        title: Magic
+        kind: support
+        freqs:
+          uhf: 282.2
+  ```
+
+Without DCSServerBot nothing changes: the mission sends nothing.
 
 ## Going further {#more}
 

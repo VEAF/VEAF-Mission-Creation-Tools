@@ -75,7 +75,7 @@ The level drawn is itself shifted by ±1 one time in five each way, and the unit
 |-------|-------------|
 | `-ewr` | 55G6 Mast EWR |
 | `-dogear` | Dog Ear radar |
-| `-blue_ewr` | F-117 Domed EWR (US) |
+| `-blue_ewr` | Domed AN/FPS-117 EWR (US) |
 
 ## WW2 equipment
 

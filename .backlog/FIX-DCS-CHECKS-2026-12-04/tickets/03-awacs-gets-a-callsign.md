@@ -1,6 +1,6 @@
 # 03 — An AWACS spawned by `-awacs` gets a callsign
 
-Status: 🧑 waiting-human — R59 item 2 in `DCS-SESSION-TODO.md`
+Status: ✅ done — the callsign seen in game 2026-12-07; the escort that still does not join is FIX-DCS-CHECKS-2026-12-07 ticket 01
 Type: fix
 
 ## Measured (R41, 2026-12-04)
@@ -16,3 +16,9 @@ Tests: four in `TestAwacsSpawn` (`test_veafAwacsEscort.lua`).
 ## Not proven
 
 That the missing callsign is why the escort would not join. The two runs also differed by side (a red A-50 against the blue E-3A). R59 item 2 tells the two apart.
+
+## Seen in game, 2026-12-07
+
+R59 item 2 on the demo test mission built from `develop` (6.42.0+10414c93): `-awacs hdg 90, escort fox3, side blue` gives `Magic1-1`, `side red` gives `101`, and dcs.log has no `buildSpeech` error. The callsign holds.
+The escort still does not join: alone, far from any red aircraft, it drifted 3.5 → 14.3 NM from its E-3A in 3 min, descending, then landed.
+A blue C-130 spawned by `coalition.addGroup` is not escorted either, while `Texaco 1` (placed in the Mission Editor) is: DCS does not escort a group added by script, whatever its callsign or side. That defect is FIX-DCS-CHECKS-2026-12-07 ticket 01.

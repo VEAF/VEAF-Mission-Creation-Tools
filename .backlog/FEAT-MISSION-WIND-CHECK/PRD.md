@@ -1,6 +1,6 @@
 # FEAT-MISSION-WIND-CHECK — set the wind pilots will meet, and say the wind DCS simulates
 
-Status: 🧑 waiting-human — the ATIS max-wind line seen in game (David's DCS, through the bridge)
+Status: ✅ done
 
 ## Why
 
@@ -107,3 +107,13 @@ Taken by David on 2026-10-31 (A to E of the study's brief); the details under th
 - Measuring and modelling turbulence: the in-game measurement belongs to its own session (D4); this lot only applies its table.
 
 One branch, one PR.
+
+## Seen in game, 2026-12-07
+
+*Marteau du Golan* (`DCS-CHECKS-M3a-Marteau-LOCAL_TEST.miz`, scripts 6.41.0+20087877), David's DCS as a local server, ATIS read through the bridge (`veafWeatherAtis.getAtisString`) at mission time t≈60 s.
+
+| Airfield | Surface wind (ATIS) | Max wind 0-2000 ft | Result |
+|---|---|---|---|
+| Ramat David | 265°M @ 10 kt | `Vent max 0-2000 ft : 265°M @ 21kts à 1700ft sol` | ✅ line shown |
+| Rosh Pina | 265°M @ 13 kt | `Vent max 0-2000 ft : 265°M @ 20kts à 1400ft sol` | ✅ line shown |
+| Marj Ruhayyil | 265°M @ 17 kt | no line; `veafWeather.getWind` measured 16.6 kt at 10 m, 19.1 kt at 600 ft, 16.9 kt at 2,000 ft — the strongest is 2.5 kt above the surface, under the 5 kt threshold | ✅ line rightly left out |

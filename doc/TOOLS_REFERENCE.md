@@ -5,7 +5,7 @@
 Le cycle de vie des releases des VEAF Mission Creation Tools repose sur deux programmes en ligne de commande distincts :
 
 - **`veaf-tools-updater.exe`** — Pour les utilisateurs finaux : un outil de mise à jour uniquement qui télécharge et installe la dernière version depuis GitHub. Il n'a **aucune sous-commande** — il se lance directement.
-- **`veaf-build`** — Pour les administrateurs : l'outillage de build et de publication (livré sous forme de `veaf-build.exe` / `poetry run veaf-build`) qui compile les outils et publie les nouvelles versions sur GitHub via sa sous-commande `publish`.
+- **`veaf-build`** — Pour les administrateurs : l'outillage de build et de publication (lancé depuis le dépôt avec `poetry run veaf-build` ; il n'existe pas de `veaf-build.exe`) qui compile les outils et publie les nouvelles versions sur GitHub via sa sous-commande `publish`.
 
 ---
 
@@ -16,7 +16,7 @@ Vous pouvez stocker votre token GitHub et d'autres paramètres dans un fichier d
 ### Installation
 
 1. **Copier l'exemple de configuration :**
-   ```bash
+   ```powershell
    copy veaf-tools-config.example.yaml veaf-tools-config.yaml
    ```
 
@@ -40,7 +40,10 @@ Vous pouvez stocker votre token GitHub et d'autres paramètres dans un fichier d
 ✅ Gestion centralisée des paramètres  
 ✅ Moins de risque d'exposition du token dans l'historique du shell  
 
-Une fois configuré, tous les outils utiliseront automatiquement ces paramètres.
+Une fois configuré, le fichier est lu automatiquement, mais pas en entier.
+`veaf-tools-updater.exe` n'y lit que `github.token` et `update.missionFolder` ; le dépôt qu'il interroge est fixé dans le code.
+`veaf-build` y lit `github.token`, `github.owner` et `github.repo`.
+Les autres clés de l'exemple ne sont lues par aucun outil.
 
 ---
 
@@ -52,15 +55,15 @@ Une fois configuré, tous les outils utiliseront automatiquement ces paramètres
 
 ### Utilisation
 
-```bash
+```powershell
 # Question unique
-veaf-tools ask "Comment activer CTLD dans ma mission ?"
+.\veaf-tools.exe ask "Comment activer CTLD dans ma mission ?"
 
 # Session interactive (tapez « quit » ou Ctrl-D pour quitter)
-veaf-tools ask
+.\veaf-tools.exe ask
 
 # Réponse en anglais (par défaut suit --lang)
-veaf-tools --lang en ask "How are radio presets injected?"
+.\veaf-tools.exe --lang en ask "How are radio presets injected?"
 ```
 
 Disponible aussi depuis le TUI interactif via **« Interroger la documentation »**.
@@ -80,7 +83,7 @@ Pour mettre à jour vos VEAF Tools à la dernière version :
 Cela va :
 1. ✅ Vérifier quelle version est actuellement installée
 2. ✅ Récupérer la dernière version depuis GitHub (tag `published-latest`)
-3. ✅ Comparer les versions (ne met à jour que si la version est plus récente)
+3. ✅ Comparer les versions (ne met à jour que si la version est plus récente, et si elle respecte la contrainte [`veaf_tools: version:`](MISSION_YAML_REFERENCE.md) du `mission.yaml` du dossier, quand il en a une)
 4. ✅ Télécharger `published.zip` depuis la Release GitHub
 5. ✅ **Vérifier le checksum SHA256** (garantit l'intégrité du fichier)
 6. ✅ Extraire et installer dans votre dossier de mission
@@ -96,10 +99,9 @@ Si vous avez besoin d'une version précédente ou voulez être explicite :
 .\veaf-tools-updater.exe --tag published-v6.0.0
 ```
 
-Les tags de version disponibles apparaissent sur GitHub :
-- `published-v6.0.1` — Version 6.0.1
-- `published-v6.0.0` — Version 6.0.0
-- `published-latest` — Toujours la version courante (par défaut)
+Les tags de version disponibles apparaissent sur la page Releases de GitHub, sous la forme :
+- `published-v<version>` — une version donnée, par exemple `published-v6.0.0`
+- `published-latest` — toujours la version courante (par défaut)
 
 ### Forcer la mise à jour (ignorer la vérification de version)
 
@@ -114,7 +116,7 @@ Cela ignore la vérification « est-ce plus récent ? » et installe quand même
 - Réinstaller après des modifications manuelles
 - Tester des versions spécifiques
 
-### Mise à jour avec token GitHub (meilleures limites de débit)
+### Mise à jour avec token GitHub (limites de débit plus élevées)
 
 Si vous atteignez les limites de débit de l'API GitHub (rare), vous pouvez fournir un Personal Access Token :
 
@@ -138,7 +140,7 @@ Puis exécuter :
 Avantages :
 - Augmente la limite de débit API : 60 → 5000 requêtes/heure
 - Recommandé pour les scripts automatisés
-- Optionnel mais utile dans certains scénarios
+- Optionnel mais utile dans certains cas
 
 **Obtenir un token :**
 1. Aller sur https://github.com/settings/tokens
@@ -181,7 +183,7 @@ Pour définir une préférence persistante :
 .\veaf-tools.exe user-config --set lang=fr
 ```
 
-Valeurs supportées : `en`, `fr`. Voir [Configuration de la langue](mission-maker/GUIDE.md#global-user-configuration) pour les détails complets.
+Valeurs acceptées : `en`, `fr`. Voir [Configuration de la langue](mission-maker/GUIDE.md#global-user-configuration) pour les détails complets.
 
 ### Sortie verbeuse (débogage)
 
@@ -228,7 +230,7 @@ Avant de publier, vous avez besoin de :
 1. **Un token GitHub** pour que `veaf-build publish` puisse créer la release. Il est résolu dans cet ordre : l'option `--token`, puis `github.token` dans `veaf-tools-config.yaml`, puis la variable d'environnement `GITHUB_TOKEN`.
 
    En utilisant le fichier de configuration (recommandé) :
-   ```bash
+   ```powershell
    copy veaf-tools-config.example.yaml veaf-tools-config.yaml
    ```
 
@@ -253,11 +255,12 @@ Avant de publier, vous avez besoin de :
 
 Compilez les outils et produisez `published.zip` :
 
-```bash
-veaf-build build --version 6.0.1
+```powershell
+poetry run veaf-build build --version 6.0.1
 ```
 
-Si vous omettez `--version`, la version est lue depuis `package.json`. Options utiles :
+Si vous omettez `--version`, la version est calculée : la base `X.Y.Z` lue dans `pyproject.toml`, suivie d'un numéro de build repris du `published.zip` précédent et incrémenté (`6.42.0.1`, puis `6.42.0.2`…).
+Options utiles :
 
 - `--skip-lua` / `--skip-python` — sauter une moitié du build
 - `--dev` — build en mode développement
@@ -270,18 +273,19 @@ Si vous omettez `--version`, la version est lue depuis `package.json`. Options u
 Après le build (et l'édition de `RELEASE_NOTES.md`), publiez le `published.zip` déjà compilé :
 
 **Avec fichier de configuration (recommandé) :**
-```bash
-veaf-build publish --version 6.0.1
+```powershell
+poetry run veaf-build publish --version 6.0.1
 ```
 
 **Sans fichier de configuration :**
-```bash
-veaf-build publish --version 6.0.1 --token ghp_xxxxxxxxxxxx
+```powershell
+poetry run veaf-build publish --version 6.0.1 --token ghp_xxxxxxxxxxxx
 ```
 
 **Remarques :**
 
-- `--version` est une option, pas un argument positionnel. Si elle est omise, la version est lue depuis `package.json`.
+- `--version` est une option, pas un argument positionnel.
+  Elle est obligatoire en pratique : sans elle, `publish` cherche un `package.json` dans le répertoire courant, que le dépôt n'a pas, et s'arrête sur « Version not specified and package.json not found ».
 - Le token est résolu dans cet ordre : l'option `--token`, puis `github.token` dans `veaf-tools-config.yaml`, puis la variable d'environnement `GITHUB_TOKEN`.
 - `published.zip` doit déjà exister dans le répertoire courant (lancez `veaf-build build` d'abord).
 
@@ -289,9 +293,8 @@ veaf-build publish --version 6.0.1 --token ghp_xxxxxxxxxxxx
 1. ✅ Prépare les notes de version (pause interactive pour éditer `RELEASE_NOTES.md`)
 2. ✅ Génère le checksum SHA256 de `published.zip`
 3. ✅ Crée la Release GitHub taguée `published-v6.0.1`
-4. ✅ Upload `published.zip` comme asset
-5. ✅ Upload les métadonnées de checksum (`published-metadata.json`)
-6. ✅ Déplace le tag `published-latest` pour pointer ici
+4. ✅ Téléverse les assets : `veaf-tools-updater.exe`, `veaf-tools.exe`, `published.zip` et les métadonnées de checksum (`published-metadata.json`)
+5. ✅ Recrée la release `published-latest` avec les mêmes fichiers, et y déplace le tag (sauf pour une pré-release)
 
 **Résultat :** Les utilisateurs peuvent maintenant se mettre à jour avec `veaf-tools-updater.exe`
 
@@ -299,16 +302,16 @@ veaf-build publish --version 6.0.1 --token ghp_xxxxxxxxxxxx
 
 Si la release existe déjà et que vous voulez l'écraser :
 
-```bash
-veaf-build publish --version 6.0.1 --force
+```powershell
+poetry run veaf-build publish --version 6.0.1 --force
 ```
 
-`--force` écrase la release existante (publication avec `--clobber`).
+`--force` supprime la release existante, puis la recrée.
 
-### Pré-release (test sans impacter les utilisateurs)
+### Pré-release (test sans toucher les utilisateurs)
 
-```bash
-veaf-build publish --version 6.0.1-rc1 --prerelease
+```powershell
+poetry run veaf-build publish --version 6.0.1-rc1 --prerelease
 ```
 
 `--prerelease` exige une version semver de pré-release (avec un suffixe `-`, ex. `6.0.1-rc1`) : le workflow de release se base sur ce `-` pour laisser le tag `published-latest` en place. Un `--prerelease` sur une version nue (`6.0.1`) est **refusé** par la commande. Avec un suffixe valide, les utilisateurs en production ne sont pas mis à jour automatiquement ; testez explicitement avec :
@@ -319,16 +322,18 @@ veaf-build publish --version 6.0.1-rc1 --prerelease
 
 ### Mode CI
 
-```bash
-veaf-build publish --version 6.0.1 --ci
+```powershell
+poetry run veaf-build publish --version 6.0.1 --ci
 ```
 
-`--ci` s'exécute de façon non interactive : il saute toutes les invites et utilise `RELEASE_NOTES.md` tel quel. À utiliser dans les pipelines automatisés.
+`--ci` s'exécute de façon non interactive : il saute toutes les invites et utilise `RELEASE_NOTES.md` tel quel.
+Il ne pousse aucun tag git et ne déplace pas `published-latest` : dans la CI, c'est le workflow de release qui s'en charge.
+À utiliser dans les pipelines automatisés.
 
 ### Build et publication en une étape
 
-```bash
-veaf-build build-and-publish --version 6.0.1
+```powershell
+poetry run veaf-build build-and-publish --version 6.0.1
 ```
 
 Cela compile tout, fait une pause pour éditer `RELEASE_NOTES.md`, puis publie sur GitHub. La commande accepte les options de build (`--skip-lua`, `--skip-python`, `--dev`, `--output`), `--token`, `--ci` et `--verbose`.
@@ -338,8 +343,8 @@ Cela compile tout, fait une pause pour éditer `RELEASE_NOTES.md`, puis publie s
 Pour tester un build dans un vrai dossier de mission sans passer par GitHub + l'updater,
 déployez la sortie du build en local. Après `veaf-build build` :
 
-```bash
-veaf-build publish-local "D:/chemin/vers/ma-mission"
+```powershell
+poetry run veaf-build publish-local "D:\chemin\vers\ma-mission"
 ```
 
 Cela reproduit l'état final d'une publication GitHub suivie d'un updater lancé dans ce
@@ -349,9 +354,9 @@ dossier de mission : extrait `published.zip` dans `<cible>/published/` et dépla
 
 ### Obtenir de l'aide
 
-```bash
-veaf-build --help
-veaf-build publish --help
+```powershell
+poetry run veaf-build --help
+poetry run veaf-build publish --help
 ```
 
 Affiche toutes les sous-commandes et options disponibles.
@@ -363,7 +368,7 @@ Affiche toutes les sous-commandes et options disponibles.
 ### 1. Configurer (première fois uniquement)
 
 Créez et configurez `veaf-tools-config.yaml` :
-```bash
+```powershell
 copy veaf-tools-config.example.yaml veaf-tools-config.yaml
 ```
 
@@ -379,11 +384,11 @@ github:
 
 ### 2. Compiler le paquet
 
-```bash
-veaf-build build --version 6.0.1
+```powershell
+poetry run veaf-build build --version 6.0.1
 ```
 
-Cela compile les scripts Lua et les exécutables Python et produit `published.zip` dans le répertoire de sortie (le répertoire courant par défaut). Si vous omettez `--version`, elle est lue depuis `package.json`.
+Cela compile les scripts Lua et les exécutables Python et produit `published.zip` dans le répertoire de sortie (le répertoire courant par défaut). Si vous omettez `--version`, elle est calculée depuis `pyproject.toml` et le `published.zip` précédent (voir plus haut).
 
 ### 3. Éditer les notes de version
 
@@ -391,8 +396,8 @@ Cela compile les scripts Lua et les exécutables Python et produit `published.zi
 
 ### 4. Publier sur GitHub
 
-```bash
-veaf-build publish --version 6.0.1
+```powershell
+poetry run veaf-build publish --version 6.0.1
 ```
 
 Les étapes 2 à 4 peuvent être enchaînées avec `veaf-build build-and-publish --version 6.0.1`.
@@ -403,7 +408,7 @@ Visitez : https://github.com/VEAF/VEAF-Mission-Creation-Tools/releases
 
 Vérifiez :
 - ✅ La release apparaît pour la version 6.0.1
-- ✅ Assets uploadés : `published.zip`, `published-metadata.json`
+- ✅ Assets téléversés : `veaf-tools-updater.exe`, `veaf-tools.exe`, `published.zip`, `published-metadata.json`
 - ✅ Tag Git créé : `published-v6.0.1`
 - ✅ Tag latest déplacé : `published-latest`
 
@@ -461,15 +466,15 @@ Processus de mise à jour :
 
 ### Comparaison de versions
 
-Le système compare correctement les versions sémantiques :
+L'updater compare les versions numériquement, nombre par nombre (`X.Y.Z` ou `X.Y.Z.N`) :
 
 ```
 Installée : 6.0.0
 Disponible : 6.0.1
 Résultat :    6.0.1 > 6.0.0 → Mise à jour disponible ✓
-
-(Les anciens systèmes faisaient une comparaison de chaînes et échouaient)
 ```
+
+Une version qui porte un suffixe (`6.0.1-rc1`) ne se compare pas : l'updater l'installe toujours, avec un avertissement.
 
 ---
 
@@ -482,7 +487,7 @@ Après mise à jour, les utilisateurs ont :
 ```
 Répertoire courant (dossier mission) :
 ├── veaf-tools.exe                    (exécutable principal, déplacé depuis published/)
-└── veaf-tools-updater.exe            (l'updater lui-même ; une copie en cours d'exécution est renommée `*.old`, puis supprimée)
+└── veaf-tools-updater.exe            (l'updater lui-même ; une copie en cours d'exécution est renommée `<nom>.<n>.old` et supprimée à la mise à jour suivante, comme pour veaf-tools.exe)
 
 └── published/                        (le reste du paquet extrait)
     ├── README.md                     (reste ici volontairement — la doc en ligne fait foi)
@@ -498,6 +503,8 @@ Après publication :
 
 ```
 Release : published-v6.0.1
+├── Asset : veaf-tools-updater.exe     (l'updater)
+├── Asset : veaf-tools.exe             (l'outil principal)
 ├── Asset : published.zip              (outils compilés)
 ├── Asset : published-metadata.json    (checksums)
 └── Notes de version
@@ -512,12 +519,12 @@ Tags Git :
 
 ## Dépannage
 
-### Problème : « Tag not found on GitHub »
+### Problème : « No release found for tag '…' »
 
-**Cause :** le tag Git a été créé localement mais n'a pas été poussé sur GitHub.
+**Cause :** aucune release GitHub ne porte ce tag : le tag est mal orthographié, ou le tag Git a été créé localement sans être poussé, ou la release n'a pas été publiée.
 
 **Solution :**
-```bash
+```powershell
 # Check if tag exists locally
 git tag -l published-v6.0.1
 
@@ -554,42 +561,38 @@ git push origin refs/tags/published-v6.0.1
 .\veaf-tools-updater.exe --token ghp_xxxxxxxxxxxx
 
 # Get token from: https://github.com/settings/tokens
-# Scope: repo (full control)
+# No scope needed: the repository is public
 ```
 
 ### Problème : « Permission denied » lors de l'installation
 
 **Cause :** écriture impossible dans le dossier mission ou le répertoire courant.
 
-**Solution :**
-```powershell
-# Run as Administrator (Windows)
-# Or specify a different directory as a positional argument:
-.\veaf-tools-updater.exe "C:\alternative\path"
-```
+**Solution :** lancez l'updater depuis un dossier où vous pouvez écrire.
+Les deux exécutables vont toujours dans le répertoire courant : l'argument `MISSION_FOLDER` ne déplace que `published/`, et ce dossier doit déjà exister.
 
 ### Problème : « Release package not found » lors de la publication
 
 **Cause :** `published.zip` n'existe pas dans le répertoire courant.
 
 **Solution :**
-```bash
+```powershell
 # Verify file exists
 dir published.zip
 
 # If missing, build it first
-veaf-build build --version 6.0.1
+poetry run veaf-build build --version 6.0.1
 
 # Then publish
-veaf-build publish --version 6.0.1
+poetry run veaf-build publish --version 6.0.1
 ```
 
-### Problème : « Failed to create GitHub release »
+### Problème : « GitHub release creation failed » ou « Publishing failed »
 
 **Cause :** généralement un problème de token ou de réseau.
 
 **Solution :**
-```bash
+```powershell
 # Check token:
 # 1. Verify veaf-tools-config.yaml exists and has correct token
 # 2. Go to https://github.com/settings/tokens
@@ -598,7 +601,7 @@ veaf-build publish --version 6.0.1
 # 5. Token must have write permissions
 
 # Update your config file and try again
-veaf-build publish --version 6.0.1 --verbose
+poetry run veaf-build publish --version 6.0.1 --verbose
 ```
 
 ### Problème : la release existe déjà
@@ -606,9 +609,9 @@ veaf-build publish --version 6.0.1 --verbose
 **Cause :** une release avec ce tag a déjà été publiée.
 
 **Solution :**
-```bash
+```powershell
 # Overwrite the existing release
-veaf-build publish --version 6.0.1 --force
+poetry run veaf-build publish --version 6.0.1 --force
 ```
 
 ### Obtenir plus d'aide
@@ -620,10 +623,10 @@ Pour des informations de débogage détaillées :
 .\veaf-tools-updater.exe --verbose
 
 # Build/publish tool: verbose output
-veaf-build publish --version 6.0.1 --verbose
+poetry run veaf-build publish --version 6.0.1 --verbose
 ```
 
-Consultez le fichier `veaf-tools.log` pour les journaux détaillés. Il est écrit dans **`%USERPROFILE%\.veaf\veaf-tools.log`** (ou dans `$VEAF_HOME` si vous avez défini cette variable), pas dans le répertoire courant. `.\veaf-tools.exe doctor` vous en affiche le chemin exact et les dernières erreurs.
+Consultez les journaux détaillés : `veaf-tools-updater.log` pour l'updater, `veaf-tools.log` pour `veaf-tools` et `veaf-build`. Ils sont écrits dans **`%USERPROFILE%\.veaf\`** (ou dans `$VEAF_HOME` si vous avez défini cette variable), pas dans le répertoire courant. `.\veaf-tools.exe doctor` vous en affiche le chemin exact et les dernières erreurs.
 
 ---
 
@@ -645,16 +648,15 @@ Options:
   --force                        Ignore version check and install anyway
   --no-verify-checksum           Skip checksum verification (not recommended)
   --zip-file TEXT                Path to a local published.zip file (for testing, skips GitHub)
-  --stage                        Leave the new veaf-tools beside the installed one (the AI server's own update)
   --lang TEXT                    Force interface language (en, fr); overrides OS locale and ~/veafmct.yaml
   --verbose                      Show detailed debug output
   --pause                        Wait for user input before exiting
   --help                         Show help message
 ```
 
-**Note :** `--stage` est ce que lance la mise à jour automatique du serveur de l'IA : il laisse le nouveau `veaf-tools.exe` à côté de celui installé, sous le nom `veaf-tools.exe.staged`, pour que le prochain démarrage d'un serveur de l'IA le mette en place quand plus aucun autre `veaf-tools.exe` ne tourne. Un lancement à la main met en place une version en attente, et prévient quand un `veaf-tools.exe` tourne : le remplacer casse un serveur d'IA en marche.
+**Note :** `--stage`, option cachée qui n'apparaît pas dans `--help`, est ce que lance la mise à jour automatique du serveur de l'IA : il laisse le nouveau `veaf-tools.exe` à côté de celui installé, sous le nom `veaf-tools.exe.staged`, pour que le prochain démarrage d'un serveur de l'IA le mette en place quand plus aucun autre `veaf-tools.exe` ne tourne. Un lancement à la main met en place une version en attente, et prévient quand un `veaf-tools.exe` tourne : le remplacer casse un serveur d'IA en marche.
 
-**Note :** les réglages de `veaf-tools-config.yaml` sont utilisés automatiquement. Les options en ligne de commande priment sur les valeurs du fichier de configuration.
+**Note :** `github.token` et `update.missionFolder` de `veaf-tools-config.yaml` sont utilisés automatiquement. Les options en ligne de commande priment sur les valeurs du fichier de configuration.
 
 **Exemples :**
 ```powershell
@@ -662,20 +664,20 @@ Options:
 .\veaf-tools-updater.exe --tag published-v6.0.0
 .\veaf-tools-updater.exe --token ghp_xxx --verbose
 .\veaf-tools-updater.exe --force
-.\veaf-tools-updater.exe --zip-file ./published.zip
+.\veaf-tools-updater.exe --zip-file .\published.zip
 ```
 
 ### Commande de publication (`veaf-build publish`)
 
 La publication est une sous-commande de **`veaf-build`** (et non de l'updater).
 
-```bash
-veaf-build publish [OPTIONS]
+```powershell
+poetry run veaf-build publish [OPTIONS]
 
 Options:
   --version TEXT                 Semantic version for the release (e.g. 6.0.1). If omitted, read from package.json
   --token TEXT                   GitHub Personal Access Token with 'repo' scope (or GITHUB_TOKEN env var)
-  --force                        Force publish even if the release already exists (overwrites with --clobber)
+  --force                        Force publish even if the release already exists (deletes it, then creates it again)
   --prerelease                   Mark as pre-release; does NOT update published-latest
   --ci                           Non-interactive CI mode: skip all prompts and use RELEASE_NOTES.md as-is
   --verbose                      Show detailed debug output
@@ -690,25 +692,26 @@ Options:
 - `build [--version --skip-lua --skip-python --dev --output --verbose --pause]` — compile les outils et produit `published.zip`
 - `build-and-publish [--version --token --skip-lua --skip-python --dev --output --ci --verbose]` — build puis publication en une étape
 - `publish-local <target> [--published-zip --verbose --pause]` — déploie un build dans un dossier de mission local (sans GitHub)
-- `update-dcs-data [--countries --units --radio --airdromes --airfield-freqs --cockpit-controls --aircraft --dcs-path --inject-bridge --capture --serve-url --api-key --bridge-lua --all]` — régénère les données de référence DCS commitées ; les six premiers drapeaux choisissent la table, `--dcs-path` vise une install DCS pour les tables qui en dépendent, et `--inject-bridge` / `--capture` / `--serve-url` / `--api-key` / `--bridge-lua` pilotent la capture depuis un DCS en cours (voir [générateurs de données DCS](developer/dcs-data.md))
+- `build-logs [--version --verbose]` — compile `veaf-logs.exe` depuis son module Go (demande la chaîne d'outils Go)
+- `update-dcs-data [--countries --units --radio --airdromes --parking --airfield-freqs --cockpit-controls --payloads --cities --aircraft --dcs-path --inject-bridge --capture --theatre --wait --missions-dir --serve-url --api-key --bridge-lua --all]` — régénère les données de référence DCS commitées ; les neuf premiers drapeaux choisissent la table, `--aircraft` filtre les appareils, `--dcs-path` vise une install DCS pour les tables qui en dépendent, et `--inject-bridge` / `--capture` / `--serve-url` / `--api-key` / `--bridge-lua` pilotent la capture depuis un DCS en cours (voir [générateurs de données DCS](developer/dcs-data.md))
 - `build-standalone [--version --output --with-updater --verbose --pause]` — compile les binaires pour la plateforme courante sans passer par la chaîne de release (utilisé par les runners Linux/macOS)
 - `build-kit [--version --exe --bridge-zip --bridge-lua --output --verbose]` — assemble le kit de capture distribué à l'opérateur d'une carte (exécutable + mission-pont)
 - `terrain-data [<dossier> --output --publish --verbose]` — vérifie les grilles d'altitude relevées et, avec `--publish`, les publie comme release `terrain-data` (voir [publier les données de terrain](developer/terrain-data.md))
 - `about` — informations sur le système de build
 
 **Exemples :**
-```bash
+```powershell
 # With config file (recommended)
-veaf-build build --version 6.0.1
-veaf-build publish --version 6.0.1
+poetry run veaf-build build --version 6.0.1
+poetry run veaf-build publish --version 6.0.1
 
 # Without config file (token required)
-veaf-build publish --version 6.0.1 --token ghp_xxx
+poetry run veaf-build publish --version 6.0.1 --token ghp_xxx
 
 # Pre-release / force / CI
-veaf-build publish --version 6.0.1-rc1 --prerelease
-veaf-build publish --version 6.0.1 --force
-veaf-build publish --version 6.0.1 --ci
+poetry run veaf-build publish --version 6.0.1-rc1 --prerelease
+poetry run veaf-build publish --version 6.0.1 --force
+poetry run veaf-build publish --version 6.0.1 --ci
 ```
 
 ---
@@ -792,19 +795,19 @@ R : Consultez la section Dépannage ci-dessus. La plupart des problèmes sont li
 R : Non, le token ne sert qu'à publier. La mise à jour fonctionne sans lui (avec des limites de débit).
 
 **Q : À quelle fréquence dois-je publier de nouvelles versions ?**
-R : Aussi souvent que vous avez des changements. Les utilisateurs ne les verront que si vous le leur annoncez.
+R : Aussi souvent que vous avez des changements. `veaf-tools` signale lui-même une version plus récente de `published-latest` (vérification au plus une fois par jour) ; une annonce reste utile pour dire ce qui a changé.
 
 **Q : Puis-je supprimer ou annuler une version publiée ?**
 R : Sur GitHub, oui. Mais les utilisateurs l'ont peut-être déjà téléchargée.
 
-**Q : Comment publier une beta sans impacter les utilisateurs ?**
+**Q : Comment publier une beta sans toucher les utilisateurs ?**
 R : Utilisez `veaf-build publish --version <x.y.z>-rc1 --prerelease` — la version doit porter un suffixe semver de pré-release (`-rc1`, `-beta`…), sinon la commande refuse. Le tag `published-latest` reste alors intact, donc les utilisateurs en production ne sont pas mis à jour ; testez avec `.\veaf-tools-updater.exe --tag published-v<x.y.z>-rc1`.
 
 **Q : Comment republier par-dessus une release existante ?**
 R : Utilisez `veaf-build publish --version <x.y.z> --force`.
 
 **Q : Combien de temps les tokens durent-ils ?**
-R : Tant que vous ne les révoquez pas. Ils n'expirent pas automatiquement.
+R : Selon la date d'expiration choisie à leur création sur GitHub : un token fine-grained expire toujours, un token classique peut ne pas expirer.
 
 **Q : Le checksum est-il obligatoire ?**
 R : Non (on peut l'ignorer avec `--no-verify-checksum`), mais il est fortement recommandé.
@@ -819,25 +822,8 @@ Si vous rencontrez des problèmes :
 2. **Lancez avec `--verbose`** pour voir la sortie détaillée
 3. **Vérifiez `veaf-tools.log`** dans `%USERPROFILE%\.veaf\` (ou `$VEAF_HOME`) — voir [Obtenir de l'aide](SUPPORT.md)
 4. **Visitez la page des releases GitHub** pour confirmer que la release existe
-5. **Vérifiez votre connexion Internet** (la plupart des problèmes sont réseau)
+5. **Vérifiez votre connexion Internet** (la plupart des problèmes viennent du réseau)
 6. **Vérifiez les permissions du token** sur https://github.com/settings/tokens
-
----
-
-## Historique des versions
-
-### Actuelle (6.0.1+)
-- ✅ Outils dédiés : `veaf-tools-updater.exe` (mise à jour) et `veaf-build` (build/publication)
-- ✅ Versionnement basé sur les tags Git
-- ✅ Vérification par checksum SHA256
-- ✅ Comparaison sémantique des versions
-- ✅ Publication entièrement automatisée
-
-### Précédente
-- Script de mise à jour basique
-- Versionnement basé sur les releases
-- Publication manuelle
-- Documentation limitée
 
 ---
 

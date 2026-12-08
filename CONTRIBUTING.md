@@ -37,7 +37,7 @@ For manual setup, see the [Developer Guide](doc/developer/GUIDE.md#development-e
 develop        ← integration branch (all PRs target this)
   └── feature/xxx ← your work
   └── fix/xxx     ← bug fixes
-main              ← stable releases only
+master            ← stable releases only
 ```
 
 1. Fork or create a branch from `develop`

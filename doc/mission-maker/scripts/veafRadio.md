@@ -1,13 +1,12 @@
 # veafRadio — Gestionnaire du menu radio F10
 
-
 **Module ID :** `RADIO` | **Fichier :** `veafRadio.lua`
 
 ---
 
 ## Objectif
 
-Le menu "Autre" F10 de DCS est l'interface principale entre les joueurs et les scripts VEAF. `veafRadio` gère l'intégralité de cet arbre de menus : sa construction, son rafraîchissement à mesure que les groupes humains rejoignent et quittent la mission, et fournit des helpers qui permettent aux autres modules VEAF et aux créateurs de missions d'ajouter leurs propres entrées sans se soucier des limites du menu radio DCS.
+Le menu « Autre » F10 de DCS est l'interface principale entre les joueurs et les scripts VEAF. `veafRadio` gère l'intégralité de cet arbre de menus : sa construction, son rafraîchissement à mesure que les groupes humains rejoignent et quittent la mission, et fournit des helpers qui permettent aux autres modules VEAF et aux créateurs de missions d'ajouter leurs propres entrées sans se soucier des limites du menu radio DCS.
 
 ---
 
@@ -16,6 +15,8 @@ Le menu "Autre" F10 de DCS est l'interface principale entre les joueurs et les s
 ```lua
 veafRadio.initialize()
 ```
+
+> **Activé par défaut** dans le `mission.yaml` livré (`RADIO: true` sous `modules:`) ; le build appelle `initialize()` pour vous, avec les réglages de `init:`.
 
 Paramètres optionnels :
 
@@ -26,13 +27,13 @@ veafRadio.initialize(
 )
 ```
 
-Après l'initialisation de tous les modules, appeler :
+Après l'initialisation de tous les modules, appelez :
 
 ```lua
 veafRadio.refreshRadioMenu()
 ```
 
-L'arbre F10 est rendu à nouveau, mais seules les entrées qui ont changé sont touchées dans DCS : une entrée inchangée n'est jamais supprimée ni recréée. L'appel est idempotent — il gère en interne un délai anti-rebond de 1 seconde.
+L'arbre F10 est reconstruit, mais seules les entrées qui ont changé sont touchées dans DCS : une entrée inchangée n'est jamais supprimée ni recréée. L'appel est idempotent — il gère en interne un délai anti-rebond de 1 seconde.
 
 ---
 
@@ -45,6 +46,7 @@ modules:
     logLevel: info        # surcharge optionnelle du niveau de log
     init:
       help_menus: false   # true affiche les entrées "Aide" intégrées dans les menus radio (défaut : false)
+      create_menus: true  # false ne construit aucun menu F10 VEAF (défaut : true)
     menu_stats: false     # journaliser la taille et les changements du menu F10 (défaut : false)
 ```
 
@@ -52,7 +54,8 @@ modules:
 |-------|------|--------|--------|-------------|
 | `enabled` | booléen | `true` | Non | Activer ou désactiver le module |
 | `logLevel` | string | *(global)* | Non | Surcharge du niveau de log par module |
-| `init.help_menus` | booléen | `false` | Non | `true` affiche les entrées "Aide" intégrées dans les menus radio (zones de combat, CAS, assets, move, missile guardian) ; elles sont masquées par défaut, comme dans toutes les missions VEAF depuis la v5 |
+| `init.help_menus` | booléen | `false` | Non | `true` affiche les entrées « Aide » intégrées dans les menus radio (zones de combat, CAS, assets, move, missile guardian) ; elles sont masquées par défaut, comme dans toutes les missions VEAF depuis la v5 |
+| `init.create_menus` | booléen | `true` | Non | `false` ne construit **aucun** menu F10 VEAF : les commandes restent accessibles par les marqueurs |
 | `menu_stats` | booléen | `false` | Non | Écrire dans `dcs.log`, à chaque rafraîchissement, la taille du menu F10 et ce qui a changé — voir [Surveiller le menu F10](#menu-stats) |
 
 ### Exemple minimal
@@ -81,6 +84,44 @@ Une fois la mesure faite, retirez l'option.
 
 ---
 
+## Parler sur SRS {#srs}
+
+Le module fait parler la mission sur SRS : messages lus par une voix de synthèse, ou fichiers MP3 diffusés sur une fréquence.
+
+### La commande de marqueur `_radio`
+
+```
+_radio transmit, message Bienvenue sur Kobuleti, freq 251, mod AM, name ATIS
+_radio play, path briefing.mp3, freq 251
+```
+
+| Option | Défaut | Description |
+|--------|--------|-------------|
+| `message` | — | Texte lu par la voix de synthèse (`_radio transmit`) |
+| `path` | — | Fichier MP3 à diffuser (`_radio play`) |
+| `freq` | `251` | Fréquence en MHz |
+| `mod` | `AM` | Modulation, `AM` ou `FM` |
+| `name` | `SRS` | Nom de l'émetteur dans SRS |
+| `quiet` | — | Ne pas afficher le message à l'écran |
+
+La commande est réservée aux pilotes `SENIOR_PILOT` (niveau 10 ou plus dans le `veaf-pilots.txt` du serveur) : elle émet sur une fréquence que tout le monde écoute.
+Les alias `-send` et `-play` la lancent (voir [veafShortcuts](veafShortcuts.md#alias-level)).
+
+### Par où passe la voix
+
+- **Sur un serveur piloté par DCSServerBot**, la mission confie le message au bot ; son plugin `srsgateway` le transmet à la passerelle SRS VEAF, et rien n'est lancé sur la machine.
+  Pour garder l'ancien chemin sur un serveur dont le bot n'a pas ce plugin, écrivez `veafRadio.SRS_VIA_DCSSERVERBOT = false` dans `mission-script.lua`.
+- **Sinon**, le module lance `DCS-SR-ExternalAudio.exe`, configuré par `DCS-SimpleRadio-Standalone\SRS_for_scripting_config.lua` dans le dossier `Saved Games` du serveur.
+  Sans ce fichier, rien n'est émis, et le journal le dit au niveau `debug`.
+
+### Les canaux nommés du plan radio
+
+Quand le plan radio de la mission (`src/presets.yaml`) nomme des canaux, le build les écrit dans la mission, et `veafRadioPresets` les envoie à DCSServerBot.
+Le site VEAF propose alors ces canaux par leur nom dans sa radio en direct ; sans DCSServerBot, rien n'est envoyé.
+Voir [Préréglages radio](../concepts/radio-presets.md#website).
+
+---
+
 ## Créer un menu personnalisé
 
 Utilisez `veafRadio.createUserMenu()` pour construire un arbre de menus structuré à partir d'une simple table Lua, en utilisant trois helpers :
@@ -102,7 +143,7 @@ veafRadio.createUserMenu(
 
 ### Helpers
 
-| Helper | Signature | Retourne |
+| Helper | Signature | Renvoie |
 |--------|-----------|---------|
 | `mainmenu(...)` | Arguments variables de `menu()` ou `command()` | Tableau plat pour `createUserMenu()` |
 | `menu(name, ...)` | Nom + arguments variables d'éléments imbriqués | Nœud de sous-menu |
@@ -110,7 +151,7 @@ veafRadio.createUserMenu(
 
 ### Menus spécifiques à un groupe
 
-Passer un `groupId` comme second argument de `createUserMenu()` — le menu n'apparaîtra que pour ce groupe :
+Passez un `groupId` comme second argument de `createUserMenu()` — le menu n'apparaîtra que pour ce groupe :
 
 ```lua
 local groupIdJoueur = 101
@@ -122,7 +163,7 @@ veafRadio.createUserMenu(
 )
 ```
 
-> **Lua vs YAML.** `veafRadio.createUserMenu(configuration, groupId)` est du **Lua** : il se place dans `mission-script.lua`. Depuis ADR 0011, la même chose se déclare directement en YAML sous `modules.RADIO.user_menus` (voir [Menus radio en YAML](#radio-menus-in-yaml)), sans écrire de Lua. L'action YAML `lua` reste le pont pour rattacher une fonction Lua écrite par le créateur de mission à un menu déclaré en YAML.
+> **Lua ou YAML.** `veafRadio.createUserMenu(configuration, groupId)` est du **Lua** : il se place dans `mission-script.lua`. Depuis ADR 0011, la même chose se déclare directement en YAML sous `modules.RADIO.user_menus` (voir [Menus radio en YAML](#radio-menus-in-yaml)), sans écrire de Lua. L'action YAML `lua` reste le pont pour rattacher une fonction Lua écrite par le créateur de mission à un menu déclaré en YAML.
 
 ---
 
@@ -161,7 +202,7 @@ Chaque nœud de `tree` est **soit un sous-menu, soit une commande** :
 
 ### `secured` sur une commande
 
-Une commande peut porter `secured: true` : elle n'est alors exécutée que si le pilote du groupe a le **niveau de sécurité** requis (voir [veafSecurity](veafSecurity.md)) ; son libellé est préfixé d'un `+`, comme les commandes sécurisées du menu VEAF. Le niveau vérifié est celui du groupe pour lequel le menu est posé : `secured` exige donc `restrict_to_group`, et le build refuse un menu global qui en porterait une. Sans `secured`, une commande est ouverte à tout joueur qui voit le menu — sur un serveur public, réfléchissez à ce qu'un menu « Arrêter la QRA » posé pour tous permet.
+Une commande peut porter `secured: true` : elle n'est alors exécutée que si le pilote du groupe a le **niveau de sécurité** requis (voir [veafSecurity](veafSecurity.md)) ; son libellé est préfixé d'un `+`, comme les commandes sécurisées du menu VEAF. Le niveau vérifié est celui du groupe pour lequel le menu est créé : `secured` exige donc `restrict_to_group`, et le build refuse un menu global qui en porterait une. Sans `secured`, une commande est ouverte à tout joueur qui voit le menu — sur un serveur public, réfléchissez à ce qu'un menu « Arrêter la QRA » proposé à tous permet.
 
 ```yaml
       restrict_to_group: "MM Ctrl"
@@ -190,7 +231,7 @@ Le vocabulaire d'actions est **fermé** (v1). Chaque `action` requiert les clés
 
 > **L'action `lua` est le pont vers votre Lua.** La fonction référencée par `function:` doit être définie par le créateur de mission dans `mission-script.lua`. Si elle est référencée en YAML mais **absente** du Lua de la mission, **le build échoue** (et `veaf-tools mission validate` la signale). C'est le moyen de rattacher une fonction Lua personnalisée à un menu déclaré en YAML.
 >
-> La fonction est cherchée **au clic**, pas au chargement de la configuration : `mission-script.lua` est chargé après la configuration générée, et c'est bien là qu'elle doit vivre.
+> La fonction est cherchée **au clic**, pas au chargement de la configuration : `mission-script.lua` est chargé après la configuration générée, et c'est bien là qu'elle doit se trouver.
 > `args` lui arrive en **un seul paramètre**, une table : `function maMission.demarrerTout(args) … args[1] … end`.
 
 ---
@@ -201,11 +242,11 @@ Lors de l'ajout de commandes via l'API bas niveau, le paramètre `usage` contrô
 
 | Constante | Valeur | Comportement |
 |-----------|--------|-------------|
-| `veafRadio.USAGE_ForAll` | `0` | Entrée unique visible pour tous les joueurs |
+| `veafRadio.USAGE_ForAll` | `0` | Entrée unique visible par tous les joueurs |
 | `veafRadio.USAGE_ForGroup` | `1` | Une entrée par groupe humain connecté ; le nom de l'unité est ajouté automatiquement aux paramètres |
-| `veafRadio.USAGE_ForUnit` | `2` | Une entrée par pilote humain connecté ; le titre est préfixé avec l'indicatif du pilote |
+| `veafRadio.USAGE_ForUnit` | `2` | Une entrée par pilote humain connecté ; le titre est préfixé par l'indicatif du pilote |
 
-`USAGE_ForGroup` est idéal pour les commandes qui doivent répondre différemment par vol (ex : "Demander appui pour mon vol"). `USAGE_ForUnit` est pour les interactions individuelles par pilote.
+`USAGE_ForGroup` est idéal pour les commandes qui doivent répondre différemment par vol (ex : « Demander appui pour mon vol »). `USAGE_ForUnit` convient aux interactions individuelles par pilote.
 
 ---
 
@@ -224,7 +265,7 @@ Trois conséquences, automatiques :
 
 - **l'appartenance est héritée** — sous-menus, commandes et pages de pagination créées quand le
   menu dépasse `MENU_PAGE_SIZE` ; il n'y a pas d'enfant « visible par tous » sous un menu réservé ;
-- une commande `USAGE_ForGroup` ou `USAGE_ForUnit` n'est posée que pour les groupes **de ce camp**
+- une commande `USAGE_ForGroup` ou `USAGE_ForUnit` n'est créée que pour les groupes **de ce camp**
   (un groupe dont DCS ne nous donne pas la coalition est conservé) ;
 - le menu est reconstruit à chaque connexion de joueur, et les menus réservés sont retirés
   explicitement à ce moment-là — sans quoi ils s'empileraient en double à chaque arrivée.
@@ -252,7 +293,7 @@ local menuPA = veafRadio.addSubMenuForGroups("Porte-avions", nil, avionEmbarque)
 veafRadio.addCommandToSubmenu("État du pont", menuPA, etatDuPont, "CVN-74")
 ```
 
-Les commandes `USAGE_ForAll` qu'il contient sont posées pour chacun de ces groupes, avec leurs paramètres inchangés.
+Les commandes `USAGE_ForAll` qu'il contient sont créées pour chacun de ces groupes, avec leurs paramètres inchangés.
 Un filtre qui lève une erreur cache le menu et laisse une ligne dans le journal ; il n'interrompt pas la reconstruction.
 Un quatrième argument restreint en plus le menu à une coalition, à n'importe quelle profondeur : même placé sous un menu par pilote, un menu réservé aux bleus n'est jamais montré à un groupe rouge.
 
@@ -284,22 +325,22 @@ Un message adressé à une unité qui n'existe plus n'est montré à personne, a
 
 ## Retirer un menu racine {#remove-root-menu}
 
-Chaque module garde le menu qu'il pose à la racine dans une variable, sa **poignée** :
+Chaque module garde le menu qu'il crée à la racine dans une variable, sa **référence** :
 `veaf.ctldRootPath` (CTLD), `veafAssets.rootPath`, `veafAssist.rootPath`, `veafCampaign.rootPath`, `veafCarrierOperations.rootPath`, `veafCasMission.rootPath`, `veafCombatMission.rootPath`, `veafCombatZone.rootPath`, `veafMissileGuardian.rootPath`, `veafMove.rootPath`, `veafNamedPoints.rootPath`, `veafOpposition.rootPath`, `veafSpawn.rootPath`, `veafTransportMission.rootPath`, `veafWeather.rootPath`.
 
-Pour retirer un de ces menus, passez sa poignée à `delSubmenu`, puis reconstruisez le menu :
+Pour retirer un de ces menus, passez sa référence à `delSubmenu`, puis reconstruisez le menu :
 
 ```lua
 veafRadio.delSubmenu(veaf.ctldRootPath)
 veafRadio.refreshRadioMenu()
 ```
 
-Passez la poignée, pas le titre : `delSubmenu` accepte aussi un titre, mais le titre change avec la langue de la mission, et un titre qui ne correspond plus ne retire rien, sans erreur.
+Passez la référence, pas le titre : `delSubmenu` accepte aussi un titre, mais le titre change avec la langue de la mission, et un titre qui ne correspond plus ne retire rien, sans erreur.
 Retirez le menu **après** que le module l'a construit : à son `initialize()`, ou à `veaf.ctld_initialize()` pour CTLD.
 
 ## API bas niveau
 
-Pour un contrôle plus fin, construire l'arbre de menus directement :
+Pour un contrôle plus fin, construisez l'arbre de menus directement :
 
 ```lua
 -- Ajouter un sous-menu de premier niveau sous la racine VEAF
@@ -336,7 +377,7 @@ DCS tronque un sous-menu au-delà de **10 entrées**. Vous n'avez rien à faire 
 tout menu radio dépassant cette limite est **paginé automatiquement au rendu**.
 Les entrées en trop sont réparties dans des sous-menus « Page suivante » créés à la
 demande — inutile d'appeler un helper de pagination. Un menu qui tient en 10 entrées
-n'a pas de « Page suivante » (aucun slot gaspillé).
+n'a pas de « Page suivante » (aucune place gaspillée).
 
 Pour **désactiver** la pagination sur un menu précis :
 

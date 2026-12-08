@@ -91,8 +91,9 @@ disappears from the mission — which breaks everything referring to it at runti
 workaround was to ask the maker to place "one blue and one red ground group" by hand somewhere. The
 build now does it itself, on the side's bullseye, with an invisible group.
 
-**What it is not.** That group does not appear in game, counts towards no objective and triggers
-nothing. There is nothing to do, and above all nothing to delete.
+**What it is not.** That group only serves the `.miz` file: the VEAF scripts destroy it when the mission starts, and `dcs.log` says so (`Destroyed the build placeholder group`).
+So it does not appear in game, counts towards no objective, and no script takes it for an enemy.
+There is nothing to do, and above all nothing to delete.
 
 ## A coalition `country` has an unexpected shape {#builder-coalition-country-unexpected}
 

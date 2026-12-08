@@ -11,7 +11,7 @@ Deux rôles, tous deux au service de `veafSpawn` :
 1. **La base de données des groupes et des unités VEAF** — c'est elle qui fait que `-sa6` désigne une
    batterie SA-6 complète, avec ses lanceurs, son radar et son ravitaillement, plutôt qu'un seul
    véhicule.
-2. **Le placement au sol** — quand un groupe apparaît, ce module décide où chaque véhicule se pose,
+2. **Le placement au sol** — quand un groupe apparaît, ce module décide où chaque véhicule se place,
    en grille, autour du point demandé.
 
 Page destinée aux **développeurs**. Un créateur de mission passe par les alias, documentés dans
@@ -23,7 +23,7 @@ Page destinée aux **développeurs**. Un créateur de mission passe par les alia
 
 `veafUnits.findGroup(alias)` et `veafUnits.findUnit(alias)` cherchent dans les deux bases par
 **alias, sans tenir compte de la casse**. Un groupe porte plusieurs alias ; c'est ce qui permet à
-`-sa6`, `-SA6` et aux synonymes de désigner la même chose.
+`_spawn group, name sa6`, `name SA6` et aux synonymes de désigner la même chose (l'alias `-sa6` lance cette commande).
 
 Un alias introuvable renvoie `nil`, et c'est l'appelant qui décide du message — le module ne parle pas
 au joueur.
@@ -41,13 +41,15 @@ d'apparition.
 - **Sans cap donné, le groupe est orienté au nord** (`hdg = 0`).
 - `spacing` écarte les unités les unes des autres ; il est exprimé en multiples de la taille de
   l'unité, pas en mètres.
+- **Un groupe qui part vers une destination est placé en colonne**, une unité par rang ; les places
+  fixées par le groupe ne comptent plus.
 
 `veafUnits.checkPositionForUnit` refuse une position qui ne convient pas à l'unité — c'est ce qui
-empêche un char d'apparaître dans l'eau. Depuis `FEAT-SCENERY-AWARE-SPAWN`, la recherche d'un point
+empêche un char d'apparaître dans l'eau. La recherche d'un point
 correct passe par `veaf.findSpawnPoint`, qui sait aussi éviter les villages et les forêts.
 
 Pour un aéronef, la règle porte sur l'altitude : une position **sous le relief** est refusée, et la
-commande annonce qu'elle n'a pas trouvé de place. Une position posée au sol reste acceptée, ce qui est
+commande annonce qu'elle n'a pas trouvé de place. Une position au niveau du sol reste acceptée, ce qui est
 le cas d'un aéronef créé en tant qu'objet statique. Si une apparition d'aéronef échoue là où elle
 passait avant, c'est l'altitude demandée qu'il faut regarder.
 
@@ -57,7 +59,7 @@ passait avant, c'est l'altitude demandée qu'il faut regarder.
 
 `veafUnits.removePathfindingFixUnit(groupName)` retire une unité ajoutée artificiellement à un groupe
 pour débloquer le calcul d'itinéraire de DCS. Un groupe qui apparaît avec une destination reçoit ce
-correctif, puis l'unité est retirée après un délai.
+correctif, puis l'unité est retirée 5 secondes plus tard (`veafUnits.delayBeforePathfindingFix`).
 
 ---
 

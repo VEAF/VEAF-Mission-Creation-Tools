@@ -25,9 +25,14 @@ Provides commands to move or teleport existing DCS groups, and manages tanker or
 veafMove.initialize()
 ```
 
+> **Enabled by default** in the shipped `mission.yaml` (`MOVE: true` under `modules:`); the build calls `initialize()` for you.
+
 ---
 
 ## Marker Commands (Player-Facing)
+
+> **Reserved to `SENIOR_PILOT` pilots** (level 10 or more in the server's `veaf-pilots.txt`): moving a tanker or an AFAC affects everyone flying.
+> These commands take no `password` keyword; see [veafSecurity](veafSecurity.en.md).
 
 ### Move a group
 
@@ -35,7 +40,8 @@ veafMove.initialize()
 _move group, name [GROUP_NAME]
 ```
 
-Moves the named group to the marker position. Ground units will path to the destination; aircraft will fly directly.
+Moves the named group to the marker position in a straight line: the group gets a one-point route, with no road pathfinding.
+Accepts the optional keywords `speed`/`spd` (default `20`, passed to DCS as is) and `alt`/`altitude` (passed to DCS as is).
 
 ### Move a tanker
 
@@ -51,7 +57,8 @@ Recomputes the named tanker's orbit route so it starts at the marker position. A
 _move tankermission, name [GROUP_NAME]
 ```
 
-Finds the tanker nearest the marker and changes its speed (`speed`/`spd`) and altitude (`alt`/`altitude`) without moving the orbit.
+Finds the tanker nearest the marker and changes its speed (`speed`/`spd`, in knots) and altitude (`alt`/`altitude`, in feet) without moving the orbit.
+The command requires a `name` but does not read it: the marker position picks the tanker.
 
 ### Move an AFAC
 
@@ -59,7 +66,17 @@ Finds the tanker nearest the marker and changes its speed (`speed`/`spd`) and al
 _move afac, name [GROUP_NAME]
 ```
 
-Moves the named AFAC's orbit to the marker position. Accepts the optional keywords `speed`/`spd`, `alt`/`altitude`, `heading`/`hdg` and `immortal`.
+Moves the named AFAC's orbit to the marker position. Accepts the optional keywords `speed`/`spd` (default 150 knots), `alt`/`altitude` (default 15,000 feet), `heading`/`hdg` and `immortal`.
+
+---
+
+## F10 Radio Menu
+
+The **MOVE** submenu (F10 → Other → VEAF → MOVE) holds a **HELP** entry, then two entries per tanker in the mission: **<tanker> - WEST** and **<tanker> - EAST**.
+Each one teleports the tanker to your position, with a refuelling leg pointing west (270°) or east (90°).
+The orbit speed and altitude depend on your aircraft (for instance 250 knots and 12,000 feet for an A-10C, 400 knots and 22,000 feet for an F/A-18C); an aircraft missing from the table keeps the tanker's own.
+
+The tankers listed are those of type `KC130`, `KC-135`, `KC135MPRS`, `KJ-2000` or `IL-78M`; when the tanker is declared in [veafAssets](veafAssets.en.md), the menu shows its description.
 
 ---
 

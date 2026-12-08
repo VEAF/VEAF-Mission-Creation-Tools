@@ -1,6 +1,6 @@
 # 01 — Bring the vendored Skynet to v3.7.0
 
-Status: ⬜ ready
+Status: 🧑 waiting-human — merged in #1382; R56 items 1 to 5
 Type: chore (vendored artifact)
 Files: `src/scripts/community/skynet-iads-compiled.lua`, `CHANGELOG.md`, and whatever pins the version alongside it
 

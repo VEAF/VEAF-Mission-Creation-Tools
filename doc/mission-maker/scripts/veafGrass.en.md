@@ -1,6 +1,5 @@
 # veafGrass — Grass Airstrip Configuration
 
-
 **Module ID:** `GRASS` | **File:** `veafGrass.lua`
 
 ---
@@ -54,34 +53,18 @@ At startup, `veafGrass.buildFarpsUnits(hiddenOnMFD)` adds FARP scenery around ea
 
 ### Where the props are placed {#farp-layout}
 
-The props (tents, depots, escort) are placed at a fixed distance from the FARP, along its heading.
-Since 6.15.11, **if that spot is already taken by a unit or a static object, the module walks around
-the FARP until it finds clear ground** — keeping the distance and changing the bearing, so the escort
-stays near the FARP it serves.
+The props (tents, depots, escort) are placed at a fixed distance from the FARP, along its heading. Since 6.15.11, **if that spot is already taken by a unit or a static object, the module walks around the FARP until it finds clear ground** — keeping the distance and changing the bearing, so the escort stays near the FARP it serves.
 
-This is the common case rather than an edge one: you place a static FARP in the mission (that is what
-unlocks spawning on it once the zone is captured), then run `-farp` on top of it. Before, the escort
-came down on its pads — close enough that a helicopter landing there met a truck.
+This is the common case rather than an edge one: you place a static FARP in the mission (that is what unlocks spawning on it once the zone is captured), then run `-farp` on top of it. Before, the escort came down on its pads — close enough that a helicopter landing there met a truck.
 
 Four things worth knowing:
 
-- **A FARP with clear ground does not move.** The original bearing is tried first, so a mission that
-  works keeps its layout exactly.
-- **Forests are avoided too**, on top of units, statics and pads. The module first asks DCS whether
-  the planned spot is out of the trees, vehicle by vehicle; when it is and nothing occupies it, the
-  escort stays exactly where it was planned. Otherwise it asks DCS for a list of tree-free spots and
-  picks the nearest. Before this fix the escort was moved a few dozen metres even in open countryside.
-- The whole group is checked, not just its first vehicle: the escort occupies a line some thirty metres
-  long, and a clear spot whose tail overhangs would still block a pad.
-- **If the escort fits nowhere, the `-farp` command is refused**: nothing is created, and the message
-  "FARP … refused: no clear ground for its escort" is shown. Place the marker a little further away.
-  This is what happens **in a dense wood**, when no bearing at 150, 225 or 300 m is out of the trees
-  (measured in game 2026-10-03); on open ground nothing moves. A FARP
-  **placed in the Mission Editor** is never refused: nobody is there to read the message, so its layout
-  is built anyway, at its original position.
+- **A FARP with clear ground does not move.** The original bearing is tried first, so a mission that works keeps its layout exactly.
+- **Forests are avoided too**, on top of units, statics and pads. The module first asks DCS whether the planned spot is out of the trees, vehicle by vehicle; when it is and nothing occupies it, the escort stays exactly where it was planned. Otherwise it asks DCS for a list of tree-free spots and picks the nearest. Before this fix the escort was moved a few dozen metres even in open countryside.
+- The whole group is checked, not just its first vehicle: the escort occupies a line some thirty metres long, and a clear spot whose tail overhangs would still block a pad.
+- **If the escort fits nowhere, the `-farp` command is refused**: nothing is created, and the message "FARP … refused: no clear ground for its escort" is shown. Place the marker a little further away. This is what happens **in a dense wood**, when no bearing at 150, 225 or 300 m is out of the trees (measured in game 2026-10-03); on open ground nothing moves. A FARP **placed in the Mission Editor** is never refused: nobody is there to read the message, so its layout is built anyway, at its original position.
 
-> The markers of an `Invisible FARP` sit close to the centre on purpose, to show where the FARP is:
-> they do not move.
+> The markers of an `Invisible FARP` sit close to the centre on purpose, to show where the FARP is: they do not move.
 
 ### FARPs and CTLD {#farp-ctld}
 

@@ -40,8 +40,8 @@ sections actually checked:
 
 | What is checked | `mission.yaml` sections |
 |---|---|
-| **Groups** placed in the editor | `modules.ASSETS` (`name`, `linked`), `modules.QRA` (`simple_groups`, `groups_by_enemy_count`), `cap_missions`, `combat_missions` |
-| **Trigger zones** | `modules.AIRWAVES` (`trigger_zone_name`), `modules.QRA` (`trigger_zone`), `modules.COMBATZONE` (`zone_name`) |
+| **Groups** placed in the editor | `modules.ASSETS` (`name`, `linked`), `modules.QRA` (`simple_groups`, `groups_by_enemy_count`), `modules.AIRWAVES` (each wave's `groups`, `friendly_groups`, `support_groups`), `cap_missions`, `combat_missions` |
+| **Trigger zones** | `modules.AIRWAVES` (`trigger_zone_name`), `modules.QRA` (`trigger_zone`), `modules.SANCTUARY` (`trigger_zone`), `modules.COMBATZONE` (`zone_name`) |
 | **Units** (or groups) | `modules.SANCTUARY` (`polygon_units`) |
 | **Airfields** | `modules.QRA` (`airport_link`) |
 | **Sub-zones** declared elsewhere in the YAML | `modules.COMBATZONE`, operations (`tasking_orders`, `dependencies`) |
@@ -148,7 +148,7 @@ circle on the map.
 
 > Static 'CZ_Wunsdorf-HQ' (.Command Center) has no shape_name: DCS may refuse it at mission load
 > ("unknown static shape_name") and the object will not exist. Write shape_name = "ComCenter" on
-> the unit, as the Mission Editor does.
+> the unit, as the Mission Editor does. The MCP action repair_static_shapes fills every one.
 
 **In the editor.** The static is in the mission, but DCS does not know which model to draw. It
 works it out for many types, not all: a command centre or an ammunition depot with no
@@ -156,10 +156,9 @@ works it out for many types, not all: a command centre or an ammunition depot wi
 game, and the zone draws its elements from what is left.
 
 **Where it comes from.** The editor always writes this field; it is missing on a static placed by
-a tool. The MCP actions write it since FIX-IN-GAME-TEST-FINDINGS; this message catches the missions
-built before.
+a tool. The MCP actions write it since version 6.26.0; this message catches the missions built before.
 
-**The ways out.** Add `shape_name` on the unit with the value given, or place the static again in
+**The ways out.** Add `shape_name` on the unit with the value given, run the MCP action `repair_static_shapes`, which fills every one, or place the static again in
 the editor or with `add_group`.
 
 ## Going further {#more}

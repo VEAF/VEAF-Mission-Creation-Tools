@@ -52,12 +52,13 @@ correspond. Un rôle inconnu fait échouer le build.
 
 ## Le piège {#gotcha}
 
-**Un canal sans fréquence dans la bande du rôle est retiré, sans bruit.** Un canal qui ne déclare
+**Un canal sans fréquence dans la bande du rôle est retiré.** Un canal qui ne déclare
 qu'une `uhf:` placé dans `primary_2` (VHF) disparaît de la liste projetée — le numéro de canal reste
 vide sur la radio. Une fréquence littérale, elle, n'est jamais retirée.
 
-Symptôme à surveiller : `presets-validation-report.md` apparaît à la racine du dossier de mission
-après un build. Il n'est écrit que s'il y a un problème, et supprimé quand il n'y en a plus.
+Le build donne un warning par canal retiré, et `validate` le donne aussi, avant tout build.
+Le même constat va dans `presets-validation-report.md`, à la racine du dossier de mission.
+Ce fichier n'est écrit que s'il y a un problème, et supprimé quand il n'y en a plus.
 
 ## Une radio a une capacité {#capacity}
 
@@ -67,7 +68,7 @@ Le build donne un seul warning pour toutes les radios coupées, qui nomme pour c
 La coupe vaut aussi pour les presets affectés à la main dans `presets_assignments` : le CH-47F bleu des défauts ne reçoit que les 20 premiers canaux de `radio_fm_30`, la liste elle-même restant à 30.
 
 Exemple : les deux radios FM de l'OH-58D Kiowa tiennent 21 presets, `C`, `M` puis 1 à 19.
-Un `fm_supplement` de 30 entrées leur en donnait 32, et le client DCS plantait au spawn en multijoueur ; le build les arrête maintenant à 21.
+Un `fm_supplement` de 30 entrées leur en donnait 32, et le client DCS plantait au spawn en multijoueur ; le build les arrête à 21.
 Pour que le Kiowa ait toute la liste, gardez les listes FM à 20 entrées au plus.
 
 Chaque radio de chaque appareil a sa capacité : le nombre de canaux que le module de l'appareil déclare lui-même, dans sa table `panelRadio`.
@@ -84,10 +85,35 @@ DCS **étire l'image pour remplir la fenêtre de la planchette**, quelles que so
 Les pages sont dessinées au format 2:3, celui de la planchette du cockpit et de la fenêtre par défaut.
 Un pilote qui a redimensionné sa fenêtre voit les pages déformées : la page `00-veaf-calibration.png`, ajoutée à toute mission qui a des planchettes, lui sert de mire — il ajuste la fenêtre jusqu'à ce que ses cercles soient ronds.
 
+## Sur le site VEAF {#website}
+
+Une mission reconstruite avec ces scripts envoie à DCSServerBot les canaux nommés de son plan : ceux que `channel_lists:` met sur les radios de chaque camp.
+La radio du site VEAF les propose alors par leur nom, rangés par rubrique : un membre choisit « Magic » au lieu de taper 282.200.
+
+- Une entrée est un canal par bande : `Archer` sur la radio UHF et sur la radio VHF donne deux canaux.
+- La bande donne la modulation : `fm` donne FM, `uhf` et `vhf` donnent AM. Un `mod:` dans l'entrée l'emporte (0 = AM, 1 = FM).
+- Une fréquence nue (`01: 30`) n'a pas de nom : elle n'est pas envoyée.
+  Une entrée sans alias mais avec un titre (`01: {freq: 251, title: Tower}`) est envoyée sous ce titre, dans la rubrique de son `kind:`, sinon « Autres ».
+- Une fréquence écrite entre guillemets (`uhf: "282.2"`) compte, comme dans le build.
+- La rubrique vient de la collection : `flights` donne « Patrouilles », `bases` et `airports-*` « Aérodromes », les autres « Autres ».
+  Un canal peut la donner lui-même avec `kind:` (`support`, `carrier`, `jtac`, `flight`, `beacon`, `airfield`, `other`) :
+
+  ```yaml
+  channels_collection:
+    tactical:
+      Magic:
+        title: Magic
+        kind: support
+        freqs:
+          uhf: 282.2
+  ```
+
+Sans DCSServerBot, rien ne change : la mission n'envoie rien.
+
 ## Aller plus loin {#more}
 
-- Une affectation explicite par type d'appareil, dans `presets_assignments:`, **gagne toujours**
-  contre la projection automatique — y compris `none`, qui laisse les radios du groupe intactes.
+- Une affectation explicite par type d'appareil, dans `presets_assignments:`, **l'emporte toujours**
+  sur la projection automatique — y compris `none`, qui laisse les radios du groupe intactes.
 - Pour ne garder que l'injection radio, sans les planchettes :
 
   ```yaml

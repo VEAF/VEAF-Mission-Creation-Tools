@@ -8,7 +8,7 @@
 
 C'est le **point d'entrée unique** de toutes les commandes que les joueurs tapent dans un marqueur
 F10. Un seul gestionnaire d'événement DCS est enregistré ; il essaie ensuite chaque module dans un
-ordre déterminé jusqu'à ce que l'un consomme la commande.
+ordre déterminé jusqu'à ce que l'un d'eux traite la commande.
 
 Page destinée aux **développeurs** et aux créateurs de modules : un créateur de mission n'a rien à y
 configurer.
@@ -28,7 +28,7 @@ déclare pas ne s'enregistre pas.
 | `OPEN` | Ouvert à tous — dit explicitement, plutôt qu'obtenu en omettant le palier |
 | `veafCommands.SECURITY_HANDLED` | Le gestionnaire vérifie lui-même, parce qu'il lit un mot de passe dans le texte du marqueur ; le répartiteur ne double pas le contrôle |
 
-Les anciens noms `L0` / `L1` / `L9` restent acceptés une release et signalent leur dépréciation une
+Les anciens noms `L0` / `L1` / `L9` restent acceptés le temps d'une release et signalent leur dépréciation une
 fois par nom. Un nom inconnu déclenche une erreur d'assertion à l'enregistrement.
 
 **Un palier inconnu au moment du dispatch refuse la commande** plutôt que de la laisser passer :
@@ -39,8 +39,11 @@ partie.
 
 ## L'ordre d'essai {#priorities}
 
-Les gestionnaires sont essayés par priorité croissante. Le premier qui renvoie `true` consomme
+Les gestionnaires sont essayés par priorité croissante. Le premier qui renvoie `true` traite
 l'événement et le marqueur est retiré.
+
+Un gestionnaire qui déclare son mot-clé (`_move`, `_opposition`…) n'est essayé que si le texte du marqueur le contient.
+Le contrôle de sécurité ne vient qu'ensuite : un marqueur « RDV ici » ne déclenche donc aucune demande de mot de passe.
 
 | Priorité | Module |
 |----------|--------|
@@ -51,8 +54,8 @@ l'événement et le marqueur est retiré.
 | 50 | `veafSecurity` |
 | 60 | `veafMove` |
 | 62 | `veafGroundAI` |
-| 70 | `veafRadio` |
-| 80 | `veafRemote` |
+| 70 | `veafRadio`, `veafOpposition` (`_opposition`) |
+| 80 | réservée à `veafRemote`, qui n'enregistre aucun gestionnaire aujourd'hui |
 
 Les alias passent en premier **par construction** : ils traduisent `-sa6` en `_spawn group, name ...`
 avant que les modules ne voient le texte.
@@ -63,8 +66,8 @@ avant que les modules ne voient le texte.
 
 `veafInterpreter` exécute au démarrage les commandes écrites dans les **noms d'unités** par le
 créateur de la mission. Ce chemin **contourne le contrôle de sécurité** volontairement : ces
-commandes viennent de l'auteur de la mission, pas d'un joueur. C'est pinné par un test, pour qu'un
-changement soit délibéré.
+commandes viennent de l'auteur de la mission, pas d'un joueur. Un test verrouille ce comportement, pour
+qu'un changement soit délibéré.
 
 ---
 

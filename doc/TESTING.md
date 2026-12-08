@@ -56,8 +56,9 @@ La version **5.1** est vérifiée : chaque candidat est interrogé avec `lua -v`
 `string.format('%d', ...)` intolérant aux nombres fractionnaires, donc une exécution sous 5.4
 produit des dizaines d'échecs qui ressemblent à des régressions et n'en sont pas.
 
-Sous Windows, `scoop install lua51` fournit Lua 5.1.5. Attention : son shim `lua` remplace celui
-d'une autre version de Lua déjà installée par scoop ; le shim `lua51` permet de garder les deux.
+Sous Windows, aucun paquet Scoop ne fournit Lua 5.1 (vérifié le 2026-09-21) : `scoop install lua` installe la 5.5, que `test-lua` refuse.
+Avec DCS installé, il n'y a rien à installer (voir ci-dessus).
+Sinon, utilisez un binaire [LuaBinaries](https://luabinaries.sourceforge.net/) extrait dans `C:\Program Files (x86)\Lua\5.1\`, ou l'installateur LuaForWindows.
 
 ---
 
@@ -81,7 +82,7 @@ luacov doit être installé via luarocks :
 # Linux / DevContainer (luarocks est pré-installé)
 luarocks install luacov
 
-# Windows (peut nécessiter un shell élevé)
+# Windows (peut nécessiter un terminal lancé en administrateur)
 luarocks install luacov
 ```
 
@@ -155,7 +156,7 @@ luaunit.assertIsTrue(ok, err)
 | `test_veafMissionDb_scenery.lua` | Registre des objets de décor détruits : enregistrement, recherche par zone, abonnement à l'événement |
 | `test_veafDcsSpawner.lua` | Création de statiques à l'exécution : pays, identifiants, formes, cap aléatoire |
 | `test_csar_init.lua` | Initialisation de CSAR, dans l'ordre de chargement d'une vraie mission (CSAR avant VEAF) : un seul gestionnaire d'événements quoi qu'il arrive |
-| `test_community_scripts_load.lua` | Chaque script communautaire vendorisé se charge sans lever, avec les seuls mocks DCS — la porte qui manquait quand CTLD rc8 a livré un fichier qui ne se chargeait pas (#957). TUM en est exclu et le dit : il s'auto-initialise et exige des zones de territoire |
+| `test_community_scripts_load.lua` | Chaque script communautaire vendorisé se charge sans lever d'erreur, avec les seuls mocks DCS — le contrôle qui manquait quand CTLD rc8 a livré un fichier qui ne se chargeait pas (#957). TUM en est exclu et le dit : il s'auto-initialise et exige des zones de territoire |
 | `test_aienGroupSA.lua` | AIEN lit la conscience de situation d'un groupe par `groupSA`, construite à la demande : une artillerie touchée dès le début n'en a pas, et la contre-batterie plantait dessus (29/10/2026) |
 | `test_stts.lua` | La synthèse vocale SRS valide ses paramètres avant la commande système |
 | `test_veafInterpreter.lua` | Tokeniseur de texte marqueur |
@@ -190,6 +191,7 @@ luaunit.assertIsTrue(ok, err)
 | `test_veafGroundAI_convoy.lua` | Convoi sous le feu : veille, scission, combat ou repli, appel à l'aide, ordres `_gc` |
 | `test_veafRadio.lua` | Construction de l'arbre de menus radio |
 | `test_veafRadio_pilots.lua` | Menu F10 en multijoueur : commandes liées aux pilotes présents, menus réservés à des groupes, menus par pilote |
+| `test_veafRadioPresets.lua` | Envoi des canaux radio de la mission à DCSServerBot : liste, compteur, nouvelles tentatives |
 | `test_veafQraManager.lua` | Machine à états QRA, gestion de zones |
 | `test_veafAirWaves.lua` | Planification de waves, assignation de groupes |
 | `test_veafReactiveZone.lua` | Base commune QRA / AirWaves : zone, zone mobile, spawn, liens, spawns différés |
@@ -199,10 +201,14 @@ luaunit.assertIsTrue(ok, err)
 | `test_veafSupport.lua` | AWACS et ravitailleurs tenus hors de portée, sans aller-retour |
 | `test_veafMissileGuardian.lua` | Logique d'interception de missiles |
 | `test_veafCampaign.lua` | Campagne multi-missions : tirage, enregistrement et pertes des garnisons |
+| `test_veafCampaignObjectives.lua` | Objectifs d'une mission persistante : usine détruite, zone prise, convois et raids interceptés, batterie détruite, zone à épargner, victoire quand tous sont atteints, état sauvegardé |
 | `test_veafCampaignPersistent.lua` | Campagne persistante : sauvegarde relue, victoire, défaite, remise à zéro, zones en sommeil, renfort, contre-attaques, livraisons CTLD 2, auto-contrôle |
 | `test_veafCampaignLive.lua` | Campagne persistante : hélicoptères de ravitaillement, aviation ennemie, Hunter, crédits, boutique, tâches, renseignement, équipe espion, chiffres du classement |
 | `test_veafCampaignV15.lua` | Campagne persistante V1.5 : usines et dépôts, ressources et production, réseau d'approvisionnement, spawns payants, sapeurs, stocks d'armement, bombardiers, territoire |
 | `test_veafCampaignSitac.lua` | Campagne persistante : bloc `sitac` du fichier d'état pour la carte web (positions, types, compteurs, liaisons, convois, camps ; joueurs, classement, pilotes éjectés, tâches, AWACS et ravitailleurs), ignoré au rechargement |
+| `test_veafCampaignRealtime.lua` | Campagne persistante : temps réel vers DCSServerBot (bail ouvert, renouvelé et échu, avions des joueurs chaque seconde avec cap et vitesse, unités au sol par lots, une fois chacune par passage), push `campaignRefresh` après la sauvegarde qui contient une capture |
+| `test_veafCampaignSaveSlots.lua` | Campagne persistante : sauvegarde écrite petit à petit (instantané en mémoire, écriture par lots, mot-clé de fin, deux fichiers tour à tour), rechargement du plus récent fichier entier après un arrêt en pleine écriture, écriture d'un coup en fin de campagne et de mission, position des unités de garnison |
+| `test_veafCampaignSceneryFile.lua` | Campagne persistante : le décor détruit dans son fichier à part, écrit seulement quand un objet tombe (une rafale, une seule écriture), deux fichiers tour à tour avec mot-clé de fin, l'état qui ne le porte plus une fois le fichier entier, rechargement et migration d'un ancien état, écriture d'un coup en fin de campagne et de mission |
 | `test_campaignEconomySim.lua` | Campagne persistante : le simulateur d'économie joue la campagne Oronte avec le vrai code et garde le rythme de l'équipe moyenne (première CAP, Hawk) et du rouge (SEAD) ; voir [Tester l'équilibrage](mission-maker/PERSISTENT_CAMPAIGN.md#economy-simulator) |
 | `test_veafCasMission.lua` | Génération de packages de menaces CAS |
 | `test_veafCasMission_menu.lua` | Menu MISSION CAS fixe : aucune entrée ajoutée ni retirée pendant une mission, réponses sans mission en cours |
@@ -277,7 +283,7 @@ trigger.myNewConstant = 42
 
 ## Pipeline CI/CD
 
-Le workflow GitHub Actions (`.github/workflows/lua-ci.yml`) s'exécute à chaque push et pull request :
+Le workflow GitHub Actions (`.github/workflows/lua-ci.yml`) s'exécute à chaque push sur `develop` et sur chaque pull request :
 
 ### Jobs
 
@@ -285,25 +291,25 @@ Le workflow GitHub Actions (`.github/workflows/lua-ci.yml`) s'exécute à chaque
 1. Checkout du dépôt
 2. Installation de `lua5.1` via apt
 3. Exécution de tous les fichiers `test/lua/test_*.lua`
-4. Échec du job si une suite retourne un code non-zéro
+4. Échec du job si une suite retourne un code non nul
 
 **`luacheck`** — Ubuntu latest
 1. Checkout du dépôt
 2. Installation de `lua5.1` + `luacheck` via LuaRocks
-3. Analyse statique de `src/scripts/veaf/` avec `luacheck --config .luacheckrc` (globaux non définis, variables inutilisées, shadowing)
+3. Analyse statique de `src/scripts/veaf/` avec `luacheck --config .luacheckrc` (globales non déclarées ; variables inutilisées et shadowing sont ignorés par `.luacheckrc`)
 4. Échec si une violation est détectée
 
 **`stylua-check`** — Ubuntu latest
 1. Checkout du dépôt
 2. Exécution de `JohnnyMorganz/stylua-action@v5` avec la version `2.4.0`
-3. Vérification de `src/scripts/veaf/` **et** `test/lua/` contre `.stylua.toml`
+3. Vérification de `src/scripts/veaf/` **et** `test/lua/` selon `.stylua.toml`
 4. Échec si un fichier n'est pas formaté
 
 **`lua-coverage`** — Ubuntu latest
 1. Checkout du dépôt
 2. Installation de `lua5.1` + `luacov` via LuaRocks, puis de Poetry et des dépendances
-3. Exécution de `poetry run test-lua --cov-fail-under 83.0` (couverture ligne via luacov)
-4. Échec si la couverture passe sous le plancher à cliquet (le nombre ne fait que monter)
+3. Exécution de `poetry run test-lua --cov-fail-under 86.0` (couverture ligne via luacov)
+4. Échec si la couverture passe sous le plancher à effet cliquet (le nombre ne fait que monter)
 
 ### Exécuter StyLua localement
 
@@ -325,10 +331,14 @@ Configuration StyLua (`.stylua.toml`) :
 
 ```toml
 column_width = 140
-line_endings = "Windows"
+line_endings = "Unix"
 indent_type = "Spaces"
 indent_width = 2
 quote_style = "AutoPreferDouble"
 call_parentheses = "Always"
 collapse_simple_statement = "Never"
+space_after_function_names = "Never"
+
+[sort_requires]
+enabled = false
 ```

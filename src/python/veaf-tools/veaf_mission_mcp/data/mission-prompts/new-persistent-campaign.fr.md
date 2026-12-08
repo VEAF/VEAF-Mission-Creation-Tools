@@ -67,7 +67,7 @@ Tout le reste, tu le décides avec le guide et l'exemple livré, et tu l'annonce
 - Le **dossier de théâtre** (PPTX et PDF) et les **pages de planchette**, à côté du dossier de mission : à partager avec les pilotes.
 - Ce que le serveur doit avoir, en clair :
   - `io` et `lfs` ouverts dans son `MissionScripting.lua`, sinon la campagne tourne mais ne se sauvegarde pas (c'est le cas sur les serveurs VEAF) ;
-  - la sauvegarde est écrite dans `Saved Games\DCS\Missions\Saves\<nom de la campagne>\persistent.state` ;
+  - la sauvegarde est écrite tour à tour dans `Saved Games\DCS\Missions\Saves\<nom de la campagne>\persistent.state` et `persistent.state.b` ; le décor détruit va dans `persistent.scenery` et `persistent.scenery.b` (sauvegarder les quatre) ;
   - la météo et l'heure viennent du serveur (MizEdit, RealWeather) : la mission n'en fixe aucune ;
   - une remise à zéro se fait en jeu : F10 → Autres → VEAF → Campagne → Remettre la campagne à zéro (admin).
 - Pour une **mise à jour** plus tard : modifier `campaign.yaml` ou le template, `campaign_validate`, `campaign_next`, reconstruire, redéployer le même fichier. Une campagne déjà en cours garde ce que sa sauvegarde a tiré (le guide dit quoi en dire).

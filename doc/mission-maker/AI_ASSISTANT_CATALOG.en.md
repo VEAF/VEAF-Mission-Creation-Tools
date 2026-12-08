@@ -24,6 +24,10 @@ The AI can act in two places, and it changes what "survives":
   rebuild**. Fast and handy for a one-off tweak, but a rebuild from the recipe will **overwrite**
   those edits.
 
+The actions marked "Folder or built" (listing, adding, changing or removing groups, units, routes, zones, drawings) accept both.
+Given the mission **folder**, they write into `src/mission/`: the edit is **durable**, the rebuild keeps it.
+Given the `.miz`, they edit it directly, and the rebuild overwrites it.
+
 > 🛟 **Safety net**: before *every* change, the AI takes a **timestamped backup** of the file
 > concerned. Nothing is overwritten without a copy. In a mission folder the copies go to
 > `.veaf-backups/` at the folder's root — not into `src/`, which the build packs, nor into your
@@ -42,22 +46,22 @@ The AI can act in two places, and it changes what "survives":
 
 | # | Action (in plain language) | Theme | Level | Freq. |
 |---|-----------------------------|-------|-------|-------|
-| 1 | [List the groups and zones already present](#list-groups-and-zones) | Mission state | Built mission | 🔥 |
-| 2 | [Inspect the units, their loadouts and their routes](#inspect-units) | Mission state | Built mission | 🔥 |
+| 1 | [List the groups and zones already present](#list-groups-and-zones) | Mission state | Folder or built | 🔥 |
+| 2 | [Inspect the units, their loadouts and their routes](#inspect-units) | Mission state | Folder or built | 🔥 |
 | 3 | [List VEAF modules and their settings](#list-veaf-modules) | Mission state | Recipe | 🔥 |
-| 4 | [Add a ground / vehicle group](#add-a-group) | Order of battle | Built mission | ⭐ |
-| 5 | [Change an existing aircraft or vehicle](#change-a-unit) | Order of battle | Built mission | ⭐ |
-| 6 | [Move, rename or reconfigure a group](#change-a-group) | Order of battle | Built mission | ⭐ |
-| 7 | [Change a flight's route and what it does there](#change-a-route) | Order of battle | Built mission | ⭐ |
+| 4 | [Add a group (vehicles, ships, statics)](#add-a-group) | Order of battle | Folder or built | ⭐ |
+| 5 | [Change an existing aircraft or vehicle](#change-a-unit) | Order of battle | Folder or built | ⭐ |
+| 6 | [Move, rename or reconfigure a group](#change-a-group) | Order of battle | Folder or built | ⭐ |
+| 7 | [Change a flight's route and what it does there](#change-a-route) | Order of battle | Folder or built | ⭐ |
 | 8 | [Enable / disable / configure a module (recipe)](#configure-a-module-recipe) | Modules & settings | Recipe | ⭐ |
 | 9 | [Enable / disable a module (built mission)](#enable-a-module-built) | Modules & settings | Built mission | ⭐ |
 | 10 | [Change the log level](#log-level) | Modules & settings | Recipe + built | ◽ |
 | 11 | [Enable / disable password security](#password-security) | Modules & settings | Recipe + built | ◽ |
 | 12 | [Set a specific VEAF parameter](#veaf-parameter) | Modules & settings | Recipe + built | ◽ |
-| 13 | [Add a circular trigger zone](#add-a-zone) | Zones & triggers | Built mission | ◽ |
-| 14 | [Change a zone (move, resize, polygon)](#change-a-zone) | Zones & triggers | Built mission | ◽ |
+| 13 | [Add a circular trigger zone](#add-a-zone) | Zones & triggers | Folder or built | ◽ |
+| 14 | [Change a zone (move, resize, polygon)](#change-a-zone) | Zones & triggers | Folder or built | ◽ |
 | 15 | [Add a startup script to the mission](#startup-script) | Zones & triggers | Built mission | ◽ |
-| 16 | [Draw on the F10 map](#draw-on-the-f10-map) | Zones & triggers | Built mission | ◽ |
+| 16 | [Draw on the F10 map](#draw-on-the-f10-map) | Zones & triggers | Folder or built | ◽ |
 | 17 | [Search-and-replace text in scripts](#search-replace) | Advanced edits | Built mission | 🔧 |
 | 18 | [List DCS unit types](#list-dcs-units) | Domain knowledge | — | ⭐ |
 | 19 | [List VEAF aliases / shortcuts](#list-veaf-aliases) | Domain knowledge | — | ⭐ |
@@ -103,6 +107,9 @@ The AI can act in two places, and it changes what "survives":
 | 59 | [Start a campaign](#campaign-init) | 🎖️ Campaign | Campaign (folder) | ⭐ |
 | 60 | [Check a campaign](#campaign-validate) | 🎖️ Campaign | Campaign (folder) | ⭐ |
 | 61 | [Know which aircraft an airfield can offer](#airfield-aircraft) | 🛫 Bases & airfields | Recipe (folder) | ⭐ |
+| 62 | [Create a player slot](#add-a-player-slot) | Order of battle | Folder or built | ⭐ |
+| 63 | [Put a flight on the ramp](#add-a-flight) | Order of battle | Folder or built | ⭐ |
+| 64 | [Remove a group](#remove-a-group) | Order of battle | Folder or built | ◽ |
 
 ---
 
@@ -114,8 +121,8 @@ The AI can act in two places, and it changes what "survives":
 
 ### List DCS unit types {#list-dcs-units}
 
-*Knowledge · ⭐* — DCS unit types (filter by category or name), from the `update-dcs-data`
-generated database.
+*Knowledge · ⭐* — DCS unit types (filter by category or name), from the DCS database shipped
+with the tools.
 
 > 💬 *"Which Russian fighters are available?"* · *"Show me the DCS SAMs."*
 
@@ -371,9 +378,8 @@ convoys…) instead of hard-placing units.
 
 *Recipe (folder) · 🔥* — In one call: the protected zone, the **Late-Activation** interceptors (on
 the right coalition) **and** the `QRA` definition in `mission.yaml` (referencing the groups by
-exact name). You name the aircraft, the AI picks the type and assembles. The interceptors are
-created **airborne**, fuelled and with a loadout: give it, or ask for it to be copied from a
-`veafSpawn-*` template — an unarmed interceptor intercepts nothing.
+exact name). You name the aircraft, the AI picks the type and assembles. The interceptors take off by default from the runway of their side's airfield nearest the zone (airborne only if you ask), fuelled.
+Give them a loadout, or ask for it to be copied from a `veafSpawn-*` template — an unarmed interceptor intercepts nothing.
 
 > 💬 *"Create a red QRA in Mirage 2000s over the North zone, armed like the Mirage veafSpawn template."*
 
@@ -506,7 +512,7 @@ adding something.*
 
 ### List the groups and zones {#list-groups-and-zones}
 
-*Built mission · 🔥* — The AI lists the groups (name, coalition, country, category) and trigger
+*Folder or built mission · 🔥* — The AI lists the groups (name, coalition, country, category) and trigger
 zones (name, position, radius) present in the mission.
 
 > 💬 *"What groups are in my mission?"*
@@ -514,7 +520,7 @@ zones (name, position, radius) present in the mission.
 
 ### Inspect the units, their loadouts and their routes {#inspect-units}
 
-*Built mission · 🔥* — A deeper level of detail than the group list. For every aircraft or vehicle the AI
+*Folder or built mission · 🔥* — A deeper level of detail than the group list. For every aircraft or vehicle the AI
 gives you its **type**, its **AI skill**, its **livery**, its **callsign**, its side number, position,
 heading, fuel — and its **loadout, pylon by pylon**. Per group: its task, its radio frequency, whether
 it is hidden, whether it starts engines-off or late-activated, and its **full route** with the tasks
@@ -544,7 +550,7 @@ disabled, or configured (with their settings).
 
 ### Add a group {#add-a-group}
 
-*Built mission · ⭐* — The AI inserts a ground / vehicle group: the units (you say what and how
+*Folder or built mission · ⭐* — The AI inserts a group of vehicles, ships or statics: the units (you say what and how
 many), a position, and optionally a route (with a looping patrol). Adding twice creates two
 groups — like two placements in the editor. The AI **names the group correctly itself** from your
 intent: attached to a combat zone (zone-name prefix), **Late Activation** for a QRA, or a spawn
@@ -558,7 +564,7 @@ A static placed where the clear-ground data says the ground is not clear is not 
 
 ### Create a player slot {#add-a-player-slot}
 
-*Built mission · ⭐* — The AI creates a **flyable slot**: the one thing needed before anybody can fly
+*Folder or built mission · ⭐* — The AI creates a **flyable slot**: the one thing needed before anybody can fly
 a mission built from scratch. You give the aircraft, a position, and the start type — **airborne**
 (altitude, speed, heading) or **on the ground** cold/hot (there you supply the parking spot). A ground
 start with no spot is **refused** rather than guessed: parking spots are data captured in DCS, not
@@ -577,7 +583,7 @@ appear in the slot list.
 
 ### Put a flight on the ramp {#add-a-flight}
 
-*Built mission · ⭐* — The AI places a **flight** (one or more aircraft) on the parking stands of an
+*Folder or built mission · ⭐* — The AI places a **flight** (one or more aircraft) on the parking stands of an
 airfield you **name** — it picks the free stands itself, so you never need their numbers. It takes the
 stands nearest the runway, skips the ones already taken, and **refuses** if a requested stand is
 occupied (telling you which group holds it) or the airfield has no real aircraft stand. Start cold or
@@ -597,7 +603,7 @@ tells you rather than guessing.
 
 ### Change an existing aircraft or vehicle {#change-a-unit}
 
-*Built mission · ⭐* — Change what is **already** in the mission, unit by unit: its **loadout**
+*Folder or built mission · ⭐* — Change what is **already** in the mission, unit by unit: its **loadout**
 (pylon by pylon), its **countermeasures** (chaff and flare), its **AI level**, its **livery**, its **heading**, its **callsign** and its
 **onboard number**, its **name**, its **position**. You give the heading in degrees, the AI converts it. Only the settings you ask
 for change, and the AI tells you what was there before.
@@ -620,7 +626,7 @@ Three things worth knowing, because each one saves a surprise:
 
 ### Move, rename or reconfigure a group {#change-a-group}
 
-*Built mission · ⭐* — Act on a **whole** group: **move** it, **rename** it, change its **radio
+*Folder or built mission · ⭐* — Act on a **whole** group: **move** it, **rename** it, change its **radio
 frequency**, put it in **Late Activation**, **hide** it or leave it with **engines off**.
 
 > 💬 *"Move that SAM battery 5 km east."*
@@ -646,9 +652,18 @@ that is exactly your intent, the AI can go through by saying so explicitly. Fina
 is checked against what the aircraft can actually tune**: out of range, the DCS editor would refuse to
 save the mission.
 
+### Remove a group {#remove-a-group}
+
+*Folder or built mission · ◽* — The AI removes a group from the mission, named by its **exact** name.
+It renumbers the remaining groups: a block deleted by hand leaves a list with a hole in it, which loads but makes the build fail.
+It does not refuse because of references, but it **names** what would break silently: a combat zone capturing the group by its prefix, an escort task aimed at it, a `mission.yaml` `ASSETS` entry naming it.
+If several groups share the name, it refuses and gives you their ids.
+
+> 💬 *"Remove the group CZ-Alpha-ARMOR-2."*
+
 ### Change a flight's route and what it does there {#change-a-route}
 
-*Built mission · ⭐* — Add, insert, remove or reorder a **waypoint**, change its altitude, speed, name
+*Folder or built mission · ⭐* — Add, insert, remove or reorder a **waypoint**, change its altitude, speed, name
 or type — and above all give it a **task**: orbit, attack a group, bomb a point, engage the targets in
 a zone, land, set a frequency, or loop the route back on itself. For a **support flight**: refuel others
 (`tanker`), act as AWACS, turn on a **TACAN** (channel, X/Y mode, callsign), enable the datalink (EPLRS),
@@ -678,7 +693,7 @@ Three things worth knowing:
 
 ### Change a zone: move it, resize it, fit it to the terrain {#change-a-zone}
 
-*Built mission · ◽* — A VEAF combat zone **is** a trigger zone. Until now, adjusting one meant deleting
+*Folder or built mission · ◽* — A VEAF combat zone **is** a trigger zone. Until now, adjusting one meant deleting
 it and building it again; now it moves, resizes, gets renamed, changes shape, can **follow a carrier**,
 or go away.
 
@@ -696,7 +711,7 @@ or go away.
 
 ### Draw on the F10 map {#draw-on-the-f10-map}
 
-*Built mission · ◽* — A coordination line, an ingress corridor, a no-fly box, a label. **The reason to
+*Folder or built mission · ◽* — A coordination line, an ingress corridor, a no-fly box, a label. **The reason to
 do it here rather than in the editor**: a drawing made by hand is **lost** the moment the mission is
 rebuilt from its folder, while one the AI places is part of the recipe.
 
@@ -773,7 +788,7 @@ Outside the VEAF servers no pilot is known to the mission, so only a password op
 
 ### Add a circular trigger zone {#add-a-zone}
 
-*Built mission · ◽* — Inserts a named **circular** trigger zone (centre, radius). This is the
+*Folder or built mission · ◽* — Inserts a named **circular** trigger zone (centre, radius). This is the
 zone a VEAF combat zone references — combined with adding groups, it lets you lay down a full
 combat zone.
 
@@ -805,7 +820,7 @@ Avoid putting the same picture on both sides: a player whose side the briefing d
 
 ### Make a mission's briefing {#mission-briefing}
 
-*Folder (built) · ⭐* — The AI writes the scenario's words (title, context, objectives, known threats, flow); the tool reads everything else in the built mission — date, weather, bullseye, flights, support, flight plan, the presets in the cockpits, each target's coordinates — and writes `docs/<mission>_briefing.pptx` on the VEAF template, an overview map and one zoom per objective in `docs/maps/`, and puts those maps in the DCS briefing (blue and neutral).
+*Folder (built) · ⭐* — The AI writes the scenario's words (title, context, objectives, known threats, flow); the tool reads everything else in the built mission — date, weather, bullseye, flights, support, flight plan, the presets in the cockpits, each target's coordinates — and writes `docs/<mission>_briefing.pptx` on the VEAF template, an overview map and one zoom per objective in `docs/maps/`, and puts those maps in the DCS briefing (the players' side, and neutral).
 No script: an AI with no command line on your PC (Claude Desktop in chat mode) does it too.
 Build the mission first, and run it again after every change: it replaces its own pictures.
 The PPTX imports into Google Slides. `docs/<mission>_briefing.pdf` is written beside it — the same pages, maps and words with a layout of its own, no PowerPoint or other program needed on your PC. The tool also warns the AI when a waypoint number of its text does not match the route, and when its French text lacks its accents.
@@ -848,20 +863,6 @@ with care.
 ---
 
 ## What's next?
-
-The roadmap aims to let the AI build **complete** VEAF features **in a single pass**, across both
-worlds (the `.miz` and the `mission.yaml` recipe):
-
-- 🧠 **The AI gains a "domain brain"** — access to DCS unit types, VEAF aliases/shortcuts, naming
-  conventions and each module's config. It names and configures things **itself** (you give the
-  intent, not the details).
-- ⭐ **Context-aware group creation** — *"create a CZ with two armor groups"* or *"a QRA in
-  Mirage 2000s"*: the AI picks the types, names the groups per the conventions, handles Late
-  Activation, etc.
-- 🔁 **Target symmetry** — every setting applicable to both the recipe and the built mission will
-  work on both.
-- 🏗️ **One-shot actions** — `create_combat_zone`, `create_qra`, `create_cap_mission`: zone +
-  groups + config in a single call.
 
 This page grows with each new capability. For the technical detail, see the
 [developer doc](../developer/mission-editing-mcp.en.md).

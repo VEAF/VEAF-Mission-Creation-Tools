@@ -35,18 +35,19 @@ Choose the guide that matches your role:
 
 | Role | Guide | Description |
 |------|-------|-------------|
-| **Player / Pilot** | [Pilot Guide](doc/pilot/README.md) | F10 menus, marker commands, assets, combat zones |
-| **Mission Maker** | [Mission Maker Guide](doc/mission-maker/README.md) | Install, configure, build — all scripts documented |
-| **Developer** | [Developer Guide](doc/developer/README.md) | Architecture, build pipeline, quality gates, contributing |
+| **Player / Pilot** | [Pilot Guide](doc/pilot/README.en.md) | F10 menus, marker commands, assets, combat zones |
+| **Mission Maker** | [Mission Maker Guide](doc/mission-maker/README.en.md) | Install, configure, build — all scripts documented |
+| **Developer** | [Developer Guide](doc/developer/README.en.md) | Architecture, build pipeline, quality gates, contributing |
 
 ### Detailed References
 
 | Reference | Description |
 |-----------|-------------|
-| [Lua API Reference](doc/LUA_API_REFERENCE.md) | Full API for all 34 Lua runtime modules |
-| [Tools CLI Reference](doc/TOOLS_REFERENCE.md) | `veaf-tools.exe` and `veaf-tools-updater.exe` |
-| [Testing Guide](doc/TESTING.md) | Lua unit test suite, CI/CD pipeline |
-| [Roadmap](doc/ROADMAP.md) | Planned features and known limitations |
+| [Lua API Reference](doc/LUA_API_REFERENCE.en.md) | Full API for the Lua runtime modules |
+| [CLI Reference](doc/CLI_REFERENCE.en.md) | `veaf-tools.exe` — every command, its arguments and every option |
+| [Updater & release tools](doc/TOOLS_REFERENCE.en.md) | `veaf-tools-updater.exe` and `veaf-build`: install, update, publish |
+| [Testing Guide](doc/TESTING.en.md) | Lua unit test suite, CI/CD pipeline |
+| [Roadmap](doc/ROADMAP.en.md) | Planned features and known limitations |
 
 ---
 
@@ -54,13 +55,13 @@ Choose the guide that matches your role:
 
 ### Players and Pilots
 
-You're in a mission that uses VEAF scripts. Open the F10 map, place a marker, and type a command (e.g. `_spawn unit T-80` or `_cas`). See the [Pilot Guide](doc/pilot/README.md) for all available commands.
+You're in a mission that uses VEAF scripts. Open the F10 map, place a marker, and type a command (e.g. `_spawn unit, name T-80UD` or `_cas`). See the [Pilot Guide](doc/pilot/README.en.md) for all available commands.
 
 ### Mission Makers
 
-> **The `.\` is required.** The default Windows terminal is PowerShell, which does not search the
-> current directory — on purpose. `cmd.exe` accepts both forms, so `.\` works everywhere. See
-> [PowerShell or Command Prompt?](doc/mission-maker/GUIDE.en.md#powershell-vs-cmd).
+> **The `.\` is required.** The default Windows terminal is PowerShell, which does not search the current directory — on purpose.
+> `cmd.exe` accepts both forms, so `.\` works everywhere.
+> See [PowerShell or Command Prompt?](doc/mission-maker/GUIDE.en.md#powershell-vs-cmd).
 
 ```powershell
 # 1. Download veaf-tools-updater.exe from the GitHub release page and run it:
@@ -74,17 +75,19 @@ Then, depending on your starting point:
 
 **You already have a VEAF mission folder** (or created one with `mission prepare`):
 ```powershell
-.\veaf-tools.exe build
+.\veaf-tools.exe mission build
 ```
 
 **You only have a `.miz` file:**
 ```powershell
-.\veaf-tools.exe extract my-mission.miz
+.\veaf-tools.exe mission prepare .
+# → creates mission.yaml (the module choice) and the folder structure
+.\veaf-tools.exe mission extract my-mission.miz
 # → edit mission.yaml to enable the modules you want
-.\veaf-tools.exe build
+.\veaf-tools.exe mission build
 ```
 
-Full workflow: [Mission Maker Guide](doc/mission-maker/README.md)
+Full workflow: [Mission Maker Guide](doc/mission-maker/README.en.md)
 
 ### Developers
 
@@ -93,16 +96,16 @@ Full workflow: [Mission Maker Guide](doc/mission-maker/README.md)
 poetry install --with build
 
 # Build
-poetry run veaf-build build --version 6.0.5
+poetry run veaf-build build --version <version>
 
 # Test
 poetry run test-lua
 
 # Publish
-poetry run veaf-build publish --version 6.0.5
+poetry run veaf-build publish --version <version>
 ```
 
-Full reference: [Developer Guide](doc/developer/README.md)
+Full reference: [Developer Guide](doc/developer/README.en.md)
 
 ---
 
@@ -110,7 +113,7 @@ Full reference: [Developer Guide](doc/developer/README.md)
 
 VEAF Mission Creation Tools is a hybrid **Lua + Python** system:
 
-- **Runtime** (`src/scripts/veaf/`) — 34 Lua modules loaded inside DCS missions, providing spawning, asset management, mission types, radio menus, and more
+- **Runtime** (`src/scripts/veaf/`) — 50+ Lua modules loaded inside DCS missions, providing spawning, asset management, mission types, radio menus, and more
 - **Design-time** (`src/python/veaf-tools/`) — Python CLI (`veaf-tools.exe`) for manipulating `.miz` files: normalizing, injecting weather/waypoints/radio presets/aircraft groups
 - **Release pipeline** (`veaf-build` CLI) — compiles Lua, builds EXE files, publishes to GitHub
 
@@ -118,16 +121,16 @@ VEAF Mission Creation Tools is a hybrid **Lua + Python** system:
 
 ```mermaid
 flowchart LR
-    A["Base .miz<br/>(DCS Editor)"] -->|veaf-tools extract| B["Mission folder<br/>(src/ + mission.yaml)"]
+    A["Base .miz<br/>(DCS Editor)"] -->|veaf-tools mission extract| B["Mission folder<br/>(src/ + mission.yaml)"]
     B --- C["published/<br/>(VEAF scripts)"]
-    B -->|veaf-tools build| D[".miz ready to fly"]
-    D -->|DCS loads| E["34 Lua modules active"]
+    B -->|veaf-tools mission build| D[".miz ready to fly"]
+    D -->|DCS loads| E["50+ Lua modules active"]
     E -->|Players use| F["F10 markers · Radio menus"]
 ```
 
 1. **Extract** — Create a base mission in DCS Editor and extract it into version-controllable source files (`src/mission/`, `src/scripts/`)
 2. **Configure** — `mission.yaml` declares active modules; `published/` provides the VEAF Lua scripts
-3. **Build** — `veaf-tools build` assembles everything (mission data, VEAF scripts, triggers) into a final `.miz`
+3. **Build** — `veaf-tools mission build` assembles everything (mission data, VEAF scripts, triggers) into a final `.miz`
 4. **Runtime** — DCS loads the `.miz` and executes the VEAF Lua framework; players interact via F10
 
 ---
@@ -165,7 +168,7 @@ Détails : [Installer l'assistant IA](doc/mission-maker/AI_ASSISTANT_INSTALL.md)
 
 Ensemble complet d'outils pour créer des missions [DCS World][DCS] dynamiques avec les scripts Lua VEAF.
 
-- **Runtime** (`src/scripts/veaf/`) — 34 modules Lua s'exécutant dans DCS : spawning, assets, menus radio, zones de combat, météo, et plus
+- **Runtime** (`src/scripts/veaf/`) — plus de 50 modules Lua s'exécutant dans DCS : spawning, assets, menus radio, zones de combat, météo, et plus
 - **Design-time** (`src/python/veaf-tools/`) — CLI Python (`veaf-tools.exe`) pour manipuler les fichiers `.miz`
 - **Pipeline de release** (`veaf-build` CLI) — compilation Lua, build EXE, publication GitHub
 
@@ -173,16 +176,16 @@ Ensemble complet d'outils pour créer des missions [DCS World][DCS] dynamiques a
 
 ```mermaid
 flowchart LR
-    A[".miz de base<br/>(Éditeur DCS)"] -->|veaf-tools extract| B["Dossier mission<br/>(src/ + mission.yaml)"]
+    A[".miz de base<br/>(Éditeur DCS)"] -->|veaf-tools mission extract| B["Dossier mission<br/>(src/ + mission.yaml)"]
     B --- C["published/<br/>(scripts VEAF)"]
-    B -->|veaf-tools build| D[".miz prêt à voler"]
-    D -->|DCS charge| E["34 modules Lua actifs"]
+    B -->|veaf-tools mission build| D[".miz prêt à voler"]
+    D -->|DCS charge| E["plus de 50 modules Lua actifs"]
     E -->|Les joueurs utilisent| F["Marqueurs F10 · Menus radio"]
 ```
 
 1. **Extract** — Créez une mission de base dans l'éditeur DCS et extrayez-la en fichiers source versionnables (`src/mission/`, `src/scripts/`)
 2. **Configure** — `mission.yaml` déclare les modules actifs ; `published/` fournit les scripts Lua VEAF
-3. **Build** — `veaf-tools build` assemble tout (données mission, scripts VEAF, triggers) en un `.miz` final
+3. **Build** — `veaf-tools mission build` assemble tout (données mission, scripts VEAF, triggers) en un `.miz` final
 4. **Runtime** — DCS charge le `.miz` et exécute le framework Lua VEAF ; les joueurs interagissent via F10
 
 ---
@@ -201,8 +204,9 @@ Choisissez le guide correspondant à votre rôle :
 
 | Référence | Description |
 |-----------|-------------|
-| [Référence API Lua](doc/LUA_API_REFERENCE.md) | API complète des 34 modules Lua runtime |
-| [Référence CLI des outils](doc/TOOLS_REFERENCE.md) | `veaf-tools.exe` et `veaf-tools-updater.exe` |
+| [Référence API Lua](doc/LUA_API_REFERENCE.md) | API complète des modules Lua runtime |
+| [Référence CLI](doc/CLI_REFERENCE.md) | `veaf-tools.exe` — toutes les commandes, leurs arguments et toutes leurs options |
+| [Mise à jour & publication](doc/TOOLS_REFERENCE.md) | `veaf-tools-updater.exe` et `veaf-build` : installer, mettre à jour, publier |
 | [Guide de tests](doc/TESTING.md) | Suite de tests Lua unitaires, pipeline CI/CD |
 | [Feuille de route](doc/ROADMAP.md) | Fonctionnalités prévues et limitations connues |
 
@@ -212,12 +216,12 @@ Choisissez le guide correspondant à votre rôle :
 
 ### Joueurs et pilotes
 
-Vous êtes dans une mission utilisant les scripts VEAF. Ouvrez la carte F10, placez un marqueur et tapez une commande (ex : `_spawn unit T-80` ou `_cas`). Voir le [Guide du pilote](doc/pilot/README.md) pour toutes les commandes disponibles.
+Vous êtes dans une mission utilisant les scripts VEAF. Ouvrez la carte F10, placez un marqueur et tapez une commande (ex : `_spawn unit, name T-80UD` ou `_cas`). Voir le [Guide du pilote](doc/pilot/README.md) pour toutes les commandes disponibles.
 
 ### Créateurs de missions
 
-> **Le `.\` est obligatoire.** Le terminal Windows par défaut est PowerShell, qui ne cherche pas
-> dans le dossier courant — exprès. `cmd.exe` accepte les deux formes, donc `.\` marche partout.
+> **Le `.\` est obligatoire.** Le terminal Windows par défaut est PowerShell, qui ne cherche pas dans le dossier courant — exprès.
+> `cmd.exe` accepte les deux formes, donc `.\` marche partout.
 > Voir [PowerShell ou invite de commandes ?](doc/mission-maker/GUIDE.md#powershell-vs-cmd).
 
 ```powershell
@@ -232,14 +236,16 @@ Ensuite, selon votre point de départ :
 
 **Vous avez déjà un dossier mission VEAF** (ou vous en avez créé un avec `mission prepare`) :
 ```powershell
-.\veaf-tools.exe build
+.\veaf-tools.exe mission build
 ```
 
 **Vous n'avez qu'un fichier `.miz` :**
 ```powershell
-.\veaf-tools.exe extract ma-mission.miz
+.\veaf-tools.exe mission prepare .
+# → crée mission.yaml (le choix des modules) et la structure du dossier
+.\veaf-tools.exe mission extract ma-mission.miz
 # → éditez mission.yaml pour activer les modules souhaités
-.\veaf-tools.exe build
+.\veaf-tools.exe mission build
 ```
 
 Guide complet : [Guide créateur de missions](doc/mission-maker/README.md)
@@ -251,13 +257,13 @@ Guide complet : [Guide créateur de missions](doc/mission-maker/README.md)
 poetry install --with build
 
 # Build
-poetry run veaf-build build --version 6.0.5
+poetry run veaf-build build --version <version>
 
 # Tests
 poetry run test-lua
 
 # Publication
-poetry run veaf-build publish --version 6.0.5
+poetry run veaf-build publish --version <version>
 ```
 
 Référence complète : [Guide du développeur](doc/developer/README.md)

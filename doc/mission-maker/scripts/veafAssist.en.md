@@ -16,13 +16,13 @@ picture.
 The module knows nothing about any aircraft: checklists are **data**, written in YAML and converted
 when the mission is built.
 
-One aircraft ships with a checklist: the **F-16C** (engine start).
+Two aircraft ship with a checklist: the **F-16C** (cold start) and the **F-14B(U)** (engine start).
 
 ---
 
 ## For pilots {#for-pilots}
 
-F10 radio menu → `ASSISTANCE`. One entry per checklist that applies to your aircraft; if yours has
+F10 radio menu → Other → VEAF → `ASSISTANCE`. One entry per checklist that applies to your aircraft; if yours has
 none, no entry appears.
 
 Once a checklist is running, two entries appear **at the top level of the VEAF menu** — not inside
@@ -37,7 +37,7 @@ The `ASSISTANCE` submenu keeps the occasional commands:
 
 | Entry | Effect |
 |---|---|
-| Hide / show the checklist | Hides or brings back the picture |
+| Hide / show the checklist | Hides or brings back the picture *(absent for a `display: text` checklist, which has no picture)* |
 | Stop the assistance | Ends the session, clears the box and the picture |
 
 Two behaviours worth knowing in advance:
@@ -305,7 +305,7 @@ did not:
   **refused**: only `true` and `false` are accepted, so a typo cannot open the hatch.
 - **The build warns you**, naming the checklist and the number of every step involved. It does not
   refuse: otherwise you could not build the mission you wanted to try in the first place.
-- **The pilot sees it on screen** when the checklist starts: "⚠ N step(s) tick themselves". That is the
+- **The pilot sees it on screen** when the checklist starts: "⚠ N step(s) tick themselves (devCondition) — this is a checklist under development". That is the
   guard which depends on nobody reading a log.
 
 ### Reading a switch position: `argument` {#switch-reading}
@@ -342,8 +342,7 @@ Measurements and details:
 
 ### Find a `param` {#find-a-param}
 
-What can be read is a control's **effect**, not the control. On an F-16C on the ramp, 78 values are
-published, among them:
+What can be read is a control's **effect**, not the control. On an F-16C on the ramp, DCS publishes 562 values, 78 of them non-zero; among them:
 
 | Parameter | What it holds |
 |---|---|
@@ -357,12 +356,12 @@ published, among them:
 | `BASE_SENSOR_FUEL_TOTAL` | fuel remaining |
 
 The list is per aircraft: each module publishes what it wants. To see yours, call
-`list_cockpit_params()` in the mission environment — it returns one `NAME:value` per line.
+`list_cockpit_params()` in the trigger environment (`net.dostring_in("mission", …)`), not in the one VEAF scripts run in — it returns one `NAME:value` per line.
 
 ### Find the element to box {#find-element}
 
 **The easy way is to write a `control` and let [the resolver](#instructor-path) find it**: it knows
-the controls of every indexed aircraft (F-16C, A-10C II, AH-64D, F-14B and F-14B(U)) and gives you
+the controls of every indexed aircraft (F-16C, F/A-18C, A-10C II, AH-64D, F-14B and F-14B(U)) and gives you
 the exact name.
 
 For an aircraft that is not indexed, the name is read from the module's files, inside your DCS

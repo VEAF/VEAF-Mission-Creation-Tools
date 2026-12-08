@@ -16,8 +16,8 @@
    - [veaf.lua](#veaflua) — Utilitaires de base et logger
    - [veafEventHandler.lua](#veafeventhandlerlua) — Gestion des événements
    - [veafMarkers.lua](#veafmarkerslua) — Système de marqueurs carte
-   - [veafCommands.lua](#veafcommandslua) — Dispatching central des commandes
-   - [veafInterpreter.lua](#veafinterpreterlua) — Parsing de commandes
+   - [veafCommands.lua](#veafcommandslua) — Aiguillage central des commandes
+   - [veafInterpreter.lua](#veafinterpreterlua) — Analyse des commandes
 4. [Gestion des unités et groupes](#gestion-des-unités-et-groupes)
    - [veafSpawnParser.lua](#veafspawnparserlua) — Parseur de commandes spawn
    - [veafSpawn.lua](#veafspawnlua) — Spawn dynamique
@@ -31,6 +31,7 @@
    - [veafCarrierOperations.lua](#veafcarrieroperationslua) — Opérations porte-avions
 7. [Communication et contrôle](#communication-et-contrôle)
    - [veafRadio.lua](#veafradiolua) — Menus radio
+   - [veafRadioPresets.lua](#veafradiopresetslua) — Canaux radio de la mission, pour DCSServerBot
 8. [Systèmes de support](#systèmes-de-support)
    - [veafWeather.lua](#veafweatherlua) — Système météo
    - [veafTime.lua](#veaftimelua) — Gestion du temps
@@ -47,21 +48,23 @@ Les modules Lua VEAF (Virtual European Air Force) fournissent un framework compl
 
 ### Fonctionnalités clés
 
-- **33+ modules Lua** fournissant des fonctionnalités runtime
+- **Plus de 60 modules Lua** fournissant des fonctionnalités runtime
 - **Architecture événementielle** utilisant le système d'événements DCS World
 - **Conception modulaire** permettant une utilisation sélective des modules
-- **Logging extensif** avec niveaux configurables
+- **Logs détaillés** avec niveaux configurables
 - **Système de sécurité** pour un accès contrôlé
 - **Intégration menus radio** via le menu F10
 - **Commandes par marqueur** via les marqueurs carte
 
 ### Ordre de chargement des modules
 
-Les modules doivent être chargés dans l'ordre de dépendance :
+Les modules doivent être chargés dans l'ordre de dépendance, et cet ordre compte pour tous :
 1. `veaf.lua` (core — doit être premier)
-2. `veafEventHandler.lua`
-3. `veafMarkers.lua`
-4. Autres modules (ordre libre)
+2. Les modules dans l'ordre de la liste `LUA_BUNDLE_SCRIPTS` de `veaf_build/worker.py`
+
+Un module vient toujours après ceux dont il étend la table.
+Ainsi `veafScheduler`, `veafMath`, `veafGeo`, `veafMissionDb`, `veafDcsSpawner`, `veafI18n`, `dcsUnits` et `veafCacheManager` sont chargés avant `veafEventHandler.lua` et `veafMarkers.lua`.
+Le build assemble les modules dans cet ordre : il n'y a rien à faire à la main.
 
 ### Conventions utilisées
 
@@ -81,7 +84,7 @@ Les modules doivent être chargés dans l'ordre de dépendance :
     coalition.side = { NEUTRAL = 0, RED = 1, BLUE = 2 }
     ```
 
-    Une inversion de ces valeurs n'est attrapée par rien : du code écrit d'après un mauvais
+    Une inversion de ces valeurs n'est détectée par aucun contrôle : du code écrit d'après un mauvais
     tableau compile, s'exécute, et vise silencieusement **le camp adverse**.
 
 
@@ -104,23 +107,23 @@ veafModuleName = veafModuleName or {}
 
 -- Métadonnées du module
 veafModuleName.Id = "MODULE_ID"
-veafModuleName.LogLevel = "info"  -- ou "debug", "trace"
+--veafModuleName.LogLevel = "trace"  -- laissé en commentaire : nil vaut "info"
 
--- Initialisation du logger
-veafModuleName.logger = veaf.loggers.new(veafModuleName.Id, veafModuleName.LogLevel)
+-- Création du logger, retrouvé ensuite par veaf.loggers.get
+veaf.loggers.new(veafModuleName.Id, veafModuleName.LogLevel)
 
 -- Fonction d'initialisation
 function veafModuleName.initialize()
-  veafModuleName.logger:info("Initializing module")
+  veaf.loggers.get(veafModuleName.Id):info("Initializing module")
   -- Code d'initialisation
 end
 
--- Fonction de démarrage (si applicable)
-function veafModuleName.start()
-  veafModuleName.logger:info("Starting module")
-  -- Démarrage des services/monitoring
-end
+-- Enregistrement auprès du framework (valeurs par défaut de la config, ordre d'initialisation)
+veaf.registerModule(veafModuleName.Id, veafModuleName.initialize, { enable = true }, 100)
 ```
+
+`veaf.loggers.new` ne sert pas à garder une référence : les modules appellent `veaf.loggers.get(Id)` à chaque log.
+Dans une mission construite, c'est le `veaf-config.lua` généré qui appelle les `initialize()` des modules activés, dans son propre ordre.
 
 ### Niveaux de logging
 
@@ -136,9 +139,15 @@ Tous les modules utilisent un logging standardisé :
 
 **Configurer les niveaux de log :**
 ```lua
-veafModuleName.LogLevel = "debug"
-veaf.loggers.setBaseLevel("info")  -- Défaut global
+veaf.loggers.setBaseLevel(veaf.Logger.LEVEL["debug"])  -- plafond global : un nombre, jamais une chaîne
+veaf.loggers.get(veafModuleName.Id):setModuleLevel("debug")  -- niveau propre à un module
 ```
+
+`veaf.BaseLogLevel` (3, soit `info`, par défaut) plafonne le niveau de chaque logger.
+Un `veafModuleName.LogLevel = "debug"` seul reste donc à `info`, sauf si le plafond est relevé ou si `setLevel(value, true)` force le niveau.
+`setModuleLevel` passe outre ce plafond : c'est ce qu'applique le `logLevel` d'un module dans `mission.yaml`.
+`veaf.ForcedLogLevel` (le `global_log_level` de `mission.yaml`) impose un niveau à tous les loggers qui n'ont pas de niveau propre.
+`setBaseLevel` attend un nombre : une chaîne comme `"info"` provoque une erreur Lua de comparaison.
 
 ---
 
@@ -148,7 +157,7 @@ veaf.loggers.setBaseLevel("info")  -- Défaut global
 
 **Module ID :** `VEAF`
 
-**Objectif :** Bibliothèque racine fournissant les utilitaires de base, constantes et système de logger
+**Objectif :** Bibliothèque racine : fonctions d'usage général, constantes et logger
 
 #### Constantes
 
@@ -157,9 +166,8 @@ veaf.BuildVersion = "6.7.x+<sha>"  -- stamp de build (version package + sha git)
 veaf.Development = false  -- Activer les fonctionnalités de développement
 veaf.HideNamesFromSpawnedGroups = true  -- masque la zone et le type dans le nom des groupes créés ; réglable par mission via `mission.hide_names_from_spawned_groups`
 veaf.BaseLogLevel = 3  -- Niveau de log par défaut (info) ; sert de plafond pour les modules
-veaf.DEFAULT_GROUND_SPEED_KPH = 30
-veaf.DEFAULT_GROUND_SPEED_KTS = 16.2
-veaf.DEFAULT_SPEED_KTS = 350
+veaf.DEFAULT_GROUND_SPEED_KPH = 30  -- vitesse par défaut de veaf.generateVehiclesRoute, en km/h
+veaf.Diagnostics = false  -- à true, veaf.diag écrit ses lignes DIAG| au niveau info
 ```
 
 #### Localisation (i18n) & retour pilote
@@ -207,7 +215,7 @@ Convertit un objet Lua en chaîne JSON.
 ```lua
 local data = {name = "Strike", type = "mission"}
 local json = veaf.json.stringify(data)
--- Résultat : '{"name":"Strike","type":"mission"}'
+-- Résultat : '{"name":"Strike", "type":"mission"}' (l'ordre des clés n'est pas garanti)
 ```
 
 ##### `veaf.json.parse(str, pos, end_delim)`
@@ -220,12 +228,12 @@ Parse une chaîne JSON en objet Lua.
 - `pos` (number, optionnel) — Position de départ (défaut : 1)
 - `end_delim` (string, optionnel) — Délimiteur de fin
 
-**Retourne :** `table` — Objet Lua parsé
+**Retourne :** `any, number` — La valeur Lua décodée, puis la position qui suit la valeur lue
 
 **Exemple :**
 ```lua
 local json = '{"name":"Strike","type":"mission"}'
-local data = veaf.json.parse(json)
+local data = veaf.json.parse(json)  -- la seconde valeur de retour (position) est ignorée ici
 -- Résultat : {name = "Strike", type = "mission"}
 ```
 
@@ -254,7 +262,7 @@ Découpe une chaîne par séparateur en tableau.
 **Paramètres :**
 
 - `str` (string) — Chaîne à découper
-- `sep` (string) — Caractère/chaîne séparateur
+- `sep` (string) — Caractères séparateurs : chacun des caractères de `sep` coupe la chaîne (`";,"` coupe sur `;` et sur `,`)
 
 **Retourne :** `table` — Tableau de sous-chaînes
 
@@ -284,12 +292,12 @@ Coupe une chaîne autour d'un séparateur (retourne 2 parties).
 - `str` (string) — Chaîne à couper
 - `sep` (string) — Séparateur
 
-**Retourne :** `string, string` — Deux parties (avant et après le séparateur)
+**Retourne :** `table` — Une table `{avant, après}` ; sans séparateur, `{str, nil}`
 
 **Exemple :**
 ```lua
-local before, after = veaf.breakString("key=value", "=")
--- Résultat : before="key", after="value"
+local parts = veaf.breakString("key=value", "=")
+-- Résultat : parts[1]="key", parts[2]="value"
 ```
 
 ##### `veaf.escapeRegex(stringToEscape)`
@@ -323,20 +331,20 @@ local len = veaf.length(t)
 
 ##### `veaf.arrayRemoveWhen(t, fnKeep)`
 
-Supprime les éléments d'un tableau selon une condition.
+Supprime en place les éléments d'un tableau selon une condition.
 
 **Paramètres :**
 
-- `t` (table) — Tableau à filtrer
-- `fnKeep` (function) — Fonction de conservation : `function(element) return boolean end`
+- `t` (table) — Tableau à filtrer, modifié en place
+- `fnKeep` (function) — Fonction de conservation : `function(t, i, j) return boolean end`, où `t[i]` est l'élément examiné ; elle renvoie `true` pour le garder
 
-**Retourne :** `table` — Tableau modifié
+**Retourne :** `boolean` — `true` si au moins un élément a été supprimé
 
 **Exemple :**
 ```lua
 local numbers = {1, 2, 3, 4, 5}
-veaf.arrayRemoveWhen(numbers, function(n) return n > 3 end)
--- Résultat : {1, 2, 3}
+veaf.arrayRemoveWhen(numbers, function(t, i) return t[i] <= 3 end)
+-- Résultat : numbers vaut {1, 2, 3}
 ```
 
 ##### `veaf.shuffle(tbl)`
@@ -362,14 +370,14 @@ Vérifie si une table contient un élément.
 
 ##### `veaf.randomlyChooseFrom(aTable, bias)`
 
-Choisit un élément aléatoire dans une table avec biais optionnel.
+Choisit un élément aléatoire dans un tableau, avec un décalage d'index optionnel.
 
 **Paramètres :**
 
-- `aTable` (table) — Table source
-- `bias` (number, optionnel) — Facteur de biais (défaut : 1.0)
+- `aTable` (table) — Tableau source
+- `bias` (number, optionnel) — Décalage ajouté à l'index tiré, borné à `[1, #aTable]` (défaut : 0)
 
-**Retourne :** `any` — Élément aléatoire
+**Retourne :** `any` — Élément aléatoire, ou `nil` si le tableau est vide
 
 **Exemple :**
 ```lua
@@ -393,7 +401,7 @@ Convertit un vecteur 3D en chaîne lisible.
 ```lua
 local pos = {x=1000, y=50, z=2000}
 local str = veaf.vecToString(pos)
--- Résultat : "x=1000, y=50, z=2000"
+-- Résultat : " x=1000.0 y=50.0 z=2000.0"
 ```
 
 ##### `veaf.findPointInZone(spawnSpot, dispersion, isShip)`
@@ -403,10 +411,10 @@ Trouve un point de spawn aléatoire dans une zone avec dispersion.
 **Paramètres :**
 
 - `spawnSpot` (vec3) — Position centrale
-- `dispersion` (number) — Rayon en mètres
+- `dispersion` (number) — Rayon en mètres ; il s'agrandit à chaque essai refusé
 - `isShip` (boolean, optionnel) — Trouver un emplacement en eau
 
-**Retourne :** `vec3` — Point aléatoire dans la zone
+**Retourne :** `vec2` — Point `{x, y}` où `y` est l'axe est-ouest (le `z` d'un vec3), ou `nil` après 1000 essais
 
 ##### `veaf.placePointOnLand(vec3)`
 
@@ -423,18 +431,24 @@ Place un point sur la surface terrestre (ajuste l'altitude Y).
 Cherche un point d'apparition au sol acceptable près d'un centre. Là où `placePointOnLand`
 déplace un point **verticalement**, celle-ci en **cherche** un.
 
-La recherche dégrade en trois paliers bornés :
+La recherche se dégrade en trois paliers bornés :
 
 1. **Tous les critères, dégagement du décor inclus** — via le singleton DCS `Disposition`, qui
    rend des points à l'écart des bâtiments et des forêts.
+   Si aucun point ne convient, la recherche réessaie avec un dégagement plus petit, pris dans `veaf.SPAWN_CLEARANCE_STEPS`.
+   Ce palier est sauté quand `radius` vaut 0 : un rayon nul veut dire « exactement ici ».
 2. **Tous les critères sauf le dégagement** — tirages aléatoires validés dans le rayon.
 3. **Échec** — retourne `nil` ; l'appelant signale et abandonne l'apparition.
+
+Signature complète : `veaf.findSpawnPoint(vec3, radius, safeRadius, surfaces, noRandomFallback)`.
 
 **Paramètres :**
 
 - `vec3` (vec3) — Centre de la recherche
-- `radius` (number) — Rayon de recherche en mètres, utilisé par le palier aléatoire
+- `radius` (number) — Rayon de recherche en mètres ; aucun palier ne rend de point plus loin
 - `safeRadius` (number, optionnel) — Dégagement exigé (défaut `veaf.DEFAULT_SPAWN_CLEARANCE`)
+- `surfaces` (table, optionnel) — Surfaces acceptées, par nom (défaut `veaf.DEFAULT_SPAWN_TERRAIN` : `LAND`, `SHALLOW_WATER`, `ROAD`, `RUNWAY`)
+- `noRandomFallback` (boolean, optionnel) — À `true`, saute le palier 2 et retourne `nil` si le palier 1 ne trouve rien
 
 **Retourne :** `vec3` posé sur le sol, ou `nil` si aucun point acceptable n'a été trouvé
 
@@ -442,10 +456,11 @@ La recherche dégrade en trois paliers bornés :
 
 - `veaf.SPAWN_SEARCH_ATTEMPTS` (défaut 10) — nombre de candidats examinés par palier
 - `veaf.DEFAULT_SPAWN_CLEARANCE` (défaut 100) — dégagement demandé, en mètres
+- `veaf.SPAWN_CLEARANCE_STEPS` (défaut `{ 50, 25, 10 }`) — dégagements de repli du palier 1, en mètres ; seuls ceux plus petits que `safeRadius` servent
 - `veaf.doNotAvoidScenery` (défaut `false`) — à `true`, saute le palier 1
 
 > **Note :** `Disposition` est une API DCS **native mais non documentée**, absente de
-> `dcs-world-schema`. L'appel est gardé et protégé par `pcall` : si le singleton est absent de
+> `dcs-world-schema`. L'appel est précédé d'un test et protégé par `pcall` : si le singleton est absent de
 > cette version de DCS ou de cette carte, la recherche passe au palier 2 au lieu d'échouer.
 
 ##### `veafUnits.settleGroup(units, honourDeclaredPosition)`
@@ -509,10 +524,10 @@ Calcule le cap de point1 vers point2.
 
 **Paramètres :**
 
-- `point1` (vec3) — Point de départ
-- `point2` (vec3) — Point de destination
+- `point1` (vec2) — Point de départ `{x, y}` ; la fonction lit `x` et `y`, pas `z`
+- `point2` (vec2) — Point de destination `{x, y}`
 
-**Retourne :** `number` — Cap en degrés (0-360)
+**Retourne :** `number` — Cap en **radians**, de 0 à 2π
 
 ##### `veaf.getBearingAndRangeFromTo(fromPoint, toPoint)`
 
@@ -523,12 +538,12 @@ Calcule le relèvement et la distance entre deux points.
 - `fromPoint` (vec3) — Point de départ
 - `toPoint` (vec3) — Point de destination
 
-**Retourne :** `number, number` — Relèvement (degrés), Distance (mètres)
+**Retourne :** `number, number, number, number` — Relèvement (degrés, arrondi), distance (mètres), distance (km, arrondie), distance (NM, arrondie)
 
 **Exemple :**
 ```lua
 local bearing, range = veaf.getBearingAndRangeFromTo(pos1, pos2)
-veaf.logger:info("Cible au %d° pour %.0f mètres", bearing, range)
+veaf.loggers.get(veaf.Id):info("Cible au %d° pour %.0f mètres", bearing, range)
 ```
 
 ##### `veaf.computeLLFromString(value)`
@@ -537,15 +552,16 @@ Parse une latitude/longitude depuis une chaîne.
 
 **Paramètres :**
 
-- `value` (string) — Chaîne Lat/Lon (plusieurs formats supportés)
+- `value` (string) — Chaîne Lat/Lon (plusieurs formats acceptés)
 
-**Retourne :** `table` — `{lat=number, lon=number}` ou nil
+**Retourne :** `number, number` — Latitude puis longitude, ou `nil` si la chaîne est illisible
 
-**Formats supportés :**
+**Formats acceptés :**
 
-- DMS : `N 43°15'30" E 005°45'20"`
-- Décimal : `43.258333, 5.755556`
-- MGRS : (via conversion)
+- DMS : `N 43°15'30" E 005°45'20"`, ou `N43:15:30E005:45:20`
+- Degrés et minutes décimales : `N43:15.5E005:45.33`
+- Degrés décimaux : `N43.258333E005.755556` (les lettres d'hémisphère sont obligatoires)
+- MGRS : `37T GG 12345 12345`, avec ou sans espaces
 
 ##### `veaf.computeCoordinatesOffsetFromRoute(startingPoint, destinationPoint, distanceFromStartingPoint, offset)`
 
@@ -575,7 +591,7 @@ Ajoute une unité à une définition de groupe.
 - `unitName` (string) — Nom de l'unité
 - `skill` (string) — Niveau de compétence : "Average", "Good", "High", "Excellent", "Random"
 
-**Retourne :** `table` — Table de groupe modifiée
+**Retourne :** Rien — l'unité est ajoutée à `group` ; si aucun point ne convient, rien n'est ajouté et un message est écrit dans le log
 
 ##### `veaf.getAveragePosition(group)`
 
@@ -583,9 +599,9 @@ Obtient la position centrale du groupe.
 
 **Paramètres :**
 
-- `group` (table ou DCS Group) — Objet groupe ou table
+- `group` (DCS Group ou string) — Groupe ou nom de groupe
 
-**Retourne :** `vec3` — Position moyenne
+**Retourne :** `vec3` — Position moyenne, ou `nil` si le groupe est introuvable ou vide
 
 ##### `veaf.getAvgGroupPos(groupName)`
 
@@ -599,7 +615,7 @@ Obtient la position moyenne d'un groupe par son nom.
 
 ##### `veaf.moveGroupAt(groupName, leadUnitName, heading, speed, timeInSeconds, endPosition, pMiddlePointDistance)`
 
-Déplace un groupe dans une direction et à une vitesse spécifiques.
+Déplace un groupe dans une direction et à une vitesse données.
 
 **Paramètres :**
 
@@ -621,8 +637,8 @@ Déplace un groupe vers une position.
 
 - `groupName` (string) — Nom du groupe
 - `pos` (vec3) — Destination
-- `speed` (number, optionnel) — Vitesse en m/s (défaut : 30 kph)
-- `altitude` (number, optionnel) — Altitude forcée
+- `speed` (number) — Vitesse en m/s, obligatoire
+- `altitude` (number, optionnel) — Altitude forcée (défaut : 0)
 
 **Retourne :** `boolean` — Succès
 
@@ -633,12 +649,12 @@ Prépare un groupe terrestre au combat.
 **Paramètres :**
 
 - `group` (DCS Group ou string) — Groupe ou nom de groupe
-- `alarm` (boolean, optionnel) — État d'alerte (défaut : false)
-- `disperseTime` (number, optionnel) — Temps de dispersion en secondes
+- `alarm` (number, optionnel) — État d'alarme DCS de 0 à 2 (défaut : `veaf.defaultAlarmState`, soit 2) ; une valeur hors bornes prend le défaut
+- `disperseTime` (number, optionnel) — Temps de dispersion sous attaque, en secondes (défaut : 0)
 
 **Retourne :** Rien
 
-**Description :** Met le groupe en état prêt au combat, disperse optionnellement les unités.
+**Description :** Active l'IA du groupe, règle son état d'alarme et sa dispersion, et passe sa ROE en `WEAPON_FREE`.
 
 ##### `veaf.getGroupsOfCoalition(coa)`
 
@@ -670,15 +686,15 @@ Trouve les unités dans une zone circulaire.
 - `center` (vec3) — Centre du cercle
 - `radius` (number) — Rayon en mètres
 - `includeStatics` (boolean, optionnel) — Inclure les statiques
-- `onlyTheseUnits` (table, optionnel) — Filtrer à ces unités uniquement
+- `onlyTheseUnits` (table, optionnel) — Liste de **noms** d'unités ou de statiques, à examiner seuls
 
-**Retourne :** `table` — Tableau d'unités/statiques
+**Retourne :** `table` — Table indexée par nom d'unité : `{ [nom] = unité }` ; l'opérateur `#` y vaut 0
 
 **Exemple :**
 ```lua
 local targetPos = {x=1000, y=0, z=2000}
-local enemyUnits = veaf.findUnitsInCircle(targetPos, 500, false)
-veaf.logger:info("Trouvé %d unités ennemies", #enemyUnits)
+local unitsNearby = veaf.findUnitsInCircle(targetPos, 500, false)
+veaf.loggers.get(veaf.Id):info("Trouvé %d unités", veaf.length(unitsNearby))
 ```
 
 ##### `veaf.isUnitInZone(unitOrName, zoneOrName)`
@@ -694,23 +710,23 @@ Vérifie si une unité est dans une zone trigger.
 
 ##### `veaf.isUnitAlive(unit)`
 
-Vérifie si une unité est en vie.
+Vérifie si une unité existe et est active.
 
 **Paramètres :**
 
-- `unit` (DCS Unit ou string) — Unité ou nom d'unité
+- `unit` (DCS Unit) — Objet unité ; un nom ne convient pas (voir `veaf.fixUnitsTable`)
 
 **Retourne :** `boolean` — True si en vie
 
 ##### `veaf.getUnitLifeRelative(unit)`
 
-Obtient la santé d'une unité en pourcentage.
+Obtient la santé d'une unité, rapportée à sa vie initiale.
 
 **Paramètres :**
 
-- `unit` (DCS Unit ou string) — Unité ou nom d'unité
+- `unit` (DCS Unit) — Objet unité ; un nom ne convient pas
 
-**Retourne :** `number` — Pourcentage de santé (0-100)
+**Retourne :** `number` — Ratio de 0 à 1 ; 0 si l'unité n'est pas en vie ; la vie brute pour un objet sans vie initiale (statique)
 
 ##### `veaf.fixUnitsTable(unitsOrNames)`
 
@@ -728,25 +744,29 @@ Convertit les noms d'unités en objets unités.
 
 Génère une route de déplacement véhicule.
 
+Signature complète : `veaf.generateVehiclesRoute(startPoint, destination, onRoad, speed, patrol, groupName)`.
+
 **Paramètres :**
 
 - `startPoint` (vec3) — Position de départ
-- `destination` (vec3) — Position de destination
-- `onRoad` (boolean) — Utiliser les routes si possible
-- `speed` (number) — Vitesse en m/s
-- `groupName` (string, optionnel) — Nom du groupe pour le logging
+- `destination` (string) — Nom d'un point nommé (`veafNamedPoints`) ou coordonnée lisible par `veaf.computeLLFromString`
+- `onRoad` (boolean, optionnel) — Utiliser les routes (défaut : false)
+- `speed` (number, optionnel) — Vitesse en **km/h** (défaut : `veaf.DEFAULT_GROUND_SPEED_KPH`, soit 30)
+- `patrol` (boolean, optionnel) — À `true`, ajoute un retour au départ et lance `veaf.PatrolWatchdog` pour répéter la route (défaut : false)
+- `groupName` (string, optionnel) — Nom du groupe, exigé quand `patrol` vaut `true`
 
-**Retourne :** `table` — Table de route
+**Retourne :** `table` — Table de route, ou `nil` si la destination est introuvable (le pilote reçoit un message)
 
 **Structure de la table de route :**
 ```lua
 {
   [1] = {
     x = number,
-    y = number,
-    action = "On Road" or "Off Road",
-    speed = number,
-    type = "Turning Point"
+    y = number,  -- axe est-ouest (le z d'un vec3)
+    alt = number,
+    action = "Off Road",  -- premier point ; ensuite "On Road" sur route, "Diamond" hors route
+    speed = number,  -- en m/s (vitesse en km/h divisée par 3,6)
+    type = "Turning Point",
   },
   -- ... plus de waypoints
 }
@@ -761,7 +781,7 @@ Surveille une route de patrouille et la répète.
 - `groupName` (string) — Nom du groupe
 - `patrolRoute` (table) — Table de route
 - `speed` (number) — Vitesse en m/s
-- `firstPass` (boolean) — Est la première itération
+- `firstPass` (string ou false) — État interne de la surveillance : `"notSeen"` au lancement, puis `"seenOnce"` ou `false`
 
 **Retourne :** Rien (se reprogramme automatiquement)
 
@@ -775,20 +795,16 @@ Obtient les informations d'un ravitailleur.
 
 - `tankerGroupName` (string) — Nom du groupe ravitailleur
 
-**Retourne :** `table` — Structure de données ravitailleur
+**Retourne :** `table` — Données lues dans la mission, ou `nil` si le groupe n'est pas placé dans l'éditeur ; chaque champ manque quand la mission ne le renseigne pas
 
 **Structure de données ravitailleur :**
 ```lua
 {
-  name = "Texaco-1",
-  type = "KC-135",
-  TACANchannel = "61X",
-  TACANfrequency = "1088 MHz",
-  TACANmorse = "...",
-  RadioFrequency = "251.0 MHz",
-  RadioModulation = "AM",
-  callsign = "Texaco 1-1",
-  position = vec3
+  tankerCallsign = "Texaco11",  -- callsign.name de la première unité
+  tankerFrequency = 251,  -- fréquence du groupe, si la communication est active
+  tankerTacanChannel = 61,  -- canal de la première tâche TACAN trouvée dans la route
+  tankerTacanMode = "Y",  -- modeChannel de cette tâche
+  tankerTacanTask = {},  -- la tâche TACAN elle-même
 }
 ```
 
@@ -799,23 +815,18 @@ Obtient les données ATC d'un porte-avions.
 **Paramètres :**
 
 - `carrierGroupName` (string) — Nom du groupe porte-avions
-- `carrierUnitName` (string, optionnel) — Nom d'unité spécifique
+- `carrierUnitName` (string) — Nom de l'unité porte-avions dans ce groupe, obligatoire
 
-**Retourne :** `table` — Données ATC
+**Retourne :** `table` — Données ATC, ou `nil` si le groupe n'est pas placé dans l'éditeur ; chaque champ manque quand la mission ne le programme pas
 
 **Structure de données ATC :**
 ```lua
 {
-  name = "CVN-73",
-  callsign = "Mother",
-  RadioFrequency = "127.5 MHz",
-  RadioModulation = "AM",
-  TACANchannel = "73X",
-  TACANfrequency = "1205 MHz",
-  TACANmorse = "...",
-  ICLS = "13",
-  position = vec3,
-  heading = number
+  tower = "127.50 AM (Check Freq. Plan)",  -- fréquence et modulation de l'unité
+  tacan = "73X (TRU)",  -- tâche ActivateBeacon : canal, mode, indicatif
+  icls = 13,  -- tâche ActivateICLS : canal
+  link4 = "336.00MHz",  -- tâche ActivateLink4
+  acls = true,  -- tâche ActivateACLS présente
 }
 ```
 
@@ -860,10 +871,14 @@ Affiche un message texte à une unité.
 
 - `unitName` (string) — Nom de l'unité cible
 - `message` (string) — Texte du message
-- `duration` (number, optionnel) — Durée d'affichage en secondes (défaut : 5)
+- `duration` (number) — Durée d'affichage en secondes, transmise telle quelle à DCS
 - `forAllGroup` (boolean, optionnel) — Afficher à tous les membres du groupe
 
 **Retourne :** Rien
+
+Un message vide est refusé.
+Si l'unité nommée a disparu, rien n'est affiché : le message lui était destiné, pas à tout le serveur.
+Sans `unitName`, le message s'affiche à tous.
 
 **Exemple :**
 ```lua
@@ -886,27 +901,39 @@ Affiche un texte à tout le groupe.
 
 ##### `veaf.convertMachSpeed(mach, altitude, temperature)`
 
-Convertit un nombre Mach en vitesse vraie (TAS).
+Convertit un nombre Mach en vitesses vraie (TAS) et indiquée (IAS).
 
 **Paramètres :**
 
 - `mach` (number) — Nombre Mach
-- `altitude` (number) — Altitude en mètres
-- `temperature` (number, optionnel) — Écart de température en °C
+- `altitude` (number, optionnel) — Altitude en mètres (défaut : 10000)
+- `temperature` (number, optionnel) — Température de l'air en °C (défaut : atmosphère standard à cette altitude)
 
-**Retourne :** `number` — Vitesse vraie en nœuds
+**Retourne :** `table` — La table de `veaf.convertSpeeds`
 
 ##### `veaf.convertTrueAirSpeed(ktas, altitude, temperature)`
 
-Convertit une vitesse vraie en Mach.
+Convertit une vitesse vraie en Mach et en vitesse indiquée.
 
 **Paramètres :**
 
 - `ktas` (number) — Vitesse vraie en nœuds
-- `altitude` (number) — Altitude en mètres
-- `temperature` (number, optionnel) — Écart de température
+- `altitude` (number, optionnel) — Altitude en mètres (défaut : 10000)
+- `temperature` (number, optionnel) — Température de l'air en °C (défaut : atmosphère standard)
 
-**Retourne :** `number` — Nombre Mach
+**Retourne :** `table` — La table de `veaf.convertSpeeds`
+
+##### `veaf.convertIndicatedAirSpeed(kias, altitude, temperature)`
+
+Convertit une vitesse indiquée en Mach et en vitesse vraie.
+
+**Paramètres :**
+
+- `kias` (number) — Vitesse indiquée en nœuds
+- `altitude` (number, optionnel) — Altitude en mètres (défaut : 10000)
+- `temperature` (number, optionnel) — Température de l'air en °C (défaut : atmosphère standard)
+
+**Retourne :** `table` — La table de `veaf.convertSpeeds`
 
 ##### `veaf.convertSpeeds(mach, kias, ktas, altitude, temperature, pressure)`
 
@@ -917,16 +944,16 @@ Convertit entre formats de vitesse.
 - `mach` (number, optionnel) — Nombre Mach
 - `kias` (number, optionnel) — Vitesse indiquée (nœuds)
 - `ktas` (number, optionnel) — Vitesse vraie (nœuds)
-- `altitude` (number) — Altitude en mètres
-- `temperature` (number, optionnel) — Écart de température
-- `pressure` (number, optionnel) — Pression en hPa
+- `altitude` (number, optionnel) — Altitude en mètres (défaut : 10000)
+- `temperature` (number, optionnel) — Température de l'air en °C (défaut : atmosphère standard)
+- `pressure` (number, optionnel) — Pression statique en **Pa** (défaut : atmosphère standard)
 
-**Retourne :** `table` — `{mach, kias, ktas}`
+**Retourne :** `table` — `{Mach, KIAS, KTAS, IAS_ms, TAS_ms}` (nœuds et m/s)
 
 **Exemple :**
 ```lua
 local speeds = veaf.convertSpeeds(0.9, nil, nil, 10000)
--- Résultat : {mach=0.9, kias=calculé, ktas=calculé}
+-- Résultat : speeds.Mach = 0.9, speeds.KIAS et speeds.KTAS calculés
 ```
 
 ##### `veaf.getMagneticDeclination()`
@@ -943,7 +970,7 @@ Obtient le vent à une position.
 
 - `point` (vec3) — Position
 
-**Retourne :** `table` — `{direction=number, strength=number}`
+**Retourne :** `number, number, vec3` — Direction d'où vient le vent (degrés), force (m/s), vecteur vent brut de DCS
 
 #### Fonctions mathématiques et utilitaires
 
@@ -986,13 +1013,13 @@ Obtient le cap opposé.
 
 ##### `veaf.laserCodeToDigit(code)`
 
-Convertit un code laser en chiffre.
+Découpe un code laser en ses quatre chiffres.
 
 **Paramètres :**
 
 - `code` (number) — Code laser (ex : 1688)
 
-**Retourne :** `number` — Représentation en chiffre
+**Retourne :** `table` — `{thousands, hundreds, tens, units}` ; pour 1688 : `{thousands=1, hundreds=6, tens=8, units=8}`
 
 #### Fonctions pays et coalition
 
@@ -1002,9 +1029,9 @@ Obtient l'ID pays DCS à partir du nom.
 
 **Paramètres :**
 
-- `countryName` (string) — Nom du pays (ex : "USA", "Russia")
+- `countryName` (string) — Nom du pays, sans distinction de casse (ex : "USA", "Russia")
 
-**Retourne :** `number` — ID du pays ou nil
+**Retourne :** `number` — ID du pays, ou **0** si le pays est inconnu ; attention, 0 est aussi l'ID de la Russie
 
 ##### `veaf.getCountryName(countryId)`
 
@@ -1022,14 +1049,12 @@ Obtient le pays par défaut pour une coalition.
 
 **Paramètres :**
 
-- `coalition` (coalition) — ID de coalition
+- `coalition` (coalition ou string) — ID de coalition (défaut : 1, rouge), ou nom `"red"`/`"blue"`/`"neutral"`
 
-**Retourne :** `number` — ID du pays
+**Retourne :** `string` — Nom de pays en minuscules : le premier pays de cette coalition dans la mission
 
-**Mapping par défaut :**
-
-- Bleu → USA (2)
-- Rouge → Russie (0)
+Les pays `usa` et `russia` passent en tête de liste quand ils appartiennent à la coalition.
+Sinon, la fonction prend le premier pays par ordre alphabétique.
 
 ##### `veaf.getCoalitionForCountry(countryName, asNumber)`
 
@@ -1038,9 +1063,9 @@ Obtient la coalition pour un pays.
 **Paramètres :**
 
 - `countryName` (string) — Nom du pays
-- `asNumber` (boolean, optionnel) — Retourner comme nombre au lieu d'objet coalition
+- `asNumber` (boolean, optionnel) — Retourner un nombre (0, 1, 2) au lieu d'un nom
 
-**Retourne :** `coalition` ou `number` — Coalition
+**Retourne :** `string` ou `number` — `"red"`, `"blue"` ou `"neutral"`, ou leur valeur 1, 2, 0 avec `asNumber` ; `nil` si le pays est inconnu
 
 ##### `veaf.getAirbaseForCoalition(airbase_name, coa)`
 
@@ -1079,7 +1104,7 @@ Charge les données de santé initiale des aérodromes.
 
 **Retourne :** Rien
 
-**Description :** Doit être appelé avant d'utiliser `veaf.getAirbaseLife()`.
+**Description :** `veaf.lua` l'appelle déjà au chargement : une mission n'a pas besoin de l'appeler.
 
 ##### `veaf.getAirbaseLife(airbase_name, percentage, loading)`
 
@@ -1088,18 +1113,23 @@ Obtient la santé/dommages d'un aérodrome.
 **Paramètres :**
 
 - `airbase_name` (string) — Nom de l'aérodrome
-- `percentage` (boolean, optionnel) — Retourner en pourcentage
-- `loading` (boolean, optionnel) — Chargement des données initiales
+- `percentage` (boolean, optionnel) — Retourner un ratio au lieu de points de vie
+- `loading` (boolean, optionnel) — Mode chargement, utilisé par `veaf.loadAirbasesLife0`
 
-**Retourne :** `number` — Valeur de santé (0-1 ou 0-100 si pourcentage)
+**Retourne :** `number` — Points de vie bruts, ou ratio de 0 à 1 avec `percentage` ; `-1` si l'aérodrome n'a pas de vie mesurable
 
 ##### `veaf.getPolygonFromUnits(unitNames)`
 
-Crée un polygone à partir des positions d'unités.
+Crée un polygone à partir des positions d'unités-repères.
+
+!!! warning "Les unités-repères sont détruites"
+
+    La fonction lit la position de chaque unité, puis la détruit (`unit:destroy()`).
+    Ne passez que des unités placées pour servir de repères.
 
 **Paramètres :**
 
-- `unitNames` (table) — Tableau de noms d'unités
+- `unitNames` (table) — Tableau de noms d'unités ; un nom de groupe prend la première unité du groupe
 
 **Retourne :** `table` — Tableau de positions vec3
 
@@ -1163,22 +1193,25 @@ rejeter : un mission maker qui saisit une valeur absurde obtient la borne, pas u
 
 ##### `veaf.endMissionAt(endTimeHour, endTimeMinute, checkIntervalInSeconds, checkMessage, ...)`
 
-Planifie la fin de mission à une heure spécifique.
+Planifie la fin de mission à une heure précise.
 
 **Paramètres :**
 
 - `endTimeHour` (number) — Heure (0-23)
 - `endTimeMinute` (number) — Minute (0-59)
 - `checkIntervalInSeconds` (number) — Fréquence de vérification
-- `checkMessage` (string, optionnel) — Message à afficher
-- Paramètres additionnels pour le formatage du message
+- `checkMessage` (string, optionnel) — Message affiché tel quel à chaque vérification, sans formatage
+- `delay1`, `message1`, `delay2`, `message2`, `delay3`, `message3` (optionnels) — Jusqu'à trois avertissements avant la fin : chaque message s'affiche, puis la fonction attend le délai associé, en secondes
 
 **Retourne :** Rien
 
+À l'heure dite, après les avertissements, la fonction affiche le message de fin et passe le **flag 666** à 1.
+C'est un trigger de la mission, à poser dans l'éditeur, qui doit terminer la mission sur ce flag.
+
 **Exemple :**
 ```lua
--- Fin de mission à 14:30
-veaf.endMissionAt(14, 30, 60, "La mission se termine à %s")
+-- Fin de mission à 14:30, avec un avertissement 10 minutes avant la fin effective
+veaf.endMissionAt(14, 30, 60, nil, 600, "La mission se termine dans 10 minutes")
 ```
 
 ##### `veaf.getDcsTypeName(dcsElementName)`
@@ -1203,24 +1236,22 @@ Sérialise/affiche joliment un objet.
 - `level` (number, optionnel) — Niveau d'indentation
 - `skip` (table, optionnel) — Clés à ignorer
 - `includeMeta` (boolean, optionnel) — Inclure les métatables
-- `dontRecurse` (table, optionnel) — Objets à ne pas parcourir récursivement
+- `dontRecurse` (boolean, optionnel) — À `true`, ne descend pas dans les tables imbriquées
 
 **Retourne :** `string` — Représentation sérialisée
+
+Un vec3 s'écrit sur une ligne, `{x=…, z=…, y=…}` ; `nil` s'écrit `[nil]`, un booléen `[true]` ou `[false]`.
 
 **Exemple :**
 ```lua
 local data = {name = "Strike", units = {1, 2, 3}}
-local str = veaf.p(data)
-print(str)
--- Sortie :
--- {
---   name = "Strike",
---   units = {
---     [1] = 1,
---     [2] = 2,
---     [3] = 3
---   }
--- }
+veaf.loggers.get(veaf.Id):info("data=%s", veaf.p(data))
+-- Sortie (une clé par ligne, triées) :
+--  .name=Strike
+--  .units=
+--   .1=1
+--   .2=2
+--   .3=3
 ```
 
 ##### `veaf.serialize(name, value, level)`
@@ -1237,17 +1268,17 @@ Sérialise une valeur en code Lua.
 
 ##### `veaf.exportAsJson(data, name, jsonify, filename, export_path)`
 
-Exporte des données vers un fichier JSON.
+Exporte des données vers un fichier JSON de la forme `{ "name": [ … ] }`.
 
 **Paramètres :**
 
-- `data` (any) — Données à exporter
-- `name` (string) — Nom de variable
-- `jsonify` (boolean) — Convertir en JSON (vs Lua)
-- `filename` (string, optionnel) — Nom du fichier de sortie
-- `export_path` (string, optionnel) — Répertoire d'export
+- `data` (table) — Données à exporter, parcourues par `pairs`
+- `name` (string) — Nom de la clé racine du fichier
+- `jsonify` (function) — Fonction `function(key, value) return string end` qui écrit une entrée JSON
+- `filename` (string, optionnel) — Nom du fichier de sortie (défaut : `name .. ".json"`)
+- `export_path` (string, optionnel) — Répertoire d'export, terminé par un séparateur (défaut : `VEAF_EXPORT_DIR`, sinon `lfs.writedir()`, sinon `TEMP`)
 
-**Retourne :** `boolean` — Indicateur de succès
+**Retourne :** Rien ; sans répertoire utilisable ou si le fichier ne s'ouvre pas, la fonction ne fait rien
 
 **Exemple :**
 ```lua
@@ -1255,8 +1286,141 @@ local missions = {
   {name = "CAP Alpha", type = "air"},
   {name = "Strike Bravo", type = "ground"}
 }
-veaf.exportAsJson(missions, "missions", true, "missions.json")
+veaf.exportAsJson(missions, "missions", function(key, value)
+  return "    " .. veaf.json.stringify(value)
+end, "missions.json")
 ```
+
+#### Autres fonctions publiques
+
+Ces fonctions de `veaf.lua` servent aussi aux mission makers et aux auteurs de modules.
+
+##### `veaf.registerModule(id, initFn, defaults, order)`
+
+Enregistre un module auprès du framework.
+
+**Paramètres :**
+
+- `id` (string) — Identifiant du module (`veafX.Id`)
+- `initFn` (function) — Fonction sans argument qui initialise le module
+- `defaults` (table, optionnel) — Valeurs par défaut fusionnées dans `veaf.config[id]`, sans écraser une valeur déjà posée
+- `order` (number, optionnel) — Ordre d'initialisation voulu (défaut : 100)
+
+**Retourne :** Rien
+
+##### `veaf.getConfig(moduleId)`, `veaf.setConfig(moduleId, key, value)`, `veaf.isEnabled(moduleId)`
+
+Lisent et écrivent la configuration d'un module, `veaf.config[moduleId]`.
+
+- `getConfig` retourne la table de configuration du module, ou une table vide.
+- `setConfig` pose une clé ; une clé `logLevel` règle aussitôt le niveau propre du logger du module.
+- `isEnabled` retourne `true` sauf si la configuration pose `enable = false`.
+
+##### `veaf.safeNumber(value, options)`
+
+Convertit un paramètre de marqueur en nombre, sans jamais lever d'erreur.
+
+**Paramètres :**
+
+- `value` (any) — Valeur saisie
+- `options` (table, optionnel) — `default` si la valeur n'est pas un nombre, `min` et `max` pour borner
+
+**Retourne :** `number` — La valeur bornée, ou `options.default`
+
+##### `veaf.safeNumberInRange(value, min, max)`
+
+Convertit un paramètre en nombre et le **rejette** s'il sort de `[min, max]`.
+
+**Retourne :** `number` ou `nil`
+
+##### `veaf.reportUnknownParameters(options, moduleLabel, requesterCoalition)`
+
+Signale au pilote, en un seul message, les mots-clés de marqueur qu'aucune règle ne reconnaît, avec une suggestion.
+
+**Paramètres :**
+
+- `options` (table) — Table produite par `veaf.parseMarkerText` avec `reportUnknownKeys`
+- `moduleLabel` (string) — `Id` du module appelant, le préfixe de ses lignes de log
+- `requesterCoalition` (number, optionnel) — Camp qui a posé le marqueur ; `nil` pour tous
+
+**Retourne :** `boolean` — `true` si quelque chose a été signalé ; l'appelant abandonne alors la commande
+
+##### `veaf.parseMarkerText(text, spec)`
+
+Analyse le texte d'un marqueur selon la spécification déclarée par un module (`commands`, `parameters`, `separator`, `validate`…).
+Les règles prêtes à l'emploi sont dans `veaf.markerRules` (`number`, `boundedNumber`, `text`, `flag`…).
+
+**Retourne :** `table` — Les options lues, ou `nil` si le texte n'est pas une commande de ce module
+
+##### `veaf.getUnitsInTriggerZone(zoneName, unitNames, moduleId)`
+
+Retourne les unités de la liste qui sont dans une zone trigger, circulaire ou quadrilatère.
+
+**Paramètres :**
+
+- `zoneName` (string) — Nom de la zone
+- `unitNames` (table) — Noms des unités à tester
+- `moduleId` (string, optionnel) — `Id` du module appelant, pour le log d'erreur
+
+**Retourne :** `table` — Les unités dans la zone, ou `nil` si la zone manque ou si sa forme est illisible (à distinguer d'une zone vide)
+
+##### `veaf.isGroupCombatEffective(groupOrName)`
+
+Dit si un groupe peut encore combattre : un site SAM sans radar de poursuite ne le peut plus, même s'il lui reste des lanceurs.
+
+**Paramètres :**
+
+- `groupOrName` (DCS Group ou string) — Groupe ou nom de groupe
+
+**Retourne :** `boolean` — `false` si le groupe a disparu, est vide ou ne peut plus combattre
+
+Les groupes particuliers se déclarent dans `veaf.ImportantUnitsByGroupPattern`.
+
+##### `veaf.findGroupByPartialName(name)`
+
+Retrouve un groupe à partir du nom donné à un spawn, que VEAF décore (`arty-1` devient `[b]-arty-1#7`).
+
+**Retourne :** `DCS Group` ou `nil` ; en cas d'ambiguïté, `nil` puis la liste des noms candidats
+
+##### `veaf.isTerrainValid(point, surfaces)`
+
+Dit si un point est sur l'une des surfaces données.
+
+**Paramètres :**
+
+- `point` (vec2 ou vec3) — Point à tester
+- `surfaces` (table ou string) — Nom de surface ou liste de noms (`veaf.DRIVABLE_TERRAIN`, `veaf.OPEN_WATER`, `veaf.WATER_TERRAIN`…)
+
+**Retourne :** `boolean`
+
+##### `veaf.resolveSideAndCountry(countryName, carrierSide)`
+
+Choisit le camp et le pays d'un spawn `country X`.
+Un pays absent des coalitions de la mission prend le camp de la commande, avec un pays de ce camp et un avertissement dans le log.
+
+**Retourne :** `number, string` — Le camp (0, 1 ou 2) puis le pays à utiliser
+
+##### `veaf.getStaticsOfCoalition(coa)`, `veaf.getUnitsNamesOfCoalition(includeStatics, coa)`, `veaf.getUnitsOfAllCoalitions(includeStatics)`
+
+Compléments de `veaf.getUnitsOfCoalition` : les statiques d'une coalition, les **noms** des unités, ou les unités de toutes les coalitions.
+
+##### `veaf.diag(loggerId, text, ...)`
+
+Écrit une ligne préfixée `DIAG|` au niveau info, quel que soit le niveau du module, quand `veaf.Diagnostics` vaut `true`.
+Sert à une session surveillée : activez-le par `module_settings` dans `mission.yaml`, puis désactivez-le.
+
+##### Alias de `veafGeo`
+
+`veafGeo.lua` expose aussi ces fonctions sous `veaf.` :
+
+- `veaf.getRandomPointInCircle(point, radius)` — Point aléatoire dans un cercle, en vec2 `{x, y}`
+- `veaf.toStringLL(lat, lon, acc, dms)` — Coordonnée lat/lon en texte
+- `veaf.toStringMGRS(mgrs, acc)` — Coordonnée MGRS en texte
+- `veaf.toStringBR(reference, position, altitude, metric)` — Relèvement et distance en texte
+- `veaf.pointInPolygon(point, polygon, maxAltitude)` — Le point est-il dans le polygone ?
+- `veaf.getUnitsInPolygon(unitNames, polygon, maxAltitude)` — Unités dans un polygone
+- `veaf.getUnitsInCircularZone(unitNames, zoneName)` — Unités dans une zone circulaire
+- `veaf.getAvgGroupPos(groupName)` — Position moyenne d'un groupe
 
 #### Classe Logger
 
@@ -1266,7 +1430,7 @@ La classe `veaf.Logger` fournit un logging structuré avec des niveaux.
 
 ```lua
 -- Loggers globaux
-veaf.loggers.setBaseLevel("info")  -- Définir le niveau par défaut
+veaf.loggers.setBaseLevel(veaf.Logger.LEVEL["info"])  -- Plafond global : un nombre
 local logger = veaf.loggers.new("MYMODULE", "debug")  -- Créer un logger
 local existingLogger = veaf.loggers.get("MYMODULE")  -- Obtenir un existant
 
@@ -1868,7 +2032,7 @@ Exécute une commande depuis le chemin interpréteur (noms d'unités). La coalit
 
 ##### `veafCommands.dispatchMarker(eventPos, event)`
 
-Gère un événement de modification de marqueur. Inverse la coalition (les événements marqueur rapportent le côté du poseur, pas celui de la cible), appelle tous les handlers enregistrés par ordre de priorité, et supprime le marqueur en cas de succès.
+Gère un événement de modification de marqueur. Inverse la coalition (les événements marqueur rapportent le camp du poseur, pas celui de la cible), appelle tous les handlers enregistrés par ordre de priorité, et supprime le marqueur en cas de succès.
 
 **Paramètres :**
 
@@ -2194,7 +2358,7 @@ Spawne une unité individuelle.
 - `code` (number, optionnel) — Code laser/TACAN
 - `freq` (number, optionnel) — Fréquence radio
 - `mod` (string, optionnel) — Modulation radio
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 - `hiddenOnMFD` (boolean, optionnel) — Masquer du MFD
 
 **Retourne :** `table` — Info du groupe spawné
@@ -2227,7 +2391,7 @@ Spawne un groupe prédéfini.
 - `hdg` (number, optionnel) — Cap
 - `spacing` (number, optionnel) — Espacement des unités
 - `groupName` (string, optionnel) — Nom de groupe forcé
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 - `hasDest` (vec3, optionnel) — Destination de déplacement
 - `hiddenOnMFD` (boolean, optionnel) — Masquer du MFD
 
@@ -2257,7 +2421,7 @@ Spawne un groupe d'infanterie avec paramètres.
 - `defense` (number) — Niveau de défense 0-5
 - `armor` (number) — Niveau de blindage 0-5
 - `size` (number) — Taille 0-5 (affecte le nombre d'unités)
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 - `hiddenOnMFD` (boolean, optionnel) — Masquer du MFD
 
 **Retourne :** `table` — Info du groupe
@@ -2331,7 +2495,7 @@ Spawne un convoi de véhicules avec waypoints.
 - `defense` (number) — Niveau de défense 0-5
 - `size` (number) — Taille 0-5
 - `armor` (number) — Niveau de blindage 0-5
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 - `hiddenOnMFD` (boolean, optionnel) — Masquer du MFD
 
 **Retourne :** `table` — Info du convoi
@@ -2389,7 +2553,7 @@ Spawne un vol CAP avec orbite de patrouille.
 - `speed` (number) — Vitesse (nœuds)
 - `capRadius` (number) — Rayon de la zone défendue, centrée au milieu de la branche (milles nautiques, 60 par défaut)
 - `skill` (string) — Niveau de compétence
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 - `hiddenOnMFD` (boolean, optionnel) — Masquer du MFD
 
 **Retourne :** `table` — Info du vol CAP
@@ -2397,7 +2561,7 @@ Spawne un vol CAP avec orbite de patrouille.
 **Description :**
 
 - Spawne l'appareil à la position
-- Crée une orbite racetrack à l'emplacement spécifié
+- Crée une orbite racetrack à l'emplacement indiqué
 - Démarre un watchdog pour surveiller et engager les cibles
 
 **Exemple :**
@@ -2424,7 +2588,7 @@ Spawne un contrôleur aérien avancé en vol (AFAC).
 - `mod` (string) — "AM" ou "FM"
 - `code` (number) — Code laser (ex : 1688)
 - `immortal` (boolean) — Indicateur invulnérable
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 - `hiddenOnMFD` (boolean, optionnel) — Masquer du MFD
 
 **Retourne :** `table` — Info AFAC
@@ -2461,7 +2625,7 @@ Renvoie aussi l'angle en degrés (nil sans vitesse).
 
 ##### `veafSpawn.spreadCapTargets(unitNames, targets)`
 
-Répartit les cibles (triées, la plus prioritaire d'abord) entre les avions de la CAP, en tournant.
+Répartit les cibles (triées, la plus prioritaire d'abord) entre les avions de la CAP, à tour de rôle.
 Renvoie une table nom d'avion → id de cible, vide avec une seule cible ou un seul avion.
 
 #### Cargo et logistique
@@ -2479,7 +2643,7 @@ Spawne un cargo CTLD.
 - `weightBias` (number, optionnel) — Préférence de poids (0-1)
 - `cargoSmoke` (boolean) — Ajouter un marqueur fumée
 - `unitName` (string, optionnel) — Nom du cargo
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 - `hiddenOnMFD` (boolean, optionnel) — Masquer du MFD
 
 **Retourne :** `table` — Info du cargo
@@ -2512,7 +2676,7 @@ Spawne un point d'armement et de ravitaillement avancé (FARP).
 - `side` (coalition) — Coalition
 - `hdg` (number, optionnel) — Cap
 - `spacing` (number) — Espacement des unités
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 - `hiddenOnMFD` (boolean, optionnel) — Masquer du MFD
 - `noFarpMarkers` (boolean, optionnel) — Ne pas créer de marqueurs
 - `code` (number, optionnel) — Code TACAN
@@ -2594,7 +2758,7 @@ Tire des fusées éclairantes de signalisation.
 
 ##### `veafSpawn.spawnIlluminationFlare(spawnSpot, radius, steps, power, height, heading, distance, speed)`
 
-Crée un patron d'illumination par fusées éclairantes.
+Crée un schéma d'éclairement par fusées éclairantes.
 
 **Paramètres :**
 
@@ -2667,13 +2831,13 @@ Supprime un dessin de la carte.
 
 ##### `veafSpawn.destroy(spawnSpot, radius, unitName)`
 
-Détruit les unités dans une zone ou une unité spécifique.
+Détruit les unités dans une zone, ou une unité précise.
 
 **Paramètres :**
 
 - `spawnSpot` (vec3) — Position
-- `radius` (number) — Rayon de recherche (0 pour unité spécifique)
-- `unitName` (string, optionnel) — Nom d'unité spécifique
+- `radius` (number) — Rayon de recherche (0 pour une unité précise)
+- `unitName` (string, optionnel) — Nom de l'unité visée
 
 **Retourne :** Rien
 
@@ -2694,7 +2858,7 @@ Téléporte un groupe à une position.
 
 - `spawnSpot` (vec3) — Destination
 - `name` (string) — Nom du groupe
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 
 **Retourne :** Rien
 
@@ -3238,7 +3402,7 @@ Active une mission.
 **Paramètres :**
 
 - `name` (string) — Nom de la mission
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 - `unitName` (string, optionnel) — Unité recevant les messages
 
 **Retourne :** Rien
@@ -3262,7 +3426,7 @@ Active une mission par index.
 **Paramètres :**
 
 - `number` (number) — Index de la mission
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 
 **Retourne :** Rien
 
@@ -3273,7 +3437,7 @@ Désactive une mission.
 **Paramètres :**
 
 - `name` (string) — Nom de la mission
-- `silent` (boolean, optionnel) — Supprimer les messages
+- `silent` (boolean, optionnel) — Masquer les messages
 - `unitName` (string, optionnel) — Unité recevant les messages
 
 **Retourne :** Rien
@@ -3724,7 +3888,7 @@ Canal que le plan radio de la mission donne au terrain (collection `bases` de `s
 
 ##### `veafCarrierOperations.startCarrierOperations(parameters)`
 
-Démarre les opérations de recovery du porte-avions.
+Démarre les opérations de récupération du porte-avions.
 
 **Paramètres :**
 
@@ -3981,28 +4145,32 @@ Analyse le texte d'un marqueur radio.
 }
 ```
 
-##### `veafRadio.transmitMessage(message, frequencies, modulations, name, coalition, position, quiet)`
+##### `veafRadio.transmitMessage(message, frequencies, modulations, name, coalition, position, quiet, voice)`
 
 Transmet un message via SRS.
 
 **Paramètres :**
 
 - `message` (string) — Texte du message (TTS)
-- `frequencies` (table) — Tableau de fréquences
-- `modulations` (table) — Tableau de modulations
+- `frequencies` (string) — Fréquences en MHz, séparées par des virgules : `"251.0,305.0"`
+- `modulations` (string) — Modulations, une par fréquence ou une pour toutes : `"AM,FM"`
 - `name` (string) — Nom/indicatif de la transmission
 - `coalition` (coalition, optionnel) — Coalition
 - `position` (vec3, optionnel) — Origine de la transmission
-- `quiet` (boolean, optionnel) — Supprimer la confirmation
+- `quiet` (boolean, optionnel) — Masquer la confirmation
+- `voice` (string, optionnel) — Nom d'une voix de la passerelle SRS VEAF ; sans effet avec `DCS-SR-ExternalAudio.exe`
 
 **Retourne :** Rien
+
+**Description :** Sur un serveur piloté par DCSServerBot (`dcsbot.sendBotTable` existe), le message part au plugin `srsgateway` du bot, qui le confie à la passerelle SRS VEAF ; `DCS-SR-ExternalAudio.exe` n'est pas lancé.
+Sans le bot, ou avec `veafRadio.SRS_VIA_DCSSERVERBOT = false`, la mission lance l'exe comme avant ([Faire parler la mission](mission-maker/scripts/veafGroundAI.md#srs-voice)).
 
 **Exemple :**
 ```lua
 veafRadio.transmitMessage(
   "À tous les appareils, retour à la base",
-  {251.0, 305.0},
-  {"AM", "AM"},
+  "251.0,305.0",
+  "AM,AM",
   "Tour",
   coalition.side.BLUE,
   airbasePos,
@@ -4016,8 +4184,8 @@ Joue un fichier MP3 via SRS.
 
 **Paramètres :**
 
-- `path` (string) — Chemin du fichier MP3
-- Autres paramètres identiques à `transmitMessage`
+- `path` (string) — Chemin du fichier MP3 ou OGG ; avec DCSServerBot, le fichier doit être dans un dossier autorisé du plugin `srsgateway`
+- Autres paramètres identiques à `transmitMessage`, sans `voice`
 
 **Retourne :** Rien
 
@@ -4025,8 +4193,8 @@ Joue un fichier MP3 via SRS.
 ```lua
 veafRadio.playToRadio(
   "D:\\Sounds\\airraid.mp3",
-  {305.0},
-  {"AM"},
+  "305.0",
+  "AM",
   "Alert",
   coalition.side.BLUE,
   nil,
@@ -4075,6 +4243,31 @@ Gère la naissance d'une unité (ajout au menu radio).
 ##### `veafRadio.initialize()`
 
 Initialise le module radio.
+
+**Retourne :** Rien
+
+---
+
+### veafRadioPresets.lua
+
+Envoie à DCSServerBot les canaux nommés du plan radio de la mission (Magic, Texaco, les patrouilles, les aérodromes), pour la radio du site VEAF.
+Le build écrit la liste dans `veaf-config.lua` (`veafRadioPresets.Plan`) et démarre le module ; rien à déclarer dans `mission.yaml`.
+Sans DCSServerBot dans la mission (pas de table `dcsbot`), rien ne part et rien ne casse.
+
+##### `veafRadioPresets.Plan`
+
+Les canaux : `{ side, kind, name, title, freq, mod }` chacun (`freq` en MHz, `mod` `"AM"` ou `"FM"`), écrits par le build depuis `src/presets.yaml` ([Préréglages radio](mission-maker/concepts/radio-presets.md#website)).
+
+##### `veafRadioPresets.send()`
+
+Envoie toute la liste au bot (commande `radioPresets`, avec `seq`, le compteur de la mission, et `theatre`).
+Le bot l'appelle aussi quand il se reconnecte à une mission qui tourne (`radioPresetsRequest`).
+
+**Retourne :** `true` quand la liste est partie ; `false` sans canal ou sans bot
+
+##### `veafRadioPresets.initialize()`
+
+Premier envoi `FIRST_SEND_SECONDS` (1 s, en temps de mission : il s'arrête quand le serveur est en pause) après le démarrage, puis toutes les `RETRY_SECONDS` (30 s) tant que le bot n'est pas là, `MAX_TRIES` (10) fois au plus.
 
 **Retourne :** Rien
 
@@ -4189,7 +4382,7 @@ Désactive le brouillard existant éventuel puis active l'objet de brouillard fo
 
 **Retourne :** L'objet brouillard activé
 
-**Constantes de brouillard pré-définies :** `veafWeather.FOG_DYNAMIC_HEAVY`, `FOG_DYNAMIC_MEDIUM`, `FOG_DYNAMIC_SPARSE`, `FOG_STATIC_HEAVY`, `FOG_STATIC_MEDIUM`, `FOG_STATIC_MEDIUM_LOW`, `FOG_STATIC_SPARSE`, `FOG_STATIC_SPARSE_LOW`, `FOG_STATIC_NO`.
+**Constantes de brouillard prédéfinies :** `veafWeather.FOG_DYNAMIC_HEAVY`, `FOG_DYNAMIC_MEDIUM`, `FOG_DYNAMIC_SPARSE`, `FOG_STATIC_HEAVY`, `FOG_STATIC_MEDIUM`, `FOG_STATIC_MEDIUM_LOW`, `FOG_STATIC_SPARSE`, `FOG_STATIC_SPARSE_LOW`, `FOG_STATIC_NO`.
 
 ---
 
@@ -4438,10 +4631,10 @@ end, {unitName = "Viper 1-1"}, veafRadio.USAGE_ForAll)
 
 ## Historique des versions
 
-- **v1.57.0** (veaf.lua) — Derniers utilitaires de base
-- **v1.59.3** (veafSpawn.lua) — Dernier système de spawn
-- **v2.2.1** (veafCombatMission.lua) — Dernier système de mission
-- **v1.15.3** (veafCasMission.lua) — Dernier système CAS
+- **v1.57.0** (veaf.lua) — Dernière version de la bibliothèque racine
+- **v1.59.3** (veafSpawn.lua) — Dernière version du système de spawn
+- **v2.2.1** (veafCombatMission.lua) — Dernière version du système de mission
+- **v1.15.3** (veafCasMission.lua) — Dernière version du système CAS
 
 ---
 

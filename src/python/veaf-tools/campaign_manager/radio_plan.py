@@ -33,7 +33,7 @@ COLLECTION = "campaign"
 #: Home Base's placeholder: frequencies no airfield of any theatre uses, so a pilot who forgets to set it
 #: calls nobody.
 _HOME_BASE_VHF = 118.025
-HOME_BASE = {"title": "Home Base", "freqs": {"vhf": _HOME_BASE_VHF, "uhf": 230.025}}
+HOME_BASE = {"title": "Home Base", "kind": "airfield", "freqs": {"vhf": _HOME_BASE_VHF, "uhf": 230.025}}
 
 #: The common air-to-ground frequency, free on every theatre.
 AIR_TO_GROUND = {"title": "Air-Sol", "freqs": {"uhf": 305.0}}
@@ -187,8 +187,77 @@ def _with_collection(lines: list[str], channels: dict[str, dict[str, Any]]) -> l
         freqs = ", ".join(f"{band}: {value}" for band, value in definition["freqs"].items())
         block.append(f"      {alias}:")
         block.append(f"        title: {definition['title']}")
+        # the collection's name gives the website no heading: each channel says its own
+        if definition.get("kind"):
+            block.append(f"        kind: {definition['kind']}")
         block.append(f"        freqs: {{ {freqs} }}")
     return [*lines[: start + 1], *block, *lines[start + 1 :]]
+
+
+def complete_campaign_kinds(campaign: CampaignDefinition, mission_folder: Path) -> bool:
+    """Add the `kind:` a channel of the plan's own collection lacks, in a folder written before it had one.
+
+    The plan is written once, with the folder; afterwards it is the mission maker's. So nothing else changes: no
+    list, no channel, no `kind:` already there. Home Base gets ``airfield``, each AWACS and tanker ``support``;
+    the air-to-ground channel stays without, which the website reads as ``other``.
+
+    Args:
+        campaign: The validated campaign.
+        mission_folder: The mission folder.
+
+    Returns:
+        Whether the file was written; ``False`` for a multi-mission campaign, a folder with no plan, or nothing
+        missing.
+    """
+    path = mission_folder / PRESETS_FILE
+    if campaign.mode != "persistent" or not path.is_file():
+        return False
+    with open(path, encoding="utf-8", newline="") as handle:
+        text = handle.read()
+    newline = "\r\n" if "\r\n" in text else "\n"
+    lines = text.split(newline)
+    start = next((i for i, line in enumerate(lines) if line.startswith("channels_collection:")), None)
+    head = (
+        None
+        if start is None
+        else next(
+            (i for i in range(start + 1, len(lines)) if lines[i].split("#")[0].rstrip() == f"    {COLLECTION}:"),
+            None,
+        )
+    )
+    if head is None:
+        return False
+    kinds = {"Home-Base": str(HOME_BASE["kind"])}
+    kinds.update(dict.fromkeys(_support_channels(campaign, mission_folder), "support"))
+    end = head + 1
+    while end < len(lines) and lines[end].strip() and _indent(lines[end]) > 4:
+        end += 1
+    block = lines[head + 1 : end]
+    completed: list[str] = []
+    index = 0
+    while index < len(block):
+        alias = block[index].split("#")[0].strip().rstrip(":")
+        children_end = index + 1
+        while children_end < len(block) and _indent(block[children_end]) > _indent(block[index]):
+            children_end += 1
+        children = block[index + 1 : children_end]
+        completed += [block[index], *children]
+        has_kind = any(child.strip().startswith("kind:") for child in children)
+        # a channel written in flow style (`Home-Base: { title: ... }`) has no child line to stand beside: left as is
+        if alias in kinds and children and not has_kind:
+            completed.append(f"{' ' * _indent(children[0])}kind: {kinds[alias]}")
+        index = children_end
+    updated = newline.join([*lines[: head + 1], *completed, *lines[end:]])
+    if updated == text:
+        return False
+    try:
+        yaml.safe_load(updated)
+    except yaml.YAMLError:
+        # a plan edited by hand in a shape this text edit does not foresee: left untouched rather than broken
+        return False
+    with open(path, "w", encoding="utf-8", newline="") as handle:
+        handle.write(updated)
+    return True
 
 
 def write_campaign_radio_plan(campaign: CampaignDefinition, mission_folder: Path) -> bool:
@@ -211,7 +280,8 @@ def write_campaign_radio_plan(campaign: CampaignDefinition, mission_folder: Path
     lists = campaign_radio_plan(campaign, presets, support)
     newline = "\r\n" if "\r\n" in text else "\n"
     lines = text.split(newline)
-    lines = _with_collection(lines, {"Home-Base": HOME_BASE, "Air-Sol": AIR_TO_GROUND, **support})
+    support_kind = {alias: {**definition, "kind": "support"} for alias, definition in support.items()}
+    lines = _with_collection(lines, {"Home-Base": HOME_BASE, "Air-Sol": AIR_TO_GROUND, **support_kind})
     for radio, entries in lists.items():
         lines = _replace_list(lines, campaign.player_side, radio, entries)
     updated = newline.join(lines)

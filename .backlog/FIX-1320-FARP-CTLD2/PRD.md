@@ -1,6 +1,6 @@
 # FIX-1320-FARP-CTLD2 — a VEAF FARP is a CTLD troop zone again, and loses both zones when destroyed
 
-Status: 🧑 waiting-human — the local check R57 of `DCS-SESSION-TODO.md`: troops at a `-farp`, then nothing left once it is destroyed (David's DCS, through the bridge, no pilot)
+Status: ✅ done — R57 seen in game 2026-12-07; what it found is FIX-DCS-CHECKS-2026-12-07 ticket 05
 
 Issue [#1320](https://github.com/VEAF/VEAF-Mission-Creation-Tools/issues/1320), opened by Sharko on 2026-11-19. David, 2026-12-03: fix it now.
 

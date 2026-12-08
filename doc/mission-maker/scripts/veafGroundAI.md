@@ -43,7 +43,7 @@ automatique — vous le choisissez, et vous le réutilisez pour tous ses ordres.
 | `_gc arty-1, groupname ARTY-1` | idem, en nommant le groupe DCS au lieu de le chercher |
 | `_gc mabatterie, groupname arty-1` | idem, sur un groupe apparu par une commande VEAF |
 | `_gc arty-1, aim 37T GG 12345 12345` | tir de réglage sur cette position |
-| `_gc arty-1, correction 09050` | décale le dernier point visé et retire ([le réglage du tir](#fire-adjustment)) |
+| `_gc arty-1, correction 09050` | décale le dernier point visé et tire à nouveau ([le réglage du tir](#fire-adjustment)) |
 | `_gc arty-1, fire` | tir d'efficacité au dernier point visé |
 | `_gc arty-1, fire 37T GG 12345 12345, shells 40-80` | tir d'efficacité sur une position donnée |
 | `_gc arty-1, status` | affiche ce que la batterie est en train de faire |
@@ -58,7 +58,7 @@ automatique — vous le choisissez, et vous le réutilisez pour tous ses ordres.
 
 | Paramètre | Description |
 |-----------|-------------|
-| `groupname` | Nom du groupe DCS à piloter. **Un fragment suffit** : le groupe que `-arty, unitname arty-1` fait apparaître s'appelle en réalité `[b]-arty-1#7`, et `groupname arty-1` le trouve. Si plusieurs groupes correspondent, la commande est refusée et les noms trouvés vous sont dits — plutôt que d'en choisir un au hasard. Sur un `set`, si vous omettez le paramètre, le module cherche le groupe allié **le plus proche du marqueur, dans un rayon de 250 mètres** — et vous le dit s'il n'en trouve aucun. |
+| `groupname` | Nom du groupe DCS à piloter. **Un fragment suffit** : le groupe que `-arty, unitname arty-1` fait apparaître s'appelle en réalité `[b]-arty-1#7`, et `groupname arty-1` le trouve. Si plusieurs groupes correspondent, la commande est refusée et les noms trouvés vous sont donnés — plutôt que d'en choisir un au hasard. Sur un `set`, si vous omettez le paramètre, le module cherche le groupe allié **le plus proche du marqueur, dans un rayon de 250 mètres** — et vous le signale s'il n'en trouve aucun. |
 | `target` | Les coordonnées, si vous préférez les écrire séparément plutôt qu'après `aim` ou `fire` ([les formats acceptés](#coordinate-formats)). |
 | `shells` | Nombre d'obus. Accepte une plage aléatoire, par exemple `40-80`. |
 | `radius` | Dispersion du tir, en mètres. Accepte aussi une plage. |
@@ -84,7 +84,7 @@ _gc arty-1, fire, shells 40-80, radius 50-150
 |-------|-------|-----------------|------------------|
 | `aim` | Tir de réglage : quelques obus pour ajuster | 2 | 10 m |
 | `fire` | Tir d'efficacité | 40 | 100 m |
-| `correct` *(ou `correction`)* | Décale le dernier point visé et retire dessus | 2 | 10 m |
+| `correct` *(ou `correction`)* | Décale le dernier point visé et tire à nouveau dessus | 2 | 10 m |
 
 `aim` et `fire` prennent les coordonnées **juste après le mot** : `aim 37T GG 12345 12345`. `correct`
 prend son décalage de la même façon : `correction 09050`.
@@ -161,17 +161,17 @@ Le pilote automatique de convoi fait le travail à sa place, **sans personne aux
 1. **Il guette.** Toutes les 30 s, il cherche les véhicules ennemis à moins de 5 km (plus une minute de route à sa vitesse). Tant qu'il y en a, il vérifie toutes les 3 s s'il les voit — le relief entre eux compte, la végétation non (voir les [limites](#limitations)).
 2. **Il réagit au premier qui compte** : un ennemi en vue à moins de 3 km, ou le premier tir reçu (artillerie, avion, embuscade invisible).
 3. **Il se scinde.** Les véhicules non armés (camions…) partent **immédiatement** se replier, dans leur propre groupe, nommé `<convoi> unarmed`. Les véhicules armés restent dans le groupe du convoi, qui garde son nom.
-4. **Les armés combattent ou se replient.** Chaque véhicule a une valeur de combat : char 4, véhicule de combat d'infanterie 3, blindé de transport, AAA ou autre véhicule armé 1, non armé 0. Si les armés valent au moins 1,5 fois les ennemis en vue, ils **vont au contact** jusqu'à 900 m de l'ennemi le plus proche, alarme rouge, feu à volonté ; sinon ils se replient à leur tour. Un avion ou un tir venu de plus de 3 km ne se combat pas : on se replie. Un ennemi au sol seulement **vu**, lui, compte pour sa valeur, où qu'il soit : un fantassin aperçu à 3,2 km vaut 1, pas plus.
+4. **Les armés combattent ou se replient.** Chaque véhicule a une valeur de combat : char 4, véhicule de combat d'infanterie 3, blindé de transport, AAA ou autre véhicule armé 1, non armé 0. Si les armés valent au moins 1,5 fois les ennemis en vue, ils **vont au contact** jusqu'à 900 m de l'ennemi le plus proche, alerte rouge, feu à volonté ; sinon ils se replient à leur tour. Un avion ou un tir venu de plus de 3 km ne se combat pas : on se replie. Un ennemi au sol seulement **vu**, lui, compte pour sa valeur, où qu'il soit : un fantassin aperçu à 3,2 km vaut 1, pas plus.
    Un **convoi d'assaut** de la [campagne](../CAMPAIGN.md#assault-convoys) assez fort, à moins de 5 km de sa cible, ne s'arrête pas à 900 m : il roule hors route jusqu'au centre de la zone qu'il doit prendre, en tirant, car la garnison qu'il attaque reste en vue et le contact ne finirait jamais.
    Frappé par ce qu'il ne peut pas combattre — des avions, un canon hors de sa portée —, un convoi d'assaut ne se replie pas : il reprend sa route, puisqu'il ne distancera pas un avion ; le 17/11/2026, le repli avait ramené chez lui l'assaut de la campagne sur Hatay sous le feu d'un joueur.
    Un tir dont DCS ne donne que l'obus est compté pour le véhicule qui l'a tiré, ou ignoré si DCS ne le dit pas : un obus n'est jamais une menace.
    **Quand personne ne tire**, un ennemi en vue mais pas un coup tiré ni reçu par le convoi pendant **2 minutes**, et ses armés à l'arrêt, ils foncent vers l'ennemi le plus proche, jusqu'à 300 m de lui (à mi-chemin quand il est à moins de 600 m), et recommencent toutes les 2 minutes tant que personne ne tire : DCS ne fait pas toujours ouvrir le feu à des véhicules arrêtés face à un ennemi, et c'est en roulant qu'ils tirent. Un convoi qui se replie ne le fait jamais.
    **Le chemin est vérifié avant**, tous les 25 m : pas d'eau (DCS ne dit pas quels véhicules nagent, aucun n'est donc supposé nager), pas de pente plus raide que ce que monte le moins capable de ses véhicules. De l'eau sur le chemin, le convoi s'arrête sur sa rive ; une pente en travers, il la contourne, en tournant autour de l'ennemi de 20, 40 puis 60°. Sans rien d'atteignable, il n'essaie pas, et `dcs.log` le dit en une ligne. Le 21/11/2026, un convoi rouge était envoyé sur le point exact d'un ennemi, un seul tronçon hors route d'un kilomètre, et n'a jamais bougé : DCS ne donne aucune route à un groupe dont un seul tronçon est impossible.
-   **25 secondes après chaque ordre**, le convoi vérifie qu'il a bougé ; sinon, `dcs.log` le dit, et il refonce aussitôt vers l'ennemi, vers un autre point, au lieu d'attendre 2 minutes.
+   **25 secondes après chaque ordre**, le convoi vérifie qu'il a bougé ; sinon, `dcs.log` le dit, et il fonce de nouveau aussitôt vers l'ennemi, vers un autre point, au lieu d'attendre 2 minutes.
    **Quand foncer ne le fait pas avancer** — 3 fois de suite sans se rapprocher de 50 m de l'ennemi —, il abandonne et reprend sa route ; l'ennemi qu'il n'a pas pu atteindre ne relance plus le combat en restant en vue, seulement en tirant. Le 21/11/2026, un convoi rouge a foncé toutes les 2 minutes sur un ennemi à 956 m, toute la soirée, sans bouger d'un mètre.
 5. **S'il se replie, il appelle à l'aide**, à sa coalition, sous la forme d'un appel *troops in contact* : sa position (coordonnées et MGRS), le nombre et le type d'ennemis, leur cap et leur distance. Un **fumigène rouge** marque l'ennemi le plus proche, un **vert** le convoi, renouvelés toutes les 5 minutes tant que le contact dure. Si la mission sait parler ([SRS configuré](#srs-voice)), le même appel passe en voix sur 243 et 121,5 MHz AM.
    **Seulement si son camp a des pilotes connectés**, vérifié au moment de l'appel et à chaque renouvellement : les fumigènes et l'appel sont pour eux, et sans eux ils ne font que montrer le convoi à l'ennemi. Un convoi rouge d'une campagne où personne ne vole rouge se replie donc sans fumigène et sans appel.
-   Assez fort pour combattre, il ne demande rien : un message d'information dit le contact, le nombre d'ennemis, leur cap et leur distance, sans fumigène.
+   Assez fort pour combattre, il ne demande rien : un message d'information signale le contact, le nombre d'ennemis, leur cap et leur distance, sans fumigène.
    Dans les deux cas, un **marqueur F10** montre le convoi à sa coalition tant que le contact dure (« Mule — convoi au contact »), suivi toutes les 15 s, et retiré quand le contact est fini.
 6. **Il se replie à couvert** : vers le lieu ami le plus proche (une zone de campagne de son camp, un de ses aérodromes), en passant par un point que le relief ou une ville cache à l'ennemi ; s'il n'y en a aucun, le plus court chemin hors de portée.
 7. **Après le contact.** Une minute sans rien voir ni rien recevoir :
@@ -181,7 +181,7 @@ Le pilote automatique de convoi fait le travail à sa place, **sans personne aux
 
 Un convoi rouge fait exactement la même chose, du côté rouge.
 
-**Il parle comme un équipage à la radio**, en commençant par son **indicatif** : « Mule, contact avant, 3 ennemis à 2500 m au 045, on engage le combat. » La direction (avant, arrière, gauche, droite) est donnée par rapport au cap du convoi. Le compte rendu de contact vient d'abord ; les messages tactiques (« les véhicules non armés se replient ») suivent 15 s plus tard.
+**Il parle comme un équipage à la radio**, en commençant par son **indicatif** : « Mule, contact avant, 3 ennemis à 2500 m au 045, on engage le combat. » La direction (avant, arrière, gauche, droite) est donnée par rapport au cap du convoi. Le compte rendu de contact vient d'abord ; les messages tactiques (« les véhicules non armés se replient ») suivent une quinzaine de secondes plus tard.
 
 ### Quels groupes {#convoy-groups}
 
@@ -190,7 +190,7 @@ Un convoi rouge fait exactement la même chose, du côté rouge.
 - Un groupe de l'éditeur de missions, listé dans `mission.yaml` ([plus bas](#configuration-missionyaml)).
 - N'importe quel groupe, en jeu : `_gc <nom>, convoy`, le marqueur posé sur le groupe (ou avec `groupname`).
 
-Chaque convoi a un **indicatif**, qui est aussi le nom que `_gc` utilise pour lui : le nom donné dans `_gc <nom>, convoy`, sinon le premier libre d'une liste de bêtes de somme (Mule, Bison, Yak, Lama, Zebu, Buffle, Chameau…), sans accents pour se taper facilement ; une fois la liste épuisée, elle repart avec un numéro (`Mule 2`). `_gc <indicatif>, status` le rappelle, avec le nom DCS du groupe ; un fragment de l'indicatif suffit.
+Chaque convoi a un **indicatif**, qui est aussi le nom que `_gc` utilise pour lui : le nom donné dans `_gc <nom>, convoy`, sinon le premier libre d'une liste de bêtes de somme (Mule, Bison, Yak, Lama, Zebu, Buffle, Chameau…), sans accents, pour être faciles à taper ; une fois la liste épuisée, elle repart avec un numéro (`Mule 2`). `_gc <indicatif>, status` le rappelle, avec le nom DCS du groupe ; un fragment de l'indicatif suffit.
 
 ### Les ordres {#convoy-orders}
 
@@ -207,7 +207,11 @@ Ce sont aussi ces marqueurs qu'un maître du jeu envoie pour diriger un convoi.
 
 ### Faire parler la mission {#srs-voice}
 
-La voix passe par SRS (`DCS-SR-ExternalAudio.exe`). VEAF lit sa configuration dans `Saved Games\DCS\DCS-SimpleRadio-Standalone\SRS_for_scripting_config.lua`, sur la machine qui héberge la mission ; sans ce fichier, l'appel part en texte seulement :
+Sur un serveur piloté par DCSServerBot, la voix passe par le bot : la mission lui envoie le message (`dcsbot.sendBotTable`), son plugin `srsgateway` le confie à la passerelle SRS VEAF, et rien n'est lancé sur la machine.
+Il faut alors que le bot ait ce plugin, configuré (adresse de la passerelle, clé) ; la configuration SRS ci-dessous ne sert plus.
+Pour garder l'ancien chemin sur un serveur dont le bot n'a pas ce plugin, mettre `veafRadio.SRS_VIA_DCSSERVERBOT = false` dans un script de la mission.
+
+Sans DCSServerBot, la voix passe par SRS (`DCS-SR-ExternalAudio.exe`). VEAF lit sa configuration dans `Saved Games\DCS\DCS-SimpleRadio-Standalone\SRS_for_scripting_config.lua`, sur la machine qui héberge la mission ; sans ce fichier, l'appel part en texte seulement :
 
 ```lua
 if not SERVER_CONFIG then SERVER_CONFIG = {} end
@@ -223,7 +227,7 @@ STTS.EXECUTABLE = SERVER_CONFIG.SRS_EXECUTABLE
 `SRS_DIRECTORY` est le dossier qui contient `DCS-SR-ExternalAudio.exe` (un sous-dossier `ExternalAudio` sur les versions récentes de SRS), `SRS_PORT` le port du serveur SRS.
 Il faut aussi que la mission ait accès à `os` : un `MissionScripting.lua` qui le retire, comme le fait celui d'origine de DCS, rend la mission muette.
 
-**Qui entend l'appel** : il est émis pour la coalition du convoi, mais 243 et 121,5 MHz sont des fréquences de garde, que les pilotes des deux camps écoutent. D'après le fonctionnement de SRS, l'ennemi ne l'entend pas seulement si le serveur SRS sépare les coalitions (*coalition audio security*) — non mesuré en jeu.
+**Qui entend l'appel** : il est émis pour la coalition du convoi, mais 243 et 121,5 MHz sont des fréquences de garde, que les pilotes des deux camps écoutent. D'après le fonctionnement de SRS, l'ennemi cesse de l'entendre seulement si le serveur SRS sépare les coalitions (*coalition audio security*) — non mesuré en jeu.
 
 ---
 
@@ -236,15 +240,15 @@ utilisent ce module :
 |-------|---------------|
 | `-ai_set` | `_gc` — attache un pilote automatique au groupe le plus proche ; écrivez son nom derrière |
 | `-arty1`, `-arty2`, `-arty3` | Fait apparaître une batterie **et** lui attache son pilote automatique nommé `arty-1`, `arty-2`, `arty-3` |
-| `-arty1_aim`, `-arty2_aim`, `-arty3_aim` | Ordre de réglage à la batterie correspondante |
-| `-arty1_fire`, `-arty2_fire`, `-arty3_fire` | Ordre d'efficacité à la batterie correspondante |
+| `-arty1_aim`, `-arty2_aim`, `-arty3_aim` | Ordre de réglage à la batterie correspondante (dispersion 15 à 30 m) |
+| `-arty1_fire`, `-arty2_fire`, `-arty3_fire` | Ordre d'efficacité à la batterie correspondante (40 à 80 obus, dispersion 50 à 150 m) |
 
-Ces alias de tir **se terminent volontairement sur `target` sans valeur** : vous écrivez les
-coordonnées juste après, et elles complètent l'ordre.
+Ces alias de tir **se terminent volontairement par le verbe `aim` ou `fire`, sans valeur** : vous écrivez les coordonnées juste après, et elles deviennent la valeur du verbe.
+Leurs obus et leur dispersion remplacent les valeurs par défaut des [trois ordres](#order-syntax).
 
 ```
 -arty1                          # la batterie apparaît et son pilote automatique démarre
--arty1_aim 42 N 42 E            # elle se règle sur ces coordonnées
+-arty1_aim 37T GG 12345 12345   # elle se règle sur ces coordonnées
 -arty1_fire                     # puis tire pour de bon, sur la même cible
 ```
 

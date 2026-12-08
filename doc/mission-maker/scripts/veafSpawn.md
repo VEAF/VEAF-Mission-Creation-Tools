@@ -16,9 +16,9 @@
 
 ## Dépendances
 
-- `veafMarkers` — pour la gestion des événements de marqueur
+- `veafUnits` — base des types d'unités (le build l'ajoute avec `SPAWN`)
 - `veafRadio` — pour le menu radio
-- `veafSecurity` — pour les vérifications de permissions (optionnel)
+- `veafSecurity` — pour les vérifications de permissions : toute commande qui n'est pas ouverte à tous la consulte
 
 ---
 
@@ -28,7 +28,7 @@
 veafSpawn.initialize()
 ```
 
-À appeler après tous les autres modules dont veafSpawn dépend.
+> **Activé par défaut** dans le `mission.yaml` livré (`SPAWN: true` sous `modules:`) ; le build appelle `initialize()` pour vous, après les modules dont veafSpawn dépend.
 
 ---
 
@@ -39,7 +39,7 @@ veafSpawn.initialize()
 | `veafSpawn.SpawnKeyphrase` | `"_spawn"` | Préfixe du marqueur déclencheur de spawn |
 | `veafSpawn.DestroyKeyphrase` | `"_destroy"` | Préfixe de la commande de destruction |
 | `veafSpawn.TeleportKeyphrase` | `"_teleport"` | Préfixe de la commande de téléportation |
-| `veafSpawn.IlluminationFlareAglAltitude` | `1000` | Altitude par défaut des fusées (m AGL) |
+| `veafSpawn.IlluminationFlareAglAltitude` | `1000` | Déclarée mais non lue : l'altitude par défaut des fusées (1000 m au-dessus du sol) est écrite en dur dans la commande `flare` |
 | `veafSpawn.ShellingInterval` | `5` | Secondes entre les tirs |
 | `veafSpawn.AFAC.maximumAmount` | `8` | Nombre maximum d'AFAC simultanés par coalition |
 | `veafSpawn.HideRadioMenu` | `false` | Masquer le sous-menu Spawn dans le F10 |
@@ -53,7 +53,7 @@ veafSpawn.initialize()
 
 ```
 _spawn unit, name [DCS_TYPE]
-_spawn unit, name T-80UD, hdg 270, spacing 50
+_spawn unit, name T-80UD, hdg 270
 ```
 
 Un **avion** ne peut pas être créé ainsi (la commande le refuse) : passez par une patrouille CAP. Un
@@ -66,9 +66,8 @@ Un **avion** ne peut pas être créé ainsi (la commande le refuse) : passez par
 - `alt` — altitude (pieds) ; pour un hélicoptère, la hauteur de sa tâche
 - `side` — coalition
 - `country` — pays
-- `skill` — niveau de compétence IA
-- `spacing` — espacement entre unités (mètres)
-- `immortal` — unités invulnérables
+
+`skill`, `spacing` et `immortal` sont acceptés par le marqueur mais ignorés par `_spawn unit`.
 
 ### Faire apparaître un groupe prédéfini
 
@@ -76,7 +75,7 @@ Un **avion** ne peut pas être créé ainsi (la commande le refuse) : passez par
 _spawn group, name [NOM_GROUPE]
 ```
 
-L'alias de groupe doit exister dans la **base de spawn** : celle intégrée (ex. `sa2`, `sa3`, …) ou votre `src/spawn-groups.yaml` optionnel qui l'étend/la surcharge. La base vit en YAML et est injectée dans le `.miz` au build (pas de Lua à éditer). Voir [Référence Pipeline — données de spawn](../../PIPELINE_REFERENCE.md).
+L'alias de groupe doit exister dans la **base de spawn** : celle intégrée (ex. `sa2`, `sa3`, …) ou votre `src/spawn-groups.yaml` optionnel qui la complète ou la remplace. La base est écrite en YAML et est injectée dans le `.miz` au build (pas de Lua à éditer). Voir [Référence Pipeline — données de spawn](../../PIPELINE_REFERENCE.md).
 
 > **Une faute de frappe annule la commande.** Si un paramètre n'est pas reconnu (ex. `headng` au lieu de `heading`), le spawn n'est **pas** effectué et le pilote reçoit un indice (*vouliez-vous dire « heading » ?*). Corrigez le texte du marqueur et réessayez.
 
@@ -124,7 +123,7 @@ _spawn cap, name Su-27, alt 25000, capradius 20
 
 **Options :**
 
-- `name` — type d'avion
+- `name` — un morceau du nom d'un template d'avion `veafSpawn-…` de la mission (`Su-27` trouve `veafSpawn-Su-27…`)
 - `alt` — altitude de patrouille (pieds) ; jamais moins de 150 m au-dessus du sol sous le point d'apparition, l'altitude est relevée sinon (DCS ne remonte pas un avion trop bas : il s'écrase dans les arbres)
 - `hdg` — cap initial
 - `speed` — vitesse de patrouille (nœuds)
@@ -145,11 +144,11 @@ L'aspect de la cible compte aussi : à distance égale, un avion qui vient vers 
 Un avion qui s'éloigne à plus de 40 km de la patrouille n'est pas engagé du tout : elle reste sur sa zone au lieu de le poursuivre.
 Face à plusieurs cibles, chaque avion de la patrouille reçoit la sienne, les plus prioritaires d'abord ; face à une seule, tous vont dessus.
 
-Pour retirer une patrouille, poser un marqueur `_destroy, radius <mètres>` sur elle (voir [Détruire des unités](#destroy)) ; tout ce qui se trouve dans le cercle disparaît avec elle, au sol comme en vol.
+Pour retirer une patrouille, posez un marqueur `_destroy, radius <mètres>` sur elle (voir [Détruire des unités](#destroy)) ; tout ce qui se trouve dans le cercle disparaît avec elle, au sol comme en vol.
 
-Une patrouille faite à partir d'un modèle de groupe dont le premier point de route ne porte aucune
-consigne vole sans les réglages voulus par l'auteur du modèle (radar, ECM, règles d'engagement). Le cas
-est signalé dans le journal DCS, avec le nom du modèle en cause.
+Une patrouille faite à partir d'un template de groupe dont le premier point de route ne porte aucune
+consigne vole sans les réglages voulus par l'auteur du template (radar, ECM, règles d'engagement). Le cas
+est signalé dans le journal DCS, avec le nom du template en cause.
 
 ### Faire apparaître un AWACS {#awacs}
 
@@ -178,7 +177,7 @@ L'escorte d'un AWACS s'appelle `<nom de l'AWACS> escort`.
 Un AWACS apparu en cours de mission n'a pas de fiche dans l'éditeur : `_move` et le menu des ressources ne savent ni le déplacer ni le faire réapparaître, lui ou son escorte.
 
 > ⚠️ Un AWACS ajouté à Skynet couvre les sites SAM de son camp et les garde sous le contrôle du réseau.
-> Le lot `INVESTIGATE-SKYNET-AWACS-BLIND` enquête sur des A-50 enrôlés qui n'ont vu aucun contact pendant toute une session.
+> Le lot `INVESTIGATE-SKYNET-AWACS-BLIND` enquête sur des A-50 intégrés au réseau qui n'ont vu aucun contact pendant toute une session.
 > Si les SAM de votre mission restent éteints avec un AWACS en l'air, essayez `skynet false`.
 
 ### Faire apparaître une escorte {#escort}
@@ -197,38 +196,38 @@ L'escorte apparaît à 3 km derrière l'avion escorté, à son altitude.
 Elle reçoit la tâche DCS `Escort` : elle le suit, et engage les aéronefs ennemis jusqu'à 60 km de lui.
 Ses règles d'engagement sont mises à « tir sur les cibles désignées » après les réglages du template, pour qu'un template prévu pour tenir son feu ne donne pas une escorte qui ne défend rien.
 
-**Pour escorter son propre avion, le menu F10 suffit** : *F10 → VEAF → APPARITION → +Escorte-moi (fox3)* ou *(fox2)* (le `+` marque une commande protégée).
+**Pour escorter son propre avion, le menu F10 suffit** : *F10 → Autres → VEAF → APPARITION → +Escorte-moi (fox3)* ou *(fox2)* (le `+` marque une commande protégée).
 La commande demande le même niveau que `-escort` (pilote connu).
-Un refus dit pourquoi : aucun modèle d'escorte pour votre camp, ou une escorte qui n'a pas pu apparaître ; le journal DCS le note aussi.
+Un refus dit pourquoi : aucun template d'escorte pour votre camp, ou une escorte qui n'a pas pu apparaître ; le journal DCS le note aussi.
 Une mission peut changer les entrées proposées en remplaçant `veafSpawn.EscortRadioMenuTemplates` (par défaut `{ "fox3", "fox2" }`).
 
 ### Faire apparaître un AFAC/JTAC
 
 ```
-_spawn afac, name A-10C, freq 133.0, mod AM, laser 1688, alt 15000
+_spawn afac, laser 1688, alt 15000
 ```
 
 **Options :**
 
-- `name` — type d'avion
-- `freq` — fréquence radio
+- `name` — un morceau du nom d'un template d'avion `veafSpawn-…` de la mission (défaut : `mq-9`, le MQ-9 Reaper)
+- `freq` — fréquence radio du JTAC ; `laser` la règle aussi, donc écrivez `freq` **après** `laser` pour la changer
 - `mod` — modulation (`AM` ou `FM`)
 - `laser` — code laser, entre `1111` et `1688`. Les trois derniers chiffres valent chacun de 1 à 8 (pas de `0`, pas de `9`) : `1688` convient, `1690` non. Un code impossible est ignoré et le code par défaut (`1688`) reste en vigueur.
-- `alt` — altitude d'orbite (pieds)
+- `alt` — altitude d'orbite (pieds) ; 8 000 pieds ou moins est remonté à 15 000
 - `speed` — vitesse d'orbite (nœuds)
 - `immortal` — unité invulnérable
 
 ### Faire apparaître un convoi
 
-Placer deux marqueurs : un avec la commande (départ), un comme destination.
+Le marqueur qui porte la commande donne le départ ; la destination est un [point nommé](veafNamedPoints.md) ou des coordonnées.
 
 ```
-_spawn convoy, dest [NOM_MARQUEUR_DEST], speed 50, defense 2, armor 2, size 3
+_spawn convoy, dest [POINT_NOMMÉ], speed 50, defense 2, armor 2, size 3
 ```
 
 **Options :**
 
-- `dest` — nom du marqueur de destination
+- `dest` — destination : nom d'un point nommé, ou coordonnées
 - `speed` — vitesse du convoi (km/h)
 - `defense [0-5]` — niveau de défense aérienne
 - `armor [0-5]` — niveau de blindage
@@ -278,8 +277,15 @@ _spawn smoke, color green, shells 5
 ### Faire apparaître des fusées éclairantes
 
 ```
-_spawn flare, power 1000000, shells 5, heading 90, distance 500
+_spawn flare
+_spawn flare, power 500, shells 5, heading 90, distance 2
 ```
+
+Commande ouverte à tous. Chaque salve tire 5 à 10 fusées dans le rayon `radius`, à `alt` mètres au-dessus du sol (défaut 1000), et une salve part environ toutes les 45 secondes.
+
+- `power` — puissance de chaque fusée, en milliers (défaut `100`, soit 100 000 pour DCS) ; restez entre `100` et `1000`
+- `shells` — nombre de salves
+- `heading` et `distance` — fait avancer les salves dans cette direction, sur cette distance en **nautiques** ; avec `distance`, donnez au moins deux salves
 
 ### Tirer une fusée de signal
 
@@ -298,14 +304,14 @@ _spawn bomb, power 500, shells 3
 ### Faire apparaître un FARP
 
 ```
-_spawn farp, name "FARP Alpha", side blue
+_spawn farp, name FARP Alpha, side blue
 ```
 
 ### Faire apparaître une balise radio {#beacon}
 
 ```
 _spawn beacon
-_spawn beacon, name "Balise Alpha", side red
+_spawn beacon, name Balise Alpha, side red
 -beacon
 ```
 
@@ -320,7 +326,7 @@ La balise est posée **exactement là où vous avez déposé le marqueur**, sans
 commandes qui font apparaître des groupes.
 
 !!! note "Les fréquences sont choisies par CTLD, pas par vous"
-    CTLD les tire de ses propres réserves pour éviter les collisions entre balises, et n'expose aucun
+    CTLD les tire de ses propres réserves pour éviter les collisions entre balises, et n'offre aucun
     moyen d'en demander une précise. C'est pourquoi la commande **vous les annonce** au lieu de les
     accepter en paramètre : une balise dont personne ne connaît la fréquence ne sert à rien.
 
@@ -348,14 +354,14 @@ _destroy, unitname Tank-1
 |--------|--------|-------------|
 | `unitname` | — | détruit l'unité, le static ou le groupe qui porte ce nom, et rien d'autre |
 | `name` | — | synonyme de `unitname` ; si les deux sont écrits, `unitname` l'emporte |
-| `radius` | 150 | sans nom : détruit toutes les unités et tous les statics dans ce rayon autour du marqueur, en mètres |
+| `radius` | 0 | sans nom : détruit toutes les unités et tous les statics dans ce rayon autour du marqueur, en mètres. Donnez-le toujours : sans lui, le cercle est nul (l'alias `-destroy` passe `radius 100`) |
 
 Sans `unitname` ni `name`, la commande vide le cercle : vérifiez le nom avant de valider le marqueur.
 
 ### Chaque pilote retire ses propres spawns {#own-spawns}
 
 Le runtime retient, pour chaque pilote, les groupes que ses marqueurs ont fait apparaître : alias ou commande brute (`_spawn`, `_cas`, convoi, FARP, FOB…), rangés sous l'auteur du marqueur.
-Il les retire lui-même depuis **F10 → VEAF → APPARITION → Page suivante → Mes spawns → [son nom]**, tout d'un coup ou marqueur par marqueur ; le [guide du pilote](../../pilot/GUIDE.md#remove-your-spawns) décrit le menu.
+Il les retire lui-même depuis **F10 → Autres → VEAF → APPARITION → Page suivante → Mes spawns → [son nom]**, tout d'un coup ou marqueur par marqueur ; le [guide du pilote](../../pilot/GUIDE.md#remove-your-spawns) décrit le menu.
 
 Rien à configurer : le menu vient avec le module, sous le menu *APPARITION* (il n'apparaît pas si `veafSpawn.HideRadioMenu` le masque).
 Un sous-menu passe après les commandes du menu, qui remplissent la première page avec les deux « Escorte-moi » par défaut : *Mes spawns* est derrière « Page suivante », et en première page si `veafSpawn.EscortRadioMenuTemplates` en compte moins de deux.
@@ -365,14 +371,14 @@ Le retrait est ouvert à tous, sans niveau : un pilote retire toujours ce qu'il 
 ### Téléporter un groupe
 
 ```
-_teleport, name "Viper Flight"
+_teleport, name Viper Flight
 ```
 
 ---
 
 ## Véhicules chauds à l'apparition {#warm-start}
 
-Tout véhicule sol que les scripts VEAF font apparaître — commande de marqueur, zone de combat, convoi, réapparition d'un groupe de l'éditeur — part **moteur chaud** : il a une signature infrarouge dès sa première seconde et se voit au pod de désignation. C'est l'option **COLD AT START** de l'éditeur, laissée décochée, comme l'éditeur la laisse par défaut.
+Tout véhicule terrestre que les scripts VEAF font apparaître — commande de marqueur, zone de combat, convoi, réapparition d'un groupe de l'éditeur — part **moteur chaud** : il a une signature infrarouge dès sa première seconde et se voit au pod de désignation. C'est l'option **COLD AT START** de l'éditeur, laissée décochée, comme l'éditeur la laisse par défaut.
 
 Pour un véhicule froid, cochez **COLD AT START** sur l'unité dans l'éditeur de mission : une réapparition garde ce choix.
 
@@ -392,7 +398,7 @@ Le fichier utilise le **schéma DCS complet** des groupes d'aéronefs (`airplane
 veaf-tools content extract-aircraft-groups --kind spawnable
 ```
 
-Les **modèles de slot dynamique** (`dynSpawnTemplate = true`, slots Dynamic Slots DCS) sont une famille distincte, dans `src/dynamic-slot-templates.yaml` (étape `dynamic_slot_templates`) — voir l'[ADR 0002](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/docs/adr/0002-aircraft-group-injection-sort-criteria.md).
+Les **templates de slot dynamique** (`dynSpawnTemplate = true`, slots Dynamic Slots DCS) sont une famille distincte, dans `src/dynamic-slot-templates.yaml` (étape `dynamic_slot_templates`) — voir l'[ADR 0002](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/docs/adr/0002-aircraft-group-injection-sort-criteria.md).
 
 ---
 

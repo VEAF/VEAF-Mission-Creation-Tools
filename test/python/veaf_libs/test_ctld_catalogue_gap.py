@@ -178,7 +178,7 @@ class TestAgainstTheVendoredCatalogue:
         assert sorted(changed) == sorted(
             [
                 '-configVersion: "2.0.0"',
-                '+configVersion: "2.5.0"',
+                '+configVersion: "2.7.0"',
                 "+  enableParachuteDrop: true",
                 "+  crateDropExtraDistance: 2",
                 "+  crateSpawnGap: 0.5",
@@ -343,7 +343,7 @@ class TestListsNewerThanTheMission:
         since = _vendored_since()
         upgraded = upgrade_to_catalogue(_as_2_2_0(catalogue), catalogue, since)
         document = yaml.safe_load(upgraded)
-        assert document["configVersion"] == "2.5.0"
+        assert document["configVersion"] == "2.7.0"
         assert document["mm_facing"]["fatCowLoadouts"] == yaml.safe_load(catalogue)["mm_facing"]["fatCowLoadouts"]
         assert find_catalogue_gap(upgraded, catalogue, since) is None
 
@@ -410,6 +410,28 @@ class TestTheCtld210Settings:
         for section, key, default in _CTLD_2_1_0_SETTINGS:
             assert document[section][key] == default
         assert find_catalogue_gap(yaml.safe_dump(document), catalogue, since) is None
+
+
+class TestTheCtld220Setting:
+    """CTLD 2.2.0 (catalogue 2.7.0) adds `troopSkill`, which a 2.5.0 configuration (CTLD 2.1.x) does not hold."""
+
+    def test_a_2_5_0_file_misses_it_and_the_upgrade_writes_it(self) -> None:
+        catalogue = _vendored_catalogue()
+        since = _vendored_since()
+        ruamel = YAML()
+        ruamel.preserve_quotes = True
+        document = ruamel.load(apply_veaf_overrides(catalogue))
+        assert document["mm_facing"]["troopSkill"] == "Excellent"
+        document["configVersion"] = "2.5.0"
+        del document["mm_facing"]["troopSkill"]
+        stream = io.StringIO()
+        ruamel.dump(document, stream)
+
+        gap = find_catalogue_gap(stream.getvalue(), catalogue, since)
+        assert gap is not None
+        assert gap.missing == (("mm_facing", "troopSkill"),)
+        upgraded = yaml.safe_load(upgrade_to_catalogue(stream.getvalue(), catalogue, since))
+        assert upgraded["mm_facing"]["troopSkill"] == "Excellent"
 
 
 class TestSettingsTheEngineReadsOutsideTheCatalogue:

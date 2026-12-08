@@ -160,11 +160,22 @@ veafCampaignOps.STRIKE_TARGETS = { cas = { "Ground Units" }, sead = { "Air Defen
 veafCampaignOps.BOMBER_ALTITUDE = 7000
 veafCampaignOps.BOMBER_SPEED = 220
 
+--- What DCS calls an anti-radiation missile (`Weapon.flag.AntiRadarMissile`), for a raid's SEAD's attacks and its
+--- *RTB on out of ammo* option (FIX-CAMPAIGN-RAID-EFFECTIVENESS 03).
+veafCampaignOps.ARM = 32768
+
+--- How much of its ARMs a raid's SEAD spends on each radar, by how many radars it attacks: all of them in one salvo
+--- on a lone radar; shared out on several. Past the table, one missile each.
+veafCampaignOps.SEAD_EXPEND = { "All", "Half", "Quarter", "Quarter" }
+
 --- What DCS calls any bomb, for the `Bombing` task's `weaponType` (Moose's `ENUMS.WeaponFlag.AnyBomb`).
 veafCampaignOps.ANY_BOMB = 2147485694
 
 --- Where an escort starts from its bomber, in metres: beside, behind and above it.
 veafCampaignOps.ESCORT_START_OFFSET = { x = -600, z = 600, alt = 300 }
+
+--- Seconds between two flights of a raid put on the runway, the bomber first (FIX-CAMPAIGN-RAID-EFFECTIVENESS 02).
+veafCampaignOps.RAID_STAGGER = 30
 
 --- Seconds after which a raid still out is over, landed or not.
 veafCampaignOps.RAID_TIMEOUT = 7200
@@ -184,6 +195,11 @@ veafCampaignOps.PUSH_DISTANCE = 2000
 --- way it came, it flies where its SEAD cleared the defences.
 veafCampaignOps.EGRESS_DISTANCE = 20000
 
+--- How far toward its target a bomber with no hold flies to climb before it is given its target, in metres, half the
+--- way at most. Its bombing on the take-off point, a B-1B flew its whole raid at ~930 m and never climbed
+--- (2026-12-08). 50 km at 220 m/s is close to four minutes; a B-1B climbed some 5 800 m in 2 min 20 (2026-12-08).
+veafCampaignOps.CLIMB_DISTANCE = 50000
+
 --- How far below its cruise altitude a raid's flight may still be and hold, in metres: a flight still climbing
 --- out of its field does not hold (2026-11-16: with the hold over the field, both pushed straight after take-off).
 veafCampaignOps.HOLD_ALTITUDE_SLACK = 1000
@@ -196,11 +212,43 @@ veafCampaignOps.CARPET_LENGTH = 100
 --- can reach, not on the middle of the zone (an airfield's runway, where no garrison unit stands: Rex, 2026-11-29).
 veafCampaignOps.GARRISON_CLUSTER = 300
 
+--- A bomber with guided bombs is given each target of its aim instead of a carpet (FIX-CAMPAIGN-RAID-EFFECTIVENESS 04):
+--- one GBU-38 per vehicle; on 2026-12-08 a B-1B released them 26 km out and its eight impacts fell 3 to 68 m from
+--- their vehicles. The DCS weapon flag of guided bombs (laser, TV, satellite).
+veafCampaignOps.GUIDED_BOMB = 14
+--- Bombs per building: two GBU-38 each left two of three factory buildings standing (2026-12-08).
+veafCampaignOps.STRUCTURE_BOMBS = "Four"
+--- ROE "open fire": its designated targets only. Weapons free, two B-1B bombed a Kub they flew past (2026-12-08).
+veafCampaignOps.ROE_OPEN_FIRE = 2
+--- How far below its altitude, in metres, a guided bomber may be given its targets. Given them at 873 m just after
+--- take-off, with its targets 134 km out, a B-1B spiralled over its field for two minutes to climb (2026-12-08).
+veafCampaignOps.GUIDED_ARM_MARGIN = 1000
+
 --- Seconds between two looks at a bomb in flight, and the longest it is followed.
 veafCampaignOps.BOMB_TRACK_STEP = 0.5
 veafCampaignOps.BOMB_TRACK_MAX = 120
 --- Metres: a weapon that ends nearer than this to a campaign target is said to have ended on it.
 veafCampaignOps.IMPACT_TARGET_RADIUS = 300
+--- Seconds after a weapon ends before the life of the targets around it is read: DCS applies a blast's damage a moment
+--- after the end of the weapon, so a read at the instant of the end may show the life from before it.
+veafCampaignOps.IMPACT_LIFE_DELAY = 2
+--- How many targets one impact line lists; the rest is counted ("… and N more"). A CBU on a garrison has dozens.
+veafCampaignOps.IMPACT_LIST_CAP = 12
+--- Seconds during which a unit recorded dead still counts as a target of an impact: its death is processed at the
+--- blast, before the end of the weapon is seen.
+veafCampaignOps.IMPACT_LOSS_WINDOW = 5
+--- When each unit or building last died, by its DCS name (tells a unit lost to this bomb from an old wreck).
+veafCampaignOps.lastDeath = {}
+--- The life of a building when it stands, per type: DCS gives a static's life left (`getLife`) and no initial life.
+--- Measured 2026-12-04 (FIX-CAMPAIGN-FACTORY-BUILDINGS ticket 01).
+veafCampaignOps.STRUCTURE_LIFE = {
+  ["Workshop A"] = 1600,
+  ["Tech combine"] = 1000,
+  ["Tech hangar A"] = 500,
+  ["Warehouse"] = 400,
+  ["Fuel tank"] = 5,
+  ["Tank"] = 5,
+}
 
 --- Seconds during which a flight just spawned counts as up even when DCS does not answer it by name yet
 --- (2026-11-16: a CAP spawned on its parking was taken for lost the next beat, and a second one sent and paid).
@@ -324,6 +372,32 @@ function veafCampaignOps.helicoptersOut(side)
   return count
 end
 
+--- The seconds a supply helicopter still has to fly to its landing spot: the distance left at its cruise speed, 0 once it has landed;
+--- nil when it cannot be told (the helicopter is gone, or the record has no landing spot).
+--- @param record table the helicopter's record
+--- @return number|nil
+function veafCampaignOps.helicopterSecondsLeft(record)
+  if record.landedAt then
+    return 0
+  end
+  local unit = liveUnit(record.name)
+  if not (unit and record.landing and record.speed and record.speed > 0) then
+    return nil
+  end
+  return math.floor(distance2d(unit:getPoint(), record.landing) / record.speed + 0.5)
+end
+
+--- Whether an enemy ground unit stands in a zone: a capture helicopter does not land among them (FEAT-CAMPAIGN-SUPPLY-STAGING 04).
+local function enemyOnTheGround(zone, side)
+  local enemySide = veafCampaign.SIDES[veafCampaign.enemyOf(side)]
+  for _, holder in ipairs(enemySide and zone:groundHolders() or {}) do
+    if holder.side == enemySide and not holder.helicopter and not holder.static then
+      return true
+    end
+  end
+  return false
+end
+
 --- Where a side's helicopter goes: first a neutral zone connected to one of the side's, to capture it;
 --- else the side's most damaged zone, to reinforce it. A zone a helicopter of the side already flies to
 --- is left out.
@@ -337,6 +411,7 @@ function veafCampaignOps.supplyTarget(side)
       and zone.entry.owner == "neutral"
       and not helicopterUnderway(side, zone.name)
       and not veafCampaign.givenUp("helicopter", side, zone.name)
+      and not enemyOnTheGround(zone, side)
     then
       for _, neighbour in ipairs(veafCampaign.neighbours(zone.name)) do
         if neighbour.entry.owner == side then
@@ -345,21 +420,9 @@ function veafCampaignOps.supplyTarget(side)
       end
     end
   end
-  local worst, worstStrength = nil, 100
-  for _, zone in ipairs(veafCampaign.zoneList) do
-    if
-      zone.placed
-      and zone.entry.owner == side
-      and zone:isDamaged()
-      and not helicopterUnderway(side, zone.name)
-      and not veafCampaign.givenUp("helicopter", side, zone.name)
-    then
-      local strength = zone:strengthPercent()
-      if strength < worstStrength then
-        worst, worstStrength = zone, strength
-      end
-    end
-  end
+  local worst = veafCampaign.repairTarget(side, function(zone)
+    return helicopterUnderway(side, zone.name) or veafCampaign.givenUp("helicopter", side, zone.name)
+  end)
   if worst then
     return worst, "resupply"
   end
@@ -549,6 +612,12 @@ function veafCampaignOps.sendHelicopter(side, target, kind)
     kind = kind,
     startedAt = timer.getTime(),
     timeout = veafCampaignOps.helicopterTimeout(distance),
+    -- what the sitac block's supply list tells (FEAT-CAMPAIGN-SITAC-UNITS 05): the price, the take-off point, the landing spot
+    -- and the cruise speed in m/s the timeout assumes
+    cost = veafCampaign.unitPrice(typeName),
+    start = { x = start.x, z = start.z },
+    landing = { x = center.x, z = center.z },
+    speed = veafAircraftSpawn.HELICOPTER_SPEED or 40,
   }
   table.insert(veafCampaignOps.helicopters, record)
   veafCampaignOps.counters.helicoptersSent = veafCampaignOps.counters.helicoptersSent + 1
@@ -683,6 +752,12 @@ function veafCampaignOps.followHelicopter(record, now)
   if landedHere and target.entry.owner == record.side then
     if record.kind == "capture" then
       finish(record, "captured") -- consumed by the capture, as Foothold's
+    elseif not veafCampaign.canBeSupplied(target, record.side, now) then
+      -- under fire or with an enemy on the ground: it waits on the ground and retries at each beat, until its timeout
+      -- (FEAT-CAMPAIGN-SUPPLY-STAGING 04)
+      if now - record.startedAt >= (record.timeout or veafCampaign.setting("helicopter_timeout")) then
+        finish(record, "failed")
+      end
     else
       veafCampaign.deliver(target, record.side, "helicopter")
       record.unloadUntil = now + veafCampaignOps.UNLOAD_SECONDS
@@ -1005,12 +1080,26 @@ local function pushPoint(hold, target)
   return { x = hold.x + dx / length * step, z = hold.z + dz / length * step }
 end
 
+--- Where a bomber with no hold is given its target: `CLIMB_DISTANCE` from where it starts toward the target, half
+--- the way at most.
+local function climbPoint(start, target)
+  local dx, dz = target.x - start.x, target.z - start.z
+  local length = math.sqrt(dx * dx + dz * dz)
+  if length == 0 then
+    return { x = start.x, z = start.z }
+  end
+  local step = math.min(veafCampaignOps.CLIMB_DISTANCE, length / 2)
+  return { x = start.x + dx / length * step, z = start.z + dz / length * step }
+end
+
 --- A strike: start over the home airfield, engage the role's targets in the zone's circle, orbit there
 --- for `STRIKE_ORBIT_SECONDS`, then land at home. A raid's SEAD first holds at its hold point until its flag is
---- raised, and engages nothing before it leaves it.
+--- raised, and engages nothing before it leaves it. Given `radars`, it attacks each with its anti-radiation missiles
+--- together (`SEAD_EXPEND`), goes home once they are spent, and does not orbit over the target
+--- (FIX-CAMPAIGN-RAID-EFFECTIVENESS 03: with `EngageTargetsInZone` alone, a SEAD fired its HARMs one at a time).
 ---
 --- `params`: `target` (vec3), `radius` (m), `targetTypes`, `airdromeId`, `home` (vec3), `hold` (`{ x, z, flag }`,
---- optional).
+--- optional), `radars` (DCS unit ids, optional).
 veafAircraftSpawn.roles.campaign_strike = {
   buildRoute = function(context)
     local params, spot = context.params, context.spot
@@ -1033,14 +1122,38 @@ veafAircraftSpawn.roles.campaign_strike = {
       return wp
     end
     local engage = {
-      id = "EngageTargetsInZone",
-      params = {
-        point = { x = params.target.x, y = params.target.z },
-        zoneRadius = params.radius,
-        targetTypes = params.targetTypes,
-        priority = 0,
+      {
+        id = "EngageTargetsInZone",
+        params = {
+          point = { x = params.target.x, y = params.target.z },
+          zoneRadius = params.radius,
+          targetTypes = params.targetTypes,
+          priority = 0,
+        },
       },
     }
+    local salvo = params.radars and #params.radars > 0
+    local attacks = {}
+    if salvo then
+      -- home once the ARMs are spent (`AI.Option.Air.id.RTB_ON_OUT_OF_AMMO`, 10), then one attack per radar
+      local expend = veafCampaignOps.SEAD_EXPEND[#params.radars] or "One"
+      engage = {
+        { id = "WrappedAction", params = { action = { id = "Option", params = { name = 10, value = veafCampaignOps.ARM } } } },
+      }
+      for _, unitId in ipairs(params.radars) do
+        table.insert(attacks, {
+          id = "AttackUnit",
+          params = {
+            unitId = unitId,
+            weaponType = veafCampaignOps.ARM,
+            expend = expend,
+            groupAttack = true,
+            attackQtyLimit = false,
+            attackQty = 1,
+          },
+        })
+      end
+    end
     -- open fire (ROE 2), not weapons free (0): weapons free, a red CAS Su-25 shot the AWACS down with the R-60M of
     -- its loadout (2026-11-22); open fire, the AI attacks only the targets its tasks name
     local roe = { id = "WrappedAction", params = { action = { id = "Option", params = { name = 0, value = 2 } } } }
@@ -1057,17 +1170,33 @@ veafAircraftSpawn.roles.campaign_strike = {
       -- its targets from the start, weapons held until the push: given only at the push point, a SEAD flew over
       -- Kobuleti without a shot, where sent straight, with its targets from the start, it had fired (2026-11-16)
       local hold = { id = "WrappedAction", params = { action = { id = "Option", params = { name = 0, value = 4 } } } }
+      local first = { hold }
+      for _, task in ipairs(engage) do
+        table.insert(first, task)
+      end
+      -- its attacks at the push, after open fire: a main task, not an en-route one, given at the first point under
+      -- weapons held, a SEAD dropped them there and flew past its radars without a shot (2026-12-08)
+      local pushTasks = { roe }
+      for _, task in ipairs(attacks) do
+        table.insert(pushTasks, task)
+      end
       route = {
-        point(spot.x, spot.z, { hold, engage }),
+        point(spot.x, spot.z, first),
         point(params.hold.x, params.hold.z, { holdTask(params.hold, altitude, speed) }),
-        point(push.x, push.z, { roe }),
-        point(params.target.x, params.target.z, { orbit }),
+        point(push.x, push.z, pushTasks),
       }
     else
-      route = {
-        point(spot.x, spot.z, { roe, engage }),
-        point(params.target.x, params.target.z, { orbit }),
-      }
+      local first = { roe }
+      for _, task in ipairs(engage) do
+        table.insert(first, task)
+      end
+      for _, task in ipairs(attacks) do
+        table.insert(first, task)
+      end
+      route = { point(spot.x, spot.z, first) }
+    end
+    if not salvo then
+      table.insert(route, point(params.target.x, params.target.z, { orbit }))
     end
     if context.takeoffPoint then
       -- started on the ground: the take-off point first, carrying the tasks the first point had
@@ -1135,9 +1264,11 @@ veafAircraftSpawn.roles.campaign_intercept = {
 --- @param airbase table the DCS airbase
 --- @param count number
 --- @param aircraftType string|nil the DCS type of the flight
+--- @param forceRunway boolean|nil true to start on the runway whatever the stands: a raid's flights, which taxied for
+--- minutes from the parking (FIX-CAMPAIGN-RAID-EFFECTIVENESS 02)
 --- @return table|nil the take-off waypoint (mission-table `x`, `y`)
 --- @return table the positions: `{ x, z, parking }`
-function veafCampaignOps.takeoffFrom(airbase, count, aircraftType)
+function veafCampaignOps.takeoffFrom(airbase, count, aircraftType, forceRunway)
   local center = airbase:getPoint()
   local large = veafCampaignOps.LARGE_AIRCRAFT[aircraftType or ""]
   local shelter = veafCampaignOps.SHELTER_STAND_TYPE
@@ -1165,7 +1296,7 @@ function veafCampaignOps.takeoffFrom(airbase, count, aircraftType)
     task = { id = "ComboTask", params = { tasks = {} } },
   }
   local positions = {}
-  if #stands >= count then
+  if #stands >= count and not forceRunway then
     point.type, point.action = "TakeOffParkingHot", "From Parking Area Hot"
     for index = 1, count do
       local stand = stands[index]
@@ -1187,7 +1318,7 @@ end
 --- @param aircraftRole string "cap", "cas" or "sead": which declared aircraft
 --- @param origin table the airfield zone it leaves from
 --- @param roleName string the veafAircraftSpawn role
---- @param params table the role's parameters
+--- @param params table the role's parameters; `runway` true starts it on the runway whatever the stands
 --- @param altitude number the altitude it flies its job at, metres above the field
 --- @param airStart boolean|nil true to start in the air over the field, as a raid does
 --- @return string|nil the group's name
@@ -1203,7 +1334,7 @@ function veafCampaignOps.spawnFlight(side, aircraftRole, origin, roleName, param
   local airbase = origin.entry.airbase and Airbase.getByName(origin.entry.airbase)
   local takeoff, positions = nil, {}
   if airbase and airbase.getParking and not airStart then
-    takeoff, positions = veafCampaignOps.takeoffFrom(airbase, aircraft.count, aircraft.type)
+    takeoff, positions = veafCampaignOps.takeoffFrom(airbase, aircraft.count, aircraft.type, params.runway)
     -- one runway start at a time: every flight sent from Taftanaz on 2026-11-17 spawned onto the ones before it
     if takeoff.action == "From Runway" then
       for _, flight in ipairs(veafCampaignOps.flights) do
@@ -1725,8 +1856,9 @@ local function pressOn()
   }
 end
 
---- A bomber: takes off, holds at its hold point until its flag is raised when it has one, bombs the target point
---- with all it carries along its axis of approach, overflies it, lands at home.
+--- A bomber: takes off, holds at its hold point until its flag is raised when it has one, else climbs to its climb
+--- point; from there bombs the target point with all it carries along its axis of approach, overflies it, lands at
+--- home.
 ---
 --- `params`: `target` (vec3), `airdromeId`, `home` (vec3), `hold` (`{ x, z, flag }`, optional), `speed` (m/s,
 --- optional: in a package, the SEAD's).
@@ -1753,7 +1885,7 @@ veafAircraftSpawn.roles.campaign_bomber = {
     end
     -- a carpet: with the `Bombing` task, a Tu-22M3 dropped its 33 bombs one or two a pass (2026-11-16). The
     -- Mission Editor writes the point as `x`/`y`; `point` is given too, DCS reading one or the other.
-    local from = params.hold and pushPoint(params.hold, params.target) or { x = spot.x, z = spot.z }
+    local from = params.hold and pushPoint(params.hold, params.target) or climbPoint(spot, params.target)
     local bombing = {
       id = "CarpetBombing",
       params = {
@@ -1778,24 +1910,21 @@ veafAircraftSpawn.roles.campaign_bomber = {
     table.insert(tasks, bombing)
     local home = point(params.home.x, params.home.z, {}, { type = "Land", action = "Landing", airdromeId = params.airdromeId })
     -- the egress: back the way it came, `EGRESS_DISTANCE` from the target, before it turns home
-    local inbound = params.hold and from or { x = spot.x, z = spot.z }
-    local dx, dz = inbound.x - params.target.x, inbound.z - params.target.z
+    local dx, dz = from.x - params.target.x, from.z - params.target.z
     local length = math.sqrt(dx * dx + dz * dz)
     local back = math.min(veafCampaignOps.EGRESS_DISTANCE, length)
     local egress = length > 0 and point(params.target.x + dx / length * back, params.target.z + dz / length * back, {}) or nil
-    local route
+    -- no reaction and no jettison from the start: fired at before its push point, a Tu-22M3 jettisoned its
+    -- 33 bombs 50 km short of the target (2026-11-16)
+    local route = { point(spot.x, spot.z, pressOn()) }
     if params.hold then
-      route = {
-        -- no reaction and no jettison from the start: fired at before its push point, a Tu-22M3 jettisoned its
-        -- 33 bombs 50 km short of the target (2026-11-16)
-        point(spot.x, spot.z, pressOn()),
-        point(params.hold.x, params.hold.z, { holdTask(params.hold, altitude, params.speed or veafCampaignOps.BOMBER_SPEED) }),
-        point(from.x, from.z, tasks),
-        point(params.target.x, params.target.z, {}),
-      }
-    else
-      route = { point(spot.x, spot.z, tasks), point(params.target.x, params.target.z, {}) }
+      table.insert(
+        route,
+        point(params.hold.x, params.hold.z, { holdTask(params.hold, altitude, params.speed or veafCampaignOps.BOMBER_SPEED) })
+      )
     end
+    table.insert(route, point(from.x, from.z, tasks))
+    table.insert(route, point(params.target.x, params.target.z, {}))
     if egress then
       table.insert(route, egress)
     end
@@ -1917,6 +2046,149 @@ function veafCampaignOps.coveringAirDefence(target)
   return best
 end
 
+--- The DCS ids of a zone's live search and track radars (`SAM SR`, `SAM TR`): what a raid's SEAD attacks one by one
+--- (FIX-CAMPAIGN-RAID-EFFECTIVENESS 03). Read when the SEAD spawns, the zone kept awake by its raid.
+--- @param zone table
+--- @return table the unit ids, in the garrison's order
+function veafCampaignOps.radarsOf(zone)
+  local radars = {}
+  for _, group in ipairs(zone.entry.garrison or {}) do
+    for unitIndex, record in ipairs(group.units) do
+      local unit = record.alive and Unit.getByName(veafCampaign.unitName(group, unitIndex))
+      if unit and unit:isExist() and (unit:hasAttribute("SAM SR") or unit:hasAttribute("SAM TR")) then
+        table.insert(radars, unit:getID())
+      end
+    end
+  end
+  return radars
+end
+
+--- Whether a unit carries guided bombs.
+function veafCampaignOps.carriesGuidedBombs(unit)
+  for _, ammo in ipairs(unit:getAmmo() or {}) do
+    local desc = ammo.desc or {}
+    if desc.category == Weapon.Category.BOMB and desc.guidance then
+      return true
+    end
+  end
+  return false
+end
+
+--- What a guided bomber attacks in a zone: the live garrison units within `GARRISON_CLUSTER` of its aim, and the
+--- zone's standing buildings.
+--- @return table `{ id, name, building }` each
+function veafCampaignOps.raidTargets(zone, aim)
+  local targets = {}
+  for _, group in ipairs(zone.entry.garrison or {}) do
+    for unitIndex, record in ipairs(group.units) do
+      local name = veafCampaign.unitName(group, unitIndex)
+      local unit = record.alive and Unit.getByName(name)
+      if unit and unit:isExist() and distance2d(unit:getPoint(), aim) <= veafCampaignOps.GARRISON_CLUSTER then
+        table.insert(targets, { id = unit:getID(), name = name })
+      end
+    end
+  end
+  for index, structure in ipairs(zone.entry.structures or {}) do
+    local name = veafCampaign.structureName(zone, index)
+    local building = structure.alive and StaticObject.getByName(name)
+    if building and building:isExist() then
+      table.insert(targets, { id = building:getID(), name = name, building = true })
+    end
+  end
+  return targets
+end
+
+--- How many rounds a unit carries, all weapons together.
+local function roundsOf(unit)
+  local rounds = 0
+  for _, ammo in ipairs(unit:getAmmo() or {}) do
+    rounds = rounds + (ammo.count or 0)
+  end
+  return rounds
+end
+
+--- Whether a guided bomber that has released nothing yet has a target spawned again since it was given them: same
+--- name, another id. A garrison reinforced while the bomber flew is spawned again whole, and an `AttackUnit` on an id
+--- gone is dropped without a word: a B-1B flew to its egress with its 84 GBU-38 (2026-12-08).
+--- @return boolean
+function veafCampaignOps.targetsReplaced(raid, unit)
+  if roundsOf(unit) < (raid.armedRounds or 0) then
+    return false
+  end
+  for _, target in ipairs(raid.targets or {}) do
+    local object = target.building and StaticObject.getByName(target.name) or Unit.getByName(target.name)
+    if object and object:isExist() and object:getID() ~= target.id then
+      return true
+    end
+  end
+  return false
+end
+
+--- Give a raid's guided bomber its targets, once the target zone is all in the world: from where it is, one
+--- `AttackUnit` per target, then back toward where it is `EGRESS_DISTANCE` out of the target, then home. It never
+--- flies over the target (David, 2026-12-08: it overflew them; it should turn back once its bombs are released).
+--- @return boolean whether it was given them
+function veafCampaignOps.armGuidedBomber(raid, unit)
+  local zone = veafCampaign.zones[raid.target]
+  if not zone or zone.awake == false or zone.wakeQueue then
+    return false
+  end
+  local targets = veafCampaignOps.raidTargets(zone, raid.aim)
+  if #targets == 0 then
+    return false
+  end
+  raid.targets, raid.armedRounds = targets, roundsOf(unit)
+  local here = unit:getPoint()
+  local altitude = raid.bomberAltitude or here.y
+  local tasks =
+    { { id = "WrappedAction", params = { action = { id = "Option", params = { name = 0, value = veafCampaignOps.ROE_OPEN_FIRE } } } } }
+  for _, option in ipairs(pressOn()) do
+    table.insert(tasks, option)
+  end
+  for _, target in ipairs(targets) do
+    table.insert(tasks, {
+      id = "AttackUnit",
+      params = {
+        unitId = target.id,
+        weaponType = veafCampaignOps.GUIDED_BOMB,
+        expend = target.building and veafCampaignOps.STRUCTURE_BOMBS or "One",
+        groupAttack = false,
+        attackQtyLimit = true,
+        attackQty = 1,
+        altitude = altitude,
+        altitudeEnabled = true,
+      },
+    })
+  end
+  local function point(x, z, pointTasks, extra)
+    local wp = {
+      x = x,
+      y = z,
+      alt = altitude,
+      alt_type = "BARO",
+      type = "Turning Point",
+      action = "Turning Point",
+      speed = veafCampaignOps.BOMBER_SPEED,
+      task = comboTask(pointTasks),
+    }
+    for key, value in pairs(extra or {}) do
+      wp[key] = value
+    end
+    return wp
+  end
+  local dx, dz = here.x - raid.aim.x, here.z - raid.aim.z
+  local length = math.max(1, math.sqrt(dx * dx + dz * dz))
+  local home = veafCampaign.zones[raid.from]:getCenter()
+  local route = {
+    point(here.x, here.z, tasks),
+    point(raid.aim.x + dx / length * veafCampaignOps.EGRESS_DISTANCE, raid.aim.z + dz / length * veafCampaignOps.EGRESS_DISTANCE, {}),
+    point(home.x, home.z, {}, { type = "Land", action = "Landing", airdromeId = raid.airdromeId }),
+  }
+  Group.getByName(raid.name):getController():setTask({ id = "Mission", params = { route = { points = route } } })
+  veafCampaign.debug("FLIGHT", "raid on [%s]: the bomber is given %d target(s), guided bombs", raid.target, #targets)
+  return true
+end
+
 --- What a raid package costs a side: the bomber, its BARCAP, the SEAD flight when it has one, the escort when
 --- `bombers.escort` is on.
 function veafCampaignOps.raidPrice(side, withSead)
@@ -1939,8 +2211,10 @@ end
 --- @param side string the side sending it
 --- @param target table the zone
 --- @param purchased boolean|nil
+--- @param alone boolean|nil the bomber alone, as the players may buy it: no BARCAP, no SEAD, no escort
+--- (FIX-CAMPAIGN-RAID-EFFECTIVENESS 01)
 --- @return table|nil the raid's record
-function veafCampaignOps.sendRaid(side, target, purchased)
+function veafCampaignOps.sendRaid(side, target, purchased, alone)
   local origin = veafCampaignOps.raidOrigin(side, target)
   if not (origin and veafCampaignOps.aircraft(side, "bomber")) then
     veafCampaign.debug(
@@ -1958,7 +2232,7 @@ function veafCampaignOps.sendRaid(side, target, purchased)
     )
     return nil
   end
-  local defence = veafCampaignOps.aircraft(side, "sead") and veafCampaignOps.coveringAirDefence(target)
+  local defence = not alone and veafCampaignOps.aircraft(side, "sead") and veafCampaignOps.coveringAirDefence(target) or nil
   local price = veafCampaignOps.raidPrice(side, defence ~= nil)
   if not purchased and not veafCampaign.canPay(side, price) then
     veafCampaignOps.counters.unpaid = veafCampaignOps.counters.unpaid + 1
@@ -1973,28 +2247,23 @@ function veafCampaignOps.sendRaid(side, target, purchased)
     target = target.name,
     from = origin.name,
     purchased = purchased or nil,
+    alone = alone or nil,
     startedAt = now,
     airdromeId = airbase and airbase:getID(),
     -- its flights leave one field together: the one-runway-start rule of spawnFlight does not hold them apart
     package = string.format("raid %s %s %d", side, target.name, math.floor(now)),
   }
-  local station = veafCampaignOps.barcapStation(side, target)
-  if station and veafCampaignOps.aircraft(side, "cap") then
-    record.barcap = veafCampaignOps.spawnFlight(
-      side,
-      "cap",
-      origin,
-      "zone_defense",
-      { zone = station, package = record.package },
-      veafCampaignOps.CAP_ALTITUDE
-    )
-  end
+  -- every flight from the runway, the bomber first and the others `RAID_STAGGER` apart (FIX-CAMPAIGN-RAID-EFFECTIVENESS
+  -- 02): from the parking, they taxied for minutes; spawned together on the runway, they spawned onto each other
+  local later = {}
   if defence then
     veafCampaignOps.raidSerial = veafCampaignOps.raidSerial + 1
     local hold = veafCampaignOps.edgeOfReach(side, target:getCenter(), origin:getCenter(), veafCampaignOps.BARCAP_MARGIN)
     record.hold = { x = hold.x, z = hold.z }
     record.seadFlag = string.format("campaign raid %d sead", veafCampaignOps.raidSerial)
     record.bomberFlag = string.format("campaign raid %d bomber", veafCampaignOps.raidSerial)
+    record.seadOn = defence.name
+    record.seadPending = true
     local seadParams = {
       target = defence:getCenter(),
       radius = defence.entry.radius or 2000,
@@ -2004,13 +2273,51 @@ function veafCampaignOps.sendRaid(side, target, purchased)
       task = "SEAD",
       hold = { x = hold.x, z = hold.z, flag = record.seadFlag },
       package = record.package,
+      runway = true,
     }
-    record.sead = veafCampaignOps.spawnFlight(side, "sead", origin, "campaign_strike", seadParams, veafCampaignOps.STRIKE_ALTITUDE)
-    record.seadAltitude = seadParams.altitude
-    record.seadOn = defence.name
+    local function launchSead()
+      -- a waking zone puts its SAM groups in the world last: read before, the radars are not there yet
+      if defence.awake == false or defence.wakeQueue then
+        veaf.scheduleFunction(function()
+          if not record.done then
+            launchSead()
+          end
+        end, nil, timer.getTime() + veafCampaignOps.RAID_STAGGER)
+        return
+      end
+      seadParams.radars = veafCampaignOps.radarsOf(defence)
+      record.sead = veafCampaignOps.spawnFlight(side, "sead", origin, "campaign_strike", seadParams, veafCampaignOps.STRIKE_ALTITUDE)
+      record.seadAltitude = seadParams.altitude
+      record.seadPending = nil
+    end
+    table.insert(later, launchSead)
+  end
+  local station = veafCampaignOps.barcapStation(side, target)
+  if station and not alone and veafCampaignOps.aircraft(side, "cap") then
+    table.insert(later, function()
+      record.barcap = veafCampaignOps.spawnFlight(
+        side,
+        "cap",
+        origin,
+        "zone_defense",
+        { zone = station, package = record.package, runway = true },
+        veafCampaignOps.CAP_ALTITUDE
+      )
+    end)
   end
   if not veafCampaignOps.spawnRaidBomber(record) then
     return nil
+  end
+  if record.escortLater then
+    table.insert(later, 1, record.escortLater)
+    record.escortLater = nil
+  end
+  for index, launch in ipairs(later) do
+    veaf.scheduleFunction(function()
+      if not record.done then
+        launch()
+      end
+    end, nil, now + index * veafCampaignOps.RAID_STAGGER)
   end
   if not purchased then
     veafCampaign.pay(side, price, "partial", "a raid package", "raid")
@@ -2073,8 +2380,9 @@ function veafCampaignOps.spawnRaidBomber(record)
   local aim = target:hasStructures() and target:structuresCenter()
     or target:garrisonAim(veafCampaignOps.GARRISON_CLUSTER)
     or target:getCenter()
+  record.aim = aim
   record.garrisonBefore = target:countUnits()
-  local params = { target = aim, airdromeId = record.airdromeId, home = origin:getCenter(), package = record.package }
+  local params = { target = aim, airdromeId = record.airdromeId, home = origin:getCenter(), package = record.package, runway = true }
   if record.hold then
     -- in a package it flies at the SEAD's speed, so that it stays behind it
     params.hold = { x = record.hold.x, z = record.hold.z, flag = record.bomberFlag }
@@ -2086,15 +2394,20 @@ function veafCampaignOps.spawnRaidBomber(record)
     return false
   end
   local group = Group.getByName(record.name)
-  if veafCampaign.setting("bombers", "escort") and group and veafCampaignOps.aircraft(record.side, "cap") then
-    record.escort = veafCampaignOps.spawnFlight(record.side, "cap", origin, "campaign_escort", {
-      groupId = group:getID(),
-      airdromeId = record.airdromeId,
-      home = params.home,
-      -- beside and above its bomber, not inside it, when a field DCS does not know starts both in the air
-      startOffset = veafCampaignOps.ESCORT_START_OFFSET,
-      package = record.package,
-    }, veafCampaignOps.BOMBER_ALTITUDE)
+  if veafCampaign.setting("bombers", "escort") and not record.alone and group and veafCampaignOps.aircraft(record.side, "cap") then
+    -- `RAID_STAGGER` after its bomber, by `sendRaid`: not onto it on the runway
+    local groupId = group:getID()
+    record.escortLater = function()
+      record.escort = veafCampaignOps.spawnFlight(record.side, "cap", origin, "campaign_escort", {
+        groupId = groupId,
+        airdromeId = record.airdromeId,
+        home = params.home,
+        -- beside and above its bomber, not inside it, when a field DCS does not know starts both in the air
+        startOffset = veafCampaignOps.ESCORT_START_OFFSET,
+        package = record.package,
+        runway = true,
+      }, veafCampaignOps.BOMBER_ALTITUDE)
+    end
   end
   veafCampaign.debug(
     "FLIGHT",
@@ -2105,7 +2418,7 @@ function veafCampaignOps.spawnRaidBomber(record)
     record.target,
     aim.x,
     aim.z,
-    tostring(record.escort)
+    tostring(record.escortLater ~= nil)
   )
   return true
 end
@@ -2163,7 +2476,10 @@ local function pushFromHold(raid, bomber, now)
   end
   if not raid.pushedAt and holding(bomber, raid.hold, raid.bomberAltitude) then
     local sead = raid.sead and liveUnit(raid.sead)
-    if not sead then
+    if raid.seadPending then
+      -- not spawned yet (`RAID_STAGGER`): the bomber waits for it
+      return
+    elseif not sead then
       raid.pushedAt, raid.bomberPushAt = now, now
       veafCampaign.debug("FLIGHT", "raid on [%s]: no SEAD left, the bomber pushes alone", raid.target)
     elseif holding(sead, raid.hold, raid.seadAltitude) then
@@ -2200,11 +2516,26 @@ function veafCampaignOps.followRaid(raid, now)
   if unit and raid.hold then
     pushFromHold(raid, unit, now)
   end
+  -- a guided bomber is given its targets in the air: at its take-off, a waking zone has not all its units yet
+  if flying and not raid.armed and raid.aim and (not raid.hold or raid.bomberPushed) then
+    if not veafCampaignOps.carriesGuidedBombs(unit) then
+      raid.armed = "carpet"
+    elseif
+      unit:getPoint().y >= (raid.bomberAltitude or 0) - veafCampaignOps.GUIDED_ARM_MARGIN
+      and veafCampaignOps.armGuidedBomber(raid, unit)
+    then
+      raid.armed = "guided"
+    end
+  elseif flying and raid.armed == "guided" and veafCampaignOps.targetsReplaced(raid, unit) then
+    veafCampaign.debug("FLIGHT", "raid on [%s]: its targets were spawned again, the bomber is given them anew", raid.target)
+    veafCampaignOps.armGuidedBomber(raid, unit)
+  end
   if not unit then
     raid.done, raid.outcome = true, veafCampaignOps.endOf(raid.name)
     if raid.outcome == "destroyed" then
       veafCampaignOps.counters.raidsDestroyed = veafCampaignOps.counters.raidsDestroyed + 1
       logger():info("bomber raid [%s] on [%s] destroyed", raid.name, raid.target)
+      veafCampaign.notify("raid_destroyed", raid)
     else
       logger():info(
         "bomber raid [%s] on [%s] gone: the group no longer exists and no death of it was seen (an abort, removed by DCS?)",
@@ -2434,6 +2765,137 @@ function veafCampaignOps.describeWeaponEnd(point)
   return string.format("%s, no target within %d m", text, veafCampaignOps.IMPACT_TARGET_RADIUS)
 end
 
+--- Whether a unit or building recorded as dead still counts as a target of an impact that has just happened.
+local function diedJustNow(name)
+  local when = veafCampaignOps.lastDeath[name]
+  return when ~= nil and timer.getTime() - when <= veafCampaignOps.IMPACT_LOSS_WINDOW
+end
+
+--- The life left of a DCS unit as a percent of its initial life, or "dead" or "life ?".
+--- @param unit table|nil the DCS unit (nil: it is not in the world)
+--- @return string
+local function unitLifeText(unit)
+  if not unit then
+    return "dead"
+  end
+  local okExist, exists = pcall(unit.isExist, unit)
+  if not (okExist and exists) then
+    return "dead"
+  end
+  local okLife, life = pcall(unit.getLife, unit)
+  if not (okLife and type(life) == "number") then
+    return "life ?"
+  end
+  if life < 1 then
+    return "dead"
+  end
+  local okInitial, initial = false, nil
+  if unit.getLife0 then
+    okInitial, initial = pcall(unit.getLife0, unit)
+  end
+  if not (okInitial and type(initial) == "number" and initial > 0) then
+    return "life ?"
+  end
+  return string.format("%d%%", math.floor(100 * life / initial + 0.5))
+end
+
+--- The life left of a standing building: DCS gives the life left of a static and no initial life, so the percent is
+--- told against the measured life of its type (`STRUCTURE_LIFE`), and says so.
+--- @param name string the static's DCS name
+--- @param structureType string
+--- @return string
+local function structureLifeText(name, structureType)
+  local okStatic, static = pcall(StaticObject.getByName, name)
+  if not (okStatic and static) then
+    return "dead"
+  end
+  local okExist, exists = pcall(static.isExist, static)
+  if not (okExist and exists) then
+    return "dead"
+  end
+  local okLife, life = pcall(static.getLife, static)
+  if not (okLife and type(life) == "number") then
+    return "life ?"
+  end
+  if life < 1 then
+    return "dead"
+  end
+  local initial = veafCampaignOps.STRUCTURE_LIFE[structureType]
+  if not initial then
+    return string.format("life ? (%d left)", math.floor(life))
+  end
+  return string.format("%d%% of %d (table)", math.floor(100 * life / initial + 0.5), initial)
+end
+
+--- Every target within `radius` of a point, nearest first: standing buildings, garrison units, convoy units — and
+--- those that died a moment ago (the blast being told). Each carries `read()`, which tells its life when asked.
+--- @param point table `{ x, z }`
+--- @param radius number
+--- @return table list of `{ label, zone, distance, read }`
+function veafCampaignOps.targetsNear(point, radius)
+  local found = {}
+  local function consider(label, zone, x, z, read)
+    local d = distance2d(point, { x = x, z = z })
+    if d <= radius then
+      table.insert(found, { label = label, zone = zone, distance = d, read = read })
+    end
+  end
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    if zone.placed then
+      for index, structure in ipairs(zone.entry.structures or {}) do
+        local name = veafCampaign.structureName(zone, index)
+        if structure.alive or diedJustNow(name) then
+          consider(tostring(structure.type), zone.name, structure.x, structure.z, function()
+            return structureLifeText(name, structure.type)
+          end)
+        end
+      end
+      for _, group in ipairs(zone.entry.garrison or {}) do
+        for index, unit in ipairs(group.units) do
+          local name = veafCampaign.unitName(group, index)
+          if unit.alive or diedJustNow(name) then
+            consider(tostring(unit.type), zone.name, unit.x, unit.z, function()
+              return unitLifeText(Unit.getByName(name))
+            end)
+          end
+        end
+      end
+    end
+  end
+  for _, record in ipairs(veafCampaign.convoys) do
+    for _, unit in ipairs(veafCampaign.convoyUnits(record)) do
+      local ok, position = pcall(unit.getPoint, unit)
+      if ok and type(position) == "table" then
+        local ok2, typeName = pcall(unit.getTypeName, unit)
+        local to = record.to and string.format(" of the convoy to [%s]", record.to) or " of a convoy"
+        consider((ok2 and typeName or "unit") .. to, nil, position.x, position.z, function()
+          return unitLifeText(unit)
+        end)
+      end
+    end
+  end
+  table.sort(found, function(a, b)
+    return a.distance < b.distance
+  end)
+  return found
+end
+
+--- One line: the targets around an impact, nearest first, each with its distance and its life now (capped).
+--- @param targets table from `targetsNear`
+--- @return string
+function veafCampaignOps.describeLifeAfter(targets)
+  local parts = {}
+  for index, target in ipairs(targets) do
+    if index > veafCampaignOps.IMPACT_LIST_CAP then
+      table.insert(parts, string.format("… and %d more", #targets - veafCampaignOps.IMPACT_LIST_CAP))
+      break
+    end
+    local zone = target.zone and string.format(" in [%s]", target.zone) or ""
+    table.insert(parts, string.format("%s%s %d m %s", target.label, zone, math.floor(target.distance), target.read()))
+  end
+  return table.concat(parts, ", ")
+end
+
 --- Follow a released weapon to where it ends, then hand `onEnd` its last point: the shot is logged where the aircraft
 --- was, which tells nothing about the impact (2026-11-29: 24 Mk-84 left over 4.7 km of track, the runway hit, no unit
 --- killed).
@@ -2503,6 +2965,19 @@ local function trackShot(event, flight, shooter)
       )
     else
       veafCampaign.debug("FLIGHT", "%s fired by %s ends %s", weaponName, who, veafCampaignOps.describeWeaponEnd(last))
+      -- the life is read once, a moment after the end: the blast's damage is not applied at the instant of the end
+      local targets = veafCampaignOps.targetsNear(last, veafCampaignOps.IMPACT_TARGET_RADIUS)
+      if #targets > 0 then
+        veaf.scheduleFunction(function()
+          veafCampaign.debug(
+            "FLIGHT",
+            "%s fired by %s, life after the blast: %s",
+            weaponName,
+            who,
+            veafCampaignOps.describeLifeAfter(targets)
+          )
+        end, nil, timer.getTime() + veafCampaignOps.IMPACT_LIFE_DELAY)
+      end
     end
   end)
 end
@@ -2523,6 +2998,7 @@ function veafCampaignOps.onFlightEvent(event)
   end
   if type(dead) == "string" then
     veafCampaignOps.deaths[dead:match("^(.-) #%d+$") or dead] = true
+    veafCampaignOps.lastDeath[dead] = timer.getTime()
   end
   if not veafCampaign.debugging() then
     return

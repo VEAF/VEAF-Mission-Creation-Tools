@@ -1,6 +1,6 @@
 # 02 — A garrison's SAM in a group of its own
 
-Status: 🧑 waiting-human — measured on 2026-11-22, no code change; David's call on the Hawk
+Status: 🚫 won't fix (David, 2026-12-07: nothing to change on the Hawk)
 Type: fix
 
 ## To do

@@ -1,6 +1,6 @@
 # Astuces de l'éditeur de mission
 
-Des actions de déclencheur de l'éditeur de mission de DCS que VMCT n'enveloppe pas, et qui valent d'être connues.
+Des actions de déclencheur de l'éditeur de mission de DCS que VMCT n'encapsule pas, et qui valent d'être connues.
 Elles se posent à la main dans l'éditeur, dans une mission VMCT comme dans n'importe quelle autre : le build garde les déclencheurs que vous avez écrits.
 
 Chaque astuce dit d'où vient ce qu'elle affirme.

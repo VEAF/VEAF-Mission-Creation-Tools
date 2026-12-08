@@ -1,6 +1,6 @@
 # 01 — The first route 5 s after the birth, from the road
 
-Status: 🧑 waiting-human — the local check, in a test mission (David's DCS, through the bridge)
+Status: ✅ done — seen in game 2026-12-07
 Type: fix
 
 ## To do
@@ -26,3 +26,18 @@ A ground group spawned with a destination drives off within seconds, from wherev
 ## In-game check
 
 In a test mission, spawn a group with a destination by marker, away from any road (`_spawn group, name <alias>, dest <...>` or the documented syntax): it leaves within 10 s and reaches the road, then follows it.
+
+## Seen in game, 2026-12-07
+
+Demo test mission built from `develop` (6.42.0+10414c93), through the VEAF bridge: `veafSpawn.executeCommand` with `_spawn group, name QRC_blue, dest SAMTREDIA, side blue`, 4 km west of Kutaisi airbase, 884 m from the nearest road.
+
+| Time after the spawn | Moved | Speed | From the road | To SAMTREDIA |
+|---|---|---|---|---|
+| 12 s | 41 m | 4.3 m/s | 843 m | – |
+| 57 s | 278 m | 6.2 m/s | 606 m | – |
+| 124 s | 667 m | 5.9 m/s | 217 m | – |
+| 147 s | 797 m | 5.5 m/s | 86 m | 13.2 km |
+| 184 s | – | 5.0 m/s | 0 m | 13.2 km |
+| 249 s | – | 6.2 m/s | 1 m | 12.8 km |
+
+It drove off within the 5 s delay (41 m at 4.3 m/s by 12 s), reached the road and followed it toward its destination. ✅

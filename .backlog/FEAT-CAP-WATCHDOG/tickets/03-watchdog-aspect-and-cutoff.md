@@ -32,3 +32,8 @@ One constant for both roles; a per-role value only if the game asks for it.
 - A velocity that does not answer as a vector reads as no track, so it cannot raise inside the watchdog.
 - All three values are estimates, not sourced; they are constants of `veafSpawn`, to tune in game.
 - Tests: hot, cold, flanking on both sides, one degree each side of both boundaries, the climb ignored, no track; a hot target outranking a cold one at the same distance; a cold one past the cut-off not engaged while a hot one at the same distance is; one turning cold given up.
+
+## Seen in game, 2026-12-07
+
+R42 item 2. `is leaving, not chasing it` is logged for a cold target more than 40 km off (a red F-14A, 15:37:41).
+But a blue CAP chased an unarmed red MiG-29S that turned away 62 km from it: the CAP ended 79 km from its zone centre, the target 35 km ahead and more than 100 km from the zone centre. No `goes for target` and no `is leaving` line for that target: the chase is DCS's own, which the watchdog does not break off. Filed as FIX-DCS-CHECKS-2026-12-07 ticket 02; the cut-off values cannot be tuned before it.

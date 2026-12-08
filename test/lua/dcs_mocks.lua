@@ -574,7 +574,7 @@ coord = {
   -- lisible fait `grid.UTMZone .. " " .. grid.MGRSDigraph .. …` et mourait sur une concatenation de nil.
   -- Un mock incomplet ne fait pas echouer le code qui le lit — il le fait planter ailleurs.
   LLtoMGRS = function(lat, lon)
-    return { UTMZone = "37T", MGRSDigraph = "XX", Easting = 100000, Northing = 200000 }
+    return { UTMZone = "37S", MGRSDigraph = "BV", Easting = 12345, Northing = 67890 }
   end,
 }
 atmosphere = {

@@ -5075,4 +5075,57 @@ function TestVeafIsCombatant:test_an_object_dcs_released_is_read_as_a_combatant(
   luaunit.assertTrue(veaf.isCombatant(released))
 end
 
+-- ---------------------------------------------------------------------------
+-- veaf.destroyBuildPlaceholders  (FIX-PLACEHOLDER-GROUP-SEEN-AS-ENEMY)
+-- The build hides a ground group on the bullseye of a side with no unit, so DCS keeps the country;
+-- alive at runtime, the convoy lookout, the zone wakers and the rest read it as an enemy.
+-- ---------------------------------------------------------------------------
+TestVeafDestroyBuildPlaceholders = {}
+
+function TestVeafDestroyBuildPlaceholders:setUp()
+  dcs_mocks.clearUnitsAndGroups()
+  dcs_mocks.logs = {}
+end
+
+function TestVeafDestroyBuildPlaceholders:tearDown()
+  dcs_mocks.clearUnitsAndGroups()
+end
+
+local function _placeholder(name)
+  local group = { destroyed = false }
+  group.isExist = function()
+    return not group.destroyed
+  end
+  group.destroy = function()
+    group.destroyed = true
+  end
+  dcs_mocks.addGroup(name, group)
+  return group
+end
+
+function TestVeafDestroyBuildPlaceholders:test_destroys_both_sides_placeholders_and_logs_each()
+  local red = _placeholder("VEAF-placeholder-red")
+  local blue = _placeholder("VEAF-placeholder-blue")
+  luaunit.assertEquals(veaf.destroyBuildPlaceholders(), 2)
+  luaunit.assertTrue(red.destroyed)
+  luaunit.assertTrue(blue.destroyed)
+  luaunit.assertEquals(#dcs_mocks.findLog("VEAF%-placeholder%-red"), 1)
+  luaunit.assertEquals(#dcs_mocks.findLog("VEAF%-placeholder%-blue"), 1)
+end
+
+function TestVeafDestroyBuildPlaceholders:test_leaves_every_other_group_alone()
+  local other = _placeholder("Red convoy")
+  luaunit.assertEquals(veaf.destroyBuildPlaceholders(), 0)
+  luaunit.assertFalse(other.destroyed)
+end
+
+function TestVeafDestroyBuildPlaceholders:test_a_placeholder_already_gone_is_not_destroyed_twice()
+  local red = _placeholder("VEAF-placeholder-red")
+  red.destroyed = true
+  red.destroy = function()
+    error("destroy called on a group that no longer exists")
+  end
+  luaunit.assertEquals(veaf.destroyBuildPlaceholders(), 0)
+end
+
 os.exit(luaunit.LuaUnit.run())

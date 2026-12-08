@@ -26,17 +26,25 @@ nettoie avant d'injecter, reconstruire dix fois de suite produit dix fois le mê
 
 ## Les étapes du pipeline {#pipeline-steps}
 
-Chacune s'exécute **si son fichier est présent**, dans cet ordre :
+Elles s'exécutent dans cet ordre :
 
 | Étape | Fichier | Fiche |
 |---|---|---|
-| `presets` | `src/presets.yaml` | [préréglages radio](radio-presets.md) |
 | `spawnable_aircrafts` | `src/spawnables.yaml` | [groupes spawnables](spawnables.md) |
 | `dynamic_slot_templates` | `src/dynamic-slot-templates.yaml` | [slots dynamiques](dynamic-slots.md) |
+| `presets` | `src/presets.yaml` | [préréglages radio](radio-presets.md) |
 | `waypoints` | `src/waypoints.yaml` | — |
 | `warehouses` | `src/warehouses.yaml` | [slots dynamiques](dynamic-slots.md) |
 | `spawn_data` | `src/spawn-groups.yaml` | — |
 | `weather` | `src/versions.yaml` | [variantes météo](weather-variants.md) |
+
+La plupart ne s'exécutent que si leur fichier est présent.
+Trois font exception :
+
+- `spawnable_aircrafts` et `dynamic_slot_templates` prennent le catalogue livré quand votre fichier ne contient aucun groupe ;
+- `spawn_data` tourne toujours, avec ou sans `src/spawn-groups.yaml` : la base de spawn VEAF doit partir dans la mission.
+
+Les préréglages radio passent après les deux catalogues d'appareils : ils doivent trouver les slots que ceux-ci ont créés.
 
 Pour en couper une :
 
@@ -62,7 +70,7 @@ avertissement.
 |---|---|
 | `build Ma-Mission.miz` | `Ma-Mission.miz` |
 | `build Ma-Mission` (sans `.miz`) | `Ma-Mission_AAAAMMJJ.miz` — la date du jour est ajoutée |
-| `build` (rien) | le nom vient de `mission.name` dans `mission.yaml` |
+| `build` (rien) | `mission.name` de `mission.yaml`, suivi de la date, par exemple `Ma-Mission_AAAAMMJJ.miz` ; `mission.date_suffix: false` retire la date |
 
 ## Le piège {#gotcha}
 

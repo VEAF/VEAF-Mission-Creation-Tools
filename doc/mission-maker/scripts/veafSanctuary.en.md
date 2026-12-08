@@ -9,11 +9,15 @@
 
 ## Purpose
 
-Defines zones that protect a coalition: any unit from another coalition that enters them is warned, then dealt with. Useful for protecting carrier operating areas, friendly airbases, or rear-area safe zones from enemy intrusion.
+Defines zones that protect a coalition: any player from another coalition that enters them is warned, then dealt with.
+Only units flown or driven by a player are followed: an AI entering the zone is not dealt with. Useful for protecting carrier operating areas, friendly airbases, or rear-area safe zones from enemy intrusion.
 
 ---
 
 ## Dependencies
+
+- `veafSpawn` — destroys the intruder or the missile with flak
+- `veafShortcuts` — deploys the defenses
 
 ---
 
@@ -23,7 +27,9 @@ Defines zones that protect a coalition: any unit from another coalition that ent
 veafSanctuary.initialize()
 ```
 
-Then define zones:
+> **Disabled by default**: add `SANCTUARY` under `modules:` in `mission.yaml` (block below); the build then calls `initialize()` and creates the `sanctuary_zones` for you.
+
+In `mission-script.lua`, you can also define zones in Lua:
 
 ```lua
 local zone = VeafSanctuaryZone:new()
@@ -72,11 +78,11 @@ modules:
 | `sanctuary_zones[].name` | string | — | Yes | Internal identifier |
 | `sanctuary_zones[].polygon_units` | string[] | — | One of the two | DCS unit names that define the polygon boundary |
 | `sanctuary_zones[].trigger_zone` | string | — | One of the two | Name of a trigger zone of the mission: the sanctuary is its circle (centre and radius). Exactly one of `trigger_zone` and `polygon_units`: both, or neither, are refused at build; a zone the mission lacks is a `validate` error |
-| `sanctuary_zones[].coalition` | string | — | No | `BLUE` or `RED` — protected coalition; units of other coalitions are handled on entry |
+| `sanctuary_zones[].coalition` | string | — | No | `BLUE` or `RED` — protected coalition; players of other coalitions are handled on entry. Without it, players of every coalition are handled |
 | `sanctuary_zones[].delay_warning` | integer | `0` | No | Seconds in the zone before the warning message is sent |
 | `sanctuary_zones[].delay_spawn` | integer | `-1` | No | Seconds in the zone before defenses are deployed (-1 = disabled) |
 | `sanctuary_zones[].delay_instant` | integer | `-1` | No | Seconds in the zone before the trespasser is instantly killed (-1 = disabled) |
-| `sanctuary_zones[].protect_from_missiles` | boolean | `false` | No | Also destroy missiles fired at units located inside the zone |
+| `sanctuary_zones[].protect_from_missiles` | boolean | `false` | No | Also destroy missiles fired by an enemy player at protected units inside the zone; on the 3rd shot, the shooter is shot down |
 
 ### Minimal example
 
@@ -110,7 +116,7 @@ Zones are built with `VeafSanctuaryZone:new()` then registered via `veafSanctuar
 | `:setPolygonFromUnitsInSequence(unitNamePrefix, markPositions)` | Define a polygon from units named `prefix #001`, `prefix #002`, ... |
 | `:setProtectFromMissiles()` | Enable destruction of missiles fired at units inside the zone (no argument — flag) |
 | `:setDelayWarning(value)` | Seconds before the warning message is sent |
-| `:setOffensesBeforeDestruction(value)` | Number of shots at players before the shooter is destroyed |
+| `:setOffensesBeforeDestruction(value)` | Number of shots at protected units before the shooter is destroyed (default `3`; the count is reset 10 minutes after the destruction) |
 | `:setMessageWarning(value)` | Warning message |
 | `:setMessageShotTarget(value)` | Message to the target when a shot is detected |
 | `:setMessageShotLauncher(value)` | Message to the shooter when a shot is detected |
@@ -125,7 +131,10 @@ Zones are built with `VeafSanctuaryZone:new()` then registered via `veafSanctuar
 
 - A zone is defined by a polygon, a circle (position + radius) or from a DCS trigger zone (`addZoneFromTriggerZone`)
 - No instant kill by default: `delay_instant` is -1 (disabled); the warning → defenses → destruction escalation follows the configured delays
-- Works for both aircraft and ground units
+- Follows only units flown or driven by a player; AI are neither warned nor dealt with
+- Zones are checked every 15 seconds, so a delay is honoured to within 15 seconds
+- While an intruder is in the zone, the protected coalition gets a message naming them at every check
+- Deployed defenses are removed 75 seconds after they appear
 - Does not affect the coalition that owns the sanctuary
 
 ---

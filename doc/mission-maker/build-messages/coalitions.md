@@ -49,7 +49,7 @@ que le choix se fait en les comparant :
 clé `coalitions`, et chercher à l'y ajouter ne fera rien du tout. La table vit dans la mission
 elle-même, donc soit :
 
-- dans l'**éditeur DCS** — ouvrez le `.miz`, faites que le pays manquant soit bien présent dans le
+- dans l'**éditeur DCS** — ouvrez le `.miz`, assurez-vous que le pays manquant figure bien dans le
   camp, enregistrez, puis ré-extrayez le dossier de mission ;
 - dans le fichier `src/mission/mission` de votre dossier, à la clé `coalitions` — c'est la table
   DCS décompressée. On y écrit **le nombre seul**, `68`, jamais `68 (USSR)` : le nom n'est là que
@@ -95,8 +95,9 @@ disparaître de la mission — ce qui casse tout ce qui s'y réfère au runtime.
 était de demander au créateur de poser « un groupe sol bleu et un rouge » à la main quelque part.
 Le build le fait maintenant tout seul, sur le bullseye du camp, avec un groupe invisible.
 
-**Ce que ce n'est pas.** Ce groupe n'apparaît pas en jeu, ne compte dans aucun objectif et ne
-déclenche rien. Vous n'avez rien à faire, et surtout rien à supprimer.
+**Ce que ce n'est pas.** Ce groupe ne sert qu'au fichier `.miz` : les scripts VEAF le détruisent au démarrage de la mission, et le `dcs.log` le dit (`Destroyed the build placeholder group`).
+Il n'apparaît donc pas en jeu, ne compte dans aucun objectif et aucun script ne le prend pour un ennemi.
+Vous n'avez rien à faire, et surtout rien à supprimer.
 
 ## Un `country` de coalition a une forme inattendue {#builder-coalition-country-unexpected}
 

@@ -8,7 +8,7 @@
 
 ## Objectif
 
-Génère à la demande des zones d'entraînement Close Air Support (CAS) avec des packages de taille, blindage et défense aérienne configurables. Les joueurs peuvent créer, marquer, passer et nettoyer les cibles CAS depuis le menu F10 ou via des commandes de marqueur.
+Génère à la demande des zones d'entraînement Close Air Support (CAS) avec des packages de taille, blindage et défense aérienne configurables. Les joueurs peuvent créer, marquer, passer et effacer les cibles CAS depuis le menu F10 ou via des commandes de marqueur.
 
 ---
 
@@ -58,7 +58,7 @@ modules:
 | `veafCasMission.SecondsBetweenFlareRequests` | `120` | Délai entre fusées (s) |
 | `veafCasMission.RedCasGroupName` | `"Red CAS Group"` | Nom du groupe DCS pour les unités CAS rouges |
 | `veafCasMission.BlueCasGroupName` | `"Blue CAS Group"` | Nom du groupe DCS pour les unités CAS bleues |
-| `veafCasMission.RadioMenuName` | `"CAS MISSION"` | Libellé du sous-menu F10 |
+| `veafCasMission.RadioMenuName` | `"menu.casmission.root"` | Clé [i18n](veafI18n.md) du sous-menu F10 (« MISSION CAS » en français, « CAS MISSION » en anglais) |
 
 ---
 
@@ -78,7 +78,7 @@ Options :
 | `defense` | 0–5 | 1 | Niveau de défense aérienne de l'escorte, tiré à ±1 — voir [ce que place un niveau](#defense-levels) |
 | `armor` | 0–5 | 1 | Niveau de blindage (0=infanterie, 5=MBT lourd) — voir [ce que contient un palier](#armour-tiers) |
 | `spacing` | 1–5 | 1 | Espacement entre les unités du groupe |
-| `side` | blue/red | *(coalition du marqueur)* | Coalition des cibles |
+| `side` | blue/red | *(coalition opposée à celle du marqueur)* | Coalition des cibles |
 | `disperse` | secondes | — | Les cibles se dispersent quand elles sont attaquées ; un `disperse` sans valeur = 15 secondes |
 | `password` | texte | — | Mot de passe de sécurité (voir [veafSecurity](veafSecurity.md)) |
 
@@ -119,20 +119,22 @@ Groupes de défense aérienne en `MODERN` :
 | 0 | AAV7, camions (aucune défense aérienne) | ZU-23, S-60 (0–1 chacun) |
 | 1 | Vulcan, Avenger (0–1) | Shilka, ZSU-57-2 |
 | 2 | Vulcan, Avenger | SA-9, Shilka, ZSU-57-2, S-60 |
-| 3 | Gepard, Linebacker, Avenger | SA-13, SA-9, Shilka, ZSU-57-2 |
-| 4 | Roland, Chaparral, Gepard | SA-8, SA-13, Shilka, ZSU-57-2 |
+| 3 | Gepard, Linebacker, Avenger | SA-13, SA-9, Shilka, ZSU-57-2, S-60 |
+| 4 | Roland, Chaparral, Gepard | SA-8, SA-13, Shilka, ZSU-57-2, S-60 |
 | 5 | Hawk, Chaparral, Gepard | SA-15, SA-8, SA-13, SA-19, ZSU-57-2, S-60 |
 
 ---
 
 ## Menu radio F10
 
-Le sous-menu **CAS MISSION** est créé dès l'initialisation du module, avec une entrée **HELP**. Une fois une mission générée (via le marqueur `_cas`), il propose en plus :
+Le sous-menu **MISSION CAS** (F10 → Autres → VEAF → MISSION CAS) est créé dès l'initialisation du module.
+Il garde les mêmes entrées toute la mission, qu'une mission CAS soit en cours ou non ; sans mission en cours, chaque entrée le dit.
 
-- **Target information** — afficher position, composition et statut des cibles
-- **Skip current objective** — abandonner la zone courante et en générer une nouvelle (commande sécurisée)
-- **Target markers → Request smoke on target area** — marquer la zone avec de la fumée (délai de 3 minutes)
-- **Target markers → Request illumination flare over target area** — marquer la zone avec une fusée d'illumination (délai de 2 minutes)
+- **AIDE** — rappelle la syntaxe du marqueur `_cas`
+- **Infos sur l'objectif** — afficher position, composition et statut des cibles
+- **Passer l'objectif en cours** — retirer les cibles en cours ; pour en avoir d'autres, posez un nouveau marqueur `_cas` (commande sécurisée)
+- **Marquage de l'objectif → Demander de la fumée sur l'objectif** — fumée rouge sur la zone (délai de 3 minutes entre deux demandes)
+- **Marquage de l'objectif → Demander une fusée éclairante sur l'objectif** — fusée éclairante au-dessus de la zone (délai de 2 minutes)
 
 ---
 
@@ -145,7 +147,7 @@ Le sous-menu **CAS MISSION** est créé dès l'initialisation du module, avec un
 | 2 | BMP, BTR | Shilka ou ZSU-57-2, ×2 |
 | 3 | IFV, chars légers | SA-9 ou SA-13, Shilka ou ZSU-57-2 |
 | 4 | MBT | Shilka ou ZSU-57-2, HQ-7 |
-| 5 | Mix MBT lourds | SA-8 ou SA-19, Shilka ou SA-13 |
+| 5 | Mélange de MBT lourds | SA-8 ou SA-19, Shilka ou SA-13 |
 
 Le niveau est tiré à ±1 et suit l'époque : voir [ce que place un niveau de défense](#defense-levels).
 

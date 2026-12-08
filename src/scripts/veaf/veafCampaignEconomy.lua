@@ -38,6 +38,8 @@ veafCampaignEconomy.PRICES = {
   capture = 250,
   resupply = 200,
   bomber = 1300, -- the raid package without escort, 220 points at 6 credits a point (David, 2026-11-16)
+  -- the bomber alone, no BARCAP and no SEAD: its 100 points at the same rate (FIX-CAMPAIGN-RAID-EFFECTIVENESS 01)
+  bomber_alone = 600,
   assault = 300, -- the players' assault order (Campaign > Assault), a purchase in a persistent campaign
   escort = 300, -- two fighters covering the buyer's own group, helicopter or airplane (David, 2026-11-16)
   -- an AI attack flight against an enemy zone, next to the CAP's 400 (FEAT-CAMPAIGN-SHOP-UPGRADES 02); estimates
@@ -87,6 +89,7 @@ veafCampaignEconomy.ITEMS = {
   { id = "capture", zones = "neutral" },
   { id = "resupply", zones = "own" },
   { id = "bomber", zones = "enemy" },
+  { id = "bomber_alone", zones = "enemy" },
   { id = "cas", zones = "enemy" },
   { id = "sead", zones = "enemy" },
   { id = "escort" },
@@ -422,7 +425,12 @@ function veafCampaignEconomy.killStat(kill, target)
     end
     return false
   end
-  if has("Infantry") then
+  -- a MANPAD team is `Infantry` AND a SAM: its shooters carry `MANPADS`, its C2 post `MANPADS AUX`. Measured on
+  -- `dcsUnits.lua` (2026-12-06): of the 23 `Infantry` types, only these 8 also carry `SAM related`/`Air Defence`,
+  -- and every one has one of the two MANPAD attributes, so the test spares riflemen (FIX-CAMPAIGN-MANPAD-KILL-REWARD)
+  if has("MANPADS") or has("MANPADS AUX") then
+    return "SAM"
+  elseif has("Infantry") then
     return "Infantry"
   elseif has("SAM related") or has("Air Defence") then
     return "SAM"
@@ -939,7 +947,7 @@ veafCampaignEconomy.effects = {
     return sent ~= nil, "campaign.shop.refused_spawn"
   end,
   resupply = function(zone)
-    if not zone:isDamaged() then
+    if not zone:isRepairable() then
       return false, "campaign.shop.refused_nothing"
     end
     local sent = veafCampaignOps.sendHelicopter(veafCampaign.playerSide(), zone, "resupply")
@@ -947,6 +955,10 @@ veafCampaignEconomy.effects = {
   end,
   bomber = function(zone)
     local raid = veafCampaignOps.sendRaid(veafCampaign.playerSide(), zone, true)
+    return raid ~= nil, "campaign.shop.refused_no_bomber"
+  end,
+  bomber_alone = function(zone)
+    local raid = veafCampaignOps.sendRaid(veafCampaign.playerSide(), zone, true, true)
     return raid ~= nil, "campaign.shop.refused_no_bomber"
   end,
   cas = function(zone)
@@ -1451,18 +1463,9 @@ function veafCampaignEconomy.candidateTasks()
   if capture then
     table.insert(candidates, { kind = "capture", zone = capture.name })
   end
-  local worst, worstStrength = nil, 100
-  for _, zone in ipairs(veafCampaign.zoneList) do
-    if
-      zone.placed
-      and zone.entry.owner == own
-      and zone:isDamaged()
-      and not zonePosted(zone.name)
-      and zone:strengthPercent() < worstStrength
-    then
-      worst, worstStrength = zone, zone:strengthPercent()
-    end
-  end
+  local worst = veafCampaign.repairTarget(own, function(zone)
+    return zonePosted(zone.name)
+  end)
   if worst then
     table.insert(candidates, { kind = "resupply", zone = worst.name })
   end
@@ -1526,7 +1529,7 @@ function veafCampaignEconomy.taskState(task)
   elseif task.kind == "capture" then
     return (zone.entry.owner == own and "done") or (zone.entry.owner ~= "neutral" and "withdrawn") or nil
   elseif task.kind == "resupply" then
-    return (zone.entry.owner ~= own and "withdrawn") or (not zone:isDamaged() and "done") or nil
+    return (zone.entry.owner ~= own and "withdrawn") or (not zone:isRepairable() and "done") or nil
   end
   return nil
 end

@@ -42,7 +42,8 @@ def _parse(**changes: Any) -> tuple[CampaignDefinition | None, list[ValidationIs
 
 
 def _persistent(**changes: Any) -> CampaignDefinition:
-    head = {"mode": "persistent", **changes.pop("head", {})}
+    # the shared campaign destroys a logistics zone, which a persistent mission cannot measure (see TestTheObjectives)
+    head = {"mode": "persistent", "objectives": [{"capture": ["Senaki"]}], **changes.pop("head", {})}
     campaign, issues = _parse(head=head, **changes)
     assert campaign is not None, issues
     return campaign
@@ -81,6 +82,7 @@ class TestTheDynamicBlock:
     def test_valid_settings_are_passed_on_as_they_are(self) -> None:
         block = {
             "save_seconds": 30,
+            "save_batch_units": 80,
             "wake_radius": 50000,
             "ground_wake_radius": 8000,
             "reach_wake_margin": 15000,
@@ -90,6 +92,8 @@ class TestTheDynamicBlock:
             "max_convoys": 3,
             "players_per_convoy": 3,
             "defended_radius": 25000,
+            "assault_speed": 55,
+            "supply_speed": 70,
             "helicopter": {"red": "Mi-8MT"},
             "supply_crate": "Zone supplies",
             "economy": {"start_credits": 800, "prices": {"jtac": 300}},
@@ -120,6 +124,10 @@ class TestTheDynamicBlock:
             "territory": {"enabled": True, "margin": 50000},
             "support": {"assets": ["AWACS Magic"], "awacs_standoff": 120000},
             "skynet": {"enabled": False},
+            "realtime": {"players_seconds": 2, "ground_seconds": 5, "batch_units": 30},
+            "friendly_wake_radius": 4000,
+            "friendly_wake_altitude": 200,
+            "friendly_wake_speed": 120,
         }
         dynamic = _persistent(dynamic=block).dynamic
         for key, value in block.items():
@@ -130,6 +138,10 @@ class TestTheDynamicBlock:
         [
             ({"wake_radius": 0}, "dynamic.wake_radius"),
             ({"wake_radius": True}, "dynamic.wake_radius"),
+            ({"save_batch_units": 0}, "dynamic.save_batch_units"),
+            ({"realtime": {"players_seconds": 0}}, "dynamic.realtime.players_seconds"),
+            ({"realtime": {"batch_units": 1.5}}, "dynamic.realtime.batch_units"),
+            ({"realtime": {"rate": 1}}, "dynamic.realtime.rate"),
             ({"ground_wake_radius": 0}, "dynamic.ground_wake_radius"),
             ({"reach_wake_margin": -1}, "dynamic.reach_wake_margin"),
             ({"front_depth": 0}, "dynamic.front_depth"),
@@ -155,6 +167,9 @@ class TestTheDynamicBlock:
             ({"network": {"threat_radius": -1}}, "dynamic.network.threat_radius"),
             ({"network": {"convoy_units": -1}}, "dynamic.network.convoy_units"),
             ({"infantry_radius": 0}, "dynamic.infantry_radius"),
+            ({"friendly_wake_radius": 0}, "dynamic.friendly_wake_radius"),
+            ({"friendly_wake_altitude": -1}, "dynamic.friendly_wake_altitude"),
+            ({"friendly_wake_speed": "slow"}, "dynamic.friendly_wake_speed"),
             ({"economy": {"credits_per_point": 0}}, "dynamic.economy.credits_per_point"),
             ({"economy": {"upgrades_per_zone": -1}}, "dynamic.economy.upgrades_per_zone"),
             ({"economy": {"rescue": -1}}, "dynamic.economy.rescue"),
@@ -268,6 +283,7 @@ class TestApply:
     def test_a_persistent_campaign_has_nothing_to_apply(self, tmp_path: Path) -> None:
         raw = copy.deepcopy(VALID)
         raw["campaign"]["mode"] = "persistent"
+        raw["campaign"]["objectives"] = [{"capture": ["Senaki"]}]
 
         (tmp_path / "campaign.yaml").write_text(yaml.safe_dump(raw), encoding="utf-8")
         mission_template(tmp_path)
@@ -404,16 +420,114 @@ class TestTheStrategicSituation:
     def test_the_zones_go_by_the_name_the_players_read(self) -> None:
         assert "Tenu par les rouges : Base de Senaki" in self._text()
 
-    def test_objectives_met_do_not_win_a_persistent_campaign(self) -> None:
-        campaign = _persistent()
-        state = initial_state(campaign)
-        state.zones["Senaki"].owner = "blue"
-        state.zones["Gudauta depot"].owner = "blue"
+    def test_a_persistent_campaign_with_objectives_lists_them_and_says_when_it_is_won(self) -> None:
+        campaign = _persistent(
+            head={"objectives": [{"capture": ["Senaki"]}, {"intercept_convoys": 3}, {"spare": "Gudauta depot"}]}
+        )
         with language("fr"):
-            text = strategic_situation(campaign, state)
-        assert "La campagne est gagnée." not in text
-        assert "[x]" not in text and "[ ]" not in text
+            text = strategic_situation(campaign, initial_state(campaign))
+        assert "- prendre Senaki" in text
+        assert "- intercepter 3 convoi(s) ennemi(s)" in text
+        assert "- épargner Gudauta depot" in text
+        assert "La mission est gagnée quand tous les objectifs ci-dessus sont atteints." in text
+        assert "gagnée quand l'ennemi ne tient plus aucune zone" not in text
+
+    def test_a_persistent_campaign_with_no_objective_is_won_by_the_zones(self) -> None:
+        campaign = _persistent(head={"objectives": []})
+        with language("fr"):
+            text = strategic_situation(campaign, initial_state(campaign))
         assert "gagnée quand l'ennemi ne tient plus aucune zone" in text
+
+
+class TestTheObjectives:
+    """FEAT-CAMPAIGN-CHAINED-MISSIONS 01: a persistent mission judges its objectives in Lua."""
+
+    def test_the_persistent_kinds_are_read_with_their_count_or_zone(self) -> None:
+        campaign = _persistent(
+            head={
+                "objectives": [
+                    {"destroy": {"zone": "Gudauta depot", "kind": "depot"}},
+                    {"intercept_convoys": 3},
+                    {"intercept_raids": 1},
+                    {"destroy_battery": "Senaki"},
+                    {"spare": "Gudauta depot"},
+                ]
+            },
+            zones=_with_kind("Gudauta depot", "depot"),
+        )
+        assert [(o.kind, o.zones, o.count) for o in campaign.objectives] == [
+            ("destroy", ("Gudauta depot",), None),
+            ("intercept_convoys", (), 3),
+            ("intercept_raids", (), 1),
+            ("destroy_battery", ("Senaki",), None),
+            ("spare", ("Gudauta depot",), None),
+        ]
+
+    def test_the_data_table_carries_the_count_only_when_there_is_one(self) -> None:
+        campaign = _persistent(head={"objectives": [{"capture": ["Senaki"]}, {"intercept_convoys": 2}]})
+        data = mission_data(campaign, initial_state(campaign))
+        assert data["objectives"] == [
+            {"kind": "capture", "zones": ["Senaki"]},
+            {"kind": "intercept_convoys", "zones": [], "count": 2},
+        ]
+
+    @pytest.mark.parametrize("kind", ["intercept_convoys", "intercept_raids", "destroy_battery", "spare"])
+    def test_an_episodic_campaign_refuses_them(self, kind: str) -> None:
+        value: Any = "Senaki" if kind in ("destroy_battery", "spare") else 2
+        campaign, issues = _parse(head={"objectives": [{kind: value}]})
+        assert campaign is None
+        assert t("campaign.issue.objective_persistent_only", kind=kind, index=1) in _errors(issues)
+
+    @pytest.mark.parametrize("value", [0, -1, "3", True, 1.5, None])
+    def test_a_count_must_be_a_positive_whole_number(self, value: Any) -> None:
+        campaign, issues = _parse(head={"mode": "persistent", "objectives": [{"intercept_convoys": value}]})
+        assert campaign is None
+        assert t("campaign.issue.bad_objective", index=1) in _errors(issues)
+
+    @pytest.mark.parametrize("kind", ["destroy_battery", "spare"])
+    def test_a_zone_objective_needs_a_zone_name(self, kind: str) -> None:
+        campaign, issues = _parse(head={"mode": "persistent", "objectives": [{kind: 3}]})
+        assert campaign is None
+        assert t("campaign.issue.bad_objective", index=1) in _errors(issues)
+
+    def test_an_objective_names_a_zone_that_exists(self) -> None:
+        campaign, issues = _parse(head={"mode": "persistent", "objectives": [{"spare": "Nowhere"}]})
+        assert campaign is None
+        assert t("campaign.issue.objective_unknown_zone", zone="Nowhere") in _errors(issues)
+
+    def test_destroying_a_garrison_cannot_be_measured_by_a_persistent_mission(self) -> None:
+        campaign, issues = _parse(
+            head={"mode": "persistent", "objectives": [{"destroy": {"zone": "Gudauta depot", "kind": "logistics"}}]}
+        )
+        assert campaign is None
+        assert t("campaign.issue.objective_not_measurable", zone="Gudauta depot") in _errors(issues)
+
+    def test_destroying_a_zone_with_no_kind_cannot_be_measured_either(self) -> None:
+        campaign, issues = _parse(head={"mode": "persistent", "objectives": [{"destroy": {"zone": "Senaki"}}]})
+        assert campaign is None
+        assert t("campaign.issue.objective_not_measurable", zone="Senaki") in _errors(issues)
+
+    def test_a_battery_objective_needs_a_zone_that_holds_one(self) -> None:
+        campaign, issues = _parse(head={"mode": "persistent", "objectives": [{"destroy_battery": "Kobuleti"}]})
+        assert campaign is None
+        assert t("campaign.issue.objective_no_battery", zone="Kobuleti") in _errors(issues)
+
+    def test_a_battery_objective_refuses_a_zone_with_its_own_garrison_list(self) -> None:
+        raw = copy.deepcopy(VALID)
+        raw["campaign"].update({"mode": "persistent", "objectives": [{"destroy_battery": "Senaki"}]})
+        senaki = next(zone for zone in raw["zones"] if zone["name"] == "Senaki")
+        senaki.update({"long_range_sam": True, "garrison": ["T-72B"]})
+        campaign, issues = parse_campaign(raw)
+        assert campaign is None
+        assert t("campaign.issue.objective_battery_explicit_garrison", zone="Senaki") in _errors(issues)
+
+
+def _with_kind(zone_name: str, kind: str) -> list[dict[str, Any]]:
+    raw_zones = copy.deepcopy(VALID["zones"])
+    for raw_zone in raw_zones:
+        if raw_zone["name"] == zone_name:
+            raw_zone["kind"] = kind
+    return raw_zones
 
 
 class TestTheMissionFile:

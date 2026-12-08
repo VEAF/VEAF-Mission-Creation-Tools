@@ -47,7 +47,7 @@ Le fichier `src/spawnables.yaml` est réécrit avec vos groupes. Le prochain bui
 ### Tant que vous n'avez rien extrait {#shipped-catalogue}
 
 Un dossier fraîchement préparé reçoit un `src/spawnables.yaml` **vide**, et le build injecte alors
-le catalogue de groupes spawnables livré avec veaf-tools. Vide veut donc dire « je n'ajoute rien au
+le catalogue de groupes spawnables livré avec veaf-tools, sans les appareils d'une autre époque que celle de la mission. Vide veut donc dire « je n'ajoute rien au
 catalogue livré », pas « je ne veux rien » — pour ne rien injecter, c'est `spawnable_aircrafts:
 false` sous `pipeline:` dans `mission.yaml`.
 
@@ -62,13 +62,13 @@ version de l'outil, sans perdre les vôtres :
 
 La règle complète, avec le tableau des trois cas, est sur la page
 [Slots dynamiques](dynamic-slots.md#shipped-catalogue) : les deux catalogues se comportent
-exactement pareil.
+pareil, à une différence près : le filtre par coalition ne touche que les slots dynamiques.
 
 ## Le piège {#gotcha}
 
 **C'est le préfixe du nom qui décide de la famille**, pas le fichier. Un groupe d'aéronefs nommé
 `veafSpawn-…` va dans `spawnables.yaml` ; un groupe marqué `dynSpawnTemplate: true` va dans
-`dynamic-slot-templates.yaml` — et le marqueur `dynSpawnTemplate` gagne contre le préfixe si un
+`dynamic-slot-templates.yaml` — et le marqueur `dynSpawnTemplate` l'emporte sur le préfixe si un
 groupe porte les deux.
 
 **Le camp du groupe compte aussi.** Un `-cap` ou un `-afac` ne tire que parmi les groupes

@@ -1,6 +1,5 @@
 # veafInterpreter — Commandes embarquées dans les unités
 
-
 **ID du module :** `INTERPRETER` | **Fichier :** `veafInterpreter.lua`
 
 ---
@@ -9,7 +8,7 @@
 
 L'interpréteur VEAF permet d'embarquer des commandes VEAF directement dans le nom des unités ou objets statiques de l'éditeur de mission DCS, sans écrire la moindre ligne de Lua. Au démarrage de la mission, l'interpréteur parcourt toutes les unités, détecte les commandes embarquées, les exécute, puis supprime l'unité déclencheuse.
 
-Résultat : toute votre configuration d'apparition (spawn) vit dans l'éditeur DCS sous forme d'unités nommées — pas de scripts, pas de triggers, pas de magie.
+Résultat : toute votre configuration d'apparition (spawn) se trouve dans l'éditeur DCS sous forme d'unités nommées — pas de scripts, pas de triggers, pas de magie.
 
 ---
 
@@ -80,7 +79,7 @@ La commande à l'intérieur de la balise utilise la même syntaxe que les marque
     Une balise `#veafInterpreter` mal orthographiée ne produit donc rien au démarrage — vérifiez
     vos clés dans la [référence des alias](../../ALIASES.md).
 
-Toutes les commandes comprises par le système de marqueurs VEAF fonctionnent ici. Voir la [référence des commandes VEAF](../../LUA_API_REFERENCE.md) pour la liste complète.
+Toutes les commandes comprises par le système de marqueurs VEAF fonctionnent ici. Voir [veafSpawn](veafSpawn.md) et la [référence des alias](../../ALIASES.md) pour la liste complète.
 
 ---
 
@@ -101,7 +100,7 @@ Au démarrage de la mission, l'interpréteur crée un JTAC à cette position, d�
 #veafInterpreter["-sa11, side red"]
 ```
 
-Une batterie SA-11 complète apparaît à la position de l'unité dans l'éditeur. L'alias intègre déjà son intégration Skynet et son espacement ; `side` choisit la coalition.
+Une batterie SA-11 complète apparaît à la position de l'unité dans l'éditeur. L'alias inclut déjà son intégration Skynet et son espacement ; `side` choisit la coalition.
 
 ### Convoi suivant une route tracée dans l'éditeur
 
@@ -112,7 +111,7 @@ Une batterie SA-11 complète apparaît à la position de l'unité dans l'éditeu
    ```
 3. Au démarrage de la mission, l'interpréteur crée un convoi à la position du groupe, suivant la route tracée. Le groupe d'origine est détruit.
 
-   `dest` est **obligatoire** pour un convoi : c'est le point nommé vers lequel il roule. `size` est le nombre de véhicules (défaut 10).
+   `dest` est **obligatoire** pour un convoi : c'est le point nommé vers lequel il roule. `size` est le nombre de véhicules : sans `size`, l'alias `-convoy` en tire un entre 6 et 15 (la commande brute `_spawn convoy` en met 10).
 
 ### Plusieurs sites SAM avec des noms uniques
 

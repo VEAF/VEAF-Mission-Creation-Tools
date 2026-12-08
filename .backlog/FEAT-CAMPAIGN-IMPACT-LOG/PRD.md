@@ -27,3 +27,4 @@ Nearest target = the nearest of: a campaign structure (factory, depot building),
 |---|---|
 | [01](tickets/01-impact-log.md) | Log every bomb and missile impact with the nearest target and the distance |
 | [02](tickets/02-known-limitations.md) | Write the factory measure into `known-limitations.yaml` and regenerate the traps page |
+| [03](tickets/03-life-after-the-blast.md) | List every unit within 300 m of an impact with its life after the blast, in percent |

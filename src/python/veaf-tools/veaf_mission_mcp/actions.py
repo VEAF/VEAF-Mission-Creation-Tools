@@ -1864,11 +1864,22 @@ def register_default_actions(catalog: ActionCatalog) -> None:
                         "type": ["integer", "string"],
                         "description": 'Players expected tonight: a count (6) or a range ("5-7").',
                     },
+                    "result": {
+                        "type": "string",
+                        "description": (
+                            "Campaign of chained persistent missions (campaign.yaml `sectors`): path of the "
+                            "persistent.result file the server wrote when the mission was won, fetched from its Saved "
+                            "Games. It is recorded in campaign-registry.yaml and the next sector is built. Without it "
+                            "the mission being played is built again. A lost mission is replayed, not followed."
+                        ),
+                    },
                 },
                 "required": ["campaign_folder"],
             },
         ),
-        handler=lambda p: campaign_next(Path(p["campaign_folder"]), p.get("players")),
+        handler=lambda p: campaign_next(
+            Path(p["campaign_folder"]), p.get("players"), Path(p["result"]) if p.get("result") else None
+        ),
     )
     catalog.register(
         ActionSpec(

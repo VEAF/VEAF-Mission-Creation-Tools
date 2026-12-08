@@ -56,9 +56,8 @@ the part worth having:
 A harness that put its test units "somewhere empty" would watch kills fail to arrive and conclude the
 code was broken. That is a day lost on a non-bug, and it cannot be reasoned out.
 
-> ⚠️ **These coordinates are not verified here yet.** They come from their repository, and this one has
-> already found two wrong claims in their documentation. Killing a unit at that anchor and watching
-> the event arrive is part of the lot's ticket 01.
+> **The anchor is verified in game (2026-08-15).** A unit placed at `(-32220, 405386)` then destroyed did produce a death event, which the harness received, on a `land` surface at about 242 m.
+> The over-water counter-example remains a `dcs-sms` claim, not measured here.
 
 ## Adding a check
 
@@ -113,6 +112,7 @@ then classifies the point by what surrounds it at 150 m. So it works on any thea
 
 ---
 
-## What is left
+## History
 
-The [`FEAT-DCS-SMOKE-HARNESS`](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/.backlog/archive/FEAT-DCS-SMOKE-HARNESS.md) lot carries the detail: the committed test mission (ticket 01) and its anchor check in game.
+The [`FEAT-DCS-SMOKE-HARNESS`](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/.backlog/archive/FEAT-DCS-SMOKE-HARNESS.md) lot has been closed since 2026-08-15.
+The test mission of the contract above is committed as a source folder: `test/veaf-tools/smoke-test-mission` (Syria, anchor `(-32220, 405386)`).

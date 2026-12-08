@@ -14,7 +14,7 @@
 
 ## Prerequisites
 
-- An up-to-date `veaf-tools` (or `veaf-tools.exe`).
+- An up-to-date `veaf-tools.exe` (run `.\veaf-tools-updater.exe`).
 - The Foothold release archive for the target map (e.g. Caucasus) — see below.
 - The **`foothold`** conversion profile (shipped with the tools).
 
@@ -90,8 +90,8 @@ New Lekaa version ──► convert-other --update ──► (re)validate ──
 
 ## 1. Initialise (adopt)
 
-```bash
-veaf-tools convert other Foothold_CA_4.4.1_Multi_Language_Coldwar-Modern-Vietnam.zip <mission-folder> --profile foothold
+```powershell
+.\veaf-tools.exe convert other Foothold_CA_4.4.1_Multi_Language_Coldwar-Modern-Vietnam.zip <mission-folder> --profile foothold
 ```
 
 `convert-other` extracts the `.miz` (out of the archive when needed), detects the scripts
@@ -144,7 +144,6 @@ modules:
   ctld: false
   aien: false
   csar: false
-  hercules: false
   skynet: false
   tum: false
 ```
@@ -164,7 +163,7 @@ next version). `validate` checks two things:
   fails `validate` and the build;
 - the `target` must **name one of the mission's scripts**. Otherwise the override would be
   loaded last, after the setup script has already read the settings, and would have no effect
-  — a silent failure, now blocked.
+  — a silent failure, which `validate` blocks.
 
 ```yaml
 config_override:
@@ -242,8 +241,8 @@ is called `Gulfwar`.
 
 ## 3. Validate
 
-```bash
-veaf-tools mission validate <mission-folder>
+```powershell
+.\veaf-tools.exe mission validate <mission-folder>
 ```
 
 Checks the syntax, module semantics, `custom_scripts` existence, profile
@@ -252,9 +251,14 @@ injected Foothold code.
 
 ## 4. Build both variants
 
-```bash
-veaf-tools mission build <mission-folder>
+```powershell
+Set-Location <mission-folder>
+.\veaf-tools.exe mission build
 ```
+
+Run the build **from the mission folder**: the first argument of `mission build` is the mission's name, not its folder.
+With no argument, the name comes from `mission.name` in `mission.yaml`.
+If `veaf-tools.exe` is not in that folder, call it by its full path: `& "C:\path\to\veaf-tools.exe" mission build`.
 
 A single build produces **two** `.miz`: `…_MODERN.miz` and `…_COLD_WAR.miz`. Each
 variant: untouched upstream config → small `veaf-config-override.lua` reassigning
@@ -275,8 +279,8 @@ the final validation step before publishing the mission folder.
 When Foothold ships a new release, download the new archive and re-import it **into the same
 folder**:
 
-```bash
-veaf-tools convert other <new_release.zip> <mission-folder> --profile foothold --update
+```powershell
+.\veaf-tools.exe convert other <new_release.zip> <mission-folder> --profile foothold --update
 ```
 
 `--update` refreshes the third-party scripts and mission base, **preserves your
@@ -284,7 +288,7 @@ tuned `mission.yaml`**, and normalises versioned names (`Moose_<date>.lua` → `
 `Splash_Damage_<version>_leka.lua` → `Splash_Damage.lua`).
 
 It also **reconciles `delay_seconds:` with the new release's staging**, **deletes the scripts Lekaa no longer ships**, and **rewrites `custom_scripts:` to what the new release loads**, in its load order.
-That is what covers an upstream rename: in 5.3.0, `zoneCommander.lua` becomes `zoneCommanderv2.lua` on all ten maps, and the old list would have loaded the previous engine against the new config.
+That is what covers an upstream rename: in 5.3.0, `zoneCommander.lua` becomes `zoneCommanderv2.lua` in every mission, and the old list would have loaded the previous engine against the new config.
 Your own scripts stay in the list, after Lekaa's.
 
 The report (`convert-other-report.md`) lists all of it: scripts added, updated, deleted, `custom_scripts:` entries added or removed, and every delay written.

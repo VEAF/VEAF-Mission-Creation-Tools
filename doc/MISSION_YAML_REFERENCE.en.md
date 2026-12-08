@@ -76,7 +76,7 @@ modules:
       - sort: 1
         name: "Texaco"
         description: "Texaco (KC-135)"
-        information: 'Tacan 51Y\nU251.00 (21)'
+        information: "Tacan 51Y\nU251.00 (21)"
 ```
 
 ---
@@ -150,6 +150,7 @@ mission:
 | `era` | string | *inferred* | No | `MODERN` \| `COLD_WAR` \| `WW2` — affects available spawn groups. **When absent it is inferred at every build** from the base mission's content: a WW2 unit type or a year ≤ 1945 gives `WW2`, a year ≤ 1991 `COLD_WAR`, otherwise `MODERN` (`era_detector.py`). The groups the build injects itself (dynamic-slot templates, spawn templates) do not count: the shipped catalogue puts warbirds in a modern mission too. The inferred value is **not** written back into your `mission.yaml` — it is recomputed; set the key to pin it. |
 | `date_suffix` | boolean | `true` | No | `false`: the built `.miz` is `<name>.miz`, with no date — see the naming note below |
 | `silence_atc_on_all_airbases` | boolean | `false` | No | Mission-wide option: mute DCS ATC at every airbase (emits `veaf.silenceAtcOnAllAirbases()`). `convert-v5` migrates it from an active call and annotates its provenance |
+| `hide_names_from_spawned_groups` | boolean | `true` | No | A spawned group's name says nothing of its type. `false` keeps the type in the name. Replaces `veaf.HideNamesFromSpawnedGroups` in `module_settings:` |
 | `language` | string | *tools' language* | No | Language of in-game VEAF messages (`fr` \| `en`); emitted into `veaf-config.lua` as `veaf.config.language` and read by `veaf.t()`. When omitted, the build uses the tools' language (`--lang` > `VEAF_LANG` > user config > OS locale > `en`) |
 | `third_party_mods` | list of strings | `[]` | No | **Third-party** DCS mods (paid/community aircraft) to make **non-blocking**: their ids are removed from the `.miz`'s `requiredModules` table at build, so a pilot who does not own the mod can still **load** the mission (that slot is simply unavailable). The list is **unioned** with a VEAF default list covering the common mods (Hercules, UH-60L, A-4E-C, T-45, AM2, SU-30/FlankerEx, Bronco-OV-10A) — only declare mods not already handled. Not to be confused with VEAF *Modules* (the `modules:` block, which are capabilities, not DCS add-ons) |
 | `ground_control` | mapping | *absent* | No | Slots of the roles that fly no aircraft, and vehicle control — see [below](#ground-control) |
@@ -302,7 +303,7 @@ security:
 | Field | Type | Default | Required | Description |
 |-------|------|---------|----------|-------------|
 | `disabled` | boolean | `false` | No | `true` = no password required |
-| `password_hashes` | string[] | `[]` | No | **SHA-1** hashes granting player access. Emitted at levels **L1 and L9**, so the password opens marker authentication and the sensitive spawns, not only the L9 gates |
+| `password_hashes` | string[] | *(VEAF public hashes)* | No | **SHA-1** hashes granting player access. Emitted at levels **L1 and L9**, so the password opens marker authentication and the sensitive spawns, not only the L9 gates. They **replace** the public hashes shipped in `veafSecurity.lua` (levels L0 and L1), which stop working on this mission. No password then grants the ADMIN level (L0): it comes from the pilot's level in `veaf-pilots.txt` |
 | `password_mm_hashes` | string[] | `[]` | No | **SHA-1** hashes granting Mission Master access (its own table, no level cascade) |
 
 > **SHA-1, not SHA-256.** `veafSecurity._checkPassword` hashes what the player types with
@@ -389,11 +390,12 @@ modules:
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `enabled` | boolean | `false` | Enable Skynet IADS integration |
+| `enabled` | boolean | `true` when the block is present | Enable Skynet IADS integration. A `SKYNET:` block without `enabled` is enabled; `SKYNET: false` or `enabled: false` turns it off |
 | `include_red_in_radio` | boolean | `false` | Add RED IADS status to F10 radio menu |
 | `debug_red` | boolean | `false` | Enable verbose Skynet debug for RED coalition |
 | `include_blue_in_radio` | boolean | `false` | Add BLUE IADS status to F10 radio menu |
 | `debug_blue` | boolean | `false` | Enable verbose Skynet debug for BLUE coalition |
+| `dynamic_spawn` | boolean | `false` | Add the air-defence groups spawned during the mission to the IADS network. `campaign next` writes it for a campaign mission |
 | `spotter_network` | boolean | `false` | Spotter network: ground units see aircraft and relay the contact |
 | `spotter_radio_range_km` | number | `20` | How far one unit can relay, in kilometres |
 | `spotter_propagation_speed_kmh` | number | `3600` | How fast an alert crosses the network, in km/h (hop period = range / speed) |
@@ -409,7 +411,7 @@ modules:
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `enabled` | boolean | `false` | Enable CSAR integration |
+| `enabled` | boolean | `true` when the block is present | Enable CSAR integration. A `CSAR:` block without `enabled` is enabled; `CSAR: false` or `enabled: false` turns it off |
 | `settings` | mapping | — | `csar.xxx` pairs (e.g. `enableAllslots: true`) |
 
 VEAF generates the `csar.xxx = value` assignments and the `csar.initialize()` call in `veaf-config.lua`. On `convert-v5`, these settings are extracted automatically from `missionConfig.lua`. For complex settings such as `aircraftType` (a per-aircraft table), continue using the Lua callback pattern in `mission-script.lua`.
@@ -437,7 +439,7 @@ modules:
 
 See [CTLD and CSAR Integration](mission-maker/GUIDE.en.md#ctld-and-csar-integration) — including [where to get `ctld-tools`](mission-maker/GUIDE.en.md#getting-ctld-tools), which does not ship with VEAF MCT, [FARPs placed in the editor](mission-maker/GUIDE.en.md#ctld-manage-logistics), and [airfields become logistic zones](mission-maker/GUIDE.en.md#ctld-airbase-logistics).
 
-> **Sounds.** CTLD and CSAR play sounds by filename at runtime (`beacon.ogg`, `beaconsilent.ogg`, `CSAR.ogg`). When CTLD or CSAR is enabled, the build automatically injects the required sounds it ships (`src/scripts/community/sounds/`) into the mission's `l10n/DEFAULT/`, without overwriting any sound your mission already provides. A required sound shipped by neither the tools nor your mission is reported with a build warning — add it to `src/mission/l10n/DEFAULT/` (e.g. `radiobeep.ogg`, the JTAC fallback beep, is not redistributed).
+> **Sounds.** CTLD and CSAR play sounds by filename at runtime (`beacon.ogg`, `beaconsilent.ogg`, `radiobeep.ogg`, `CSAR.ogg`). When CTLD or CSAR is enabled, the build automatically injects the required sounds it ships (`src/scripts/community/sounds/`) into the mission's `l10n/DEFAULT/`, without overwriting any sound your mission already provides. A required sound shipped by neither the tools nor your mission is reported with a build warning — add it to `src/mission/l10n/DEFAULT/`.
 >
 > The build then **declares** every sound the mission carries in `mapResource`, through a "Declare mission sounds" trigger that plays it to a country no coalition uses — so nothing is audible. Without that declaration the DCS Mission Editor treats these files as orphans (it cannot know a script plays them by name) and **deletes them the moment you save the mission in the editor**, with no message at all.
 
@@ -464,7 +466,7 @@ veaf_tools:
 
 ### `modules:` {#modules}
 
-The unified `modules:` block enables, disables, or configures every VEAF Lua module **and** every community script in a single place. Modules not listed are enabled with their default settings.
+The unified `modules:` block enables, disables, or configures every VEAF Lua module **and** every community script in a single place. A VEAF module missing from `modules:` is not started, except the mandatory infrastructure modules and the ones a listed module needs: the build adds those itself, with a warning.
 
 > **Migration note.** `modules:` replaces the older `lua_modules:` + `community_scripts:` keys. The legacy keys still work but emit a deprecation warning at build time. `enabled:` replaces the old `enable:` key.
 
@@ -581,8 +583,10 @@ modules:
 | `AIRWAVES` | veafAirWaves | [veafAirWaves](mission-maker/scripts/veafAirWaves.en.md) |
 | `QRA` | veafQraManager | [veafQraManager](mission-maker/scripts/veafQraManager.en.md) |
 | `CASMISSION` | veafCasMission | [veafCasMission](mission-maker/scripts/veafCasMission.en.md) |
+| `SUPPORT` | veafSupport | [veafSupport](mission-maker/scripts/veafSupport.en.md) |
+| `COMBATLOG` | veafCombatLog | [veafCombatLog](mission-maker/scripts/veafCombatLog.en.md) |
 | `CAMPAIGN` | veafCampaign | [veafCampaign](mission-maker/scripts/veafCampaign.en.md) |
-| `COMBATMISSION` | veafCombatMission | — |
+| `COMBATMISSION` | veafCombatMission | [veafCombatMission](mission-maker/scripts/veafCombatMission.en.md) |
 | `SPAWN` | veafSpawn | [veafSpawn](mission-maker/scripts/veafSpawn.en.md) |
 | `MOVE` | veafMove | [veafMove](mission-maker/scripts/veafMove.en.md) |
 | `SECURITY` | veafSecurity | [veafSecurity](mission-maker/scripts/veafSecurity.en.md) |
@@ -592,10 +596,10 @@ modules:
 | `MISSILEGUARDIAN` | veafMissileGuardian | [veafMissileGuardian](mission-maker/scripts/veafMissileGuardian.en.md) |
 | `TRANSPORTMISSION` | veafTransportMission | [veafTransportMission](mission-maker/scripts/veafTransportMission.en.md) |
 | `AIRBASES` | veafAirbases | [veafAirbases](mission-maker/scripts/veafAirbases.en.md) |
-| `GROUNDAI` | veafGroundAI | — |
+| `GROUNDAI` | veafGroundAI | [veafGroundAI](mission-maker/scripts/veafGroundAI.en.md) |
 | `REMOTE` | veafRemote | — |
 | `SKYNET_MONITOR` | veafSkynetMonitor | — |
-| `I18N` | veafI18n | — |
+| `I18N` | veafI18n | [veafI18n](mission-maker/scripts/veafI18n.en.md) |
 
 Keys specific to a module are described on its page. Two examples often looked for here: `WEATHER.welcomeBrief` turns off the welcome message on taking a slot ([Welcome brief on taking a slot](mission-maker/scripts/veafWeather.en.md#welcome-brief)); a combat zone's `radio_menu_coalition` chooses which side is offered its F10 menu ([Who is offered the F10 menu?](mission-maker/scripts/veafCombatZone.en.md#f10-menu-audience)).
 
@@ -644,11 +648,11 @@ modules:
 
 ### `modules.QRA`, `cap_missions:`, `combat_missions:`
 
-QRA definitions live under `modules.QRA` (`silence_all` + `definitions:`). The `cap_missions:` / `combat_missions:` sections remain top-level. All require the corresponding modules enabled under `modules:`.
+QRA definitions live under `modules.QRA` (`silence_all` + `definitions:`). The `cap_missions:` / `combat_missions:` sections remain top-level; they belong to the `COMBATMISSION` module. All require the corresponding modules enabled under `modules:`.
 
 See the respective module pages for full schema:
 - [`modules.QRA`](mission-maker/scripts/veafQraManager.en.md#configuration-missionyaml) — Quick Reaction Alert definitions
-- [`cap_missions:` and `combat_missions:`](mission-maker/scripts/veafCasMission.en.md#configuration-missionyaml) — CAP and combat mission definitions
+- [`cap_missions:` and `combat_missions:`](mission-maker/scripts/veafCombatMission.en.md#configuration-missionyaml) — CAP and combat mission definitions
 
 > **Radio menu shortcut (QRA / AirWaves).** A QRA definition (`modules.QRA.definitions[]`) or an AirWave zone (`modules.AIRWAVES.airwave_zones[]`) accepts `radio_menu: true` (and the optional `radio_menu_restrict_to_group: "<DCS group>"`) to automatically generate an F10 control submenu (start/stop, plus reset for AirWaves). See [veafQraManager](mission-maker/scripts/veafQraManager.en.md#configuration-missionyaml) and [veafAirWaves](mission-maker/scripts/veafAirWaves.en.md#configuration-missionyaml).
 
@@ -956,7 +960,7 @@ The rules, examples and what is refused: [Training versions, one per role](missi
 
 ## Keys documented elsewhere {#keys-documented-elsewhere}
 
-Four top-level keys are read by the build but explained on the page that introduced them. They are
+Five top-level keys are read by the build but explained on the page that introduced them. They are
 listed here so that reading this reference does not miss them.
 
 | Key | What it does | Page that documents it |
@@ -965,6 +969,7 @@ listed here so that reading this reference does not miss them.
 | `config_override` | Injects raw configuration values over the ones the profile decided | [`convert-other`](mission-maker/CONVERT_OTHER.en.md) |
 | `strip_native_triggers` | Lists the original mission's load triggers to remove, so the VEAF scripts are not loaded twice | [`convert-other`](mission-maker/CONVERT_OTHER.en.md) |
 | `dcs_bridge` | Injects the `dcs-bridge.lua` bridge into the `.miz` (`enabled`, `lua_path`) — this is what makes data capture from a running DCS possible | [Mission maker's guide](mission-maker/GUIDE.en.md) |
+| `opposition` | Sizes the air opposition for a number of player aircraft (`level`, `follow`, `lower_after`, `players_coalition`). `campaign next` writes it for a campaign mission | [veafQraManager](mission-maker/scripts/veafQraManager.en.md#opposition-level) |
 
 ---
 
@@ -982,7 +987,8 @@ exactly one of them.
 | [`settings:`](#settings) | Arbitrary `veaf.config.KEY = value` pairs |
 | [`veaf_tools:`](#veaf_tools) | Version compatibility constraint |
 | [`modules:`](#modules) | Enable, disable and configure each Lua module |
-| [Keys documented elsewhere](#keys-documented-elsewhere) | `conversion_profile`, `config_override`, `strip_native_triggers`, `dcs_bridge` |
+| [`module_settings:`](#module-settings) | Raw Lua variables, migration path from v5 |
+| [Keys documented elsewhere](#keys-documented-elsewhere) | `conversion_profile`, `config_override`, `strip_native_triggers`, `dcs_bridge`, `opposition` |
 
 ### Security
 
@@ -1057,7 +1063,7 @@ exactly one of them.
 | veafCombatZone | `modules.COMBATZONE` | [veafCombatZone](mission-maker/scripts/veafCombatZone.en.md#configuration-missionyaml) |
 | veafAirWaves | `modules.AIRWAVES` | [veafAirWaves](mission-maker/scripts/veafAirWaves.en.md#configuration-missionyaml) |
 | veafQraManager | `modules.QRA` | [veafQraManager](mission-maker/scripts/veafQraManager.en.md#configuration-missionyaml) |
-| veafCasMission | `cap_missions:` + `combat_missions:` | [veafCasMission](mission-maker/scripts/veafCasMission.en.md#configuration-missionyaml) |
+| veafCombatMission | `cap_missions:` + `combat_missions:` | [veafCombatMission](mission-maker/scripts/veafCombatMission.en.md#configuration-missionyaml) |
 
 ---
 

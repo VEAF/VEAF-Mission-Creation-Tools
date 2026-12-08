@@ -1,6 +1,6 @@
 # 03 — Answer Flogas on Discord once the bump is shipped
 
-Status: ⬜ ready
+Status: 🧑 waiting-human — after R56; David's go on the exact text
 Type: chore (communication)
 Files: none
 

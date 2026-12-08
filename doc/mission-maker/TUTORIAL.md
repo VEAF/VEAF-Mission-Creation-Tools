@@ -13,7 +13,7 @@ Comptez une heure, dont la moitié dans DCS.
 > **Vous avez Claude, Gemini ou une autre IA ?**
 > Elle peut faire tout ce parcours à votre place : vous décrivez la mission en français, elle crée le dossier, place les groupes, valide et construit.
 > Ce tutoriel reste utile pour comprendre ce qu'elle fait et vérifier ce qu'elle produit.
-> Pour la brancher sur VMCT — Claude Desktop, Claude Code, Codex, Antigravity, Gemini CLI, OpenCode, une autre IA compatible MCP, ou une IA de chat qui ne peut que conseiller — voyez [Installer l'assistant IA](AI_ASSISTANT_INSTALL.md) : une commande, `.\veaf-tools.exe ai-setup`, y suffit une fois les outils installés.
+> Pour la brancher sur VMCT — Claude Desktop, Claude Code, Codex, Antigravity, Gemini CLI, OpenCode, Cherry Studio, une autre IA compatible MCP, ou une IA de chat qui ne peut que conseiller — voyez [Installer l'assistant IA](AI_ASSISTANT_INSTALL.md) : une commande, `.\veaf-tools.exe ai-setup`, y suffit une fois les outils installés.
 
 ---
 
@@ -133,6 +133,7 @@ modules:
   SPAWN: true
   SHORTCUTS: true  # built-in aliases (-shilka, -sa2, …)
   INTERPRETER: true
+  SECURITY: true   # the /secu verbs (elevate, …); turn the level check off with `security: disabled: true`
   # ── Features ──
   NAMEDPOINTS: true
   MOVE: true
@@ -140,6 +141,7 @@ modules:
   WEATHER: true
   REMOTE: true
   AIRBASES: true
+  COMBATLOG: true  # every shot, hit and kill to a .jsonl, for the debrief (veaf-tools combat-log)
   # ── Combat ──
   GROUNDAI: true  # ground units AI behaviour (required by CASMISSION)
   CASMISSION: true  # `_cas` marker (no config)
@@ -229,16 +231,13 @@ ajouter aux étapes suivantes.
 modules qu'il a lus**, l'injection des déclencheurs, puis les étapes du pipeline. Il se termine par
 « Traitement terminé ! ».
 
-> Modules VEAF actifs (22) : AIRBASES, CACHE, CARRIER, CASMISSION, COMMANDS, CSAR, CTLD, EVENTS,
-> GRASS, GROUNDAI, INTERPRETER, MARKERS, MOVE, NAMEDPOINTS, RADIO, REMOTE, SHORTCUTS, SPAWN, TIME,
-> TRANSPORTMISSION, UNITS, WEATHER
+> Modules VEAF actifs (24) : AIRBASES, CACHE, CARRIER, CASMISSION, COMBATLOG, COMMANDS, CSAR, CTLD, EVENTS, GRASS, GROUNDAI, INTERPRETER, MARKERS, MOVE, NAMEDPOINTS, RADIO, REMOTE, SECURITY, SHORTCUTS, SPAWN, TIME, TRANSPORTMISSION, UNITS, WEATHER
 
 Cette ligne est votre accusé de réception : un module que vous venez d'ajouter et qui n'y figure pas
 n'a pas été lu. Les modules qui portent une liste affichent leur nombre d'entrées — vous verrez
 `COMBATZONE (1)` apparaître à l'étape 8.
 
-Le nombre total dépend de ce que vous avez éteint : 22 ici parce que `STTS` est passé à `false` à
-l'étape 2, 23 si vous l'avez laissé allumé.
+Le nombre total dépend de ce que vous avez éteint : 24 ici parce que `STTS` est passé à `false` à l'étape 2, 25 si vous l'avez laissé allumé.
 
 **Comment savoir** : **deux** fichiers sont apparus.
 
@@ -371,7 +370,7 @@ Copy-Item src\presets.yaml.bak src\presets.yaml -Force
 ```
 
 !!! note "La façon dont les vrais projets font ça"
-    Copier un fichier avant de le modifier marche, mais ça ne passe pas l'échelle : au bout de
+    Copier un fichier avant de le modifier marche, mais ça ne passe pas à l'échelle : au bout de
     quelques semaines, une mission est faite d'une dizaine de fichiers qui évoluent ensemble, et
     « revenir à avant-hier » devient impossible à la main. Les outils de **gestion de versions**
     répondent exactement à ça : ils gardent l'historique complet du dossier, permettent de comparer
@@ -436,14 +435,14 @@ Puis la boucle habituelle :
 ```
 
 `validate` vous dira si `CZ-Alpha` n'existe pas dans la mission — c'est exactement le genre d'erreur
-qu'il est là pour attraper.
+qu'il est là pour repérer.
 
 **Comment savoir, avant de lancer DCS** : deux signes, dans cet ordre.
 
 1. `validate` annonce **0 erreur** : la zone que vous avez nommée existe bien dans la mission.
 2. Le build liste vos modules actifs, et `COMBATZONE` y porte maintenant son nombre de zones :
 
-> Modules VEAF actifs (23) : AIRBASES, CACHE, CARRIER, CASMISSION, **COMBATZONE (1)**, COMMANDS, …
+> Modules VEAF actifs (25) : AIRBASES, CACHE, CARRIER, CASMISSION, COMBATLOG, **COMBATZONE (1)**, COMMANDS, …
 
 Si vous lisez `COMBATZONE (0)`, le module est actif mais votre liste `combat_zones:` n'a rien donné
 — une erreur d'indentation, presque toujours. Si `COMBATZONE` n'apparaît pas du tout, le bloc n'est

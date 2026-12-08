@@ -36,7 +36,7 @@ ValueError: ...
 Trois règles, et rien d'autre :
 
 1. Le bloc est délimité par `=== VEAF-TOOLS DOCTOR BEGIN ===` et `=== VEAF-TOOLS DOCTOR END ===`.
-   Il **arrive au milieu d'autre chose** (un message, des barrières de code) : un lecteur cherche
+   Il **arrive au milieu d'autre chose** (un message, un bloc de code) : un lecteur cherche
    ces deux lignes, il ne suppose pas que le bloc commence à la première ligne.
 2. Entre les deux délimiteurs, chaque ligne est `clef: valeur`. La séparation se fait sur le
    **premier** `:` — une valeur peut en contenir d'autres (un chemin Windows, un horodatage). Une
@@ -106,7 +106,7 @@ nom de machine, dans un vidage de variables d'environnement. Mesuré sur 1489 en
 `ERROR` réels, il survivait **56 fois** à un caviardage qui avait pourtant traité le chemin
 d'origine trois segments plus tôt.
 
-**Les identifiants ne sont pas caviardés.** Il n'y a **pas** de règle d'entropie ici, et c'en est
+**Les identifiants ne sont pas caviardés.** Il n'y a **pas** de règle d'entropie ici, et c'est
 une décision : une première version remplaçait toute suite de 24 caractères ou plus mêlant lettres
 et chiffres. Mesurée sur le même journal, elle a produit **74 substitutions et zéro identifiant
 secret** ; mesurée sur les fichiers de données du dépôt, elle capturait 169 GUID DCS et 493 autres

@@ -81,7 +81,7 @@ Pour en faire un ticket sans tout réécrire, mentionnez le bot avec un seul mot
 
 Le bot répond par un bouton qui ouvre le formulaire de [`/bug`](#bug) ou de [`/suggest`](#suggest), déjà rempli avec le fil : vos questions et ses réponses, les plus récentes en priorité si tout ne tient pas.
 Il reste à écrire ce que vous attendiez et comment reproduire, pour un bug, ou la solution que vous proposez, pour une suggestion.
-Vous voyez ensuite le brouillon du ticket, et **rien n'est publié tant que vous ne l'avez pas confirmé** ; l'abandonner est une issue normale.
+Vous voyez ensuite le brouillon du ticket, et **rien n'est publié tant que vous ne l'avez pas confirmé** ; l'abandonner est tout à fait normal.
 
 Le mot doit être **seul** après la mention : « @VEAF Tools Bot bug dans CTLD ? » reste une question, et il y répond.
 Cette demande ne compte pas dans les quotas, puisqu'elle ne pose aucune question à l'assistant.
@@ -188,7 +188,7 @@ un réglage, une commande. Comme pour `/bug`, vous n'avez pas besoin d'un compte
 
 ### Il commence par regarder si ça existe déjà
 
-C'est le point de la commande. Une bonne partie des demandes portent sur quelque chose qui **existe
+C'est tout l'intérêt de la commande. Une bonne partie des demandes portent sur quelque chose qui **existe
 déjà** et que personne n'a trouvé : dans ce cas, la meilleure réponse est la page qui l'explique,
 tout de suite, plutôt qu'un ticket qui attendra des mois.
 
@@ -310,9 +310,9 @@ Si vous avez défini la variable d'environnement `VEAF_HOME`, le journal de l'ou
 plutôt que dans `.veaf`. Le tableau de `doctor` en donne le chemin exact — c'est la réponse la plus
 sûre, elle vient de la machine.
 
-Le journal de l'outil est **tronqué automatiquement** : il roule à 2 Mo, et trois fichiers plus
+Le journal de l'outil est **tronqué automatiquement** : à 2 Mo, il passe à un nouveau fichier, et trois fichiers plus
 anciens sont conservés à côté (`veaf-tools.log.1`, `.2`, `.3`). `doctor` va chercher les erreurs
-récentes dans ces fichiers-là aussi : juste après un roulement, le journal vivant est presque vide
+récentes dans ces fichiers-là aussi : juste après une rotation, le journal courant est presque vide
 et tout l'historique se trouve dans `.1`.
 
 Pour le journal de DCS, [`veaf-logs`](mission-maker/LOGS.md) l'ouvre et n'en montre que ce qui

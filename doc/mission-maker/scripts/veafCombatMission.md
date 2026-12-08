@@ -58,7 +58,7 @@ Une mission de combat propose en plus des sous-menus de **compétence** et d'**�
 la difficulté et le nombre de groupes engagés.
 Quand la mission a un [niveau d'opposition](veafQraManager.md#opposition-level), chaque compétence porte
 aussi l'entrée `Taille auto (niveau d'opposition)` : elle active l'échelle d'un groupe ennemi par deux
-joueurs, arrondie au-dessus, dans la limite des échelles proposées (niveau 6 → échelle 3).
+joueurs, arrondie à l'entier supérieur, dans la limite des échelles proposées (niveau 6 → échelle 3).
 
 ---
 
@@ -130,7 +130,7 @@ combat_missions:
 | Champ | Type | Défaut | Requis | Description |
 |-------|------|--------|--------|-------------|
 | `group_name` | string | — | Oui | Nom logique du vol CAP. **Le groupe DCS placé dans l'éditeur doit être nommé `OnDemand-<group_name>`** : le runtime préfixe `OnDemand-` (depuis la v5). Ex. `group_name: CAP-Alpha` → groupe DCS `OnDemand-CAP-Alpha` |
-| `menu_name` | string | — | Non | Libellé du menu F10 |
+| `menu_name` | string | `group_name` | Non | Libellé du menu F10 |
 | `briefing` | string | — | Non | Texte de briefing affiché aux joueurs |
 | `default` | booléen | `false` | Non | **Sécurise** les commandes Activer / Désactiver de la CAP : `true` les réserve aux pilotes qui ont le niveau de sécurité requis. Avec `false`, la valeur par défaut, **tout joueur** peut lancer ou arrêter la CAP. C'est le paramètre `secured` de `veafCombatMission.addCapMission` ; le nom de la clé ne le dit pas |
 | `activated` | booléen | `true` | Non | **Affiche** la CAP dans le menu F10, déclinée en niveaux (Good, Excellent) et en tailles (1, 2 groupes). Avec `false`, elle n'a aucune entrée de menu. C'est le paramètre `radioMenuEnabled` de `veafCombatMission.addCapMission`. Aucune des deux clés ne démarre la CAP : une CAP ne part que quand on l'active |
@@ -143,7 +143,7 @@ combat_missions:
 | `friendly_name` | string | — | Non | Libellé du menu F10 |
 | `secured` | booléen | `false` | Non | L'activation est réservée aux pilotes autorisés — au menu F10, le groupe agit au niveau de son occupant le moins gradé (voir [veafSecurity](veafSecurity.md)) |
 | `radio_menu_enabled` | booléen | `true` | Non | Afficher dans le menu F10 |
-| `briefing` | string | — | Non | Texte de briefing multi-ligne |
+| `briefing` | string | — | Non | Texte de briefing sur plusieurs lignes |
 | `elements` | objet[] | `[]` | Non | Définitions des éléments de mission |
 | `elements[].name` | string | — | Non | Nom interne de l'élément |
 | `elements[].groups` | string[] | — | Non | Noms de groupes DCS dans cet élément |

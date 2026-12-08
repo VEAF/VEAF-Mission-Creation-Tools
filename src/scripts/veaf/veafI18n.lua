@@ -2045,6 +2045,16 @@ veaf.i18nCatalog = {
   ["campaign.situation.objectives"] = { fr = "Objectifs :", en = "Objectives:" },
   ["campaign.objective.capture"] = { fr = "- prendre %s", en = "- capture %s" },
   ["campaign.objective.destroy"] = { fr = "- détruire %s", en = "- destroy %s" },
+  ["campaign.objective.intercept_convoys"] = { fr = "intercepter %d convoi(s) ennemi(s)", en = "intercept %d enemy convoy(s)" },
+  ["campaign.objective.intercept_raids"] = { fr = "abattre %d raid(s) de bombardiers", en = "shoot down %d bomber raid(s)" },
+  ["campaign.objective.destroy_battery"] = {
+    fr = "détruire la batterie longue portée de %s",
+    en = "destroy the long-range battery of %s",
+  },
+  ["campaign.objective.spare"] = { fr = "épargner %s (aucune perte à y causer)", en = "spare %s (cause no loss there)" },
+  ["campaign.objective.progress"] = { fr = " (%d sur %d)", en = " (%d of %d)" },
+  ["campaign.objective.met"] = { fr = "Objectif atteint : %s", en = "Objective met: %s" },
+  ["campaign.objective.failed"] = { fr = "Objectif manqué : %s", en = "Objective failed: %s" },
   ["campaign.counters"] = {
     fr = "Campagne : %d battements, %d zones visitées, %d dessins, %d unités apparues, %d pertes traitées, %d écritures d'état",
     en = "Campaign: %d beats, %d zones visited, %d drawings, %d units spawned, %d losses handled, %d state writes",
@@ -2087,6 +2097,10 @@ veaf.i18nCatalog = {
   ["campaign.zone_reinforced"] = {
     fr = "%s a été ravitaillée, un groupe de sa garnison est de nouveau au complet.",
     en = "%s has been resupplied; one group of its garrison is back to full strength.",
+  },
+  ["campaign.factory_rebuilt_enemy"] = {
+    fr = "%s : un bâtiment d'usine est reconstruit (%d sur %d debout).",
+    en = "%s: a factory building has been rebuilt (%d of %d standing).",
   },
   ["campaign.outcome.victory"] = {
     fr = "Campagne : l'ennemi ne tient plus aucune zone. Victoire ! La campagne recommencera au prochain chargement de la mission.",
@@ -2301,7 +2315,8 @@ veaf.i18nCatalog = {
     en = "The buildings of the depot of %s are destroyed: it supplies nothing until rebuilt.",
   },
   ["campaign.shop.item.assault"] = { fr = "Assaut", en = "Assault" },
-  ["campaign.shop.item.bomber"] = { fr = "Raid de bombardiers", en = "Bomber raid" },
+  ["campaign.shop.item.bomber"] = { fr = "Raid de bombardiers escorté", en = "Escorted bomber raid" },
+  ["campaign.shop.item.bomber_alone"] = { fr = "Raid de bombardiers sans escorte", en = "Unescorted bomber raid" },
   ["campaign.shop.refused_no_bomber"] = {
     fr = "pas de bombardier, ou aucun terrain à nous assez loin de la cible",
     en = "no bomber, or no airfield of ours far enough from the target",
@@ -2368,6 +2383,10 @@ veaf.i18nCatalog = {
   ["support.advance"] = {
     fr = "%s se rapproche, nouvelle orbite au %03d à %d nautiques du bullseye : la voie est libre depuis un moment. Fréquence inchangée.",
     en = "%s moves closer, new orbit %03d for %d nm from the bullseye: the way has been clear for a while. Same frequency.",
+  },
+  ["campaign.network.staged"] = {
+    fr = "Ravitaillement de %s dans %d min : convoi repéré.",
+    en = "Supply of %s in %d minutes, convoy spotted.",
   },
   ["campaign.network.arrived"] = {
     fr = "%s est renforcée par le réseau d'approvisionnement.",

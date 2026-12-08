@@ -41,7 +41,7 @@ DEFAULT_AIR: dict[str, dict[str, dict[str, Any]]] = {
         "cap": {"type": "F-15C", "loadout": "AIM-9*2,AIM-120*2,AIM-7*4,Fuel*3", "count": 2},
         "cas": {"type": "A-10C", "loadout": "AGM-65D*2,Mk-82*6,AIM-9*2,ECM", "count": 2},
         "sead": {"type": "FA-18C_hornet", "loadout": "AIM-9X*2, AIM-120C-5*2, AGM-88C*2, FUEL", "count": 2},
-        "bomber": {"type": "B-1B", "loadout": "Mk-84*24", "count": 1},
+        "bomber": {"type": "B-1B", "loadout": "GBU-38*84", "count": 1},
         "sweep": {"type": "L-39ZA", "loadout": "R-60Mx2", "count": 1},
     },
 }
@@ -53,6 +53,13 @@ def _positive(value: Any) -> bool:
 
 def _natural(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _natural_or_sides(value: Any) -> bool:
+    """A number for both sides, or a table giving the sides it names their own (`resources.start`)."""
+    if isinstance(value, dict):
+        return bool(value) and all(key in ("blue", "red") and _natural(number) for key, number in value.items())
+    return _natural(value)
 
 
 def _percent(value: Any) -> bool:
@@ -105,6 +112,7 @@ Check = Callable[[Any], bool]
 #: Every key of `dynamic:` but `air`, and what its value must be. Sub-blocks are checked key by key.
 _SCHEMA: dict[str, Check | dict[str, Check]] = {
     "save_seconds": _positive,
+    "save_batch_units": _positive,
     "wake_radius": _positive,
     "ground_wake_radius": _positive,
     "reach_wake_margin": _positive,
@@ -118,6 +126,9 @@ _SCHEMA: dict[str, Check | dict[str, Check]] = {
     "wake_rest_seconds": _natural,
     "wake_units_per_beat": _positive,
     "max_awake_zones": _positive,
+    "friendly_wake_radius": _positive,
+    "friendly_wake_altitude": _positive,
+    "friendly_wake_speed": _positive,
     "attacks": _sides,
     "attack_seconds": _positive,
     "max_convoys": _natural,
@@ -132,6 +143,7 @@ _SCHEMA: dict[str, Check | dict[str, Check]] = {
     "helicopter_garrison": _positive,
     "convoy_timeout": _positive,
     "assault_speed": _positive,
+    "supply_speed": _positive,
     "convoy_report_seconds": _positive,
     "fall_back_seconds": _positive,
     "retire_quiet_seconds": _natural,
@@ -168,12 +180,12 @@ _SCHEMA: dict[str, Check | dict[str, Check]] = {
     },
     "resources": {
         "enabled": _flag,
-        "start": _natural,
-        "background_per_hour": _natural,
+        "start": _natural_or_sides,
+        "background_per_hour": _natural_or_sides,
         "reserve": _natural,
         "prices": _counts,
     },
-    "factory": {"buildings": _positive, "per_hour": _natural, "types": _statics},
+    "factory": {"buildings": _positive, "per_hour": _natural, "types": _statics, "rebuild_seconds": _natural},
     "network": {
         "hop_seconds": _positive,
         "isolated_seconds": _positive,
@@ -181,6 +193,8 @@ _SCHEMA: dict[str, Check | dict[str, Check]] = {
         "depot_store": _natural,
         "max_deliveries": _natural,
         "under_fire_seconds": _natural,
+        "damaged_factory_seconds": _natural,
+        "staging_seconds": _positive,
         "threat_radius": _natural,
         "depot_buildings": _positive,
         "depot_types": _statics,
@@ -210,6 +224,8 @@ _SCHEMA: dict[str, Check | dict[str, Check]] = {
     },
     # the SKYNET module, which `campaign next` turns on for both sides unless this says not (FEAT-CAMPAIGN-SKYNET)
     "skynet": {"enabled": _flag},
+    # the live feed a game master's "Real-time" switch on the website asks for (FEAT-CAMPAIGN-SITAC-REALTIME)
+    "realtime": {"players_seconds": _positive, "ground_seconds": _positive, "batch_units": _positive},
     "debug": _flag,
     "debug_status_seconds": _positive,
 }

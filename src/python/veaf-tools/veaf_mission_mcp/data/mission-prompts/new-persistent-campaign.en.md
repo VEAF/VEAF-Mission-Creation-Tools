@@ -67,7 +67,7 @@ Everything else you decide with the guide and the shipped example, and you say s
 - The **theatre dossier** (PPTX and PDF) and the **kneeboard pages**, next to the mission folder: to share with the pilots.
 - What the server must have, in plain words:
   - `io` and `lfs` open in its `MissionScripting.lua`, otherwise the campaign runs but does not save (they are on the VEAF servers);
-  - the save is written to `Saved Games\DCS\Missions\Saves\<campaign name>\persistent.state`;
+  - the save is written in turn to `Saved Games\DCS\Missions\Saves\<campaign name>\persistent.state` and `persistent.state.b`; the destroyed scenery goes to `persistent.scenery` and `persistent.scenery.b` (back up all four);
   - the weather and the time come from the server (MizEdit, RealWeather): the mission fixes none;
   - a reset is done in game: F10 → Other → VEAF → Campaign → Reset the campaign (admin).
 - For an **update** later: change `campaign.yaml` or the template, `campaign_validate`, `campaign_next`, rebuild, redeploy the same file. A campaign already running keeps what its save drew (the guide says what to tell about it).

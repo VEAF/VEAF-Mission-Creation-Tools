@@ -129,7 +129,8 @@ An **alias** is a shortcut prepared by the mission maker. It starts with a hyphe
 | `-sa22` | SA-22 Greyhound (Pantsir-S1) squad |
 | `-shilka` | ZSU-23-4 Shilka AAA |
 | `-manpads` | MANPADS squad (man-portable surface-to-air missiles) |
-| `-samLR` | Random long-range SAM battery |
+| `-samLR` | Random medium-range air defence group (despite its name, no long range) |
+| `-samVLR` | Random long-range SAM battery, suited to the mission's era |
 | `-samSR` | Random short-range SAM battery |
 
 **Common vehicle and ship aliases:**
@@ -154,16 +155,15 @@ For anything not covered by an alias, you can write a full VEAF command directly
 **Spawn a unit — `_spawn unit`:**
 
 ```
-_spawn unit, name F-16C
+_spawn unit, name shilka
 _spawn unit, name T-80UD, multiplier 4, hdg 270
-_spawn unit, name SA-6
 ```
 
 Common options:
 
 | Option | Description | Example |
 |--------|-------------|---------|
-| `name [TYPE]` | DCS unit type (required) | `name F-16C` |
+| `name [TYPE]` | DCS unit type (required) | `name T-80UD` |
 | `multiplier [N]` | Number of units in the group | `multiplier 4` |
 | `hdg [DEG]` | Initial heading in degrees | `hdg 270` |
 | `alt [FT]` | Altitude in feet (aircraft) | `alt 15000` |
@@ -173,11 +173,11 @@ Common options:
 **Spawn a predefined group — `_spawn group`:**
 
 ```
-_spawn group, name CAP-2
+_spawn group, name sa6
 _spawn group, name RED-SAM-SITE, hdg 180
 ```
 
-Groups must have been defined in the mission's configuration by the mission maker.
+The name is that of a group from the VEAF catalogue (for example `sa6`, the SA-6 battery) or of a group the mission maker defined.
 
 **Spawn a helicopter with a task:**
 
@@ -202,14 +202,14 @@ _spawn cap, name Su-27, alt 25000, capradius 20
 -escort f15-fox3
 ```
 
-Place the `-escort` marker next to the airplane to escort; for your own airplane, *F10 → VEAF → SPAWN → +Escort me* is enough.
+Place the `-escort` marker next to the airplane to escort; for your own airplane, *F10 → VEAF → SPAWN → Escort me (…)* is enough.
 Details in [veafSpawn — AWACS](../mission-maker/scripts/veafSpawn.en.md#awacs) and [escort](../mission-maker/scripts/veafSpawn.en.md#escort).
 
 **Smoke, flares, explosions:**
 
 ```
 _spawn smoke, color red
-_spawn flare, power 1000000, shells 5
+_spawn flare, shells 5
 _spawn bomb, power 500, shells 3
 ```
 
@@ -326,7 +326,7 @@ The **CAS** generator (*Close Air Support*) creates a zone of ground targets wit
 **Workflow:**
 
 1. **Generate** — place a `_cas` marker on the map (with optional parameters, see below). The **CAS MISSION** submenu, last under F10 → VEAF, is always there: with no CAS mission running, its entries answer "No CAS mission: place a -cas marker on the F10 map".
-2. **Mark the zone** — *Target markers → Request smoke on target area* or *Request illumination flare over target area* (3-minute cooldown between marks).
+2. **Mark the zone** — *Target markers → Request smoke on target area* or *Request illumination flare over target area* (3-minute cooldown between smokes, 2 minutes between flares).
 3. **Get info** — *Target information*: position, unit composition, status.
 4. **Engage** — attack the marked targets.
 5. **Advance** — the zone moves to the next one automatically when all units are destroyed, or use *Skip current objective*.
@@ -442,7 +442,8 @@ An aircraft cannot be spawned this way: use a CAP patrol.
 An air-defence battery is a group, not a unit: use its shortcut, for example `-sa6`.
 
 **The units I spawned disappeared. Is that normal?**
-Yes — some missions enforce a range limit (about 40–50 NM): AI is cleaned up if you fly too far away.
+The VEAF scripts do not remove what you spawned on their own: only you (the *My spawns* menu), a trusted member (`-destroy`) or deactivating a combat zone do.
+If units disappear otherwise, they were destroyed, or a script specific to that mission cleans up: ask its maker.
 
 **How do I move to the next CAS target?**
 F10 → CAS MISSION → *Skip current objective*. To start over, place a new `_cas` marker.

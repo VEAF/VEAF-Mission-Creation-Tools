@@ -1,6 +1,6 @@
 # 05 — The state file written by the mission
 
-Status: 🧑 waiting-human
+Status: ✅ done (proved by the Kolkhida campaign, won in three missions)
 
 Shared brick: the same writer is the periodic save of `FEAT-DYNAMIC-CAMPAIGN`.
 

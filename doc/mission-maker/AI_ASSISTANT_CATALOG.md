@@ -25,6 +25,10 @@ L'IA peut agir à deux endroits, et ça change ce qui « survit » :
   final, **sans reconstruction**. Rapide et pratique pour un ajustement ponctuel, mais une
   reconstruction depuis la recette **écrasera** ces retouches.
 
+Les actions marquées « Dossier ou construite » (lister, ajouter, modifier ou supprimer des groupes, des unités, des routes, des zones, des dessins) acceptent les deux.
+Données au **dossier** de la mission, elles écrivent dans `src/mission/` : la retouche est **durable**, la reconstruction la garde.
+Données au `.miz`, elles le retouchent directement, et la reconstruction l'écrase.
+
 > 🛟 **Filet de sécurité** : avant *chaque* modification, l'IA fait une **sauvegarde horodatée**
 > du fichier concerné. Rien n'est écrasé sans copie. Dans un dossier de mission, les copies vont dans
 > `.veaf-backups/` à la racine du dossier — ni dans `src/`, que le build empaquette, ni dans vos
@@ -43,22 +47,22 @@ L'IA peut agir à deux endroits, et ça change ce qui « survit » :
 
 | # | Action (en langage courant) | Thème | Niveau | Fréq. |
 |---|------------------------------|-------|--------|-------|
-| 1 | [Lister les groupes et zones déjà présents](#list-groups-and-zones) | État de la mission | Mission construite | 🔥 |
-| 2 | [Inspecter les unités, leurs emports et leurs routes](#inspect-units) | État de la mission | Mission construite | 🔥 |
+| 1 | [Lister les groupes et zones déjà présents](#list-groups-and-zones) | État de la mission | Dossier ou construite | 🔥 |
+| 2 | [Inspecter les unités, leurs emports et leurs routes](#inspect-units) | État de la mission | Dossier ou construite | 🔥 |
 | 3 | [Lister les modules VEAF et leur réglage](#list-veaf-modules) | État de la mission | Recette | 🔥 |
-| 4 | [Ajouter un groupe terrestre / véhicules](#add-a-group) | Ordre de bataille | Mission construite | ⭐ |
-| 5 | [Modifier un appareil ou un véhicule existant](#change-a-unit) | Ordre de bataille | Mission construite | ⭐ |
-| 6 | [Déplacer, renommer ou reconfigurer un groupe](#change-a-group) | Ordre de bataille | Mission construite | ⭐ |
-| 7 | [Modifier la route d'un vol et ce qu'il y fait](#change-a-route) | Ordre de bataille | Mission construite | ⭐ |
+| 4 | [Ajouter un groupe (véhicules, navires, statiques)](#add-a-group) | Ordre de bataille | Dossier ou construite | ⭐ |
+| 5 | [Modifier un appareil ou un véhicule existant](#change-a-unit) | Ordre de bataille | Dossier ou construite | ⭐ |
+| 6 | [Déplacer, renommer ou reconfigurer un groupe](#change-a-group) | Ordre de bataille | Dossier ou construite | ⭐ |
+| 7 | [Modifier la route d'un vol et ce qu'il y fait](#change-a-route) | Ordre de bataille | Dossier ou construite | ⭐ |
 | 8 | [Activer / désactiver / configurer un module (recette)](#configure-a-module-recipe) | Modules & réglages | Recette | ⭐ |
 | 9 | [Activer / désactiver un module (mission construite)](#enable-a-module-built) | Modules & réglages | Mission construite | ⭐ |
 | 10 | [Changer le niveau de logs](#log-level) | Modules & réglages | Recette + construite | ◽ |
 | 11 | [Activer / désactiver la sécurité par mot de passe](#password-security) | Modules & réglages | Recette + construite | ◽ |
 | 12 | [Régler un paramètre VEAF précis](#veaf-parameter) | Modules & réglages | Recette + construite | ◽ |
-| 13 | [Ajouter une zone de déclenchement circulaire](#add-a-zone) | Zones & déclencheurs | Mission construite | ◽ |
-| 14 | [Modifier une zone (déplacer, redimensionner, polygone)](#change-a-zone) | Zones & déclencheurs | Mission construite | ◽ |
+| 13 | [Ajouter une zone de déclenchement circulaire](#add-a-zone) | Zones & déclencheurs | Dossier ou construite | ◽ |
+| 14 | [Modifier une zone (déplacer, redimensionner, polygone)](#change-a-zone) | Zones & déclencheurs | Dossier ou construite | ◽ |
 | 15 | [Ajouter un script au démarrage de la mission](#startup-script) | Zones & déclencheurs | Mission construite | ◽ |
-| 16 | [Dessiner sur la carte F10](#draw-on-the-f10-map) | Zones & déclencheurs | Mission construite | ◽ |
+| 16 | [Dessiner sur la carte F10](#draw-on-the-f10-map) | Zones & déclencheurs | Dossier ou construite | ◽ |
 | 17 | [Rechercher-remplacer du texte dans les scripts](#search-replace) | Retouches avancées | Mission construite | 🔧 |
 | 18 | [Lister les types d'unités DCS](#list-dcs-units) | Connaissance métier | — | ⭐ |
 | 19 | [Lister les alias / raccourcis VEAF](#list-veaf-aliases) | Connaissance métier | — | ⭐ |
@@ -97,13 +101,16 @@ L'IA peut agir à deux endroits, et ça change ce qui « survit » :
 | 52 | [Construire une mission complète, de la question au briefing](#build-whole-mission) | 🏗️ Démarrage | Dossier | ⭐ |
 | 53 | [Lire et modifier les fichiers du dossier de mission](#mission-files) | Modules & réglages | Recette | ⭐ |
 | 54 | [Fabriquer le briefing d'une mission (PPTX, cartes, images DCS)](#mission-briefing) | 🕰️ Réglages de la mission | Dossier (construit) | ⭐ |
-| 55 | [Écrire le plan de vol des joueurs](#set-route) | 🕰️ Réglages de mission | Recette (dossier) | ⭐ |
+| 55 | [Écrire le plan de vol des joueurs](#set-route) | 🕰️ Réglages de la mission | Recette (dossier) | ⭐ |
 | 56 | [Annoncer la mission (affiche, bandeau du calendrier, message Discord)](#mission-promotion) | 🕰️ Réglages de la mission | Dossier (construit) | ⭐ |
 | 57 | [Générer aussi les versions d'entraînement par rôle](#training-versions) | 🏁 Valider & construire | Recette (dossier) | ⭐ |
 | 58 | [Construire une campagne persistante de bout en bout](#build-persistent-campaign) | 🎖️ Campagne persistante | Campagne (dossier) | ⭐ |
 | 59 | [Démarrer une campagne](#campaign-init) | 🎖️ Campagne | Campagne (dossier) | ⭐ |
 | 60 | [Vérifier une campagne](#campaign-validate) | 🎖️ Campagne | Campagne (dossier) | ⭐ |
 | 61 | [Savoir quels appareils une base peut offrir](#airfield-aircraft) | 🛫 Bases & aérodromes | Recette (dossier) | ⭐ |
+| 62 | [Créer un slot joueur](#add-a-player-slot) | Ordre de bataille | Dossier ou construite | ⭐ |
+| 63 | [Poser un vol au parking](#add-a-flight) | Ordre de bataille | Dossier ou construite | ⭐ |
+| 64 | [Supprimer un groupe](#remove-a-group) | Ordre de bataille | Dossier ou construite | ◽ |
 
 ---
 
@@ -117,7 +124,7 @@ peux aussi les interroger directement.*
 ### Lister les types d'unités DCS {#list-dcs-units}
 
 *Connaissance · ⭐* — Types d'unités DCS (filtrables par catégorie ou par nom), depuis la base
-générée par `update-dcs-data`.
+de données DCS livrée avec les outils.
 
 > 💬 *« Quels chasseurs russes sont dispo ? »* · *« Montre-moi les SAM DCS. »*
 
@@ -274,7 +281,7 @@ L'IA la construit de bout en bout avec les actions ci-dessus ; la page de la cam
 
 *Campagne (dossier) · ⭐* — L'IA charge les consignes VEAF de la campagne persistante, livrées avec les outils, et pose ses questions une par une : la carte et l'époque, votre camp, le front et ses zones, les usines et les dépôts, les SAM.
 Elle part de l'exemple livré, écrit `campaign.yaml`, prépare la mission template avec son AWACS et ses deux ravitailleurs, vérifie jusqu'à zéro avertissement, écrit les axes d'effort du briefing, prépare puis construit la mission.
-Elle vous rend le `.miz` à mettre sur le serveur, le dossier de théâtre et les pages de planchette pour les pilotes, et ce que le serveur doit avoir.
+Elle vous livre le `.miz` à mettre sur le serveur, le dossier de théâtre et les pages de planchette pour les pilotes, et ce que le serveur doit avoir.
 
 > 💬 *« Crée une campagne persistante sur la Syrie : les bleus tiennent la côte, les rouges l'intérieur. »* · *« Ajoute une zone à Hama dans la campagne, et reconstruis la mission. »* · *« Les pilotes trouvent l'ennemi trop passif : qu'est-ce qu'on peut régler ? »*
 
@@ -375,8 +382,8 @@ prédéfinis** à l'activation de la zone (SAM, convois…) plutôt que de figer
 *Recette (dossier) · 🔥* — En un appel : la zone protégée, les intercepteurs en **Late
 Activation** (sur la bonne coalition) **et** la définition `QRA` dans `mission.yaml` (référençant
 les groupes par nom exact). Tu dis l'avion, l'IA choisit le type et assemble. Les intercepteurs
-sont créés **en vol**, avec le plein et un emport : donne-le, ou demande de le recopier d'un modèle
-`veafSpawn-*` — un intercepteur désarmé n'intercepte rien.
+décollent par défaut de la piste de l'aérodrome de leur camp le plus proche de la zone (en vol seulement si tu le demandes), avec le plein.
+Donne-leur un emport, ou demande de le recopier d'un modèle `veafSpawn-*` — un intercepteur désarmé n'intercepte rien.
 
 > 💬 *« Crée une QRA rouge en Mirage 2000 sur la zone Nord, armée comme le modèle veafSpawn du Mirage. »*
 
@@ -482,7 +489,7 @@ un repère connu.
 ### Écrire le plan de vol des joueurs {#set-route}
 
 *Recette (dossier) · ⭐* — La route que portent les avions des joueurs, en un appel : les points dans l'ordre (lieu ou coordonnées), chacun posé au sol, les noms vérifiés — deux lieux du même nom ne se distinguent ni dans le cockpit ni au briefing, alors que le même nom au même lieu est un retour au point de départ (HOME, IP, TGT, HOME) — et le plan qui les donne aux appareils choisis.
-Il rend le cap magnétique et la distance de chaque branche, pour le briefing et les étiquettes F10, et nomme tout plan du fichier qui l'emporterait encore sur lui.
+Il donne le cap magnétique et la distance de chaque branche, pour le briefing et les étiquettes F10, et nomme tout plan du fichier qui l'emporterait encore sur lui.
 
 > 💬 *« La route de Lion : feet wet au large d'Anaklia, push, IP, le dépôt, egress, feet dry. »*
 
@@ -513,7 +520,7 @@ avant d'ajouter quelque chose.*
 
 ### Lister les groupes et zones {#list-groups-and-zones}
 
-*Mission construite · 🔥* — L'IA te liste les groupes (nom, coalition, pays, catégorie) et les
+*Dossier ou mission construite · 🔥* — L'IA te liste les groupes (nom, coalition, pays, catégorie) et les
 zones de déclenchement (nom, position, rayon) présents dans la mission.
 
 > 💬 *« Qu'est-ce qu'il y a comme groupes dans ma mission ? »*
@@ -521,7 +528,7 @@ zones de déclenchement (nom, position, rayon) présents dans la mission.
 
 ### Inspecter les unités, leurs emports et leurs routes {#inspect-units}
 
-*Mission construite · 🔥* — Un niveau de détail plus fin que la liste des groupes. L'IA te donne, pour
+*Dossier ou mission construite · 🔥* — Un niveau de détail plus fin que la liste des groupes. L'IA te donne, pour
 chaque appareil ou véhicule : son **type**, son **niveau d'IA**, sa **livrée**, son **indicatif**, son
 numéro de flanc, sa position, son cap, son carburant — et son **emport, pylône par pylône**. Pour
 chaque groupe : sa tâche, sa fréquence radio, s'il est masqué, s'il démarre moteurs coupés ou en
@@ -552,7 +559,7 @@ ou configurés (avec leurs réglages).
 
 ### Ajouter un groupe {#add-a-group}
 
-*Mission construite · ⭐* — L'IA insère un groupe terrestre / de véhicules : les unités (tu dis
+*Dossier ou mission construite · ⭐* — L'IA insère un groupe de véhicules, de navires ou de statiques : les unités (tu dis
 quoi et combien), une position, et éventuellement un itinéraire (avec patrouille en boucle).
 Ajouter deux fois crée deux groupes — comme deux placements dans l'éditeur. L'IA **nomme le
 groupe correctement elle-même** selon ton intention : rattaché à une combat zone (préfixe de la
@@ -566,7 +573,7 @@ Un statique posé là où les données de sol dégagé disent que le sol ne l'es
 
 ### Créer un slot joueur {#add-a-player-slot}
 
-*Mission construite · ⭐* — L'IA crée une **place jouable** : c'est ce qu'il faut avant que quiconque
+*Dossier ou mission construite · ⭐* — L'IA crée une **place jouable** : c'est ce qu'il faut avant que quiconque
 puisse voler une mission bâtie de zéro. Tu dis l'appareil, la position, et le type de départ — **en
 vol** (altitude, vitesse, cap) ou **au sol** froid/chaud (là il faut fournir la place de parking).
 Une place au sol sans emplacement est **refusée** plutôt que devinée : les emplacements de parking
@@ -586,7 +593,7 @@ existe dans le fichier mais n'apparaît pas dans la liste des slots.
 
 ### Poser un vol au parking {#add-a-flight}
 
-*Mission construite · ⭐* — L'IA place un **vol** (un ou plusieurs appareils) sur les places de
+*Dossier ou mission construite · ⭐* — L'IA place un **vol** (un ou plusieurs appareils) sur les places de
 parking d'un aérodrome que tu **nommes** — elle choisit elle-même les stands libres, sans que tu aies
 à connaître leur numéro. Elle prend les places les plus proches de la piste, saute celles déjà prises,
 et **refuse** si une place demandée est occupée (en te disant par quel groupe) ou si l'aérodrome n'a
@@ -606,7 +613,7 @@ préalable (donnée de parking) ; sinon l'IA te le dit au lieu de deviner.
 
 ### Modifier un appareil ou un véhicule existant {#change-a-unit}
 
-*Mission construite · ⭐* — Changer ce qui est **déjà** dans la mission, unité par unité : son
+*Dossier ou mission construite · ⭐* — Changer ce qui est **déjà** dans la mission, unité par unité : son
 **emport** (pylône par pylône), ses **leurres** (chaff et flare), son **niveau d'IA**, sa **livrée**,
 son **cap**, son **indicatif** et son **numéro de flanc**, son **nom**, sa **position**. Tu donnes le cap en degrés, l'IA fait la conversion. Seuls les réglages que
 tu demandes changent, et l'IA te dit ce qu'il y avait avant.
@@ -629,7 +636,7 @@ Trois choses à savoir, parce qu'elles évitent une surprise :
 
 ### Déplacer, renommer ou reconfigurer un groupe {#change-a-group}
 
-*Mission construite · ⭐* — Agir sur un groupe **entier** : le **déplacer**, le **renommer**, changer
+*Dossier ou mission construite · ⭐* — Agir sur un groupe **entier** : le **déplacer**, le **renommer**, changer
 sa **fréquence radio**, le passer en **Late Activation**, le **masquer** ou le laisser **moteurs
 coupés**.
 
@@ -658,9 +665,18 @@ démarrage*. Si c'est justement ton intention, l'IA peut passer outre en le disa
 Enfin, **la fréquence est vérifiée face à ce que l'appareil peut réellement afficher** : hors plage,
 l'éditeur DCS refuserait d'enregistrer la mission.
 
+### Supprimer un groupe {#remove-a-group}
+
+*Dossier ou mission construite · ◽* — L'IA retire un groupe de la mission, désigné par son nom **exact**.
+Elle renumérote les groupes restants : un bloc supprimé à la main laisse une liste trouée, qui charge mais fait échouer le build.
+Elle ne refuse pas à cause des références, mais elle **nomme** ce qui casserait sans bruit : une combat zone qui capturait le groupe par son préfixe, une tâche d'escorte qui le visait, une entrée `ASSETS` de `mission.yaml` qui le nomme.
+Si plusieurs groupes portent ce nom, elle refuse et te donne leurs identifiants.
+
+> 💬 *« Supprime le groupe CZ-Alpha-ARMOR-2. »*
+
 ### Modifier la route d'un vol et ce qu'il y fait {#change-a-route}
 
-*Mission construite · ⭐* — Ajouter, insérer, supprimer ou réordonner un **point de passage**, changer
+*Dossier ou mission construite · ⭐* — Ajouter, insérer, supprimer ou réordonner un **point de passage**, changer
 son altitude, sa vitesse, son nom ou son type — et surtout lui donner une **tâche** : orbiter,
 attaquer un groupe, bombarder un point, engager les cibles d'une zone, se poser, régler une fréquence,
 ou boucler la route sur elle-même. Pour un **vol de soutien** : ravitailler (`tanker`), faire l'AWACS,
@@ -692,7 +708,7 @@ Trois choses utiles à savoir :
 
 ### Modifier une zone : la déplacer, la redimensionner, l'épouser au terrain {#change-a-zone}
 
-*Mission construite · ◽* — Une combat zone VEAF **est** une zone de déclenchement. Jusqu'ici il fallait
+*Dossier ou mission construite · ◽* — Une combat zone VEAF **est** une zone de déclenchement. Jusqu'ici il fallait
 la supprimer et la refaire pour l'ajuster ; maintenant elle se déplace, se redimensionne, se renomme,
 change de forme, peut **suivre un porte-avions**, ou disparaître.
 
@@ -711,7 +727,7 @@ change de forme, peut **suivre un porte-avions**, ou disparaître.
 
 ### Dessiner sur la carte F10 {#draw-on-the-f10-map}
 
-*Mission construite · ◽* — Une ligne de coordination, un couloir d'entrée, une boîte interdite, une
+*Dossier ou mission construite · ◽* — Une ligne de coordination, un couloir d'entrée, une boîte interdite, une
 étiquette. **La raison de le faire ici plutôt que dans l'éditeur** : un dessin fait à la main est
 **perdu** dès que la mission est reconstruite depuis son dossier, alors qu'un dessin posé par l'IA fait
 partie de la recette.
@@ -794,7 +810,7 @@ Hors des serveurs VEAF, aucun pilote n'est connu de la mission, donc seul un mot
 
 ### Ajouter une zone de déclenchement circulaire {#add-a-zone}
 
-*Mission construite · ◽* — Insère une zone de déclenchement **circulaire** nommée (centre,
+*Dossier ou mission construite · ◽* — Insère une zone de déclenchement **circulaire** nommée (centre,
 rayon). C'est la zone qu'une combat zone VEAF référence — combinée à l'ajout de groupes, elle
 permet de poser une combat zone complète.
 
@@ -827,7 +843,7 @@ deux fois le même fichier réutilise le premier.
 
 ### Fabriquer le briefing d'une mission {#mission-briefing}
 
-*Dossier (construit) · ⭐* — L'IA écrit les mots du scénario (titre, contexte, objectifs, menaces connues, déroulement) ; l'outil lit tout le reste dans la mission construite — date, météo, bullseye, flights, soutien, plan de vol, presets des cockpits, coordonnées de chaque cible — et produit `docs/<mission>_briefing.pptx` au gabarit VEAF, une carte de situation et un zoom par objectif dans `docs/maps/`, et met ces cartes dans le briefing DCS (bleu et neutre).
+*Dossier (construit) · ⭐* — L'IA écrit les mots du scénario (titre, contexte, objectifs, menaces connues, déroulement) ; l'outil lit tout le reste dans la mission construite — date, météo, bullseye, flights, soutien, plan de vol, presets des cockpits, coordonnées de chaque cible — et produit `docs/<mission>_briefing.pptx` au gabarit VEAF, une carte de situation et un zoom par objectif dans `docs/maps/`, et met ces cartes dans le briefing DCS (du camp des joueurs, et neutre).
 Aucun script : une IA sans accès à ton PC en ligne de commande (Claude Desktop en mode discussion) le fait aussi.
 Construis la mission d'abord, et relance-le après chaque changement : il remplace ses propres images.
 Le PPTX s'importe dans Google Slides. `docs/<mission>_briefing.pdf` est écrit à côté : mêmes pages, mêmes cartes, mêmes mots, avec sa propre mise en page, sans PowerPoint ni autre programme sur ton PC. L'outil prévient aussi l'IA quand un numéro de waypoint de son texte ne correspond pas à la route, et quand son texte français n'a pas ses accents.
@@ -870,20 +886,6 @@ de dépannage — à manier avec précaution.
 ---
 
 ## Et après ?
-
-La feuille de route vise à ce que l'IA construise des fonctionnalités VEAF **complètes, en une
-seule passe**, sur les deux mondes (le `.miz` et la recette `mission.yaml`) :
-
-- 🧠 **L'IA gagne un « cerveau métier »** — accès aux types d'unités DCS, aux alias/raccourcis
-  VEAF, aux conventions de nommage et à la config de chaque module. Elle nomme et configure
-  correctement **elle-même** (tu donnes l'intention, pas les détails).
-- ⭐ **Création de groupes contextuelle** — *« crée une CZ avec deux groupes de blindés »* ou
-  *« une QRA en Mirage 2000 »* : l'IA choisit les types, nomme les groupes selon les conventions,
-  gère la Late Activation, etc.
-- 🔁 **Symétrie des cibles** — chaque réglage applicable à la recette **et** à la mission
-  construite le sera sur les deux.
-- 🏗️ **Actions « tout-en-un »** — `create_combat_zone`, `create_qra`, `create_cap_mission` :
-  zone + groupes + config, d'un seul coup.
 
 Cette page sera enrichie à chaque nouvelle capacité. Pour le détail technique, voir la
 [doc développeur](../developer/mission-editing-mcp.md).

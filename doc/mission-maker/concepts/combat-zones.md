@@ -31,7 +31,7 @@ modules:
 `zone_name` est la seule clé obligatoire ; c'est le nom de la trigger zone, au caractère près.
 `friendly_name` est ce que le joueur lit dans le menu ; sans elle, il lit `zone_name`.
 
-En jeu : **F10 « Other » → ZONES DE COMBAT → Zone Alpha → Activer la zone**. Le message
+En jeu : **F10 → Autres → VEAF → ZONES DE COMBAT → Zone Alpha → Activer la zone**. Le message
 « VeafCombatZone Zone Alpha a été activé. » s'affiche, le contenu apparaît une seconde plus tard, et
 le rapport de zone suit.
 
@@ -83,11 +83,11 @@ Des marqueurs dans les noms règlent le comportement de l'apparition :
 | `#spawnradius=200` | dispersion aléatoire, en mètres | 50 m (groupe), 0 m (statique) |
 | `#spawndelay=60` | apparition différée, en secondes | aucun délai |
 
-!!! warning "Ceci change les missions existantes"
+!!! warning "`#spawnchance` refuse vraiment une apparition"
     `#spawnchance` **refuse réellement** une apparition : un groupe à 50 % apparaît une fois sur
     deux, et un groupe à 0 % n'apparaît jamais. La garantie de nombre reste à `#spawncount` : deux
-    groupes demandés parmi quatre en donnent exactement deux, tirés au hasard. Les missions qui
-    utilisaient `#spawnchance` verront donc **moins** d'apparitions qu'avant.
+    groupes demandés parmi quatre en donnent exactement deux, tirés au hasard.
+    Depuis la version 6.18.0, une mission qui utilisait `#spawnchance` voit donc **moins** d'apparitions qu'avant.
 
 ## Pour aller plus loin {#more}
 

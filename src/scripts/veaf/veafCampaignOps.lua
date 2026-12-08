@@ -1113,6 +1113,7 @@ veafAircraftSpawn.roles.campaign_strike = {
       },
     }
     local salvo = params.radars and #params.radars > 0
+    local attacks = {}
     if salvo then
       -- home once the ARMs are spent (`AI.Option.Air.id.RTB_ON_OUT_OF_AMMO`, 10), then one attack per radar
       local expend = veafCampaignOps.SEAD_EXPEND[#params.radars] or "One"
@@ -1120,7 +1121,7 @@ veafAircraftSpawn.roles.campaign_strike = {
         { id = "WrappedAction", params = { action = { id = "Option", params = { name = 10, value = veafCampaignOps.ARM } } } },
       }
       for _, unitId in ipairs(params.radars) do
-        table.insert(engage, {
+        table.insert(attacks, {
           id = "AttackUnit",
           params = {
             unitId = unitId,
@@ -1153,14 +1154,23 @@ veafAircraftSpawn.roles.campaign_strike = {
       for _, task in ipairs(engage) do
         table.insert(first, task)
       end
+      -- its attacks at the push, after open fire: a main task, not an en-route one, given at the first point under
+      -- weapons held, a SEAD dropped them there and flew past its radars without a shot (2026-12-08)
+      local pushTasks = { roe }
+      for _, task in ipairs(attacks) do
+        table.insert(pushTasks, task)
+      end
       route = {
         point(spot.x, spot.z, first),
         point(params.hold.x, params.hold.z, { holdTask(params.hold, altitude, speed) }),
-        point(push.x, push.z, { roe }),
+        point(push.x, push.z, pushTasks),
       }
     else
       local first = { roe }
       for _, task in ipairs(engage) do
+        table.insert(first, task)
+      end
+      for _, task in ipairs(attacks) do
         table.insert(first, task)
       end
       route = { point(spot.x, spot.z, first) }

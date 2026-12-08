@@ -2546,17 +2546,25 @@ function TestCampaignBombers:test_a_sead_with_radars_attacks_each_with_all_its_a
       radars = { 11, 13 },
     },
   })
-  local tasks = route[1].task.params.tasks
-  local attacks, rtb = {}, nil
-  for _, task in ipairs(tasks) do
+  local rtb = nil
+  for _, task in ipairs(route[1].task.params.tasks) do
     luaunit.assertNotEquals(task.id, "EngageTargetsInZone")
-    if task.id == "AttackUnit" then
-      table.insert(attacks, task.params)
-    elseif task.id == "WrappedAction" and task.params.action.params.name == 10 then
+    -- a main task under the weapons held of the hold: dropped at the first point without a shot (2026-12-08)
+    luaunit.assertNotEquals(task.id, "AttackUnit")
+    if task.id == "WrappedAction" and task.params.action.params.name == 10 then
       rtb = task.params.action.params.value
     end
   end
   luaunit.assertEquals(rtb, veafCampaignOps.ARM)
+  -- at the push, after open fire (ROE 2)
+  local pushTasks = route[3].task.params.tasks
+  luaunit.assertEquals(pushTasks[1].params.action.params, { name = 0, value = 2 })
+  local attacks = {}
+  for _, task in ipairs(pushTasks) do
+    if task.id == "AttackUnit" then
+      table.insert(attacks, task.params)
+    end
+  end
   luaunit.assertEquals(#attacks, 2)
   for index, attack in ipairs(attacks) do
     luaunit.assertEquals(attack.unitId, ({ 11, 13 })[index])

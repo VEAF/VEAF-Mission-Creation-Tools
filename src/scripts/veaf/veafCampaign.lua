@@ -6167,11 +6167,9 @@ function veafCampaign.friendlyPlayerPoints(side)
     if unit and unit.isExist and unit:isExist() then
       local point = unit:getPoint()
       local coming = not unit:inAir()
-      if not coming then
+      if not coming and point.y - land.getHeight({ x = point.x, y = point.z }) < ceiling then
         local velocity = unit:getVelocity() or { x = 0, y = 0, z = 0 }
-        local speed = math.sqrt(velocity.x ^ 2 + velocity.y ^ 2 + velocity.z ^ 2)
-        local height = point.y - land.getHeight({ x = point.x, y = point.z })
-        coming = height < ceiling and speed < top
+        coming = math.sqrt(velocity.x ^ 2 + velocity.y ^ 2 + velocity.z ^ 2) < top
       end
       if coming then
         table.insert(points, point)

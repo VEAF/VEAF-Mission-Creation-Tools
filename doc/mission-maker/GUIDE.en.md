@@ -863,6 +863,13 @@ Set `manage_airbase_logistics` to `false` and no airfield is registered: nothing
 
 **In a persistent campaign, the campaign decides.** The `veafCampaign` module tells the logistics who holds each of its bases, at load as at every capture. The base stays class A for that side: its zone is open while the campaign gives it to them, with no ground troops, and a neutral zone closes it. Before this, a base red in the `.miz` and blue in the campaign went class B at the first tick and waited for troops: a sleeping zone of the rear has none, and an awake zone's garrison can stand more than 2 km from the logistic point (Taftanaz and Abu al-Duhur, 2026-12-07). A mission without a campaign keeps both classes.
 
+**A campaign's objectives without a runway get their zone too.** A campaign objective without a runway (a town, a depot, a FARP) gets an `OBJ_<zone name>` logistic zone when a side holds it, at the objective's centre, with an airfield's radius (`airbase_logistics_radius`) and its green circle on the F10 map.
+At load, an objective a side holds is open for it at once, like a base.
+After a capture, the zone opens by the class-B rule: two continuous minutes of the new owner's ground troops, with no enemy, within the objective's radius (its `radius` key, 2,000 m by default). The side then gets the "gained" message.
+Once open, it stays open while the campaign gives the objective to that side, even when its garrison goes to sleep.
+It closes when the side loses the objective (neutral or captured), and that side is told.
+An airfield keeps its `AB_` zone: it never gets an `OBJ_` zone besides. With `manage_airbase_logistics: false`, no objective gets a zone either.
+
 Transitions are announced in game in the mission's language (`transport.airbase_logistics_gained` / `transport.airbase_logistics_lost`), but not symmetrically. When a held field is captured, **the side losing it is told at once**; the taker hears nothing at that moment — the zone stays **dark** for them until the two minutes of ground occupation actually open it, and only then do they receive the "gained" message. Announcing "you can load now" at capture would be a lie the very next activation contradicts. A **translucent green** circle is drawn on the F10 map around every airfield whose logistics is active, visible to the coalition holding it.
 
 !!! note "The accepted 250 m gap"

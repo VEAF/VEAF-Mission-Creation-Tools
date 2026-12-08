@@ -38,6 +38,25 @@ The project follows the **canonical gitflow**:
 
 ---
 
+## Step 0: Before the release
+
+The release does not start until both checks below are done.
+This is the one place that lists them.
+
+1. **Demo mission acceptance run.** Run the demo mission's `docs/recette.md` ([`VEAF/VEAF-Demo-Mission-v6`](https://github.com/VEAF/VEAF-Demo-Mission-v6)), as `CLAUDE.md` §9 item 9 requires.
+   It is played in DCS, so the developer runs it: ask for its result, and do not go on while a step fails.
+2. **Review the whole user documentation** with the `relecture-doc-veaf` skill: every page under `doc/`, French and English, plus `README.md`.
+   The release notes draft gets the same review in Step 3, once written.
+   - The skill reviews one document at a time, so walk the `mkdocs.yml` `nav` one section per batch (Pilot Guide, Mission Maker, its Concepts and Scripts subsections, Developer…).
+     Review a page and its `.en.md` together, so the skill's two-languages pass compares them.
+     Then review any page the `nav` misses (compare with `git ls-files 'doc/*.md'`).
+   - Start with the pages changed since the last release (`git diff --name-only published-v<previous>..origin/develop -- doc/ README.md`): they are the likeliest to describe behaviour that moved.
+     The rest of the tree still gets its pass.
+   - A batch can go to a subagent that loads the skill and returns its report; run two at most at once.
+   - The release command is the developer's request to fix: correct what the review finds, in both languages, in one documentation PR to `develop` (`poetry run docs-check` must pass).
+     List for the developer anything that needs their decision.
+   - Do not go on until every page's verdict is **PUBLIABLE**.
+
 ## Step 1: Source Changes Analysis
 
 1. Examine the contents of the `[Unreleased]` section of `CHANGELOG.md` to extract the raw list of changes.
@@ -55,7 +74,8 @@ To write high-quality release notes, ask the developer these three questions:
 1. Based on the gathered information, write the full content of `RELEASE_NOTES.md` in Markdown format.
 2. Filter out internal/technical noise (refactors, test moves, CI plumbing) — keep only what impacts mission makers, pilots, or script developers.
 3. Structure the document in a feature-oriented manner with clear and readable sections for the DCS community.
-4. Propose the text to the developer and wait for their validation or correction requests.
+4. Review the draft with the `relecture-doc-veaf` skill and fix it until its verdict is **PUBLIABLE**.
+5. Propose the text to the developer and wait for their validation or correction requests.
 
 ## Step 4: Project Administrative Closure
 

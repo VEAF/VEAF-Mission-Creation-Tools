@@ -943,6 +943,8 @@ function TestCampaignSitac:test_every_family_is_read_from_the_dcs_attributes()
   for typeName, role in pairs(expected) do
     luaunit.assertEquals(veafCampaign.unitRole(typeName), role, typeName)
   end
+  -- a record with no type must not stop the save
+  luaunit.assertEquals(veafCampaign.unitRole(nil), "other")
 end
 
 function TestCampaignSitac:test_a_type_s_family_is_read_once()

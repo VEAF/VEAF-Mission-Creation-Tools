@@ -1126,9 +1126,12 @@ local unitRoles = {}
 --- `aaa`); a SAM's radar or command post is a `sam`, and so is a MANPADS soldier: the map shows the threat. An IFV, an
 --- APC, an armed or unarmed vehicle is a `light_vehicle`; artillery, an early-warning radar, a train, a type the
 --- database does not know are `other`. Read once per type: the live feed asks for every unit of a batch each tick.
---- @param typeName string
+--- @param typeName string|nil
 --- @return string
 function veafCampaign.unitRole(typeName)
+  if typeName == nil then
+    return "other"
+  end
   local role = unitRoles[typeName]
   if role then
     return role

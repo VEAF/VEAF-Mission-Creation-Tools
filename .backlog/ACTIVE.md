@@ -6,6 +6,10 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
+### [FIX-CAMPAIGN-RAID-EFFECTIVENESS](FIX-CAMPAIGN-RAID-EFFECTIVENESS/PRD.md) · 🔄
+
+The two bomber raids the Oronte players bought on 2026-12-07 hit nothing: flights taxied from the parking, the SEAD fired its HARMs one at a time and died, the B-1B's Mk-84 strung out over 5 km and killed no vehicle. David's four decisions (2026-12-08): runway take-off staggered, a SEAD salvo then home, GBU-38 one per vehicle, and the raid bought escorted or alone. Measured in game through the bridge.
+
 ### [FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS](FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS/PRD.md) · 🔄
 
 A blue pilot on a blue rear base of the campaign had no CTLD logistics on 2026-12-07: the logistics module took the campaign's ownership for a capture (class A→B) and waited for ground troops a sleeping zone never puts in the world, and Abu al-Duhur's garrison stands out of the probe's 2 km. Two fixes decided by David: a friendly player wakes his zone, and a campaign base's logistic zone follows the campaign's owner with no troops required.

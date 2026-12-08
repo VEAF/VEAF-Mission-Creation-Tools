@@ -12,6 +12,7 @@ Les pilotes en vol vous entendent sur leur radio SRS, comme n'importe quel autre
 - **Un navigateur récent.** La page vérifie elle-même que le navigateur sait faire de la radio en direct ; sinon elle le dit et conseille un Chrome, Edge ou Firefox récent.
 - **Un micro, pour parler seulement.** Écouter n'en demande pas.
   Le navigateur demande l'accès au micro à la première émission, pas à la connexion.
+  Cette première pression n'émet pas : autorisez le micro, puis appuyez de nouveau pour parler.
   S'il est refusé, la page affiche « Le micro n'est pas accessible : autorisez-le dans le navigateur. » : autorisez le micro pour veaf.org dans les réglages du navigateur, puis réessayez.
 - **Un serveur DCS démarré, avec un serveur SRS connu du site.**
 
@@ -30,7 +31,8 @@ Elle se ferme dès qu'on va sur une autre page du site.
 1. Sur la page Message radio, choisissez le serveur DCS dans la liste **Serveur DCS**.
 2. Dans le cadre **Radio en direct**, cliquez sur **Se connecter**.
 3. Choisissez la **Coalition** sous laquelle vous apparaissez dans SRS : Bleu, Rouge ou Neutre.
-4. Réglez chaque radio : tapez la fréquence en MHz et choisissez AM ou FM, ou prenez un canal dans la liste **Canal**.
+4. Réglez la radio : tapez la fréquence en MHz et choisissez AM ou FM, ou prenez un canal dans la liste **Canal**.
+   **Ajouter une radio** en ajoute une autre, jusqu'à dix.
 5. Cliquez sur **Appliquer**.
 
 Vous entendez alors les fréquences réglées.
@@ -98,7 +100,7 @@ Parler sur la garde est réservé aux administrateurs.
 
 **Durée.**
 Une émission est coupée au bout d'une durée maximale, rappelée sous les radios.
-Le nombre d'émissions par minute est aussi limité ; au-delà, la page affiche « Trop d'émissions en une minute, patientez un peu. ».
+Le nombre d'émissions par minute est aussi limité, sauf pour les administrateurs ; au-delà, la page affiche « Trop d'émissions en une minute, patientez un peu. ».
 
 ## Suivre un pilote {#follow}
 
@@ -117,6 +119,7 @@ Deux formulaires envoient un texte lu par une voix de synthèse :
 - **le bouton Synthèse de chaque radio**, une fois connecté : il envoie le texte sur la fréquence de cette radio.
 
 Chaque message est journalisé avec son auteur.
+Le nombre de messages par minute est limité de la même façon ; au-delà, la page affiche « Trop de messages, réessayez dans une minute. ».
 L'option « Émettre aussi sur la garde » est réservée aux administrateurs.
 
 ## La radio depuis la carte de campagne {#map-radio}
@@ -140,17 +143,18 @@ Tant que la radio écoute le serveur de la campagne, le panneau de coordonnées 
 | l'avion d'un joueur | Radio : suivre ce pilote | suit ce pilote dans SRS (voir [Suivre un pilote](#follow)) ; s'il n'est pas dans SRS, règle la radio choisie sur l'UHF de sa patrouille |
 | un ravitailleur ou un AWACS | Radio : sa fréquence | règle la radio choisie sur la fréquence de cet appareil |
 
-Le bouton règle la radio tout de suite, sans Appliquer.
+Le bouton règle la radio tout de suite, sans Appliquer, si les radios ajoutées ont déjà été appliquées.
+Pendant une émission, il est refusé.
 Un message dit ce qui a été fait, ou pourquoi rien n'a été fait : par exemple, pas de fréquence VHF connue pour cet aérodrome, ou un pilote absent de SRS dont la mission ne publie pas le canal de patrouille.
 L'UHF de patrouille d'un pilote absent de SRS n'est trouvée qu'avec le [temps réel du game master](../mission-maker/persistent-campaign/site-map.md#realtime) allumé : sans lui, la carte ne connaît pas le nom de son avion.
 
 ## Les limites {#limits}
 
 - **Une session par personne.** Ouvrir la radio dans un second onglet ferme la première (« La radio a été ouverte dans un autre onglet. »).
-- **Des places limitées.** Le nombre d'auditeurs par serveur est borné ; au-delà, la page répond « Trop d'auditeurs pour le moment, réessayez plus tard. ».
+- **Des places limitées.** Le nombre d'auditeurs est borné, par serveur et au total ; au-delà, la page répond « Trop d'auditeurs sur la radio en direct : réessayez plus tard. ».
 - **Dix radios au plus.**
 - **Une session dure 2 heures au plus** ; la page se reconnecte alors d'elle-même.
 - **Pas d'écoute hors des pages radio** : changer de page sur le site coupe la radio, sauf entre la page Message radio et la carte de campagne.
 - **La page radio est en français seulement**, même quand la carte de campagne est en anglais.
 - **Une exclusion de la radio** coupe tout de suite la session en cours.
-  Un rôle retiré compte à la reconnexion suivante, au plus tard 2 heures après.
+  Un rôle retiré ne prend effet qu'à la reconnexion suivante, au plus tard 2 heures après.

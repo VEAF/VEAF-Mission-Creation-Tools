@@ -14,6 +14,7 @@ The radio pages of the website are in French only: this page gives each label in
 - **A recent browser.** The page checks by itself that the browser can play live radio; otherwise it says so and recommends a recent Chrome, Edge or Firefox.
 - **A microphone, to talk only.** Listening needs none.
   The browser asks for the microphone at the first transmission, not at connection.
+  That first press does not transmit: allow the microphone, then press again to talk.
   When it is refused, the page shows « Le micro n'est pas accessible : autorisez-le dans le navigateur. » (the microphone is not available: allow it in the browser): allow the microphone for veaf.org in the browser's settings, then try again.
 - **A running DCS server, with an SRS server the site knows.**
 
@@ -32,7 +33,8 @@ It closes as soon as you go to another page of the site.
 1. On the Message radio page, pick the DCS server in the **Serveur DCS** list.
 2. In the **Radio en direct** (live radio) box, click **Se connecter** (connect).
 3. Pick the **Coalition** you show under in SRS: Bleu (blue), Rouge (red) or Neutre (neutral).
-4. Tune each radio: type the frequency in MHz and pick AM or FM, or take a channel from the **Canal** list.
+4. Tune the radio: type the frequency in MHz and pick AM or FM, or take a channel from the **Canal** list.
+   **Ajouter une radio** (add a radio) adds another one, up to ten.
 5. Click **Appliquer** (apply).
 
 You then hear the tuned frequencies.
@@ -100,7 +102,7 @@ Talking on the guard is kept for administrators.
 
 **Duration.**
 A transmission is cut after a maximum duration, recalled under the radios.
-The number of transmissions per minute is also limited; beyond it, the page shows « Trop d'émissions en une minute, patientez un peu. » (too many transmissions in a minute, wait a little).
+The number of transmissions per minute is also limited, except for administrators; beyond it, the page shows « Trop d'émissions en une minute, patientez un peu. » (too many transmissions in a minute, wait a little).
 
 ## Following a pilot {#follow}
 
@@ -119,6 +121,7 @@ Two forms send a text read by a synthetic voice:
 - **the Synthèse button of each radio**, once connected: it sends the text on that radio's frequency.
 
 Every message is logged with its author.
+The number of messages per minute is limited the same way; beyond it, the page shows « Trop de messages, réessayez dans une minute. » (too many messages, try again in a minute).
 The « Émettre aussi sur la garde » (also transmit on the guard) option is kept for administrators.
 
 ## Radio from the campaign map {#map-radio}
@@ -142,17 +145,18 @@ As long as the radio listens to the campaign's server, the coordinates panel of 
 | a player's aircraft | Radio: follow this pilot | follows that pilot in SRS (see [Following a pilot](#follow)); when he is not in SRS, tunes the selected radio to his flight's UHF |
 | a tanker or an AWACS | Radio: its frequency | tunes the selected radio to that aircraft's frequency |
 
-The button tunes the radio at once, with no Appliquer.
+The button tunes the radio at once, with no Appliquer, once the added radios have been applied.
+It is refused during a transmission.
 A message says what was done, or why nothing was: for instance, no VHF frequency known for that airfield, or a pilot missing from SRS whose flight channel the mission does not publish.
 The flight UHF of a pilot missing from SRS is only found with the [game master's real time](../mission-maker/persistent-campaign/site-map.en.md#realtime) on: without it, the map does not know his aircraft's name.
 
 ## Limits {#limits}
 
-- **One session per person.** Opening the radio in a second tab closes the first one.
-- **Limited seats.** The number of listeners per server is capped; beyond it, the page answers « Trop d'auditeurs pour le moment, réessayez plus tard. » (too many listeners for now, try again later).
+- **One session per person.** Opening the radio in a second tab closes the first one (« La radio a été ouverte dans un autre onglet. », the radio was opened in another tab).
+- **Limited seats.** The number of listeners is capped, per server and in total; beyond it, the page answers « Trop d'auditeurs sur la radio en direct : réessayez plus tard. » (too many listeners on the live radio: try again later).
 - **Ten radios at most.**
 - **A session lasts 2 hours at most**; the page then reconnects by itself.
 - **No listening outside the radio pages**: moving to another page of the site cuts the radio, except between the Message radio page and the campaign map.
 - **The radio page is in French only**, even when the campaign map is in English.
 - **A radio ban** cuts the current session at once.
-  A removed role counts at the next reconnection, 2 hours later at most.
+  A removed role only takes effect at the next reconnection, 2 hours later at most.

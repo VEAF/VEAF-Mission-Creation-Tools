@@ -127,6 +127,7 @@ Une unité vivante ne bouge pas.
 ## Les convois par vagues {#convoy-waves}
 
 - **Un convoi porte 6 véhicules au plus** (`network.convoy_units`), les moins chers des morts du premier groupe touché.
+- **Un convoi roule à 70 km/h** (`supply_speed`), plus vite qu'un convoi d'assaut (55 km/h).
 - **Un groupe de défense antiaérienne part entier**, dans un seul convoi : un lanceur n'est jamais séparé de son radar.
 - **Les fantassins voyagent en camion**, un camion pour quatre.
 - **Un besoin plus grand fait plusieurs convois l'un après l'autre.**

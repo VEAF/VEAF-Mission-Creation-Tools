@@ -475,7 +475,7 @@ sitac = {
   `deliveries` lists what is on its way: `{ zone, source, how, phase, eta, cost, route }`.
   `how` is `convoy` (a road convoy exists), `staged` (a static convoy stands in view), `timer` (nothing physical exists, only the delay: an isolated zone, or a zone that supplies itself before its convoy appears) or `helicopter` (a supply helicopter; a capture helicopter is not listed).
   `phase` is `waiting_calm` (the zone cannot be supplied: under fire, an enemy convoy near, an enemy on the ground), `waiting_delay` (the delay is running), `staged`, `on_road`, or `in_the_air` / `landed` for a helicopter.
-  `eta` is the time left in **seconds** when it can be told (on the road, it is the straight line to the zone at `assault_speed`: an under-estimate; for a helicopter, the distance left to its landing spot at its cruise speed, 0 once landed); `cost` is the resource points the delivery was paid.
+  `eta` is the time left in **seconds** when it can be told (on the road, it is the straight line to the zone at `supply_speed`: an under-estimate; for a helicopter, the distance left to its landing spot at its cruise speed, 0 once landed); `cost` is the resource points the delivery was paid.
   `route` is the path, as `[lat, lon]` pairs: a convoy on the road follows the same axis as its entry in `units`; a helicopter, the line from its exact take-off point to its landing spot in the zone it supplies; a staged convoy, the point where it stands; a delivery waiting for calm or for its delay, the line from its source to the zone (one point for a zone that supplies itself).
   The lists have **no hole**, so that they stay lists once the bot converts them to JSON.
 
@@ -579,7 +579,7 @@ Its garrison comes group by group, about `wake_units_per_beat` (10) units per be
   A convoy already on the road stays there when players leave: the count only decides whether a new convoy leaves. On 2026-11-20, with three players, red kept three convoys on the road all evening.
 - **A counter-attack goes where the players are not**: a zone is defended when one of those players is within `defended_radius` (30 km) of its centre; the counter-attack takes the weakest undefended zone, and the weakest of all only when every one is defended.
   The players hear of the convoy as before and can turn back: the rule makes them choose between defending and attacking, it does not hide the attack.
-- **An assault convoy drives at `assault_speed` (40 km/h)**, without dispersing under fire; at its departure, `dcs.log` gives the length of its road, the time it needs and when it will be retired, then every `convoy_report_seconds` (300 s) its distance to its target and whether it moves on, stands still or turns back.
+- **An assault convoy drives at `assault_speed` (55 km/h)**, a supply convoy at `supply_speed` (70 km/h), without dispersing under fire; at its departure, `dcs.log` gives the length of its road, the time it needs and when it will be retired, then every `convoy_report_seconds` (300 s) its distance to its target and whether it moves on, stands still or turns back.
   Under aircraft it drives on; if it falls back before a stronger ground force for `fall_back_seconds` (120 s) without taking its road again, its assault is over: it is retired.
 - **A convoy that will not arrive frees its place**: once its target is its side's (a helicopter took it first), when it falls back, or after the time its road needs (half as long again as expected, `convoy_timeout`, 2,700 s, at least), it is taken off the map and the price of its survivors goes back to its side; on 2026-11-17, at 20 km/h on roads of 40 to 60 km, the 45 minutes retired every convoy before it arrived.
   **Never in front of the players**: a convoy to retire stays in play while a player is within `wake_radius` of it, or it was in contact in the last `retire_quiet_seconds` (300 s) — a shot fired or taken, an enemy newly in sight, but not its own attempts to drive onto an enemy it does not reach; its losses count, and only its survivors when it leaves are given back. On 2026-11-19, Aleppo's assault on Menagh vanished under a player's fire.
@@ -1156,7 +1156,8 @@ garrison_types:
 | `helicopter_capture_seconds` | 600 | a neutral zone held by landed helicopters alone is taken after this long |
 | `helicopter_garrison` | 6 | the soldiers a capture by landed helicopters alone leaves; no vehicle |
 | `convoy_timeout` | 2700 | the least time an assault convoy has before it is taken off the map, its place freed; else half as long again as its road needs |
-| `assault_speed` | 40 | km/h: an assault convoy's speed |
+| `assault_speed` | 55 | km/h: an assault convoy's speed |
+| `supply_speed` | 70 | km/h: a supply convoy's speed |
 | `convoy_report_seconds` | 300 | seconds between two `dcs.log` lines on an assault convoy's progress |
 | `fall_back_seconds` | 120 | how long an assault convoy must fall back, without taking its road again, for its assault to be over |
 | `retire_quiet_seconds` | 300 | a convoy to retire leaves only after this long without contact (a shot fired or taken, an enemy newly in sight), and with no player within `wake_radius` |

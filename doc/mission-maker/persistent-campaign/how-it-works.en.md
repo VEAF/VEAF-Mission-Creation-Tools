@@ -42,7 +42,7 @@ See [Sleeping zones](../PERSISTENT_CAMPAIGN.en.md#dormancy).
 
 The red side plays alone (set by `attacks`):
 
-- **Counter-attacks.** Every 15 minutes (`attack_seconds`), an assault convoy leaves against the weakest enemy zone bordering the side. It drives at 40 km/h and the other side is warned at once, with its axis on the map.
+- **Counter-attacks.** Every 15 minutes (`attack_seconds`), an assault convoy leaves against the weakest enemy zone bordering the side. It drives at 55 km/h (`assault_speed`) and the other side is warned at once, with its axis on the map.
 - **As many convoys as players able to stop them.** One convoy per 4 players armed for air-to-ground (`players_per_convoy`), at most 3 (`max_convoys`). A fighter armed for air-to-air only does not count.
 - **It aims where nobody defends.** A zone is defended when one of those players is within 30 km of its centre.
 - **It takes neutral zones by helicopter**, and resupplies its damaged zones by helicopter every 10 minutes (`supply_seconds`).

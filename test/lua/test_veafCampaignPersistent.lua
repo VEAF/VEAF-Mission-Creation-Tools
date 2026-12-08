@@ -1609,6 +1609,30 @@ function TestCampaignConvoyGoal:test_an_assault_is_given_the_time_its_road_takes
   luaunit.assertTrue(record.ended)
 end
 
+-- FIX-CAMPAIGN-CONVOY-SPEED: Kilis to Jisr al-Shughur, 158 km of road, took 244 min at 40 km/h on 2026-12-07
+function TestCampaignConvoyGoal:test_a_supply_convoy_is_given_the_time_its_road_takes_at_supply_speed()
+  veafCampaign.data = persistentData({ convoy_timeout = 2700, assault_speed = 30, supply_speed = 70 })
+  veafCampaign.initialize()
+  local findPath = land.findPathOnRoads
+  land.findPathOnRoads = function()
+    return { { x = 0, y = 0 }, { x = 30000, y = 0 }, { x = 30000, y = 30000 } } -- 60 km of road
+  end
+  local record = { name = "Senaki - Kobuleti supply", kind = "supply", side = "red", from = "Senaki", to = "Kobuleti", sentAt = 0 }
+  veafCampaign.planConvoyTime(record, veafCampaign.zones["Senaki"], veafCampaign.zones["Kobuleti"])
+  land.findPathOnRoads = findPath
+  -- 7 min to start, 60 km at 70 km/h = 51 min: 58 min expected, not the 127 of the assault speed
+  luaunit.assertEquals(math.floor(record.expected / 60), 58)
+end
+
+function TestCampaignConvoyGoal:test_supply_and_assault_convoys_have_their_own_speed()
+  luaunit.assertEquals(veafCampaign.DYNAMIC_DEFAULTS.supply_speed, 70)
+  luaunit.assertEquals(veafCampaign.DYNAMIC_DEFAULTS.assault_speed, 55)
+  veafCampaign.data = persistentData({ assault_speed = 30, supply_speed = 80 })
+  luaunit.assertEquals(veafCampaign.convoySpeed("supply"), 80)
+  luaunit.assertEquals(veafCampaign.convoySpeed("assault"), 30)
+  luaunit.assertEquals(veafCampaign.convoySpeed(nil), 30, "a record without a kind is an assault")
+end
+
 function TestCampaignConvoyGoal:test_an_assault_that_falls_back_ends_and_counts_as_a_failure()
   veafCampaign.data = persistentData({ route_failures = 2 })
   veafCampaign.initialize()

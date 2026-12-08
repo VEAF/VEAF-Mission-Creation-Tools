@@ -2494,7 +2494,10 @@ function TestCampaignBombers:test_the_radars_of_a_zone_are_its_live_search_and_t
   start()
   local poti = veafCampaign.zones["Poti"]
   poti.entry.garrison = {
-    { name = "sam", units = { { type = "a", alive = true }, { type = "b", alive = true }, { type = "c", alive = true }, { type = "d", alive = false } } },
+    {
+      name = "sam",
+      units = { { type = "a", alive = true }, { type = "b", alive = true }, { type = "c", alive = true }, { type = "d", alive = false } },
+    },
   }
   local attributes = { ["sam #1"] = "SAM SR", ["sam #2"] = "SAM LL", ["sam #3"] = "SAM TR", ["sam #4"] = "SAM SR" }
   local ids = { ["sam #1"] = 11, ["sam #2"] = 12, ["sam #3"] = 13, ["sam #4"] = 14 }

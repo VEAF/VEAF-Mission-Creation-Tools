@@ -1796,6 +1796,21 @@ function TestVeafTransportObjectiveLogistics:test_the_probe_covers_the_objective
   luaunit.assertEquals(volume.params.point, OBJECTIVE_CENTRE)
 end
 
+function TestVeafTransportObjectiveLogistics:test_the_probe_sits_on_the_ground_not_at_sea_level()
+  -- the campaign gives a centre at y = 0: on a 1 500 m ridge a 2 km sphere there reaches 1.3 km of ground
+  local savedGetHeight = land.getHeight
+  land.getHeight = function()
+    return 1500
+  end
+  follow(coalition.side.BLUE, false)
+  land.getHeight = savedGetHeight
+  dcs_mocks.searchObjectsObjects = { groundUnit(coalition.side.BLUE) }
+
+  tickAfter(30)
+
+  luaunit.assertEquals(dcs_mocks.searchObjectsCalls[1].volume.params.point.y, 1500)
+end
+
 function TestVeafTransportObjectiveLogistics:test_an_enemy_alongside_or_alone_keeps_it_dark()
   local state = follow(coalition.side.BLUE, false)
   dcs_mocks.searchObjectsObjects = { groundUnit(coalition.side.BLUE), groundUnit(coalition.side.RED) }

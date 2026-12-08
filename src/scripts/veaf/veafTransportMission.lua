@@ -1247,7 +1247,9 @@ function veafTransportMission.followCampaignObjective(name, point, radius, side,
   if not state then
     state = {
       zoneName = "OBJ_" .. name,
-      point = { x = point.x, y = point.y or 0, z = point.z },
+      -- on the ground: the probe is a sphere, and one centred at sea level under a 1 500 m ridge reaches
+      -- 1.3 km of ground for a 2 km radius
+      point = { x = point.x, y = land.getHeight({ x = point.x, y = point.z }), z = point.z },
       probeRadius = radius or AIRBASE_OCCUPATION_RADIUS_DEFAULT,
       displayName = displayName or name,
       registered = false,

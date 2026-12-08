@@ -4102,7 +4102,7 @@ The bot also calls it when it reconnects to a running mission (`radioPresetsRequ
 
 ##### `veafRadioPresets.initialize()`
 
-First send `FIRST_SEND_SECONDS` (10 s) after the start, then every `RETRY_SECONDS` (30 s) while the bot is not there, `MAX_TRIES` (10) times at most.
+First send `FIRST_SEND_SECONDS` (1 s, in mission time: it stops while the server is paused) after the start, then every `RETRY_SECONDS` (30 s) while the bot is not there, `MAX_TRIES` (10) times at most.
 
 **Returns:** None
 

@@ -31,7 +31,9 @@ veafRadioPresets.Plan = {}
 veafRadioPresets.seq = 0
 
 --- First try after the start, then every RETRY_SECONDS until the bot's `dcsbot` table is there.
-veafRadioPresets.FIRST_SEND_SECONDS = 10
+--- Mission time: it stops while the server is paused without players (`pause_without_clients`), so keep it short;
+--- the bot loads `dcsbot` at onMissionLoadEnd, before the mission runs, and asks again after onSimulationStart.
+veafRadioPresets.FIRST_SEND_SECONDS = 1
 veafRadioPresets.RETRY_SECONDS = 30
 veafRadioPresets.MAX_TRIES = 10
 

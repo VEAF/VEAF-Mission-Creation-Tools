@@ -1,6 +1,6 @@
 # 03 — The site draws one icon per family
 
-Status: ⬜ ready
+Status: 🧑 merged (VEAF/website-2026#260); David checks the map after the redeploy and the rebuild
 Type: feature
 Repository: `VEAF/website-2026`
 

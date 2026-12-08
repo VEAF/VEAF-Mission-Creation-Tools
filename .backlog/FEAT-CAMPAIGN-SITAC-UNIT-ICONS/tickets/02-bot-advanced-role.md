@@ -1,6 +1,6 @@
 # 02 — The bot passes `role` to the advanced pilot
 
-Status: ⬜ ready
+Status: ✅ done (VEAF/DCSServerBot#8)
 Type: feature
 Repository: `VEAF/DCSServerBot` (`plugins/campaign`)
 

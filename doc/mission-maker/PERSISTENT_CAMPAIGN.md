@@ -604,7 +604,7 @@ Sa garnison arrive groupe par groupe, environ `wake_units_per_beat` (10) unités
 - **Frappes** : toutes les `air.strike_seconds` (900 s), une frappe CAS (sur la zone qui a le plus d'unités) ou SEAD (sur celle qui a le plus de défense antiaérienne), en alternance, sur une zone qui borde le territoire ennemi.
   Une frappe CAS laisse de côté une zone sous une défense antiaérienne mesurée de 15 km ou plus (un Hawk, un SA-6), la sienne ou celle d'une voisine : c'est le travail de la SEAD.
   Une frappe n'ouvre le feu que sur les unités au sol de sa zone (ROE *open fire*, pas *weapons free*), même armée de missiles air-air : le 22/11/2026, un Su-25 en *weapons free* avait abattu l'AWACS avec ses R-60M.
-- Elles **décollent** de l'aérodrome ennemi le plus proche, moteur chaud sur des parkings libres (les abris d'abord, les places ouvertes ensuite ; un gros avion, bombardier ou transport, jamais dans un abri), ou de la piste quand il n'y en a pas assez ; sans aérodrome, pas de sortie. Il en va de même pour la CAP, la BARCAP et le Hunter.
+- Elles **décollent** de l'aérodrome ennemi le plus proche, moteur chaud sur des parkings libres (les abris d'abord, les places ouvertes ensuite ; un gros avion, bombardier ou transport, jamais dans un abri), ou de la piste quand il n'y en a pas assez ; sans aérodrome, pas de sortie. Il en va de même pour la CAP, la BARCAP et le Hunter ; les vols d'un [raid de bombardiers](#bombers), eux, partent toujours de la piste.
   Rien ne décolle d'un aérodrome à moins de `takeoff_threat_range` (40 km) d'une défense antiaérienne ennemie dont la portée a été mesurée (un Patriot abattrait les avions pendant qu'ils montent) ; la portée que donne DCS est celle du missile contre une cible haute, bien plus longue que celle à laquelle le SAM voit un avion qui décolle, d'où ce plafond, une estimation à régler.
   Aucun avion de l'IA ne part d'un terrain dont la plus longue piste fait moins de `min_runway_length` (1 500 m), et un seul vol à la fois part de la piste d'un terrain : le 17/11/2026, quinze avions envoyés de Taftanaz se sont empilés sur un même point de sa piste sans jamais décoller.
   Un vol encore au sol `takeoff_timeout` (600 s) après son apparition est retiré, son prix rendu au stock, et son terrain n'envoie plus d'avion pendant `grounded_seconds` (3 600 s).
@@ -677,7 +677,8 @@ Un achat refusé (plus de cible, rien à portée) ne coûte rien.
 | BARCAP | une CAP de notre camp tenue devant une zone ennemie, hors de portée de ses défenses, pour couvrir les hélicoptères et les avions qui vont la frapper | 400 |
 | Hélico de capture | un hélicoptère qui va prendre une zone neutre | 250 |
 | Hélico de ravitaillement | un hélicoptère qui va ravitailler une de nos zones abîmées | 200 |
-| Raid de bombardiers | un [raid combiné](#bombers) — BARCAP, SEAD, bombardier — sur une zone ennemie, ses bâtiments d'abord | 1300 |
+| Raid de bombardiers escorté | un [raid combiné](#bombers) — BARCAP, SEAD, bombardier — sur une zone ennemie, ses bâtiments d'abord | 1300 |
+| Raid de bombardiers sans escorte | le bombardier seul, sans BARCAP ni SEAD : il passe ou se fait abattre | 600 |
 | Vol CAS | un vol d'attaque de notre camp (`air.<camp>.cas`) qui frappe les unités au sol d'une zone ennemie, puis rentre ; un seul en l'air à la fois | 500 |
 | Vol SEAD | un vol SEAD de notre camp (`air.<camp>.sead`) qui frappe la défense antiaérienne d'une zone ennemie, puis rentre ; un seul en l'air à la fois | 600 |
 | Escorte de mon groupe | deux chasseurs pour le groupe de l'acheteur, qui partent en l'air au-dessus de notre aérodrome le plus proche : un avion reçoit la tâche d'escorte de DCS ; un hélicoptère, trop lent pour des chasseurs, une CAP de 15 km au-dessus de lui, déplacée quand il a avancé de 8 km. Dans le menu de chaque pilote | 300 |
@@ -950,23 +951,34 @@ Le chargement est perdu avec l'appareil, et avec le serveur : il n'est pas sauve
 ## Les bombardiers stratégiques {#bombers}
 
 Toutes les `bombers.seconds` (3 600 s), l'ennemi envoie un **raid combiné** sur la zone des joueurs qui a le plus à frapper : une usine d'abord, sinon la zone qui a le plus d'unités, parmi celles qu'un de ses aérodromes peut atteindre.
-Tout **décolle** de l'aérodrome ennemi le plus proche de la cible qui en est au moins à `bombers.min_distance` (80 km), pour laisser aux joueurs le temps d'intercepter, comme tous les avions de la campagne :
+Tout **décolle de la piste** de l'aérodrome ennemi le plus proche de la cible qui en est au moins à `bombers.min_distance` (80 km), pour laisser aux joueurs le temps d'intercepter, comme tous les avions de la campagne.
+Le bombardier apparaît le premier, les autres vols 30 s l'un après l'autre (escorte, SEAD, BARCAP) ; DCS fait attendre chacun que la piste soit libre : le 08/12/2026, un B-1B a décollé 106 s après son apparition, et chaque vol suivant environ 65 s après le précédent.
+Depuis un parking, ils roulaient plusieurs minutes avant de décoller.
+
 
 1. une **BARCAP** tient l'axe, hors de portée de toutes les défenses antiaériennes ennemies (voir la [BARCAP](#shop)) ;
 2. un vol **SEAD**, contre la zone dont la défense antiaérienne couvre la cible (s'il y en a une), et le **bombardier** se retrouvent sur un point d'attente, sur l'axe de la cible, au premier point hors de portée des défenses plus 15 km (au-dessus de leur aérodrome s'il n'y en a pas) ;
 3. quand les deux y tournent, montés à leur altitude (à 1 000 m près) et à moins de 15 km du point (le rayon d'un cercle d'attente), la SEAD repart vers la cible, et le bombardier `bombers.package_delay` (30 s) derrière elle, sur le même axe ; si la SEAD a été abattue en route, le bombardier repart seul. Aucun ne tourne plus de 20 minutes au point d'attente.
 
-Le bombardier vole à la vitesse de la SEAD, pour rester derrière elle, et largue tout son emport d'une passe, en tapis de 100 m ; il ne réagit pas à la menace et ne largue pas ses bombes en secours : il va jusqu'à la cible.
-Le tapis tombe sur le **noyau le plus dense de la garnison** (les véhicules à 300 m les uns des autres), pas sur le milieu de la zone : celui d'un aérodrome est sa piste, où aucune unité de la garnison ne se tient. Une usine reste visée sur ses bâtiments. En mode debug, le journal dit où chaque bombe tombe (distance au point visé et à l'unité la plus proche) et, à la fin du raid, combien d'unités de la garnison restaient avant et après.
-Après la cible, il repart sur 20 km par l'axe d'où il est venu, celui que sa SEAD a dégagé, avant de rentrer à sa base.
-Sans défense à éteindre, pas de SEAD ni d'attente : le bombardier va droit sur la cible.
+La SEAD tire **tous** ses missiles antiradar d'une salve sur les radars de recherche et de poursuite de cette zone, partagés entre eux, dès qu'elle est à portée, puis rentre à sa base sans passer sur la défense.
+Le 08/12/2026, deux F/A-18C ont tiré leurs huit AGM-88 en 12 s, à 65 km d'un Kub, puis ont fait demi-tour.
+
+Le bombardier vole à la vitesse de la SEAD, pour rester derrière elle ; il ne réagit pas à la menace et ne largue pas ses bombes en secours : il va jusqu'à la cible.
+Il vise le **noyau le plus dense de la garnison** (les véhicules à 300 m les uns des autres), pas le milieu de la zone : celui d'un aérodrome est sa piste, où aucune unité de la garnison ne se tient. Une usine ou un dépôt reste visé sur ses bâtiments.
+
+- **Bombes guidées** (le B-1B et ses 84 GBU-38, par défaut) : une fois monté à son altitude (à 1 000 m près), et la zone visée entière dans le monde, il reçoit chaque véhicule vivant de ce noyau, une bombe pour chacun, et chaque bâtiment debout, quatre bombes pour chacun (le 08/12/2026, douze GBU-38 ont abattu deux bâtiments d'usine sur trois ; le plus solide, un atelier, est resté debout). Il ne tire que sur ces cibles, largue à 25 km environ, et ne passe jamais au-dessus : il fait demi-tour, revient pour une seconde passe s'il lui reste des cibles, puis rentre. Le 08/12/2026, huit GBU-38 sont tombées à moins de 20 m de leurs huit véhicules ; le B-1B n'est jamais passé à moins de 10 km de la cible.
+- **Bombes lisses** (le Tu-22M3 et ses FAB-500, par défaut) : il largue tout son emport d'une passe, en tapis de 100 m, survole la cible, puis repart sur 20 km par l'axe d'où il est venu, celui que sa SEAD a dégagé, avant de rentrer à sa base.
+
+En mode debug, le journal dit où chaque bombe tombe (distance au point visé et à l'unité la plus proche) et, à la fin du raid, combien d'unités de la garnison restaient avant et après.
+Sans défense à éteindre, pas de SEAD ni d'attente : le bombardier monte vers un point situé à 50 km sur l'axe de la cible (à mi-chemin au plus), et part de là vers la cible.
+Le 08/12/2026, avec sa cible donnée dès le décollage, un B-1B a fait tout son raid à 930 m sans jamais monter.
 
 Pas d'escorte par défaut : la BARCAP tient l'approche, et la fin du trajet est la fenêtre d'interception des joueurs ; `bombers.escort: true` lui en rend une.
 Le paquet se paie tout entier, sur les ressources, ou ne part pas.
 Les joueurs en sont prévenus aussitôt, et le [tableau des tâches](#tasks) affiche une tâche d'interception.
 Un seul raid d'un camp en l'air à la fois.
 
-Les joueurs achètent le même paquet à la [boutique](#shop) : **Raid de bombardiers**, sur une zone ennemie.
+Les joueurs achètent le même paquet à la [boutique](#shop) : **Raid de bombardiers escorté**, sur une zone ennemie, ou le bombardier seul, moins cher : **Raid de bombardiers sans escorte**, sans BARCAP, sans SEAD, sans escorte.
 
 Les bombardiers se déclarent comme les autres avions, rôle `bomber` :
 
@@ -976,7 +988,7 @@ dynamic:
     red:
       bomber: { type: Tu-22M3, loadout: "FAB-500*33", count: 1 }
     blue:
-      bomber: { type: B-1B, loadout: "Mk-84*24", count: 1 }
+      bomber: { type: B-1B, loadout: "GBU-38*84", count: 1 }
 ```
 
 ## AWACS et ravitailleurs {#support}

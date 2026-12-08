@@ -159,6 +159,9 @@ local function unitAt(point, options)
     getDesc = function()
       return { category = options.category or Unit.Category.GROUND_UNIT, attributes = options.attributes or {} }
     end,
+    getAmmo = function()
+      return options.ammo or {}
+    end,
     getGroup = function()
       return {
         getID = function()
@@ -2165,14 +2168,28 @@ local function rolesFlown(self)
   return roles
 end
 
+--- Let a raid's later flights take off: they leave `RAID_STAGGER` apart after the bomber. The zones the raid keeps
+--- awake are in the world, as the beat would have put them.
+local function launchPackage()
+  local now = dcs_mocks.currentTime
+  for _, zone in pairs(veafCampaign.zones) do
+    if (zone.keepAwakeUntil or 0) > now then
+      zone.awake = true
+    end
+  end
+  dcs_mocks.runScheduled(now + 10 * veafCampaignOps.RAID_STAGGER)
+  dcs_mocks.currentTime = now
+end
+
 function TestCampaignBombers:test_the_red_raid_is_a_paid_package_announced_and_posted_on_the_board()
   start({ bombers = { seconds = 60, min_distance = 50000 } })
   veafCampaignLogistics.stocks.red = 1000
   veafCampaignOps.launchRaids("red", 0)
   veafCampaignOps.launchRaids("red", 60)
+  launchPackage()
   -- nothing covers Kobuleti: no SEAD, the bomber leaves with its BARCAP; no escort by default
-  luaunit.assertEquals(rolesFlown(self), { "zone_defense", "campaign_bomber" })
-  luaunit.assertEquals(self.flights[2].group.units[1].type, "Tu-22M3")
+  luaunit.assertEquals(rolesFlown(self), { "campaign_bomber", "zone_defense" })
+  luaunit.assertEquals(self.flights[1].group.units[1].type, "Tu-22M3")
   luaunit.assertEquals(veafCampaignLogistics.stock("red"), 1000 - 100 - 60)
   -- Kobuleti and Poti hold as many units; Kobuleti, declared first, is the target, Senaki 100 km off the origin
   luaunit.assertEquals(#messagesContaining("Intelligence: enemy bombers are heading for Kobuleti, from Senaki"), 1)
@@ -2207,6 +2224,7 @@ function TestCampaignBombers:test_the_whole_package_takes_off_from_the_ground()
     return spawnFlight(side, aircraftRole, origin, roleName, params, altitude, airStart)
   end
   veafCampaignOps.sendRaid("red", veafCampaign.zones["Kobuleti"])
+  launchPackage()
   veafCampaignOps.spawnFlight = spawnFlight
   -- BARCAP, SEAD, bomber and escort: none of them starts in the air (David, 2026-11-16)
   luaunit.assertEquals(airStarts, { false, false, false, false })
@@ -2242,18 +2260,19 @@ function TestCampaignBombers:test_the_sead_and_the_bomber_hold_together_then_pus
   end
   dcs_mocks.currentTime = 1000
   local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Kobuleti"])
-  -- all of it at once, and paid at once
-  luaunit.assertEquals(rolesFlown(self), { "zone_defense", "campaign_strike", "campaign_bomber" })
+  launchPackage()
+  -- all of it, the bomber first, and paid at once
+  luaunit.assertEquals(rolesFlown(self), { "campaign_bomber", "campaign_strike", "zone_defense" })
   luaunit.assertEquals(self.flights[2].params.task, "SEAD")
   luaunit.assertEquals(raid.seadOn, "Kobuleti")
   luaunit.assertEquals(veafCampaignLogistics.stock("red"), 1000 - 100 - 60 - 60)
   -- both hold at the same point on the axis, out of Kobuleti's and Poti's reach (20 km assumed, 15 km margin)
-  local seadHold, bomberHold = self.flights[2].params.hold, self.flights[3].params.hold
+  local seadHold, bomberHold = self.flights[2].params.hold, self.flights[1].params.hold
   luaunit.assertEquals({ seadHold.x, seadHold.z }, { 85000, 0 })
   luaunit.assertEquals({ bomberHold.x, bomberHold.z }, { 85000, 0 })
   luaunit.assertNotEquals(seadHold.flag, bomberHold.flag)
   -- in a package, the bomber flies at the SEAD's speed: it does not catch it up
-  luaunit.assertEquals(self.flights[3].params.speed, veafCampaignOps.STRIKE_SPEED)
+  luaunit.assertEquals(self.flights[1].params.speed, veafCampaignOps.STRIKE_SPEED)
   -- the bomber is on the ground, the SEAD on its way: nobody pushes
   flightAt(raid.name, { x = 100000 }, false)
   flightAt(raid.sead, { x = 110000, y = 2500 }, true)
@@ -2299,6 +2318,7 @@ function TestCampaignBombers:test_with_its_sead_shot_down_the_bomber_pushes_alon
     flags[flag] = value
   end
   local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Kobuleti"])
+  launchPackage()
   flightAt(raid.name, { x = 85000, y = 7000 }, true)
   dcs_mocks.addGroup(raid.sead, {
     getUnits = function()
@@ -2306,7 +2326,7 @@ function TestCampaignBombers:test_with_its_sead_shot_down_the_bomber_pushes_alon
     end,
   })
   veafCampaignOps.followRaid(raid, 100)
-  luaunit.assertEquals(flags[self.flights[3].params.hold.flag], 1)
+  luaunit.assertEquals(flags[self.flights[1].params.hold.flag], 1)
   trigger.action.setUserFlag = setUserFlag
 end
 
@@ -2343,8 +2363,9 @@ function TestCampaignBombers:test_the_escort_flies_only_when_asked_and_starts_be
   start({ bombers = { min_distance = 50000, escort = true } })
   veafCampaignLogistics.stocks.red = 1000
   veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])
-  luaunit.assertEquals(rolesFlown(self), { "zone_defense", "campaign_bomber", "campaign_escort" })
-  local bomber, escort = self.flights[2].group.units[1], self.flights[3].group.units[1]
+  launchPackage()
+  luaunit.assertEquals(rolesFlown(self), { "campaign_bomber", "campaign_escort", "zone_defense" })
+  local bomber, escort = self.flights[1].group.units[1], self.flights[2].group.units[1]
   luaunit.assertNotEquals({ bomber.x, bomber.y }, { escort.x, escort.y })
   luaunit.assertEquals(escort.alt - bomber.alt, veafCampaignOps.ESCORT_START_OFFSET.alt)
   luaunit.assertEquals(veafCampaignLogistics.stock("red"), 1000 - 100 - 60 - 60)
@@ -2426,12 +2447,196 @@ function TestCampaignBombers:test_the_players_buy_a_raid()
   veafCampaignEconomy.credits = 2000
   local stock = veafCampaignLogistics.stock("blue")
   luaunit.assertTrue(veafCampaignEconomy.buy({ "bomber", "Zugdidi" }))
+  launchPackage()
   luaunit.assertEquals(veafCampaignEconomy.credits, 700)
   luaunit.assertEquals(veafCampaignLogistics.stock("blue"), stock)
-  -- the same package as the enemy's: a BARCAP, then the bomber on the target
-  luaunit.assertEquals(rolesFlown(self), { "zone_defense", "campaign_bomber" })
+  -- the same package as the enemy's: the bomber on the target, then a BARCAP
+  luaunit.assertEquals(rolesFlown(self), { "campaign_bomber", "zone_defense" })
   -- on the garrison's cluster (its fixture stands at x 10 to 30), not on the middle of the zone
-  luaunit.assertAlmostEquals(self.flights[2].params.target.x, 20, 0.01)
+  luaunit.assertAlmostEquals(self.flights[1].params.target.x, 20, 0.01)
+end
+
+function TestCampaignBombers:test_the_package_takes_off_from_the_runway_one_flight_at_a_time()
+  -- FIX-CAMPAIGN-RAID-EFFECTIVENESS 02 (David, 2026-12-08): from the runway, `RAID_STAGGER` apart, the bomber first
+  start({ bombers = { min_distance = 50000, escort = true } }, function(d)
+    d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
+  end)
+  veafCampaignLogistics.stocks.red = 1000
+  dcs_mocks.currentTime = 1000
+  veafCampaign.zones["Kobuleti"].awake = true
+  local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Kobuleti"])
+  luaunit.assertEquals(rolesFlown(self), { "campaign_bomber" })
+  -- paid at once, all of it
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), 1000 - 100 - 60 - 60 - 60)
+  -- its SEAD is on its way: the bomber does not push alone meanwhile
+  luaunit.assertTrue(raid.seadPending)
+  dcs_mocks.runScheduled(1000 + veafCampaignOps.RAID_STAGGER - 1)
+  luaunit.assertEquals(#self.flights, 1)
+  dcs_mocks.runScheduled(1000 + 3 * veafCampaignOps.RAID_STAGGER)
+  luaunit.assertEquals(rolesFlown(self), { "campaign_bomber", "campaign_escort", "campaign_strike", "zone_defense" })
+  for _, flight in ipairs(self.flights) do
+    luaunit.assertTrue(flight.params.runway)
+  end
+  luaunit.assertNil(raid.seadPending)
+  luaunit.assertEquals(raid.sead, self.flights[3].group.name)
+  luaunit.assertEquals(raid.barcap, self.flights[4].group.name)
+  luaunit.assertEquals(raid.escort, self.flights[2].group.name)
+end
+
+function TestCampaignBombers:test_the_bomber_waits_at_its_hold_for_a_sead_not_yet_spawned()
+  start({ bombers = { min_distance = 50000 } }, function(d)
+    d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
+  end)
+  veafCampaignLogistics.stocks.red = 1000
+  local flags = {}
+  local setUserFlag = trigger.action.setUserFlag
+  trigger.action.setUserFlag = function(flag, value)
+    flags[flag] = value
+  end
+  local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Kobuleti"])
+  flightAt(raid.name, { x = 85000, y = 7000 }, true)
+  veafCampaignOps.followRaid(raid, 10)
+  trigger.action.setUserFlag = setUserFlag
+  luaunit.assertEquals(flags, {})
+end
+
+function TestCampaignBombers:test_the_radars_of_a_zone_are_its_live_search_and_track_radars()
+  start()
+  local poti = veafCampaign.zones["Poti"]
+  poti.entry.garrison = {
+    {
+      name = "sam",
+      units = { { type = "a", alive = true }, { type = "b", alive = true }, { type = "c", alive = true }, { type = "d", alive = false } },
+    },
+  }
+  local attributes = { ["sam #1"] = "SAM SR", ["sam #2"] = "SAM LL", ["sam #3"] = "SAM TR", ["sam #4"] = "SAM SR" }
+  local ids = { ["sam #1"] = 11, ["sam #2"] = 12, ["sam #3"] = 13, ["sam #4"] = 14 }
+  local unitByName = Unit.getByName
+  Unit.getByName = function(name)
+    return attributes[name]
+      and {
+        isExist = function()
+          return true
+        end,
+        hasAttribute = function(_, attribute)
+          return attribute == attributes[name]
+        end,
+        getID = function()
+          return ids[name]
+        end,
+      }
+  end
+  local radars = veafCampaignOps.radarsOf(poti)
+  Unit.getByName = unitByName
+  -- the launcher is no radar, the dead search radar is not there
+  luaunit.assertEquals(radars, { 11, 13 })
+end
+
+function TestCampaignBombers:test_a_sead_with_radars_attacks_each_with_all_its_arms_then_goes_home()
+  -- FIX-CAMPAIGN-RAID-EFFECTIVENESS 03 (David, 2026-12-08): a salvo, then home
+  local route = veafAircraftSpawn.roles.campaign_strike.buildRoute({
+    spot = { x = 0, y = 2500, z = 0 },
+    params = {
+      target = { x = 50000, z = 0 },
+      radius = 2000,
+      targetTypes = { "Air Defence" },
+      home = { x = -10000, z = 0 },
+      airdromeId = 23,
+      hold = { x = 20000, z = 0, flag = "f" },
+      radars = { 11, 13 },
+    },
+  })
+  local rtb = nil
+  for _, task in ipairs(route[1].task.params.tasks) do
+    luaunit.assertNotEquals(task.id, "EngageTargetsInZone")
+    -- a main task under the weapons held of the hold: dropped at the first point without a shot (2026-12-08)
+    luaunit.assertNotEquals(task.id, "AttackUnit")
+    if task.id == "WrappedAction" and task.params.action.params.name == 10 then
+      rtb = task.params.action.params.value
+    end
+  end
+  luaunit.assertEquals(rtb, veafCampaignOps.ARM)
+  -- at the push, after open fire (ROE 2)
+  local pushTasks = route[3].task.params.tasks
+  luaunit.assertEquals(pushTasks[1].params.action.params, { name = 0, value = 2 })
+  local attacks = {}
+  for _, task in ipairs(pushTasks) do
+    if task.id == "AttackUnit" then
+      table.insert(attacks, task.params)
+    end
+  end
+  luaunit.assertEquals(#attacks, 2)
+  for index, attack in ipairs(attacks) do
+    luaunit.assertEquals(attack.unitId, ({ 11, 13 })[index])
+    luaunit.assertEquals(attack.weaponType, veafCampaignOps.ARM)
+    luaunit.assertEquals(attack.expend, veafCampaignOps.SEAD_EXPEND[2])
+    luaunit.assertTrue(attack.groupAttack)
+  end
+  -- start, hold, push, then home: no orbit over the target
+  luaunit.assertEquals(#route, 4)
+  luaunit.assertEquals(route[4].type, "Land")
+end
+
+function TestCampaignBombers:test_the_raid_sead_is_given_the_radars_of_its_zone_when_it_spawns()
+  start({ bombers = { min_distance = 50000 } }, function(d)
+    d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
+  end)
+  veafCampaignLogistics.stocks.red = 1000
+  local radarsOf = veafCampaignOps.radarsOf
+  veafCampaignOps.radarsOf = function(zone)
+    return zone.name == "Kobuleti" and { 42 } or {}
+  end
+  veafCampaignOps.sendRaid("red", veafCampaign.zones["Kobuleti"])
+  launchPackage()
+  veafCampaignOps.radarsOf = radarsOf
+  luaunit.assertEquals(self.flights[2].params.radars, { 42 })
+end
+
+function TestCampaignBombers:test_the_raid_sead_waits_for_its_zone_to_be_in_the_world()
+  -- a waking zone puts its SAM groups in the world last: read before, the SEAD had no radar to attack
+  start({ bombers = { min_distance = 50000 } }, function(d)
+    d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
+  end)
+  veafCampaignLogistics.stocks.red = 1000
+  local kobuleti = veafCampaign.zones["Kobuleti"]
+  local radarsOf = veafCampaignOps.radarsOf
+  veafCampaignOps.radarsOf = function(zone)
+    return zone.name == "Kobuleti" and { 42 } or {}
+  end
+  local raid = veafCampaignOps.sendRaid("red", kobuleti)
+  kobuleti.wakeQueue = { 1 }
+  launchPackage()
+  luaunit.assertNil(raid.sead)
+  luaunit.assertTrue(raid.seadPending)
+  kobuleti.wakeQueue = nil
+  dcs_mocks.runScheduled(dcs_mocks.currentTime + 20 * veafCampaignOps.RAID_STAGGER)
+  veafCampaignOps.radarsOf = radarsOf
+  luaunit.assertNotNil(raid.sead)
+  luaunit.assertEquals(self.flights[#self.flights].params.radars, { 42 })
+end
+
+function TestCampaignBombers:test_the_players_buy_a_raid_without_escort()
+  -- FIX-CAMPAIGN-RAID-EFFECTIVENESS 01 (David, 2026-12-08): the bomber alone, cheaper; no escort even when
+  -- `bombers.escort` is on, no SEAD even when an air defence covers the target
+  start({ bombers = { min_distance = 50000, escort = true } }, function(d)
+    d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
+  end)
+  veafCampaignEconomy.credits = 2000
+  luaunit.assertEquals(veafCampaignEconomy.price("bomber_alone"), 600)
+  luaunit.assertTrue(veafCampaignEconomy.buy({ "bomber_alone", "Zugdidi" }))
+  luaunit.assertEquals(veafCampaignEconomy.credits, 1400)
+  luaunit.assertEquals(rolesFlown(self), { "campaign_bomber" })
+  luaunit.assertNil(self.flights[1].params.hold)
+end
+
+function TestCampaignBombers:test_the_ai_raid_and_the_escorted_purchase_keep_the_whole_package()
+  start({ bombers = { min_distance = 50000, escort = true } }, function(d)
+    d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
+  end)
+  veafCampaignLogistics.stocks.red = 1000
+  veafCampaignOps.sendRaid("red", veafCampaign.zones["Kobuleti"])
+  launchPackage()
+  luaunit.assertEquals(rolesFlown(self), { "campaign_bomber", "campaign_escort", "campaign_strike", "zone_defense" })
 end
 
 function TestCampaignBombers:test_the_garrison_aim_is_the_densest_cluster_of_live_units()
@@ -2482,29 +2687,263 @@ function TestCampaignBombers:test_an_impact_is_told_against_the_aim_and_the_near
   luaunit.assertStrContains(veafCampaignOps.describeImpact({ x = 0, z = 0 }, { x = x, z = 0 }), "no live garrison unit near")
 end
 
+--- A raid's bomber in the air at `point`, carrying `bomb` (guided when `guidance` is given).
+local function bomberAt(name, point, guidance, rounds)
+  local unit = unitAt(point, { inAir = true })
+  unit.getAmmo = function()
+    return { { count = rounds or 84, desc = { typeName = "weapons.bombs.GBU_38", category = Weapon.Category.BOMB, guidance = guidance } } }
+  end
+  dcs_mocks.addGroup(name, {
+    getUnits = function()
+      return { unit }
+    end,
+  })
+end
+
+--- The live garrison units of a zone in the world, their ids 101, 102…
+local function garrisonInTheWorld(zone)
+  local ids = {}
+  for _, group in ipairs(zone.entry.garrison) do
+    for index, record in ipairs(group.units) do
+      local id = 100 + #ids + 1
+      dcs_mocks.addUnit(veafCampaign.unitName(group, index), { _id = id, getPoint = unitAt(record).getPoint })
+      table.insert(ids, id)
+    end
+  end
+  return ids
+end
+
+--- The Mission tasks set on a group, newest last.
+local function missionsSet(groupName)
+  local missions = {}
+  for _, call in ipairs(dcs_mocks.tasksSet) do
+    if call.group == groupName and call.task.id == "Mission" then
+      table.insert(missions, call.task)
+    end
+  end
+  return missions
+end
+
+function TestCampaignBombers:test_a_guided_bomber_is_given_its_targets_once_it_flies_at_its_altitude()
+  -- given them at 873 m just after its take-off, a B-1B with its targets 134 km out spiralled over its field for more
+  -- than two minutes to climb (2026-12-08); armed at its altitude, after its hold, it had flown straight
+  start({ bombers = { min_distance = 50000 } })
+  local kobuleti = veafCampaign.zones["Kobuleti"]
+  local raid = veafCampaignOps.sendRaid("red", kobuleti, true, true)
+  raid.bomberAltitude = 7000
+  garrisonInTheWorld(kobuleti)
+  kobuleti.awake = true
+  bomberAt(raid.name, { x = 60000, y = 900, z = 0 }, Weapon.GuidanceType.INS)
+  veafCampaignOps.followRaid(raid, 100)
+  luaunit.assertEquals(#missionsSet(raid.name), 0)
+  luaunit.assertNil(raid.armed)
+  bomberAt(raid.name, { x = 60000, y = 6500, z = 0 }, Weapon.GuidanceType.INS)
+  veafCampaignOps.followRaid(raid, 110)
+  luaunit.assertEquals(#missionsSet(raid.name), 1)
+  luaunit.assertEquals(raid.armed, "guided")
+end
+
+function TestCampaignBombers:test_a_guided_bomber_is_given_each_unit_of_the_cluster_once_its_zone_is_in_the_world()
+  -- FIX-CAMPAIGN-RAID-EFFECTIVENESS 04 (David, 2026-12-08): one GBU-38 per vehicle, not a carpet, and no overflight
+  start({ bombers = { min_distance = 50000 } })
+  local kobuleti = veafCampaign.zones["Kobuleti"]
+  local raid = veafCampaignOps.sendRaid("red", kobuleti)
+  local ids = garrisonInTheWorld(kobuleti)
+  -- one unit far from the cluster the bomber aims at: not its target
+  table.insert(kobuleti.entry.garrison, { name = "far", units = { { type = "T-72B", x = 5000, z = 0, heading = 0, alive = true } } })
+  dcs_mocks.addUnit("far #1", { _id = 999, getPoint = unitAt({ x = 5000, z = 0 }).getPoint })
+  bomberAt(raid.name, { x = 60000, y = 7000, z = 0 }, Weapon.GuidanceType.INS)
+  -- asleep, then still coming into the world: the bomber waits for all of it
+  veafCampaignOps.followRaid(raid, 90)
+  luaunit.assertEquals(#missionsSet(raid.name), 0)
+  kobuleti.awake, kobuleti.wakeQueue = true, { 2 }
+  veafCampaignOps.followRaid(raid, 100)
+  luaunit.assertEquals(#missionsSet(raid.name), 0)
+  kobuleti.wakeQueue = nil
+  veafCampaignOps.followRaid(raid, 110)
+  local missions = missionsSet(raid.name)
+  luaunit.assertEquals(#missions, 1)
+  local points = missions[1].params.route.points
+  local attacked, roe = {}, nil
+  for _, task in ipairs(points[1].task.params.tasks) do
+    if task.id == "AttackUnit" then
+      luaunit.assertEquals(task.params.weaponType, veafCampaignOps.GUIDED_BOMB)
+      luaunit.assertEquals(task.params.expend, "One")
+      table.insert(attacked, task.params.unitId)
+    elseif task.params.action and task.params.action.params.name == 0 then
+      roe = task.params.action.params.value
+    end
+  end
+  luaunit.assertEquals(attacked, ids)
+  -- its targets only: on 2026-12-08, weapons free, two B-1B bombed a Kub they flew past
+  luaunit.assertEquals(roe, veafCampaignOps.ROE_OPEN_FIRE)
+  -- from where it is, then back toward it `EGRESS_DISTANCE` out of the target, then home: never over the target
+  luaunit.assertEquals({ points[1].x, points[1].y }, { 60000, 0 })
+  luaunit.assertAlmostEquals(points[2].x - raid.aim.x, veafCampaignOps.EGRESS_DISTANCE, 0.01)
+  luaunit.assertEquals(points[3].type, "Land")
+  -- given once
+  veafCampaignOps.followRaid(raid, 120)
+  luaunit.assertEquals(#missionsSet(raid.name), 1)
+end
+
+function TestCampaignBombers:test_a_guided_bomber_whose_targets_came_back_into_the_world_is_given_them_again()
+  -- its garrison reinforced while it flew, the group spawned again: new unit ids, and a B-1B armed on the old ones
+  -- flew to its egress with its 84 GBU-38 (2026-12-08)
+  start({ bombers = { min_distance = 50000 } })
+  local kobuleti = veafCampaign.zones["Kobuleti"]
+  local raid = veafCampaignOps.sendRaid("red", kobuleti, true, true)
+  raid.bomberAltitude = 7000
+  local ids = garrisonInTheWorld(kobuleti)
+  kobuleti.awake = true
+  bomberAt(raid.name, { x = 60000, y = 7000, z = 0 }, Weapon.GuidanceType.INS)
+  veafCampaignOps.followRaid(raid, 100)
+  luaunit.assertEquals(#missionsSet(raid.name), 1)
+  -- nothing replaced: given once
+  veafCampaignOps.followRaid(raid, 110)
+  luaunit.assertEquals(#missionsSet(raid.name), 1)
+  -- the first unit spawned again, under its name, with another id
+  local group = kobuleti.entry.garrison[1]
+  dcs_mocks.addUnit(veafCampaign.unitName(group, 1), { _id = 500, getPoint = unitAt(group.units[1]).getPoint })
+  veafCampaignOps.followRaid(raid, 120)
+  local missions = missionsSet(raid.name)
+  luaunit.assertEquals(#missions, 2)
+  local attacked = {}
+  for _, task in ipairs(missions[2].params.route.points[1].task.params.tasks) do
+    if task.id == "AttackUnit" then
+      table.insert(attacked, task.params.unitId)
+    end
+  end
+  luaunit.assertEquals(attacked[1], 500)
+  luaunit.assertEquals(#attacked, #ids)
+end
+
+function TestCampaignBombers:test_a_guided_bomber_that_released_keeps_its_targets()
+  start({ bombers = { min_distance = 50000 } })
+  local kobuleti = veafCampaign.zones["Kobuleti"]
+  local raid = veafCampaignOps.sendRaid("red", kobuleti, true, true)
+  raid.bomberAltitude = 7000
+  garrisonInTheWorld(kobuleti)
+  kobuleti.awake = true
+  bomberAt(raid.name, { x = 60000, y = 7000, z = 0 }, Weapon.GuidanceType.INS)
+  veafCampaignOps.followRaid(raid, 100)
+  -- its bombs on their way: a target that changes now is not worth turning back for
+  bomberAt(raid.name, { x = 40000, y = 7000, z = 0 }, Weapon.GuidanceType.INS, 80)
+  local group = kobuleti.entry.garrison[1]
+  dcs_mocks.addUnit(veafCampaign.unitName(group, 1), { _id = 500, getPoint = unitAt(group.units[1]).getPoint })
+  veafCampaignOps.followRaid(raid, 110)
+  luaunit.assertEquals(#missionsSet(raid.name), 1)
+end
+
+function TestCampaignBombers:test_a_bomber_with_iron_bombs_keeps_its_carpet()
+  start({ bombers = { min_distance = 50000 } })
+  local kobuleti = veafCampaign.zones["Kobuleti"]
+  local raid = veafCampaignOps.sendRaid("red", kobuleti)
+  garrisonInTheWorld(kobuleti)
+  kobuleti.awake = true
+  bomberAt(raid.name, { x = 60000, y = 7000, z = 0 }, nil)
+  veafCampaignOps.followRaid(raid, 100)
+  luaunit.assertEquals(#missionsSet(raid.name), 0)
+end
+
+function TestCampaignBombers:test_a_guided_bomber_gives_each_standing_building_several_bombs_after_its_push()
+  start({ bombers = { min_distance = 50000 } }, function(d)
+    d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
+    d.zones[1].kind = "factory"
+  end)
+  veafCampaignLogistics.stocks.red = 1000
+  local kobuleti = veafCampaign.zones["Kobuleti"]
+  kobuleti.entry.structures = { { type = "Workshop A", x = 0, z = 0, alive = true }, { type = "Workshop A", x = 60, z = 0, alive = false } }
+  local getStatic = StaticObject.getByName
+  StaticObject.getByName = function(name)
+    if name == veafCampaign.structureName(kobuleti, 1) then
+      return {
+        isExist = function()
+          return true
+        end,
+        getID = function()
+          return 501
+        end,
+      }
+    end
+    return nil
+  end
+  local raid = veafCampaignOps.sendRaid("red", kobuleti)
+  launchPackage()
+  kobuleti.awake = true
+  bomberAt(raid.name, { x = 85000, y = 7000, z = 0 }, Weapon.GuidanceType.INS)
+  -- holding for its SEAD: not yet
+  veafCampaignOps.followRaid(raid, 100)
+  luaunit.assertEquals(#missionsSet(raid.name), 0)
+  raid.bomberPushed = true
+  veafCampaignOps.followRaid(raid, 110)
+  StaticObject.getByName = getStatic
+  local buildings = {}
+  for _, task in ipairs(missionsSet(raid.name)[1].params.route.points[1].task.params.tasks) do
+    if task.id == "AttackUnit" and task.params.unitId == 501 then
+      table.insert(buildings, task.params.expend)
+    end
+  end
+  -- two GBU-38 left two of three buildings standing (2026-12-08)
+  luaunit.assertEquals(buildings, { veafCampaignOps.STRUCTURE_BOMBS })
+end
+
 function TestCampaignBombers:test_the_bomber_route_bombs_then_lands_at_home()
   start()
   local route = veafAircraftSpawn.roles.campaign_bomber.buildRoute({
-    spot = { x = 1, y = 7000, z = 2 },
-    params = { target = { x = 100, z = 200 }, airdromeId = 5, home = { x = 1, z = 2 } },
+    spot = { x = 0, y = 7000, z = 0 },
+    params = { target = { x = 100000, z = 0 }, airdromeId = 5, home = { x = 0, z = 0 } },
   })
-  local tasks = route[1].task.params.tasks
+  local tasks = route[2].task.params.tasks
   -- weapons free, no reaction to a threat, no jettison, then the bombing
   luaunit.assertEquals(tasks[2].params.action.params, { name = 1, value = 0 })
   luaunit.assertEquals(tasks[3].params.action.params, { name = 15, value = true })
   -- a carpet: the `Bombing` task let a Tu-22M3 drop its 33 bombs one or two a pass (2026-11-16)
   luaunit.assertEquals(tasks[4].id, "CarpetBombing")
-  luaunit.assertEquals({ tasks[4].params.x, tasks[4].params.y }, { 100, 200 })
+  luaunit.assertEquals({ tasks[4].params.x, tasks[4].params.y }, { 100000, 0 })
   luaunit.assertEquals(tasks[4].params.expend, "All")
   luaunit.assertEquals(tasks[4].params.carpetLength, veafCampaignOps.CARPET_LENGTH)
   -- over the target, then back the way it came before it turns home (David, 2026-11-16: it went on over
   -- Kobuleti and was shot down)
-  luaunit.assertEquals({ route[2].x, route[2].y }, { 100, 200 })
-  local back = math.min(veafCampaignOps.EGRESS_DISTANCE, math.sqrt(99 ^ 2 + 198 ^ 2))
-  luaunit.assertAlmostEquals(math.sqrt((route[3].x - 100) ^ 2 + (route[3].y - 200) ^ 2), back, 0.01)
-  luaunit.assertTrue(route[3].x < 100 and route[3].y < 200, "toward where it came from")
-  luaunit.assertEquals(route[4].type, "Land")
-  luaunit.assertEquals(route[4].airdromeId, 5)
+  luaunit.assertEquals({ route[3].x, route[3].y }, { 100000, 0 })
+  luaunit.assertEquals({ route[4].x, route[4].y }, { 100000 - veafCampaignOps.EGRESS_DISTANCE, 0 })
+  luaunit.assertEquals(route[5].type, "Land")
+  luaunit.assertEquals(route[5].airdromeId, 5)
+end
+
+function TestCampaignBombers:test_the_bomber_alone_climbs_before_it_is_given_its_target()
+  -- its bombing on the take-off point, a B-1B flew its whole raid at ~930 m and never climbed: carpet-released its
+  -- 84 GBU-38 25 km out, nothing hit (2026-12-08). Its target comes at a climb point, as at the push for a package
+  start()
+  local takeoffPoint = { x = 0, y = 0, alt = 0, type = "TakeOffParkingHot", action = "From Parking Area Hot", airdromeId = 5 }
+  local route = veafAircraftSpawn.roles.campaign_bomber.buildRoute({
+    spot = { x = 0, y = 7000, z = 0 },
+    takeoffPoint = takeoffPoint,
+    params = { target = { x = 0, z = -120000 }, airdromeId = 5, home = { x = 0, z = 0 } },
+  })
+  luaunit.assertEquals(route[1].type, "TakeOffParkingHot")
+  -- no reaction to a threat and no jettison from the take-off on, and nothing else
+  for _, task in ipairs(route[1].task.params.tasks) do
+    luaunit.assertEquals(task.id, "WrappedAction")
+    luaunit.assertNotEquals(task.params.action.params.name, 0)
+  end
+  -- the climb point, at its altitude, `CLIMB_DISTANCE` toward the target, carries the bombing
+  luaunit.assertEquals({ route[2].x, route[2].y }, { 0, -veafCampaignOps.CLIMB_DISTANCE })
+  luaunit.assertEquals(route[2].alt, 7000)
+  local tasks = route[2].task.params.tasks
+  luaunit.assertEquals(tasks[1].params.action.params, { name = 0, value = 0 })
+  luaunit.assertEquals(tasks[#tasks].id, "CarpetBombing")
+  luaunit.assertEquals({ route[3].x, route[3].y }, { 0, -120000 })
+  luaunit.assertEquals({ route[4].x, route[4].y }, { 0, -120000 + veafCampaignOps.EGRESS_DISTANCE })
+  luaunit.assertEquals(route[5].type, "Land")
+end
+
+function TestCampaignBombers:test_the_climb_point_of_a_near_target_is_halfway()
+  start()
+  local route = veafAircraftSpawn.roles.campaign_bomber.buildRoute({
+    spot = { x = 0, y = 7000, z = 0 },
+    params = { target = { x = 30000, z = 0 }, airdromeId = 5, home = { x = 0, z = 0 } },
+  })
+  luaunit.assertEquals({ route[2].x, route[2].y }, { 15000, 0 })
 end
 
 function TestCampaignBombers:test_the_bomber_takes_off_holds_then_bombs_from_its_push_point()

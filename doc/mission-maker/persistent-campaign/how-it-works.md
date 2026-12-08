@@ -74,7 +74,7 @@ Les tables complètes sont dans [Crédits et boutique](../PERSISTENT_CAMPAIGN.md
 - **Hélicoptères et A-10 sont rarement pris pour cible** : un tirage à 25 % (`air.cap_helicopter_chance`), fait une fois par appareil.
 - **Balayages légers.** Quand aucun chasseur n'est en l'air, un avion léger peut partir (20 % de chance par minute, `air.sweep_chance`).
 - **Frappes.** Toutes les 15 minutes (`air.strike_seconds`), une frappe CAS ou SEAD, en alternance, sur une zone qui borde le territoire ennemi. La CAS laisse de côté une zone couverte par une défense de 15 km de portée ou plus : c'est le travail de la SEAD.
-- **Raids de bombardiers.** Toutes les heures (`bombers.seconds`), un raid combiné vise une de nos usines depuis une base à plus de 80 km. La SEAD part en premier, le bombardier la suit 30 secondes derrière, puis repart par où il est venu. C'est la fenêtre d'interception des joueurs.
+- **Raids de bombardiers.** Toutes les heures (`bombers.seconds`), un raid combiné vise une de nos usines depuis une base à plus de 80 km. Tout décolle de la piste. La SEAD part en premier et tire tous ses missiles antiradar d'une salve, le bombardier la suit 30 secondes derrière, puis repart par où il est venu. C'est la fenêtre d'interception des joueurs.
 - **L'escorte** s'achète à la boutique : deux chasseurs pour son propre groupe.
 
 Tout décolle d'un aérodrome ennemi, jamais de nulle part : un pilote peut l'intercepter au sol ou au décollage.

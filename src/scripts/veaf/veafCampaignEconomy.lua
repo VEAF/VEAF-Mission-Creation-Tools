@@ -38,6 +38,8 @@ veafCampaignEconomy.PRICES = {
   capture = 250,
   resupply = 200,
   bomber = 1300, -- the raid package without escort, 220 points at 6 credits a point (David, 2026-11-16)
+  -- the bomber alone, no BARCAP and no SEAD: its 100 points at the same rate (FIX-CAMPAIGN-RAID-EFFECTIVENESS 01)
+  bomber_alone = 600,
   assault = 300, -- the players' assault order (Campaign > Assault), a purchase in a persistent campaign
   escort = 300, -- two fighters covering the buyer's own group, helicopter or airplane (David, 2026-11-16)
   -- an AI attack flight against an enemy zone, next to the CAP's 400 (FEAT-CAMPAIGN-SHOP-UPGRADES 02); estimates
@@ -87,6 +89,7 @@ veafCampaignEconomy.ITEMS = {
   { id = "capture", zones = "neutral" },
   { id = "resupply", zones = "own" },
   { id = "bomber", zones = "enemy" },
+  { id = "bomber_alone", zones = "enemy" },
   { id = "cas", zones = "enemy" },
   { id = "sead", zones = "enemy" },
   { id = "escort" },
@@ -952,6 +955,10 @@ veafCampaignEconomy.effects = {
   end,
   bomber = function(zone)
     local raid = veafCampaignOps.sendRaid(veafCampaign.playerSide(), zone, true)
+    return raid ~= nil, "campaign.shop.refused_no_bomber"
+  end,
+  bomber_alone = function(zone)
+    local raid = veafCampaignOps.sendRaid(veafCampaign.playerSide(), zone, true, true)
     return raid ~= nil, "campaign.shop.refused_no_bomber"
   end,
   cas = function(zone)

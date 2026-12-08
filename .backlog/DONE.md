@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-CAMPAIGN-RAID-EFFECTIVENESS](FIX-CAMPAIGN-RAID-EFFECTIVENESS/PRD.md) · ✅
+
+The two bomber raids the Oronte players bought on 2026-12-07 hit nothing: flights taxied from the parking, the SEAD fired its HARMs one at a time and died, the B-1B's Mk-84 strung out over 5 km and killed no vehicle. David's four decisions (2026-12-08): runway take-off staggered, a SEAD salvo then home, GBU-38 one per vehicle, and the raid bought escorted or alone. Measured in game through the bridge.
+
 ### [FEAT-CAMPAIGN-SUPPLY-DOC](FEAT-CAMPAIGN-SUPPLY-DOC/PRD.md) · ✅
 
 The persistent campaign documentation as a set, French and English (David, 2026-12-06): overview, set up, how it works, resupply and rebuilding, pilot guide, administer; `PERSISTENT_CAMPAIGN` stays the reference. Values read from the code. Merged in #1416 (2026-12-06).

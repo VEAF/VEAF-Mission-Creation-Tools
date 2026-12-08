@@ -604,7 +604,7 @@ Its garrison comes group by group, about `wake_units_per_beat` (10) units per be
 - **Strikes**: every `air.strike_seconds` (900 s), a CAS strike (on the zone with the most units) or a SEAD strike (on the one with the most air defence), in turn, on a zone bordering the enemy's territory.
   A CAS strike leaves out a zone under a measured air defence of 15 km or more (a Hawk, an SA-6), the zone's own or a neighbour's: that is the SEAD's job.
   A strike opens fire only on its zone's ground units (ROE open fire, not weapons free), even with air-to-air missiles on board: on 2026-11-22 a Su-25, weapons free, shot the AWACS down with its R-60M.
-- They **take off** from the nearest enemy airfield, hot on free stands (shelters first, open stands after; a large aircraft, bomber or transport, never in a shelter), or from the runway when there are not enough; no airfield, no sortie. So do the CAP, the BARCAP and the Hunter.
+- They **take off** from the nearest enemy airfield, hot on free stands (shelters first, open stands after; a large aircraft, bomber or transport, never in a shelter), or from the runway when there are not enough; no airfield, no sortie. So do the CAP, the BARCAP and the Hunter; the flights of a [bomber raid](#bombers) always take off from the runway.
   Nothing takes off from an airfield within `takeoff_threat_range` (40 km) of an enemy air defence whose reach was measured (a Patriot would shoot the aircraft down while they climb); the reach DCS gives is the missile's against a high target, much longer than the range at which the SAM sees an aircraft taking off, hence this cap, an estimation to tune.
   No aeroplane of the AI leaves a field whose longest runway is shorter than `min_runway_length` (1,500 m), and one flight at a time leaves a field's runway: on 2026-11-17 fifteen aircraft sent from Taftanaz piled up on one spot of its strip and never took off.
   A flight still on the ground `takeoff_timeout` (600 s) after its spawn is taken away, its price back in the stock, and its field sends no aeroplane for `grounded_seconds` (3,600 s).
@@ -677,7 +677,8 @@ A purchase refused (no target left, nothing in reach) costs nothing.
 | BARCAP | a CAP of our side held in front of an enemy zone, out of its air defence's reach, to cover the helicopters and aircraft going to strike it | 400 |
 | Capture helicopter | a helicopter that goes and takes a neutral zone | 250 |
 | Resupply helicopter | a helicopter that goes and resupplies one of our damaged zones | 200 |
-| Bomber raid | a [combined raid](#bombers) — BARCAP, SEAD, bomber — on an enemy zone, its buildings first | 1300 |
+| Escorted bomber raid | a [combined raid](#bombers) — BARCAP, SEAD, bomber — on an enemy zone, its buildings first | 1300 |
+| Unescorted bomber raid | the bomber alone, with no BARCAP nor SEAD: it gets through or is shot down | 600 |
 | CAS flight | an attack flight of our side (`air.<side>.cas`) that strikes the ground units of an enemy zone, then flies home; one in the air at a time | 500 |
 | SEAD flight | a SEAD flight of our side (`air.<side>.sead`) that strikes the air defence of an enemy zone, then flies home; one in the air at a time | 600 |
 | Escort for my group | two fighters for the buyer's group, starting in the air over our nearest airfield: an airplane gets the DCS escort task; a helicopter, too slow for fighters, a 15 km CAP over it, moved when it has gone 8 km. In each pilot's menu | 300 |
@@ -950,23 +951,34 @@ The cargo is lost with the aircraft, and with the server: it is not saved.
 ## Strategic bombers {#bombers}
 
 Every `bombers.seconds` (3,600 s), the enemy sends a **combined raid** at the players' zone with the most to hit: a factory first, else the zone with the most units, among those one of its airfields can reach.
-Everything **takes off** from the enemy airfield nearest the target that is at least `bombers.min_distance` (80 km) from it, to leave the players time to intercept, like every campaign aircraft:
+Everything **takes off from the runway** of the enemy airfield nearest the target that is at least `bombers.min_distance` (80 km) from it, to leave the players time to intercept, like every campaign aircraft.
+The bomber spawns first, the other flights 30 s after one another (escort, SEAD, BARCAP); DCS holds each until the runway is clear: on 2026-12-08, a B-1B took off 106 s after it spawned, and each following flight about 65 s after the one before.
+From a parking stand, they taxied for minutes before taking off.
+
 
 1. a **BARCAP** holds the axis, out of the reach of every enemy air defence (see the [BARCAP](#shop));
 2. a **SEAD** flight, at the zone whose air defence covers the target (when one does), and the **bomber** meet at a hold point on the target's axis, the first point out of the defences' reach plus 15 km (over their airfield when there is none);
 3. once both circle there, climbed to their altitude (within 1,000 m) and within 15 km of the point (a holding circle's radius), the SEAD pushes to the target, and the bomber `bombers.package_delay` (30 s) behind it, on the same axis; when the SEAD was shot down on the way, the bomber pushes alone. Neither circles the hold point longer than 20 minutes.
 
-The bomber flies at the SEAD's speed, to stay behind it, and drops its whole load in one pass, in a 100 m carpet; it does not react to threats nor jettison its bombs: it presses on to the target.
-The carpet falls on the **densest cluster of the garrison** (vehicles within 300 m of each other), not on the middle of the zone: an airfield's is its runway, where no garrison unit stands. A factory is still aimed at by its buildings. In debug mode, the log says where each bomb falls (distance to the aim and to the nearest unit) and, at the end of the raid, how many garrison units were left before and after.
-After the target, it flies 20 km back along the axis it came in on, which its SEAD cleared, before it turns home.
-With no defence to put out, no SEAD and no hold: the bomber flies straight to the target.
+The SEAD fires **all** its anti-radiation missiles in one salvo at that zone's search and track radars, shared between them, as soon as it is in range, then flies home without passing over the defence.
+On 2026-12-08, two F/A-18C fired their eight AGM-88 in 12 s, 65 km from a Kub, then turned back.
+
+The bomber flies at the SEAD's speed, to stay behind it; it does not react to threats nor jettison its bombs: it presses on to the target.
+It aims at the **densest cluster of the garrison** (vehicles within 300 m of each other), not at the middle of the zone: an airfield's is its runway, where no garrison unit stands. A factory or a depot is still aimed at by its buildings.
+
+- **Guided bombs** (the B-1B and its 84 GBU-38, by default): once at its altitude (within 1,000 m), and the target zone all in the world, it is given each live vehicle of that cluster, one bomb each, and each standing building, four bombs each (on 2026-12-08, twelve GBU-38 brought down two factory buildings of three; the sturdiest, a workshop, stood). It fires at those targets only, releases some 25 km out, and never flies over them: it turns back, comes round for a second pass if it has targets left, then flies home. On 2026-12-08, eight GBU-38 fell within 20 m of their eight vehicles; the B-1B never came within 10 km of the target.
+- **Unguided bombs** (the Tu-22M3 and its FAB-500, by default): it drops its whole load in one pass, in a 100 m carpet, flies over the target, then flies 20 km back along the axis it came in on, which its SEAD cleared, before it turns home.
+
+In debug mode, the log says where each bomb falls (distance to the aim and to the nearest unit) and, at the end of the raid, how many garrison units were left before and after.
+With no defence to put out, no SEAD and no hold: the bomber climbs toward a point 50 km out on the target's axis (halfway at most), and heads for the target from there.
+On 2026-12-08, given its target from take-off, a B-1B flew its whole raid at 930 m and never climbed.
 
 No escort by default: the BARCAP holds the approach, and the last leg is the players' interception window; `bombers.escort: true` gives it one back.
 The package is paid whole, from the resources, or does not leave.
 The players are told at once, and the [task board](#tasks) posts an intercept task.
 One raid of a side in the air at a time.
 
-The players buy the same package in the [shop](#shop): **Bomber raid**, on an enemy zone.
+The players buy the same package in the [shop](#shop): **Escorted bomber raid**, on an enemy zone, or the bomber alone, cheaper: **Unescorted bomber raid**, with no BARCAP, no SEAD, no escort.
 
 The bombers are declared like the other aircraft, role `bomber`:
 
@@ -976,7 +988,7 @@ dynamic:
     red:
       bomber: { type: Tu-22M3, loadout: "FAB-500*33", count: 1 }
     blue:
-      bomber: { type: B-1B, loadout: "Mk-84*24", count: 1 }
+      bomber: { type: B-1B, loadout: "GBU-38*84", count: 1 }
 ```
 
 ## AWACS and tankers {#support}

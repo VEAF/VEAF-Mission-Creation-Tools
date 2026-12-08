@@ -77,7 +77,8 @@ F10 → Other → VEAF → Campaign → **Shop**. Each item lists the zones it a
 | BARCAP | a CAP in front of an enemy zone, out of its defences' range, to cover those who will strike it | 400 |
 | Capture helicopter | a helicopter that goes to take a neutral zone | 250 |
 | Resupply helicopter | a helicopter that goes to resupply one of your damaged zones | 200 |
-| Bomber raid | BARCAP, SEAD and bomber on an enemy zone, its buildings first | 1300 |
+| Escorted bomber raid | BARCAP, SEAD and bomber on an enemy zone, its buildings first | 1300 |
+| Unescorted bomber raid | the bomber alone on an enemy zone | 600 |
 | CAS flight | an attack flight that strikes the ground units of an enemy zone, then returns | 500 |
 | SEAD flight | a flight that strikes an enemy zone's air defence, then returns | 600 |
 | Escort my group | two fighters for your group, over the nearest airfield | 300 |
@@ -136,7 +137,7 @@ The details, with the delays, are in [Resupply and rebuilding](supply.en.md).
 - **Sappers.** Drop the CTLD "Sappers" group within 5 km of an enemy factory's buildings: it walks there, places its charges, and they blow 2 minutes later. Each building destroyed earns 100 credits.
 - **Convoys.** An enemy convoy is announced when it leaves, with its axis on the map: it is a target. Destroyed on the way, it resupplies nothing.
 - **Enemy resupply and capture helicopters** are announced too: intercept them. When one of them rebuilds a factory building, the "Intelligence" announcement tells you when it arrives.
-- **Bomber raids** are announced. The SEAD leaves first, the bomber follows, then leaves by the cleared axis: that is your interception window.
+- **Bomber raids** are announced. Everything takes off from the runway. The SEAD leaves first and fires all its anti-radiation missiles in one salvo, the bomber follows, then leaves by the cleared axis: that is your interception window.
 
 ## Carrying ordnance {#warehouse}
 

@@ -41,7 +41,7 @@ DEFAULT_AIR: dict[str, dict[str, dict[str, Any]]] = {
         "cap": {"type": "F-15C", "loadout": "AIM-9*2,AIM-120*2,AIM-7*4,Fuel*3", "count": 2},
         "cas": {"type": "A-10C", "loadout": "AGM-65D*2,Mk-82*6,AIM-9*2,ECM", "count": 2},
         "sead": {"type": "FA-18C_hornet", "loadout": "AIM-9X*2, AIM-120C-5*2, AGM-88C*2, FUEL", "count": 2},
-        "bomber": {"type": "B-1B", "loadout": "Mk-84*24", "count": 1},
+        "bomber": {"type": "B-1B", "loadout": "GBU-38*84", "count": 1},
         "sweep": {"type": "L-39ZA", "loadout": "R-60Mx2", "count": 1},
     },
 }

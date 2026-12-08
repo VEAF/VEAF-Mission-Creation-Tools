@@ -693,6 +693,30 @@ statics, and the number of bombs a building takes.
 for the campaign. It was most likely a miss. The campaign debug log now says where each bomb and missile ends and
 how far from the nearest target (lot FEAT-CAMPAIGN-IMPACT-LOG).
 
+### Groups spawned on the same runway wait their turn: the gap between their spawns does not space their take-offs {#runway-starts-wait-their-turn}
+
+Measured **2026-12-08**.
+
+Four flights spawned `From Runway` at Akrotiri, 30 s apart (a B-1B, then two F-15C, two F/A-18C,
+two F-15C), all on the same runway threshold. None spawned into another: DCS held each on the
+ground until the runway was clear.
+
+| flight | spawned | took off |
+|---|---|---|
+| B-1B | 0 s | 106 s |
+| escort | 30 s | 169 s |
+| SEAD | 60 s | 235 s |
+| BARCAP | 90 s | 299 s |
+
+Each flight lifted off some 65 s after the one before, whatever the spawn gap.
+
+**What to do:** Spawn a package's flights on the runway one after the other and let DCS queue them; do not expect
+the spawn gap to set the take-off gap. A flight started from a parking stand taxis for minutes
+instead.
+
+*What it cost:* The campaign raids started from the parking and their flights reached the hold minutes apart
+(FIX-CAMPAIGN-RAID-EFFECTIVENESS 02).
+
 ## Air defence {#air-defence}
 
 ### A SAM site with no early-warning radar is not dark — it is permanently lit {#sam-without-ewr-is-lit}
@@ -1420,6 +1444,52 @@ route a minute of flight ahead of the tanker. Not on the aircraft itself: a wayp
 AI circle to reach it.
 
 *What it cost:* Issue #1378: a player who called the tanker to him could not find it in the Tanker menu.
+
+### A bomber left weapons free bombs whatever it flies past, `AttackUnit` tasks or not {#weapons-free-bomber-attacks-what-it-flies-past}
+
+Measured **2026-12-08**.
+
+Two B-1B, ROE weapons free (0), each given a list of `AttackUnit` tasks on other targets, dropped
+GBU-38 on a Kub battery 23 km off their axis, one before and one after their own targets. A third
+B-1B, ROE open fire (2) with the same kind of task list, bombed its eight vehicles and left alone a
+pair of enemy vehicles 3 km off its axis.
+
+**What to do:** Give an attack aircraft ROE open fire (2) with its `AttackUnit` tasks: it attacks the targets it is
+given and nothing else.
+
+*What it cost:* Seven GBU-38 on the wrong target in the FIX-CAMPAIGN-RAID-EFFECTIVENESS measurements; the SEAD
+measurement of the same session was spoilt, its Kub destroyed by the bombers before the HARMs came.
+
+### An `AttackUnit` task given at a waypoint under ROE weapons hold is dropped, not kept for later {#attack-unit-under-weapons-hold-is-dropped}
+
+Measured **2026-12-08**.
+
+A raid's SEAD pair was given, at its first waypoint, ROE weapons hold (4) then one `AttackUnit`
+(weapon ARM) per radar of Taftanaz, the ROE to go open fire (2) at its push waypoint. It flew its
+hold, pushed, and passed 16 km from the six radars with its four HARMs. Set open fire by hand at
+that point, it still fired nothing and flew on in a straight line: the attacks were gone. Given at
+the push waypoint, after the open-fire option, the same attacks fired two HARMs 65 km out and
+destroyed the Dog Ear radar.
+
+**What to do:** `AttackUnit` is a main task, not an en-route one: give it at the waypoint where the weapons are
+free, after the ROE option. An en-route task (`EngageTargetsInZone`) given under weapons hold is
+kept and fires once the ROE allows it.
+
+*What it cost:* The first bought raid of the FIX-CAMPAIGN-RAID-EFFECTIVENESS measurements: its SEAD never fired.
+
+### A group spawned again gets new unit ids, and an `AttackUnit` on an old id is dropped without a word {#attack-unit-on-a-respawned-unit-is-dropped}
+
+Measured **2026-12-08**.
+
+A B-1B was given seven `AttackUnit` tasks (GBU-38) on Idlib's garrison at 10:46:46. At 10:49:36 a
+supply helicopter reinforced the garrison, which spawns its group again whole: same unit names,
+new ids. The bomber flew its route to the egress point 15 km out and turned home with its 84 bombs,
+no release, no error in `dcs.log`.
+
+**What to do:** Keep each target's name with its id, and before the release compare them: a unit found under its
+name with another id was spawned again; give the attacker its targets anew.
+
+*What it cost:* The unescorted raid of the FIX-CAMPAIGN-RAID-EFFECTIVENESS measurements: 600 credits, nothing hit.
 
 ## Weather and wind {#weather}
 

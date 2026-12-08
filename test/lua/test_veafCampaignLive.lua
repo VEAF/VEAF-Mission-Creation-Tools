@@ -1903,6 +1903,14 @@ function TestCampaignTakeoff:test_too_few_free_stands_start_on_the_runway()
   luaunit.assertNil(positions[1].parking)
 end
 
+function TestCampaignTakeoff:test_a_raid_flight_starts_on_the_runway_even_with_free_stands()
+  -- FIX-CAMPAIGN-RAID-EFFECTIVENESS 02 (David, 2026-12-08): a raid's flights taxied slowly from the parking
+  local airbase = airbaseWithStands({ { 4, 72 }, { 5, 72 } })
+  local point, positions = veafCampaignOps.takeoffFrom(airbase, 2, nil, true)
+  luaunit.assertEquals({ point.type, point.action }, { "TakeOff", "From Runway" })
+  luaunit.assertNil(positions[1].parking)
+end
+
 function TestCampaignTakeoff:test_a_sortie_takes_off_from_its_airfield()
   start()
   local airbase = airbaseWithStands({ { 4, 72 }, { 5, 72 } })

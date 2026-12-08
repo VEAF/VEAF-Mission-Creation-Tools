@@ -74,7 +74,7 @@ The full tables are in [Credits and shop](../PERSISTENT_CAMPAIGN.en.md#shop) and
 - **Helicopters and A-10s are rarely targeted**: a 25% draw (`air.cap_helicopter_chance`), made once per aircraft.
 - **Light sweeps.** When no fighter is airborne, a light aircraft may leave (20% chance per minute, `air.sweep_chance`).
 - **Strikes.** Every 15 minutes (`air.strike_seconds`), a CAS or SEAD strike, alternating, on a zone bordering enemy territory. CAS leaves aside a zone covered by a defence of 15 km range or more: that is SEAD's job.
-- **Bomber raids.** Every hour (`bombers.seconds`), a combined raid targets one of our factories from a base more than 80 km away. The SEAD leaves first, the bomber follows 30 seconds behind, then leaves by the way it came. That is the players' interception window.
+- **Bomber raids.** Every hour (`bombers.seconds`), a combined raid targets one of our factories from a base more than 80 km away. Everything takes off from the runway. The SEAD leaves first and fires all its anti-radiation missiles in one salvo, the bomber follows 30 seconds behind, then leaves by the way it came. That is the players' interception window.
 - **Escort** is bought in the shop: two fighters for your own group.
 
 Everything takes off from an enemy airfield, never from nowhere: a pilot can intercept it on the ground or at take-off.

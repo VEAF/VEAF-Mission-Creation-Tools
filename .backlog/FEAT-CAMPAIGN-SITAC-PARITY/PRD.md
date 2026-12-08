@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-PARITY — a real full-screen campaign map, with what the old SITAC had
 
-Status: 🧑 waiting-human (ticket 05: VEAF/website-2026#254 waits for David's go)
+Status: ✅ done
 
 Origin: David, 2026-12-07: « on a perdu les fonctionnalités qu'on avait sur l'ancienne SITAC (scores, mesures de distance, etc.) ».
 A read of both codes the same day (old `VEAF/foothold-sitac`, new `VEAF/website-2026`, campaign page files only) found 8 features absent and 4 partial in the new one.
@@ -56,3 +56,4 @@ Ticket 01 comes first: the others put their tools and panels in its layout. FEAT
 - Left out, a follow-up for the bot: the campaign plugin of DCSServerBot keeps a whitelist of convoy keys for the public and advanced views (`PUBLIC_CONVOY_KEYS = side, from, to, units` in `plugins/campaign/reader.py`), so `group` reaches the game master only. An advanced pilot, who sees his side's convoys and the detected ones, keeps the two-thirds stand-in in the rare case of two convoys of one side to the same zone until `group` is let through in the advanced view.
 - 2026-12-07, David's decision: ticket 05, a sleeping zone seen without a click, and the reason a zone is awake shown to the game master (VMCT writes it in the `sitac` block).
 - Ticket 05: VMCT writes `wake_reason` in this PR ([#1447](https://github.com/VEAF/VEAF-Mission-Creation-Tools/pull/1447)); the website in [VEAF/website-2026#254](https://github.com/VEAF/website-2026/pull/254), waiting for David's go. The bot needs no change: its whitelist already keeps `wake_reason` to the full view.
+- 2026-12-08: VEAF/website-2026#254 merged (a3df54d2f), then #263 (3f84ac15b: SAM icon, tile cache); David checked a sleeping zone and the game master's hover on the full-screen page: the lot is done.

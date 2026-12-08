@@ -16,10 +16,6 @@ A campaign of chained persistent missions: each mission covers a limited sector,
 
 A blue pilot on a blue rear base of the campaign had no CTLD logistics on 2026-12-07: the logistics module took the campaign's ownership for a capture (class A→B) and waited for ground troops a sleeping zone never puts in the world, and Abu al-Duhur's garrison stands out of the probe's 2 km. Two fixes decided by David: a friendly player wakes his zone, and a campaign base's logistic zone follows the campaign's owner with no troops required. Merged in #1450 (2026-12-08); waits for its in-game check, R61 of `DCS-SESSION-TODO.md`.
 
-### [FEAT-CAMPAIGN-SITAC-PARITY](FEAT-CAMPAIGN-SITAC-PARITY/PRD.md) · 🧑
-
-A real full-screen campaign map on the website, with a clean UI, carrying the 12 features the old SITAC had and the new one lost or half-kept (ruler, ranking and stats, cursor coordinates and formats, markpoints, settings, objectives, zoom labels, sortable tables, missions on the map, ejected pilots, freshness, language), and the convoy truck placed at the convoy's real progress for the game master or once detected (today always at two thirds of the line). The embedded view becomes a compact map. One repository (`VEAF/website-2026`), four tickets, mockup approved by David first (2026-12-07). Merged in VEAF/website-2026#252; VMCT names each convoy's group in the `sitac` block (#1449). Ticket 05 (David, 2026-12-07): sleeping zones seen at a glance, and why a zone is awake for the game master; VMCT merged in #1447, the website in VEAF/website-2026#254, which waits for David's go.
-
 ### [CHORE-BUMP-SKYNET-AND-CTLD](CHORE-BUMP-SKYNET-AND-CTLD/PRD.md) · 🧑
 
 Skynet 3.5.0 → 3.7.0 and CTLD 2.1.0 → 2.1.1, from issue #1256: both vendored and merged in #1382 (2026-12-03), with the radio menu fix 3.7.0 called for. Not a mechanical bump: 3.6.0 changes how the network wakes and how HARM defence behaves, so it owes R56 of `DCS-SESSION-TODO.md`, no pilot needed but for the CTLD item. Then ticket 03, the answer owed to Flogas, who released both versions and asked David about the VMCT integration on 2026-11-08: David's go on the exact text.

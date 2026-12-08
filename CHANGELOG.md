@@ -83,6 +83,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **Campaign supply convoys get their own speed, and both kinds drive faster** (FIX-CAMPAIGN-CONVOY-SPEED, David, 2026-12-07): on *Bouclier de l'Oronte* the convoys held their 40 km/h but on roads of 78 to 158 km, two to four hours. A supply convoy now drives at the new `dynamic.supply_speed` (70 km/h), an assault at `assault_speed` (raised from 40 to 55 km/h); the spawn, the expected time and retirement delay logged at the departure, and the SITAC delivery ETA each read the convoy's own speed.
 
+- **The build's hidden placeholder group is no longer an enemy for the scripts** (FIX-PLACEHOLDER-GROUP-SEEN-AS-ENEMY, David, 2026-12-07): `veaf.lua` destroys `VEAF-placeholder-blue` and `VEAF-placeholder-red` when it loads, and logs it. The build injects one on the bullseye of a side with no unit so DCS keeps the country in the `.miz`; alive at runtime, a red one stopped a blue supply convoy on the Oronte campaign.
+
 ## [6.42.0] — 2026-12-04
 
 - **The vehicles of a zone's garrison drive about it and scatter when attacked** (FIX-CAMPAIGN-REX-FIELD-REPORTS 01, Rex's report of 2026-11-29): armour, artillery and lorries of a persistent campaign's zones now move to a random point of their zone every ten minutes or so, in platoons, and use DCS's "disperse on attack" when hit; infantry, air defence and the SAM sites under Skynet stay put. The new `dynamic.garrison` block chooses `behaviour: wander` (default) or `static`, and the range, the pause and the dispersal time. What the campaign records does not depend on where a vehicle stands: sleep, wake, repair and capture work as before. Not measured in game: a flight check stays.

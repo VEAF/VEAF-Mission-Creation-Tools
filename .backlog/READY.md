@@ -4,10 +4,6 @@
 
 Lots written up and ready to take.
 
-### [FIX-FATCOW-FARP-NO-SERVICE](FIX-FATCOW-FARP-NO-SERVICE/PRD.md) · ⬜
-
-The FARP a Fat Cow lays down gives no service while an enemy ground unit stands within 1.5 to 3 km: DCS makes it contested and the ground crew stops answering. Measured 2026-12-07 on the campaign mission through the bridge, with red CSAR ejected pilots (invisible, immortal) 158 m away; with `autoCapture(false)` the FARP stays blue and serves. The fix is in CTLD (ticket 02).
-
 ### [FEAT-CLEAR-GROUND-COVERAGE](FEAT-CLEAR-GROUND-COVERAGE/PRD.md) · ⬜
 
 Widen the shipped clear-ground catalogues to the places missions are built — round airfields, towns, road axes — under a weight ceiling per theatre. Needs a survey flown in DCS, so David's time; split from FIX-DEMO-VIDEO-FINDINGS (2026-10-23).
@@ -30,7 +26,7 @@ The compact guide section `combat-zone-vs-qra`, read alone, is 7 785 characters 
 
 ### [FEAT-CAMPAIGN-BOT-PLUGIN](FEAT-CAMPAIGN-BOT-PLUGIN/PRD.md) · ⬜
 
-A DCSServerBot plugin serves the persistent-campaign map data (the `sitac` block of `persistent.state`, Foothold saves if cheap) through the bot's existing `/serverapi` REST API, so the VEAF website can draw the SITAC and gate it by Discord role itself (David, 2026-12-05). Replaces `foothold-sitac` as the data gateway once the website page lives. Four tickets in three repositories: the plugin in the bot fork, the Caddyfile lines in VEAF-Servers, the website page, an optional Foothold adapter.
+A DCSServerBot plugin serves the persistent-campaign map data (the `sitac` block of `persistent.state`, Foothold saves if cheap) through the bot's existing `/serverapi` REST API, so the VEAF website can draw the SITAC and gate it by Discord role itself (David, 2026-12-05). Replaces `foothold-sitac` as the data gateway once the website page lives. Four tickets in three repositories: the plugin in the bot fork, the Caddyfile lines in VEAF-Servers, the website page, an optional Foothold adapter. Tickets 01 to 03 merged (VEAF/DCSServerBot#4, VEAF/VEAF-Servers#49, VEAF/website-2026#227); left, optional ticket 04, the Foothold adapter, which David may drop.
 
 ### [CHORE-CAMPAIGN-FOLLOWUPS-2026-12-07](CHORE-CAMPAIGN-FOLLOWUPS-2026-12-07/PRD.md) · ⬜
 

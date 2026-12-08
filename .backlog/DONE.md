@@ -6,6 +6,18 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FEAT-CAMPAIGN-SUPPLY-DOC](FEAT-CAMPAIGN-SUPPLY-DOC/PRD.md) · ✅
+
+The persistent campaign documentation as a set, French and English (David, 2026-12-06): overview, set up, how it works, resupply and rebuilding, pilot guide, administer; `PERSISTENT_CAMPAIGN` stays the reference. Values read from the code. Merged in #1416 (2026-12-06).
+
+### [FEAT-CAMPAIGN-SITAC-BORDERS](FEAT-CAMPAIGN-SITAC-BORDERS/PRD.md) · ✅
+
+The SITAC web map shows the territory borders like the F10 map (David, 2026-12-05): the `sitac` block gains `front` (border segments) and `territory` (each zone's cell and owner) as `[lat, lon]` points, from the F10 map's own geometry. Merged in #1403; the drawing is the website's (FEAT-CAMPAIGN-SITAC-PARITY).
+
+### [FEAT-CAMPAIGN-SITAC-ROUTES](FEAT-CAMPAIGN-SITAC-ROUTES/PRD.md) · ✅
+
+The SITAC web map shows the bullseye and the tankers' and AWACS's planned tracks like the F10 map (David, 2026-12-05): the `sitac` block gains `bullseye` per side, and each flying support gains `route` and `orbit` (Race-Track or Circle) read once from its Mission Editor group. Merged in #1404; ticket 03 (other units' routes) won't fix.
+
 ### [FEAT-CAMPAIGN-OBJECTIVE-LOGISTICS](FEAT-CAMPAIGN-OBJECTIVE-LOGISTICS/PRD.md) · ✅
 
 A held campaign objective without a runway gets a CTLD logistic zone at its centre, drawn green like the `AB_` zones: it opens after two continuous minutes of its side's ground troops, unopposed, closes when the side loses the objective, and is open at once at load. Rex reported the missing green zones on 2026-12-07; decided by David on 2026-12-08.

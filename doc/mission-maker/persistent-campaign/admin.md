@@ -81,7 +81,8 @@ flowchart LR
 
 - Chaque sauvegarde ajoute un bloc `sitac` au fichier d'état. Le plugin `campaign` du bot lit les deux fichiers d'état et garde le plus récent qui soit entier.
 - Le site rafraîchit la carte toutes les 30 secondes : elle est aussi fraîche que la sauvegarde.
-- Le reverse proxy doit laisser passer `/serverapi/campaign/list` et `/serverapi/campaign/sitac` vers le bot.
+- Le reverse proxy doit laisser passer vers le bot, depuis l'adresse du site seulement, `/serverapi/campaign/list`, `/serverapi/campaign/sitac` et `/serverapi/campaign/live` en GET, et `/serverapi/campaign/live/lease` en POST.
+  Les deux dernières servent au bouton « Temps réel » du game master ; sans elles, le bouton échoue et la carte reste à la minute.
 - `player_side` dans `campaign.yaml` dit au bot et au site de quel camp parler en vue publique.
 
 ### Les trois niveaux et les rôles {#roles}

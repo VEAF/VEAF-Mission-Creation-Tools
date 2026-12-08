@@ -81,7 +81,8 @@ flowchart LR
 
 - Each save adds a `sitac` block to the state file. The bot's `campaign` plugin reads both state files and keeps the most recent whole one.
 - The website refreshes the map every 30 seconds: it is as fresh as the save.
-- The reverse proxy must let `/serverapi/campaign/list` and `/serverapi/campaign/sitac` through to the bot.
+- The reverse proxy must let through to the bot, from the website's address only, `/serverapi/campaign/list`, `/serverapi/campaign/sitac` and `/serverapi/campaign/live` as GET, and `/serverapi/campaign/live/lease` as POST.
+  The last two serve the game master's "Real time" button; without them the button fails and the map stays at one-minute freshness.
 - `player_side` in `campaign.yaml` tells the bot and the website which side to speak of in the public view.
 
 ### The three levels and the roles {#roles}

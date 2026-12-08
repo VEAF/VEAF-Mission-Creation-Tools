@@ -530,7 +530,8 @@ The filter works twice: the bot gives `units` and `supply` only to the levels en
 **For the website administrator.**
 A campaign role is given by hand (Administration, Users) or from Discord: in Administration, Discord roles, one row per Discord role id, mapped to one of the three campaign roles.
 The roles are then granted or removed at login and every hour, from the member's roles on the VEAF Discord server; a linked Discord account is required.
-On the server side, the `VEAF-Servers` Caddyfile lets `/serverapi/campaign/list` and `/serverapi/campaign/sitac` through to the bot.
+On the server side, the `VEAF-Servers` Caddyfile lets through to the bot, from the website's address only, `/serverapi/campaign/list`, `/serverapi/campaign/sitac` and `/serverapi/campaign/live` as GET, and `/serverapi/campaign/live/lease` as POST.
+The last two serve the [game master's real time](#realtime).
 
 ### The game master's real time {#realtime}
 

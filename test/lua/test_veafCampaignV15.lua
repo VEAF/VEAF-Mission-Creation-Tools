@@ -2724,6 +2724,25 @@ local function missionsSet(groupName)
   return missions
 end
 
+function TestCampaignBombers:test_a_guided_bomber_is_given_its_targets_once_it_flies_at_its_altitude()
+  -- given them at 873 m just after its take-off, a B-1B with its targets 134 km out spiralled over its field for more
+  -- than two minutes to climb (2026-12-08); armed at its altitude, after its hold, it had flown straight
+  start({ bombers = { min_distance = 50000 } })
+  local kobuleti = veafCampaign.zones["Kobuleti"]
+  local raid = veafCampaignOps.sendRaid("red", kobuleti, true, true)
+  raid.bomberAltitude = 7000
+  garrisonInTheWorld(kobuleti)
+  kobuleti.awake = true
+  bomberAt(raid.name, { x = 60000, y = 900, z = 0 }, Weapon.GuidanceType.INS)
+  veafCampaignOps.followRaid(raid, 100)
+  luaunit.assertEquals(#missionsSet(raid.name), 0)
+  luaunit.assertNil(raid.armed)
+  bomberAt(raid.name, { x = 60000, y = 6500, z = 0 }, Weapon.GuidanceType.INS)
+  veafCampaignOps.followRaid(raid, 110)
+  luaunit.assertEquals(#missionsSet(raid.name), 1)
+  luaunit.assertEquals(raid.armed, "guided")
+end
+
 function TestCampaignBombers:test_a_guided_bomber_is_given_each_unit_of_the_cluster_once_its_zone_is_in_the_world()
   -- FIX-CAMPAIGN-RAID-EFFECTIVENESS 04 (David, 2026-12-08): one GBU-38 per vehicle, not a carpet, and no overflight
   start({ bombers = { min_distance = 50000 } })

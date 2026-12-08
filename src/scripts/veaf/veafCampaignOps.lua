@@ -215,6 +215,9 @@ veafCampaignOps.GUIDED_BOMB = 14
 veafCampaignOps.STRUCTURE_BOMBS = "Four"
 --- ROE "open fire": its designated targets only. Weapons free, two B-1B bombed a Kub they flew past (2026-12-08).
 veafCampaignOps.ROE_OPEN_FIRE = 2
+--- How far below its altitude, in metres, a guided bomber may be given its targets. Given them at 873 m just after
+--- take-off, with its targets 134 km out, a B-1B spiralled over its field for two minutes to climb (2026-12-08).
+veafCampaignOps.GUIDED_ARM_MARGIN = 1000
 
 --- Seconds between two looks at a bomb in flight, and the longest it is followed.
 veafCampaignOps.BOMB_TRACK_STEP = 0.5
@@ -2473,7 +2476,10 @@ function veafCampaignOps.followRaid(raid, now)
   if flying and not raid.armed and raid.aim and (not raid.hold or raid.bomberPushed) then
     if not veafCampaignOps.carriesGuidedBombs(unit) then
       raid.armed = "carpet"
-    elseif veafCampaignOps.armGuidedBomber(raid, unit) then
+    elseif
+      unit:getPoint().y >= (raid.bomberAltitude or 0) - veafCampaignOps.GUIDED_ARM_MARGIN
+      and veafCampaignOps.armGuidedBomber(raid, unit)
+    then
       raid.armed = "guided"
     end
   end

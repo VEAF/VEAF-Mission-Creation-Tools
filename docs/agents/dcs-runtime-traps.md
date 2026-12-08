@@ -1460,6 +1460,23 @@ given and nothing else.
 *What it cost:* Seven GBU-38 on the wrong target in the FIX-CAMPAIGN-RAID-EFFECTIVENESS measurements; the SEAD
 measurement of the same session was spoilt, its Kub destroyed by the bombers before the HARMs came.
 
+### An `AttackUnit` task given at a waypoint under ROE weapons hold is dropped, not kept for later {#attack-unit-under-weapons-hold-is-dropped}
+
+Measured **2026-12-08**.
+
+A raid's SEAD pair was given, at its first waypoint, ROE weapons hold (4) then one `AttackUnit`
+(weapon ARM) per radar of Taftanaz, the ROE to go open fire (2) at its push waypoint. It flew its
+hold, pushed, and passed 16 km from the six radars with its four HARMs. Set open fire by hand at
+that point, it still fired nothing and flew on in a straight line: the attacks were gone. Given at
+the push waypoint, after the open-fire option, the same attacks fired two HARMs 65 km out and
+destroyed the Dog Ear radar.
+
+**What to do:** `AttackUnit` is a main task, not an en-route one: give it at the waypoint where the weapons are
+free, after the ROE option. An en-route task (`EngageTargetsInZone`) given under weapons hold is
+kept and fires once the ROE allows it.
+
+*What it cost:* The first bought raid of the FIX-CAMPAIGN-RAID-EFFECTIVENESS measurements: its SEAD never fired.
+
 ## Weather and wind {#weather}
 
 ### The Mission Editor's ground wind is the 10 m wind only at the sea shore: inland, DCS flies up to 2.1 times it {#editor-ground-wind-is-not-the-surface-wind}

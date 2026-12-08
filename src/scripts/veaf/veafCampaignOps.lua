@@ -160,6 +160,14 @@ veafCampaignOps.STRIKE_TARGETS = { cas = { "Ground Units" }, sead = { "Air Defen
 veafCampaignOps.BOMBER_ALTITUDE = 7000
 veafCampaignOps.BOMBER_SPEED = 220
 
+--- What DCS calls an anti-radiation missile (`Weapon.flag.AntiRadarMissile`), for a raid's SEAD's attacks and its
+--- *RTB on out of ammo* option (FIX-CAMPAIGN-RAID-EFFECTIVENESS 03).
+veafCampaignOps.ARM = 32768
+
+--- How much of its ARMs a raid's SEAD spends on each radar, by how many radars it attacks: all of them in one salvo
+--- on a lone radar; shared out on several. Past the table, one missile each.
+veafCampaignOps.SEAD_EXPEND = { "All", "Half", "Quarter", "Quarter" }
+
 --- What DCS calls any bomb, for the `Bombing` task's `weaponType` (Moose's `ENUMS.WeaponFlag.AnyBomb`).
 veafCampaignOps.ANY_BOMB = 2147485694
 
@@ -1057,10 +1065,12 @@ end
 
 --- A strike: start over the home airfield, engage the role's targets in the zone's circle, orbit there
 --- for `STRIKE_ORBIT_SECONDS`, then land at home. A raid's SEAD first holds at its hold point until its flag is
---- raised, and engages nothing before it leaves it.
+--- raised, and engages nothing before it leaves it. Given `radars`, it attacks each with its anti-radiation missiles
+--- together (`SEAD_EXPEND`), goes home once they are spent, and does not orbit over the target
+--- (FIX-CAMPAIGN-RAID-EFFECTIVENESS 03: with `EngageTargetsInZone` alone, a SEAD fired its HARMs one at a time).
 ---
 --- `params`: `target` (vec3), `radius` (m), `targetTypes`, `airdromeId`, `home` (vec3), `hold` (`{ x, z, flag }`,
---- optional).
+--- optional), `radars` (DCS unit ids, optional).
 veafAircraftSpawn.roles.campaign_strike = {
   buildRoute = function(context)
     local params, spot = context.params, context.spot
@@ -1083,14 +1093,37 @@ veafAircraftSpawn.roles.campaign_strike = {
       return wp
     end
     local engage = {
-      id = "EngageTargetsInZone",
-      params = {
-        point = { x = params.target.x, y = params.target.z },
-        zoneRadius = params.radius,
-        targetTypes = params.targetTypes,
-        priority = 0,
+      {
+        id = "EngageTargetsInZone",
+        params = {
+          point = { x = params.target.x, y = params.target.z },
+          zoneRadius = params.radius,
+          targetTypes = params.targetTypes,
+          priority = 0,
+        },
       },
     }
+    local salvo = params.radars and #params.radars > 0
+    if salvo then
+      -- home once the ARMs are spent (`AI.Option.Air.id.RTB_ON_OUT_OF_AMMO`, 10), then one attack per radar
+      local expend = veafCampaignOps.SEAD_EXPEND[#params.radars] or "One"
+      engage = {
+        { id = "WrappedAction", params = { action = { id = "Option", params = { name = 10, value = veafCampaignOps.ARM } } } },
+      }
+      for _, unitId in ipairs(params.radars) do
+        table.insert(engage, {
+          id = "AttackUnit",
+          params = {
+            unitId = unitId,
+            weaponType = veafCampaignOps.ARM,
+            expend = expend,
+            groupAttack = true,
+            attackQtyLimit = false,
+            attackQty = 1,
+          },
+        })
+      end
+    end
     -- open fire (ROE 2), not weapons free (0): weapons free, a red CAS Su-25 shot the AWACS down with the R-60M of
     -- its loadout (2026-11-22); open fire, the AI attacks only the targets its tasks name
     local roe = { id = "WrappedAction", params = { action = { id = "Option", params = { name = 0, value = 2 } } } }
@@ -1107,17 +1140,24 @@ veafAircraftSpawn.roles.campaign_strike = {
       -- its targets from the start, weapons held until the push: given only at the push point, a SEAD flew over
       -- Kobuleti without a shot, where sent straight, with its targets from the start, it had fired (2026-11-16)
       local hold = { id = "WrappedAction", params = { action = { id = "Option", params = { name = 0, value = 4 } } } }
+      local first = { hold }
+      for _, task in ipairs(engage) do
+        table.insert(first, task)
+      end
       route = {
-        point(spot.x, spot.z, { hold, engage }),
+        point(spot.x, spot.z, first),
         point(params.hold.x, params.hold.z, { holdTask(params.hold, altitude, speed) }),
         point(push.x, push.z, { roe }),
-        point(params.target.x, params.target.z, { orbit }),
       }
     else
-      route = {
-        point(spot.x, spot.z, { roe, engage }),
-        point(params.target.x, params.target.z, { orbit }),
-      }
+      local first = { roe }
+      for _, task in ipairs(engage) do
+        table.insert(first, task)
+      end
+      route = { point(spot.x, spot.z, first) }
+    end
+    if not salvo then
+      table.insert(route, point(params.target.x, params.target.z, { orbit }))
     end
     if context.takeoffPoint then
       -- started on the ground: the take-off point first, carrying the tasks the first point had
@@ -1969,6 +2009,23 @@ function veafCampaignOps.coveringAirDefence(target)
   return best
 end
 
+--- The DCS ids of a zone's live search and track radars (`SAM SR`, `SAM TR`): what a raid's SEAD attacks one by one
+--- (FIX-CAMPAIGN-RAID-EFFECTIVENESS 03). Read when the SEAD spawns, the zone kept awake by its raid.
+--- @param zone table
+--- @return table the unit ids, in the garrison's order
+function veafCampaignOps.radarsOf(zone)
+  local radars = {}
+  for _, group in ipairs(zone.entry.garrison or {}) do
+    for unitIndex, record in ipairs(group.units) do
+      local unit = record.alive and Unit.getByName(veafCampaign.unitName(group, unitIndex))
+      if unit and unit:isExist() and (unit:hasAttribute("SAM SR") or unit:hasAttribute("SAM TR")) then
+        table.insert(radars, unit:getID())
+      end
+    end
+  end
+  return radars
+end
+
 --- What a raid package costs a side: the bomber, its BARCAP, the SEAD flight when it has one, the escort when
 --- `bombers.escort` is on.
 function veafCampaignOps.raidPrice(side, withSead)
@@ -2056,6 +2113,7 @@ function veafCampaignOps.sendRaid(side, target, purchased, alone)
       runway = true,
     }
     table.insert(later, function()
+      seadParams.radars = veafCampaignOps.radarsOf(defence)
       record.sead = veafCampaignOps.spawnFlight(side, "sead", origin, "campaign_strike", seadParams, veafCampaignOps.STRIKE_ALTITUDE)
       record.seadAltitude = seadParams.altitude
       record.seadPending = nil

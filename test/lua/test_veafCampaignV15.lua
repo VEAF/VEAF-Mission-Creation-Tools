@@ -2490,6 +2490,87 @@ function TestCampaignBombers:test_the_bomber_waits_at_its_hold_for_a_sead_not_ye
   luaunit.assertEquals(flags, {})
 end
 
+function TestCampaignBombers:test_the_radars_of_a_zone_are_its_live_search_and_track_radars()
+  start()
+  local poti = veafCampaign.zones["Poti"]
+  poti.entry.garrison = {
+    { name = "sam", units = { { type = "a", alive = true }, { type = "b", alive = true }, { type = "c", alive = true }, { type = "d", alive = false } } },
+  }
+  local attributes = { ["sam #1"] = "SAM SR", ["sam #2"] = "SAM LL", ["sam #3"] = "SAM TR", ["sam #4"] = "SAM SR" }
+  local ids = { ["sam #1"] = 11, ["sam #2"] = 12, ["sam #3"] = 13, ["sam #4"] = 14 }
+  local unitByName = Unit.getByName
+  Unit.getByName = function(name)
+    return attributes[name]
+      and {
+        isExist = function()
+          return true
+        end,
+        hasAttribute = function(_, attribute)
+          return attribute == attributes[name]
+        end,
+        getID = function()
+          return ids[name]
+        end,
+      }
+  end
+  local radars = veafCampaignOps.radarsOf(poti)
+  Unit.getByName = unitByName
+  -- the launcher is no radar, the dead search radar is not there
+  luaunit.assertEquals(radars, { 11, 13 })
+end
+
+function TestCampaignBombers:test_a_sead_with_radars_attacks_each_with_all_its_arms_then_goes_home()
+  -- FIX-CAMPAIGN-RAID-EFFECTIVENESS 03 (David, 2026-12-08): a salvo, then home
+  local route = veafAircraftSpawn.roles.campaign_strike.buildRoute({
+    spot = { x = 0, y = 2500, z = 0 },
+    params = {
+      target = { x = 50000, z = 0 },
+      radius = 2000,
+      targetTypes = { "Air Defence" },
+      home = { x = -10000, z = 0 },
+      airdromeId = 23,
+      hold = { x = 20000, z = 0, flag = "f" },
+      radars = { 11, 13 },
+    },
+  })
+  local tasks = route[1].task.params.tasks
+  local attacks, rtb = {}, nil
+  for _, task in ipairs(tasks) do
+    luaunit.assertNotEquals(task.id, "EngageTargetsInZone")
+    if task.id == "AttackUnit" then
+      table.insert(attacks, task.params)
+    elseif task.id == "WrappedAction" and task.params.action.params.name == 10 then
+      rtb = task.params.action.params.value
+    end
+  end
+  luaunit.assertEquals(rtb, veafCampaignOps.ARM)
+  luaunit.assertEquals(#attacks, 2)
+  for index, attack in ipairs(attacks) do
+    luaunit.assertEquals(attack.unitId, ({ 11, 13 })[index])
+    luaunit.assertEquals(attack.weaponType, veafCampaignOps.ARM)
+    luaunit.assertEquals(attack.expend, veafCampaignOps.SEAD_EXPEND[2])
+    luaunit.assertTrue(attack.groupAttack)
+  end
+  -- start, hold, push, then home: no orbit over the target
+  luaunit.assertEquals(#route, 4)
+  luaunit.assertEquals(route[4].type, "Land")
+end
+
+function TestCampaignBombers:test_the_raid_sead_is_given_the_radars_of_its_zone_when_it_spawns()
+  start({ bombers = { min_distance = 50000 } }, function(d)
+    d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
+  end)
+  veafCampaignLogistics.stocks.red = 1000
+  local radarsOf = veafCampaignOps.radarsOf
+  veafCampaignOps.radarsOf = function(zone)
+    return zone.name == "Kobuleti" and { 42 } or {}
+  end
+  veafCampaignOps.sendRaid("red", veafCampaign.zones["Kobuleti"])
+  launchPackage()
+  veafCampaignOps.radarsOf = radarsOf
+  luaunit.assertEquals(self.flights[2].params.radars, { 42 })
+end
+
 function TestCampaignBombers:test_the_players_buy_a_raid_without_escort()
   -- FIX-CAMPAIGN-RAID-EFFECTIVENESS 01 (David, 2026-12-08): the bomber alone, cheaper; no escort even when
   -- `bombers.escort` is on, no SEAD even when an air defence covers the target

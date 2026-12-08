@@ -17,6 +17,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [6.43.0] — 2026-12-08
+
 - **The `sitac` block carries the territory borders, like the F10 map** (FEAT-CAMPAIGN-SITAC-BORDERS, David, 2026-12-05): `front` lists the front-line segments and `territory` each zone's cell with its owner, all as `[lat, lon]` points, from the same geometry the F10 map draws (no second computation). Public-safe: owners and geometry only. The drawing is a follow-up in `foothold-sitac`.
 
 - **The `sitac` block carries the bullseye and the support aircraft's routes** (FEAT-CAMPAIGN-SITAC-ROUTES, David, 2026-12-05): `bullseye` gives each side's bullseye as `{ latitude, longitude }`, and each flying tanker or AWACS in `support` gains `route` (its planned Mission Editor waypoints) and `orbit` (Race-Track or Circle, with its points, altitude and speed). The route is the planned one, read once per aircraft and capped at 40 waypoints. The drawing is a follow-up in `foothold-sitac`.

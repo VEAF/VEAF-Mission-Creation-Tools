@@ -33,7 +33,7 @@ COLLECTION = "campaign"
 #: Home Base's placeholder: frequencies no airfield of any theatre uses, so a pilot who forgets to set it
 #: calls nobody.
 _HOME_BASE_VHF = 118.025
-HOME_BASE = {"title": "Home Base", "freqs": {"vhf": _HOME_BASE_VHF, "uhf": 230.025}}
+HOME_BASE = {"title": "Home Base", "kind": "airfield", "freqs": {"vhf": _HOME_BASE_VHF, "uhf": 230.025}}
 
 #: The common air-to-ground frequency, free on every theatre.
 AIR_TO_GROUND = {"title": "Air-Sol", "freqs": {"uhf": 305.0}}
@@ -187,6 +187,9 @@ def _with_collection(lines: list[str], channels: dict[str, dict[str, Any]]) -> l
         freqs = ", ".join(f"{band}: {value}" for band, value in definition["freqs"].items())
         block.append(f"      {alias}:")
         block.append(f"        title: {definition['title']}")
+        # the collection's name gives the website no heading: each channel says its own
+        if definition.get("kind"):
+            block.append(f"        kind: {definition['kind']}")
         block.append(f"        freqs: {{ {freqs} }}")
     return [*lines[: start + 1], *block, *lines[start + 1 :]]
 
@@ -211,7 +214,8 @@ def write_campaign_radio_plan(campaign: CampaignDefinition, mission_folder: Path
     lists = campaign_radio_plan(campaign, presets, support)
     newline = "\r\n" if "\r\n" in text else "\n"
     lines = text.split(newline)
-    lines = _with_collection(lines, {"Home-Base": HOME_BASE, "Air-Sol": AIR_TO_GROUND, **support})
+    support_kind = {alias: {**definition, "kind": "support"} for alias, definition in support.items()}
+    lines = _with_collection(lines, {"Home-Base": HOME_BASE, "Air-Sol": AIR_TO_GROUND, **support_kind})
     for radio, entries in lists.items():
         lines = _replace_list(lines, campaign.player_side, radio, entries)
     updated = newline.join(lines)

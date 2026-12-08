@@ -6,11 +6,14 @@ import copy
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 from campaign_fixture import VALID
+from campaign_manager import radio_plan
 from campaign_manager.campaign_manager import parse_campaign
 from campaign_manager.models import CampaignDefinition
 from campaign_manager.radio_plan import HOME_BASE, campaign_radio_plan, write_campaign_radio_plan
+from presets_injector.mission_radio_presets import radio_presets
 
 _PLAN = """channel_lists:
   blue:
@@ -100,3 +103,23 @@ class TestTheFile:
         before = presets.read_text(encoding="utf-8")
         assert not write_campaign_radio_plan(_campaign(), tmp_path)
         assert presets.read_text(encoding="utf-8") == before
+
+    def test_the_website_gets_the_support_and_home_base_under_their_heading(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # the collection is named `campaign`, which no heading follows: without its own `kind:` every channel of
+        # the plan reached the website's radio under « other » (release 6.43.0 doc review)
+        monkeypatch.setattr(
+            radio_plan,
+            "_support_channels",
+            lambda campaign, folder: {"AWACS-Magic": {"title": "AWACS Magic", "freqs": {"uhf": 282.2}}},
+        )
+        presets = tmp_path / "src" / "presets.yaml"
+        presets.parent.mkdir()
+        presets.write_text(_PLAN, encoding="utf-8")
+        assert write_campaign_radio_plan(_campaign(), tmp_path)
+        channels = radio_presets(yaml.safe_load(presets.read_text(encoding="utf-8")))
+        kinds = {channel["name"]: channel["kind"] for channel in channels if channel["side"] == "blue"}
+        assert kinds["AWACS-Magic"] == "support"
+        assert kinds["Home-Base"] == "airfield"
+        assert kinds["Air-Sol"] == "other"

@@ -14,8 +14,8 @@ from veaf_libs.lua_config_generator import (
     _emit_airwave_zone,
     _emit_lua_string,
     _emit_menu_node,
-    _emit_radio_presets,
     _emit_module_radio_menu,
+    _emit_radio_presets,
     _emit_user_menus,
     _resolve_deps,
     collect_radio_lua_functions,
@@ -2122,16 +2122,18 @@ def test_no_radio_preset_no_block():
 
 def test_radio_presets_block_runs_as_lua():
     # GIVEN the block, after a stand-in of the module that records its start
-    block = "
-".join(_emit_radio_presets([_MAGIC, {**_MAGIC, "name": "Archer", "freq": 40.5, "mod": "FM"}]))
-    source = "veafRadioPresets = { initialize = function() STARTED = true end }
-" + block + """
+    block = "\n".join(_emit_radio_presets([_MAGIC, {**_MAGIC, "name": "Archer", "freq": 40.5, "mod": "FM"}]))
+    source = (
+        "veafRadioPresets = { initialize = function() STARTED = true end }\n"
+        + block
+        + """
 assert(STARTED, "initialize() not called")
 assert(#veafRadioPresets.Plan == 2)
 assert(veafRadioPresets.Plan[1].title == 'Magic "AWACS"')
 assert(veafRadioPresets.Plan[2].freq == 40.5 and veafRadioPresets.Plan[2].mod == "FM")
 print("ok")
 """
+    )
     # WHEN
     result = run_lua(source)
     # THEN

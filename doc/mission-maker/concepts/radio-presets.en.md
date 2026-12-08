@@ -84,6 +84,29 @@ DCS **stretches the image to fill the kneeboard window**, whatever its proportio
 The pages are drawn at 2:3, the shape of the cockpit kneeboard and of the default window.
 A pilot who resized the window sees the pages distorted: the `00-veaf-calibration.png` page, added to every mission that has kneeboards, is the test pattern — resize the window until its circles are round.
 
+## On the VEAF website {#website}
+
+A mission rebuilt with these scripts sends DCSServerBot the named channels of its plan: those `channel_lists:` puts on each coalition's radios.
+The VEAF website's radio then offers them by name, under headings: a member picks "Magic" instead of typing 282.200.
+
+- An entry is one channel per band: `Archer` on the UHF radio and on the VHF radio gives two channels.
+- The band gives the modulation: `fm` gives FM, `uhf` and `vhf` give AM. A `mod:` in the entry wins (0 = AM, 1 = FM).
+- A bare frequency (`01: 30`) has no name: it is not sent.
+- The heading comes from the collection: `flights` gives "Patrouilles", `bases` and `airports-*` "Aérodromes", any other "Autres".
+  A channel can give it itself with `kind:` (`support`, `carrier`, `jtac`, `flight`, `beacon`, `airfield`, `other`):
+
+  ```yaml
+  channels_collection:
+    tactical:
+      Magic:
+        title: Magic
+        kind: support
+        freqs:
+          uhf: 282.2
+  ```
+
+Without DCSServerBot nothing changes: the mission sends nothing.
+
 ## Going further {#more}
 
 - An explicit per-type assignment under `presets_assignments:` **always wins** over the automatic

@@ -110,7 +110,7 @@ def test_mission_folder(tmp_path):
     assert mission_radio_presets(tmp_path) == []
 
     # WHEN
-    (src / "presets.yaml").write_text(yaml.safe_dump(_PRESETS), encoding="utf-8")
+    (src / "presets.yaml").write_text(yaml.safe_dump(_PRESETS, sort_keys=False), encoding="utf-8")
 
     # THEN
     assert mission_radio_presets(tmp_path) == radio_presets(_PRESETS)

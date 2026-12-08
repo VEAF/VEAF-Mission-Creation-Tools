@@ -84,6 +84,29 @@ DCS **étire l'image pour remplir la fenêtre de la planchette**, quelles que so
 Les pages sont dessinées au format 2:3, celui de la planchette du cockpit et de la fenêtre par défaut.
 Un pilote qui a redimensionné sa fenêtre voit les pages déformées : la page `00-veaf-calibration.png`, ajoutée à toute mission qui a des planchettes, lui sert de mire — il ajuste la fenêtre jusqu'à ce que ses cercles soient ronds.
 
+## Sur le site VEAF {#website}
+
+Une mission reconstruite avec ces scripts envoie à DCSServerBot les canaux nommés de son plan : ceux que `channel_lists:` met sur les radios de chaque camp.
+La radio du site VEAF les propose alors par leur nom, rangés par rubrique : un membre choisit « Magic » au lieu de taper 282.200.
+
+- Une entrée est un canal par bande : `Archer` sur la radio UHF et sur la radio VHF donne deux canaux.
+- La bande donne la modulation : `fm` donne FM, `uhf` et `vhf` donnent AM. Un `mod:` dans l'entrée l'emporte (0 = AM, 1 = FM).
+- Une fréquence nue (`01: 30`) n'a pas de nom : elle n'est pas envoyée.
+- La rubrique vient de la collection : `flights` donne « Patrouilles », `bases` et `airports-*` « Aérodromes », les autres « Autres ».
+  Un canal peut la donner lui-même avec `kind:` (`support`, `carrier`, `jtac`, `flight`, `beacon`, `airfield`, `other`) :
+
+  ```yaml
+  channels_collection:
+    tactical:
+      Magic:
+        title: Magic
+        kind: support
+        freqs:
+          uhf: 282.2
+  ```
+
+Sans DCSServerBot, rien ne change : la mission n'envoie rien.
+
 ## Aller plus loin {#more}
 
 - Une affectation explicite par type d'appareil, dans `presets_assignments:`, **l'emporte toujours**

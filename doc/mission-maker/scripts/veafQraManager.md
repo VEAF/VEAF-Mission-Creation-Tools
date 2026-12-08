@@ -8,13 +8,13 @@
 
 ## Objectif
 
-Définit des zones d'espace aérien protégées défendues par des intercepteurs IA. Quand un aéronef hostile entre dans la zone, un vol QRA est scramblé. Une fois la QRA détruite, la zone n'est plus défendue jusqu'à la prochaine réinitialisation (quand tous les intrus ont quitté la zone). Gère plusieurs groupes, le réarmement, la dépendance à une base aérienne, les messages radio de statut, et une chaîne logistique (stock limité d'aéronefs avec ravitaillement optionnel).
+Définit des zones d'espace aérien protégées défendues par des intercepteurs IA. Quand un avion ennemi piloté par un joueur entre dans la zone, un vol QRA est scramblé ; les IA ennemies ne la déclenchent pas. Une fois la QRA détruite, la zone n'est plus défendue jusqu'à la prochaine réinitialisation (quand tous les intrus ont quitté la zone). Gère plusieurs groupes, le réarmement, la dépendance à une base aérienne, les messages radio de statut, et une chaîne logistique (stock limité d'aéronefs avec ravitaillement optionnel).
 
 ---
 
 ## Dépendances
 
-- `veafRadio` — messages de statut (optionnel)
+- `veafRadio` — sous-menu de contrôle `radio_menu` (optionnel)
 - `veafSpawn` — spawn du groupe IA
 
 ---
@@ -42,6 +42,7 @@ local myQra = VeafQRA:new()
   :setName("QRA-North")
   :setTriggerZone("ZONE-QRA-NORTH")
   :setCoalition(coalition.side.RED)
+  :addEnnemyCoalition(coalition.side.BLUE)
   :addGroup("MiG-29 QRA")
   :start()
 ```
@@ -59,9 +60,9 @@ modules:
     definitions:
       - name: "QRA-Nord"                  # REQUIS — identifiant et préfixe radio
         coalition: RED                    # REQUIS — RED | BLUE
-        enemy_coalitions: [BLUE]          # coalitions qui déclenchent le scramble
+        enemy_coalitions: [BLUE]          # REQUIS en pratique — sans elle, rien ne déclenche la QRA
         trigger_zone: "ZONE-QRA-NORD"    # zone de trigger DCS définissant l'espace aérien
-        zone_radius: 30000               # rayon en mètres (alternative à trigger_zone)
+        # zone_radius: 30000             # rayon en mètres, pour une zone qui suit une unité (follow_unit)
         # simple_groups: ["Vol QRA MiG-29"]  # OU une liste simple, toujours scramblée — jamais avec
         #                                    # groups_by_enemy_count, à côté duquel elle ne décolle pas
         groups_by_enemy_count:           # réponse proportionnelle au nombre d'intrus
@@ -96,16 +97,16 @@ modules:
 |-------|------|--------|--------|-------------|
 | `name` | string | — | Oui | Identifiant interne et préfixe radio |
 | `coalition` | string | — | Oui | Coalition défensive : `RED` ou `BLUE` |
-| `enemy_coalitions` | string[] | *(opposée)* | Non | Coalitions qui déclenchent un scramble |
+| `enemy_coalitions` | string[] | `[]` | **Oui en pratique** | Coalitions dont les joueurs déclenchent un scramble. Il n'y a pas de valeur par défaut : sans cette clé, la QRA ne voit aucun ennemi, ne décolle jamais et n'envoie aucun message |
 | `trigger_zone` | string | — | Non | Nom de la zone de trigger DCS |
-| `zone_radius` | entier | — | Non | Rayon de zone en mètres (sans zone de trigger) |
-| `simple_groups` | string[] | `[]` | Non | Noms de groupes DCS à toujours scrambler, ou commandes VEAF (`[0,0]-spawn shilka, country russia`, `-sa6`) : une entrée qui commence par `[` ou `-` est une commande, `validate` ne la cherche pas dans la mission. **Sans** `groups_by_enemy_count` : à côté, ces groupes ne décollent jamais (une règle de niveau 1 les remplace, un niveau le plus bas supérieur à 1 empêche le niveau 1 de se déclencher), et `validate` le signale |
+| `zone_radius` | entier | — | Non | Rayon de zone en mètres, pour une zone qui suit une unité (`follow_unit`) sans trigger zone. Avec une `trigger_zone`, c'est le rayon de la trigger zone qui compte ; sans l'une ni l'autre, la zone n'a pas de centre et la QRA ne fait rien |
+| `simple_groups` | string[] | `[]` | Non | Noms de groupes DCS à toujours scrambler, ou commandes VEAF (`[0,0]-spawn shilka, country russia`, `-sa6`) : une entrée qui commence par `[` ou `-` est une commande, `validate` ne la cherche pas dans la mission. **Jamais avec** `groups_by_enemy_count` : à côté, ces groupes ne décollent jamais (une règle de niveau 1 les remplace, un niveau le plus bas supérieur à 1 empêche le niveau 1 de se déclencher), et `validate` le signale |
 | `groups_by_enemy_count` | objet[] | `[]` | Non | Règles de scramble proportionnel |
 | `groups_by_enemy_count[].enemy_count` | entier | — | Oui | Nombre d'intrus activant cette règle |
 | `groups_by_enemy_count[].groups` | string[] | — | Oui | Pool de noms de groupes ou de commandes VEAF, comme `simple_groups` |
 | `groups_by_enemy_count[].random_pick` | entier | — | Non | Combien de groupes **tirer** dans le pool, sans remise : jamais deux fois le même groupe tant que la liste n'est pas épuisée. Un nombre plus grand que la liste repart pour un tour : « 4 parmi [A, B] » fait décoller A et B deux fois chacun, comme en v5. **Absent : tous les groupes du palier décollent.** Le palier retenu est le plus grand dont `enemy_count` ne dépasse pas le nombre d'intrus, dans quelque ordre que les paliers soient écrits |
-| `delay_before_rearming` | entier | `0` | Non | Secondes avant réinitialisation après départ des intrus |
-| `delay_before_activating` | entier | `0` | Non | Secondes entre la première intrusion, une fois la QRA prête, et son décollage — **pas** depuis le début de la mission. Un intrus qui sort de la zone n'arrête pas le compte : la QRA décolle au premier contrôle après le délai qui trouve un intrus dans la zone, et le compte ne repart qu'une fois la QRA réarmée. Aucun réglage ne met une QRA en ligne à une heure donnée de la mission |
+| `delay_before_rearming` | entier | — (aucun délai) | Non | Secondes avant réinitialisation après départ des intrus |
+| `delay_before_activating` | entier | — (aucun délai) | Non | Secondes entre la première intrusion, une fois la QRA prête, et son décollage — **pas** depuis le début de la mission. Un intrus qui sort de la zone n'arrête pas le compte : la QRA décolle au premier contrôle après le délai qui trouve un intrus dans la zone, et le compte ne repart qu'une fois la QRA réarmée. Aucun réglage ne met une QRA en ligne à une heure donnée de la mission |
 | `rearm_while_occupied` | booléen | `false` | Non | Une QRA détruite se réarme **même si des intrus sont encore dans sa zone**. Sans cette clé, elle attend que la zone soit vide — avec plusieurs joueurs sur l'objectif, presque jamais |
 | `scale_with_opposition` | booléen | `false` | Non | Choisir le palier d'après le [niveau d'opposition](#opposition-level) quand il dépasse le nombre d'intrus dans la zone — le seuil du plus petit palier aussi : une paire déclenche une QRA dont le premier palier est 3 si la mission est dimensionnée pour six. Le déclenchement reste sur la zone : personne dedans, pas de scramble |
 | `react_on_helicopters` | booléen | `false` | Non | Déclencher aussi sur les hélicoptères ennemis |
@@ -129,6 +130,7 @@ modules:
     definitions:
       - name: "QRA-Nord"
         coalition: RED
+        enemy_coalitions: [BLUE]
         trigger_zone: "ZONE-QRA-NORD"
         simple_groups:
           - "MiG-29 QRA Nord"
@@ -202,6 +204,7 @@ modules:
     definitions:
       - name: "QRA-Sud"
         coalition: RED
+        enemy_coalitions: [BLUE]
         trigger_zone: "ZONE-QRA-SUD"
         simple_groups:
           - "Interception Su-27"
@@ -237,7 +240,7 @@ Utilisez l'une des options suivantes :
 | Méthode | Description |
 |---------|-------------|
 | `:addGroup(name)` | Ajouter un groupe DCS à scrambler (appeler plusieurs fois pour plusieurs groupes) |
-| `:addRandomGroup(groups, number, bias)` | Piocher aléatoirement `number` groupes dans une liste |
+| `:addRandomGroup(groups, number, bias)` | **Ne fonctionne pas aujourd'hui** : le tirage est rangé à l'intérieur du palier 1 au lieu de le remplacer, et rien n'est tiré. Pour piocher `number` groupes dans une liste, écrivez `:setRandomGroupsToDeployByEnemyQuantity(1, groups, number, bias)` |
 | `:setGroupsToDeployByEnemyQuantity(n, groups)` | Adapter la réponse : déployer **tous** les `groups` quand au moins `n` ennemis sont dans la zone (le plus grand palier atteint l'emporte) |
 | `:setRandomGroupsToDeployByEnemyQuantity(n, groups, number, bias)` | Même chose, en tirant `number` groupes sans remise |
 
@@ -246,7 +249,7 @@ Utilisez l'une des options suivantes :
 | Méthode | Description |
 |---------|-------------|
 | `:setCoalition(side)` | Coalition qui possède cette QRA (ex. `coalition.side.RED`) |
-| `:addEnnemyCoalition(side)` | Ajouter une coalition ennemie (défaut : l'opposée de la coalition qui défend) |
+| `:addEnnemyCoalition(side)` | Ajouter une coalition ennemie. **Obligatoire en pratique** : il n'y a pas de défaut, et une QRA sans coalition ennemie ne décolle jamais |
 
 ### Comportement
 
@@ -275,7 +278,7 @@ Utilisez l'une des options suivantes :
 
 ### Messages et callbacks
 
-Les chaînes de message acceptent `%s`, remplacé par le nom ou la description de la QRA. Les callbacks reçoivent l'instance QRA en premier argument.
+Les chaînes de message acceptent `%s`, remplacé par le nom ou la description de la QRA. Les callbacks ne reçoivent pas l'instance QRA : `onDeploy` reçoit le nombre d'intrus dans la zone, `onAirbaseDown` et `onAirbaseUp` l'objet base aérienne, les autres rien.
 
 | Méthode | Déclencheur |
 |---------|------------|
@@ -296,9 +299,9 @@ Par défaut, la QRA dispose d'un nombre illimité d'aéronefs. Utilisez ces mét
 | Méthode | Description |
 |---------|-------------|
 | `:setQRAcount(n)` | Nombre total de groupes disponibles (`-1` = illimité) |
-| `:setQRAmaxCount(n)` | Nombre maximum de groupes actifs simultanément (`-1` = illimité) |
+| `:setQRAmaxCount(n)` | Plafond de groupes en stock : un ravitaillement ne le dépasse pas (`-1` = illimité) |
 | `:setQRAresupplyDelay(seconds)` | Secondes avant le déclenchement d'un cycle de ravitaillement |
-| `:setQRAmaxResupplyCount(n)` | Nombre maximum de cycles de ravitaillement (`-1` = illimité) |
+| `:setQRAmaxResupplyCount(n)` | Nombre total de groupes que les ravitaillements peuvent livrer (`-1` = illimité) |
 | `:setQRAminCountforResupply(n)` | Stock restant qui déclenche un ravitaillement |
 | `:setResupplyAmount(n)` | Groupes ajoutés par cycle de ravitaillement (défaut `1`) |
 
@@ -313,12 +316,12 @@ Par défaut, la QRA dispose d'un nombre illimité d'aéronefs. Utilisez ces mét
 
 ## Fonctionnement
 
-Une zone QRA surveille un volume d'espace aérien défini par une trigger zone DCS. Dès qu'un aéronef hostile y pénètre, la QRA décolle — à condition d'être prête. Quand la QRA est abattue, la zone entre en état de réarmement ; elle redevient active une fois les ennemis partis et le minuteur de réarmement expiré.
+Une zone QRA surveille un volume d'espace aérien défini par une trigger zone DCS. Dès qu'un avion ennemi piloté par un joueur y pénètre, la QRA décolle — à condition d'être prête, et après `delay_before_activating`. Quand la QRA est abattue, la zone entre en état de réarmement ; elle redevient active une fois les ennemis partis et le minuteur de réarmement expiré.
 
 ### Machine à états
 
 ```
-STOP ──start()──► READY ──(intrus entre)──► ACTIVE ──(QRA détruite)──► DEAD
+STOP ──start()──► READY ──(intrus entre)──► READY_WAITINGFORMORE ──(délai d'activation)──► ACTIVE ──(QRA détruite)──► DEAD
   ▲                 ▲                                                      │
   │                 └──────────(tous les intrus partis + délai réarm.)─────┘
   │                                                     │
@@ -329,9 +332,9 @@ STOP ──start()──► READY ──(intrus entre)──► ACTIVE ──(QR
 
 | État | Signification |
 |------|---------------|
-| `STOP` | Inactive — `stop()` a été appelé ou la QRA n'a jamais démarré |
+| `STOP` | Inactive — `stop()` a été appelé, ou un lien (navire, groupe, static) a été détruit |
 | `READY` | Armée et en surveillance d'intrus |
-| `READY_WAITINGFORMORE` | QRA décollée ; des intrus supplémentaires ont déclenché le déploiement de groupes additionnels |
+| `READY_WAITINGFORMORE` | Un intrus est entré : la QRA attend la fin de `delay_before_activating` avant de décoller. Rien n'a encore décollé |
 | `ACTIVE` | La QRA est en vol et en interception |
 | `DEAD` | La QRA a été détruite ; en attente des conditions de réarmement |
 | `WILLREARM` | Le minuteur de réarmement est en cours |
@@ -352,6 +355,7 @@ modules:
     definitions:
       - name: "QRA-North"
         coalition: RED
+        enemy_coalitions: [BLUE]
         trigger_zone: "ZONE-QRA-NORTH"
         simple_groups:
           - "MiG-29 QRA North"
@@ -366,6 +370,7 @@ VeafQRA:new()
   :setName("QRA-North")
   :setTriggerZone("ZONE-QRA-NORTH")
   :setCoalition(coalition.side.RED)
+  :addEnnemyCoalition(coalition.side.BLUE)
   :addGroup("MiG-29 QRA North")
   :start()
 ```
@@ -410,10 +415,10 @@ Par défaut, une QRA dispose d'aéronefs en nombre illimité. Le système de log
 | Paramètre | Rôle |
 |-----------|------|
 | `setQRAcount(n)` | Nombre total de groupes disponibles (sert de stock courant) |
-| `setQRAmaxCount(n)` | Plafond strict de groupes actifs simultanément |
+| `setQRAmaxCount(n)` | Plafond de groupes en stock : un ravitaillement ne le dépasse pas |
 | `setQRAresupplyDelay(s)` | Secondes à attendre avant le démarrage d'un ravitaillement |
 | `setQRAminCountforResupply(n)` | Niveau de stock qui déclenche un ravitaillement |
-| `setQRAmaxResupplyCount(n)` | Nombre maximum de cycles de ravitaillement (`-1` = illimité) |
+| `setQRAmaxResupplyCount(n)` | Nombre total de groupes que les ravitaillements peuvent livrer (`-1` = illimité) |
 | `setResupplyAmount(n)` | Groupes ajoutés par cycle de ravitaillement (défaut `1`) |
 
 Voyez cela comme un entrepôt : `QRAcount` est ce qui est en rayon, `resupplyDelay` le délai de livraison du camion, et `minCountforResupply` le point de commande.
@@ -422,7 +427,7 @@ Dans `mission.yaml`, le bloc `logistics:` d'une définition règle la même chos
 
 | Clé de `logistics` | Méthode | Rôle |
 |--------------------|---------|------|
-| `groups_available` | `setQRAcount` | Groupes en stock au départ ; à `0`, la QRA démarre vide et attend un ravitaillement |
+| `groups_available` | `setQRAcount` | Groupes en stock au départ. À `0`, la QRA démarre vide ; elle n'est ravitaillée que si `max_ready` ou `resupply_below` est donné, sinon elle reste à court pour toute la mission |
 | `max_ready` | `setQRAmaxCount` | Plafond de groupes en stock |
 | `resupply_delay` | `setQRAresupplyDelay` | Secondes entre la commande et la livraison |
 | `resupply_amount` | `setResupplyAmount` | Groupes livrés à chaque ravitaillement |
@@ -435,6 +440,7 @@ modules:
     definitions:
       - name: "QRA-LIMITED"
         coalition: RED
+        enemy_coalitions: [BLUE]
         trigger_zone: "ZONE-LIMITED"
         simple_groups: ["F-15C QRA 1", "F-15C QRA 2"]
         logistics:
@@ -467,6 +473,7 @@ VeafQRA:new()
   :setName("QRA-NORTH")
   :setTriggerZone("ZONE-NORTH-DEFENSE")
   :setCoalition(coalition.side.RED)
+  :addEnnemyCoalition(coalition.side.BLUE)
   :addGroup("MiG-29S QRA North-1")
   :addGroup("MiG-29S QRA North-2")
   :setAirportLink("Beslan")
@@ -478,6 +485,7 @@ VeafQRA:new()
   :setName("QRA-SOUTH")
   :setTriggerZone("ZONE-SOUTH-DEFENSE")
   :setCoalition(coalition.side.RED)
+  :addEnnemyCoalition(coalition.side.BLUE)
   :addGroup("Su-27 QRA South")
   :setSilent(true)
   :start()
@@ -486,11 +494,12 @@ VeafQRA:new()
 ### Exemple : stock limité avec ravitaillement
 
 ```lua
--- 4 groupes au total, max 2 actifs simultanément, +1 groupe toutes les 30 min
+-- 4 groupes en stock au départ, stock plafonné à 2 par les ravitaillements, +1 groupe toutes les 30 min
 VeafQRA:new()
   :setName("QRA-LIMITED")
   :setTriggerZone("ZONE-LIMITED")
   :setCoalition(coalition.side.RED)
+  :addEnnemyCoalition(coalition.side.BLUE)
   :addGroup("F-15C QRA 1")
   :addGroup("F-15C QRA 2")
   :setQRAcount(4)

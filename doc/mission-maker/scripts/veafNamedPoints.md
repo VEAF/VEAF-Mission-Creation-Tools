@@ -23,6 +23,8 @@ Permet aux créateurs de missions (et aux joueurs disposant des permissions appr
 veafNamedPoints.initialize()
 ```
 
+> **Activé par défaut** dans le `mission.yaml` livré (`NAMEDPOINTS: true` sous `modules:`) ; le build appelle `initialize()` pour vous, avec les `custom_points` du `mission.yaml`.
+
 ---
 
 ## Configuration (`mission.yaml`) {#configuration-missionyaml}
@@ -47,10 +49,10 @@ modules:
 | `logLevel` | string | *(global)* | Non | Surcharge du niveau de log par module |
 | `custom_points` | objet[] | `[]` | Non | Points nommés prédéfinis |
 | `custom_points[].name` | string | — | Oui | Nom du point — référencé dans les commandes de spawn et les menus radio |
-| `custom_points[].lat` | string | — | Oui | Latitude en degrés décimaux, sous forme de chaîne (ex : `"41.123456"`) |
-| `custom_points[].lon` | string | — | Oui | Longitude en degrés décimaux, sous forme de chaîne (ex : `"44.987654"`) |
+| `custom_points[].lat` | nombre ou string | — | Oui | Latitude en degrés décimaux (ex : `"41.123456"` ou `41.123456`) ; une valeur qui n'est pas un nombre fait échouer le build |
+| `custom_points[].lon` | nombre ou string | — | Oui | Longitude en degrés décimaux (ex : `"44.987654"` ou `44.987654`) ; une valeur qui n'est pas un nombre fait échouer le build |
 
-> Les coordonnées sont géographiques (WGS84). Utilisez les degrés décimaux sous forme de chaînes.
+> Les coordonnées sont géographiques (WGS84), en degrés décimaux.
 
 ### Exemple minimal
 
@@ -71,7 +73,7 @@ modules:
 | Constante | Valeur par défaut | Description |
 |-----------|-------------------|-------------|
 | `veafNamedPoints.Keyphrase` | `"_name point"` | Préfixe de la commande de marqueur |
-| `veafNamedPoints.RadioMenuName` | `"NAMED POINTS"` | Libellé du sous-menu F10 |
+| `veafNamedPoints.RadioMenuName` | `"menu.namedpoints.root"` | Clé [i18n](veafI18n.md) du sous-menu F10 (« POINTS NOMMÉS » en français, « NAMED POINTS » en anglais) |
 
 ---
 
@@ -80,7 +82,8 @@ modules:
 Les points nommés peuvent être prédéfinis par programmation. `addPoint(name, point)` prend un vec3 (`{x=…, y=0, z=…}` ; `y` vaut `0` par défaut). Les données ATC/TACAN/ILS/tour de contrôle sont attachées via `addDataToPoint(point, data)` :
 
 ```lua
-veafNamedPoints.initialize()
+-- Le build a déjà appelé veafNamedPoints.initialize() : ne l'appelez pas une seconde fois,
+-- elle viderait la table et perdrait les custom_points du mission.yaml.
 
 -- Ajouter un point nommé statique
 local point = veafNamedPoints.addPoint("FARP Alpha", { x = 123456, y = 0, z = 654321 })
@@ -114,13 +117,22 @@ Chaque entrée a la forme de `initialize(customPoints)` ; une entrée sans nom o
 
 ## Commande de marqueur joueur
 
-Les joueurs peuvent créer des points nommés via des marqueurs de carte (si la sécurité le permet) :
+Tous les joueurs peuvent créer des points nommés via des marqueurs de carte (commande ouverte, sans contrôle de sécurité) :
 
 ```
 _name point Alpha
 ```
 
-Place un point nommé « Alpha » à la position du marqueur.
+Place un point nommé « Alpha » à la position du marqueur, avec un marqueur visible par la coalition de son auteur.
+Le nom est mis en majuscules ; un point du même nom est remplacé.
+
+---
+
+## Menu radio F10
+
+Le sous-menu **POINTS NOMMÉS** (F10 → Autres → VEAF → POINTS NOMMÉS) a une seule entrée, **Lister tous les points**.
+Elle affiche à votre groupe le nom, la position en latitude/longitude et en MGRS de chaque point visible.
+Les villes et les terrains (`AIRBASE <nom>`) sont des points cachés : ils servent dans les commandes mais n'apparaissent pas dans cette liste.
 
 ---
 

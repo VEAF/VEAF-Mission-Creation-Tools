@@ -58,7 +58,21 @@ Chaque commande sécurisée déclare son palier en littéral au moment de son en
 
 ## Définir les mots de passe
 
-Les mots de passe sont stockés sous forme de hachages SHA-1 pour la sécurité. Utilisez la fonction intégrée `sha1` :
+Le plus simple passe par le bloc `security:` du `mission.yaml` (voir la [référence de `mission.yaml`](../../MISSION_YAML_REFERENCE.md)) :
+
+```yaml
+security:
+  password_hashes:          # mot de passe SENIOR_PILOT (ouvre aussi KNOWN_PILOT)
+    - "<hash SHA-1>"
+  password_mm_hashes:       # mot de passe Mission Master
+    - "<hash SHA-1>"
+```
+
+Calculez le hash avec [`.\veaf-tools.exe mission password-hash`](../../CLI_REFERENCE.md#password-hash) : la commande demande le mot de passe en saisie masquée et n'affiche que le hash.
+Le build efface alors les mots de passe livrés par défaut avant d'ajouter les vôtres.
+Conséquence : plus aucun mot de passe n'ouvre le palier `ADMIN` ; ce palier vient du niveau inscrit dans `veaf-pilots.txt`.
+
+Pour un réglage plus fin (un mot de passe `ADMIN` par exemple), écrivez les tables vous-même, avec la fonction intégrée `sha1` :
 
 ```lua
 -- Dans mission-script.lua (après chargement de veafSecurity)
@@ -140,7 +154,14 @@ authentifié pour 10 minutes » sans rien déverrouiller.
 
 ## Désactiver la sécurité (développement / solo)
 
-Pour les tests ou les missions solo où la sécurité n'est pas nécessaire :
+Pour les tests ou les missions solo où la sécurité n'est pas nécessaire, écrivez dans le `mission.yaml` :
+
+```yaml
+security:
+  disabled: true
+```
+
+Le build en tire la ligne Lua suivante, que vous pouvez aussi écrire vous-même dans `mission-script.lua` :
 
 ```lua
 veaf.SecurityDisabled = true
@@ -170,7 +191,7 @@ Il n'y a pas de réglage global par module : chaque commande déclare son palier
 de son enregistrement, et le répartiteur applique le contrôle avant d'exécuter. Exemple pour spawn :
 
 ```lua
--- Le deuxième argument est le palier exigé : "L9", "L1", "MM" ou "OPEN"
+-- Le deuxième argument est le palier exigé : "KNOWN_PILOT", "SENIOR_PILOT", "ADMIN", "MM" ou "OPEN"
 veafSpawn.registerCommandHandler("smoke", "OPEN", function(eventPos, options, coalition, markId, bypassSecurity)
   -- ...
 end)

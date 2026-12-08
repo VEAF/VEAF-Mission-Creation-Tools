@@ -59,7 +59,21 @@ Every secured command declares its tier as a literal when it is registered (see
 
 ## Setting Passwords
 
-Passwords are stored as SHA-1 hashes for security. Use the built-in `sha1` function:
+The simplest way is the `security:` block of `mission.yaml` (see the [`mission.yaml` reference](../../MISSION_YAML_REFERENCE.en.md)):
+
+```yaml
+security:
+  password_hashes:          # SENIOR_PILOT password (also opens KNOWN_PILOT)
+    - "<SHA-1 hash>"
+  password_mm_hashes:       # Mission Master password
+    - "<SHA-1 hash>"
+```
+
+Compute the hash with [`.\veaf-tools.exe mission password-hash`](../../CLI_REFERENCE.en.md#password-hash): it asks for the password with masked input and prints only the hash.
+The build then clears the shipped default passwords before adding yours.
+Consequence: no password opens the `ADMIN` tier any more; that tier comes from the level listed in `veaf-pilots.txt`.
+
+For finer control (an `ADMIN` password, for instance), write the tables yourself with the built-in `sha1` function:
 
 ```lua
 -- In mission-script.lua (after veafSecurity is loaded)
@@ -140,7 +154,14 @@ minutes" and unlocked nothing.
 
 ## Disabling Security (Development / Solo)
 
-For testing or solo missions where security is not needed:
+For testing or solo missions where security is not needed, write in `mission.yaml`:
+
+```yaml
+security:
+  disabled: true
+```
+
+The build turns it into the following Lua line, which you can also write yourself in `mission-script.lua`:
 
 ```lua
 veaf.SecurityDisabled = true
@@ -170,7 +191,7 @@ There is no per-module global setting: every command declares its tier as a lite
 registered, and the dispatcher applies the check before running it. Example for spawn:
 
 ```lua
--- The second argument is the required tier: "L9", "L1", "MM" or "OPEN"
+-- The second argument is the required tier: "KNOWN_PILOT", "SENIOR_PILOT", "ADMIN", "MM" or "OPEN"
 veafSpawn.registerCommandHandler("smoke", "OPEN", function(eventPos, options, coalition, markId, bypassSecurity)
   -- ...
 end)

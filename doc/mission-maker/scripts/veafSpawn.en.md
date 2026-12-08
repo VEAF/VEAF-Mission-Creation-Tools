@@ -17,9 +17,9 @@ Listens for F10 map marker text commands and spawns units, groups, convoys, FARP
 
 ## Dependencies
 
-- `veafMarkers` — for marker event handling
+- `veafUnits` — the unit type database (the build adds it with `SPAWN`)
 - `veafRadio` — for the radio menu
-- `veafSecurity` — for permission checks (optional)
+- `veafSecurity` — for permission checks: every command not open to all consults it
 
 ---
 
@@ -29,7 +29,7 @@ Listens for F10 map marker text commands and spawns units, groups, convoys, FARP
 veafSpawn.initialize()
 ```
 
-Call after all other modules that veafSpawn depends on.
+> **Enabled by default** in the shipped `mission.yaml` (`SPAWN: true` under `modules:`); the build calls `initialize()` for you, after the modules veafSpawn depends on.
 
 ---
 
@@ -40,7 +40,7 @@ Call after all other modules that veafSpawn depends on.
 | `veafSpawn.SpawnKeyphrase` | `"_spawn"` | Marker prefix that triggers spawn |
 | `veafSpawn.DestroyKeyphrase` | `"_destroy"` | Marker prefix for destroy command |
 | `veafSpawn.TeleportKeyphrase` | `"_teleport"` | Marker prefix for teleport |
-| `veafSpawn.IlluminationFlareAglAltitude` | `1000` | Default flare altitude (m AGL) |
+| `veafSpawn.IlluminationFlareAglAltitude` | `1000` | Declared but not read: the default flare altitude (1000 m above the ground) is hard-coded in the `flare` command |
 | `veafSpawn.ShellingInterval` | `5` | Seconds between shelling rounds |
 | `veafSpawn.AFAC.maximumAmount` | `8` | Max simultaneous AFACs per coalition |
 | `veafSpawn.HideRadioMenu` | `false` | Hide the Spawn submenu in F10 |
@@ -54,7 +54,7 @@ Call after all other modules that veafSpawn depends on.
 
 ```
 _spawn unit, name [DCS_TYPE]
-_spawn unit, name T-80UD, hdg 270, spacing 50
+_spawn unit, name T-80UD, hdg 270
 ```
 
 An **airplane** cannot be spawned this way (the command refuses it): use a CAP patrol. A
@@ -67,9 +67,8 @@ An **airplane** cannot be spawned this way (the command refuses it): use a CAP p
 - `alt` — altitude (feet); for a helicopter, the height of its task
 - `side` — coalition override
 - `country` — country override
-- `skill` — AI skill level
-- `spacing` — unit spacing (meters)
-- `immortal` — make units invulnerable
+
+`skill`, `spacing` and `immortal` are accepted by the marker but ignored by `_spawn unit`.
 
 ### Spawn a predefined group
 
@@ -125,7 +124,7 @@ _spawn cap, name Su-27, alt 25000, capradius 20
 
 **Options:**
 
-- `name` — aircraft type
+- `name` — part of the name of a `veafSpawn-…` aircraft template in the mission (`Su-27` finds `veafSpawn-Su-27…`)
 - `alt` — patrol altitude (feet); never less than 150 m above the ground under the spawn point, raised otherwise (DCS does not lift a too-low aircraft: it flies into the trees)
 - `hdg` — initial heading
 - `speed` — patrol speed (knots)
@@ -197,7 +196,7 @@ The escort appears 3 km behind the airplane it escorts, at its altitude.
 It is given the DCS `Escort` task: it follows its charge and engages enemy aircraft up to 60 km from it.
 Its rules of engagement are set to "open fire" after the template's own settings, so that a template written to hold fire does not make an escort that defends nothing.
 
-**To escort your own airplane, the F10 menu is enough**: *F10 → VEAF → SPAWN → +Escort me (fox3)* or *(fox2)* (the `+` marks a protected command).
+**To escort your own airplane, the F10 menu is enough**: *F10 → Other → VEAF → SPAWN → +Escort me (fox3)* or *(fox2)* (the `+` marks a protected command).
 It asks the same level as `-escort` (known pilot).
 A refusal says why: no escort template for your side, or an escort that could not be spawned; the DCS log records it too.
 A mission can change the entries offered by replacing `veafSpawn.EscortRadioMenuTemplates` (`{ "fox3", "fox2" }` by default).
@@ -205,30 +204,30 @@ A mission can change the entries offered by replacing `veafSpawn.EscortRadioMenu
 ### Spawn an AFAC/JTAC
 
 ```
-_spawn afac, name A-10C, freq 133.0, mod AM, laser 1688, alt 15000
+_spawn afac, laser 1688, alt 15000
 ```
 
 **Options:**
 
-- `name` — aircraft type
-- `freq` — radio frequency
+- `name` — part of the name of a `veafSpawn-…` aircraft template in the mission (default: `mq-9`, the MQ-9 Reaper)
+- `freq` — the JTAC's radio frequency; `laser` sets it too, so write `freq` **after** `laser` to change it
 - `mod` — modulation (`AM` or `FM`)
 - `laser` — laser code, between `1111` and `1688`. Each of the last three digits runs from 1 to 8 (no `0`, no `9`): `1688` works, `1690` does not. An impossible code is ignored and the default (`1688`) stays in effect.
-- `alt` — orbit altitude (feet)
+- `alt` — orbit altitude (feet); 8,000 feet or less is raised to 15,000
 - `speed` — orbit speed (knots)
 - `immortal` — make unit invulnerable
 
 ### Spawn a convoy
 
-Place two markers: one with the command (start), one as the destination.
+The marker carrying the command gives the start; the destination is a [named point](veafNamedPoints.en.md) or coordinates.
 
 ```
-_spawn convoy, dest [DEST_MARKER_NAME], speed 50, defense 2, armor 2, size 3
+_spawn convoy, dest [NAMED_POINT], speed 50, defense 2, armor 2, size 3
 ```
 
 **Options:**
 
-- `dest` — destination marker name
+- `dest` — destination: a named point's name, or coordinates
 - `speed` — convoy speed (km/h)
 - `defense [0-5]` — air defense level
 - `armor [0-5]` — armor level
@@ -278,8 +277,15 @@ _spawn smoke, color green, shells 5
 ### Spawn illumination flares
 
 ```
-_spawn flare, power 1000000, shells 5, heading 90, distance 500
+_spawn flare
+_spawn flare, power 500, shells 5, heading 90, distance 2
 ```
+
+Open to everyone. Each salvo fires 5 to 10 flares within `radius`, `alt` metres above the ground (default 1000), and a salvo goes off about every 45 seconds.
+
+- `power` — power of each flare, in thousands (default `100`, i.e. 100,000 for DCS); keep it between `100` and `1000`
+- `shells` — number of salvos
+- `heading` and `distance` — move the salvos in that direction, over that distance in **nautical miles**; with `distance`, give at least two salvos
 
 ### Fire a signal flare
 
@@ -298,14 +304,14 @@ _spawn bomb, power 500, shells 3
 ### Spawn a FARP
 
 ```
-_spawn farp, name "FARP Alpha", side blue
+_spawn farp, name FARP Alpha, side blue
 ```
 
 ### Spawn a radio beacon {#beacon}
 
 ```
 _spawn beacon
-_spawn beacon, name "Alpha Beacon", side red
+_spawn beacon, name Alpha Beacon, side red
 -beacon
 ```
 
@@ -348,14 +354,14 @@ _destroy, unitname Tank-1
 |--------|---------|-------------|
 | `unitname` | — | destroys the unit, static or group with that name, and nothing else |
 | `name` | — | same as `unitname`; when both are written, `unitname` wins |
-| `radius` | 150 | with no name: destroys every unit and static within this radius of the marker, in metres |
+| `radius` | 0 | with no name: destroys every unit and static within this radius of the marker, in metres. Always give it: without it, the circle is empty (the `-destroy` alias passes `radius 100`) |
 
 With neither `unitname` nor `name`, the command clears the circle: check the name before you validate the marker.
 
 ### Each pilot removes his own spawns {#own-spawns}
 
 The runtime remembers, for each pilot, the groups his markers spawned: alias or raw command (`_spawn`, `_cas`, convoy, FARP, FOB…), filed under the marker's author.
-He removes them himself from **F10 → VEAF → SPAWN → Next page → My spawns → [his name]**, all at once or one marker at a time; the [pilot guide](../../pilot/GUIDE.en.md#remove-your-spawns) describes the menu.
+He removes them himself from **F10 → Other → VEAF → SPAWN → Next page → My spawns → [his name]**, all at once or one marker at a time; the [pilot guide](../../pilot/GUIDE.en.md#remove-your-spawns) describes the menu.
 
 Nothing to configure: the menu comes with the module, under the *SPAWN* menu (it is not shown when `veafSpawn.HideRadioMenu` hides that menu).
 A submenu comes after the menu's commands, which fill the first page with the two default "Escort me" entries: *My spawns* is behind "Next page", and on the first page when `veafSpawn.EscortRadioMenuTemplates` holds fewer than two.
@@ -365,7 +371,7 @@ Removing is open to everyone, with no level: a pilot can always remove what he m
 ### Teleport a group
 
 ```
-_teleport, name "Viper Flight"
+_teleport, name Viper Flight
 ```
 
 ---

@@ -68,4 +68,13 @@ The zone's unit ids are only known once it is in the world, so the bomber is giv
 A GBU-38 is guided (`desc.guidance = 1`, INS), a Mk-84 is not: that is how the runtime tells a guided bomber from a carpet bomber.
 
 Factory buildings (statics, `AttackUnit` on their id): each GBU-38 hit takes ~294 points of life (Workshop A 1600 → 1306 → 424).
-BUILDINGS_RESULT
+
+| Task per building (3 buildings: Workshop A 1600, Tech combine 1000, Tech hangar A 500) | Releases | Result |
+|---|---|---|
+| `expend = "One"`, ROE weapons free (`pushTask`) | 2 per building, 6 in one pass | 1 of 3 destroyed |
+| **`expend = "Four"`, `setTask`, ROE open fire (the lot's form)** | 12 in one pass (twice: E3f, E3i) | 2 of 3 destroyed, the Workshop A left at 424 |
+| `expend = "Four"`, `attackQty = 2` | 4 per pass, the bomber came within 2 km of the target | 1 hit after one pass: rejected |
+| two `expend = "Four"` tasks per building | 4 per pass, within 4.5 km of the target | rejected |
+| `expend = "Quarter"` | 63 (21 per building) in one pass | 3 of 3 destroyed, 21 bombs left for the vehicles |
+
+The lot keeps `"Four"` (`STRUCTURE_BOMBS`): one pass, 12 bombs. `"Quarter"` levels a factory but leaves a quarter of the load for its garrison: David's call.

@@ -19,26 +19,28 @@ Installing the assistant is covered in [Install the assistant](../AI_ASSISTANT_I
 
 ## Route 2: on the command line {#with-the-cli}
 
-```powershell
-.\veaf-tools.exe campaign init C:\Campagnes\Georgie
-```
-
-`init` creates the folder with an example `campaign.yaml` to rewrite.
-You then describe the campaign (see below), then:
+1. Create the campaign folder, for instance `C:\Campagnes\Georgie`.
+2. Copy the shipped example into it, [`campaign-folder-persistent/campaign.yaml`](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/src/defaults/campaign-folder-persistent/campaign.yaml), and rewrite it for your campaign (see below).
+3. Prepare the model mission, `template\`, in that folder like any mission folder: see [The campaign folder](../CAMPAIGN.en.md#campaign-folder).
+4. Check the campaign, create its starting state, then make the mission:
 
 ```powershell
 .\veaf-tools.exe campaign validate C:\Campagnes\Georgie
+.\veaf-tools.exe campaign init C:\Campagnes\Georgie
 .\veaf-tools.exe campaign next C:\Campagnes\Georgie
 ```
 
 - `validate` checks the file and reports every known defect. An error stops, a warning is for reading.
+- `init` writes the campaign's starting state (`campaign-state.yaml`) from `campaign.yaml`. It refuses to overwrite an existing state.
 - `next` makes the mission and its briefings in `missions\mission-01\`. Run again on the same folder, it updates the mission without touching your work.
 
 Then you build the mission in `missions\mission-01\mission` like any VEAF mission:
 
 ```powershell
-.\veaf-tools.exe mission build C:\Campagnes\Georgie\missions\mission-01\mission
+.\veaf-tools.exe mission build mission.miz C:\Campagnes\Georgie\missions\mission-01\mission
 ```
+
+The first argument, `mission.miz`, lets `mission.yaml` name the file; the second is the mission folder.
 
 `campaign apply` does not apply here: there is no "between two missions".
 
@@ -93,7 +95,7 @@ A good map has at least one factory and one depot per side, and links that leave
 ### Long-range SAMs {#long-range-sams}
 
 `long_range_sam: true` on a zone places a long-range SAM there.
-Validation refuses more than two per side, and two of the same side less than 120 km apart: two SA-5s too close together covered a whole front on the first evening played.
+By default, validation refuses more than two per side, and two of the same side less than 120 km apart (`long_range_sams.per_side` and `min_spacing`): two SA-5s too close together covered a whole front on the first evening played.
 Keep them for key points: a big base, a factory, a depot.
 See [Long-range SAMs](../PERSISTENT_CAMPAIGN.en.md#long-range-sams).
 

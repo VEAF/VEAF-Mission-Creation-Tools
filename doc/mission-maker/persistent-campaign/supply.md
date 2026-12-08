@@ -183,7 +183,7 @@ La liste complète est dans [Tous les réglages](../PERSISTENT_CAMPAIGN.md#setti
    Les zones qu'elle alimente sont réparées plus tard.
 3. L'usine se ravitaille elle-même.
    Avec un seul bâtiment debout, des camions arrivent à côté de ses bâtiments 15 minutes après la dernière perte, annoncés au camp bleu.
-   Les joueurs ont deux minutes pour les détruire : la livraison tombe à 17 minutes.
+   Les joueurs ont deux minutes pour les détruire ; sinon, la zone est ravitaillée à la 17e minute.
 4. Les bâtiments détruits ne reviennent pas avant 30 minutes.
    Passé ce délai, un hélicoptère de ravitaillement est envoyé, même si la garnison est entière.
    Il reconstruit **un** bâtiment par vol.

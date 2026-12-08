@@ -31,6 +31,7 @@ Elle réapparaît exactement comme elle était.
 | Un avion de joueur ennemi | 60 km (`wake_radius`), ou la portée de sa défense plus 20 km si elle va plus loin |
 | Un avion ennemi en vol, IA comprise | la portée de sa défense antiaérienne plus 20 km |
 | Un groupe au sol ennemi qui n'est pas une garnison | 10 km (`ground_wake_radius`) |
+| Un joueur de son camp, posé ou en vol bas (moins de 300 m du sol) et lent (moins de 150 km/h) | 5 km (`friendly_wake_radius`) : un hélicoptère qui vient charger trouve sa base gardée |
 
 Une zone se rendort quand personne n'est venu depuis 10 minutes (`sleep_seconds`), sauf près du front.
 Au plus 12 zones de l'arrière sont éveillées à la fois (`max_awake_zones`).
@@ -74,7 +75,7 @@ Les tables complètes sont dans [Crédits et boutique](../PERSISTENT_CAMPAIGN.md
 - **Hélicoptères et A-10 sont rarement pris pour cible** : un tirage à 25 % (`air.cap_helicopter_chance`), fait une fois par appareil.
 - **Balayages légers.** Quand aucun chasseur n'est en l'air, un avion léger peut partir (20 % de chance par minute, `air.sweep_chance`).
 - **Frappes.** Toutes les 15 minutes (`air.strike_seconds`), une frappe CAS ou SEAD, en alternance, sur une zone qui borde le territoire ennemi. La CAS laisse de côté une zone couverte par une défense de 15 km de portée ou plus : c'est le travail de la SEAD.
-- **Raids de bombardiers.** Toutes les heures (`bombers.seconds`), un raid combiné vise une de nos usines depuis une base à plus de 80 km. Tout décolle de la piste. La SEAD part en premier et tire tous ses missiles antiradar d'une salve, le bombardier la suit 30 secondes derrière, puis repart par où il est venu. C'est la fenêtre d'interception des joueurs.
+- **Raids de bombardiers.** Toutes les heures (`bombers.seconds`), un raid combiné vise d'abord une de nos usines ou un de nos dépôts qui a encore un bâtiment debout, sinon notre zone qui a le plus d'unités, depuis une base à plus de 80 km. Tout décolle de la piste. La SEAD part en premier et tire tous ses missiles antiradar d'une salve, le bombardier la suit 30 secondes derrière, puis repart par où il est venu. C'est la fenêtre d'interception des joueurs.
 - **L'escorte** s'achète à la boutique : deux chasseurs pour son propre groupe.
 
 Tout décolle d'un aérodrome ennemi, jamais de nulle part : un pilote peut l'intercepter au sol ou au décollage.
@@ -96,7 +97,7 @@ Voir [AWACS et ravitailleurs](../PERSISTENT_CAMPAIGN.md#support).
 ## La défense sol-air {#air-defence}
 
 Les SAM des deux camps passent sous Skynet : un site rouge s'éteint sous un missile antiradar, puis se rallume.
-Les SAM longue portée sont rares (deux par camp au plus), et la CAP comme les frappes les contournent.
+Les SAM longue portée sont rares (deux par camp au plus, par défaut), et la CAP comme les frappes les contournent.
 Voir [Les SAM sous Skynet](../PERSISTENT_CAMPAIGN.md#skynet).
 
 ## Le renseignement {#intel}
@@ -121,7 +122,8 @@ Les noms des fichiers, leur copie de secours et la remise à zéro sont dans [Ad
 
 ## La fin de partie {#end}
 
-La partie se termine quand un camp ne tient plus aucune zone : victoire si c'est l'ennemi, défaite si c'est nous.
+Sans objectif, la partie se termine quand un camp ne tient plus aucune zone : victoire si c'est l'ennemi, défaite si c'est nous.
+Avec des [objectifs](../PERSISTENT_CAMPAIGN.md#objectives), la victoire vient quand ils sont tous atteints ; la défaite, quand nous ne tenons plus aucune zone ou qu'un objectif à épargner est touché.
 C'est annoncé à tous, et la campagne repart de zéro au prochain chargement de la mission.
 
 ## Comprendre ce que fait l'IA : le journal {#debug-log}

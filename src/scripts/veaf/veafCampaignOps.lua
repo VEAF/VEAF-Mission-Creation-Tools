@@ -207,6 +207,15 @@ veafCampaignOps.CARPET_LENGTH = 100
 --- can reach, not on the middle of the zone (an airfield's runway, where no garrison unit stands: Rex, 2026-11-29).
 veafCampaignOps.GARRISON_CLUSTER = 300
 
+--- A bomber with guided bombs is given each target of its aim instead of a carpet (FIX-CAMPAIGN-RAID-EFFECTIVENESS 04):
+--- one GBU-38 per vehicle; on 2026-12-08 a B-1B released them 26 km out and its eight impacts fell 3 to 68 m from
+--- their vehicles. The DCS weapon flag of guided bombs (laser, TV, satellite).
+veafCampaignOps.GUIDED_BOMB = 14
+--- Bombs per building: two GBU-38 each left two of three factory buildings standing (2026-12-08).
+veafCampaignOps.STRUCTURE_BOMBS = "Four"
+--- ROE "open fire": its designated targets only. Weapons free, two B-1B bombed a Kub they flew past (2026-12-08).
+veafCampaignOps.ROE_OPEN_FIRE = 2
+
 --- Seconds between two looks at a bomb in flight, and the longest it is followed.
 veafCampaignOps.BOMB_TRACK_STEP = 0.5
 veafCampaignOps.BOMB_TRACK_MAX = 120
@@ -2026,6 +2035,103 @@ function veafCampaignOps.radarsOf(zone)
   return radars
 end
 
+--- Whether a unit carries guided bombs.
+function veafCampaignOps.carriesGuidedBombs(unit)
+  for _, ammo in ipairs(unit:getAmmo() or {}) do
+    local desc = ammo.desc or {}
+    if desc.category == Weapon.Category.BOMB and desc.guidance then
+      return true
+    end
+  end
+  return false
+end
+
+--- What a guided bomber attacks in a zone: the live garrison units within `GARRISON_CLUSTER` of its aim, and the
+--- zone's standing buildings.
+--- @return table `{ id, building }` each
+function veafCampaignOps.raidTargets(zone, aim)
+  local targets = {}
+  for _, group in ipairs(zone.entry.garrison or {}) do
+    for unitIndex, record in ipairs(group.units) do
+      local unit = record.alive and Unit.getByName(veafCampaign.unitName(group, unitIndex))
+      if unit and unit:isExist() and distance2d(unit:getPoint(), aim) <= veafCampaignOps.GARRISON_CLUSTER then
+        table.insert(targets, { id = unit:getID() })
+      end
+    end
+  end
+  for index, structure in ipairs(zone.entry.structures or {}) do
+    local building = structure.alive and StaticObject.getByName(veafCampaign.structureName(zone, index))
+    if building and building:isExist() then
+      table.insert(targets, { id = building:getID(), building = true })
+    end
+  end
+  return targets
+end
+
+--- Give a raid's guided bomber its targets, once the target zone is all in the world: from where it is, one
+--- `AttackUnit` per target, then back toward where it is `EGRESS_DISTANCE` out of the target, then home. It never
+--- flies over the target (David, 2026-12-08: it overflew them; it should turn back once its bombs are released).
+--- @return boolean whether it was given them
+function veafCampaignOps.armGuidedBomber(raid, unit)
+  local zone = veafCampaign.zones[raid.target]
+  if not zone or zone.awake == false or zone.wakeQueue then
+    return false
+  end
+  local targets = veafCampaignOps.raidTargets(zone, raid.aim)
+  if #targets == 0 then
+    return false
+  end
+  local here = unit:getPoint()
+  local altitude = raid.bomberAltitude or here.y
+  local tasks =
+    { { id = "WrappedAction", params = { action = { id = "Option", params = { name = 0, value = veafCampaignOps.ROE_OPEN_FIRE } } } } }
+  for _, option in ipairs(pressOn()) do
+    table.insert(tasks, option)
+  end
+  for _, target in ipairs(targets) do
+    table.insert(tasks, {
+      id = "AttackUnit",
+      params = {
+        unitId = target.id,
+        weaponType = veafCampaignOps.GUIDED_BOMB,
+        expend = target.building and veafCampaignOps.STRUCTURE_BOMBS or "One",
+        groupAttack = false,
+        attackQtyLimit = true,
+        attackQty = 1,
+        altitude = altitude,
+        altitudeEnabled = true,
+      },
+    })
+  end
+  local function point(x, z, pointTasks, extra)
+    local wp = {
+      x = x,
+      y = z,
+      alt = altitude,
+      alt_type = "BARO",
+      type = "Turning Point",
+      action = "Turning Point",
+      speed = veafCampaignOps.BOMBER_SPEED,
+      task = comboTask(pointTasks),
+    }
+    for key, value in pairs(extra or {}) do
+      wp[key] = value
+    end
+    return wp
+  end
+  local dx, dz = here.x - raid.aim.x, here.z - raid.aim.z
+  local length = math.max(1, math.sqrt(dx * dx + dz * dz))
+  local home = veafCampaign.zones[raid.from]:getCenter()
+  local route = {
+    point(here.x, here.z, tasks),
+    point(raid.aim.x + dx / length * veafCampaignOps.EGRESS_DISTANCE, raid.aim.z + dz / length * veafCampaignOps.EGRESS_DISTANCE, {}),
+    point(home.x, home.z, {}, { type = "Land", action = "Landing", airdromeId = raid.airdromeId }),
+  }
+  Group.getByName(raid.name):getController():setTask({ id = "Mission", params = { route = { points = route } } })
+  veafCampaign.debug("FLIGHT", "raid on [%s]: the bomber is given %d target(s), guided bombs", raid.target, #targets)
+  return true
+end
+
 --- What a raid package costs a side: the bomber, its BARCAP, the SEAD flight when it has one, the escort when
 --- `bombers.escort` is on.
 function veafCampaignOps.raidPrice(side, withSead)
@@ -2207,6 +2313,7 @@ function veafCampaignOps.spawnRaidBomber(record)
   local aim = target:hasStructures() and target:structuresCenter()
     or target:garrisonAim(veafCampaignOps.GARRISON_CLUSTER)
     or target:getCenter()
+  record.aim = aim
   record.garrisonBefore = target:countUnits()
   local params = { target = aim, airdromeId = record.airdromeId, home = origin:getCenter(), package = record.package, runway = true }
   if record.hold then
@@ -2341,6 +2448,14 @@ function veafCampaignOps.followRaid(raid, now)
   end
   if unit and raid.hold then
     pushFromHold(raid, unit, now)
+  end
+  -- a guided bomber is given its targets in the air: at its take-off, a waking zone has not all its units yet
+  if flying and not raid.armed and raid.aim and (not raid.hold or raid.bomberPushed) then
+    if not veafCampaignOps.carriesGuidedBombs(unit) then
+      raid.armed = "carpet"
+    elseif veafCampaignOps.armGuidedBomber(raid, unit) then
+      raid.armed = "guided"
+    end
   end
   if not unit then
     raid.done, raid.outcome = true, veafCampaignOps.endOf(raid.name)

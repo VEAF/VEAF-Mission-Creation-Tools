@@ -159,6 +159,9 @@ local function unitAt(point, options)
     getDesc = function()
       return { category = options.category or Unit.Category.GROUND_UNIT, attributes = options.attributes or {} }
     end,
+    getAmmo = function()
+      return options.ammo or {}
+    end,
     getGroup = function()
       return {
         getID = function()
@@ -2644,6 +2647,139 @@ function TestCampaignBombers:test_an_impact_is_told_against_the_aim_and_the_near
   luaunit.assertStrContains(text, "50 m from the nearest T-72B of [Poti]")
   poti.entry.garrison[1].units[1].alive = false
   luaunit.assertStrContains(veafCampaignOps.describeImpact({ x = 0, z = 0 }, { x = x, z = 0 }), "no live garrison unit near")
+end
+
+--- A raid's bomber in the air at `point`, carrying `bomb` (guided when `guidance` is given).
+local function bomberAt(name, point, guidance)
+  local unit = unitAt(point, { inAir = true })
+  unit.getAmmo = function()
+    return { { count = 84, desc = { typeName = "weapons.bombs.GBU_38", category = Weapon.Category.BOMB, guidance = guidance } } }
+  end
+  dcs_mocks.addGroup(name, {
+    getUnits = function()
+      return { unit }
+    end,
+  })
+end
+
+--- The live garrison units of a zone in the world, their ids 101, 102…
+local function garrisonInTheWorld(zone)
+  local ids = {}
+  for _, group in ipairs(zone.entry.garrison) do
+    for index, record in ipairs(group.units) do
+      local id = 100 + #ids + 1
+      dcs_mocks.addUnit(veafCampaign.unitName(group, index), { _id = id, getPoint = unitAt(record).getPoint })
+      table.insert(ids, id)
+    end
+  end
+  return ids
+end
+
+--- The Mission tasks set on a group, newest last.
+local function missionsSet(groupName)
+  local missions = {}
+  for _, call in ipairs(dcs_mocks.tasksSet) do
+    if call.group == groupName and call.task.id == "Mission" then
+      table.insert(missions, call.task)
+    end
+  end
+  return missions
+end
+
+function TestCampaignBombers:test_a_guided_bomber_is_given_each_unit_of_the_cluster_once_its_zone_is_in_the_world()
+  -- FIX-CAMPAIGN-RAID-EFFECTIVENESS 04 (David, 2026-12-08): one GBU-38 per vehicle, not a carpet, and no overflight
+  start({ bombers = { min_distance = 50000 } })
+  local kobuleti = veafCampaign.zones["Kobuleti"]
+  local raid = veafCampaignOps.sendRaid("red", kobuleti)
+  local ids = garrisonInTheWorld(kobuleti)
+  -- one unit far from the cluster the bomber aims at: not its target
+  table.insert(kobuleti.entry.garrison, { name = "far", units = { { type = "T-72B", x = 5000, z = 0, heading = 0, alive = true } } })
+  dcs_mocks.addUnit("far #1", { _id = 999, getPoint = unitAt({ x = 5000, z = 0 }).getPoint })
+  bomberAt(raid.name, { x = 60000, y = 7000, z = 0 }, Weapon.GuidanceType.INS)
+  -- asleep, then still coming into the world: the bomber waits for all of it
+  veafCampaignOps.followRaid(raid, 90)
+  luaunit.assertEquals(#missionsSet(raid.name), 0)
+  kobuleti.awake, kobuleti.wakeQueue = true, { 2 }
+  veafCampaignOps.followRaid(raid, 100)
+  luaunit.assertEquals(#missionsSet(raid.name), 0)
+  kobuleti.wakeQueue = nil
+  veafCampaignOps.followRaid(raid, 110)
+  local missions = missionsSet(raid.name)
+  luaunit.assertEquals(#missions, 1)
+  local points = missions[1].params.route.points
+  local attacked, roe = {}, nil
+  for _, task in ipairs(points[1].task.params.tasks) do
+    if task.id == "AttackUnit" then
+      luaunit.assertEquals(task.params.weaponType, veafCampaignOps.GUIDED_BOMB)
+      luaunit.assertEquals(task.params.expend, "One")
+      table.insert(attacked, task.params.unitId)
+    elseif task.params.action and task.params.action.params.name == 0 then
+      roe = task.params.action.params.value
+    end
+  end
+  luaunit.assertEquals(attacked, ids)
+  -- its targets only: on 2026-12-08, weapons free, two B-1B bombed a Kub they flew past
+  luaunit.assertEquals(roe, veafCampaignOps.ROE_OPEN_FIRE)
+  -- from where it is, then back toward it `EGRESS_DISTANCE` out of the target, then home: never over the target
+  luaunit.assertEquals({ points[1].x, points[1].y }, { 60000, 0 })
+  luaunit.assertAlmostEquals(points[2].x - raid.aim.x, veafCampaignOps.EGRESS_DISTANCE, 0.01)
+  luaunit.assertEquals(points[3].type, "Land")
+  -- given once
+  veafCampaignOps.followRaid(raid, 120)
+  luaunit.assertEquals(#missionsSet(raid.name), 1)
+end
+
+function TestCampaignBombers:test_a_bomber_with_iron_bombs_keeps_its_carpet()
+  start({ bombers = { min_distance = 50000 } })
+  local kobuleti = veafCampaign.zones["Kobuleti"]
+  local raid = veafCampaignOps.sendRaid("red", kobuleti)
+  garrisonInTheWorld(kobuleti)
+  kobuleti.awake = true
+  bomberAt(raid.name, { x = 60000, y = 7000, z = 0 }, nil)
+  veafCampaignOps.followRaid(raid, 100)
+  luaunit.assertEquals(#missionsSet(raid.name), 0)
+end
+
+function TestCampaignBombers:test_a_guided_bomber_gives_each_standing_building_several_bombs_after_its_push()
+  start({ bombers = { min_distance = 50000 } }, function(d)
+    d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
+    d.zones[1].kind = "factory"
+  end)
+  veafCampaignLogistics.stocks.red = 1000
+  local kobuleti = veafCampaign.zones["Kobuleti"]
+  kobuleti.entry.structures = { { type = "Workshop A", x = 0, z = 0, alive = true }, { type = "Workshop A", x = 60, z = 0, alive = false } }
+  local getStatic = StaticObject.getByName
+  StaticObject.getByName = function(name)
+    if name == veafCampaign.structureName(kobuleti, 1) then
+      return {
+        isExist = function()
+          return true
+        end,
+        getID = function()
+          return 501
+        end,
+      }
+    end
+    return nil
+  end
+  local raid = veafCampaignOps.sendRaid("red", kobuleti)
+  launchPackage()
+  kobuleti.awake = true
+  bomberAt(raid.name, { x = 85000, y = 7000, z = 0 }, Weapon.GuidanceType.INS)
+  -- holding for its SEAD: not yet
+  veafCampaignOps.followRaid(raid, 100)
+  luaunit.assertEquals(#missionsSet(raid.name), 0)
+  raid.bomberPushed = true
+  veafCampaignOps.followRaid(raid, 110)
+  StaticObject.getByName = getStatic
+  local buildings = {}
+  for _, task in ipairs(missionsSet(raid.name)[1].params.route.points[1].task.params.tasks) do
+    if task.id == "AttackUnit" and task.params.unitId == 501 then
+      table.insert(buildings, task.params.expend)
+    end
+  end
+  -- two GBU-38 left two of three buildings standing (2026-12-08)
+  luaunit.assertEquals(buildings, { veafCampaignOps.STRUCTURE_BOMBS })
 end
 
 function TestCampaignBombers:test_the_bomber_route_bombs_then_lands_at_home()

@@ -659,8 +659,11 @@ def _emit_radio_presets(radio_presets: Sequence[Mapping[str, object]]) -> list[s
         "    veafRadioPresets.Plan = {",
     ]
     for channel in radio_presets:
+        freq = channel["freq"]
+        if isinstance(freq, bool) or not isinstance(freq, (int, float)):
+            continue  # radio_presets() gives none such; a hand-made list must not break the file
         fields = [f"{key} = {_lua_key(channel[key])}" for key in ("side", "kind", "name", "title")]
-        fields += [f"freq = {float(channel['freq'])!r}", f"mod = {_lua_key(channel['mod'])}"]
+        fields += [f"freq = {float(freq)!r}", f"mod = {_lua_key(channel['mod'])}"]
         lines.append(f"        {{ {', '.join(fields)} }},")
     lines += ["    }", "    veafRadioPresets.initialize()", "end", ""]
     return lines

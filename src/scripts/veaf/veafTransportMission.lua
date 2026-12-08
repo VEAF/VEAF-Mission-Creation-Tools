@@ -730,7 +730,7 @@ local function resolveAirbaseLogisticsSettings()
 end
 
 --- Per-airfield state this lot keeps, keyed by airbase name:
---- `{ zoneName, coalition, class, point, registered, registeredCoalition, active, holder, displayName, dcsAirbase, homeCoalition, leftClassA, occupationCoalition, occupationSince, circle }`.
+--- `{ zoneName, coalition, class, point, registered, registeredCoalition, active, holder, displayName, dcsAirbase, homeCoalition, leftClassA, occupationCoalition, occupationSince, circle, campaignOwned }`.
 ---
 --- `coalition` is the LAST KNOWN holder, the value the class-A tick compares each read against;
 --- `homeCoalition` is the one the zone was first registered under and never changes — the tick
@@ -749,7 +749,10 @@ end
 --- clears the clock rather than pausing it. `circle` holds
 --- the one VeafCircleOnMap per airfield ticket 04 draws, created once and reused.
 ---
---- `class` is snapshotted on the FIRST evaluation and only the tick moves it, A→B: "A" for a
+--- `campaignOwned` is set by `followCampaignOwner`: a persistent campaign decides this field, which stays class A
+--- for the side the campaign gives it, and the tick leaves it alone.
+---
+--- `class` is snapshotted on the FIRST evaluation and only the tick moves it, A→B — or a campaign, back to A: "A" for a
 --- field held by a coalition (blue or red) at mission start, "B" for the rest. Tickets 02 and
 --- 03 read that snapshot to follow the field through the mission, and at first evaluation
 --- nothing can have been captured yet — on GermanyCW v6, CTLD is ready eleven seconds before

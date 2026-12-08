@@ -30,7 +30,7 @@ from campaign_manager.mission_conditions import MissionConditions, set_condition
 from campaign_manager.models import COALITIONS, CampaignDefinition, CampaignState, Objective
 from campaign_manager.national_economy import NationalEconomy
 from campaign_manager.objective_waypoints import flight_plan_numbers, write_objective_waypoints, zone_waypoint_numbers
-from campaign_manager.radio_plan import write_campaign_radio_plan
+from campaign_manager.radio_plan import complete_campaign_kinds, write_campaign_radio_plan
 from campaign_manager.turn_manager import describe_change, enemy_of, evaluate_objectives, garrison_strength, outcome
 
 #: The data table, in the mission folder, the build turns into `veafCampaign.data`.
@@ -793,9 +793,12 @@ def prepare_next_mission(
     # date, time and weather are fixed once, when the folder is created: a refresh keeps what was set since
     # a persistent campaign leaves them to the server's MizEdit preset, which sets them at each load
     conditions = set_conditions(campaign, state, mission_folder) if created and not persistent else None
-    # the radio plan too: written with the folder, the mission maker's afterwards (radio_plan)
+    # the radio plan too: written with the folder, the mission maker's afterwards (radio_plan); a refresh only adds
+    # the `kind:` a folder written before them lacks, for the website's radio headings
     if created:
         write_campaign_radio_plan(campaign, mission_folder)
+    else:
+        complete_campaign_kinds(campaign, mission_folder)
     return NextMissionReport(
         mission=state.mission + 1,
         folder=mission_folder,

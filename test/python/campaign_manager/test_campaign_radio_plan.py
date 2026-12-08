@@ -6,11 +6,19 @@ import copy
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 from campaign_fixture import VALID
+from campaign_manager import radio_plan
 from campaign_manager.campaign_manager import parse_campaign
 from campaign_manager.models import CampaignDefinition
-from campaign_manager.radio_plan import HOME_BASE, campaign_radio_plan, write_campaign_radio_plan
+from campaign_manager.radio_plan import (
+    HOME_BASE,
+    campaign_radio_plan,
+    complete_campaign_kinds,
+    write_campaign_radio_plan,
+)
+from presets_injector.mission_radio_presets import radio_presets
 
 _PLAN = """channel_lists:
   blue:
@@ -100,3 +108,96 @@ class TestTheFile:
         before = presets.read_text(encoding="utf-8")
         assert not write_campaign_radio_plan(_campaign(), tmp_path)
         assert presets.read_text(encoding="utf-8") == before
+
+    def test_the_website_gets_the_support_and_home_base_under_their_heading(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # the collection is named `campaign`, which no heading follows: without its own `kind:` every channel of
+        # the plan reached the website's radio under « other » (release 6.43.0 doc review)
+        monkeypatch.setattr(
+            radio_plan,
+            "_support_channels",
+            lambda campaign, folder: {"AWACS-Magic": {"title": "AWACS Magic", "freqs": {"uhf": 282.2}}},
+        )
+        presets = tmp_path / "src" / "presets.yaml"
+        presets.parent.mkdir()
+        presets.write_text(_PLAN, encoding="utf-8")
+        assert write_campaign_radio_plan(_campaign(), tmp_path)
+        channels = radio_presets(yaml.safe_load(presets.read_text(encoding="utf-8")))
+        kinds = {channel["name"]: channel["kind"] for channel in channels if channel["side"] == "blue"}
+        assert kinds["AWACS-Magic"] == "support"
+        assert kinds["Home-Base"] == "airfield"
+        assert kinds["Air-Sol"] == "other"
+
+    def test_a_folder_written_before_gets_the_missing_kinds_and_nothing_else(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # the plan is written once, with the folder: a campaign under way (Bouclier de l'Oronte) only gets the
+        # `kind:` lines it lacks, its lists and the mission maker's own kinds untouched (review of PR #1462)
+        monkeypatch.setattr(
+            radio_plan,
+            "_support_channels",
+            lambda campaign, folder: {
+                "AWACS-Magic": {"title": "AWACS Magic", "freqs": {"uhf": 282.2}},
+                "Tanker-Texaco": {"title": "Texaco", "freqs": {"uhf": 290.0}},
+            },
+        )
+        written_before = _PLAN.replace(
+            "channels_collection:\n",
+            "channels_collection:\n"
+            "    campaign: # written by `campaign next`: the campaign's own channels\n"
+            "      Home-Base:\n"
+            "        title: Home Base\n"
+            "        freqs: { vhf: 118.025, uhf: 230.025 }\n"
+            "      Air-Sol:\n"
+            "        title: Air-Sol\n"
+            "        freqs: { uhf: 305.0 }\n"
+            "      AWACS-Magic:\n"
+            "        title: AWACS Magic\n"
+            "        freqs: { uhf: 282.2 }\n"
+            "      Tanker-Texaco:\n"
+            "        title: Texaco\n"
+            "        kind: flight\n"
+            "        freqs: { uhf: 290.0 }\n",
+        )
+        presets = tmp_path / "src" / "presets.yaml"
+        presets.parent.mkdir()
+        presets.write_text(written_before, encoding="utf-8")
+        assert complete_campaign_kinds(_campaign(), tmp_path)
+        text = presets.read_text(encoding="utf-8")
+        written = yaml.safe_load(text)
+        collection = written["channels_collection"]["campaign"]
+        assert collection["Home-Base"]["kind"] == "airfield"
+        assert collection["AWACS-Magic"]["kind"] == "support"
+        assert collection["Tanker-Texaco"]["kind"] == "flight"  # the mission maker's choice stays
+        assert "kind" not in collection["Air-Sol"]
+        assert written["channel_lists"] == yaml.safe_load(written_before)["channel_lists"]
+        assert text.count("kind:") == 3
+        # run again: nothing left to add
+        assert not complete_campaign_kinds(_campaign(), tmp_path)
+        assert presets.read_text(encoding="utf-8") == text
+
+    def test_a_plan_edited_by_hand_stays_valid_yaml(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        # children indented by 4, and a channel in flow style: the added line follows the first child, the flow
+        # channel is left as it is (review of PR #1462)
+        monkeypatch.setattr(
+            radio_plan,
+            "_support_channels",
+            lambda campaign, folder: {"AWACS-Magic": {"title": "AWACS Magic", "freqs": {"uhf": 282.2}}},
+        )
+        edited = _PLAN.replace(
+            "channels_collection:\n",
+            "channels_collection:\n"
+            "    campaign:\n"
+            "      Home-Base: { title: Home Base, freqs: { vhf: 118.025, uhf: 230.025 } }\n"
+            "      AWACS-Magic:\n"
+            "          title: AWACS Magic\n"
+            "          freqs: { uhf: 282.2 }\n",
+        )
+        presets = tmp_path / "src" / "presets.yaml"
+        presets.parent.mkdir()
+        presets.write_text(edited, encoding="utf-8")
+        assert complete_campaign_kinds(_campaign(), tmp_path)
+        collection = yaml.safe_load(presets.read_text(encoding="utf-8"))["channels_collection"]["campaign"]
+        assert collection["AWACS-Magic"]["kind"] == "support"
+        assert "kind" not in collection["Home-Base"]

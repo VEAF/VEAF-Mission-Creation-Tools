@@ -154,7 +154,7 @@
   "checklist.unknown_display": "modules.ASSIST.display is '{value}'; expected one of: {valid}.",
   "checklist.unknown_id": "mission.yaml activates unknown checklist(s): {ids}. Known: {known}.",
   "checklist.unreadable": "Cannot read checklist '{source}': {details}",
-  "checklist.unresolved_steps": "checklist step(s) still describe their control in plain words and have not been resolved: {steps}. Run `veaf-tools resolve-checklists` to fill in the technical fields, or write them by hand.",
+  "checklist.unresolved_steps": "checklist step(s) still describe their control in plain words and have not been resolved: {steps}. Run `veaf-tools cockpit resolve-checklist` to fill in the technical fields, or write them by hand.",
   "cmd.about.help": "Show information about VEAF Mission Creation Tools.",
   "cmd.about.no_modules": "[yellow]No module information available (run from a full repo checkout or built exe).[/yellow]",
   "cmd.about.open_website": "Do you want to open the VEAF website in your browser?",

@@ -519,7 +519,7 @@ Le filtre est double : le bot ne donne `units` et `supply` qu'aux niveaux qui y 
 **Sur la carte.**
 
 - Un clic sur une unité ou une zone ouvre un panneau avec ses coordonnées en degrés, minutes, secondes (découpées depuis `lat`/`lon`) et en MGRS, la chaîne `mgrs` que DCS a écrite, sans conversion.
-- Le bouton sous les boutons de zoom ouvre la carte seule dans un nouvel onglet.
+- Un bouton de la barre du haut agrandit la carte dans le même onglet ; la [page de la carte](persistent-campaign/site-map.md) décrit tout ce que voit le pilote.
 - Les fonds de carte sont Satellite, Plan, Relief et, selon le théâtre du bloc, Olympus ; les couches (zones, convois, joueurs, soutien, et pour les niveaux qui les voient, unités et ravitaillement) se cochent.
   Le navigateur retient le fond et les couches décochées, d'une visite à l'autre.
 - Un sélecteur de **profil** (Public, Pilote avancé, Maître de jeu) permet de voir ce que voit un niveau plus bas, jusqu'au niveau réel de l'utilisateur.

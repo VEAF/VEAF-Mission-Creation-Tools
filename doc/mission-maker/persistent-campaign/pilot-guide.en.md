@@ -157,12 +157,9 @@ See [Reserved commands](../PERSISTENT_CAMPAIGN.en.md#reserved-commands).
 
 ## The website map {#site-map}
 
-[veaf.org/campaign](https://www.veaf.org/campaign) shows the campaign live: zones, front, links, convoys, airborne players, tankers and AWACS with their orbit, pilot leaderboard.
+[veaf.org/campaign](https://www.veaf.org/campaign) shows the campaign: zones, front, convoys, players in flight, tankers and AWACS, missions, ejected pilots and ranking.
+It also gives a ruler (distance, bearing and flight time), markpoints of your own, and the coordinates of the objects you click.
+It updates with the campaign's save, about once a minute.
 
-- **Three profiles**: Public, Advanced pilot, Game master. The page always opens on Public. The profile selector lets you see what a lower level sees.
-- **A click on a unit or a zone** gives its coordinates in degrees, minutes, seconds and in MGRS.
-- **Four base maps**: Satellite, Plan, Relief, Olympus. Your choice is remembered.
-- **Layers** (zones, convoys, players, support) can be ticked. The Advanced pilot level adds detected units and the supply network.
-- It exists in French and English.
-
-The map is as fresh as the campaign's last save.
+Everything is in [The campaign map on veaf.org](site-map.en.md).
+To listen and talk on SRS from the website, see [Radio on the website](../../pilot/web-radio.en.md).

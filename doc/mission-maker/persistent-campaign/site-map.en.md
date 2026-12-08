@@ -1,0 +1,281 @@
+# The campaign map on veaf.org
+
+The campaign map shows a running persistent campaign, on the VEAF website.
+You read it before take-off, during a flight on a second screen, or to follow the campaign without flying.
+This page describes it from the pilot's side.
+The server-side setup is in [The map on the website](../PERSISTENT_CAMPAIGN.en.md#site-map).
+
+## Opening the map {#open}
+
+1. Go to <https://www.veaf.org/campaign>.
+   The **Dynamic campaigns** page lists the running campaigns, with their server, their theatre and the time of the last save.
+2. Click a campaign.
+
+On the site's servers page, the map icon next to a server, when it has one, also leads to its campaign's map.
+
+You need no account to see the map: a visitor gets the public view.
+An account with a campaign role sees more (see [What each profile sees](#profiles)).
+
+## Two sizes, one map {#sizes}
+
+The map opens at the width of a site page, under the menu.
+The last button of the top bar (two arrows) widens it: the map then takes the whole window under the site menu.
+The same button brings it back to the page width.
+The browser's Back button also goes back.
+
+Both sizes have exactly the same tools and the same panels.
+Switching keeps the data, the current tool and the open panel.
+
+## The top bar {#top-bar}
+
+From left to right:
+
+- the back arrow to the list of campaigns;
+- the campaign's name, its theatre and its server;
+- the eye: your view level. Hover over it to read what it shows you;
+- your side's credits and stock (and the enemy's in the game master view);
+- the map tools: ruler, markpoint, settings, and the radio if you are allowed to use it;
+- the **Real time** button, for the game master only;
+- the data freshness;
+- the language;
+- the profile, when your account offers several;
+- the widen button.
+
+## Data freshness {#freshness}
+
+The map shows the campaign's **last save**.
+The mission saves about once a minute.
+The page reads that save again every 30 seconds.
+
+The freshness widget, in the top bar, gives the age of the data ("40 s ago"):
+
+| Dot | Age of the data |
+|---|---|
+| green | under 2 minutes |
+| orange | 2 to 5 minutes |
+| red | over 5 minutes |
+
+The small ring next to it empties until the next read.
+A click on the widget reads now.
+
+An orange banner shows above the map in three cases:
+
+- **the server is stopped**: the map shows the last save, with its date;
+- **the server is paused**: nobody is online, the mission time stands still. The map resumes as soon as a player connects;
+- **the data is frozen**: the last save is too old, and the banner says how old.
+
+When a read fails, the map stays on screen with the previous data, and a banner says why.
+
+## What the map shows {#layers}
+
+The layers button, at the top right of the map, picks the base map and ticks the layers.
+
+- **Base maps**: Satellite, Streets, Topographic, and Olympus when the theatre has one.
+- **Layers**: territory, front line, connections, zones, convoys, support, players, ejected pilots, missions, bullseye; and for the levels that see them, units and supply.
+
+The browser remembers the base map and the unticked layers, from one visit to the next.
+
+The zoom sets how much the markers say.
+From afar, you only see the icons.
+Closer, the names appear.
+Up close, a player's aircraft also shows its type.
+
+### Zones {#zones}
+
+A zone is a circle in its side's colour, with the icon of its kind: airfield, outpost, factory or depot.
+A click on its icon opens a bubble: its kind, its side, its waypoint number, its garrison (units alive out of the total), its standing buildings, and a capture under way with its timer.
+A capture under way draws a second, dashed circle, in the colour of the side taking the zone.
+
+### Sleeping zones {#sleeping-zones}
+
+A zone far from the players **sleeps**: its garrison is not in the world, but it still exists.
+It wakes up when an enemy comes near (see [Sleeping zones](../PERSISTENT_CAMPAIGN.en.md#dormancy)).
+
+On the map, a sleeping zone has:
+
+- a paler circle, with a dashed border;
+- a small moon on its icon.
+
+As soon as a zone sleeps, a legend at the bottom right recalls what the dashes mean.
+On hover, a sleeping zone's icon shows "Zone asleep".
+In the game master view, hovering an awake zone also says why it is awake: a front zone or the target of a sortie, an enemy player coming near, an enemy aircraft or vehicle coming near.
+
+### Convoys {#convoys}
+
+A convoy is a line from its departure zone to its arrival zone, with a truck icon.
+Hovering the truck gives its side, its route and its number of vehicles.
+
+When your view holds the convoy's vehicles (advanced pilot, game master), the truck sits level with the lead vehicle: its real progress along the route.
+Otherwise (public view, undetected enemy convoy), the truck is put two thirds of the way along the line, as a stand-in.
+When two convoys of the same side head for the same zone and cannot be told apart, the hover says so: "estimated position".
+
+### Units {#units}
+
+In the advanced pilot and game master views, ground units have one icon per family, in their side's colour:
+
+| Icon | Family |
+|---|---|
+| missile launcher on its vehicle | SAM |
+| twin gun on its carriage | AAA |
+| tank | heavy armour |
+| pick-up | light vehicle |
+| soldier | infantry |
+| target | other |
+
+Hovering gives the family, the type and the group.
+A click opens the coordinates panel: side, family, nearest zone, and "Not detected" for an enemy unit your side has not spotted (game master view).
+A campaign running an older mission may still show a generic icon (truck, shield) for some units.
+
+### Support, players, ejected pilots {#support-players}
+
+- **Tankers and AWACS**: their icon, their racetrack, and on hover their frequency, TACAN and altitude.
+- **Players in flight**: an aircraft in their side's colour, with their name, their aircraft and their altitude.
+- **Ejected pilots**: a parachute at their position, with their name and their altitude.
+- **Missions**: the icon of the mission's kind and its reward, next to the target zone.
+- **Bullseye**: each side's bullseye.
+
+## Coordinates {#coordinates}
+
+**Under the cursor.**
+At the bottom middle of the map, a bar always gives the coordinates of the point under the cursor.
+
+**Of an object.**
+A click on a zone, a unit, a player's aircraft or a support aircraft opens a panel at the bottom left.
+It gives:
+
+- its coordinates, in the format chosen in the settings;
+- its MGRS, when the save holds it (zones and units): the string DCS wrote, with no conversion;
+- the **Radio** button, in some cases (see [Radio on the website](../../pilot/web-radio.en.md#map-radio)).
+
+A click on a line copies its value to the clipboard.
+
+**The format.**
+Three formats to choose from, in the settings:
+
+| Format | Example |
+|---|---|
+| Degrees, minutes, seconds (default) | `N 36°11'23"` |
+| Degrees, decimal minutes | `N 36°11.3880` |
+| Decimal degrees | `N 36.189800°` |
+
+## Tools {#tools}
+
+One tool at a time is active.
+The Escape key leaves it.
+
+### The ruler {#ruler}
+
+The ruler measures a route, leg by leg.
+
+1. Click the ruler icon.
+2. Click the map to drop each point.
+3. Press Escape to stop dropping points: the measure stays on screen.
+
+For each leg, the ruler gives:
+
+- the distance, in nautical miles and in kilometres (the unit of the settings comes first);
+- the true bearing, in degrees, with the cardinal point;
+- the flight time, at the cruise speed of the settings.
+
+The **Total** line adds the legs up.
+Bearings are **true**, not magnetic: apply the theatre's variation before you enter them in the cockpit.
+The **Undo the last point** and **Clear** buttons correct the measure; the cross closes the ruler and clears the measure.
+
+### Markpoints {#markpoints}
+
+A markpoint is a point of your own, dropped on the map.
+
+1. Click the pin icon.
+2. Click the map: the markpoint is dropped, and the **Markpoints** panel opens.
+
+In the panel, each markpoint has its name (which you can edit), its coordinates, a button to centre the map on it and a button to remove it.
+**Remove all** removes every markpoint of the campaign.
+
+Your markpoints stay in **this browser**, for this campaign.
+Nobody else sees them, and they do not follow you to another computer.
+
+### Settings {#settings}
+
+The gear opens the settings:
+
+- **Coordinates**: the coordinate format (see above);
+- **Cruise speed of the ruler**: in knots, 250 by default;
+- **Distances**: the unit that comes first, nautical miles (default) or kilometres.
+
+The browser remembers these settings, for every campaign.
+
+## Panels {#panels}
+
+A column of buttons, right of the map, opens the panels.
+One panel at a time is open; a second click on its button closes it.
+In each panel, a click on a line centres the map on the object.
+
+| Button | Panel | What it holds |
+|---|---|---|
+| Objectives | Objectives | each side's zones, with their garrison as a percentage and a capture under way; every column sorts |
+| Missions | Missions | the missions offered: kind, target zone, reward in credits |
+| Pilots | Pilots and ranking | the players in flight, the success board, then the campaign ranking |
+| Ejected | Ejected pilots | the pilots waiting for a rescue, their position, and the credits their ejection cost them |
+| Supply | Supply | your side's routes, factories and deliveries (advanced pilot and game master only) |
+| Marks | Markpoints | your markpoints (see above) |
+| Tables | Campaign tables | the zones, the players in flight and the missions, as sortable tables |
+
+**The ranking** orders the pilots by points; pilots with equal points share a rank.
+The columns give their kills by category (planes, helos, SAM, ground, infantry, ships, buildings, deliveries) and their deaths.
+A click on a pilot opens his sheet; when he is flying, the map centres on his aircraft.
+
+**The success board** names the best pilot of each category: top pilot (points), ace, rotor hunter, Wild Weasel, tank buster, close air support, demolisher, logistician, and the survivor (fewest deaths among the pilots who scored).
+
+## Language {#language}
+
+The **FR** / **EN** list of the top bar switches the map between French and English.
+The browser remembers that choice.
+The radio panel stays in French.
+
+## What each profile sees {#profiles}
+
+Your **role on the website** decides what the server sends you.
+A site administrator gives that role, by hand or from your roles on the VEAF Discord.
+
+| Profile | Who | What it shows |
+|---|---|---|
+| Public | everyone, even without an account | zones, front, territory, connections, convoys, players in flight, support, missions, ejected pilots, ranking; your side's credits and stock only |
+| Advanced pilot | campaign "advanced pilot" role | also: your side's units, the **detected** enemy units, your side's supply |
+| Game master | campaign "game master" role | everything: undetected enemy units, the enemy's supply and resources, why zones are awake, the Real time button |
+
+**The page always opens on the Public profile**, whatever your role.
+To see more, pick your profile in the **Profile** list of the top bar.
+That list only shows when your role gives you more than the public view.
+
+The profile also shows what a lower level sees: a game master can display the advanced pilot view or the public view.
+A "Preview: … profile" banner recalls it as long as the chosen profile is below your real level.
+The profile never gives more than your role: it only filters what the server sent.
+
+The **Customization** button, right of the profile list, unticks the profile's information one by one (your side's units, detected enemy units, your side's supply…), to lighten the map.
+Neither the profile nor the customization is remembered: both start over at each page load.
+
+## The game master's real time {#realtime}
+
+The normal map follows the save: an aircraft moves on it in jumps of about a minute.
+The game master has one more button in the top bar: **Real time** (an antenna; the word only shows on a wide screen).
+
+Switched on, it asks the mission to send:
+
+- the players' aircraft, every second;
+- the ground units, every 3 seconds.
+
+The antenna turns red when positions arrive.
+A captured zone also changes colour without waiting for the next read.
+
+Real time stops by itself when you switch it off, leave the page, or when the tab is no longer visible.
+Nothing is kept from one visit to the next.
+When nothing arrives from the mission for a few seconds, a banner says so.
+When the server is not running, the button goes off and a banner says why.
+
+The server side is in [The game master's real time](../PERSISTENT_CAMPAIGN.en.md#realtime).
+
+## Radio from the map {#radio}
+
+A member allowed to use the site's radio sees a headset among the map tools.
+It opens the live radio on the campaign's SRS server, without leaving the map.
+Everything is in [Radio on the website](../../pilot/web-radio.en.md#map-radio).

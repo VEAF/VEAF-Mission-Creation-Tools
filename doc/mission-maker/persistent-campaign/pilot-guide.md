@@ -157,12 +157,9 @@ Voir [Les commandes réservées](../PERSISTENT_CAMPAIGN.md#reserved-commands).
 
 ## La carte du site {#site-map}
 
-[veaf.org/campaign](https://www.veaf.org/campaign) montre la campagne en direct : zones, front, liaisons, convois, joueurs en vol, ravitailleurs et AWACS avec leur orbite, classement des pilotes.
+[veaf.org/campaign](https://www.veaf.org/campaign) montre la campagne : zones, front, convois, joueurs en vol, ravitailleurs et AWACS, missions, pilotes éjectés et classement.
+Elle donne aussi une règle (distance, cap et temps de vol), des repères à vous, et les coordonnées des objets qu'on clique.
+Elle se met à jour avec la sauvegarde de la campagne, environ une fois par minute.
 
-- **Trois profils** : Public, Pilote avancé, Maître de jeu. La page s'ouvre toujours en Public. Le sélecteur de profil permet de voir ce que voit un niveau plus bas.
-- **Un clic sur une unité ou une zone** donne ses coordonnées en degrés, minutes, secondes et en MGRS.
-- **Quatre fonds de carte** : Satellite, Plan, Relief, Olympus. Votre choix est retenu.
-- **Les couches** (zones, convois, joueurs, soutien) se cochent. Le niveau Pilote avancé ajoute les unités détectées et le réseau de ravitaillement.
-- Elle existe en français et en anglais.
-
-La carte est aussi fraîche que la dernière sauvegarde de la campagne.
+Tout est décrit dans [La carte de campagne sur veaf.org](site-map.md).
+Pour écouter et parler sur SRS depuis le site, voir [La radio sur le site](../../pilot/web-radio.md).

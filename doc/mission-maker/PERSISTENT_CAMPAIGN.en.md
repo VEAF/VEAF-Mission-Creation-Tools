@@ -519,7 +519,7 @@ The filter works twice: the bot gives `units` and `supply` only to the levels en
 **On the map.**
 
 - A click on a unit or a zone opens a panel with its coordinates in degrees, minutes, seconds (cut from `lat`/`lon`) and in MGRS, the `mgrs` string as DCS wrote it, with no conversion.
-- The button under the zoom buttons opens the map alone in a new tab.
+- A button in the top bar enlarges the map in the same tab; the [map page](persistent-campaign/site-map.en.md) describes everything the pilot sees.
 - Base maps are Satellite, Plan, Relief and, depending on the block's theatre, Olympus; the layers (zones, convoys, players, support, and, for the levels that see them, units and supply) can be ticked.
   The browser remembers the base map and the unticked layers from one visit to the next.
 - A **profile** selector (Public, Advanced pilot, Game master) shows what a lower level sees, up to the user's real level.

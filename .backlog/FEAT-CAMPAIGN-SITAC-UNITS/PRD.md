@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-UNITS — the website map has levels: visitor, advanced pilot, game master
 
-Status: 🔄 in-progress
+Status: 🧑 waiting-human (ticket 06 needs a measure on David's PC; the rest merged)
 
 Origin: David, 2026-12-05, after the plugin session of FEAT-CAMPAIGN-BOT-PLUGIN reported that the `public` view it shipped is **poorer than the current SITAC** (`foothold-sitac`): zones, front, territory and links only, where the SITAC also shows convoys, supply, credits and players.
 David chose the levels below and answered "c" to the question of which units the advanced level sees.

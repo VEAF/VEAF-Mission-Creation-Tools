@@ -1,6 +1,6 @@
 # 02 — Three views in the bot plugin, `public` at SITAC parity
 
-Status: ⬜ ready
+Status: ✅ done (VEAF/DCSServerBot#5, merged)
 Type: feature
 Repository: `VEAF/DCSServerBot` (fork, branch `veaf-3.0.5`, plugin `campaign`)
 

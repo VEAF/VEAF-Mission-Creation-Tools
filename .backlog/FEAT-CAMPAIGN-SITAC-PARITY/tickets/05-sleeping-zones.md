@@ -1,6 +1,6 @@
 # 05 — Sleeping zones seen at a glance, and why a zone is awake
 
-Status: 🔄 in-progress — VMCT in #1447, website in VEAF/website-2026#254 (waiting for David's go)
+Status: 🧑 waiting-human — VMCT merged in #1447; website in VEAF/website-2026#254, open, waiting for David's go
 Type: feature
 Repositories: `VEAF/VEAF-Mission-Creation-Tools`, `VEAF/website-2026` (the bot needs no change, see below)
 

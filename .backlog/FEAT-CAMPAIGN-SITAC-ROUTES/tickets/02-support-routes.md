@@ -1,6 +1,6 @@
 # 02 — Each support carries its planned route and orbit
 
-Status: 🔄 in progress
+Status: ✅ done — merged in #1404
 Type: feature
 
 ## What

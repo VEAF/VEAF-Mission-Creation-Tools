@@ -1,6 +1,6 @@
 # 02 — Caddyfile lines, restapi.yaml levels, enable the plugin
 
-Status: ⬜ ready
+Status: ✅ done (VEAF/VEAF-Servers#49, merged)
 Type: chore
 Repository: `VEAF/VEAF-Servers` (the backup of the production home, `users/veaf/...`).
 Depends on: ticket 01 merged and deployed (to test the routes through Caddy).

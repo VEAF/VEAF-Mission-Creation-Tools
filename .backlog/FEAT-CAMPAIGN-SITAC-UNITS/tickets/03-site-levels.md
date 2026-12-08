@@ -1,6 +1,6 @@
 # 03 — Role ladder and unit layer on the website page
 
-Status: ⬜ ready
+Status: ✅ done (VEAF/website-2026#237, merged 2026-12-06)
 Type: feature
 Repository: `VEAF/website-2026` (FastAPI, Vue 3, Discord OAuth, `page.discord_roles`, `PageAccessChecker`)
 

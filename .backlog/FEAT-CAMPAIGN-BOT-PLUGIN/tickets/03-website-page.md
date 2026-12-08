@@ -1,6 +1,6 @@
 # 03 — The campaign map page and role gating
 
-Status: ⬜ ready
+Status: ✅ done (VEAF/website-2026#227, merged)
 Type: feature
 Repository: `VEAF/website-2026` (FastAPI backend, Vue frontend). Described here only; another team of sessions builds it.
 Depends on: ticket 02 (routes reachable through Caddy).

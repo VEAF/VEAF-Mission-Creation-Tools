@@ -1,6 +1,6 @@
 # 06 — Coordinates of any point on click, after a measure in DCS
 
-Status: ⬜ ready (after ticket 04; needs David's PC)
+Status: 🧑 waiting-human (the measure of DCS's conversion on David's PC comes first)
 Type: feature
 Repository: `VEAF/website-2026`, with a measure in DCS
 

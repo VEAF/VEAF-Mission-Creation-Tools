@@ -140,9 +140,9 @@ The split lives in the plugin (one tested `public_view()` function), so a bug in
 
 | # | Repository | Ticket | Status |
 |---|---|---|---|
-| 01 | VEAF-DCSServerBot (`veaf-3.0.5`) | [The `campaign` plugin: reader, cache, two routes](tickets/01-bot-plugin.md) | ⬜ |
-| 02 | VEAF-Servers | [Caddyfile lines, restapi.yaml levels, enable the plugin](tickets/02-caddy-and-config.md) | ⬜ |
-| 03 | website-2026 | [The campaign map page and role gating](tickets/03-website-page.md) | ⬜ |
+| 01 | VEAF-DCSServerBot (`veaf-3.0.5`) | [The `campaign` plugin: reader, cache, two routes](tickets/01-bot-plugin.md) | ✅ |
+| 02 | VEAF-Servers | [Caddyfile lines, restapi.yaml levels, enable the plugin](tickets/02-caddy-and-config.md) | ✅ |
+| 03 | website-2026 | [The campaign map page and role gating](tickets/03-website-page.md) | ✅ |
 | 04 | VEAF-DCSServerBot | [Foothold saves served in the same shape (optional, phase 2)](tickets/04-foothold-adapter.md) | ⬜ |
 
 Order: 01, then 02 (needs 01 deployed to test), then 03 (needs 02).

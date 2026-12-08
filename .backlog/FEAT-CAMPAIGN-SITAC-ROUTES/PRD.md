@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-ROUTES — the SITAC shows the bullseye and the support aircraft's routes like the F10 map
 
-Status: 🔄 in progress
+Status: ✅ done — merged in #1404 (ticket 03 won't fix)
 
 Origin: David, 2026-12-05: the web map `foothold-sitac` must show, as the DCS F10 map does, the bullseye and the track of the tankers and AWACS it already draws (as a point with name, frequency and TACAN), and, as a bonus, the route of other displayed units. Human aircraft are out: their plan is not what they fly.
 

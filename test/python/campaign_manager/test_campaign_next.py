@@ -222,6 +222,21 @@ class TestTheMissionFolder:
         assert (tmp_path / "m1" / "src" / "designed.lua").is_file()
         assert _airport(load_folder_mission(tmp_path / "m1"), "Kobuleti")["coalition"] == "RED"
 
+    def test_a_second_run_completes_the_radio_plans_kinds_only(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # the plan is written with the folder; a refresh only adds the `kind:` it lacks (review of PR #1462)
+        from campaign_manager import next_mission
+
+        calls: list[str] = []
+        monkeypatch.setattr(next_mission, "write_campaign_radio_plan", lambda campaign, folder: calls.append("write"))
+        monkeypatch.setattr(next_mission, "complete_campaign_kinds", lambda campaign, folder: calls.append("kinds"))
+        _template(tmp_path)
+        campaign = _campaign()
+        prepare_next_mission(campaign, initial_state(campaign), tmp_path, tmp_path / "m1")
+        prepare_next_mission(campaign, initial_state(campaign), tmp_path, tmp_path / "m1")
+        assert calls == ["write", "kinds"]
+
     def test_the_strategic_situation_is_the_missions_briefing(self, tmp_path: Path) -> None:
         # a mission built straight after `campaign next` flies with it, not with an empty briefing
         _template(tmp_path)

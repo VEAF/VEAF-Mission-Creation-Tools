@@ -194,6 +194,66 @@ def _with_collection(lines: list[str], channels: dict[str, dict[str, Any]]) -> l
     return [*lines[: start + 1], *block, *lines[start + 1 :]]
 
 
+def complete_campaign_kinds(campaign: CampaignDefinition, mission_folder: Path) -> bool:
+    """Add the `kind:` a channel of the plan's own collection lacks, in a folder written before it had one.
+
+    The plan is written once, with the folder; afterwards it is the mission maker's. So nothing else changes: no
+    list, no channel, no `kind:` already there. Home Base gets ``airfield``, each AWACS and tanker ``support``;
+    the air-to-ground channel stays without, which the website reads as ``other``.
+
+    Args:
+        campaign: The validated campaign.
+        mission_folder: The mission folder.
+
+    Returns:
+        Whether the file was written; ``False`` for a multi-mission campaign, a folder with no plan, or nothing
+        missing.
+    """
+    path = mission_folder / PRESETS_FILE
+    if campaign.mode != "persistent" or not path.is_file():
+        return False
+    with open(path, encoding="utf-8", newline="") as handle:
+        text = handle.read()
+    newline = "\r\n" if "\r\n" in text else "\n"
+    lines = text.split(newline)
+    start = next((i for i, line in enumerate(lines) if line.startswith("channels_collection:")), None)
+    head = (
+        None
+        if start is None
+        else next(
+            (i for i in range(start + 1, len(lines)) if lines[i].split("#")[0].rstrip() == f"    {COLLECTION}:"),
+            None,
+        )
+    )
+    if head is None:
+        return False
+    kinds = {"Home-Base": str(HOME_BASE["kind"])}
+    kinds.update(dict.fromkeys(_support_channels(campaign, mission_folder), "support"))
+    end = head + 1
+    while end < len(lines) and lines[end].strip() and _indent(lines[end]) > 4:
+        end += 1
+    block = lines[head + 1 : end]
+    completed: list[str] = []
+    index = 0
+    while index < len(block):
+        alias = block[index].split("#")[0].strip().rstrip(":")
+        children_end = index + 1
+        while children_end < len(block) and _indent(block[children_end]) > _indent(block[index]):
+            children_end += 1
+        children = block[index + 1 : children_end]
+        completed += [block[index], *children]
+        has_kind = any(child.strip().startswith("kind:") for child in children)
+        if alias in kinds and not has_kind:
+            completed.append(f"{' ' * (_indent(block[index]) + 2)}kind: {kinds[alias]}")
+        index = children_end
+    updated = newline.join([*lines[: head + 1], *completed, *lines[end:]])
+    if updated == text:
+        return False
+    with open(path, "w", encoding="utf-8", newline="") as handle:
+        handle.write(updated)
+    return True
+
+
 def write_campaign_radio_plan(campaign: CampaignDefinition, mission_folder: Path) -> bool:
     """Write a persistent campaign's radio plan into the mission folder's `src/presets.yaml`.
 

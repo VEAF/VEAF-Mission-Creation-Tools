@@ -78,3 +78,19 @@ Factory buildings (statics, `AttackUnit` on their id): each GBU-38 hit takes ~29
 | `expend = "Quarter"` | 63 (21 per building) in one pass | 3 of 3 destroyed, 21 bombs left for the vehicles |
 
 The lot keeps `"Four"` (`STRUCTURE_BOMBS`): one pass, 12 bombs. `"Quarter"` levels a factory but leaves a quarter of the load for its garrison: David's call.
+
+### The bought raids, end to end (ticket 05 step 4)
+
+The lot's code loaded in the running campaign (`Campagne_Oronte_R60.miz`), raids bought in the shop on Idlib from Gaziantep, the SEAD on Taftanaz (14.6 km from Idlib, its Dog Ear, three Shilka, a Strela-10 and an HQ-7 launcher listed as radars).
+
+| Raid | What happened | Result |
+|---|---|---|
+| 1, escorted | B-1B armed after its push, 9 GBU-38 released 26–28 km out, closest approach 16 km. The SEAD lead ejected just after take-off, no enemy fire (cause unknown). The SEAD never fired: its `AttackUnit` tasks, at its first waypoint under weapons hold, were dropped (`known-limitations.yaml`: `attack-unit-under-weapons-hold-is-dropped`). | 9 killed (garrison 33 → 24); SEAD: nothing |
+| 2, escorted, the attacks moved to the push point | SEAD: 2 HARMs 65 km from Taftanaz (one per aircraft: six radars listed, so `expend = "One"`), then home with 6 HARMs left; the five other radars, short range, were not emitting. B-1B: 5 GBU-38 30–33 km out, closest approach 16 km. | Dog Ear destroyed 218 s after launch; 4 killed (24 → 20) |
+| 3, unescorted, armed at 873 m just after take-off | Spiralled 2 min 20 over its field to climb, then flew straight. The garrison was reinforced 3 min after its arming: the group spawned again, new unit ids, and its 7 `AttackUnit` were dropped (`attack-unit-on-a-respawned-unit-is-dropped`). Turned home at its egress with its 84 bombs. | nothing |
+| 4, unescorted, armed only at its altitude | Its own route (all tasks on the take-off point) held it at ~930 m all the way; never at its altitude, never armed guided; released its 84 GBU-38 as a carpet 25 km out, at 930 m. | nothing (33 → 33) |
+
+Fixed in the branch after these runs: the SEAD's attacks at its push point (measured in raid 2), the SEAD waiting for its zone to be in the world, the guided bomber armed at its altitude, and armed again when its targets spawned again (unit-tested; not yet seen in game).
+
+Open, for David: the unescorted bomber's route. (a) a climb point carrying its tasks, as the escorted raids' hold-and-push gives them (recommended; also fixes the AI raids without SEAD, never measured); (b) arm it at take-off whatever its altitude (the 2-minute spiral back); (c) leave the unescorted raid out of this lot.
+

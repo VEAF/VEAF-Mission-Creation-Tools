@@ -11,3 +11,14 @@ On a copy of the campaign mission carrying the bridge (`Campagne_Oronte_R60.miz`
 4. The code of this lot loaded in the mission: a raid bought in the shop, escorted then unescorted.
 
 Done when: the numbers are in the PRD, and any surprising DCS behaviour is in `known-limitations.yaml`.
+
+## Left to measure (next DCS session)
+
+Steps 1–3 done, step 4 half done: the escorted raid works (PRD, *The bought raids*); the unescorted one does not.
+
+1. Wait for David's choice on the unescorted bomber's route (PRD, last paragraph), then implement it.
+2. Load the branch's `veafCampaignOps.lua` and `veafCampaignEconomy.lua` in the running mission (probe `reload2.lua` in `D:\dev\_VEAF	mpaid-checks-2026-12-08\`, which keeps the state but not `effects`; then `pay.lua`).
+3. Buy `bomber_alone` on Idlib (`buy2.lua`), with deadlines set before: at its altitude and armed within 8 min, release within 20 min, stop at 23 min whatever happens. Compare each position with the one before (`track.lua`, every 20 s).
+4. Once armed, spawn Idlib's garrison group again (`zone:spawnGroup(1)`): `dcs.log` must show "its targets were spawned again" within 10 s, and the bomber must still release.
+5. A new raid needs the last raid's aircraft gone first (`closeold.lua`, then `clear.lua`): the group names are reused per field.
+

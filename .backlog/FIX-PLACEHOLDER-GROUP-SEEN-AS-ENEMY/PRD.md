@@ -1,6 +1,6 @@
 # FIX-PLACEHOLDER-GROUP-SEEN-AS-ENEMY — the build's hidden placeholder group is an enemy for the scripts
 
-Status: 🔄 in-progress
+Status: ✅ done
 
 ## Read (2026-12-07)
 
@@ -13,9 +13,17 @@ It is the build's placeholder: `mission_builder/coalition_placeholder.py` inject
 Option (a): the runtime destroys the placeholders when the mission starts, provided a country whose only group is gone still accepts `coalition.addGroup` — the persistent campaign creates every red unit that way.
 Option (b), if that fails: exclude `VEAF-placeholder-*` from every enemy search.
 
-## Measure
+## Measure (2026-12-08, DCS 2.9.32, single player on DAVID-BUREAU)
 
-`coalition.addGroup` for a country whose only group was destroyed: **not measured yet** — DCS was not running on the workstation on 2026-12-08. The procedure is item R60 of `DCS-SESSION-TODO.md`. The lot does not close before it is run; a negative result switches it to option (b).
+Mission: a copy of the Oronte campaign mission (`Campagne_Oronte_fatcowtest2.miz`, bridge included) with the branch's `veaf.destroyBuildPlaceholders()` grafted into `veaf-scripts.lua` at the same place as in `veaf.lua`, stamped `r60-20261208`. Read through the bridge (`POST /api/exec`).
+
+- In the `.miz`, Russia (country 0) holds exactly one group: `VEAF-placeholder-red`. CJTF Red (81) holds 97.
+- `dcs.log`, 08:03:39.634: `Destroyed the build placeholder group [VEAF-placeholder-red]`, when the scripts load.
+- t = 15 s: `Group.getByName("VEAF-placeholder-red")` is nil; 48 red groups alive, **12 of them Russian** — all created by the campaign with `coalition.addGroup` after the placeholder was gone.
+- `coalition.addGroup(country.id.RUSSIA, GROUND, one LUV Tigr)` through the bridge: `ok=true exists=true`; 3 s later the group has 1 unit, country 0.
+- No `ERROR` line from the scripts in `dcs.log`.
+
+A country whose only group is destroyed at runtime still accepts new groups: option (a) holds. DCS behaved as expected, so nothing goes to `known-limitations.yaml`.
 
 ## Scope
 

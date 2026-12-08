@@ -59,24 +59,6 @@ R36 (the C-130 on Ramstein stand #111, 997 m out, reads `EQUIPMENT (AB_Ramstein)
 removed; GermanyCW turned out to have type-100 stands, so M2 was not needed. R4's answer — a C-130 on a
 `100` is moved up to 1 473 m away or seated inside a hangar — is in `known-limitations.yaml`.
 
-### R60. A country whose only group was destroyed still accepts `coalition.addGroup` — **no pilot needed, gates `FIX-PLACEHOLDER-GROUP-SEEN-AS-ENEMY`**
-
-Branch `fix/placeholder-group-seen-as-enemy`. The build injects a hidden ground group `VEAF-placeholder-<side>` when a side has no unit (`coalition_placeholder.py`); the fix destroys it when the VEAF scripts load, so no script sees it as an enemy. The persistent campaign creates every red unit with `coalition.addGroup` on that country. What the mocks cannot show: whether DCS still accepts a group for a country whose last group is gone.
-
-**Prepare**: a scratch mission built from the branch with **no red unit at all** (the build then injects `VEAF-placeholder-red`, a Russian LUV Tigr on the red bullseye), the bridge on, security off. Start it; no slot to take beyond spectator.
-
-1. In `dcs.log`, grep `placeholder`.
-   - **A line saying `VEAF-placeholder-red` was destroyed**: the fix ran.
-   - **No such line**: the scripts the mission loads are not the branch's — stop.
-2. Through the bridge (`POST /api/exec`), wait 5 s after mission start, then run
-   `local n = 0 for _, g in pairs(coalition.getGroups(coalition.side.RED) or {}) do n = n + 1 end return "red groups=" .. n .. " placeholder=" .. tostring(Group.getByName("VEAF-placeholder-red") ~= nil)`.
-   - **`red groups=0 placeholder=false`**: the red country holds no group any more — the case to measure.
-3. Through the bridge, run
-   `local bull = coalition.getMainRefPoint(coalition.side.RED) local ok, g = pcall(coalition.addGroup, country.id.RUSSIA, Group.Category.GROUND, { name = "TEST-R60", task = "Ground Nothing", units = { { name = "TEST-R60-1", type = "LUV Tigr", x = bull.x + 200, y = bull.z + 200, heading = 0, skill = "Average" } } }) return "ok=" .. tostring(ok) .. " exists=" .. tostring(ok and g ~= nil and g:isExist())`,
-   then 3 s later `return tostring(Group.getByName("TEST-R60") and Group.getByName("TEST-R60"):getSize())`.
-   - **`ok=true exists=true`, then `1`**: creation still works — option (a) holds; write the result in the lot's PRD and close this item.
-   - **`ok=false`, `exists=false`, or `nil`**: DCS refuses a country with no group left — option (a) is dead; switch the lot to option (b), excluding `VEAF-placeholder-*` from every enemy search.
-
 ### R58. A menu reserved to one side is not shown to the other side's slot (#1317) — **no pilot needed**
 
 Branch `fix/1317-human-group-coalition`. `veafRadio` now records each human group's side from the birth event (`unitCoalition`); before, it stayed `nil` and every side guard let every group through. On the mocks: a blue and a red group get their side, and a blue per-pilot menu is rendered for the blue group only. What the mocks cannot show: what DCS hands over for a real slot, and for a dynamic slot.

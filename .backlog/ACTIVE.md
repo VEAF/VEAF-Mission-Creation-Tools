@@ -6,10 +6,6 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
-### [FIX-PLACEHOLDER-GROUP-SEEN-AS-ENEMY](FIX-PLACEHOLDER-GROUP-SEEN-AS-ENEMY/PRD.md) · 🔄
-
-The build's hidden placeholder group (`VEAF-placeholder-<side>`, kept so DCS does not drop an empty side's country) is alive for the scripts: on 2026-12-07 a red one stopped a blue supply convoy on the Oronte campaign. The runtime now destroys it when `veaf.lua` loads (David's option (a), 2026-12-07); closes once R60 of `DCS-SESSION-TODO.md` shows `coalition.addGroup` still works for the emptied country.
-
 ### [FEAT-CAMPAIGN-SITAC-PARITY](FEAT-CAMPAIGN-SITAC-PARITY/PRD.md) · 🔄
 
 A real full-screen campaign map on the website, with a clean UI, carrying the 12 features the old SITAC had and the new one lost or half-kept (ruler, ranking and stats, cursor coordinates and formats, markpoints, settings, objectives, zoom labels, sortable tables, missions on the map, ejected pilots, freshness, language), and the convoy truck placed at the convoy's real progress for the game master or once detected (today always at two thirds of the line). The embedded view becomes a compact map. One repository (`VEAF/website-2026`), four tickets, mockup approved by David first (2026-12-07). Merged in VEAF/website-2026#252; VMCT names each convoy's group in the `sitac` block (#1449). Ticket 05 (David, 2026-12-07): sleeping zones seen at a glance, and why a zone is awake for the game master.

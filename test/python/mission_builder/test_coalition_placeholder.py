@@ -179,3 +179,32 @@ def test_junk_in_the_tree_counts_as_empty_rather_than_raising() -> None:
 
     for coalition in ({"country": "not a table"}, {"country": ["a string"]}, {}, {"country": None}):
         assert _coalition_unit_count(coalition) == 0, coalition
+
+
+# --------------------------------------------------------------------------------------------
+# FIX-PLACEHOLDER-GROUP-SEEN-AS-ENEMY: the runtime destroys the placeholders by name when
+# veaf.lua loads. A name changed here and not there would leave a hidden group alive for the
+# scripts, which read it as an enemy.
+# --------------------------------------------------------------------------------------------
+
+
+def test_the_runtime_destroys_every_placeholder_name_the_build_injects() -> None:
+    import re
+    from pathlib import Path
+
+    veaf_lua = (Path(__file__).parents[3] / "src" / "scripts" / "veaf" / "veaf.lua").read_text(encoding="utf-8")
+    declared = re.search(r"veaf\.BUILD_PLACEHOLDER_GROUPS = \{([^}]*)\}", veaf_lua)
+    assert declared is not None, "veaf.BUILD_PLACEHOLDER_GROUPS not found in veaf.lua"
+    runtime_names = set(re.findall(r'"([^"]+)"', declared.group(1)))
+
+    mission = _mission(blue_units=False, red_units=False)
+    ensure_coalitions_populated(mission)
+    built_names = {
+        group["name"]
+        for side in ("blue", "red")
+        for country in mission["coalition"][side]["country"]
+        for group in country.get("vehicle", {}).get("group", [])
+    }
+
+    assert built_names == {"VEAF-placeholder-blue", "VEAF-placeholder-red"}
+    assert built_names == runtime_names

@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [FEAT-CAMPAIGN-SITAC-WEATHER](FEAT-CAMPAIGN-SITAC-WEATHER/PRD.md) · ⬜
+
+The SITAC shows the weather: a mission weather panel from what the website already receives from the bot, and each airfield's QNH, QFE, wind and temperature in its zone popup, computed by VMCT with the ATIS functions. Two tickets over VMCT and the website. Decided by David (2026-12-10, options a + b).
+
 ### [FEAT-CAMPAIGN-SITAC-ELEVATION](FEAT-CAMPAIGN-SITAC-ELEVATION/PRD.md) · ⬜
 
 A height with every SITAC coordinate: altitude for aircraft, DCS terrain elevation for ground units, zones, wrecks and markpoints. A markpoint asks a new bot route for DCS's elevation, MGRS and lat/lon, which also frees ticket 06 of FEAT-CAMPAIGN-SITAC-UNITS from its measure. Three tickets over VMCT, the bot plugin and the website. Asked by David (2026-12-10).

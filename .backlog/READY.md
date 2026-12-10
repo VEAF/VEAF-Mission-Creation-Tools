@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [FIX-CAMPAIGN-SITAC-SUPPORT-ORBIT](FIX-CAMPAIGN-SITAC-SUPPORT-ORBIT/PRD.md) · ⬜
+
+The SITAC draws the tankers' and AWACS' Mission Editor orbit, cached once, while the SUPPORT module and the players' move markers send them elsewhere. Record the orbit `veafMove.moveTanker` gives and send that one. Reported by David (2026-12-10).
+
 ### [DOC-SCREENSHOTS-SITAC-RADIO](DOC-SCREENSHOTS-SITAC-RADIO/PRD.md) · ⬜
 
 Add screenshots to the two pilot pages written for 6.43.0, the campaign map on veaf.org and the SRS radio in the browser, which are text only. Start from the screenshots David takes for the Discord announcement. Asked by David (2026-12-08).

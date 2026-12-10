@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT](FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT/PRD.md) · ⬜
+
+The SITAC shows no enemy aircraft, not even to the game master. Send the enemy AI aircraft in the `units` list: all of them to the game master, the ones a players' side AWACS or EWR detects to the advanced pilot. Four tickets over VMCT, the bot plugin and the website. Decided by David (2026-12-10, options a + b).
+
 ### [FIX-CAMPAIGN-SITAC-SUPPORT-ORBIT](FIX-CAMPAIGN-SITAC-SUPPORT-ORBIT/PRD.md) · ⬜
 
 The SITAC draws the tankers' and AWACS' Mission Editor orbit, cached once, while the SUPPORT module and the players' move markers send them elsewhere. Record the orbit `veafMove.moveTanker` gives and send that one. Reported by David (2026-12-10).

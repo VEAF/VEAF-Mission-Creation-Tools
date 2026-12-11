@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [FEAT-CAMPAIGN-SITAC-RADAR-VECTORS](FEAT-CAMPAIGN-SITAC-RADAR-VECTORS/PRD.md) · ⬜
+
+A « Radar » switch on the real-time SITAC, for a GCI or an air controller: each aircraft pointed along its heading, with a speed vector, a 60 s trail and a data block (callsign, altitude, ground speed). Website only, from the live feed. Asked by David (2026-12-11).
+
 ### [FIX-CAMPAIGN-CONVOY-INTEL-REMINDER](FIX-CAMPAIGN-CONVOY-INTEL-REMINDER/PRD.md) · ⬜
 
 An enemy column is reported once, at its departure: pilots who join later, or missed 20 s of text, never hear of it (Jisr al-Shughur, 2026-12-11). A reminder of the reported columns still on the road when a pilot takes a slot, and one alert to the side when an assault column comes within 15 km of its target. Decided by David (2026-12-11, options a + b).

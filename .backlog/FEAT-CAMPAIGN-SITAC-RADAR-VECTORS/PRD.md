@@ -1,4 +1,4 @@
-# FEAT-CAMPAIGN-SITAC-RADAR-VECTORS — a radar picture of the aircraft in real time, for a GCI or an air controller
+# FEAT-CAMPAIGN-SITAC-RADAR-VECTORS — a radar picture of the aircraft in real time, for a GCI or an air traffic controller
 
 Status: ⬜ ready
 
@@ -30,6 +30,6 @@ Starts after FEAT-CAMPAIGN-SITAC-REALTIME is checked in game. Works for the play
 
 ## Out of scope
 
-- Who may use real time: the game master, and the GCI role of [FEAT-CAMPAIGN-SITAC-GCI-ROLE](../FEAT-CAMPAIGN-SITAC-GCI-ROLE/PRD.md) (decided by David, 2026-12-11).
+- Who may use real time: the game master, and the controller role (GCI and air traffic control) of [FEAT-CAMPAIGN-SITAC-CONTROLLER-ROLE](../FEAT-CAMPAIGN-SITAC-CONTROLLER-ROLE/PRD.md) (decided by David, 2026-12-11).
 - The friendly AI aircraft (tankers, AWACS, friendly CAP) in the live feed.
 - Bearing and range tools (BRAA from the bullseye or from an aircraft).

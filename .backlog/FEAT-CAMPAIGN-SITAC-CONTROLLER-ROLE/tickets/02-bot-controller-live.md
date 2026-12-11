@@ -1,4 +1,4 @@
-# 02 — The bot serves a filtered live table to the GCI role
+# 02 — The bot serves a filtered live table to the controller role
 
 Status: ⬜ ready
 

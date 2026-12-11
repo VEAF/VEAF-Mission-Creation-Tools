@@ -4,13 +4,13 @@
 
 Lots written up and ready to take.
 
-### [FEAT-CAMPAIGN-SITAC-GCI-ROLE](FEAT-CAMPAIGN-SITAC-GCI-ROLE/PRD.md) · ⬜
+### [FEAT-CAMPAIGN-SITAC-CONTROLLER-ROLE](FEAT-CAMPAIGN-SITAC-CONTROLLER-ROLE/PRD.md) · ⬜
 
-A website role `gci`: the advanced pilot's picture (his side and the enemy aircraft its radars detect) in real time, with the Radar layer, filtered by the bot so an undetected enemy never reaches him. Three tickets over VMCT, the bot plugin and the website; after SITAC-REALTIME and SITAC-ENEMY-AIRCRAFT. Decided by David (2026-12-11).
+A website role « Contrôleur » (GCI and air traffic control): the advanced pilot's picture (his side and the enemy aircraft its radars detect) in real time, with the Radar layer, filtered by the bot so an undetected enemy never reaches him. Three tickets over VMCT, the bot plugin and the website; after SITAC-REALTIME and SITAC-ENEMY-AIRCRAFT. Decided by David (2026-12-11).
 
 ### [FEAT-CAMPAIGN-SITAC-RADAR-VECTORS](FEAT-CAMPAIGN-SITAC-RADAR-VECTORS/PRD.md) · ⬜
 
-A « Radar » switch on the real-time SITAC, for a GCI or an air controller: each aircraft pointed along its heading, with a speed vector, a 60 s trail and a data block (callsign, altitude, ground speed). Website only, from the live feed. Asked by David (2026-12-11).
+A « Radar » switch on the real-time SITAC, for a GCI or an air traffic controller: each aircraft pointed along its heading, with a speed vector, a 60 s trail and a data block (callsign, altitude, ground speed). Website only, from the live feed. Asked by David (2026-12-11).
 
 ### [FIX-CAMPAIGN-CONVOY-INTEL-REMINDER](FIX-CAMPAIGN-CONVOY-INTEL-REMINDER/PRD.md) · ⬜
 

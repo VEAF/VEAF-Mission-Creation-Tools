@@ -122,6 +122,10 @@ A "Real-time" switch for the game master on the website map: while it is on, the
 
 ## ⏸ Paused
 
+### [FEAT-CAMPAIGN-SITAC-ACTIONS](FEAT-CAMPAIGN-SITAC-ACTIONS/PRD.md) · ⏸
+
+Act in the running mission from the SITAC: VEAF marker commands at a map point (smoke, illumination, `-shell`…) and the players' campaign menus (shop…), at the security level of the user's website role, traced and rate-limited. Four tickets over VMCT, the bot plugin and the website. Written for later on David's word (2026-12-11).
+
 ### [FEAT-ASSIST-AUTHORING](FEAT-ASSIST-AUTHORING/PRD.md) · ⏸
 
 Guided checklists written by an instructor (`control: bouton power sur main pwr`) instead of element ids, through a deterministic matcher. Delivered in #651; ticket 05 (another aircraft) paused by David.

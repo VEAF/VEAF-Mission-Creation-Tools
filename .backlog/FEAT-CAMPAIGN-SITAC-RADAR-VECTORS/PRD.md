@@ -1,4 +1,4 @@
-# FEAT-CAMPAIGN-SITAC-RADAR-VECTORS — a radar picture of the aircraft in real time, and the same information on the ground units
+# FEAT-CAMPAIGN-SITAC-RADAR-VECTORS — a controller's scope on the real-time SITAC, LotATC's interface without its radar simulation, and the same information on the ground units
 
 Status: ⬜ ready
 
@@ -8,7 +8,8 @@ Origin: David, 2026-12-11: « on pourrait avoir optionnellement une trace (comme
 
 - The live feed of [FEAT-CAMPAIGN-SITAC-REALTIME](../FEAT-CAMPAIGN-SITAC-REALTIME/PRD.md) sends every second each player's aircraft with position, altitude, heading (degrees true) and speed (m/s).
 - [FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT](../FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT/PRD.md) adds the enemy AI aircraft to that feed, at the same rate, with the same fields.
-- So the data is there: this lot is drawing only, on the website.
+- So the data for the picture is there: the scope is drawing on the website; threat circles, fuel and weapons, and the transponder need data the mission or the bot does not send yet (tickets 09 to 11).
+- LotATC 4 runs on the Campagne server already (`dcs.log`: « LotAtc 4 DCS by DArt »). Its client manual (pages read on 2026-12-11 are labelled 3.0) is the model for the interface: <https://www.lotatc.com/documentation/manual/lotatc_client/first-step/>.
 
 ## Decisions (David, 2026-12-11)
 
@@ -28,18 +29,43 @@ Origin: David, 2026-12-11: « on pourrait avoir optionnellement une trace (comme
   - name, type, ground speed, heading, and the terrain elevation of [FEAT-CAMPAIGN-SITAC-ELEVATION](../FEAT-CAMPAIGN-SITAC-ELEVATION/PRD.md) as their altitude;
   - in the 60 s view and in real time alike, so VMCT must send heading and speed for ground units (today it sends neither), and the bot must let them through the views that see the unit.
 
+## LotATC as the model (David, 2026-12-11)
+
+« Sans la partie compliquée (simu radar), c'est l'interface qui m'intéresse. » Then « oui ta reco » on the list below.
+
+Taken, beyond tickets 01 and 02:
+- **Scope finish** (in tickets 01 and 02): minute marks on the speed vector; trail length and interval set by the user; a short data block at rest and the full one on hover; a block dragged aside or hidden from its contact; blocks moved apart when they overlap.
+- **BRAA and bullseye** (ticket 06): a line between two references (aircraft, airfield, bullseye) giving bearing, range, altitude and time to intercept, following both; the cursor's bearing and range from the side's bullseye in the footer (« B 037/42 NM »).
+- **Filters** (ticket 07): altitude and speed bands, kind (aircraft, helicopter, ground, weapon); a filtered contact faded or hidden.
+- **Track list and selection** (ticket 08): a sortable, searchable list of the contacts; a pinned contact sheet; follow a contact (the map keeps it centred); range rings around a contact.
+- **Threat circles** (ticket 09): the reach of each air defence site, for the views that see the unit (an advanced pilot sees those of the enemy units he already sees, the game master all).
+- **Fuel and weapons** (ticket 10): of the players' side aircraft, as data block fields, what LotATC calls datalink data: bingo fuel and Winchester seen at a glance.
+- **Transponder and callsign** (ticket 11): the IFF codes a pilot sets in SRS, shown in his data block beside the callsign typed on the website ([VEAF/website-2026#269](https://github.com/VEAF/website-2026/issues/269)), so the controller ties a voice to a track.
+
+Later, not in this lot: military symbols (APP-6) by classification; an airfield view with aircraft to scale and an approach window, with [FEAT-SITAC-AIRFIELD-DIAGRAMS](../FEAT-SITAC-AIRFIELD-DIAGRAMS/PRD.md).
+
+Left out:
+- **Radar coverage**: the real one is a line-of-sight computation over the terrain per radar and target altitude; a plain circle at nominal range would show as covered a low aircraft the relief hides.
+- **Track numbers** for unidentified enemy contacts: we do not tell « detected » from « identified »; a detected aircraft comes with its type.
+
 ## Scope
 
 | # | Ticket | Repository |
 |---|---|---|
 | 01 | [The « Radar » switch: heading, speed vector, trail](tickets/01-site-radar-layer.md) | `VEAF/website-2026` |
 | 02 | [The data block, configurable globally and per contact](tickets/02-site-data-block.md) | `VEAF/website-2026` |
-
 | 03 | [Ground units carry heading and speed](tickets/03-ground-heading-speed.md) | VMCT (this one) |
 | 04 | [The bot lets heading and speed through for ground units](tickets/04-bot-ground-keys.md) | `VEAF/DCSServerBot` |
 | 05 | [The ground unit popup: name, type, speed, heading, elevation](tickets/05-site-ground-popup.md) | `VEAF/website-2026` |
+| 06 | [BRAA and the bullseye readout](tickets/06-site-braa-bullseye.md) | `VEAF/website-2026` |
+| 07 | [Filters](tickets/07-site-filters.md) | `VEAF/website-2026` |
+| 08 | [Track list and selection](tickets/08-site-track-list.md) | `VEAF/website-2026` |
+| 09 | [Threat circles](tickets/09-threat-circles.md) | VMCT, `VEAF/DCSServerBot`, `VEAF/website-2026` |
+| 10 | [Fuel and weapons of the players' side aircraft](tickets/10-fuel-weapons.md) | VMCT, `VEAF/DCSServerBot`, `VEAF/website-2026` |
+| 11 | [Transponder from SRS, beside the typed callsign](tickets/11-transponder.md) | `VEAF/DCSServerBot`, `VEAF/website-2026` |
 
-Tickets 01 and 02 can go first, alone (website only). Tickets 03, 04, 05 in that order; 05 shares the website PR with 01 and 02 if they are not merged yet.
+Order: the website-only tickets (01, 02, 06, 07, 08) first, in one website PR. Then the tickets that need data (03 to 05, 09, 10, 11): one VMCT PR for what the mission sends (03, 09, 10), then the bot, then the website.
+Ticket 11 starts by checking that the SRS server publishes the IFF codes and that the bot can read them; if not, it stops there and says so.
 
 Starts after FEAT-CAMPAIGN-SITAC-REALTIME is checked in game. Works for the players' aircraft at once, and for the enemy AI aircraft once FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT is delivered.
 
@@ -47,4 +73,4 @@ Starts after FEAT-CAMPAIGN-SITAC-REALTIME is checked in game. Works for the play
 
 - Who may use real time: the game master, and the controller role (GCI and air traffic control) of [FEAT-CAMPAIGN-SITAC-CONTROLLER-ROLE](../FEAT-CAMPAIGN-SITAC-CONTROLLER-ROLE/PRD.md) (decided by David, 2026-12-11).
 - The friendly AI aircraft (tankers, AWACS, friendly CAP) in the live feed.
-- Bearing and range tools (BRAA from the bullseye or from an aircraft).
+- Radar coverage and track numbers (see above).

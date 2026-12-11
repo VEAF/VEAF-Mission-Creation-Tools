@@ -18,7 +18,7 @@ A website role « Contrôleur » (GCI and air traffic control): the advanced pil
 
 ### [FEAT-CAMPAIGN-SITAC-RADAR-VECTORS](FEAT-CAMPAIGN-SITAC-RADAR-VECTORS/PRD.md) · ⬜
 
-A « Radar » switch on the real-time SITAC, for a GCI or an air traffic controller: each aircraft pointed along its heading, with a speed vector, a 60 s trail and a data block (name, type, altitude, speed, heading) configurable globally and per contact; ground units show the same information in their popup. Website first, then heading and speed for ground units through VMCT and the bot. Asked by David (2026-12-11).
+A controller's scope on the real-time SITAC, LotATC's interface without its radar simulation: heading, speed vector, trail, configurable data blocks, BRAA and bullseye, filters, track list, threat circles, fuel and weapons, SRS transponder; ground units show heading and speed in their popup. Eleven tickets, website first, then VMCT and the bot for the new data. Decided by David (2026-12-11).
 
 ### [FIX-CAMPAIGN-CONVOY-INTEL-REMINDER](FIX-CAMPAIGN-CONVOY-INTEL-REMINDER/PRD.md) · ⬜
 

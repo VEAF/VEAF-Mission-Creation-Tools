@@ -30,6 +30,6 @@ Starts after FEAT-CAMPAIGN-SITAC-REALTIME is checked in game. Works for the play
 
 ## Out of scope
 
-- Who may use real time: today the game master only. A GCI or controller who is not game master needs a role of his own (his side and what its radars detect, in real time); that is a separate decision.
+- Who may use real time: the game master, and the GCI role of [FEAT-CAMPAIGN-SITAC-GCI-ROLE](../FEAT-CAMPAIGN-SITAC-GCI-ROLE/PRD.md) (decided by David, 2026-12-11).
 - The friendly AI aircraft (tankers, AWACS, friendly CAP) in the live feed.
 - Bearing and range tools (BRAA from the bullseye or from an aircraft).

@@ -26,6 +26,7 @@ Two repositories: this repository (the airfield weather in the block), the websi
 | 01 | [The `sitac` block carries each airfield's weather](tickets/01-airfield-weather.md) |
 | 02 | [The website shows the mission weather and the airfield weather](tickets/02-site-weather.md) |
 | 03 | [The runway in service and the clouds in an airfield's popup](tickets/03-runway-and-clouds.md) (David, 2026-12-12) |
+| 04 | [The mission's clouds in the weather panel, and a popup that does not blink](tickets/04-mission-clouds-and-steady-popup.md) (David, 2026-12-12) |
 
 ## Out of scope
 

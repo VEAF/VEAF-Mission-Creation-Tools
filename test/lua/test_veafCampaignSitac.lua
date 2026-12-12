@@ -152,6 +152,8 @@ function TestCampaignSitac:setUp()
     getPlayers = coalition.getPlayers,
     getTankerData = veaf.getTankerData,
     getGroupData = veaf.getGroupData,
+    getAirbase = Airbase.getByName,
+    weather = veafWeather,
   }
   veafEventHandler.callbacks = {}
   land.getSurfaceType = function()
@@ -185,6 +187,8 @@ function TestCampaignSitac:tearDown()
   veafSupport, csar = self.saved.support, self.saved.csar
   coalition.getPlayers, veaf.getTankerData = self.saved.getPlayers, self.saved.getTankerData
   veaf.getGroupData = self.saved.getGroupData
+  Airbase.getByName = self.saved.getAirbase
+  veafWeather = self.saved.weather
   veafCampaign.supportRoutes = {}
   veafCampaign.data = nil
   veafCampaign.listeners = {}
@@ -254,6 +258,79 @@ function TestCampaignSitac:test_a_zone_says_whether_it_is_awake()
   local sitac = veafCampaign.stateTable().sitac
   luaunit.assertTrue(sitacZone(sitac, "Anadan").awake)
   luaunit.assertFalse(sitacZone(sitac, "Kafr Naya").awake)
+end
+
+--- FEAT-CAMPAIGN-SITAC-WEATHER 01: an airfield zone carries the weather the ATIS gives at its airbase.
+--- `veafWeather.sitacWeather` itself, and its agreement with the ATIS, are tested in test_veafWeather.lua.
+
+--- Airbases by name, each of a category, at a point of its own; and a `veafWeather` that records the points it reads.
+local function airbasesAndWeather(self, categories)
+  Airbase.getByName = function(name)
+    local category = categories[name]
+    if category == nil then
+      return nil
+    end
+    return {
+      getDesc = function()
+        return { category = category }
+      end,
+      getPoint = function()
+        return { x = 1000, y = 350, z = 2000, name = name }
+      end,
+    }
+  end
+  self.weatherPoints = {}
+  local points = self.weatherPoints
+  veafWeather = {
+    sitacWeather = function(vec3)
+      table.insert(points, vec3.name)
+      return { qnh_hpa = 1016, wind_from_mag = 85 }
+    end,
+  }
+end
+
+function TestCampaignSitac:test_an_airfield_zone_carries_the_weather_at_its_airbase()
+  airbasesAndWeather(self, { Minakh = Airbase.Category.AIRDROME })
+  local sitac = veafCampaign.stateTable().sitac
+  luaunit.assertEquals(sitacZone(sitac, "Minakh").weather, { qnh_hpa = 1016, wind_from_mag = 85 })
+  -- read at the airbase's own point, as the ATIS reads it, and once per write
+  luaunit.assertEquals(self.weatherPoints, { "Minakh" })
+end
+
+function TestCampaignSitac:test_a_town_zone_carries_no_weather()
+  airbasesAndWeather(self, { Minakh = Airbase.Category.AIRDROME })
+  local sitac = veafCampaign.stateTable().sitac
+  luaunit.assertNil(sitacZone(sitac, "Kafr Naya").weather)
+  luaunit.assertNil(sitacZone(sitac, "Tal Rifaat").weather)
+end
+
+function TestCampaignSitac:test_a_farp_zone_carries_no_weather()
+  airbasesAndWeather(self, { Minakh = Airbase.Category.AIRDROME, ["FARP Anadan"] = Airbase.Category.HELIPAD })
+  veafCampaign.zones["Anadan"].entry.airbase = "FARP Anadan"
+  local sitac = veafCampaign.stateTable().sitac
+  luaunit.assertNil(sitacZone(sitac, "Anadan").weather)
+  luaunit.assertEquals(self.weatherPoints, { "Minakh" })
+end
+
+function TestCampaignSitac:test_an_airfield_missing_from_the_map_carries_no_weather()
+  airbasesAndWeather(self, {})
+  luaunit.assertNil(sitacZone(veafCampaign.stateTable().sitac, "Minakh").weather)
+end
+
+function TestCampaignSitac:test_without_the_weather_module_the_block_is_written_without_weather()
+  airbasesAndWeather(self, { Minakh = Airbase.Category.AIRDROME })
+  veafWeather = nil
+  luaunit.assertNil(sitacZone(veafCampaign.stateTable().sitac, "Minakh").weather)
+end
+
+function TestCampaignSitac:test_a_weather_error_leaves_the_zone_without_weather_and_the_block_written()
+  airbasesAndWeather(self, { Minakh = Airbase.Category.AIRDROME })
+  veafWeather.sitacWeather = function()
+    error("atmosphere unavailable")
+  end
+  local sitac = veafCampaign.stateTable().sitac
+  luaunit.assertNil(sitacZone(sitac, "Minakh").weather)
+  luaunit.assertEquals(sitacZone(sitac, "Minakh").owner, "blue")
 end
 
 --- FEAT-CAMPAIGN-SITAC-PARITY 05: the game master sees on the website why a zone is awake. The block carries what

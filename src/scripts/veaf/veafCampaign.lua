@@ -4927,6 +4927,25 @@ function veafCampaign.sitacSupply()
   return supply
 end
 
+--- The weather the ATIS gives at an airfield zone's airbase, for the sitac block (FEAT-CAMPAIGN-SITAC-WEATHER 01), or
+--- nil: a FARP or a town has none (`hasRunway`), nor a mission without `veafWeather`. A failure is logged and leaves
+--- the zone without weather: the block is still written.
+--- @param zone table the zone
+--- @return table|nil `veafWeather.sitacWeather` at the airbase's point
+local function sitacAirfieldWeather(zone)
+  if not (veafWeather and veafWeather.sitacWeather and veafCampaign.hasRunway(zone)) then
+    return nil
+  end
+  local ok, weather = pcall(function()
+    return veafWeather.sitacWeather(Airbase.getByName(zone.entry.airbase):getPoint())
+  end)
+  if not ok then
+    veaf.loggers.get(veafCampaign.Id):warn("zone [%s]: no weather for the sitac: %s", zone.name, tostring(weather))
+    return nil
+  end
+  return weather
+end
+
 --- What a web map outside DCS needs to draw the campaign (FEAT-CAMPAIGN-SITAC-STATE): positions in lat/lon,
 --- kinds, links, and counts only. The garrison's composition stays out: the intelligence rule hides it until
 --- the zone is reconnoitred, and the map is public. Rebuilt at every save; the reload never reads it.
@@ -4972,6 +4991,7 @@ function veafCampaign.sitacTable(withoutUnits)
         -- zone has one while it waits for a place: the website shows it to the game master only, the bot's lower
         -- views drop it (FEAT-CAMPAIGN-SITAC-PARITY 05)
         wake_reason = zone.wakeReason,
+        weather = sitacAirfieldWeather(zone),
       })
     end
   end

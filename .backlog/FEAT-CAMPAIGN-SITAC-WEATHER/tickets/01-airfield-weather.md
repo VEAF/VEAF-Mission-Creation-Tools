@@ -1,6 +1,6 @@
 # 01 — The `sitac` block carries each airfield's weather
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 
 ## What
 

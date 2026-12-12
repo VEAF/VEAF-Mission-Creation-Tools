@@ -4927,21 +4927,21 @@ function veafCampaign.sitacSupply()
   return supply
 end
 
---- The mission's weather for the sitac block's weather panel (FEAT-CAMPAIGN-SITAC-WEATHER 04): `clouds`, with the base in
---- feet above SEA LEVEL (an airfield's popup gives it above the ground). A DCS cloud preset has a density of 0 in the
---- mission, so the website cannot read its clouds from the bot's server weather. Nil with no clouds or no `veafWeather`;
---- a failure is logged and leaves the block without it.
---- @return table|nil `{ clouds = ... }`
+--- The mission's weather for the sitac block's weather panel (FEAT-CAMPAIGN-SITAC-WEATHER 04 and 05), the panel's one
+--- source: `veafWeather.sitacMissionWeather`, the ATIS at a sea-level point (cloud base in feet above SEA LEVEL; an
+--- airfield's popup gives it above the ground). Nil without `veafWeather`; a failure is logged and leaves the block
+--- without it.
+--- @return table|nil
 local function sitacMissionWeather()
-  if not (veafWeather and veafWeather.sitacMissionClouds) then
+  if not (veafWeather and veafWeather.sitacMissionWeather) then
     return nil
   end
-  local ok, clouds = pcall(veafWeather.sitacMissionClouds, { x = 0, y = 0, z = 0 })
+  local ok, weather = pcall(veafWeather.sitacMissionWeather, { x = 0, y = 0, z = 0 })
   if not ok then
-    veaf.loggers.get(veafCampaign.Id):warn("no mission clouds for the sitac: %s", tostring(clouds))
+    veaf.loggers.get(veafCampaign.Id):warn("no mission weather for the sitac: %s", tostring(weather))
     return nil
   end
-  return clouds and { clouds = clouds } or nil
+  return weather
 end
 
 --- The weather the ATIS gives at an airfield zone's airbase, for the sitac block (FEAT-CAMPAIGN-SITAC-WEATHER 01), or

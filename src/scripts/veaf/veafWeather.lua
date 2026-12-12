@@ -81,6 +81,45 @@ local _dcsPresetDensity = {
   ["NEWRAINPRESET4"] = { 8, true, nil }, -- LR4 -- OVC
 }
 
+-- The cloud base range of each DCS cloud preset, in metres above the sea, `presetAltMin` / `presetAltMax` in DCS's
+-- `Config\Effects\clouds.lua` (DCS World OpenBeta Server, read 2026-12-12, FEAT-CAMPAIGN-SITAC-WEATHER 05). The Mission
+-- Editor keeps a preset's base inside it; a mission written by a tool may not (the Campagne mission had Preset1 at 0).
+local _dcsPresetBaseRange = {
+  ["Preset1"] = { 840, 4200 },
+  ["Preset2"] = { 1260, 2520 },
+  ["Preset3"] = { 840, 2520 },
+  ["Preset4"] = { 1260, 2520 },
+  ["Preset5"] = { 1260, 4620 },
+  ["Preset6"] = { 1260, 4200 },
+  ["Preset7"] = { 1680, 5040 },
+  ["Preset8"] = { 3780, 5460 },
+  ["Preset9"] = { 1680, 3780 },
+  ["Preset10"] = { 1260, 4200 },
+  ["Preset11"] = { 2520, 5460 },
+  ["Preset12"] = { 1680, 3360 },
+  ["Preset13"] = { 1680, 3360 },
+  ["Preset14"] = { 1680, 3360 },
+  ["Preset15"] = { 840, 5040 },
+  ["Preset16"] = { 1260, 4200 },
+  ["Preset17"] = { 0, 2520 },
+  ["Preset18"] = { 0, 3780 },
+  ["Preset19"] = { 0, 2940 },
+  ["Preset20"] = { 0, 3780 },
+  ["Preset21"] = { 1260, 4200 },
+  ["Preset22"] = { 420, 4200 },
+  ["Preset23"] = { 840, 3360 },
+  ["Preset24"] = { 420, 2520 },
+  ["Preset25"] = { 420, 3360 },
+  ["Preset26"] = { 420, 2940 },
+  ["Preset27"] = { 420, 2520 },
+  ["RainyPreset1"] = { 420, 2940 },
+  ["RainyPreset2"] = { 840, 2520 },
+  ["RainyPreset3"] = { 840, 2520 },
+  ["RainyPreset4"] = { 1260, 4200 },
+  ["RainyPreset5"] = { 1260, 2520 },
+  ["RainyPreset6"] = { 1260, 2940 },
+}
+
 local _cloudDensity = { Clear = 0, Few = 1, Scattered = 2, Broken = 3, Overcast = 4 }
 local _cloudDensityOktas = {
   [0] = _cloudDensity.Clear,
@@ -422,7 +461,10 @@ function veafWeatherData:create(vec3, iAbsTime, iAltitudeMeters)
     bPrecipitation = (env.mission.weather.clouds.iprecptns > 0)
   else
     if _dcsPresetDensity[sCloudPreset] then
-      clouds = { Density = _dcsPresetDensity[sCloudPreset][1], BaseMeters = env.mission.weather.clouds.base }
+      clouds = {
+        Density = _dcsPresetDensity[sCloudPreset][1],
+        BaseMeters = veafWeather.cloudBaseInPresetRange(sCloudPreset, env.mission.weather.clouds.base),
+      }
       bPrecipitation = _dcsPresetDensity[sCloudPreset][2]
       --[[ -- visibilities in presets were already not reliable, and they have no meaning with the new fog visiblity setting
             if (_dcsPresetDensity[sCloudPreset][3] and _dcsPresetDensity[sCloudPreset][3] < iVisibilityMeters) then
@@ -726,6 +768,18 @@ function veafWeatherData:toStringHeight(unitSystem, nHeightMeters)
   return sHeight or ""
 end
 
+--- A visibility in metres as the ATIS announces it: 10000 for 10 km or more ("10+km"), else to 100 m, under 100 m to 50 m.
+--- @param nVisibilityMeters number
+--- @return number
+local function _roundedVisibilityMeters(nVisibilityMeters)
+  if nVisibilityMeters >= 10000 then
+    return 10000
+  elseif nVisibilityMeters >= 100 then
+    return veaf.round(nVisibilityMeters / 100) * 100
+  end
+  return veaf.round(nVisibilityMeters / 50) * 50
+end
+
 function veafWeatherData:toStringVisibility(unitSystem, bWithMax)
   unitSystem = unitSystem or veafWeatherUnitSystem.DefaultUnitSystem
 
@@ -733,14 +787,7 @@ function veafWeatherData:toStringVisibility(unitSystem, bWithMax)
   if self.VisibilityMeters >= 10000 then
     sVisibilityMeters = "10+km"
   else
-    local iVisibilityMeters
-    if self.VisibilityMeters >= 100 then
-      iVisibilityMeters = veaf.round(self.VisibilityMeters / 100) * 100
-    else
-      iVisibilityMeters = veaf.round(self.VisibilityMeters / 50) * 50
-    end
-
-    sVisibilityMeters = string.format("%dm", iVisibilityMeters)
+    sVisibilityMeters = string.format("%dm", _roundedVisibilityMeters(self.VisibilityMeters))
   end
 
   local sVisibilityStatuteMile
@@ -1436,6 +1483,18 @@ function veafWeather.getSurfaceWeather(vec3, iAltitudeMeters)
   }
 end
 
+--- A cloud preset's base kept inside the preset's range (`_dcsPresetBaseRange`), as the Mission Editor keeps it.
+--- @param sPreset string the preset's name (`env.mission.weather.clouds.preset`)
+--- @param nBaseMeters number the mission's base, metres above the sea
+--- @return number the base, moved to the nearest end of the range when outside it; unchanged for a preset with no range
+function veafWeather.cloudBaseInPresetRange(sPreset, nBaseMeters)
+  local range = _dcsPresetBaseRange[sPreset]
+  if not range then
+    return nBaseMeters
+  end
+  return math.min(math.max(nBaseMeters, range[1]), range[2])
+end
+
 local _cloudCodes = {
   [_cloudDensity.Few] = "FEW",
   [_cloudDensity.Scattered] = "SCT",
@@ -1477,16 +1536,20 @@ function veafWeather.sitacRunwayAndClouds(vec3, veafAirbase)
   return runway, _sitacCloudsOf(weatherData, true)
 end
 
---- The mission's clouds for the campaign map's weather panel (FEAT-CAMPAIGN-SITAC-WEATHER 04): the same ATIS pieces and
---- base rounding as an airfield's clouds, but the base is ABOVE SEA LEVEL (ASL), the one reference that holds for the
---- whole map. A DCS cloud preset (density 0 in the mission) keeps its coverage.
---- @param vec3 table any point of the map (the weather is the mission's, one for the whole map)
---- @return table|nil `coverage` (`FEW`, `SCT`, `BKN`, `OVC`) and `base_ft` (feet above SEA LEVEL, rounded to 500 ft);
----   `{ coverage = "CAVOK" }` when the ATIS would say CAVOK; nil with no clouds
-function veafWeather.sitacMissionClouds(vec3)
-  -- a point at the sea (1 m, the margin of `veaf.getLandHeight`: at 0 the fog thickness of 0 would count as fog),
-  -- so that the ATIS's CAVOK test reads the clouds above the sea
-  return _sitacCloudsOf(veafWeatherData:create(vec3, nil, 1), false)
+--- The QNH, temperature and wind of a sitac record, rounded the way the ATIS prints them.
+--- @param surface table `getSurfaceWeather`'s figures, or a `veafWeatherData`, which carries the same ones
+--- @return table
+local function _sitacSurfaceOf(surface)
+  return {
+    qnh_hpa = tonumber(string.format("%.0f", surface.QnhHpa)),
+    qnh_inhg = tonumber(string.format("%.2f", veaf.hPaToInHg(surface.QnhHpa))),
+    temperature_c = veaf.round(surface.TemperatureCelcius),
+    wind_from_true = veafWeatherData:getNormalizedWindDirection(surface.WindDirection, false),
+    wind_from_mag = veafWeatherData:getNormalizedWindDirection(surface.WindDirection, true),
+    wind_kt = veaf.round(veaf.mpsToKnots(surface.WindSpeedMps)),
+    wind_mps = veaf.round(surface.WindSpeedMps),
+    calm = surface.WindSpeedMps <= 0.5,
+  }
 end
 
 --- A point's surface weather for the campaign map's `sitac` block (FEAT-CAMPAIGN-SITAC-WEATHER 01), rounded the way
@@ -1500,20 +1563,30 @@ end
 function veafWeather.sitacWeather(vec3, veafAirbase)
   local surface = veafWeather.getSurfaceWeather(vec3)
   local runway, clouds = veafWeather.sitacRunwayAndClouds(vec3, veafAirbase)
-  return {
-    runway = runway,
-    clouds = clouds,
-    qnh_hpa = tonumber(string.format("%.0f", surface.QnhHpa)),
-    qnh_inhg = tonumber(string.format("%.2f", veaf.hPaToInHg(surface.QnhHpa))),
-    qfe_hpa = tonumber(string.format("%.0f", surface.QfeHpa)),
-    qfe_inhg = tonumber(string.format("%.2f", veaf.hPaToInHg(surface.QfeHpa))),
-    temperature_c = veaf.round(surface.TemperatureCelcius),
-    wind_from_true = veafWeatherData:getNormalizedWindDirection(surface.WindDirection, false),
-    wind_from_mag = veafWeatherData:getNormalizedWindDirection(surface.WindDirection, true),
-    wind_kt = veaf.round(veaf.mpsToKnots(surface.WindSpeedMps)),
-    wind_mps = veaf.round(surface.WindSpeedMps),
-    calm = surface.WindSpeedMps <= 0.5,
-  }
+  local record = _sitacSurfaceOf(surface)
+  record.runway = runway
+  record.clouds = clouds
+  record.qfe_hpa = tonumber(string.format("%.0f", surface.QfeHpa))
+  record.qfe_inhg = tonumber(string.format("%.2f", veaf.hPaToInHg(surface.QfeHpa)))
+  return record
+end
+
+--- The mission's weather for the campaign map's weather panel (FEAT-CAMPAIGN-SITAC-WEATHER 04 and 05), the panel's one
+--- source: what the ATIS would give at a point at SEA LEVEL, built by the ATIS's own `veafWeatherData`, rounded as
+--- an airfield's weather is. The weather is the mission's, one for the whole map: only the ground changes from an
+--- airfield to the next, and the sea is the one reference that holds for all.
+--- @param vec3 table any point of the map, at sea level
+--- @return table `qnh_hpa`, `qnh_inhg`, `temperature_c`, `wind_from_true`, `wind_from_mag`, `wind_kt`, `wind_mps`
+---   and `calm` as in `sitacWeather` (the wind 10 m above the sea); `visibility_m` (rounded as the ATIS does,
+---   10000 meaning 10 km or more); `clouds`, with `coverage` (`FEW`, `SCT`, `BKN`, `OVC`) and `base_ft` (feet ABOVE
+---   SEA LEVEL, rounded to 500 ft), `{ coverage = "CAVOK" }` when the ATIS would say CAVOK, absent with no clouds
+function veafWeather.sitacMissionWeather(vec3)
+  -- a point at the sea (1 m, the margin of `veaf.getLandHeight`: at 0 the fog thickness of 0 would count as fog)
+  local weatherData = veafWeatherData:create(vec3, nil, 1)
+  local record = _sitacSurfaceOf(weatherData)
+  record.visibility_m = _roundedVisibilityMeters(weatherData.VisibilityMeters)
+  record.clouds = _sitacCloudsOf(weatherData, false)
+  return record
 end
 
 function veafWeather.messageWeatherAtClosestPoint(unitName, forUnit)

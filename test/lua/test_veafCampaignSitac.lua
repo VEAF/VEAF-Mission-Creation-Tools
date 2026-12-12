@@ -316,25 +316,18 @@ function TestCampaignSitac:test_the_weather_is_asked_with_the_veaf_airbase_for_t
   luaunit.assertIs(given, veafAirbase)
 end
 
-function TestCampaignSitac:test_the_sitac_carries_the_mission_clouds()
+function TestCampaignSitac:test_the_sitac_carries_the_mission_weather()
   airbasesAndWeather(self, {})
-  veafWeather.sitacMissionClouds = function()
-    return { coverage = "BKN", base_ft = 7500 }
+  local weather = { qnh_hpa = 1013, calm = true, visibility_m = 10000, clouds = { coverage = "BKN", base_ft = 7500 } }
+  veafWeather.sitacMissionWeather = function()
+    return weather
   end
-  luaunit.assertEquals(veafCampaign.stateTable().sitac.weather, { clouds = { coverage = "BKN", base_ft = 7500 } })
+  luaunit.assertEquals(veafCampaign.stateTable().sitac.weather, weather)
 end
 
-function TestCampaignSitac:test_no_mission_clouds_gives_no_weather_key()
+function TestCampaignSitac:test_a_failing_mission_weather_does_not_break_the_block()
   airbasesAndWeather(self, {})
-  veafWeather.sitacMissionClouds = function()
-    return nil
-  end
-  luaunit.assertNil(veafCampaign.stateTable().sitac.weather)
-end
-
-function TestCampaignSitac:test_a_failing_mission_clouds_does_not_break_the_block()
-  airbasesAndWeather(self, {})
-  veafWeather.sitacMissionClouds = function()
+  veafWeather.sitacMissionWeather = function()
     error("boom")
   end
   luaunit.assertNil(veafCampaign.stateTable().sitac.weather)

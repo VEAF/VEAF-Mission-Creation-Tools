@@ -4937,7 +4937,9 @@ local function sitacAirfieldWeather(zone)
     return nil
   end
   local ok, weather = pcall(function()
-    return veafWeather.sitacWeather(Airbase.getByName(zone.entry.airbase):getPoint())
+    -- the airbase object gives the runway in service, from the wind the ATIS reads (FEAT-CAMPAIGN-SITAC-WEATHER 03)
+    local veafAirbase = veafAirbases and veafAirbases.getAirbaseByName(zone.entry.airbase) or nil
+    return veafWeather.sitacWeather(Airbase.getByName(zone.entry.airbase):getPoint(), veafAirbase)
   end)
   if not ok then
     veaf.loggers.get(veafCampaign.Id):warn("zone [%s]: no weather for the sitac: %s", zone.name, tostring(weather))

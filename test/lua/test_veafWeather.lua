@@ -2322,7 +2322,7 @@ function TestVeafWeatherSitac:test_the_sitac_record_is_rounded_the_way_the_atis_
     wind_from_true = 90,
     wind_from_mag = 85, -- Syria: 5° east declination
     wind_kt = 15,
-    wind_mps = 7.7,
+    wind_mps = 8,
     calm = false,
   })
 end
@@ -2335,6 +2335,8 @@ function TestVeafWeatherSitac:test_the_sitac_record_matches_the_atis_text()
   luaunit.assertStrContains(atis, string.format("%dHpa", record.qnh_hpa))
   luaunit.assertStrContains(atis, string.format("%.2finHg", record.qnh_inhg))
   luaunit.assertStrContains(atis, string.format("%d°C", record.temperature_c))
+  local metric = veafWeatherData:create(vec3, 43200):toStringAtis(veafWeatherUnitSystem.Systems.IcaoMetric)
+  luaunit.assertStrContains(metric, string.format("%03d°M @ %dm/s", record.wind_from_mag, record.wind_mps))
 end
 
 function TestVeafWeatherSitac:test_a_wind_of_half_a_metre_per_second_is_calm_as_in_the_atis()

@@ -418,7 +418,9 @@ sitac = {
   player_side = "blue",
   zones = {
     { name = "Minakh", waypoint = 3, kind = "airfield", lat = 36.52, lon = 37.04, owner = "blue",
-      garrison = { alive = 9, total = 12 }, awake = true },
+      garrison = { alive = 9, total = 12 }, awake = true,
+      weather = { qnh_hpa = 1016, qnh_inhg = 30.00, qfe_hpa = 1003, qfe_inhg = 29.62, temperature_c = 15,
+        wind_from_true = 90, wind_from_mag = 85, wind_kt = 15, wind_mps = 8, calm = false } },
     { name = "Tal Rifaat", kind = "outpost", lat = 36.47, lon = 37.10, owner = "neutral",
       capture = { side = "blue", seconds = 42 }, awake = false },
     { name = "Kafr Naya", kind = "factory", lat = 36.41, lon = 37.02, owner = "red",
@@ -462,6 +464,7 @@ sitac = {
 - `capture` n'apparaît que pendant une capture ; `structures`, que pour une usine ou un dépôt qui a des bâtiments.
 - `awake` est faux pour une zone en sommeil.
 - `wake_reason` dit pourquoi la zone est tenue éveillée : `always` (zone de front, ou cible d'une sortie), `player` (un joueur ennemi s'approche), `ai` (un appareil ou un véhicule ennemi s'approche), `friendly` (un joueur de son camp s'y est posé ou arrive bas et lent). Absent quand rien ne l'appelle. Une zone endormie peut l'avoir : elle attend une place parmi les zones éveillées (`max_awake_zones`). Le bot ne le donne qu'à la vue maître de jeu.
+- `weather` n'existe que sur un aérodrome (une zone dont l'aérodrome a une piste ; pas une FARP, pas une ville) : la météo que l'ATIS donne au point de référence de l'aérodrome, recalculée à chaque écriture du bloc, arrondie comme l'ATIS l'affiche. `qnh_hpa` et `qfe_hpa` sont en hPa entiers, `qnh_inhg` et `qfe_inhg` en inHg à deux décimales. `temperature_c` est en °C entiers, mesurée au niveau de la mer comme le QNH : c'est celle de l'ATIS, pas celle du sol. Le vent est le vent de surface, à 10 m du sol : `wind_from_true` et `wind_from_mag` sont la direction **d'où il vient**, en degrés vrais et magnétiques (l'ATIS donne le magnétique), `wind_kt` sa force en nœuds entiers, `wind_mps` en m/s entiers ; `calm` est vrai quand l'ATIS dit « calme » (0,5 m/s ou moins).
 - `front` est la **ligne de front** telle que la carte F10 la trace : une liste de segments, chacun `{ { lat, lon }, { lat, lon } }`, les arêtes entre les cellules de zones de camps différents. La liste est vide quand un seul camp tient toutes les zones.
 - `territory` donne la **cellule** de chaque zone (le territoire teinté de la carte F10) : `zone`, `owner` et `polygon`, une liste de points `{ lat, lon }` (l'ordre de Leaflet). Les cellules viennent du même calcul que le front ; leur bord extérieur est la boîte qui entoure les zones, élargie de `territory.margin`.
 - `convoys` liste les convois encore en route, d'assaut comme de ravitaillement (sans dire lequel) ; `units` compte leurs véhicules vivants ; `group` est le nom du groupe du convoi, le même que le `group` de ses véhicules dans `units`. Le site s'en sert pour poser le camion de chaque convoi à son véhicule de tête, même quand deux convois d'un camp vont vers la même zone.

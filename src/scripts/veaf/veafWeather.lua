@@ -1431,7 +1431,7 @@ end
 --- @return table `qnh_hpa`, `qfe_hpa` (integer hPa, `%.0f`); `qnh_inhg`, `qfe_inhg` (inHg to 2 decimals, `%.2f`);
 ---   `temperature_c` (integer °C, at sea level, see `getSurfaceWeather`); `wind_from_true` and `wind_from_mag` (integer
 ---   degrees the wind blows FROM, true and magnetic: the ATIS gives the magnetic one); `wind_kt` (integer knots) and
----   `wind_mps` (m/s to 1 decimal), 10 m above the ground; `calm`, true when the ATIS says "calm" (0.5 m/s or less)
+---   `wind_mps` (integer m/s), 10 m above the ground; `calm`, true when the ATIS says "calm" (0.5 m/s or less)
 function veafWeather.sitacWeather(vec3)
   local surface = veafWeather.getSurfaceWeather(vec3)
   return {
@@ -1443,7 +1443,7 @@ function veafWeather.sitacWeather(vec3)
     wind_from_true = veafWeatherData:getNormalizedWindDirection(surface.WindDirection, false),
     wind_from_mag = veafWeatherData:getNormalizedWindDirection(surface.WindDirection, true),
     wind_kt = veaf.round(veaf.mpsToKnots(surface.WindSpeedMps)),
-    wind_mps = veaf.round(surface.WindSpeedMps, 1),
+    wind_mps = veaf.round(surface.WindSpeedMps),
     calm = surface.WindSpeedMps <= 0.5,
   }
 end

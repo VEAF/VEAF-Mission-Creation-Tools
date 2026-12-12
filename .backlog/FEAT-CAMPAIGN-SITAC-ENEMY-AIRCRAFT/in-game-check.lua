@@ -7,7 +7,7 @@
 --   return enemyAircraftCheck.step("read")                               -- the enemy aircraft as the sitac lists them
 --   return enemyAircraftCheck.step("kill_awacs")                         -- case: the AWACS dies
 --   return enemyAircraftCheck.step("ewr")                                -- case: an EWR, no AWACS
---   return enemyAircraftCheck.step("far")                                -- case: the CAP out of every radar's range
+--   return enemyAircraftCheck.step("far")                                -- case: a Su-27 300 km away, under the radar horizon
 --
 -- Each case has a time limit of 5 minutes of game time, set before it starts: read every 30 s, compare the CAP's position
 -- with the previous reading, and stop at the limit. The CPU cost is measured from the GUI environment (`os.clock` is
@@ -52,6 +52,8 @@ local function airGroup(country, name, typeName, x, z, alt, task, late)
   })
 end
 
+-- One line the PowerShell driver parses: `t=<game seconds>` then, per enemy aircraft listed,
+-- `;<unit name>,<detected>,<x>,<z>,<altitude>,<heading>,<speed>`.
 local function readout()
   local lines = { string.format("t=%.0f", timer.getTime()) }
   veafCampaign.radarDetection = nil
@@ -61,9 +63,8 @@ local function readout()
       table.insert(
         lines,
         string.format(
-          "%s %s detected=%s x=%.0f z=%.0f alt=%.0f hdg=%.0f spd=%.0f",
+          "%s,%s,%.0f,%.0f,%.0f,%.0f,%.0f",
           record.name,
-          record.type,
           tostring(record.detected),
           record.x,
           record.z,
@@ -74,7 +75,7 @@ local function readout()
       )
     end
   end
-  return table.concat(lines, "\n")
+  return table.concat(lines, ";")
 end
 
 function enemyAircraftCheck.step(name)
@@ -84,25 +85,25 @@ function enemyAircraftCheck.step(name)
     airGroup(country.id.USA, "Check AWACS", "E-3A", p.x, p.z, 9000, "AWACS")
     airGroup(country.id.RUSSIA, "Check red CAP", "MiG-29A", p.x + 100000, p.z, 7000, "CAP")
     airGroup(country.id.RUSSIA, "Check red late", "MiG-29A", p.x + 90000, p.z, 7000, "CAP", true)
-    return "spawned around " .. select(2, anchor()) .. "; expect the red CAP listed, the late one not\n" .. readout()
+    return readout()
   elseif name == "read" then
     return readout()
   elseif name == "kill_awacs" then
     Group.getByName("Check AWACS"):destroy()
-    return "AWACS destroyed; expect detected=false at the next pass"
+    return readout()
   elseif name == "ewr" then
     coalition.addGroup(country.id.USA, Group.Category.GROUND, {
       name = "Check EWR",
       units = { { name = "Check EWR-1", type = "55G6 EWR", x = p.x + 500, y = p.z + 500, heading = 0, skill = "High" } },
     })
-    return "EWR spawned; expect detected=true within the 5 minutes"
+    return readout()
   elseif name == "far" then
     local cap = Group.getByName("Check red CAP")
     if cap then
       cap:destroy()
     end
-    airGroup(country.id.RUSSIA, "Check red far", "Su-27", p.x + 450000, p.z, 300, "CAP")
-    return "a low Su-27 450 km away; expect it listed, detected=false"
+    airGroup(country.id.RUSSIA, "Check red far", "Su-27", p.x + 300000, p.z, 2500, "CAP")
+    return readout()
   end
   return "unknown step " .. tostring(name)
 end

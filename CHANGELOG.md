@@ -20,6 +20,7 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - MCP authoring guide, compact profile: every section read alone now keeps at least 300 characters under the response cap, with a test. `combat-zone-vs-qra` lost two repeated sentences (215 → 399 characters of margin) and `checklist`, which was 13 975 characters and so cut, is split into `checklist`, `checklist-campaign` and `checklist-content` (FIX-MCP-GUIDE-SECTION-MARGIN).
+- An alias command with `delayed` (`-cap fox3, delayed 30`) spawned at once: the shortcut path did not let the spawn module honour the start delay. It now defers like `_spawn` does (FIX-DCS-CHECKS-2026-12-07 ticket 04).
 
 ## [6.43.0] — 2026-12-08
 

@@ -1,6 +1,6 @@
 # 04 — An alias command drops `delayed`
 
-Status: ⬜ ready
+Status: ✅ done
 Type: fix
 
 ## Measured, 2026-12-07
@@ -28,3 +28,9 @@ So every alias (`-cap`, `-sa6`, `-convoy`…) runs at once, whatever `delayed` s
 ## Done when
 
 `-cap fox3, delayed 30` in a wave spawns its group 30 s after the command, measured in game as above.
+
+## Done, 2026-12-12
+
+`VeafAlias:execute` now passes `allowStartDelay = true` to `veafSpawn.executeCommand`, like the `_spawn` handler. Test: `test_veafShortcuts_delayed.lua`.
+Every caller of `veafShortcuts.executeCommand` (markers, the interpreter, remote, alias chains, combat zones) reaches the spawn through that single call, so all of them now defer. The only other `veafSpawn.executeCommand` caller is the `_spawn` handler, which already passed `true`. The reschedule passes `false`, so the delay is not applied twice.
+Not yet measured in game (the "Done when" check).

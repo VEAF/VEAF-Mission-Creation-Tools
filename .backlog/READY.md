@@ -48,10 +48,6 @@ A height with every SITAC coordinate: altitude for aircraft, DCS terrain elevati
 
 Keep the destroyed units on the SITAC, in grey, on a layer that can be hidden: garrison wrecks already kept by VMCT, convoy vehicles and aircraft recorded for the running mission. Enemy wrecks by detection (revealed zone or destroyed by a player). Three tickets over VMCT, the bot plugin and the website. Asked by David (2026-12-10).
 
-### [FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT](FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT/PRD.md) · ⬜
-
-The SITAC shows no enemy aircraft, not even to the game master. Send the enemy AI aircraft in the `units` list: all of them to the game master, the ones a players' side AWACS or EWR detects to the advanced pilot. Four tickets over VMCT, the bot plugin and the website. Decided by David (2026-12-10, options a + b).
-
 ### [FIX-CAMPAIGN-SITAC-SUPPORT-ORBIT](FIX-CAMPAIGN-SITAC-SUPPORT-ORBIT/PRD.md) · ⬜
 
 The SITAC draws the tankers' and AWACS' Mission Editor orbit, cached once, while the SUPPORT module and the players' move markers send them elsewhere. Record the orbit `veafMove.moveTanker` gives and send that one. Reported by David (2026-12-10).

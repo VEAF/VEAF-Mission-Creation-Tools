@@ -18,14 +18,29 @@ Origin: David, 2026-12-12: « la visibilité des unités ennemies (que signifie 
 « Détecté » reads as « a sensor sees it », and the map means « the players' side has intelligence on it » (reconnoitred zone, reported convoy).
 [FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT](../FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT/PRD.md) will use `detected` for enemy aircraft in its sensor sense (seen by an AWACS or an EWR radar): the same word would then mean two things on one map.
 
-## Options (to decide with David; reco marked)
+## Decision (David, 2026-12-12)
 
-- **a. Say what it is: « reconnu » for a garrison, « signalé » for a convoy** (reco, first). The website labels and the doc use the intelligence words; `detected` keeps its sensor sense for the aircraft lot. The data does not change. Small: website labels, the layer legend, the pilot and site-map pages. The hover could add until when the zone stays revealed (`revealedUntil`, already in the save).
-- **b. Make it real detection for ground units too**: an enemy unit is shown while a players' side unit sees it (`Controller:getDetectedTargets`, visual and radar) or while its zone is revealed. Closer to what a pilot knows, but a new rule for the campaign's intelligence (it would also let a low pass by any aircraft reveal units, which today needs the recon rules), and a cost per tick on many units to measure first.
-- **c. Change nothing**, and only explain « détecté » in the doc. Cheapest; the ambiguity with the aircraft lot stays.
+Two levels, which the map mixed under the single word « détecté »:
 
-Reco: a now, b only if David wants the map to follow what the players' sensors see, as its own lot after ENEMY-AIRCRAFT (which builds the sensor reading b would reuse).
+- **Renseigné** (informed): the players' side knows what is there, at the level of the garrison or the convoy — « Garnison 18 / 18 » and its composition in the zone popup, a reported convoy and its axis. No unit on the map.
+- **Détecté** (detected): the players' side sees the detail — each unit on the map, with its type and position.
 
-## Tickets
+Which source gives which level:
 
-To write once the option is chosen.
+| Source | Level |
+|---|---|
+| Bought intelligence, spy team | Renseigné |
+| Convoy reported after its intelligence delay | Renseigné |
+| Low pass, drone, JTAC | Détecté |
+| Radar or sight of a players' side unit | Détecté, later: needs the sensor reading of [FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT](../FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT/PRD.md) |
+
+Both levels end when their duration runs out, as the reveal does today.
+This changes a campaign rule, not only a label: today every reconnaissance shows the units; bought intelligence and the spy will only inform.
+« Détecté » keeps the same sense for the enemy aircraft (seen by a sensor), so the map has one meaning per word.
+
+## Tickets (to split when the lot starts)
+
+1. **VMCT**: each enemy zone carries its intelligence level and until when (`informed` / `detected`, from the sources above); the reveal paths (intelligence purchase, spy, low pass, drone, JTAC) set the right level; a unit is `detected` only under the detected level; a reported convoy is informed (its axis, not its vehicles). The `sitac` block gives an informed zone's garrison composition, still hidden from the public view. Lua tests; the pilot guide says what each source gives.
+2. **Bot**: let the new keys through in the views that show them, with a test.
+3. **Website**: the labels « Renseigné » / « Détecté » (popup, hover, legend), the informed zone's garrison and composition in its popup, units on the map only when detected; the doc pages (`site-map`, `pilot-guide`).
+4. **Later, own lot or ticket after ENEMY-AIRCRAFT**: ground units seen by a players' side sensor become detected.

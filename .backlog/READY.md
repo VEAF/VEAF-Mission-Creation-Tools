@@ -6,7 +6,7 @@ Lots written up and ready to take.
 
 ### [FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY](FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY/PRD.md) · ⬜
 
-What « détecté » means on the SITAC: today an enemy ground unit is shown to the advanced pilot while its zone is reconnoitred or its convoy reported, no sensor involved, and the word clashes with the radar sense the ENEMY-AIRCRAFT lot will give it. Options: a. say « reconnu » / « signalé » (reco), b. real sensor detection for ground units, c. explain only. Asked by David (2026-12-12), option to choose.
+What « détecté » means on the SITAC: today an enemy ground unit is shown to the advanced pilot while its zone is reconnoitred or its convoy reported, no sensor involved, and the word clashes with the radar sense the ENEMY-AIRCRAFT lot will give it. Decided by David (2026-12-12): two levels, « renseigné » (garrison or convoy known: bought intelligence, spy, reported convoy) and « détecté » (each unit seen: low pass, drone, JTAC, later sensors).
 
 ### [FEAT-CAMPAIGN-GAME-MASTER-TASKS](FEAT-CAMPAIGN-GAME-MASTER-TASKS/PRD.md) · ⬜
 

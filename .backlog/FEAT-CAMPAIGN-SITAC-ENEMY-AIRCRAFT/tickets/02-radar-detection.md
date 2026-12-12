@@ -1,6 +1,6 @@
 # 02 — An enemy aircraft our radars see is `detected`
 
-Status: ⬜ ready
+Status: 🧑 waiting-human — implemented in [#1476](https://github.com/VEAF/VEAF-Mission-Creation-Tools/pull/1476); the in-game check (`../in-game-check.lua`) and the cost measurement wait for DCS to run
 
 ## What
 

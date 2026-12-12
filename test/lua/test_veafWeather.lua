@@ -2595,6 +2595,11 @@ function TestVeafWeatherCloudBaseRange:test_an_unknown_preset_keeps_the_base()
   luaunit.assertEquals(veafWeather.cloudBaseInPresetRange("NEWRAINPRESET4", 0), 0) -- not in the table read on the server
 end
 
+function TestVeafWeatherCloudBaseRange:test_no_base_stays_no_base()
+  -- `getNormalizedCloudsDensity` reads a nil base as no clouds: the clamp must not raise on it
+  luaunit.assertNil(veafWeather.cloudBaseInPresetRange("Preset1", nil))
+end
+
 function TestVeafWeatherCloudBaseRange:test_every_preset_the_atis_knows_has_a_range_but_one()
   for _, preset in ipairs({ "Preset1", "Preset27", "RainyPreset1", "RainyPreset6" }) do
     luaunit.assertNotEquals(veafWeather.cloudBaseInPresetRange(preset, -1), -1, preset)

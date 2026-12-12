@@ -1485,11 +1485,12 @@ end
 
 --- A cloud preset's base kept inside the preset's range (`_dcsPresetBaseRange`), as the Mission Editor keeps it.
 --- @param sPreset string the preset's name (`env.mission.weather.clouds.preset`)
---- @param nBaseMeters number the mission's base, metres above the sea
---- @return number the base, moved to the nearest end of the range when outside it; unchanged for a preset with no range
+--- @param nBaseMeters number|nil the mission's base, metres above the sea
+--- @return number|nil the base, moved to the nearest end of the range when outside it; unchanged for a preset with no
+---   range, and nil without a base (the ATIS reads it as no clouds)
 function veafWeather.cloudBaseInPresetRange(sPreset, nBaseMeters)
   local range = _dcsPresetBaseRange[sPreset]
-  if not range then
+  if not range or nBaseMeters == nil then
     return nBaseMeters
   end
   return math.min(math.max(nBaseMeters, range[1]), range[2])

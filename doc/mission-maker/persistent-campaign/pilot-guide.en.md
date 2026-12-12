@@ -159,6 +159,7 @@ See [Reserved commands](../PERSISTENT_CAMPAIGN.en.md#reserved-commands).
 
 [veaf.org/campaign](https://www.veaf.org/campaign) shows the campaign: zones, front, convoys, players in flight, tankers and AWACS, missions, ejected pilots and ranking.
 It also gives a ruler (distance, bearing and flight time), markpoints of your own, and the coordinates of the objects you click.
+An airfield's bubble gives its weather like the ATIS: wind, QNH and QFE, runway in service, clouds. The **Weather** panel gives the mission's.
 It updates with the campaign's save, about once a minute.
 
 Everything is in [The campaign map on veaf.org](site-map.en.md).

@@ -532,7 +532,7 @@ The filter works twice: the bot gives `units` and `supply` only to the levels en
 - At advanced pilot level, the **Ravitaillement** layer draws each delivery along its `route`, and the panel lists the routes with their delay, and the deliveries with their mode (`convoy`, `staged`, `helicopter`, `timer`), phase, cost and time left: these are the `supply` fields described above, and the rules of the [network](#network) (static convoy visible for `network.staging_seconds`, a factory building rebuilt after at least `factory.rebuild_seconds`, an attacked zone not supplied).
 
 **For the website administrator.**
-A campaign role is given by hand (Administration, Users) or from Discord: in Administration, Discord roles, one row per Discord role id, mapped to one of the three campaign roles.
+A campaign role is given by hand (Administration, Users) or from Discord: in Administration, Discord roles, a row maps a Discord role id to a site role. One Discord role can have several rows, so give several site roles; only the exact duplicate is refused.
 The roles are then granted or removed at login and every hour, from the member's roles on the VEAF Discord server; a linked Discord account is required.
 On the server side, the `VEAF-Servers` Caddyfile lets through to the bot, from the website's address only, `/serverapi/campaign/list`, `/serverapi/campaign/sitac` and `/serverapi/campaign/live` as GET, and `/serverapi/campaign/live/lease` as POST.
 The last two serve the [game master's real time](#realtime).

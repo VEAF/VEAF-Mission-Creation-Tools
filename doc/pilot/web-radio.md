@@ -134,6 +134,10 @@ Le panneau se ferme et se rouvre sans couper la radio.
 Une pastille sur le casque montre l'état : verte quand la radio est connectée, rouge pendant que vous émettez.
 Si la radio écoute déjà un autre serveur (choisi sur la page radio), le panneau propose de passer sur celui de la campagne.
 
+**Le pilote qui parle.**
+Tant que la radio écoute le serveur de la campagne, le pilote qu'elle entend a un halo vert et un micro sur la carte, rouge sur la garde.
+Seules les fréquences réglées sont entendues ; le nom SRS doit être celui du pilote dans DCS.
+
 **Le bouton Radio d'un objet de la carte.**
 Tant que la radio écoute le serveur de la campagne, le panneau de coordonnées de certains objets offre un bouton **Radio** :
 

@@ -83,15 +83,23 @@ Up close, a player's aircraft also shows its type.
 ### Zones {#zones}
 
 A zone is a circle in its side's colour, with the icon of its kind: airfield, outpost, factory or depot.
+Its name starts with its waypoint number, the one of the pilots' flight plan: "WP2 - Minakh".
+A zone with no waypoint keeps its name alone.
+
 A click on its icon opens a bubble: its kind, its side, its waypoint number, its garrison (units alive out of the total), its standing buildings, and a capture under way with its timer.
-For an airfield, the bubble also gives the airfield's weather, the same as the ATIS in game:
+For an airfield, the bubble also gives the airfield's weather, as the ATIS gives it in game:
 
 - the wind, where it blows from, in **magnetic** degrees like the ATIS ("Wind 085°M / 15 kt (8 m/s)"), or "Wind calm";
 - the QNH and the QFE, in hPa and inHg;
-- the temperature.
+- the temperature, the ATIS's, brought back to sea level;
+- the runway in service the ATIS recommends ("Runway in service: 27");
+- the clouds, with their base in feet **above the airfield** like the ATIS ("Clouds: BKN 3000 ft AGL"), or "CAVOK".
 
 A FARP or a town has no weather.
 The mission computes these values again at each save, about once a minute.
+An open bubble stays open when the map updates: its content changes, it does not close and the map does not move.
+It only closes when you close it, when the zone disappears, or when you untick the zones layer.
+
 A capture under way draws a second, dashed circle, in the colour of the side taking the zone.
 
 ### Sleeping zones {#sleeping-zones}
@@ -104,7 +112,7 @@ On the map, a sleeping zone has:
 - a paler circle, with a dashed border;
 - a small moon on its icon.
 
-As soon as a zone sleeps, a legend at the bottom right recalls what the dashes mean.
+As soon as a zone sleeps, the layers button has one more line, with the moon: it recalls what the dashes mean.
 On hover, a sleeping zone's icon shows "Zone asleep".
 In the game master view, hovering an awake zone also says why it is awake: a front zone or the target of a sortie, an enemy player coming near, an enemy aircraft or vehicle coming near.
 
@@ -137,7 +145,7 @@ A campaign running an older mission may still show a generic icon (truck, shield
 ### Support, players, ejected pilots {#support-players}
 
 - **Tankers and AWACS**: their icon, their racetrack, and on hover their frequency, TACAN and altitude.
-- **Players in flight**: an aircraft in their side's colour, with their name, their aircraft and their altitude.
+- **Players in flight**: an aircraft in their side's colour, with their name, their aircraft and their altitude. The pilot who talks on the radio gets a green halo with a microphone, red on the guard (see [Radio from the map](#radio)).
 - **Ejected pilots**: a parachute at their position, with their name and their altitude.
 - **Missions**: the icon of the mission's kind and its reward, next to the target zone.
 - **Bullseye**: each side's bullseye.
@@ -226,8 +234,21 @@ In each panel, a click on a line centres the map on the object.
 | Ejected | Ejected pilots | the pilots waiting for a rescue, their position, and the credits their ejection cost them |
 | Supply | Supply | your side's routes, factories and deliveries (advanced pilot and game master only) |
 | Marks | Markpoints | your markpoints (see above) |
-| Weather | Weather | the mission's weather on the server: ground wind (where it blows from, in true degrees), QNH, sea-level temperature, clouds, visibility, and precipitation, fog or dust when there is some |
+| Weather | Weather | the mission's weather, as its ATIS gives it at sea level (see below) |
 | Tables | Campaign tables | the zones, the players in flight and the missions, as sortable tables |
+
+**The Weather panel** is open to every profile.
+It gives what the mission's ATIS would say at a point at sea level:
+
+- the ground wind, where it blows from, in **magnetic** degrees ("270°M / 12 kt (6 m/s)"), or "Calm";
+- the QNH, in hPa and inHg;
+- the temperature at sea level;
+- the clouds, with their base in feet **above sea level** ("FEW 3000 ft MSL"), or "CAVOK";
+- the visibility ("10 km or more" beyond).
+
+So the panel's clouds are MSL, and an airfield bubble's clouds are AGL: each line says its reference.
+For an airfield's weather, open its zone's bubble.
+Until the mission has written its weather, the panel says "The mission gives no weather yet.".
 
 **The ranking** orders the pilots by points; pilots with equal points share a rank.
 The columns give their kills by category (planes, helos, SAM, ground, infantry, ships, buildings, deliveries) and their deaths.
@@ -287,4 +308,10 @@ The server side is in [The game master's real time](../PERSISTENT_CAMPAIGN.en.md
 
 A member allowed to use the site's radio sees a headset among the map tools.
 It opens the live radio on the campaign's SRS server, without leaving the map.
+
+While the radio listens to the campaign's server, the pilot it hears is highlighted on the map: a pulsing green halo around his aircraft, and a microphone.
+The halo is red when he talks on the guard.
+Only the frequencies tuned in the page are heard: a pilot talking on another frequency gets no halo.
+The map matches the name SRS shows with the pilot's name in DCS; a pilot who set another name in SRS is not recognised.
+
 Everything is in [Radio on the website](../../pilot/web-radio.en.md#map-radio).

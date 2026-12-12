@@ -515,6 +515,8 @@ Le radar d'un avion ne compte qu'en vol, et celui d'un pilote humain jamais : DC
 Un passage de ces radars vaut 10 s (`veafCampaign.DETECTION_SECONDS`) et rien ne reste acquis : un avion qu'aucun radar ne voit plus repasse à `false` au passage suivant.
 Sans aucun radar du camp des joueurs en vie, tous les avions ennemis sont `detected = false`.
 Un radar éteint ne voit rien : un SAM que Skynet IADS garde éteint tant qu'il n'est pas alerté, ou un SAM en état d'alerte vert, ne marque aucun avion.
+Même allumé, un radar de SAM peut ne rien signaler : mesuré le 2026-12-12, un radar de veille Patriot seul, puis avec son poste de commande, n'a signalé aucun chasseur à 100 km pendant 5 min, quand un EWR au même endroit le voyait.
+Dans une campagne, un SAM bleu peut donc ne rien ajouter à ce que voit le pilote confirmé ; sans EWR bleu (Syrie du Nord), la carte ne montre plus aucun avion ennemi une fois l'AWACS abattu.
 
 Qui le voit, selon le filtre du bot : le **game master** (`full`) voit tous les avions ennemis ; le **pilote confirmé** (`advanced`) et le contrôleur ne voient que ceux qui ont `detected = true`, avec leurs `altitude`, `heading` et `speed` ; la vue **publique** ne porte pas de `units`.
 

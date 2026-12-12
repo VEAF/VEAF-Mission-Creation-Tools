@@ -4,9 +4,10 @@
 -- not a campaign, running in DCS. Each call loads this file with `dofile`, then runs one step:
 -- `neutralise` (removes every group of both sides that holds no human, and says which blue ones carried a radar),
 -- `setup` (loads this branch's veafCampaign.lua, spawns a blue E-3A, a red MiG-29A CAP and a late-activated one),
--- `read`, `kill_awacs`, `cap` (a fresh CAP when the last one is gone), `ewr`, `sam` (a lone Patriot search radar),
--- `sam_ecs` (the same radar with its Patriot ECS), `raw` (what the SAM's controller reports, its range and line of sight to
--- the CAP), `far`, `many` (60 more radar groups, for the cost) and `unmany`.
+-- `read`, `kill_awacs`, `cap` (a fresh CAP when the last one is gone), `ewr`, `far`, `many` (60 more radar groups, for the
+-- cost) and `unmany`.
+-- No lone SAM case: a Patriot search radar reported no fighter at 100 km (known limitation
+-- `patriot-search-radar-reports-no-fighter`, 2026-12-12).
 -- Every test group is immortal and holds its fire, so a case never ends because something was shot down. Ground groups
 -- are set to alarm state RED, so their radars emit.
 -- Every step but `neutralise` returns one line: `t=<game seconds>|radars=<blue radar groups, / separated>` then, per enemy
@@ -168,46 +169,6 @@ local function readout()
   return table.concat(lines, ";")
 end
 
--- What the lone SAM's controller reports, unfiltered and radar only, and the geometry to the CAP.
-local function raw()
-  local group = Group.getByName("Check SAM") or Group.getByName("Check SAM ECS")
-  local radar = group and group:getUnit(1)
-  local cap = Unit.getByName("Check red CAP-1")
-  if not (radar and cap) then
-    return "raw: no SAM or no CAP"
-  end
-  local from, to = radar:getPoint(), cap:getPoint()
-  local eye = { x = from.x, y = from.y + 10, z = from.z }
-  local function summary(...)
-    local ok, targets = pcall(group:getController().getDetectedTargets, group:getController(), ...)
-    if not ok then
-      return "error " .. tostring(targets)
-    end
-    local seen = {}
-    for _, target in ipairs(targets or {}) do
-      local okName, targetName = pcall(target.object.getName, target.object)
-      table.insert(
-        seen,
-        string.format("%s(visible=%s,type=%s)", okName and targetName or "?", tostring(target.visible), tostring(target.type))
-      )
-    end
-    return #seen .. " [" .. table.concat(seen, " ") .. "]"
-  end
-  local okSensors, sensors = pcall(radar.getSensors, radar)
-  local okRadar, emitting = pcall(radar.getRadar, radar)
-  return string.format(
-    "raw %s: %.0f km to the CAP, CAP at %.0f m, line of sight %s, radar emitting %s, sensors %s; all %s; radar %s",
-    group:getName(),
-    math.sqrt((to.x - from.x) ^ 2 + (to.z - from.z) ^ 2) / 1000,
-    to.y,
-    tostring(land.isVisible(eye, to)),
-    okRadar and tostring(emitting) or "?",
-    okSensors and type(sensors) == "table" and tostring(sensors[Unit.SensorType.RADAR] ~= nil) or "?",
-    summary(),
-    summary(Controller.Detection.RADAR)
-  )
-end
-
 local function capAlive()
   local group = Group.getByName("Check red CAP")
   local unit = group and group:getUnit(1)
@@ -245,18 +206,6 @@ function enemyAircraftCheck.step(name)
   elseif name == "ewr" then
     groundGroup("Check EWR", { "55G6 EWR" }, p.x + 500, p.z + 500)
     return readout()
-  elseif name == "sam" then
-    -- the EWR gone, a lone SAM radar: any radar of the side counts (David, 2026-12-12, option a)
-    destroyGroup("Check EWR")
-    groundGroup("Check SAM", { "Patriot str" }, p.x - 500, p.z - 500)
-    return readout()
-  elseif name == "sam_ecs" then
-    -- a real Patriot site: does its search radar need the ECS to detect?
-    destroyGroup("Check SAM")
-    groundGroup("Check SAM ECS", { "Patriot str", "Patriot ECS" }, p.x - 500, p.z - 500)
-    return readout()
-  elseif name == "raw" then
-    return raw()
   elseif name == "far" then
     local cap = Group.getByName("Check red CAP")
     if cap then

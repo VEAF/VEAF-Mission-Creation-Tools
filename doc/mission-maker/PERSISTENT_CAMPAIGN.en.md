@@ -515,6 +515,8 @@ An aircraft's radar counts in the air only, and a human pilot's never: DCS gives
 A pass of these radars stands for 10 s (`veafCampaign.DETECTION_SECONDS`) and nothing sticks: an aircraft no radar sees any more is `false` at the next pass.
 Without any radar of the players' side alive, every enemy aircraft is `detected = false`.
 A radar switched off sees nothing: a SAM Skynet IADS keeps dark until it is cued, or a SAM in alarm state green, marks no aircraft.
+Even switched on, a SAM radar may report nothing: measured on 2026-12-12, a Patriot search radar alone, then with its command post, reported no fighter 100 km away for 5 min, when an EWR in the same place saw it.
+In a campaign, a blue SAM may therefore add nothing to what the advanced pilot sees; with no blue EWR (Northern Syria), the map shows no enemy aircraft once the AWACS is down.
 
 Which view sees it, as the bot will filter it: the **game master** (`full`) sees every enemy aircraft; the **advanced pilot** (`advanced`) and the controller see only those with `detected = true`, with their `altitude`, `heading` and `speed`; the **public** view carries no `units`.
 

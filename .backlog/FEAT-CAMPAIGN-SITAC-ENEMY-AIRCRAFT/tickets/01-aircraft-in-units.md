@@ -1,6 +1,6 @@
 # 01 — The `units` list carries the enemy AI aircraft
 
-Status: 🧑 waiting-human — implemented in [#1476](https://github.com/VEAF/VEAF-Mission-Creation-Tools/pull/1476); the in-game check (`../in-game-check.py`, over the VEAF bridge) waits for DCS to run
+Status: ✅ done — in [#1476](https://github.com/VEAF/VEAF-Mission-Creation-Tools/pull/1476); checked in DCS on 2026-12-12 (`../in-game-check.py`, case 01 PASS)
 
 ## What
 

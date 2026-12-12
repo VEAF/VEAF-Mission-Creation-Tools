@@ -1,6 +1,6 @@
 # 02 — An enemy aircraft our radars see is `detected`
 
-Status: 🧑 waiting-human — implemented in [#1476](https://github.com/VEAF/VEAF-Mission-Creation-Tools/pull/1476); the in-game check (`../in-game-check.py`, over the VEAF bridge) and the cost measurement wait for DCS to run
+Status: ✅ done — in [#1476](https://github.com/VEAF/VEAF-Mission-Creation-Tools/pull/1476); checked in DCS on 2026-12-12 (`../in-game-check.py`: A, B, C, D PASS; 0.2 ms CPU per pass with 61 radar groups). A Patriot search radar reported nothing: known limitation `patriot-search-radar-reports-no-fighter`, and the lone SAM case was dropped (David, 2026-12-12)
 
 ## What
 
@@ -12,5 +12,5 @@ Status: 🧑 waiting-human — implemented in [#1476](https://github.com/VEAF/VE
 ## Done when
 
 - Lua tests with mocked controllers: seen by an AWACS, by an EWR, by a SAM radar alone, by a warship, by an AI fighter, by none; the radar dead; a unit with no radar and a human fighter do not count; radar and datalink asked.
-- Checked in DCS: with the AWACS up, a red CAP in its range shows in the advanced view; out of its range, or with the AWACS dead, it does not; a blue SAM alone sees it. Time limit: 5 minutes of game time per case.
+- Checked in DCS: with the AWACS up, a red CAP in its range shows in the advanced view; out of its range, or with the AWACS dead, it does not; an EWR alone sees it. Time limit: 5 minutes of game time per case.
 - The measured cost is written in the PR.

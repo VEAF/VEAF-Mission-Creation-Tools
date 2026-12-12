@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY](FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY/PRD.md) · ⬜
+
+What « détecté » means on the SITAC: today an enemy ground unit is shown to the advanced pilot while its zone is reconnoitred or its convoy reported, no sensor involved, and the word clashes with the radar sense the ENEMY-AIRCRAFT lot will give it. Options: a. say « reconnu » / « signalé » (reco), b. real sensor detection for ground units, c. explain only. Asked by David (2026-12-12), option to choose.
+
 ### [FEAT-CAMPAIGN-GAME-MASTER-TASKS](FEAT-CAMPAIGN-GAME-MASTER-TASKS/PRD.md) · ⬜
 
 The game master posts tasks on the campaign board with a `_task` marker command: the existing kinds on the zone he names, a new `defend` kind, and free tasks on a group or a point with his own text, closed by the mission when it can judge, else by him. Five tickets, VMCT first, then the SITAC. Decided by David (2026-12-11, options a + b).

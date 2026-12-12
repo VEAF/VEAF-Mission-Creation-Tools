@@ -406,7 +406,7 @@ function veafWeatherData:create(vec3, iAbsTime, iAltitudeMeters)
   local sunTimesZulu = veafTime.getSunTimesZulu(vec3)
   local sunTimesLocal = veafTime.getSunTimesLocal(vec3)
 
-  local iWindDirSurface, iWindSpeedSurfaceMps = veafWeather.getWind(vec3, iAltitudeMeters + 10) -- Measure the wind velocity at the standard height of 10 metres above the surface. This is the internationally accepted meteorological definition of ‘surface wind’ designed to eliminate distortion attributable to very local terrain effects
+  local surface = veafWeather.getSurfaceWeather(vec3, iAltitudeMeters)
 
   -- the static env.mission.weather.visibility.distance is not used anymore, and the DCS engine apparently sets a default at 100000, as seen in this log line:
   -- WEATHER (Main): set fog: visibility:100000  thickness:0.0
@@ -446,9 +446,8 @@ function veafWeatherData:create(vec3, iAbsTime, iAltitudeMeters)
     )
   end
 
-  local _, nQfePa = atmosphere.getTemperatureAndPressure({ x = vec3.x, y = iAltitudeMeters, z = vec3.z })
-  local nTemperatureKelvin, nQnhPa = atmosphere.getTemperatureAndPressure({ x = vec3.x, y = 0, z = vec3.z })
-  local nTemperatureCelcius = nTemperatureKelvin + _nKelvinToCelciusOffset
+  local nQnhPa = surface.QnhHpa * 100
+  local nTemperatureCelcius = surface.TemperatureCelcius
   local nBaseMeters = clouds and clouds.BaseMeters or 99999
   local nHumidity = _computeHumidity(vec3, nBaseMeters, iVisibilityMeters, bPrecipitation, iAbsTime)
   local nDewPointCelcius = _computeDewpoint(nTemperatureCelcius, nQnhPa, nHumidity)
@@ -478,8 +477,8 @@ function veafWeatherData:create(vec3, iAbsTime, iAltitudeMeters)
     AbsTime = iAbsTime,
     Vec3 = vec3,
     AltitudeMeter = iAltitudeMeters,
-    WindDirection = iWindDirSurface,
-    WindSpeedMps = iWindSpeedSurfaceMps,
+    WindDirection = surface.WindDirection,
+    WindSpeedMps = surface.WindSpeedMps,
     VisibilityMeters = iVisibilityMeters,
     Dust = env.mission.weather.enable_dust,
     VisibilityAffect = visibilityAffect,
@@ -487,8 +486,8 @@ function veafWeatherData:create(vec3, iAbsTime, iAltitudeMeters)
     Precipitation = bPrecipitation,
     TemperatureCelcius = nTemperatureCelcius,
     DewPointCelcius = nDewPointCelcius,
-    QnhHpa = nQnhPa / 100,
-    QfeHpa = nQfePa / 100,
+    QnhHpa = surface.QnhHpa,
+    QfeHpa = surface.QfeHpa,
     SunriseZulu = sunTimesZulu.Sunrise,
     SunsetZulu = sunTimesZulu.Sunset,
     SunriseLocal = sunTimesLocal.Sunrise,
@@ -533,9 +532,13 @@ function veafWeatherData:getNormalizedWindDirection(iDirectionTrue, bMagnetic)
   local iDirection = iDirectionTrue
 
   if bMagnetic then
-    iDirection = iDirection - veaf.getMagneticDeclination()
+    -- whole degrees, truncated as the `%03d` of the ATIS prints them (a declination can be 4.8); a west declination
+    -- (Normandy, -10) can take the direction past 360
+    iDirection = math.floor(iDirection - veaf.getMagneticDeclination())
     if iDirection < 0 then
       iDirection = iDirection + 360
+    elseif iDirection > 360 then
+      iDirection = iDirection - 360
     end
   end
 
@@ -1401,6 +1404,52 @@ function veafWeather.getWind(vec3, iAltitudeMeters, bTurbulence)
     iSpeed
   )
   return iDirection, iSpeed
+end
+
+--- The surface figures of a point, the ones the ATIS reads (`veafWeatherData:create` takes them from here), so that
+--- whatever else shows them cannot disagree with it.
+--- @param vec3 table the point (runtime coordinates)
+--- @param iAltitudeMeters number|nil the ground under it; `veaf.getLandHeight` (the land height plus 1 m) when nil
+--- @return table `WindDirection` (integer degrees TRUE, where the wind blows FROM, 1 to 360) and `WindSpeedMps` (m/s),
+---   both 10 m above the ground, the meteorological surface wind; `QnhHpa` (the pressure at sea level under the
+---   point) and `QfeHpa` (on the ground), in hPa, unrounded; `TemperatureCelcius`, read at sea level like the QNH
+---   and not on the ground: it is the one the ATIS has always given
+function veafWeather.getSurfaceWeather(vec3, iAltitudeMeters)
+  iAltitudeMeters = iAltitudeMeters or veaf.getLandHeight(vec3)
+  -- Measure the wind velocity at the standard height of 10 metres above the surface. This is the internationally accepted meteorological definition of ‘surface wind’ designed to eliminate distortion attributable to very local terrain effects
+  local iWindDirection, nWindSpeedMps = veafWeather.getWind(vec3, iAltitudeMeters + 10)
+  local _, nQfePa = atmosphere.getTemperatureAndPressure({ x = vec3.x, y = iAltitudeMeters, z = vec3.z })
+  local nTemperatureKelvin, nQnhPa = atmosphere.getTemperatureAndPressure({ x = vec3.x, y = 0, z = vec3.z })
+  return {
+    WindDirection = iWindDirection,
+    WindSpeedMps = nWindSpeedMps,
+    QnhHpa = nQnhPa / 100,
+    QfeHpa = nQfePa / 100,
+    TemperatureCelcius = nTemperatureKelvin + _nKelvinToCelciusOffset,
+  }
+end
+
+--- A point's surface weather for the campaign map's `sitac` block (FEAT-CAMPAIGN-SITAC-WEATHER 01), rounded the way
+--- the ATIS prints it (`toStringPressure`, `toStringTemperature`, `toStringWind`), so the map shows what `/atis` says.
+--- @param vec3 table the point (runtime coordinates): the airbase's `getPoint()`, as the ATIS takes it
+--- @return table `qnh_hpa`, `qfe_hpa` (integer hPa, `%.0f`); `qnh_inhg`, `qfe_inhg` (inHg to 2 decimals, `%.2f`);
+---   `temperature_c` (integer °C, at sea level, see `getSurfaceWeather`); `wind_from_true` and `wind_from_mag` (integer
+---   degrees the wind blows FROM, true and magnetic: the ATIS gives the magnetic one); `wind_kt` (integer knots) and
+---   `wind_mps` (integer m/s), 10 m above the ground; `calm`, true when the ATIS says "calm" (0.5 m/s or less)
+function veafWeather.sitacWeather(vec3)
+  local surface = veafWeather.getSurfaceWeather(vec3)
+  return {
+    qnh_hpa = tonumber(string.format("%.0f", surface.QnhHpa)),
+    qnh_inhg = tonumber(string.format("%.2f", veaf.hPaToInHg(surface.QnhHpa))),
+    qfe_hpa = tonumber(string.format("%.0f", surface.QfeHpa)),
+    qfe_inhg = tonumber(string.format("%.2f", veaf.hPaToInHg(surface.QfeHpa))),
+    temperature_c = veaf.round(surface.TemperatureCelcius),
+    wind_from_true = veafWeatherData:getNormalizedWindDirection(surface.WindDirection, false),
+    wind_from_mag = veafWeatherData:getNormalizedWindDirection(surface.WindDirection, true),
+    wind_kt = veaf.round(veaf.mpsToKnots(surface.WindSpeedMps)),
+    wind_mps = veaf.round(surface.WindSpeedMps),
+    calm = surface.WindSpeedMps <= 0.5,
+  }
 end
 
 function veafWeather.messageWeatherAtClosestPoint(unitName, forUnit)

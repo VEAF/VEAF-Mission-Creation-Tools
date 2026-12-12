@@ -84,6 +84,14 @@ Tout près, un avion de joueur affiche aussi son type.
 
 Une zone est un cercle dans la couleur de son camp, avec l'icône de sa sorte : aérodrome, avant-poste, usine ou dépôt.
 Un clic sur son icône ouvre une bulle : sa sorte, son camp, son numéro de waypoint, sa garnison (unités vivantes sur le total), ses bâtiments debout, et une capture en cours avec son chrono.
+Pour un aérodrome, la bulle donne aussi la météo du terrain, la même que l'ATIS en jeu :
+
+- le vent, d'où il vient, en degrés **magnétiques** comme l'ATIS (« Vent 085°M / 15 kt (8 m/s) »), ou « Vent calme » ;
+- le QNH et le QFE, en hPa et en inHg ;
+- la température.
+
+Une FARP ou une ville n'a pas de météo.
+La mission recalcule ces valeurs à chaque sauvegarde, environ une fois par minute.
 Une capture en cours trace un second cercle en pointillés, dans la couleur du camp qui prend la zone.
 
 ### Les zones endormies {#sleeping-zones}
@@ -200,7 +208,7 @@ La roue dentée ouvre les réglages :
 
 - **Coordonnées** : le format des coordonnées (voir plus haut) ;
 - **Vitesse de croisière de la règle** : en nœuds, 250 par défaut ;
-- **Distances** : l'unité qui vient en premier, nautiques (par défaut) ou kilomètres.
+- **Distances** : l'unité qui vient en premier, nautiques (par défaut) ou kilomètres. Elle choisit aussi l'unité de vitesse du vent qui vient en premier : les nœuds avec les nautiques, les m/s avec les kilomètres.
 
 Le navigateur retient ces réglages, pour toutes les campagnes.
 
@@ -218,6 +226,7 @@ Dans chaque panneau, un clic sur une ligne centre la carte sur l'objet.
 | Éjectés | Pilotes éjectés | les pilotes qui attendent un sauvetage, leur position, et les crédits que l'éjection leur a coûtés |
 | Ravito | Ravitaillement | les routes, les usines et les livraisons de votre camp (pilote avancé et game master seulement) |
 | Repères | Repères | vos repères (voir plus haut) |
+| Météo | Météo | la météo de la mission sur le serveur : vent au sol (d'où il vient, en degrés vrais), QNH, température au niveau de la mer, nuages, visibilité, et précipitations, brouillard ou poussière quand il y en a |
 | Tableaux | Tableaux de la campagne | les zones, les joueurs en vol et les missions, sous forme de tableaux triables |
 
 **Le classement** range les pilotes par points ; à égalité de points, ils partagent le même rang.

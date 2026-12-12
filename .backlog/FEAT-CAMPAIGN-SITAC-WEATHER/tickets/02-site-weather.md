@@ -1,6 +1,6 @@
 # 02 — The website shows the mission weather and the airfield weather
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 
 Repository: `VEAF/website-2026`, campaign map.
 

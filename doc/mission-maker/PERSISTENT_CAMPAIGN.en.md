@@ -418,7 +418,9 @@ sitac = {
   player_side = "blue",
   zones = {
     { name = "Minakh", waypoint = 3, kind = "airfield", lat = 36.52, lon = 37.04, owner = "blue",
-      garrison = { alive = 9, total = 12 }, awake = true },
+      garrison = { alive = 9, total = 12 }, awake = true,
+      weather = { qnh_hpa = 1016, qnh_inhg = 30.00, qfe_hpa = 1003, qfe_inhg = 29.62, temperature_c = 15,
+        wind_from_true = 90, wind_from_mag = 85, wind_kt = 15, wind_mps = 8, calm = false } },
     { name = "Tal Rifaat", kind = "outpost", lat = 36.47, lon = 37.10, owner = "neutral",
       capture = { side = "blue", seconds = 42 }, awake = false },
     { name = "Kafr Naya", kind = "factory", lat = 36.41, lon = 37.02, owner = "red",
@@ -462,6 +464,7 @@ sitac = {
 - `capture` is there only during a capture; `structures`, only for a factory or a depot that has buildings.
 - `awake` is false for a sleeping zone.
 - `wake_reason` says why the zone is kept awake: `always` (a front zone, or the target of a sortie), `player` (an enemy player comes near), `ai` (an enemy aircraft or vehicle comes near), `friendly` (a player of its own side has landed on it or comes in low and slow). Absent when nothing calls for it. A sleeping zone may have one: it waits for a place among the awake zones (`max_awake_zones`). The bot gives it to the game master's view only.
+- `weather` exists on an airfield only (a zone whose airbase has a runway; not a FARP, not a town): the weather the ATIS gives at the airbase's reference point, computed again at each write of the block, rounded the way the ATIS prints it. `qnh_hpa` and `qfe_hpa` are whole hPa, `qnh_inhg` and `qfe_inhg` inHg to two decimals. `temperature_c` is whole °C, read at sea level like the QNH: it is the ATIS's, not the ground's. The wind is the surface wind, 10 m above the ground: `wind_from_true` and `wind_from_mag` are the direction it blows **from**, in true and magnetic degrees (the ATIS gives the magnetic one), `wind_kt` its speed in whole knots, `wind_mps` in whole m/s; `calm` is true when the ATIS says "calm" (0.5 m/s or less).
 - `front` is the **front line** as the F10 map draws it: a list of segments, each `{ { lat, lon }, { lat, lon } }`, the edges between the cells of zones of different owners. It is empty when one side holds every zone.
 - `territory` gives each zone's **cell** (the tinted territory of the F10 map): `zone`, `owner` and `polygon`, a list of `{ lat, lon }` points (Leaflet's order). The cells come from the same computation as the front; their outer edge is the box around the zones, widened by `territory.margin`.
 - `convoys` lists the convoys still on the road, assault and supply alike (without saying which); `units` counts their vehicles alive; `group` is the convoy's group name, the same as the `group` of its vehicles in `units`. The website uses it to place each convoy's truck at its lead vehicle, even when two convoys of one side head for the same zone.

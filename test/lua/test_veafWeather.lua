@@ -244,6 +244,19 @@ function TestVeafWeatherWindDirection:test_magnetic_zero_result_becomes_360()
   luaunit.assertEquals(veafWeatherData:getNormalizedWindDirection(6, true), 360)
 end
 
+function TestVeafWeatherWindDirection:test_magnetic_wraps_above_360_with_a_west_declination()
+  -- Normandy declination = -10: 355 + 10 = 365 → 005
+  env.mission.theatre = "Normandy"
+  luaunit.assertEquals(veafWeatherData:getNormalizedWindDirection(355, true), 5)
+end
+
+function TestVeafWeatherWindDirection:test_magnetic_is_whole_degrees_truncated_as_the_atis_prints_them()
+  -- Sinai declination = 4.8: 91 - 4.8 = 86.2 reads 086, as the ATIS's `%03d` truncates; the map shows the same
+  env.mission.theatre = "SinaiMap"
+  luaunit.assertEquals(veafWeatherData:getNormalizedWindDirection(91, true), 86)
+  luaunit.assertEquals(veafWeatherData:getNormalizedWindDirection(5, true), 360) -- 0.2 → 0 → 360
+end
+
 -- ============================================================================
 -- TestVeafWeatherWind
 -- ============================================================================
@@ -2232,6 +2245,119 @@ function TestVeafWeatherWindCheck:test_with_the_option_on_a_gust_shows_only_past
     return { x = 0, y = 0, z = (n == 3) and 9 or 5 } -- 4 m/s (8 kt) above the mean: not a gust
   end
   luaunit.assertNotStrContains(atisWeather(5):toStringAtis(veafWeatherUnitSystem.Systems.Faa), "gusting")
+end
+
+-- ----------------------------------------------------------------------------
+-- veafWeather.getSurfaceWeather and veafWeather.sitacWeather (FEAT-CAMPAIGN-SITAC-WEATHER 01): the figures the
+-- ATIS reads, for the campaign map. The two must never disagree, so the ATIS builds its own from the same function.
+-- ----------------------------------------------------------------------------
+TestVeafWeatherSitac = {}
+
+function TestVeafWeatherSitac:setUp()
+  dcs_mocks.reset()
+  self.saved = {
+    getWind = atmosphere.getWind,
+    getWindWithTurbulence = atmosphere.getWindWithTurbulence,
+    getTemperatureAndPressure = atmosphere.getTemperatureAndPressure,
+    getHeight = land.getHeight,
+    mission = env.mission,
+  }
+  self.pressurePoints = {}
+  local points = self.pressurePoints
+  -- an airfield 350 m above the sea: 15 °C and 1015.8 hPa at sea level under it, 6.85 °C and 970 hPa on the ground
+  atmosphere.getTemperatureAndPressure = function(p)
+    table.insert(points, p.y)
+    if p.y == 0 then
+      return 288.15, 101580
+    end
+    return 280, 97000
+  end
+  -- DCS gives the vector the air moves TO: here westward (z = east), so a wind FROM 090 true
+  atmosphere.getWind = function(_)
+    return { x = 0, y = 0, z = -7.7 }
+  end
+  atmosphere.getWindWithTurbulence = atmosphere.getWind
+  land.getHeight = function(_)
+    return 350
+  end
+  env.mission = {
+    theatre = "Syria",
+    date = { Day = 21, Month = 6, Year = 2024 },
+    weather = { clouds = { preset = "", density = 0, base = 3000, iprecptns = 0 }, enable_dust = false },
+  }
+end
+
+function TestVeafWeatherSitac:tearDown()
+  atmosphere.getWind = self.saved.getWind
+  atmosphere.getWindWithTurbulence = self.saved.getWindWithTurbulence
+  atmosphere.getTemperatureAndPressure = self.saved.getTemperatureAndPressure
+  land.getHeight = self.saved.getHeight
+  env.mission = self.saved.mission
+end
+
+function TestVeafWeatherSitac:test_the_surface_weather_reads_qnh_at_sea_level_and_qfe_on_the_ground()
+  local w = veafWeather.getSurfaceWeather({ x = 0, y = 0, z = 0 })
+  luaunit.assertAlmostEquals(w.QnhHpa, 1015.8, 1e-9)
+  luaunit.assertAlmostEquals(w.QfeHpa, 970, 1e-9)
+  -- the ground is the land height plus the 1 m margin of veaf.getLandHeight
+  luaunit.assertEquals(self.pressurePoints, { 351, 0 })
+end
+
+function TestVeafWeatherSitac:test_the_surface_weather_gives_the_sea_level_temperature_as_the_atis_does()
+  local w = veafWeather.getSurfaceWeather({ x = 0, y = 0, z = 0 })
+  luaunit.assertAlmostEquals(w.TemperatureCelcius, 15, 1e-9)
+end
+
+function TestVeafWeatherSitac:test_the_surface_wind_is_where_it_blows_from_in_true_degrees()
+  local w = veafWeather.getSurfaceWeather({ x = 0, y = 0, z = 0 })
+  luaunit.assertEquals(w.WindDirection, 90)
+  luaunit.assertAlmostEquals(w.WindSpeedMps, 7.7, 1e-9)
+end
+
+function TestVeafWeatherSitac:test_the_atis_figures_are_the_surface_weather()
+  local vec3 = { x = 0, y = 0, z = 0 }
+  local w = veafWeather.getSurfaceWeather(vec3)
+  local atis = veafWeatherData:create(vec3, 43200)
+  luaunit.assertEquals(atis.QnhHpa, w.QnhHpa)
+  luaunit.assertEquals(atis.QfeHpa, w.QfeHpa)
+  luaunit.assertEquals(atis.TemperatureCelcius, w.TemperatureCelcius)
+  luaunit.assertEquals(atis.WindDirection, w.WindDirection)
+  luaunit.assertEquals(atis.WindSpeedMps, w.WindSpeedMps)
+end
+
+function TestVeafWeatherSitac:test_the_sitac_record_is_rounded_the_way_the_atis_prints_it()
+  luaunit.assertEquals(veafWeather.sitacWeather({ x = 0, y = 0, z = 0 }), {
+    qnh_hpa = 1016,
+    qnh_inhg = 30.00,
+    qfe_hpa = 970,
+    qfe_inhg = 28.64,
+    temperature_c = 15,
+    wind_from_true = 90,
+    wind_from_mag = 85, -- Syria: 5° east declination
+    wind_kt = 15,
+    wind_mps = 8,
+    calm = false,
+  })
+end
+
+function TestVeafWeatherSitac:test_the_sitac_record_matches_the_atis_text()
+  local vec3 = { x = 0, y = 0, z = 0 }
+  local record = veafWeather.sitacWeather(vec3)
+  local atis = veafWeatherData:create(vec3, 43200):toStringAtis(veafWeatherUnitSystem.Systems.Icao)
+  luaunit.assertStrContains(atis, string.format("%03d°M @ %dkts", record.wind_from_mag, record.wind_kt))
+  luaunit.assertStrContains(atis, string.format("%dHpa", record.qnh_hpa))
+  luaunit.assertStrContains(atis, string.format("%.2finHg", record.qnh_inhg))
+  luaunit.assertStrContains(atis, string.format("%d°C", record.temperature_c))
+  local metric = veafWeatherData:create(vec3, 43200):toStringAtis(veafWeatherUnitSystem.Systems.IcaoMetric)
+  luaunit.assertStrContains(metric, string.format("%03d°M @ %dm/s", record.wind_from_mag, record.wind_mps))
+end
+
+function TestVeafWeatherSitac:test_a_wind_of_half_a_metre_per_second_is_calm_as_in_the_atis()
+  atmosphere.getWind = function(_)
+    return { x = 0, y = 0, z = 0.5 }
+  end
+  atmosphere.getWindWithTurbulence = atmosphere.getWind
+  luaunit.assertTrue(veafWeather.sitacWeather({ x = 0, y = 0, z = 0 }).calm)
 end
 
 os.exit(luaunit.LuaUnit.run())

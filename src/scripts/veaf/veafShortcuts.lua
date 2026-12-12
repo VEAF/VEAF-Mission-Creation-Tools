@@ -451,7 +451,7 @@ function VeafAlias:execute(
       nil,
       nil,
       route,
-      nil,
+      true, -- allowStartDelay: honour `delayed N`, like the _spawn handler (FIX-DCS-CHECKS ticket 04)
       requesterCoalition, -- who to answer: a refused paid spawn tells the pilot who asked (FEAT-DYNAMIC-CAMPAIGN ticket 14)
       scripted
     )

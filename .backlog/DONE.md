@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FEAT-CAMPAIGN-SITAC-WEATHER](FEAT-CAMPAIGN-SITAC-WEATHER/PRD.md) · ✅
+
+The SITAC shows the weather the mission's ATIS gives: each airfield's popup has its QNH, QFE, wind, runway in service and clouds (AGL), and the « Météo » panel reads only the mission's ATIS weather, clouds in MSL. A preset's cloud base is clamped to the range DCS gives it (a `base = 0` written by the blank mission had put the clouds at -1000 ft AGL), the open popup survives the refreshes without blinking. Five tickets across VMCT, the bot fork and the website, all deployed and checked by David on 2026-12-12.
+
 ### [FIX-MCP-GUIDE-SECTION-MARGIN](FIX-MCP-GUIDE-SECTION-MARGIN/PRD.md) · ✅
 
 In the compact profile, every guide section read alone is now at least 300 characters under the 8 000 cap, and a test fails before a sentence added later makes it otherwise. Measured 2026-12-12: `combat-zone-vs-qra` had 215 of margin (now 399, two repeated sentences removed) and `checklist` was 13 975 characters, over the cap, so its end was cut: it is now three sections, `checklist`, `checklist-campaign` and `checklist-content`, with no text lost. The standard profile keeps the whole guide.

@@ -1,6 +1,6 @@
 # 05 — One weather source, and a cloud base inside the preset's range
 
-Status: 🔄 in-progress — PRs open: VMCT#1474, bot#13, website#280
+Status: ✅ done — VMCT #1474, VEAF/DCSServerBot#13, VEAF/website-2026#280, deployed and checked by David 2026-12-12
 Type: fix + design
 Repositories: VMCT (this one), `VEAF/DCSServerBot` (campaign plugin), `VEAF/website-2026`
 

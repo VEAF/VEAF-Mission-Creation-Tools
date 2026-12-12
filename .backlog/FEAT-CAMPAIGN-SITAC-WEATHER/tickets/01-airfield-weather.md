@@ -1,6 +1,6 @@
 # 01 — The `sitac` block carries each airfield's weather
 
-Status: 🧑 waiting-human — VMCT #1471, VEAF/website-2026#273, VEAF/DCSServerBot#10, merged 2026-12-12; David checks against `/atis` in game
+Status: ✅ done — VMCT #1471, VEAF/website-2026#273, VEAF/DCSServerBot#10, checked by David 2026-12-12
 
 ## What
 

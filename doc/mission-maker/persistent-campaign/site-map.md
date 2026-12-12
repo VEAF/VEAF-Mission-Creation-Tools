@@ -83,15 +83,23 @@ Tout près, un avion de joueur affiche aussi son type.
 ### Les zones {#zones}
 
 Une zone est un cercle dans la couleur de son camp, avec l'icône de sa sorte : aérodrome, avant-poste, usine ou dépôt.
+Son nom commence par son numéro de waypoint, celui du plan de vol des pilotes : « WP2 - Minakh ».
+Une zone sans waypoint garde son nom seul.
+
 Un clic sur son icône ouvre une bulle : sa sorte, son camp, son numéro de waypoint, sa garnison (unités vivantes sur le total), ses bâtiments debout, et une capture en cours avec son chrono.
-Pour un aérodrome, la bulle donne aussi la météo du terrain, la même que l'ATIS en jeu :
+Pour un aérodrome, la bulle donne aussi la météo du terrain, telle que l'ATIS la donne en jeu :
 
 - le vent, d'où il vient, en degrés **magnétiques** comme l'ATIS (« Vent 085°M / 15 kt (8 m/s) »), ou « Vent calme » ;
 - le QNH et le QFE, en hPa et en inHg ;
-- la température.
+- la température, celle de l'ATIS, ramenée au niveau de la mer ;
+- la piste en service que l'ATIS recommande (« Piste en service : 27 ») ;
+- les nuages, avec leur base en pieds **au-dessus du terrain** comme l'ATIS (« Nuages : BKN 3000 ft AGL »), ou « CAVOK ».
 
 Une FARP ou une ville n'a pas de météo.
 La mission recalcule ces valeurs à chaque sauvegarde, environ une fois par minute.
+La bulle ouverte reste ouverte quand la carte se met à jour : son contenu change, elle ne se ferme pas et la carte ne bouge pas.
+Elle ne se ferme que si vous la fermez, si la zone disparaît ou si vous décochez la couche des zones.
+
 Une capture en cours trace un second cercle en pointillés, dans la couleur du camp qui prend la zone.
 
 ### Les zones endormies {#sleeping-zones}
@@ -104,7 +112,7 @@ Sur la carte, une zone endormie a :
 - un cercle plus pâle, à bordure en pointillés ;
 - une petite lune sur son icône.
 
-Dès qu'une zone dort, une légende en bas à droite rappelle ce que veulent dire les pointillés.
+Dès qu'une zone dort, le bouton des couches a une ligne de plus, avec la lune : elle rappelle ce que veulent dire les pointillés.
 Au survol, l'icône d'une zone endormie affiche « Zone endormie ».
 En vue game master, le survol d'une zone éveillée dit aussi pourquoi elle est éveillée : zone de front ou cible d'une sortie, joueur ennemi qui approche, appareil ou véhicule ennemi qui approche.
 
@@ -137,7 +145,7 @@ Une campagne qui tourne sur une mission plus ancienne peut encore montrer une ic
 ### Le soutien, les joueurs, les éjectés {#support-players}
 
 - **Ravitailleurs et AWACS** : leur icône, leur hippodrome, leur fréquence, leur TACAN et leur altitude au survol.
-- **Joueurs en vol** : un avion dans la couleur de leur camp, avec leur nom, leur appareil et leur altitude.
+- **Joueurs en vol** : un avion dans la couleur de leur camp, avec leur nom, leur appareil et leur altitude. Le pilote qui parle à la radio s'entoure d'un halo vert avec un micro, rouge sur la garde (voir [La radio depuis la carte](#radio)).
 - **Pilotes éjectés** : un parachute à leur position, avec leur nom et leur altitude.
 - **Missions** : l'icône de la sorte de mission et sa récompense, à côté de la zone visée.
 - **Bullseye** : le bullseye de chaque camp.
@@ -226,8 +234,21 @@ Dans chaque panneau, un clic sur une ligne centre la carte sur l'objet.
 | Éjectés | Pilotes éjectés | les pilotes qui attendent un sauvetage, leur position, et les crédits que l'éjection leur a coûtés |
 | Ravito | Ravitaillement | les routes, les usines et les livraisons de votre camp (pilote avancé et game master seulement) |
 | Repères | Repères | vos repères (voir plus haut) |
-| Météo | Météo | la météo de la mission sur le serveur : vent au sol (d'où il vient, en degrés vrais), QNH, température au niveau de la mer, nuages, visibilité, et précipitations, brouillard ou poussière quand il y en a |
+| Météo | Météo | la météo de la mission, telle que son ATIS la donne au niveau de la mer (voir plus bas) |
 | Tableaux | Tableaux de la campagne | les zones, les joueurs en vol et les missions, sous forme de tableaux triables |
+
+**Le panneau Météo** est ouvert à tous les profils.
+Il donne ce que l'ATIS de la mission dirait en un point au niveau de la mer :
+
+- le vent au sol, d'où il vient, en degrés **magnétiques** (« 270°M / 12 kt (6 m/s) »), ou « Calme » ;
+- le QNH, en hPa et en inHg ;
+- la température au niveau de la mer ;
+- les nuages, avec leur base en pieds **au-dessus du niveau de la mer** (« FEW 3000 ft MSL »), ou « CAVOK » ;
+- la visibilité (« 10 km ou plus » au-delà).
+
+Les nuages du panneau sont donc en MSL, ceux de la bulle d'un aérodrome en AGL : chaque ligne dit sa référence.
+Pour la météo d'un terrain, ouvrez la bulle de sa zone.
+Tant que la mission n'a pas écrit sa météo, le panneau dit « La mission ne donne pas encore sa météo. ».
 
 **Le classement** range les pilotes par points ; à égalité de points, ils partagent le même rang.
 Les colonnes donnent leurs victoires par catégorie (avions, hélicos, SAM, sol, infanterie, navires, bâtiments, livraisons) et leurs morts.
@@ -287,4 +308,10 @@ Le détail côté serveur est dans [Le temps réel du game master](../PERSISTENT
 
 Un membre qui a le droit d'utiliser la radio du site voit un casque dans les outils de la carte.
 Il ouvre la radio en direct sur le serveur SRS de la campagne, sans quitter la carte.
+
+Quand la radio écoute le serveur de la campagne, le pilote qu'elle entend est mis en évidence sur la carte : un halo vert qui pulse autour de son avion, et un micro.
+Le halo est rouge quand il parle sur la garde.
+Seules les fréquences réglées dans la page sont entendues : un pilote qui parle sur une autre fréquence n'a pas de halo.
+La carte rapproche le nom affiché par SRS du nom du pilote dans DCS ; un pilote qui a changé son nom dans SRS n'est pas reconnu.
+
 Tout est décrit dans [La radio sur le site](../../pilot/web-radio.md#map-radio).

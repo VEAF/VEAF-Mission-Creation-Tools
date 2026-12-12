@@ -97,7 +97,8 @@ The website derives the level from the user's highest campaign role. With no acc
 
 The filter is double: the bot gives units and supply only to the levels entitled to them, and the website removes again what the user's level does not allow.
 
-**Giving a campaign role.** Either by hand (Administration, Users), or from Discord: in Administration, Discord roles, one line per Discord role identifier, tied to one of the three campaign roles.
+**Giving a campaign role.** Either by hand (Administration, Users), or from Discord: in Administration, Discord roles, a line ties a Discord role identifier to a site role.
+One Discord role can have several lines, so give several site roles: the radio role and the campaign advanced pilot role, for instance. Only the exact duplicate is refused.
 Roles are set or removed at login, then every hour, from the member's roles on the VEAF Discord. A linked Discord account is required.
 
 The `sitac` block's fields are in [The block for the web map](../PERSISTENT_CAMPAIGN.en.md#sitac), and the pilots' how-to is in [The map on the website](../PERSISTENT_CAMPAIGN.en.md#site-map).

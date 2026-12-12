@@ -97,7 +97,8 @@ Le site déduit le niveau du rôle de campagne le plus haut de l'utilisateur. Sa
 
 Le filtre est double : le bot ne donne les unités et le ravitaillement qu'aux niveaux qui y ont droit, et le site retire à nouveau ce que le niveau de l'utilisateur ne permet pas.
 
-**Donner un rôle de campagne.** Soit à la main (Administration, Utilisateurs), soit depuis Discord : dans Administration, Rôles Discord, une ligne par identifiant de rôle Discord, associée à l'un des trois rôles de campagne.
+**Donner un rôle de campagne.** Soit à la main (Administration, Utilisateurs), soit depuis Discord : dans Administration, Rôles Discord, une ligne associe un identifiant de rôle Discord à un rôle du site.
+Un même rôle Discord peut avoir plusieurs lignes, donc donner plusieurs rôles du site : le rôle radio et le rôle pilote avancé de campagne, par exemple. Seul le doublon exact est refusé.
 Les rôles sont posés ou retirés à la connexion, puis toutes les heures, d'après les rôles du membre sur le Discord de VEAF. Il faut un compte Discord lié.
 
 Le détail des champs du bloc `sitac` est dans [Le bloc pour la carte web](../PERSISTENT_CAMPAIGN.md#sitac), et le mode d'emploi pour les pilotes dans [La carte sur le site](../PERSISTENT_CAMPAIGN.md#site-map).

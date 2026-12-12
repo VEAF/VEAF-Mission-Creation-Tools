@@ -136,6 +136,10 @@ The panel closes and opens again without cutting the radio.
 A dot on the headset shows the state: green when the radio is connected, red while you transmit.
 When the radio already listens to another server (picked on the radio page), the panel offers to switch to the campaign's.
 
+**The pilot who talks.**
+As long as the radio listens to the campaign's server, the pilot it hears gets a green halo and a microphone on the map, red on the guard.
+Only the tuned frequencies are heard; the SRS name must be the pilot's name in DCS.
+
 **The Radio button of a map object.**
 As long as the radio listens to the campaign's server, the coordinates panel of some objects offers a **Radio** button:
 

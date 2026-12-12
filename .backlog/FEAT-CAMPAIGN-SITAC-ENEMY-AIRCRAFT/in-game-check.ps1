@@ -30,6 +30,12 @@ function Read-State([string]$text) {
     return $state
 }
 
+# CPU time of a radar pass, read in the GUI environment (`os.clock` is sanitised in the mission one), and how many groups it asked.
+function Measure-Pass {
+    $lua = 'local t = os.clock(); net.dostring_in("mission", "for i = 1, 20 do veafCampaign.radarDetection = nil; veafCampaign.radarDetectedNames() end"); local ms = (os.clock() - t) / 20 * 1000; local groups = net.dostring_in("mission", "return tostring(veafCampaign.radarDetection.groups)"); return string.format("%.3f ms CPU per radar pass, %s radar groups asked", ms, groups)'
+    return (Invoke-Fiddle $lua 12081)
+}
+
 function Step([string]$name) {
     return Read-State (Invoke-Fiddle "dofile([[$checkLua]]); return enemyAircraftCheck.step(`"$name`")")
 }
@@ -56,17 +62,23 @@ $late = $setup.aircraft.ContainsKey("Check red late-1")
 $verdicts += "01 late-activated group left out: " + $(if ($late) { "FAIL" } else { "PASS" })
 $ok = Watch "A" "Check red CAP-1" { param($e) $e -and $e.detected }
 $verdicts += "A  AWACS sees the red CAP: " + $(if ($ok) { "PASS" } else { "FAIL (5 min, never detected)" })
-$cost = Invoke-Fiddle 'local t = os.clock(); net.dostring_in("mission", "for i = 1, 50 do veafCampaign.radarDetection = nil; veafCampaign.radarDetectedNames() end"); return string.format("%.3f ms CPU per radar pass (1 AWACS)", (os.clock() - t) / 50 * 1000)' 12081
+$cost = @(Measure-Pass)
 Step "kill_awacs" | Out-Null
 $ok = Watch "B" "Check red CAP-1" { param($e) $e -and -not $e.detected }
 $verdicts += "B  AWACS dead, CAP no longer detected: " + $(if ($ok) { "PASS" } else { "FAIL (5 min, still detected)" })
 Step "ewr" | Out-Null
 $ok = Watch "C" "Check red CAP-1" { param($e) $e -and $e.detected }
 $verdicts += "C  EWR alone sees the red CAP: " + $(if ($ok) { "PASS" } else { "FAIL (5 min, never detected)" })
+Step "sam" | Out-Null
+$ok = Watch "E" "Check red CAP-1" { param($e) $e -and $e.detected }
+$verdicts += "E  a blue SAM radar alone sees the red CAP: " + $(if ($ok) { "PASS" } else { "FAIL (5 min, never detected)" })
+Step "many" | Out-Null
+Start-Sleep -Seconds 5
+$cost += Measure-Pass
 Step "far" | Out-Null
 $sawIt = Watch "D" "Check red far-1" { param($e) $e -and $e.detected }
 $verdicts += "D  Su-27 at 2500 m, 300 km away (under the radar horizon) stays undetected: " + $(if ($sawIt) { "FAIL (detected)" } else { "PASS" })
 Write-Host ""
 Write-Host "==== paste these lines ===="
 $verdicts | ForEach-Object { Write-Host $_ }
-Write-Host "COST $cost"
+$cost | ForEach-Object { Write-Host "COST $_" }

@@ -505,14 +505,15 @@ Les avions IA amis ne sont pas listés.
 | `altitude` | nombre | mètres au-dessus du niveau de la mer |
 | `heading` | nombre | degrés depuis le nord de la carte, de 0 à 360 : le champ des avions des joueurs dans le flux temps réel |
 | `speed` | nombre | m/s : le champ des avions des joueurs dans le flux temps réel |
-| `detected` | booléen | vrai quand un AWACS ou un radar d'alerte avancée du camp des joueurs le voit au radar en ce moment |
+| `detected` | booléen | vrai quand un radar du camp des joueurs le voit en ce moment, directement ou par liaison de données |
 | `name` | chaîne | le nom de l'unité DCS : **flux temps réel seulement**, comme pour les unités au sol |
 
 Il n'y a ni `zone` ni `route`.
-`detected` vient de `Controller:getDetectedTargets(Controller.Detection.RADAR)`, demandé à chaque groupe du camp des joueurs qui contient un AWACS (en vol) ou un EWR en état de marche, choisis par leurs attributs DCS `AWACS` et `EWR`.
+`detected` vient de `Controller:getDetectedTargets(Controller.Detection.RADAR, Controller.Detection.DLINK)`, demandé une fois à chaque groupe du camp des joueurs qui contient un radar en état de marche : un AWACS, un EWR, un radar de veille ou de poursuite d'un SAM, un navire de guerre, un chasseur ou un hélicoptère IA équipé d'un radar.
+La mission lit dans DCS quels types portent un radar (`Unit:hasSensors`, ou les attributs `AWACS`, `EWR`, `SAM SR`, `SAM TR` quand DCS ne le dit pas), jamais dans une liste de types.
+Le radar d'un avion ne compte qu'en vol, et celui d'un pilote humain jamais : DCS ne donne pas accès à ce qu'il voit. La détection visuelle ou optique ne compte pas non plus : elle n'apparaît pas sur l'écran d'un contrôleur.
 Un passage de ces radars vaut 10 s (`veafCampaign.DETECTION_SECONDS`) et rien ne reste acquis : un avion qu'aucun radar ne voit plus repasse à `false` au passage suivant.
-Dans DCS, une unité au sol n'a pas de contrôleur à elle, seulement son groupe : un groupe qui mélange un EWR et le radar de veille d'un SAM donne les détections des deux radars.
-Sans AWACS ni EWR en vie, tous les avions ennemis sont `detected = false`.
+Sans aucun radar du camp des joueurs en vie, tous les avions ennemis sont `detected = false`.
 
 Qui le voit, selon le filtre du bot : le **game master** (`full`) voit tous les avions ennemis ; le **pilote confirmé** (`advanced`) et le contrôleur ne voient que ceux qui ont `detected = true`, avec leurs `altitude`, `heading` et `speed` ; la vue **publique** ne porte pas de `units`.
 

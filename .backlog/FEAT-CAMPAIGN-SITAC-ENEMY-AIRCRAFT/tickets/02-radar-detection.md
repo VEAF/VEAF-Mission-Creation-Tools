@@ -4,13 +4,13 @@ Status: 🧑 waiting-human — implemented in [#1476](https://github.com/VEAF/VE
 
 ## What
 
-1. At each pass, ask every alive AWACS and EWR of the players' side for `Controller:getDetectedTargets(Controller.Detection.RADAR)`, and mark `detected = true` the enemy aircraft found there.
-2. Which units count: AWACS by attribute (`AWACS`), EWR by attribute (`EWR`). Read the attributes from DCS, not from a hand list of types.
-3. Measure first, in DCS: what the call returns (objects, `visible`, `type`, `distance` flags), and its CPU cost with a few radars and a dozen targets. Keep the call off the per-second path if it costs: a detection refreshed every 10 s is enough for a map.
+1. At each pass, ask every group of the players' side holding a working radar for `Controller:getDetectedTargets(Controller.Detection.RADAR, Controller.Detection.DLINK)`, each group once, and mark `detected = true` the enemy aircraft found there (David, 2026-12-12, option a: any radar, not only AWACS and EWR).
+2. Which units count: any AI unit whose type carries a radar, read from DCS (`Unit:hasSensors(Unit.SensorType.RADAR)`, the attributes `AWACS`, `EWR`, `SAM SR`, `SAM TR` when DCS cannot say), never from a hand list of types. Aircraft count in the air only; a human pilot's radar never.
+3. Measure first, in DCS: what the call returns (objects, `visible`, `type`, `distance` flags), and its CPU cost with many sensors (a campaign may have ~100 radar groups) and a dozen targets. Keep the call off the per-second path if it costs: a detection refreshed every 10 s is enough for a map.
 4. A detection does not stick: an aircraft no radar sees any more goes back to `detected = false` at the next pass.
 
 ## Done when
 
-- Lua tests with mocked controllers: seen by an AWACS, seen by an EWR, seen by none, the radar dead.
-- Checked in DCS: with the AWACS up, a red CAP in its range shows in the advanced view; out of its range, or with the AWACS dead, it does not. Time limit: 5 minutes of game time per case.
+- Lua tests with mocked controllers: seen by an AWACS, by an EWR, by a SAM radar alone, by a warship, by an AI fighter, by none; the radar dead; a unit with no radar and a human fighter do not count; radar and datalink asked.
+- Checked in DCS: with the AWACS up, a red CAP in its range shows in the advanced view; out of its range, or with the AWACS dead, it does not; a blue SAM alone sees it. Time limit: 5 minutes of game time per case.
 - The measured cost is written in the PR.

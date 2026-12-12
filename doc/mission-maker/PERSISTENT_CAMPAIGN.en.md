@@ -505,14 +505,15 @@ The friendly AI aircraft are not listed.
 | `altitude` | number | metres above sea level |
 | `heading` | number | degrees from the map's north, 0 to 360, the players' aircraft's field in the live feed |
 | `speed` | number | m/s, the players' aircraft's field in the live feed |
-| `detected` | boolean | true when an AWACS or an early-warning radar of the players' side sees it on radar now |
+| `detected` | boolean | true when a radar of the players' side sees it now, directly or by datalink |
 | `name` | string | the DCS unit's name: **live feed only**, as for the ground units |
 
 There is no `zone` and no `route`.
-`detected` comes from `Controller:getDetectedTargets(Controller.Detection.RADAR)`, asked of each group of the players' side that holds a working AWACS (in the air) or EWR, chosen by their DCS attributes `AWACS` and `EWR`.
+`detected` comes from `Controller:getDetectedTargets(Controller.Detection.RADAR, Controller.Detection.DLINK)`, asked once of each group of the players' side that holds a working radar: an AWACS, an EWR, a SAM's search or tracking radar, a warship, an AI fighter or helicopter with a radar.
+The mission reads which types carry a radar from DCS (`Unit:hasSensors`, or the attributes `AWACS`, `EWR`, `SAM SR`, `SAM TR` when DCS cannot say), never from a list of types.
+An aircraft's radar counts in the air only, and a human pilot's never: DCS gives no access to what it sees. Visual and optical detection do not count either: they are not on a controller's screen.
 A pass of these radars stands for 10 s (`veafCampaign.DETECTION_SECONDS`) and nothing sticks: an aircraft no radar sees any more is `false` at the next pass.
-A ground unit has no controller of its own in DCS, only its group: a group that mixes an EWR with a SAM's search radar gives both radars' detections.
-Without an AWACS or an EWR alive, every enemy aircraft is `detected = false`.
+Without any radar of the players' side alive, every enemy aircraft is `detected = false`.
 
 Which view sees it, as the bot will filter it: the **game master** (`full`) sees every enemy aircraft; the **advanced pilot** (`advanced`) and the controller see only those with `detected = true`, with their `altitude`, `heading` and `speed`; the **public** view carries no `units`.
 

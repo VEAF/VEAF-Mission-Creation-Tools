@@ -7,6 +7,8 @@
 --   return enemyAircraftCheck.step("read")                               -- the enemy aircraft as the sitac lists them
 --   return enemyAircraftCheck.step("kill_awacs")                         -- case: the AWACS dies
 --   return enemyAircraftCheck.step("ewr")                                -- case: an EWR, no AWACS
+--   return enemyAircraftCheck.step("sam")                                -- case: a lone SAM radar, no EWR
+--   return enemyAircraftCheck.step("many")                               -- 60 more radar groups, for the cost
 --   return enemyAircraftCheck.step("far")                                -- case: a Su-27 300 km away, under the radar horizon
 --
 -- Each case has a time limit of 5 minutes of game time, set before it starts: read every 30 s, compare the CAP's position
@@ -96,6 +98,25 @@ function enemyAircraftCheck.step(name)
       name = "Check EWR",
       units = { { name = "Check EWR-1", type = "55G6 EWR", x = p.x + 500, y = p.z + 500, heading = 0, skill = "High" } },
     })
+    return readout()
+  elseif name == "sam" then
+    -- the EWR gone, a lone SAM radar: any radar of the side counts (David, 2026-12-12, option a)
+    Group.getByName("Check EWR"):destroy()
+    coalition.addGroup(country.id.USA, Group.Category.GROUND, {
+      name = "Check SAM",
+      units = { { name = "Check SAM-1", type = "Patriot str", x = p.x - 500, y = p.z - 500, heading = 0, skill = "High" } },
+    })
+    return readout()
+  elseif name == "many" then
+    -- 60 more radar groups, for the cost of a pass with many sensors
+    for index = 1, 60 do
+      coalition.addGroup(country.id.USA, Group.Category.GROUND, {
+        name = "Check radar " .. index,
+        units = {
+          { name = "Check radar " .. index .. "-1", type = "Hawk sr", x = p.x + index * 300, y = p.z - 3000, heading = 0, skill = "High" },
+        },
+      })
+    end
     return readout()
   elseif name == "far" then
     local cap = Group.getByName("Check red CAP")

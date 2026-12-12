@@ -199,19 +199,6 @@ limitations:
   workaround: |
     None in flight; an escorted convoy rarely meets a second contact after taking its zone.
 
-- id: sitac-ewr-group-lends-its-sam-radar
-  kind: tool
-  area: runtime
-  title: "An EWR grouped with a SAM search radar makes the SAM radar's contacts count as detected on the campaign map"
-  symptom: |
-    The campaign map marks an enemy aircraft `detected` when an AWACS or an early-warning radar of the
-    players' side sees it (FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT). DCS gives a ground unit no controller of
-    its own, only its group, so the radar contacts are asked of the whole group: when a group holds an
-    EWR and a SAM site's search radar, the SAM radar's contacts are shown to the advanced pilot too.
-  workaround: |
-    Put the early-warning radars in groups of their own, which is how the VEAF garrisons and templates
-    place them.
-
 - id: persistent-campaign-loses-what-is-in-flight
   kind: tool
   area: runtime

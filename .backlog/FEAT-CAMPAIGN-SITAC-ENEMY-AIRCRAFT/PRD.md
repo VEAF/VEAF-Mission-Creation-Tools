@@ -9,9 +9,10 @@ They are not, by decision of [FEAT-CAMPAIGN-SITAC-UNITS](../FEAT-CAMPAIGN-SITAC-
 ## Decisions (David, 2026-12-10: options a + b)
 
 - **a. Game master: every enemy AI aircraft.** The `units` list carries the enemy side's AI aircraft and helicopters in flight, `kind = "aircraft"`, with `detected = false` unless b says otherwise. The `full` view shows them all.
-- **b. Advanced pilot: the ones the players' side radars see.** An enemy aircraft is `detected = true` when an AWACS or an early-warning radar of the players' side detects it: `Controller:getDetectedTargets(Controller.Detection.RADAR)` on those units. The `advanced` view already drops `detected = false` units, so it shows only these.
+- **b. Advanced pilot: the ones the players' side radars see.** An enemy aircraft is `detected = true` when **any radar** of the players' side detects it: AWACS, EWR, SAM search and tracking radars, warships, AI fighters and helicopters with a radar. `Controller:getDetectedTargets(Controller.Detection.RADAR, Controller.Detection.DLINK)` on the controller of each group holding one. The `advanced` view already drops `detected = false` units, so it shows only these.
+  Changed by David on 2026-12-12 (option a): « les autres unités (avions, hélicos, SAM) voient les ennemis aussi ». It was AWACS and EWR only. Visual and optical detection stay out (turned down: not on a controller's screen); a human pilot's radar does not count (DCS gives no access to it).
 - Option c (everyone sees every enemy aircraft) is turned down: it would show what no one in the mission can know.
-- Without an AWACS or an EWR alive, the advanced pilot sees no enemy aircraft. That is the intended picture, the controller's one.
+- Without any radar of the players' side alive, the advanced pilot sees no enemy aircraft. That is the intended picture, the controller's one.
 - An aircraft carries what a controller reads: type, family (`role`), group, position (lat, lon, MGRS), altitude, heading, speed. The live feed of [FEAT-CAMPAIGN-SITAC-REALTIME](../FEAT-CAMPAIGN-SITAC-REALTIME/PRD.md) already carries heading, altitude and speed for the players' aircraft; the enemy aircraft use the same fields.
 - Human pilots of the enemy side (PvP) are out: the sitac's `players` list already has them.
 - Three repositories in order, as FEAT-CAMPAIGN-SITAC-UNITS: this repository (the block), the bot plugin (the views), the website (the drawing).
@@ -29,4 +30,3 @@ They are not, by decision of [FEAT-CAMPAIGN-SITAC-UNITS](../FEAT-CAMPAIGN-SITAC-
 
 - The friendly AI aircraft other than the support (CAP, escorts of the players' side): a later lot if asked.
 - A track of past positions.
-- Detection by a ground search radar of a SAM site: only AWACS and EWR, the radars that give the air picture.

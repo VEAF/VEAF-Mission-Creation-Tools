@@ -1,6 +1,6 @@
 # 04 — The mission's clouds in the weather panel, and a popup that does not blink
 
-Status: 🔄 in-progress — VMCT, bot and website PRs being opened
+Status: 🔄 in-progress — PRs open: VMCT#1473, bot#12, website#279
 Type: feature + fix
 Repositories: VMCT (this one), `VEAF/DCSServerBot` (campaign plugin), `VEAF/website-2026`
 

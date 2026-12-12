@@ -2689,3 +2689,23 @@ limitations:
     name with another id was spawned again; give the attacker its targets anew.
   cost: |
     The unescorted raid of the FIX-CAMPAIGN-RAID-EFFECTIVENESS measurements: 600 credits, nothing hit.
+- id: cloud-preset-base-outside-its-range
+  kind: dcs
+  area: weather
+  title: "A cloud preset has a base range the Mission Editor enforces, but a mission file may hold any base"
+  measured: "2026-12-12"
+  symptom: |
+    Each DCS cloud preset has a base range, `presetAltMin` / `presetAltMax` in metres above the sea in
+    `Config/Effects/clouds.lua` (Preset1: 840 to 4200 m; Preset17 to Preset20 start at 0). The Mission
+    Editor keeps the base inside it, a tool writing the mission file does not have to: the VEAF blank
+    mission held `Preset1` at base 0, and the Campagne mission inherited it. DCS loads it without a
+    word; the VEAF ATIS read the base as it was and announced the clouds 1000 ft under Taftanaz, the
+    campaign map "FEW 0 ft". Not measured: that DCS itself draws such a sky at the range's bottom.
+  workaround: |
+    Write a preset's base inside its range (`veaf_libs.cloud_presets.cloud_base_in_range`, the same
+    table as `_dcsPresetBaseRange` in `veafWeather.lua`): `set_weather` and the weather variants pick
+    a base in range, `campaign next` moves one that is outside, and the VEAF ATIS reads the base inside
+    the range.
+  cost: |
+    The cloud line of `/atis` and of the campaign map was wrong on the Campagne server
+    (FEAT-CAMPAIGN-SITAC-WEATHER ticket 05).

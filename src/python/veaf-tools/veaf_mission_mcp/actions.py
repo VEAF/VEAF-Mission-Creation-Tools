@@ -195,8 +195,9 @@ def register_default_actions(catalog: ActionCatalog) -> None:
             name="set_weather",
             description=(
                 "Set the BASE mission's weather, in the fields DCS reads: clouds, wind, temperature, "
-                "visibility, rain, fog, QNH. The blank mission of a scaffold has its cloud base on the "
-                "ground (Preset1 at 0 m). Same vocabulary as versions.yaml weather, and the same converter, "
+                "visibility, rain, fog, QNH. The blank mission of a scaffold has its cloud base at the "
+                "lowest its preset allows (Preset1 at 840 m). Same vocabulary as versions.yaml weather, "
+                "and the same converter, "
                 "so a METAR works too; the weather variants still override it per variant at build. "
                 "The wind is the one WANTED 10 m above a reference airfield (the METAR's station on the map, "
                 "else reference_airfield, else the first player departure), NOT a DCS setting: the tool writes "

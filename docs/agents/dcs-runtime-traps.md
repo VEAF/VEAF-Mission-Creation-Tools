@@ -1530,6 +1530,25 @@ computed with 5 and 11 m/s, 0.4 kt at 30°, 1.3 kt at 45°, 6 kt at 90°.
 **What to do:** Turn the wind with height by 30° at most (`wind_veer`, 20° by default); never set an upper wind opposed
 to the surface one.
 
+### A cloud preset has a base range the Mission Editor enforces, but a mission file may hold any base {#cloud-preset-base-outside-its-range}
+
+Measured **2026-12-12**.
+
+Each DCS cloud preset has a base range, `presetAltMin` / `presetAltMax` in metres above the sea in
+`Config/Effects/clouds.lua` (Preset1: 840 to 4200 m; Preset17 to Preset20 start at 0). The Mission
+Editor keeps the base inside it, a tool writing the mission file does not have to: the VEAF blank
+mission held `Preset1` at base 0, and the Campagne mission inherited it. DCS loads it without a
+word; the VEAF ATIS read the base as it was and announced the clouds 1000 ft under Taftanaz, the
+campaign map "FEW 0 ft". Not measured: that DCS itself draws such a sky at the range's bottom.
+
+**What to do:** Write a preset's base inside its range (`veaf_libs.cloud_presets.cloud_base_in_range`, the same
+table as `_dcsPresetBaseRange` in `veafWeather.lua`): `set_weather` and the weather variants pick
+a base in range, `campaign next` moves one that is outside, and the VEAF ATIS reads the base inside
+the range.
+
+*What it cost:* The cloud line of `/atis` and of the campaign map was wrong on the Campagne server
+(FEAT-CAMPAIGN-SITAC-WEATHER ticket 05).
+
 <!-- END GENERATED -->
 
 ## For script developers {#script-developers}

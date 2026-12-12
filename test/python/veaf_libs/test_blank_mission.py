@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 from mission_tools.miz_tools import read_mission_folder
 from veaf_libs import blank_mission
+from veaf_libs.cloud_presets import cloud_base_in_range
 
 
 def _write_folder(tmp_path: Path, files: dict[str, bytes]) -> Path:
@@ -121,3 +122,11 @@ def test_a_theatre_typed_in_any_case_gets_its_dcs_spelling() -> None:
     assert canonical_theatre_name("caucasus") == "Caucasus"
     assert canonical_theatre_name("GERMANYCW") == "GermanyCW"
     assert canonical_theatre_name("Nowhere") == "Nowhere"
+
+
+def test_the_blank_mission_s_cloud_base_is_inside_its_preset_s_range(tmp_path: Path) -> None:
+    # FEAT-CAMPAIGN-SITAC-WEATHER 05: it wrote Preset1 at base 0, which the Mission Editor never saves (840 to 4200 m)
+    mission = read_mission_folder(_write_folder(tmp_path, blank_mission.generate_blank_mission("Caucasus")))
+    assert mission.mission_content is not None
+    clouds = mission.mission_content["weather"]["clouds"]
+    assert clouds["base"] == cloud_base_in_range(clouds["preset"], clouds["base"])

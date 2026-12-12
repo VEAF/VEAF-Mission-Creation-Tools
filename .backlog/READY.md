@@ -8,10 +8,6 @@ Lots written up and ready to take.
 
 The game master posts tasks on the campaign board with a `_task` marker command: the existing kinds on the zone he names, a new `defend` kind, and free tasks on a group or a point with his own text, closed by the mission when it can judge, else by him. Five tickets, VMCT first, then the SITAC. Decided by David (2026-12-11, options a + b).
 
-### [FEAT-CAMPAIGN-SITAC-ZONE-WAYPOINT](FEAT-CAMPAIGN-SITAC-ZONE-WAYPOINT/PRD.md) · ⬜
-
-The zone's map label on the SITAC reads « WP2 - Minakh »: the waypoint number of the pilots' flight plan, already in the `sitac` block, before the name. Website only, one ticket. Asked by David (2026-12-11).
-
 ### [FEAT-CAMPAIGN-SITAC-CONTROLLER-ROLE](FEAT-CAMPAIGN-SITAC-CONTROLLER-ROLE/PRD.md) · ⬜
 
 A website role « Contrôleur » (GCI and air traffic control): the advanced pilot's picture (his side and the enemy aircraft its radars detect) in real time, with the Radar layer, filtered by the bot so an undetected enemy never reaches him. Three tickets over VMCT, the bot plugin and the website; after SITAC-REALTIME and SITAC-ENEMY-AIRCRAFT. Decided by David (2026-12-11).

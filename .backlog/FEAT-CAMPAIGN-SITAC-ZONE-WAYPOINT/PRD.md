@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-ZONE-WAYPOINT — the zone's waypoint number in its map label: « WP2 - Minakh »
 
-Status: ⬜ ready
+Status: ✅ done — merged in VEAF/website-2026#272 (2026-12-12)
 
 Origin: David, 2026-12-11: « on peut ajouter les noms des waypoints sur la SITAC ? », then « plutôt WP2 - Minakh ».
 

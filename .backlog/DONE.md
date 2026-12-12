@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FEAT-CAMPAIGN-SITAC-ZONE-WAYPOINT](FEAT-CAMPAIGN-SITAC-ZONE-WAYPOINT/PRD.md) · ✅
+
+The zone's map label on the SITAC reads « WP2 - Minakh »: the waypoint number of the pilots' flight plan, already in the `sitac` block, before the name. Website only, one ticket. Asked by David (2026-12-11). Merged in VEAF/website-2026#272 on 2026-12-12.
+
 ### [FEAT-CAMPAIGN-BOT-PLUGIN](FEAT-CAMPAIGN-BOT-PLUGIN/PRD.md) · ✅
 
 A DCSServerBot plugin serves the persistent-campaign map data (the `sitac` block of `persistent.state`, Foothold saves if cheap) through the bot's existing `/serverapi` REST API, so the VEAF website can draw the SITAC and gate it by Discord role itself (David, 2026-12-05). Replaces `foothold-sitac` as the data gateway once the website page lives. Four tickets in three repositories: the plugin in the bot fork, the Caddyfile lines in VEAF-Servers, the website page, an optional Foothold adapter. Tickets 01 to 03 merged (VEAF/DCSServerBot#4, VEAF/VEAF-Servers#49, VEAF/website-2026#227); ticket 04, the Foothold adapter, dropped by David on 2026-12-12.

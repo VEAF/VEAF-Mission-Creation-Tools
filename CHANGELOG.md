@@ -21,6 +21,10 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - MCP authoring guide, compact profile: every section read alone now keeps at least 300 characters under the response cap, with a test. `combat-zone-vs-qra` lost two repeated sentences (215 → 399 characters of margin) and `checklist`, which was 13 975 characters and so cut, is split into `checklist`, `checklist-campaign` and `checklist-content` (FIX-MCP-GUIDE-SECTION-MARGIN).
 
+### Added
+
+- **The `sitac` block carries each airfield's weather, as its ATIS gives it** (FEAT-CAMPAIGN-SITAC-WEATHER ticket 01, David, 2026-12-10): an airfield zone (an airbase with a runway; not a FARP, not a town) gains `weather`: `qnh_hpa`, `qfe_hpa` (whole hPa), `qnh_inhg`, `qfe_inhg` (inHg to two decimals), `temperature_c` (whole °C, read at sea level like the ATIS's), the surface wind 10 m above the ground where it blows **from**, `wind_from_true` and `wind_from_mag` (the ATIS gives the magnetic one), `wind_kt` and `wind_mps` (whole), and `calm` (0.5 m/s or less, the ATIS's "calm"). It is computed at the airbase's point at each write of the block by the new `veafWeather.sitacWeather`, which rounds the way the ATIS prints; the ATIS now takes its wind, QNH, QFE and temperature from the same new `veafWeather.getSurfaceWeather`, so the map and `/atis` cannot disagree. The website shows it in the zone's popup (VEAF/website-2026). The bot's public and advanced views drop zone keys they do not list: until `weather` is added there, only the game master's view carries it.
+
 ## [6.43.0] — 2026-12-08
 
 - **The `sitac` block carries the territory borders, like the F10 map** (FEAT-CAMPAIGN-SITAC-BORDERS, David, 2026-12-05): `front` lists the front-line segments and `territory` each zone's cell with its owner, all as `[lat, lon]` points, from the same geometry the F10 map draws (no second computation). Public-safe: owners and geometry only. The drawing is a follow-up in `foothold-sitac`.

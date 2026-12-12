@@ -84,6 +84,14 @@ Up close, a player's aircraft also shows its type.
 
 A zone is a circle in its side's colour, with the icon of its kind: airfield, outpost, factory or depot.
 A click on its icon opens a bubble: its kind, its side, its waypoint number, its garrison (units alive out of the total), its standing buildings, and a capture under way with its timer.
+For an airfield, the bubble also gives the airfield's weather, the same as the ATIS in game:
+
+- the wind, where it blows from, in **magnetic** degrees like the ATIS ("Wind 085°M / 15 kt (8 m/s)"), or "Wind calm";
+- the QNH and the QFE, in hPa and inHg;
+- the temperature.
+
+A FARP or a town has no weather.
+The mission computes these values again at each save, about once a minute.
 A capture under way draws a second, dashed circle, in the colour of the side taking the zone.
 
 ### Sleeping zones {#sleeping-zones}
@@ -200,7 +208,7 @@ The gear opens the settings:
 
 - **Coordinates**: the coordinate format (see above);
 - **Cruise speed of the ruler**: in knots, 250 by default;
-- **Distances**: the unit that comes first, nautical miles (default) or kilometres.
+- **Distances**: the unit that comes first, nautical miles (default) or kilometres. It also picks the wind speed unit that comes first: knots with nautical miles, m/s with kilometres.
 
 The browser remembers these settings, for every campaign.
 
@@ -218,6 +226,7 @@ In each panel, a click on a line centres the map on the object.
 | Ejected | Ejected pilots | the pilots waiting for a rescue, their position, and the credits their ejection cost them |
 | Supply | Supply | your side's routes, factories and deliveries (advanced pilot and game master only) |
 | Marks | Markpoints | your markpoints (see above) |
+| Weather | Weather | the mission's weather on the server: ground wind (where it blows from, in true degrees), QNH, sea-level temperature, clouds, visibility, and precipitation, fog or dust when there is some |
 | Tables | Campaign tables | the zones, the players in flight and the missions, as sortable tables |
 
 **The ranking** orders the pilots by points; pilots with equal points share a rank.

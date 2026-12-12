@@ -17,6 +17,10 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- MCP authoring guide, compact profile: every section read alone now keeps at least 300 characters under the response cap, with a test. `combat-zone-vs-qra` lost two repeated sentences (215 → 399 characters of margin) and `checklist`, which was 13 975 characters and so cut, is split into `checklist`, `checklist-campaign` and `checklist-content` (FIX-MCP-GUIDE-SECTION-MARGIN).
+
 ## [6.43.0] — 2026-12-08
 
 - **The `sitac` block carries the territory borders, like the F10 map** (FEAT-CAMPAIGN-SITAC-BORDERS, David, 2026-12-05): `front` lists the front-line segments and `territory` each zone's cell with its owner, all as `[lat, lon]` points, from the same geometry the F10 map draws (no second computation). Public-safe: owners and geometry only. The drawing is a follow-up in `foothold-sitac`.

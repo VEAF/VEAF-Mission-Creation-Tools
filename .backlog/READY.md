@@ -18,7 +18,11 @@ A website role « Contrôleur » (GCI and air traffic control): the advanced pil
 
 ### [FEAT-CAMPAIGN-SITAC-RADAR-VECTORS](FEAT-CAMPAIGN-SITAC-RADAR-VECTORS/PRD.md) · ⬜
 
-A controller's scope on the real-time SITAC, LotATC's interface without its radar simulation: heading, speed vector, trail, configurable data blocks, BRAA and bullseye, filters, track list, threat circles, fuel and weapons, SRS transponder; ground units show heading and speed in their popup. Eleven tickets, website first, then VMCT and the bot for the new data. Decided by David (2026-12-11).
+A controller's scope on the real-time SITAC, LotATC's interface without its radar simulation: heading, speed vector, trail, configurable data blocks, BRAA and bullseye, filters, track list, threat circles, fuel and weapons, SRS transponder; ground units show heading and speed in their popup. Ten tickets, website first, then VMCT and the bot for the new data; the transponder (ticket 11) moved to FEAT-CAMPAIGN-SITAC-CONTROLLER-CARD on 2026-12-12. Decided by David (2026-12-11).
+
+### [FEAT-CAMPAIGN-SITAC-CONTROLLER-CARD](FEAT-CAMPAIGN-SITAC-CONTROLLER-CARD/PRD.md) · ⬜
+
+The controller's contact card on the SITAC: the GCI asks a pilot for an IFF code and an IDENT, the icon lights up, and he fills in its card: callsign (a VEAF flights list managed in the website's admin, pre-filled from the DCS slot), mission, zone (a new « Zones » layer the controller draws, kept per campaign), report distance with a circle, coordinate format by aircraft type, private notes. Nothing is deleted at a respawn without the controller's answer. Takes in VEAF/website-2026#269 and ticket 11 of FEAT-CAMPAIGN-SITAC-RADAR-VECTORS; seven tickets over the SRS gateway, VMCT, the bot and the website, after FEAT-CAMPAIGN-SITAC-CONTROLLER-ROLE. Decided by David (2026-12-12).
 
 ### [FIX-CAMPAIGN-CONVOY-INTEL-REMINDER](FIX-CAMPAIGN-CONVOY-INTEL-REMINDER/PRD.md) · ⬜
 

@@ -40,7 +40,7 @@ Taken, beyond tickets 01 and 02:
 - **Track list and selection** (ticket 08): a sortable, searchable list of the contacts; a pinned contact sheet; follow a contact (the map keeps it centred); range rings around a contact.
 - **Threat circles** (ticket 09): the reach of each air defence site, for the views that see the unit (an advanced pilot sees those of the enemy units he already sees, the game master all).
 - **Fuel and weapons** (ticket 10): of the players' side aircraft, as data block fields, what LotATC calls datalink data: bingo fuel and Winchester seen at a glance.
-- **Transponder and callsign** (ticket 11): the IFF codes a pilot sets in SRS, shown in his data block beside the callsign typed on the website ([VEAF/website-2026#269](https://github.com/VEAF/website-2026/issues/269)), so the controller ties a voice to a track.
+- **Transponder and callsign** (ticket 11): moved to [FEAT-CAMPAIGN-SITAC-CONTROLLER-CARD](../FEAT-CAMPAIGN-SITAC-CONTROLLER-CARD/PRD.md) on 2026-12-12, with the IDENT and the callsign of the controller's contact card; the data block shows them when that lot delivers them.
 
 Later, not in this lot: military symbols (APP-6) by classification; an airfield view with aircraft to scale and an approach window, with [FEAT-SITAC-AIRFIELD-DIAGRAMS](../FEAT-SITAC-AIRFIELD-DIAGRAMS/PRD.md).
 
@@ -62,10 +62,9 @@ Left out:
 | 08 | [Track list and selection](tickets/08-site-track-list.md) | `VEAF/website-2026` |
 | 09 | [Threat circles](tickets/09-threat-circles.md) | VMCT, `VEAF/DCSServerBot`, `VEAF/website-2026` |
 | 10 | [Fuel and weapons of the players' side aircraft](tickets/10-fuel-weapons.md) | VMCT, `VEAF/DCSServerBot`, `VEAF/website-2026` |
-| 11 | [Transponder from SRS, beside the typed callsign](tickets/11-transponder.md) | `VEAF/DCSServerBot`, `VEAF/website-2026` |
+| 11 | [Transponder from SRS, beside the typed callsign](tickets/11-transponder.md) — 🚫 moved to FEAT-CAMPAIGN-SITAC-CONTROLLER-CARD | — |
 
-Order: the website-only tickets (01, 02, 06, 07, 08) first, in one website PR. Then the tickets that need data (03 to 05, 09, 10, 11): one VMCT PR for what the mission sends (03, 09, 10), then the bot, then the website.
-Ticket 11 starts by checking that the SRS server publishes the IFF codes and that the bot can read them; if not, it stops there and says so.
+Order: the website-only tickets (01, 02, 06, 07, 08) first, in one website PR. Then the tickets that need data (03 to 05, 09, 10): one VMCT PR for what the mission sends (03, 09, 10), then the bot, then the website.
 
 Starts after FEAT-CAMPAIGN-SITAC-REALTIME is checked in game. Works for the players' aircraft at once, and for the enemy AI aircraft once FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT is delivered.
 

@@ -1,6 +1,6 @@
 # 03 — The runway in service and the clouds in an airfield's popup
 
-Status: ⬜ ready
+Status: 🔄 in-progress — VMCT, bot and website PRs open
 Type: feature
 Repositories: VMCT (this one), `VEAF/DCSServerBot` (campaign plugin), `VEAF/website-2026`
 

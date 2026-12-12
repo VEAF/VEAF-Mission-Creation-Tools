@@ -297,6 +297,25 @@ function TestCampaignSitac:test_an_airfield_zone_carries_the_weather_at_its_airb
   luaunit.assertEquals(self.weatherPoints, { "Minakh" })
 end
 
+function TestCampaignSitac:test_the_weather_is_asked_with_the_veaf_airbase_for_the_runway()
+  airbasesAndWeather(self, { Minakh = Airbase.Category.AIRDROME })
+  local savedAirbases = veafAirbases
+  local veafAirbase = { Name = "Minakh" }
+  veafAirbases = {
+    getAirbaseByName = function(name)
+      return name == "Minakh" and veafAirbase or nil
+    end,
+  }
+  local given
+  veafWeather.sitacWeather = function(_, airbase)
+    given = airbase
+    return {}
+  end
+  veafCampaign.stateTable()
+  veafAirbases = savedAirbases
+  luaunit.assertIs(given, veafAirbase)
+end
+
 function TestCampaignSitac:test_a_town_zone_carries_no_weather()
   airbasesAndWeather(self, { Minakh = Airbase.Category.AIRDROME })
   local sitac = veafCampaign.stateTable().sitac

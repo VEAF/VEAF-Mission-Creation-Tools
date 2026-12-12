@@ -549,6 +549,13 @@ function veafWeatherData:getNormalizedWindDirection(iDirectionTrue, bMagnetic)
   return iDirection
 end
 
+--- A cloud base in feet, rounded to the nearest 500 ft as the ATIS announces it.
+--- @param iCloudBaseMeters number
+--- @return number
+local function _roundedCloudBaseFeet(iCloudBaseMeters)
+  return math.floor((veaf.metersToFeet(iCloudBaseMeters) + 250) / 500) * 500
+end
+
 function veafWeatherData:getNormalizedCloudBaseMeters(bHeight)
   bHeight = bHeight or false
 
@@ -815,7 +822,7 @@ function veafWeatherData:toStringClouds(unitSystem, bHeight)
     end
 
     if iCloudBaseMeters ~= nil and iCloudBaseMeters > 0 then
-      local iCloudBaseFeet = math.floor((veaf.metersToFeet(iCloudBaseMeters) + 250) / 500) * 500
+      local iCloudBaseFeet = _roundedCloudBaseFeet(iCloudBaseMeters)
       local iCloudBaseMeters = math.floor((iCloudBaseMeters + 250) / 500) * 500
       local sCloudBaseFeet = string.format("%dft", iCloudBaseFeet)
       local sCloudBaseMeters = string.format("%dm", iCloudBaseMeters)
@@ -1429,16 +1436,55 @@ function veafWeather.getSurfaceWeather(vec3, iAltitudeMeters)
   }
 end
 
+local _cloudCodes = {
+  [_cloudDensity.Few] = "FEW",
+  [_cloudDensity.Scattered] = "SCT",
+  [_cloudDensity.Broken] = "BKN",
+  [_cloudDensity.Overcast] = "OVC",
+}
+
+--- The runway in service and the clouds the ATIS gives at a point (FEAT-CAMPAIGN-SITAC-WEATHER 03), taken from the
+--- ATIS's own pieces on the weather data the ATIS builds: `veafAirbase:getRunwayInServiceString` on its wind direction
+--- (it answers with a calm wind too: the ATIS does not special-case it), `veafWeatherData:getNormalizedCloudsDensity`,
+--- `getNormalizedCloudBaseMeters(true)` and `isCavok`.
+--- @param vec3 table the point (the airbase's `getPoint()`)
+--- @param veafAirbase table|nil the airbase; no runway is given without one
+--- @return string|nil runway the runway number as the ATIS recommends it (`"09"`), nil when it gives none
+--- @return table|nil clouds `coverage` (`FEW`, `SCT`, `BKN`, `OVC`) and `base_ft` (feet ABOVE THE GROUND, AGL, rounded
+---   to 500 ft: the reference of the ATIS's cloud line); `{ coverage = "CAVOK" }` when the ATIS says CAVOK instead of
+---   giving its clouds; nil with no clouds
+function veafWeather.sitacRunwayAndClouds(vec3, veafAirbase)
+  local weatherData = veafWeatherData:create(vec3)
+  local runway = veafAirbase and veafAirbase:getRunwayInServiceString(weatherData.WindDirection) or nil
+  if runway == "" then
+    runway = nil
+  end
+  local clouds
+  local code = _cloudCodes[weatherData:getNormalizedCloudsDensity()]
+  if code then
+    if weatherData:isCavok() then
+      clouds = { coverage = "CAVOK" }
+    else
+      clouds = { coverage = code, base_ft = _roundedCloudBaseFeet(weatherData:getNormalizedCloudBaseMeters(true)) }
+    end
+  end
+  return runway, clouds
+end
+
 --- A point's surface weather for the campaign map's `sitac` block (FEAT-CAMPAIGN-SITAC-WEATHER 01), rounded the way
 --- the ATIS prints it (`toStringPressure`, `toStringTemperature`, `toStringWind`), so the map shows what `/atis` says.
 --- @param vec3 table the point (runtime coordinates): the airbase's `getPoint()`, as the ATIS takes it
---- @return table `qnh_hpa`, `qfe_hpa` (integer hPa, `%.0f`); `qnh_inhg`, `qfe_inhg` (inHg to 2 decimals, `%.2f`);
+--- @param veafAirbase table|nil the airbase, for `runway`
+--- @return table `runway` and `clouds` (see `sitacRunwayAndClouds`, both absent when nil); `qnh_hpa`, `qfe_hpa` (integer hPa, `%.0f`); `qnh_inhg`, `qfe_inhg` (inHg to 2 decimals, `%.2f`);
 ---   `temperature_c` (integer °C, at sea level, see `getSurfaceWeather`); `wind_from_true` and `wind_from_mag` (integer
 ---   degrees the wind blows FROM, true and magnetic: the ATIS gives the magnetic one); `wind_kt` (integer knots) and
 ---   `wind_mps` (integer m/s), 10 m above the ground; `calm`, true when the ATIS says "calm" (0.5 m/s or less)
-function veafWeather.sitacWeather(vec3)
+function veafWeather.sitacWeather(vec3, veafAirbase)
   local surface = veafWeather.getSurfaceWeather(vec3)
+  local runway, clouds = veafWeather.sitacRunwayAndClouds(vec3, veafAirbase)
   return {
+    runway = runway,
+    clouds = clouds,
     qnh_hpa = tonumber(string.format("%.0f", surface.QnhHpa)),
     qnh_inhg = tonumber(string.format("%.2f", veaf.hPaToInHg(surface.QnhHpa))),
     qfe_hpa = tonumber(string.format("%.0f", surface.QfeHpa)),

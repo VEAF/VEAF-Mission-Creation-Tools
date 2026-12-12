@@ -2360,4 +2360,101 @@ function TestVeafWeatherSitac:test_a_wind_of_half_a_metre_per_second_is_calm_as_
   luaunit.assertTrue(veafWeather.sitacWeather({ x = 0, y = 0, z = 0 }).calm)
 end
 
+-- ----------------------------------------------------------------------------
+-- FEAT-CAMPAIGN-SITAC-WEATHER 03: the runway in service and the clouds, as the ATIS gives them. The record is built
+-- from the ATIS's own pieces (`veafAirbase:getRunwayInServiceString`, `veafWeatherData`), never a second computation.
+-- ----------------------------------------------------------------------------
+TestVeafWeatherSitacRunwayAndClouds = {}
+
+function TestVeafWeatherSitacRunwayAndClouds:setUp()
+  TestVeafWeatherSitac.setUp(self)
+  self.airbase = setmetatable({
+    Name = "Abu al-Duhur",
+    Runways = { setmetatable({ { Number = 9, Heading = 90 }, { Number = 27, Heading = 270 } }, veafAirbaseRunway) },
+  }, veafAirbase)
+end
+
+function TestVeafWeatherSitacRunwayAndClouds:tearDown()
+  TestVeafWeatherSitac.tearDown(self)
+end
+
+function TestVeafWeatherSitacRunwayAndClouds:_calm()
+  atmosphere.getWind = function(_)
+    return { x = 0, y = 0, z = 0 }
+  end
+  atmosphere.getWindWithTurbulence = atmosphere.getWind
+end
+
+function TestVeafWeatherSitacRunwayAndClouds:_clouds(preset, density, base)
+  env.mission.weather.clouds = { preset = preset, density = density, base = base, iprecptns = 0 }
+end
+
+function TestVeafWeatherSitacRunwayAndClouds:test_the_runway_is_the_one_the_atis_recommends()
+  local vec3 = { x = 0, y = 0, z = 0 }
+  local record = veafWeather.sitacWeather(vec3, self.airbase)
+  local atis = veafWeatherData:create(vec3)
+  luaunit.assertEquals(record.runway, self.airbase:getRunwayInServiceString(atis.WindDirection))
+  luaunit.assertEquals(record.runway, "09") -- the wind blows from 090
+end
+
+function TestVeafWeatherSitacRunwayAndClouds:test_calm_wind_gives_the_runway_the_atis_gives()
+  self:_calm()
+  local vec3 = { x = 0, y = 0, z = 0 }
+  local record = veafWeather.sitacWeather(vec3, self.airbase)
+  local atis = veafWeatherData:create(vec3)
+  luaunit.assertTrue(record.calm)
+  luaunit.assertEquals(record.runway, self.airbase:getRunwayInServiceString(atis.WindDirection))
+end
+
+function TestVeafWeatherSitacRunwayAndClouds:test_no_airbase_or_no_runway_gives_no_runway()
+  luaunit.assertNil(veafWeather.sitacWeather({ x = 0, y = 0, z = 0 }).runway)
+  local bare = setmetatable({ Name = "Bare", Runways = {} }, veafAirbase)
+  luaunit.assertNil(veafWeather.sitacWeather({ x = 0, y = 0, z = 0 }, bare).runway)
+end
+
+function TestVeafWeatherSitacRunwayAndClouds:test_no_clouds_gives_no_clouds_key()
+  luaunit.assertNil(veafWeather.sitacWeather({ x = 0, y = 0, z = 0 }, self.airbase).clouds)
+end
+
+function TestVeafWeatherSitacRunwayAndClouds:test_clouds_give_the_atis_coverage_and_height_above_the_ground()
+  -- manual layer: density 6/10 -> 5 oktas -> broken; base 1722 m above the sea, the ground is 351 m (1371 m: 4500 ft)
+  self:_clouds("", 6, 1722)
+  local vec3 = { x = 0, y = 0, z = 0 }
+  local record = veafWeather.sitacWeather(vec3, self.airbase)
+  local atis = veafWeatherData:create(vec3)
+  luaunit.assertStrContains(atis:toStringClouds(veafWeatherUnitSystem.Systems.Faa, true), "Broken clouds @ 4500ft AGL")
+  luaunit.assertEquals(record.clouds, { coverage = "BKN", base_ft = 4500 })
+end
+
+function TestVeafWeatherSitacRunwayAndClouds:test_every_coverage_the_atis_words_has_its_code()
+  local codes = { [1] = "FEW", [3] = "SCT", [5] = "BKN", [7] = "OVC" }
+  for oktas, code in pairs(codes) do
+    self:_clouds("", oktas * 10 / 8, 1265)
+    local record = veafWeather.sitacWeather({ x = 0, y = 0, z = 0 }, self.airbase)
+    luaunit.assertEquals(record.clouds.coverage, code)
+    luaunit.assertEquals(record.clouds.base_ft, 3000)
+  end
+end
+
+function TestVeafWeatherSitacRunwayAndClouds:test_a_preset_keeps_its_coverage()
+  -- the bot's density is 0 with a preset; the ATIS takes the coverage from the preset
+  self:_clouds("Preset9", 0, 1265)
+  local record = veafWeather.sitacWeather({ x = 0, y = 0, z = 0 }, self.airbase)
+  luaunit.assertEquals(record.clouds, { coverage = "BKN", base_ft = 3000 })
+end
+
+function TestVeafWeatherSitacRunwayAndClouds:test_when_the_atis_says_cavok_the_clouds_say_cavok()
+  self:_clouds("", 2, 3000) -- a high layer (2650 m above the ground, 8700 ft)
+  local vec3 = { x = 0, y = 0, z = 0 }
+  luaunit.assertTrue(veafWeatherData:create(vec3):isCavok())
+  luaunit.assertEquals(veafWeather.sitacWeather(vec3, self.airbase).clouds, { coverage = "CAVOK" })
+end
+
+function TestVeafWeatherSitacRunwayAndClouds:test_the_atis_clouds_text_is_unchanged()
+  self:_clouds("", 6, 1265)
+  local w = veafWeatherData:create({ x = 0, y = 0, z = 0 })
+  luaunit.assertEquals(w:toStringClouds(veafWeatherUnitSystem.Systems.Icao, true), "Broken clouds @ 3000ft AGL")
+  luaunit.assertEquals(w:toStringClouds(veafWeatherUnitSystem.Systems.Icao, false), "Broken clouds @ 4000ft ASL")
+end
+
 os.exit(luaunit.LuaUnit.run())

@@ -5,15 +5,22 @@ campaign (the copy ``mission-check-prepare`` writes of the demo mission). It sta
 commands do, waits for the mission's bridge, then plays six cases, each with a limit of 5 minutes of game time set before
 it starts, reading every 30 s. It ends with one verdict line per case and the cost lines: paste those back.
 
+Each case controls which sensor exists. First the check removes every group of both sides that holds no human, and lists
+the blue ones that carried a radar. Every test group is immortal and holds its fire. Each reading lists the blue radar
+groups present: one the case did not place is a setup error, as is the red CAP gone, never a FAIL. The cost is measured
+last, with 60 more radar groups, removed afterwards.
+
 Not a ``smoke-test`` suite: a smoke check is one Lua call judged at once, and these cases watch an aircraft for minutes.
 
-    poetry run python .backlog/FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT/in-game-check.py
+    poetry run python .backlog/FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT/in-game-check.py [--dcs-serve PATH]
 """
 
+import argparse
 import math
 import sys
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 import typer
@@ -63,64 +70,80 @@ def cost(bridge: BridgeSession) -> str:
 Aircraft = dict[str, dict[str, float | bool]]
 
 
-def parse(text: str) -> tuple[float, Aircraft]:
+@dataclass
+class Reading:
+    """One step's answer: the game time, the blue radar groups present, and the enemy aircraft listed."""
+
+    time: float
+    radars: set[str]
+    aircraft: Aircraft
+
+
+def parse(text: str) -> Reading:
     """Read a step's line.
 
     Args:
-        text: ``t=<game s>;<name>,<detected>,<x>,<z>,<alt>,<hdg>,<speed>;...``.
+        text: ``t=<game s>|radars=<a/b>;<name>,<detected>,<x>,<z>,<alt>,<hdg>,<speed>;...``.
 
     Returns:
-        The game time and the listed aircraft by unit name.
+        What it says.
     """
     parts = text.split(";")
+    clock, _, radars = parts[0].partition("|radars=")
     aircraft: Aircraft = {}
     for part in parts[1:]:
         fields = part.split(",")
         aircraft[fields[0]] = {"detected": fields[1] == "true", "x": float(fields[2]), "z": float(fields[3])}
-    return float(parts[0].removeprefix("t=")), aircraft
+    return Reading(float(clock.removeprefix("t=")), {name for name in radars.split("/") if name}, aircraft)
 
 
-def step(bridge: BridgeSession, name: str) -> tuple[float, Aircraft]:
-    """Run one step of ``in-game-check.lua`` in the mission.
-
-    Args:
-        bridge: The open bridge.
-        name: The step.
-
-    Returns:
-        What :func:`parse` reads of its answer.
-    """
-    return parse(bridge.run(f'dofile([[{CHECK_LUA}]]); return enemyAircraftCheck.step("{name}")'))
+def run_step(bridge: BridgeSession, name: str) -> str:
+    """Run one step of ``in-game-check.lua`` in the mission and return its raw answer."""
+    return bridge.run(f'dofile([[{CHECK_LUA}]]); return enemyAircraftCheck.step("{name}")')
 
 
-def watch(bridge: BridgeSession, case: str, unit: str, until: Callable[[dict | None], bool]) -> bool:
+def step(bridge: BridgeSession, name: str) -> Reading:
+    """Run one step and read its answer."""
+    return parse(run_step(bridge, name))
+
+
+def watch(bridge: BridgeSession, case: str, unit: str, radars: set[str], until: Callable[[dict], bool]) -> str:
     """Read every 30 s until *until* holds or 5 minutes of game time ran out.
 
     Args:
         bridge: The open bridge.
         case: The case's letter, for the progress lines.
         unit: The aircraft watched.
-        until: What ends the case well, given the aircraft's entry (None when not listed).
+        radars: The blue radar groups the case placed, and the only ones it may find.
+        until: What ends the case, given the aircraft's entry.
 
     Returns:
-        True when *until* held within the limit.
+        ``held``, ``timeout``, or a setup error in words (aircraft lost, stray radar).
     """
-    start, _ = step(bridge, "read")
+    start = step(bridge, "read").time
     previous = None
     while True:
-        now, aircraft = step(bridge, "read")
-        entry = aircraft.get(unit)
+        reading = step(bridge, "read")
+        entry = reading.aircraft.get(unit)
         moved = "-"
         if previous and entry:
             moved = str(
                 round(math.hypot(float(entry["x"]) - float(previous["x"]), float(entry["z"]) - float(previous["z"])))
             )
         listed = f"listed, detected={entry['detected']}" if entry else "not listed"
-        console.print(f"  {case} t+{now - start:.0f}s {unit}: {listed}, moved {moved} m since the last reading")
+        found = "/".join(sorted(reading.radars)) or "none"
+        console.print(
+            f"  {case} t+{reading.time - start:.0f}s {unit}: {listed}, moved {moved} m since the last reading;"
+            f" blue radars: {found}"
+        )
+        if reading.radars != radars:
+            return f"SETUP ERROR (blue radars {found}, expected {'/'.join(sorted(radars)) or 'none'})"
+        if not entry:
+            return f"SETUP ERROR ({unit} lost)"
         if until(entry):
-            return True
-        if now - start >= LIMIT_SECONDS:
-            return False
+            return "held"
+        if reading.time - start >= LIMIT_SECONDS:
+            return "timeout"
         previous = entry
         time.sleep(READ_EVERY_SECONDS)
 
@@ -145,54 +168,87 @@ def preflight(bridge: BridgeSession) -> str | None:
     return None
 
 
-def verdict(ok: bool, fail: str = "FAIL (5 min)") -> str:
-    """PASS, or the failure's words."""
-    return "PASS" if ok else fail
+def verdict(outcome: str, wanted: str, fail: str) -> str:
+    """PASS when the case ended as wanted, its failure's words when it ended the other way, else its setup error.
+
+    Args:
+        outcome: What :func:`watch` returned.
+        wanted: ``held`` or ``timeout``.
+        fail: The words of a failure.
+
+    Returns:
+        The verdict.
+    """
+    if outcome == wanted:
+        return "PASS"
+    if outcome in ("held", "timeout"):
+        return fail
+    return outcome
 
 
-def main() -> None:
-    """Run the six cases and print the lines to paste back."""
+def main(dcs_serve: str | None) -> None:
+    """Run the six cases and print the lines to paste back.
+
+    Args:
+        dcs_serve: The ``dcs-serve`` executable to start when none runs, if it is not on the PATH.
+    """
     console.print("Waiting for the mission's bridge: DCS must run the mission, in single player and unpaused.")
-    bridge = open_bridge(DEFAULT_SERVE_URL, None, None, None, DEFAULT_WAIT_SECONDS)
+    bridge = open_bridge(DEFAULT_SERVE_URL, dcs_serve, None, None, DEFAULT_WAIT_SECONDS)
+    cap = "Check red CAP-1"
+    detected: Callable[[dict], bool] = lambda entry: bool(entry["detected"])  # noqa: E731
+    undetected: Callable[[dict], bool] = lambda entry: not entry["detected"]  # noqa: E731
     try:
         problem = preflight(bridge)
         if problem:
             console.print(f"[red]✗[/]  {problem}")
             raise typer.Exit(code=1)
-        lines = []
-        _, aircraft = step(bridge, "setup")
-        lines.append("01 late-activated group left out: " + verdict("Check red late-1" not in aircraft, "FAIL"))
-        ok = watch(bridge, "A", "Check red CAP-1", lambda e: bool(e and e["detected"]))
-        lines.append("A  the AWACS sees the red CAP: " + verdict(ok, "FAIL (5 min, never detected)"))
-        costs = [cost(bridge)]
+        lines = [run_step(bridge, "neutralise")]
+        console.print(lines[0])
+        setup = step(bridge, "setup")
+        lines.append(
+            "01 late-activated group left out: " + ("FAIL" if "Check red late-1" in setup.aircraft else "PASS")
+        )
+        outcome = watch(bridge, "A", cap, {"Check AWACS"}, detected)
+        lines.append("A  the AWACS sees the red CAP: " + verdict(outcome, "held", "FAIL (5 min, never detected)"))
         step(bridge, "kill_awacs")
-        ok = watch(bridge, "B", "Check red CAP-1", lambda e: bool(e and not e["detected"]))
-        lines.append("B  AWACS dead, the CAP is no longer detected: " + verdict(ok, "FAIL (5 min, still detected)"))
+        step(bridge, "cap")
+        outcome = watch(bridge, "B", cap, set(), undetected)
+        lines.append(
+            "B  no blue radar left, the CAP is not detected: "
+            + verdict(outcome, "held", "FAIL (5 min, still detected)")
+        )
         step(bridge, "ewr")
-        ok = watch(bridge, "C", "Check red CAP-1", lambda e: bool(e and e["detected"]))
-        lines.append("C  an EWR alone sees the red CAP: " + verdict(ok, "FAIL (5 min, never detected)"))
+        step(bridge, "cap")
+        outcome = watch(bridge, "C", cap, {"Check EWR"}, detected)
+        lines.append("C  an EWR alone sees the red CAP: " + verdict(outcome, "held", "FAIL (5 min, never detected)"))
         step(bridge, "sam")
-        ok = watch(bridge, "E", "Check red CAP-1", lambda e: bool(e and e["detected"]))
-        lines.append("E  a blue SAM radar alone sees the red CAP: " + verdict(ok, "FAIL (5 min, never detected)"))
+        step(bridge, "cap")
+        outcome = watch(bridge, "E", cap, {"Check SAM"}, detected)
+        lines.append(
+            "E  a blue SAM radar alone sees the red CAP: " + verdict(outcome, "held", "FAIL (5 min, never detected)")
+        )
+        step(bridge, "far")
+        outcome = watch(bridge, "D", "Check red far-1", {"Check SAM"}, detected)
+        lines.append(
+            "D  a Su-27 at 2500 m, 300 km away, stays undetected: " + verdict(outcome, "timeout", "FAIL (detected)")
+        )
         step(bridge, "many")
         time.sleep(5)
-        costs.append(cost(bridge))
-        step(bridge, "far")
-        seen = watch(bridge, "D", "Check red far-1", lambda e: bool(e and e["detected"]))
-        lines.append("D  a Su-27 at 2500 m, 300 km away, stays undetected: " + ("FAIL (detected)" if seen else "PASS"))
+        lines.append("COST " + cost(bridge))
+        step(bridge, "unmany")
     finally:
         bridge.close()
     console.print("\n==== paste these lines ====")
     for line in lines:
         console.print(line)
-    for line in costs:
-        console.print(f"COST {line}")
 
 
 if __name__ == "__main__":
+    arguments = argparse.ArgumentParser(description="In-game check of FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT.")
+    arguments.add_argument("--dcs-serve", help="The dcs-serve executable, when it is not on the PATH.")
     # Not run by a typer app: turn its Exit into an exit code, and a bridge failure into one line, not a traceback.
     try:
-        main()
+        main(arguments.parse_args().dcs_serve)
     except typer.Exit as stop:
         sys.exit(stop.exit_code)
     except RuntimeError as error:

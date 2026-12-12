@@ -107,7 +107,9 @@ def step(bridge: BridgeSession, name: str) -> Reading:
     return parse(run_step(bridge, name))
 
 
-def watch(bridge: BridgeSession, case: str, unit: str, radars: set[str], until: Callable[[dict], bool]) -> str:
+def watch(
+    bridge: BridgeSession, case: str, unit: str, radars: set[str], until: Callable[[dict], bool], probe: bool = False
+) -> str:
     """Read every 30 s until *until* holds or 5 minutes of game time ran out.
 
     Args:
@@ -116,6 +118,7 @@ def watch(bridge: BridgeSession, case: str, unit: str, radars: set[str], until: 
         unit: The aircraft watched.
         radars: The blue radar groups the case placed, and the only ones it may find.
         until: What ends the case, given the aircraft's entry.
+        probe: Also print, at each reading, what the lone SAM's controller reports.
 
     Returns:
         ``held``, ``timeout``, or a setup error in words (aircraft lost, stray radar).
@@ -136,6 +139,8 @@ def watch(bridge: BridgeSession, case: str, unit: str, radars: set[str], until: 
             f"  {case} t+{reading.time - start:.0f}s {unit}: {listed}, moved {moved} m since the last reading;"
             f" blue radars: {found}"
         )
+        if probe:
+            console.print(f"  {case} {run_step(bridge, 'raw')}")
         if reading.radars != radars:
             return f"SETUP ERROR (blue radars {found}, expected {'/'.join(sorted(radars)) or 'none'})"
         if not entry:
@@ -186,25 +191,59 @@ def verdict(outcome: str, wanted: str, fail: str) -> str:
     return outcome
 
 
-def main(dcs_serve: str | None) -> None:
-    """Run the six cases and print the lines to paste back.
+def lone_sam_cases(bridge: BridgeSession, cap: str, detected: Callable[[dict], bool]) -> list[str]:
+    """Case E, a lone Patriot search radar, then E2, the same radar with its ECS; both print the raw detection.
+
+    Args:
+        bridge: The open bridge.
+        cap: The watched unit.
+        detected: The case's end.
+
+    Returns:
+        Their verdict lines.
+    """
+    lines = []
+    step(bridge, "sam")
+    step(bridge, "cap")
+    outcome = watch(bridge, "E", cap, {"Check SAM"}, detected, probe=True)
+    lines.append(
+        "E  a lone Patriot search radar sees the red CAP: " + verdict(outcome, "held", "FAIL (5 min, never detected)")
+    )
+    step(bridge, "sam_ecs")
+    step(bridge, "cap")
+    outcome = watch(bridge, "E2", cap, {"Check SAM ECS"}, detected, probe=True)
+    lines.append(
+        "E2 the Patriot search radar with its ECS sees the red CAP: "
+        + verdict(outcome, "held", "FAIL (5 min, never detected)")
+    )
+    return lines
+
+
+def main(dcs_serve: str | None, case: str) -> None:
+    """Run the cases and print the lines to paste back.
 
     Args:
         dcs_serve: The ``dcs-serve`` executable to start when none runs, if it is not on the PATH.
+        case: ``all``, or ``E`` for the lone SAM cases only.
     """
     console.print("Waiting for the mission's bridge: DCS must run the mission, in single player and unpaused.")
     bridge = open_bridge(DEFAULT_SERVE_URL, dcs_serve, None, None, DEFAULT_WAIT_SECONDS)
     cap = "Check red CAP-1"
     detected: Callable[[dict], bool] = lambda entry: bool(entry["detected"])  # noqa: E731
     undetected: Callable[[dict], bool] = lambda entry: not entry["detected"]  # noqa: E731
+    lines: list[str] = []
     try:
         problem = preflight(bridge)
         if problem:
             console.print(f"[red]✗[/]  {problem}")
             raise typer.Exit(code=1)
-        lines = [run_step(bridge, "neutralise")]
+        lines.append(run_step(bridge, "neutralise"))
         console.print(lines[0])
         setup = step(bridge, "setup")
+        if case == "E":
+            step(bridge, "kill_awacs")
+            lines += lone_sam_cases(bridge, cap, detected)
+            return
         lines.append(
             "01 late-activated group left out: " + ("FAIL" if "Check red late-1" in setup.aircraft else "PASS")
         )
@@ -221,14 +260,9 @@ def main(dcs_serve: str | None) -> None:
         step(bridge, "cap")
         outcome = watch(bridge, "C", cap, {"Check EWR"}, detected)
         lines.append("C  an EWR alone sees the red CAP: " + verdict(outcome, "held", "FAIL (5 min, never detected)"))
-        step(bridge, "sam")
-        step(bridge, "cap")
-        outcome = watch(bridge, "E", cap, {"Check SAM"}, detected)
-        lines.append(
-            "E  a blue SAM radar alone sees the red CAP: " + verdict(outcome, "held", "FAIL (5 min, never detected)")
-        )
+        lines += lone_sam_cases(bridge, cap, detected)
         step(bridge, "far")
-        outcome = watch(bridge, "D", "Check red far-1", {"Check SAM"}, detected)
+        outcome = watch(bridge, "D", "Check red far-1", {"Check SAM ECS"}, detected)
         lines.append(
             "D  a Su-27 at 2500 m, 300 km away, stays undetected: " + verdict(outcome, "timeout", "FAIL (detected)")
         )
@@ -238,17 +272,20 @@ def main(dcs_serve: str | None) -> None:
         step(bridge, "unmany")
     finally:
         bridge.close()
-    console.print("\n==== paste these lines ====")
-    for line in lines:
-        console.print(line)
+        if lines:
+            console.print("\n==== paste these lines ====")
+        for line in lines:
+            console.print(line)
 
 
 if __name__ == "__main__":
     arguments = argparse.ArgumentParser(description="In-game check of FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT.")
     arguments.add_argument("--dcs-serve", help="The dcs-serve executable, when it is not on the PATH.")
+    arguments.add_argument("--case", choices=["all", "E"], default="all", help="E: only the lone SAM cases, E and E2.")
     # Not run by a typer app: turn its Exit into an exit code, and a bridge failure into one line, not a traceback.
     try:
-        main(arguments.parse_args().dcs_serve)
+        options = arguments.parse_args()
+        main(options.dcs_serve, options.case)
     except typer.Exit as stop:
         sys.exit(stop.exit_code)
     except RuntimeError as error:

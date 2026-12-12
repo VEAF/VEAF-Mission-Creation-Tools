@@ -514,6 +514,7 @@ La mission lit dans DCS quels types portent un radar (`Unit:hasSensors`, ou les 
 Le radar d'un avion ne compte qu'en vol, et celui d'un pilote humain jamais : DCS ne donne pas accès à ce qu'il voit. La détection visuelle ou optique ne compte pas non plus : elle n'apparaît pas sur l'écran d'un contrôleur.
 Un passage de ces radars vaut 10 s (`veafCampaign.DETECTION_SECONDS`) et rien ne reste acquis : un avion qu'aucun radar ne voit plus repasse à `false` au passage suivant.
 Sans aucun radar du camp des joueurs en vie, tous les avions ennemis sont `detected = false`.
+Un radar éteint ne voit rien : un SAM que Skynet IADS garde éteint tant qu'il n'est pas alerté, ou un SAM en état d'alerte vert, ne marque aucun avion.
 
 Qui le voit, selon le filtre du bot : le **game master** (`full`) voit tous les avions ennemis ; le **pilote confirmé** (`advanced`) et le contrôleur ne voient que ceux qui ont `detected = true`, avec leurs `altitude`, `heading` et `speed` ; la vue **publique** ne porte pas de `units`.
 

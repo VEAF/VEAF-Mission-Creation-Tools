@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-REALTIME — a "Real-time" switch for the game master on the website map
 
-Status: 🧑 waiting-human
+Status: ✅ done — VMCT #1446, VEAF/DCSServerBot#7, VEAF/website-2026#258; checked in game by David (2026-12-12)
 
 Origin: David, 2026-12-07: now that the map has a data gateway, the game master should be able to ask for a faster refresh.
 A "Real-time" button, for the game master role only, refreshes the players' aircraft every second and the ground units every 2 to 3 seconds.

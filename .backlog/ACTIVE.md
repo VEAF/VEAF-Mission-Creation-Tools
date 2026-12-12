@@ -32,10 +32,6 @@ The FARP a Fat Cow lays down gives no service while an enemy ground unit stands 
 
 The IRIS-T SLM site of waypoint 9 (Jisr al-Shughur) is saved without its radar and command post, so Skynet refuses it and it cannot engage (Rex, 2026-12-07; the slope was suspected, not the cause). `recordPlaced` drops units on concrete or near a building without a log line. Log each unit dropped with its reason, place again a group that lost a part it cannot do without, and repair the saved site on the server. Three tickets. Tickets 01 and 02 merged in #1432 on 2026-12-07; ticket 03 waits for the next rebuild of the campaign mission, after the release.
 
-### [FEAT-CAMPAIGN-SITAC-UNIT-ICONS](FEAT-CAMPAIGN-SITAC-UNIT-ICONS/PRD.md) · 🧑
-
-One icon per unit family on the campaign map (David, 2026-12-08): the mission writes each unit's `role` (`sam`, `aaa`, `heavy_armor`, `light_vehicle`, `infantry`, `other`) from its DCS attributes, the bot passes it to the advanced pilot, the site draws the icon. Three PRs merged on 2026-12-08; David checks the icons once the site is redeployed, the bot updated and the mission rebuilt.
-
 ### [FEAT-CAMPAIGN-SCENERY-SAVE](FEAT-CAMPAIGN-SCENERY-SAVE/PRD.md) · 🧑
 
 The destroyed scenery (11 203 objects, 768 KB, 90 % of the campaign state) is written to a file of its own only when something falls, not every minute, with the same two slots and keyword as FEAT-CAMPAIGN-SAVE-INCREMENTAL; the state falls from 972 KB to 204 KB on the Campagne save. Noted for later by David 2026-12-06; questions to read first are in the PRD.
@@ -115,10 +111,6 @@ Three defects from one 6.19.0 flight: Skynet dead and silent, naval groups dragg
 ### [FEAT-SRS-GATEWAY-BRIDGE](FEAT-SRS-GATEWAY-BRIDGE/PRD.md) · 🧑
 
 On a server run by DCSServerBot, `veafRadio` sends its SRS messages to the bot (`dcsbot.sendBotTable`), whose `srsgateway` plugin hands them to the VEAF SRS gateway; no exe started per message. Built 2026-12-07; waits on the deployment of the plugin and the gateway, then on one in-game check.
-
-### [FEAT-CAMPAIGN-SITAC-REALTIME](FEAT-CAMPAIGN-SITAC-REALTIME/PRD.md) · 🧑
-
-A "Real-time" switch for the game master on the website map: while it is on, the mission sends the players' aircraft every second and the ground units every 3 s to the bot, which serves them to the site; zones stay on the 60 s state file plus a push at each capture. On demand with a lease, so nothing runs when no game master looks (David, 2026-12-07). All three tickets built: VMCT #1446 and VEAF/DCSServerBot#7 merged, the website VEAF/website-2026#258. Waits for the deployment (site, bot, campaign mission rebuilt) and David's sight of the aircraft moving every second.
 
 ## ⏸ Paused
 

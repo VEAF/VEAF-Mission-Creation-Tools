@@ -1,6 +1,6 @@
 # 03 — The "Real-time" switch on the game master's map
 
-Status: 🧑 waiting-human (VEAF/website-2026#258; David to see the aircraft move every second once deployed)
+Status: ✅ done (VEAF/website-2026#258; checked by David, 2026-12-12)
 Type: feature
 Repository: `VEAF/website-2026`
 

@@ -6,6 +6,14 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FEAT-CAMPAIGN-SITAC-REALTIME](FEAT-CAMPAIGN-SITAC-REALTIME/PRD.md) · ✅
+
+A "Real-time" switch for the game master on the website map: while it is on, the mission sends the players' aircraft every second and the ground units every 3 s to the bot, which serves them to the site; zones stay on the 60 s state file plus a push at each capture. On demand with a lease, so nothing runs when no game master looks (David, 2026-12-07). All three tickets built: VMCT #1446 and VEAF/DCSServerBot#7 merged, the website VEAF/website-2026#258. Waits for the deployment (site, bot, campaign mission rebuilt) and David's sight of the aircraft moving every second. Checked in game by David on 2026-12-12.
+
+### [FEAT-CAMPAIGN-SITAC-UNIT-ICONS](FEAT-CAMPAIGN-SITAC-UNIT-ICONS/PRD.md) · ✅
+
+One icon per unit family on the campaign map (David, 2026-12-08): the mission writes each unit's `role` (`sam`, `aaa`, `heavy_armor`, `light_vehicle`, `infantry`, `other`) from its DCS attributes, the bot passes it to the advanced pilot, the site draws the icon. Three PRs merged on 2026-12-08; David checks the icons once the site is redeployed, the bot updated and the mission rebuilt. Checked on the map by David on 2026-12-12.
+
 ### [CHORE-VENDOR-CTLD-2-2-1](CHORE-VENDOR-CTLD-2-2-1/PRD.md) · ✅
 
 CTLD `2.2.1` vendored for 6.43.0, with the Fat Cow FARP that keeps serving with an enemy near it (VEAF/CTLD#361), JTAC target selection and the 9-line sheet; and 2.2.0's troops (`troopSkill`, `Excellent` by default; ParaSim parachute; a march with mortar and JTAC). Catalogue `2.5.0` → `2.7.0`.

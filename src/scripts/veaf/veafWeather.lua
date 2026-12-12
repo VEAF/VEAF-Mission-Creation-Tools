@@ -532,9 +532,13 @@ function veafWeatherData:getNormalizedWindDirection(iDirectionTrue, bMagnetic)
   local iDirection = iDirectionTrue
 
   if bMagnetic then
-    iDirection = iDirection - veaf.getMagneticDeclination()
+    -- whole degrees, truncated as the `%03d` of the ATIS prints them (a declination can be 4.8); a west declination
+    -- (Normandy, -10) can take the direction past 360
+    iDirection = math.floor(iDirection - veaf.getMagneticDeclination())
     if iDirection < 0 then
       iDirection = iDirection + 360
+    elseif iDirection > 360 then
+      iDirection = iDirection - 360
     end
   end
 

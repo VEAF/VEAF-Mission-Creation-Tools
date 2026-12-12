@@ -244,6 +244,19 @@ function TestVeafWeatherWindDirection:test_magnetic_zero_result_becomes_360()
   luaunit.assertEquals(veafWeatherData:getNormalizedWindDirection(6, true), 360)
 end
 
+function TestVeafWeatherWindDirection:test_magnetic_wraps_above_360_with_a_west_declination()
+  -- Normandy declination = -10: 355 + 10 = 365 → 005
+  env.mission.theatre = "Normandy"
+  luaunit.assertEquals(veafWeatherData:getNormalizedWindDirection(355, true), 5)
+end
+
+function TestVeafWeatherWindDirection:test_magnetic_is_whole_degrees_truncated_as_the_atis_prints_them()
+  -- Sinai declination = 4.8: 91 - 4.8 = 86.2 reads 086, as the ATIS's `%03d` truncates; the map shows the same
+  env.mission.theatre = "SinaiMap"
+  luaunit.assertEquals(veafWeatherData:getNormalizedWindDirection(91, true), 86)
+  luaunit.assertEquals(veafWeatherData:getNormalizedWindDirection(5, true), 360) -- 0.2 → 0 → 360
+end
+
 -- ============================================================================
 -- TestVeafWeatherWind
 -- ============================================================================

@@ -36,10 +36,6 @@ A bought `bomber_alone` sat on Hatay's ground for good: DCS found no taxi path f
 
 Airfield diagrams on the SITAC, drawn in vector from DCS's own data at their exact place: runways, parking, frequencies, TACAN, ILS with its extended centreline. The capture kit dumps the runways, `veaf-build` writes one file per theatre, the website draws an « Aérodromes » layer. Real charts as images are left for later. Decided by David (2026-12-10, option a).
 
-### [FEAT-CAMPAIGN-SITAC-WEATHER](FEAT-CAMPAIGN-SITAC-WEATHER/PRD.md) · ⬜
-
-The SITAC shows the weather: a mission weather panel from what the website already receives from the bot, and each airfield's QNH, QFE, wind and temperature in its zone popup, computed by VMCT with the ATIS functions. Two tickets over VMCT and the website. Decided by David (2026-12-10, options a + b).
-
 ### [FEAT-CAMPAIGN-SITAC-ELEVATION](FEAT-CAMPAIGN-SITAC-ELEVATION/PRD.md) · ⬜
 
 A height with every SITAC coordinate: altitude for aircraft, DCS terrain elevation for ground units, zones, wrecks and markpoints. A markpoint asks a new bot route for DCS's elevation, MGRS and lat/lon, and a click on any point of the map uses the same route (ticket 06 of FEAT-CAMPAIGN-SITAC-UNITS, moved here). Four tickets over VMCT, the bot plugin and the website. Asked by David (2026-12-10).

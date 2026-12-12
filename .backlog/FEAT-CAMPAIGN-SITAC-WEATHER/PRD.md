@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-WEATHER — the SITAC shows the mission weather, and each airfield's weather in its zone
 
-Status: ⬜ ready
+Status: 🧑 waiting-human — VMCT #1471, VEAF/website-2026#273, VEAF/DCSServerBot#10, merged 2026-12-12; waits for the bot update, the site deployment, the campaign mission rebuild, then David's check against `/atis` in game
 
 Origin: David, 2026-12-10: « ça serait cool d'avoir la météo aussi ».
 

@@ -12,6 +12,10 @@ A campaign of chained persistent missions: each mission covers a limited sector,
 
 ## 🧑 Waiting for a human
 
+### [FEAT-CAMPAIGN-SITAC-WEATHER](FEAT-CAMPAIGN-SITAC-WEATHER/PRD.md) · 🧑
+
+The SITAC shows the weather: a mission weather panel from what the website already receives from the bot, and each airfield's QNH, QFE, wind and temperature in its zone popup, computed by VMCT with the ATIS functions. Two tickets over VMCT and the website. Decided by David (2026-12-10, options a + b). Merged on 2026-12-12 (VMCT #1471, VEAF/website-2026#273, VEAF/DCSServerBot#10); the bot lets the weather through to every view. Waits for the bot update, the site deployment and the mission rebuild, then David's check of an airfield against `/atis` in game.
+
 ### [FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS](FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS/PRD.md) · 🧑
 
 A blue pilot on a blue rear base of the campaign had no CTLD logistics on 2026-12-07: the logistics module took the campaign's ownership for a capture (class A→B) and waited for ground troops a sleeping zone never puts in the world, and Abu al-Duhur's garrison stands out of the probe's 2 km. Two fixes decided by David: a friendly player wakes his zone, and a campaign base's logistic zone follows the campaign's owner with no troops required. Merged in #1450 (2026-12-08); waits for its in-game check, R61 of `DCS-SESSION-TODO.md`.

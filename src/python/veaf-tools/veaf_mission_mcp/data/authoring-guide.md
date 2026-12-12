@@ -178,8 +178,7 @@ membership also keys off the **zone-name prefix**. So: create the trigger zone, 
 named `<ZoneName>-...` placed inside it. To have the zone spawn VEAF assets rather than hand-placed
 units, use a fake unit carrying `#command="-<alias> ..."` (an alias from `list_shortcuts`) — set it
 as that unit's **`name`** (the `units` entry takes an optional `name`; the runtime reads
-`#command`/`#spawn*` off the unit name). **Prefer this `#command` fake-unit** for combat-zone
-content over hand-placing literal units.
+`#command`/`#spawn*` off the unit name).
 With `create_combat_zone`, give the group `"command": "-armor"` and no `units`: the tool places a carrier of the class the alias spawns and names it `#command="-armor" <group name>` itself, so you never type the marker's quotes.
 
 **A group belongs to one zone only, in practice.** At start a zone **destroys** the groups it
@@ -227,8 +226,7 @@ is not the one playing the zone.
 - `#veafInterpreter["<alias …>"]` on a unit's **`name`** → spawned **at mission start** and
   **permanent** (the carrier unit is destroyed). Use it — **in preference to a literal unit** — for
   always-there assets, e.g. a fixed SAM site: a **blue** unit named `#veafInterpreter["-samVLR"]` →
-  a blue long-range SAM at that spot on start. Same alias vocabulary as `list_shortcuts`; same
-  coalition rule (follows the carrier).
+  a blue long-range SAM at that spot on start.
 - `#command="-<alias> …"` on a fake-unit **inside a combat-zone** → spawned when the **zone is
   activated** (dynamic), and despawned/respawned with the zone.
 - Both take the alias from `list_shortcuts` and spawn in the carrier's coalition. Pick
@@ -391,6 +389,9 @@ or a red base with slots nobody asked for, is an inconsistency.
   unless a group says `start: air`, which only the user asks for. Nothing of its side may stand on
   that runway.
 
+## The checklist, campaign missions {#checklist-campaign}
+<!-- when: a campaign mission or a persistent campaign: the rules every campaign follows, ships, server evening. -->
+
 **A campaign mission** (one `campaign_next` prepared) also follows these, every campaign alike:
 - **Three ships at sea for the players' side**: the Stennis (`Stennis`), the Roosevelt (`CVN_71`)
   and the Tarawa (`LHA_Tarawa`), each with `add_carrier_group` and its deck slots — not the Stennis
@@ -447,6 +448,9 @@ about most of them: a warning there is a defect to fix before the server, not a 
 - **A campaign already running keeps what its save drew**: a garrison change (a long-range SAM taken off,
   a zone moved onto its airfield) shows on the server after a reset of the campaign, or on the zones the
   save does not hold yet. Say so to whoever deploys it.
+
+## The checklist, combat content and briefing {#checklist-content}
+<!-- when: zones, training range, briefing numbers, referenced files: what broke without each rule. -->
 
 **Combat content.**
 - A **training range close to a blue base** (Kobuleti next to Batumi on Caucasus): three nested

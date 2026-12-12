@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-MCP-GUIDE-SECTION-MARGIN](FIX-MCP-GUIDE-SECTION-MARGIN/PRD.md) · ✅
+
+In the compact profile, every guide section read alone is now at least 300 characters under the 8 000 cap, and a test fails before a sentence added later makes it otherwise. Measured 2026-12-12: `combat-zone-vs-qra` had 215 of margin (now 399, two repeated sentences removed) and `checklist` was 13 975 characters, over the cap, so its end was cut: it is now three sections, `checklist`, `checklist-campaign` and `checklist-content`, with no text lost. The standard profile keeps the whole guide.
+
 ### [FEAT-CAMPAIGN-SITAC-ZONE-WAYPOINT](FEAT-CAMPAIGN-SITAC-ZONE-WAYPOINT/PRD.md) · ✅
 
 The zone's map label on the SITAC reads « WP2 - Minakh »: the waypoint number of the pilots' flight plan, already in the `sitac` block, before the name. Website only, one ticket. Asked by David (2026-12-11). Merged in VEAF/website-2026#272 on 2026-12-12.

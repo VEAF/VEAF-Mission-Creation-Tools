@@ -1,22 +1,15 @@
--- In-game check of FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT tickets 01 and 02, driven through the fiddle hook.
+-- In-game check of FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT tickets 01 and 02. Not shipped.
 --
--- Not shipped: run in the mission environment of any VEAF mission running in DCS (single player is fine), on any map
--- with a blue airfield. Load it with `dofile`, then call one step at a time and read what it returns:
---
---   dofile([[<this file>]]); return enemyAircraftCheck.step("setup")      -- loads this branch's veafCampaign.lua and spawns
---   return enemyAircraftCheck.step("read")                               -- the enemy aircraft as the sitac lists them
---   return enemyAircraftCheck.step("kill_awacs")                         -- case: the AWACS dies
---   return enemyAircraftCheck.step("ewr")                                -- case: an EWR, no AWACS
---   return enemyAircraftCheck.step("sam")                                -- case: a lone SAM radar, no EWR
---   return enemyAircraftCheck.step("many")                               -- 60 more radar groups, for the cost
---   return enemyAircraftCheck.step("far")                                -- case: a Su-27 300 km away, under the radar horizon
---
--- Each case has a time limit of 5 minutes of game time, set before it starts: read every 30 s, compare the CAP's position
--- with the previous reading, and stop at the limit. The CPU cost is measured from the GUI environment (`os.clock` is
--- sanitised in the mission one): see `cost` below.
+-- Driven by `in-game-check.py` through the VEAF bridge (ADR 0024), in the mission scripting state of a VEAF mission that is
+-- not a campaign, running in DCS. Each call loads this file with `dofile`, then runs one step:
+-- `setup` (loads this branch's veafCampaign.lua, spawns a blue E-3A, a red MiG-29A CAP and a late-activated one),
+-- `read`, `kill_awacs`, `ewr`, `sam`, `many` (60 more radar groups, for the cost) and `far`.
+-- Every step returns one line: `t=<game seconds>` then, per enemy aircraft listed,
+-- `;<unit name>,<detected>,<x>,<z>,<altitude>,<heading>,<speed>`.
 enemyAircraftCheck = {}
 
-local BRANCH = [[D:\dev\_VEAF\VEAF-Mission-Creation-Tools\.claude\worktrees\feat-campaign-air-threat-3a3cc8\src\scripts\veaf\veafCampaign.lua]]
+local BRANCH =
+  [[D:\dev\_VEAF\VEAF-Mission-Creation-Tools\.claude\worktrees\feat-campaign-air-threat-3a3cc8\src\scripts\veaf\veafCampaign.lua]]
 
 local function anchor()
   for _, airbase in ipairs(coalition.getAirbases(coalition.side.BLUE) or {}) do
@@ -54,8 +47,6 @@ local function airGroup(country, name, typeName, x, z, alt, task, late)
   })
 end
 
--- One line the PowerShell driver parses: `t=<game seconds>` then, per enemy aircraft listed,
--- `;<unit name>,<detected>,<x>,<z>,<altitude>,<heading>,<speed>`.
 local function readout()
   local lines = { string.format("t=%.0f", timer.getTime()) }
   veafCampaign.radarDetection = nil
@@ -128,8 +119,3 @@ function enemyAircraftCheck.step(name)
   end
   return "unknown step " .. tostring(name)
 end
-
--- The cost, run in the GUI environment (fiddle port 12081): 50 radar passes, CPU time per pass.
---   local t = os.clock()
---   net.dostring_in("mission", "for i = 1, 50 do veafCampaign.radarDetection = nil; veafCampaign.radarDetectedNames() end")
---   return string.format("%.3f ms per pass", (os.clock() - t) / 50 * 1000)

@@ -76,10 +76,7 @@ Found by the backlog reconciliation of 2026-12-08: these lots are 🧑 with thei
    - **`commandCount enormous` in the server's `dcs.log`**: the ceiling is real; the ticket's fix (submenus of a thousand) is due.
    - **No such line, the client's menu works**: no ceiling at 9 000; close the ticket with the count.
 5. **The MarianaIslands sweeps** — [`FIX-OPEN-TRAINING-MARIANAS-FINDINGS`](.backlog/FIX-OPEN-TRAINING-MARIANAS-FINDINGS/PRD.md) 07. Run `terrain-sweep MarianaIslands`, `capture-map --parking` and `clear-ground-sweep` on MarianaIslands; ship the parking capture and the clear-ground catalogue. No verdict to read: the files are the result.
-6. **DCS's MGRS against the site's** — [`FEAT-CAMPAIGN-SITAC-UNITS`](.backlog/FEAT-CAMPAIGN-SITAC-UNITS/PRD.md) 06. On the Syria mission through the bridge, read `coord.LOtoLL` and `coord.LLtoMGRS` for 20 points spread over the map; the ticket compares them with the site's conversion.
-   - **Under 1 m everywhere**: the site may convert any point itself.
-   - **Above 1 m**: the ticket finds which part DCS does differently before the site shows any point.
-7. **An Open Training photo shoot end to end** — [`FIX-RECON-OT-FINDINGS`](.backlog/FIX-RECON-OT-FINDINGS/PRD.md). The four recon commands on one Open Training mission, no local script, as `doc/CLI_REFERENCE.md` (#recon-photos) says.
+6. **An Open Training photo shoot end to end** — [`FIX-RECON-OT-FINDINGS`](.backlog/FIX-RECON-OT-FINDINGS/PRD.md). The four recon commands on one Open Training mission, no local script, as `doc/CLI_REFERENCE.md` (#recon-photos) says.
    - **One picture per combat zone, rings and labels drawn, names in `veaf-config.lua` last**: close the lot.
    - **A command stops or a picture is empty**: note which command and which zone.
 

@@ -1,6 +1,6 @@
 # 06 — Coordinates of any point on click, after a measure in DCS
 
-Status: 🧑 waiting-human (the measure of DCS's conversion on David's PC comes first)
+Status: 🚫 wontfix — moved to [ticket 04 of FEAT-CAMPAIGN-SITAC-ELEVATION](../../FEAT-CAMPAIGN-SITAC-ELEVATION/tickets/04-click-any-point.md) (David, 2026-12-12): the bot route of that lot gives DCS's own MGRS, so the measure is dropped
 Type: feature
 Repository: `VEAF/website-2026`, with a measure in DCS
 

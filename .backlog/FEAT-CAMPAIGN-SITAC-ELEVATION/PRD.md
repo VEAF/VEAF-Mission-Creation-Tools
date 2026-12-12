@@ -19,7 +19,7 @@ Origin: David, 2026-12-10: « ça serait bien d'avoir l'altitude des repères »
    - a ground unit, a wreck of [FEAT-CAMPAIGN-SITAC-LOSSES](../FEAT-CAMPAIGN-SITAC-LOSSES/PRD.md), a zone, an ejected pilot on the ground: the **terrain elevation** at its place;
    - a markpoint: the terrain elevation, asked to DCS.
 3. **A markpoint asks the bot.** A bot route takes a latitude and a longitude and answers, from the DCS server running the campaign, the terrain elevation **and DCS's own MGRS and lat/lon** for that point. The website then no longer converts a free point itself.
-   This changes ticket 06 of [FEAT-CAMPAIGN-SITAC-UNITS](../FEAT-CAMPAIGN-SITAC-UNITS/PRD.md) (coordinates of any point on click): it can use this route instead of a conversion of its own, and no longer waits for the measure of DCS's conversion. The measure stays useful as a check.
+   Ticket 06 of [FEAT-CAMPAIGN-SITAC-UNITS](../FEAT-CAMPAIGN-SITAC-UNITS/PRD.md) (coordinates of any point on click) moved here as ticket 04 (David, 2026-12-12): it uses this route instead of a conversion of its own, and the measure of DCS's conversion is dropped.
 4. When the campaign's server is not running (or runs another map), the markpoint shows « altitude indisponible », and its coordinates fall back to the site's own conversion.
 5. Shown in feet and metres, in the coordinates panel and the tooltips, as the site shows the other heights.
 
@@ -32,6 +32,7 @@ Three repositories: this repository (the block), the bot plugin (the route), the
 | 01 | [The `sitac` block carries the terrain elevation of ground places](tickets/01-elevation-in-block.md) |
 | 02 | [A bot route answers DCS's elevation and coordinates of a point](tickets/02-bot-terrain-route.md) |
 | 03 | [The website shows a height with every coordinate](tickets/03-site-display.md) |
+| 04 | [Coordinates of any point on click, from DCS](tickets/04-click-any-point.md) |
 
 ## Out of scope
 

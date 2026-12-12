@@ -1,6 +1,6 @@
 # 01 — The `units` list carries the enemy AI aircraft
 
-Status: ⬜ ready
+Status: ✅ done — in [#1476](https://github.com/VEAF/VEAF-Mission-Creation-Tools/pull/1476); checked in DCS on 2026-12-12 (`../in-game-check.py`, case 01 PASS)
 
 ## What
 

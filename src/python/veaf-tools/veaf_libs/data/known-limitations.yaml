@@ -2709,3 +2709,23 @@ limitations:
   cost: |
     The cloud line of `/atis` and of the campaign map was wrong on the Campagne server
     (FEAT-CAMPAIGN-SITAC-WEATHER ticket 05).
+- id: patriot-search-radar-reports-no-fighter
+  kind: dcs
+  area: air-defence
+  title: "A Patriot search radar, emitting and in line of sight, reported no fighter at 100 km in 5 minutes"
+  measured: "2026-12-12"
+  symptom: |
+    Measured on Caucasus, through the in-game check of FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT: a blue
+    `Patriot str` alone, then the same with a `Patriot ECS`, both in alarm state RED with ROE
+    WEAPON_HOLD, `getRadar` true, `land.isVisible` true to a red MiG-29A orbiting 97 to 104 km away
+    at 7000 m. For 5 minutes each, the group controller's `getDetectedTargets()` returned 0 targets,
+    unfiltered and radar only. In the same place, a lone `55G6 EWR` reported the same MiG-29A.
+    Not established: whether it is the range against a fighter or WEAPON_HOLD that keeps the report
+    empty; no closer or weapons-free pass was run.
+  workaround: |
+    Count on an EWR or an AWACS, not on a SAM search radar, for what the players' side detects. The
+    campaign map still asks SAM radars (`veafCampaign.radarDetectedNames`), so a SAM that does report
+    a target counts.
+  cost: |
+    In a campaign, a blue SAM may add nothing to the advanced pilot's picture. With no blue EWR (Northern
+    Syria), the map shows no enemy aircraft once the AWACS is down.

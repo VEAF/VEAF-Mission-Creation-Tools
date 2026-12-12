@@ -472,7 +472,7 @@ sitac = {
 - `player_side` dit quel camp est celui des joueurs (`"blue"` ou `"red"`, le `player_side` de `campaign.yaml`) : le bot et le site s'en servent pour choisir le stock, les unités et le ravitaillement qu'ils montrent au public ; absent, ils prennent le bleu.
 - `sides` donne les crédits du camp des joueurs et les ressources de chaque camp, quand elles sont comptées.
 - `units` liste les unités que la carte peut placer : `{ side, kind, type, role, group, lat, lon, mgrs, zone, detected }`, et `route` en plus sur le premier véhicule de chaque convoi.
-  `kind` vaut `garrison` (unité vivante de la garnison d'une zone tenue par un camp, à sa position **actuelle** dans le monde quand sa zone est réveillée ; à son point enregistré quand la zone dort ou que l'unité n'est pas encore dans le monde ; une zone neutre n'en a pas) ou `convoy` (un véhicule d'un convoi en route ; `zone` est sa destination, `route` les deux extrémités de l'axe que trace la carte F10, en paires `[lat, lon]`). Aucun aéronef.
+  `kind` vaut `garrison` (unité vivante de la garnison d'une zone tenue par un camp, à sa position **actuelle** dans le monde quand sa zone est réveillée ; à son point enregistré quand la zone dort ou que l'unité n'est pas encore dans le monde ; une zone neutre n'en a pas) ou `convoy` (un véhicule d'un convoi en route ; `zone` est sa destination, `route` les deux extrémités de l'axe que trace la carte F10, en paires `[lat, lon]`) ou `aircraft` (un avion IA ennemi en vol, [plus bas](#sitac-aircraft)).
   `role` est la famille de l'unité, que la carte du site dessine par une icône : `sam` (toute pièce d'un système sol-air à missiles : lanceur, radar, poste de commandement, et le soldat MANPADS), `aaa` (artillerie antiaérienne), `heavy_armor` (chars), `light_vehicle` (blindé léger, véhicule armé, camion, voiture), `infantry` (soldats) ou `other` (artillerie, radar d'alerte avancée, train, type inconnu). La mission la lit dans les attributs DCS du type : un type nouveau est classé sans rien mettre à jour.
   `detected` est vrai pour le camp des joueurs ; pour l'autre camp, c'est la révélation de la zone au moment de la sauvegarde (garnison) ou le fait que les joueurs aient été prévenus du convoi. Le fichier n'est pas public : c'est le bot qui filtre selon le niveau d'accès.
 - `mgrs`, sur chaque unité et chaque entrée de `zones`, est la chaîne que DCS calcule avec `coord.LLtoMGRS` au mètre (zone de grille, carré de 100 km, puis easting et northing sur 5 + 5 chiffres), par exemple `37S BV 12345 67890` : le site l'affiche sans rien convertir.
@@ -486,6 +486,39 @@ sitac = {
   `eta` est le temps restant en **secondes**, quand on peut le dire (sur la route, c'est la ligne droite jusqu'à la zone à `supply_speed` : une sous-estimation ; pour un hélicoptère, la distance restante jusqu'à son point d'atterrissage à sa vitesse de croisière, 0 une fois posé) ; `cost` est le nombre de points de ressources que la livraison a coûté.
   `route` est le chemin, en paires `[lat, lon]` : un convoi sur la route suit le même axe que son entrée dans `units` ; un hélicoptère, la ligne de son point de décollage exact à son point d'atterrissage dans la zone qu'il ravitaille ; un convoi statique, le point où il se tient ; une livraison qui attend la fin du calme ou du délai, la ligne de sa source à la zone (un seul point pour une zone qui se ravitaille elle-même).
   Les listes n'ont **aucun trou**, pour rester des listes une fois converties en JSON par le bot.
+
+#### Un avion ennemi {#sitac-aircraft}
+
+La liste `units` porte aussi les avions et hélicoptères IA du camp ennemi **en vol**, quel que soit ce qui les a fait apparaître (CAP de campagne, raid, bombardier, QRA, groupe de l'éditeur de mission).
+Restent dehors : un avion au sol, un groupe pas encore activé, une unité pilotée par un humain (la liste `players` l'a déjà), et un AWACS ou un ravitailleur du module SUPPORT (la liste `support` l'a déjà).
+Les avions IA amis ne sont pas listés.
+
+| Champ | Type | Unité, valeurs |
+|---|---|---|
+| `side` | chaîne | le camp ennemi : `"red"` quand les joueurs volent bleu, `"blue"` quand ils volent rouge |
+| `kind` | chaîne | toujours `"aircraft"` |
+| `type` | chaîne | le type DCS, par exemple `"MiG-29A"` |
+| `role` | chaîne | la famille, lue dans les attributs DCS du type, premier trouvé dans cet ordre : `awacs`, `tanker`, `uav`, `helicopter`, `bomber`, `attack`, `fighter`, `transport`, `other` |
+| `group` | chaîne | le nom du groupe DCS |
+| `lat`, `lon` | nombre | degrés (WGS 84) |
+| `mgrs` | chaîne | comme pour toute unité, par exemple `"37S BV 12345 67890"` |
+| `altitude` | nombre | mètres au-dessus du niveau de la mer |
+| `heading` | nombre | degrés depuis le nord de la carte, de 0 à 360 : le champ des avions des joueurs dans le flux temps réel |
+| `speed` | nombre | m/s : le champ des avions des joueurs dans le flux temps réel |
+| `detected` | booléen | vrai quand un radar du camp des joueurs le voit en ce moment, directement ou par liaison de données |
+| `name` | chaîne | le nom de l'unité DCS : **flux temps réel seulement**, comme pour les unités au sol |
+
+Il n'y a ni `zone` ni `route`.
+`detected` vient de `Controller:getDetectedTargets(Controller.Detection.RADAR, Controller.Detection.DLINK)`, demandé une fois à chaque groupe du camp des joueurs qui contient un radar en état de marche : un AWACS, un EWR, un radar de veille ou de poursuite d'un SAM, un navire de guerre, un chasseur ou un hélicoptère IA équipé d'un radar.
+La mission lit dans DCS quels types portent un radar (`Unit:hasSensors`, ou les attributs `AWACS`, `EWR`, `SAM SR`, `SAM TR` quand DCS ne le dit pas), jamais dans une liste de types.
+Le radar d'un avion ne compte qu'en vol, et celui d'un pilote humain jamais : DCS ne donne pas accès à ce qu'il voit. La détection visuelle ou optique ne compte pas non plus : elle n'apparaît pas sur l'écran d'un contrôleur.
+Un passage de ces radars vaut 10 s (`veafCampaign.DETECTION_SECONDS`) et rien ne reste acquis : un avion qu'aucun radar ne voit plus repasse à `false` au passage suivant.
+Sans aucun radar du camp des joueurs en vie, tous les avions ennemis sont `detected = false`.
+Un radar éteint ne voit rien : un SAM que Skynet IADS garde éteint tant qu'il n'est pas alerté, ou un SAM en état d'alerte vert, ne marque aucun avion.
+Même allumé, un radar de SAM peut ne rien signaler : mesuré le 2026-12-12, un radar de veille Patriot seul, puis avec son poste de commande, n'a signalé aucun chasseur à 100 km pendant 5 min, quand un EWR au même endroit le voyait.
+Dans une campagne, un SAM bleu peut donc ne rien ajouter à ce que voit le pilote confirmé ; sans EWR bleu (Syrie du Nord), la carte ne montre plus aucun avion ennemi une fois l'AWACS abattu.
+
+Qui le voit, selon le filtre du bot : le **game master** (`full`) voit tous les avions ennemis ; le **pilote confirmé** (`advanced`) et le contrôleur ne voient que ceux qui ont `detected = true`, avec leurs `altitude`, `heading` et `speed` ; la vue **publique** ne porte pas de `units`.
 
 Les cinq listes suivantes reprennent les **noms de champs de la sauvegarde Foothold**, pour que la sitac les affiche comme elle affiche Foothold.
 Elles sont aussi fraîches que la sauvegarde : une toutes les `save_seconds` (60 s) de simulation, et rien pendant une pause du serveur.
@@ -544,7 +577,7 @@ Pour suivre les avions au plus près, la mission envoie aussi les positions dire
 
 - Le plugin `campaign` du bot ouvre un **bail** en appelant `veafCampaign.realtimeLease(secondes)` dans la mission : 60 s par défaut, 300 s au plus.
   Le site renouvelle ce bail tant qu'un game master garde le bouton « Temps réel » allumé ; sans renouvellement, la mission s'arrête d'elle-même à la fin du bail.
-- Pendant le bail, la mission envoie au bot les avions des joueurs toutes les `realtime.players_seconds` (1 s) : position, cap, altitude et vitesse.
+- Pendant le bail, la mission envoie au bot les avions des joueurs toutes les `realtime.players_seconds` (1 s) : position, cap, altitude et vitesse ; les avions IA ennemis partent avec eux, au même rythme, avec leur drapeau `detected`.
 - Elle envoie aussi les unités au sol toutes les `realtime.ground_seconds` (3 s), par lots de `realtime.batch_units` (50) par tick, pour qu'un tick ne parcoure jamais toutes les unités.
 - Sans bail, la mission n'envoie rien. Sans DCSServerBot, elle n'envoie rien non plus et ne signale aucune erreur.
 - À chaque capture, la mission lance une sauvegarde puis, une fois le fichier écrit, demande au bot de le relire (`campaignRefresh`) : la zone change de couleur sur la carte sans attendre la lecture suivante. Ce push part avec ou sans bail.
@@ -553,8 +586,8 @@ Les messages envoyés au bot, par `dcsbot.sendBotTable` :
 
 | `command` | Contenu |
 |---|---|
-| `campaignLivePlayers` | `time`, `players` : la forme de `players` dans le bloc `sitac` (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`), plus `name` (l'unité), `heading` (degrés depuis le nord de la carte) et `speed` (m/s) |
-| `campaignLiveUnits` | `time`, `pass` (numéro du passage), `first` (rang de la première unité du lot dans le passage), `count`, `total` (unités du passage), `last` (vrai sur le lot qui finit le passage), `units` : la forme de `units` dans le bloc `sitac`, plus `name` |
+| `campaignLivePlayers` | `time`, `players` : la forme de `players` dans le bloc `sitac` (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`), plus `name` (l'unité), `heading` (degrés depuis le nord de la carte) et `speed` (m/s) ; `aircraft` : les avions IA ennemis en vol, chacun [au format d'un avion ennemi](#sitac-aircraft) avec son `name` |
+| `campaignLiveUnits` | `time`, `pass` (numéro du passage), `first` (rang de la première unité du lot dans le passage), `count`, `total` (unités du passage), `last` (vrai sur le lot qui finit le passage), `units` : la forme de `units` dans le bloc `sitac`, plus `name` ; aucun avion (ils partent avec `campaignLivePlayers`) |
 | `campaignRefresh` | `time`, `captures` : la liste des `{ zone, side }` que la sauvegarde qui vient d'être écrite contient |
 
 ## Les zones en sommeil {#dormancy}

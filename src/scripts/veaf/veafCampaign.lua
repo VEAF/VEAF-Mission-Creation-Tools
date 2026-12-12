@@ -4528,6 +4528,24 @@ local function placed(entry, point)
   return entry
 end
 
+--- Where a unit points and how fast it goes: its `heading` in degrees from the map's north (0 to 360) and its `speed`
+--- in m/s, each nil when DCS cannot give it. Shared by the players' aircraft of the live feed and the enemy aircraft.
+--- @param unit table a DCS unit
+--- @return number|nil heading
+--- @return number|nil speed
+local function motionOf(unit)
+  local heading, speed
+  local okPosition, position = pcall(unit.getPosition, unit)
+  if okPosition and type(position) == "table" and position.x then
+    heading = math.deg(math.atan2(position.x.z, position.x.x)) % 360
+  end
+  local okVelocity, velocity = pcall(unit.getVelocity, unit)
+  if okVelocity and type(velocity) == "table" and velocity.x then
+    speed = math.sqrt(velocity.x ^ 2 + velocity.y ^ 2 + velocity.z ^ 2)
+  end
+  return heading, speed
+end
+
 --- The players in a slot, both sides, in Foothold's `players` shape (FIX-CAMPAIGN-THIRD-SERVER-FLIGHT 02). As fresh
 --- as the state write: the block is written with it.
 --- @return table a list
@@ -4732,7 +4750,47 @@ local function mgrsOf(lat, lon)
   return veafGeo.toStringMGRS(coord.LLtoMGRS(lat, lon), 5)
 end
 
---- A sitac unit, converted from what `sitacUnitRecords` read: its side, kind (`garrison` or `convoy`), type, family
+--- The family of each aircraft type already read, by type name (`aircraftRole`).
+local aircraftRoles = {}
+
+--- An aircraft type's family on the web map, read from its DCS attributes (FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT 01):
+--- `awacs`, `tanker`, `uav`, `helicopter`, `bomber`, `attack`, `fighter`, `transport` or `other`, first match in this
+--- order (an MQ-9 is a `uav` though DCS also lists it a battle plane; a Tu-22M3 a `bomber`). Read once per type.
+--- @param typeName string|nil
+--- @return string
+function veafCampaign.aircraftRole(typeName)
+  if typeName == nil then
+    return "other"
+  end
+  local role = aircraftRoles[typeName]
+  if role then
+    return role
+  end
+  local a = attributesOf(typeName)
+  if a["AWACS"] then
+    role = "awacs"
+  elseif a["Tankers"] then
+    role = "tanker"
+  elseif a["UAVs"] then
+    role = "uav"
+  elseif a["Helicopters"] then
+    role = "helicopter"
+  elseif a["Bombers"] or a["Strategic bombers"] then
+    role = "bomber"
+  elseif a["Battleplanes"] then
+    role = "attack"
+  elseif a["Fighters"] or a["Interceptors"] or a["Multirole fighters"] then
+    role = "fighter"
+  elseif a["Transports"] then
+    role = "transport"
+  else
+    role = "other"
+  end
+  aircraftRoles[typeName] = role
+  return role
+end
+
+--- A sitac unit, converted from what `sitacUnitRecords` read: its side, kind (`garrison`, `convoy` or `aircraft`), type, family
 --- (`role`, FEAT-CAMPAIGN-SITAC-UNIT-ICONS 01), group,
 --- position (lat, lon and MGRS), zone, whether the players' side knows of it, and a convoy's first vehicle its `route`
 --- (FEAT-CAMPAIGN-SITAC-UNITS 01). The coordinate conversions are here, not in the read: the incremental save does
@@ -4749,11 +4807,12 @@ function veafCampaign.sitacUnitOf(record)
       table.insert(route, { pointLat, pointLon })
     end
   end
+  local aircraft = record.kind == "aircraft"
   return {
     side = record.side,
     kind = record.kind,
     type = record.type,
-    role = veafCampaign.unitRole(record.type),
+    role = aircraft and veafCampaign.aircraftRole(record.type) or veafCampaign.unitRole(record.type),
     group = record.group,
     lat = lat,
     lon = lon,
@@ -4761,6 +4820,11 @@ function veafCampaign.sitacUnitOf(record)
     zone = record.zone,
     detected = record.detected,
     route = route,
+    -- an aircraft only (FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT 01): metres above sea level, degrees from the map's north,
+    -- m/s, the names of the live feed's players' aircraft
+    altitude = record.altitude,
+    heading = record.heading,
+    speed = record.speed,
   }
 end
 
@@ -4782,13 +4846,185 @@ function veafCampaign.convoyAxis(record)
   return nil
 end
 
+--- Seconds a radar detection pass stands for (FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT 02): the live feed asks every second,
+--- the radars are asked at most this often. A map refreshed every 10 s is enough for a controller.
+veafCampaign.DETECTION_SECONDS = 10
+
+--- The last radar detection pass: `{ at, names, groups }`, `names` the set of unit names the players' side radars see,
+--- `groups` how many groups were asked; nil before the first one.
+veafCampaign.radarDetection = nil
+
+--- The attributes that tell a radar when DCS cannot say whether a type carries one (`Unit:hasSensors` missing).
+veafCampaign.RADAR_ATTRIBUTES = { "AWACS", "EWR", "SAM SR", "SAM TR" }
+
+--- Whether each unit type already read carries a radar, by type name (`carriesRadar`).
+local radarTypes = {}
+
+--- Whether a unit's type carries a radar: what DCS says of its sensors (`Unit:hasSensors(Unit.SensorType.RADAR)`), which
+--- covers an AWACS, an EWR, a SAM's search and tracking radars, a warship and a fighter alike; failing that, its DCS
+--- attributes (`RADAR_ATTRIBUTES`). Never a list of types. Read once per type.
+--- @param unit table a DCS unit
+--- @param typeName string its type
+--- @return boolean
+local function carriesRadar(unit, typeName)
+  local known = radarTypes[typeName]
+  if known == nil then
+    local sensor = Unit.SensorType and Unit.SensorType.RADAR
+    local ok, value = false, nil
+    if sensor and unit.hasSensors then
+      ok, value = pcall(unit.hasSensors, unit, sensor)
+    end
+    if ok and value ~= nil then
+      known = value == true
+    else
+      known = false
+      for _, attribute in ipairs(veafCampaign.RADAR_ATTRIBUTES) do
+        local okAttribute, has = pcall(unit.hasAttribute, unit, attribute)
+        if okAttribute and has == true then
+          known = true
+          break
+        end
+      end
+    end
+    radarTypes[typeName] = known
+  end
+  return known
+end
+
+--- Whether a group holds a radar that works now: a unit with a radar that exists and is active (a late-activated group
+--- answers `isExist`, only `isActive` tells; `docs/agents/dcs-runtime-traps.md`), flown by the AI, and in the air for an
+--- aircraft. A human pilot's radar does not count: DCS gives no access to what it sees.
+--- @param group table a DCS group
+--- @param airborne boolean true for an aircraft group
+--- @return boolean
+local function hasWorkingRadar(group, airborne)
+  local okUnits, units = pcall(group.getUnits, group)
+  for _, unit in ipairs(okUnits and type(units) == "table" and units or {}) do
+    local okType, typeName = pcall(unit.getTypeName, unit)
+    if okType and typeName and carriesRadar(unit, typeName) then
+      local okAlive, alive = pcall(veaf.isUnitAlive, unit)
+      local okAir, inAir, okPlayer, player = true, true, true, nil
+      if airborne then
+        okAir, inAir = pcall(unit.inAir, unit)
+        okPlayer, player = pcall(unit.getPlayerName, unit)
+      end
+      if okAlive and alive and okAir and inAir and okPlayer and player == nil then
+        return true
+      end
+    end
+  end
+  return false
+end
+
+--- The names of the units the players' side radars see now (FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT 02, David, 2026-12-12:
+--- every radar of the side, not only AWACS and EWR): `Controller:getDetectedTargets(RADAR, DLINK)` (radar and datalink) on the controller of
+--- each group of the side, aircraft, helicopters, ground and ships, holding a working radar (`hasWorkingRadar`), each group
+--- asked once. Ground units and ships have no controller of their own in DCS, only their group. Visual and optical
+--- detection do not count: they are not on a controller's screen. The entries are objects of any category (a missile, a
+--- static): each is read under `pcall`, as `veafSpawnAircraft` learned (2026-09-01, "Static doesn't exist"). A pass stands
+--- for `DETECTION_SECONDS`; nothing sticks: an aircraft no radar sees any more is out of the next pass.
+--- @return table the set of unit names
+function veafCampaign.radarDetectedNames()
+  local now = timer.getTime()
+  local last = veafCampaign.radarDetection
+  if last and now >= last.at and now - last.at < veafCampaign.DETECTION_SECONDS then
+    return last.names
+  end
+  local names, asked = {}, 0
+  local detection = Controller and Controller.Detection or {}
+  local own = veafCampaign.SIDES[veafCampaign.playerSide()]
+  if detection.RADAR and own then
+    local categories = {
+      { Group.Category.AIRPLANE, true },
+      { Group.Category.HELICOPTER, true },
+      { Group.Category.GROUND, false },
+      { Group.Category.SHIP, false },
+    }
+    for _, category in ipairs(categories) do
+      local okGroups, groups = pcall(coalition.getGroups, own, category[1])
+      for _, group in ipairs(okGroups and type(groups) == "table" and groups or {}) do
+        if hasWorkingRadar(group, category[2]) then
+          asked = asked + 1
+          local okTargets, targets = pcall(function()
+            return group:getController():getDetectedTargets(detection.RADAR, detection.DLINK)
+          end)
+          for _, target in ipairs(okTargets and type(targets) == "table" and targets or {}) do
+            local object = type(target) == "table" and target.object
+            if object then
+              local okName, name = pcall(object.getName, object)
+              if okName and name then
+                names[name] = true
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  veafCampaign.radarDetection = { at = now, names = names, groups = asked }
+  return names
+end
+
+--- The enemy side's AI aircraft and helicopters in flight, as references not read yet (FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT
+--- 01), whatever spawned them: `kind = "aircraft"`, its unit as `object`, and `detected` when a radar of the players' side
+--- sees it (`radarDetectedNames`). Left out: a unit on the ground, one not activated yet, one with a human pilot (the
+--- `players` list has them), and a support aircraft of the SUPPORT module (the `support` list has them).
+--- @return table a list
+function veafCampaign.sitacAircraftRefs()
+  local refs = {}
+  local enemy = veafCampaign.enemyOf(veafCampaign.playerSide())
+  local side = veafCampaign.SIDES[enemy]
+  if side == nil then
+    return refs
+  end
+  local support = {}
+  if veafSupport and veafSupport.setting then
+    for _, name in ipairs(veafSupport.setting("assets") or {}) do
+      support[name] = true
+    end
+  end
+  local detectedNames
+  for _, category in ipairs({ Group.Category.AIRPLANE, Group.Category.HELICOPTER }) do
+    local okGroups, groups = pcall(coalition.getGroups, side, category)
+    for _, group in ipairs(okGroups and type(groups) == "table" and groups or {}) do
+      local okGroupName, groupName = pcall(group.getName, group)
+      local okUnits, units = pcall(group.getUnits, group)
+      if okGroupName and groupName and not support[groupName] and okUnits and type(units) == "table" then
+        for _, unit in ipairs(units) do
+          local okAlive, alive = pcall(veaf.isUnitAlive, unit)
+          local okAir, inAir = pcall(unit.inAir, unit)
+          local okPlayer, player = pcall(unit.getPlayerName, unit)
+          local okName, name = pcall(unit.getName, unit)
+          local okType, typeName = pcall(unit.getTypeName, unit)
+          if okAlive and alive and okAir and inAir and okPlayer and player == nil and okName and okType then
+            detectedNames = detectedNames or veafCampaign.radarDetectedNames()
+            table.insert(refs, {
+              side = enemy,
+              kind = "aircraft",
+              type = typeName,
+              group = groupName,
+              name = name,
+              object = unit,
+              detected = detectedNames[name] == true,
+            })
+          end
+        end
+      end
+    end
+  end
+  return refs
+end
+
 --- The units a web map can place, as references not read yet (FEAT-CAMPAIGN-SITAC-REALTIME 01): the living garrison
---- units of every zone held by a side and the vehicles of every convoy under way, with what they are but not where.
+--- units of every zone held by a side and the vehicles of every convoy under way, with what they are but not where;
+--- then the enemy side's AI aircraft in flight (`sitacAircraftRefs`) unless `groundOnly`: the live feed sends those
+--- with the players' aircraft, at their rate.
 --- Cheap: no point read, no conversion; `sitacUnitRecordOf` reads each one, so the live feed can read a batch per tick.
 --- `detected` is true for the players' side; for the other side, a garrison's is its zone's reveal now and a convoy's
 --- is whether the players were told of it. The first vehicle of a convoy is `first` and carries its `route` (the F10 axis).
+--- @param groundOnly boolean|nil leave the aircraft out
 --- @return table a list
-function veafCampaign.sitacUnitRefs()
+function veafCampaign.sitacUnitRefs(groundOnly)
   local refs = {}
   local own = veafCampaign.playerSide()
   for _, zone in ipairs(veafCampaign.zoneList) do
@@ -4842,12 +5078,18 @@ function veafCampaign.sitacUnitRefs()
       end
     end
   end
+  if not groundOnly then
+    for _, ref in ipairs(veafCampaign.sitacAircraftRefs()) do
+      table.insert(refs, ref)
+    end
+  end
   return refs
 end
 
 --- A reference of `sitacUnitRefs` read where it stands now: a garrison unit of an awake zone where it **is** in the
 --- world (its mobile platoons drive about without their record moving); one not found there, and every unit of a
---- sleeping zone, at its record. Nil when the unit died since, or has no point.
+--- sleeping zone, at its record. An aircraft where it flies, with its `altitude`, `heading` and `speed`. Nil when the unit
+--- died since, or has no point.
 --- @param ref table one of `sitacUnitRefs`
 --- @return table|nil the record, with its map `x`/`z`
 function veafCampaign.sitacUnitRecordOf(ref)
@@ -4866,7 +5108,7 @@ function veafCampaign.sitacUnitRecordOf(ref)
   if not point then
     return nil
   end
-  return {
+  local record = {
     side = ref.side,
     kind = ref.kind,
     type = ref.type,
@@ -4878,11 +5120,16 @@ function veafCampaign.sitacUnitRecordOf(ref)
     detected = ref.detected,
     route = ref.route,
   }
+  if ref.kind == "aircraft" then
+    record.altitude = point.y
+    record.heading, record.speed = motionOf(ref.object)
+  end
+  return record
 end
 
 --- The units a web map can place, read as they stand, with no conversion (FEAT-CAMPAIGN-SAVE-INCREMENTAL 01): each of
 --- `sitacUnitRefs`, read now by `sitacUnitRecordOf`. A convoy's `route` goes with its first vehicle that has a point.
---- No aircraft.
+--- The enemy aircraft in flight included.
 --- @return table a list
 function veafCampaign.sitacUnitRecords()
   local records = {}
@@ -5658,19 +5905,30 @@ function veafCampaign.livePlayers()
       local point = pointOf(unit)
       if okName and name and okType and point then
         local entry = placed({ coalition = side, unitType = typeName, playerName = name, name = okUnit and unitName or nil }, point)
-        local okPosition, position = pcall(unit.getPosition, unit)
-        if okPosition and type(position) == "table" and position.x then
-          entry.heading = math.deg(math.atan2(position.x.z, position.x.x)) % 360
-        end
-        local okVelocity, velocity = pcall(unit.getVelocity, unit)
-        if okVelocity and type(velocity) == "table" and velocity.x then
-          entry.speed = math.sqrt(velocity.x ^ 2 + velocity.y ^ 2 + velocity.z ^ 2)
-        end
+        entry.heading, entry.speed = motionOf(unit)
         table.insert(players, entry)
       end
     end
   end
   return players
+end
+
+--- The enemy side's AI aircraft in flight, as the live feed sends them with the players' aircraft, at their rate
+--- (FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT 01): the state file's `units` shape (`sitacUnitOf`, `kind = "aircraft"`) plus the
+--- unit's `name`. `detected` is the last radar pass's (`radarDetectedNames`, every `DETECTION_SECONDS` at most): the bot
+--- shows the advanced pilot and the controller only those (FEAT-CAMPAIGN-SITAC-CONTROLLER-ROLE 01).
+--- @return table a list
+function veafCampaign.liveAircraft()
+  local aircraft = {}
+  for _, ref in ipairs(veafCampaign.sitacAircraftRefs()) do
+    local record = veafCampaign.sitacUnitRecordOf(ref)
+    if record then
+      local unit = veafCampaign.sitacUnitOf(record)
+      unit.name = record.name
+      table.insert(aircraft, unit)
+    end
+  end
+  return aircraft
 end
 
 --- Send the next batch of a ground pass: up to `realtime.batch_units` of its units, read now, in the state file's
@@ -5725,12 +5983,17 @@ local function realtimeTick(loop)
   end
   if now >= loop.nextPlayers then
     loop.nextPlayers = now + veafCampaign.setting("realtime", "players_seconds")
-    veafCampaign.sendToBot({ command = "campaignLivePlayers", time = now, players = veafCampaign.livePlayers() })
+    veafCampaign.sendToBot({
+      command = "campaignLivePlayers",
+      time = now,
+      players = veafCampaign.livePlayers(),
+      aircraft = veafCampaign.liveAircraft(),
+    })
   end
   if not loop.pass and now >= loop.nextGround then
     loop.nextGround = now + veafCampaign.setting("realtime", "ground_seconds")
     loop.passes = loop.passes + 1
-    loop.pass = { number = loop.passes, refs = veafCampaign.sitacUnitRefs(), next = 1 }
+    loop.pass = { number = loop.passes, refs = veafCampaign.sitacUnitRefs(true), next = 1 }
   end
   if loop.pass and sendGroundBatch(loop.pass) then
     loop.pass = nil

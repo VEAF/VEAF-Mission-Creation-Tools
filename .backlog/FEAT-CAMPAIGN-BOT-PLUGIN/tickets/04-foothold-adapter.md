@@ -1,6 +1,6 @@
 # 04 — Foothold saves served in the same shape (optional, phase 2)
 
-Status: ⬜ ready
+Status: 🚫 wontfix — dropped by David (2026-12-12): he no longer plays Foothold; Foothold maps stay on `foothold-sitac` while it runs
 Type: feature
 Repository: `VEAF/VEAF-DCSServerBot`, same plugin as ticket 01.
 Depends on: ticket 01. Independent of 02 and 03. **David may drop it** (PRD decision 3): he no longer plays Foothold, this only serves the DCSServerBot community.

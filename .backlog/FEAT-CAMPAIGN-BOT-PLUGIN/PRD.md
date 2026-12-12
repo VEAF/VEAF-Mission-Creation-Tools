@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-BOT-PLUGIN — a DCSServerBot plugin serves the campaign map data to the VEAF website
 
-Status: ⬜ ready
+Status: ✅ done — tickets 01 to 03 merged; ticket 04, the Foothold adapter, dropped by David (2026-12-12)
 
 Origin: David, 2026-12-05.
 The SITAC web map (`VEAF/foothold-sitac`) is a standalone service that runs on the DCS machine and reads `persistent.state`.
@@ -143,7 +143,7 @@ The split lives in the plugin (one tested `public_view()` function), so a bug in
 | 01 | VEAF-DCSServerBot (`veaf-3.0.5`) | [The `campaign` plugin: reader, cache, two routes](tickets/01-bot-plugin.md) | ✅ |
 | 02 | VEAF-Servers | [Caddyfile lines, restapi.yaml levels, enable the plugin](tickets/02-caddy-and-config.md) | ✅ |
 | 03 | website-2026 | [The campaign map page and role gating](tickets/03-website-page.md) | ✅ |
-| 04 | VEAF-DCSServerBot | [Foothold saves served in the same shape (optional, phase 2)](tickets/04-foothold-adapter.md) | ⬜ |
+| 04 | VEAF-DCSServerBot | [Foothold saves served in the same shape (optional, phase 2)](tickets/04-foothold-adapter.md) | 🚫 |
 
 Order: 01, then 02 (needs 01 deployed to test), then 03 (needs 02).
 04 is independent of 02 and 03 and can be dropped.
@@ -163,7 +163,7 @@ Each one has a recommendation in the report of the session that wrote this lot.
 
 1. Two views (`public` / `full`) in the plugin, or one `full` view with the website filtering.
 2. Which Discord roles open the full map, and how the website learns them (sync at login with the bot token, or a manual mapping in the admin).
-3. Foothold saves (ticket 04): now, later, or never.
+3. Foothold saves (ticket 04): now, later, or never. **Never** (David, 2026-12-12): he no longer plays Foothold; Foothold maps stay on `foothold-sitac` while it runs.
 4. Name of the plugin and routes (`campaign`, `/campaign/...`) versus another neutral name.
 5. Whether the public view is visible to visitors who are not logged in.
 6. The production restart window for the bot (plugin load).

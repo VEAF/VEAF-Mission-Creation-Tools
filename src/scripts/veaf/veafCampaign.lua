@@ -4927,6 +4927,23 @@ function veafCampaign.sitacSupply()
   return supply
 end
 
+--- The mission's weather for the sitac block's weather panel (FEAT-CAMPAIGN-SITAC-WEATHER 04): `clouds`, with the base in
+--- feet above SEA LEVEL (an airfield's popup gives it above the ground). A DCS cloud preset has a density of 0 in the
+--- mission, so the website cannot read its clouds from the bot's server weather. Nil with no clouds or no `veafWeather`;
+--- a failure is logged and leaves the block without it.
+--- @return table|nil `{ clouds = ... }`
+local function sitacMissionWeather()
+  if not (veafWeather and veafWeather.sitacMissionClouds) then
+    return nil
+  end
+  local ok, clouds = pcall(veafWeather.sitacMissionClouds, { x = 0, y = 0, z = 0 })
+  if not ok then
+    veaf.loggers.get(veafCampaign.Id):warn("no mission clouds for the sitac: %s", tostring(clouds))
+    return nil
+  end
+  return clouds and { clouds = clouds } or nil
+end
+
 --- The weather the ATIS gives at an airfield zone's airbase, for the sitac block (FEAT-CAMPAIGN-SITAC-WEATHER 01), or
 --- nil: a FARP or a town has none (`hasRunway`), nor a mission without `veafWeather`. A failure is logged and leaves
 --- the zone without weather: the block is still written.
@@ -5051,6 +5068,7 @@ function veafCampaign.sitacTable(withoutUnits)
     -- which side the readers show as the players' (David, 2026-12-06): absent means blue to them
     player_side = veafCampaign.playerSide(),
     zones = zones,
+    weather = sitacMissionWeather(),
     connections = connections,
     front = front,
     territory = territory,

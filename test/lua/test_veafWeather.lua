@@ -2457,4 +2457,49 @@ function TestVeafWeatherSitacRunwayAndClouds:test_the_atis_clouds_text_is_unchan
   luaunit.assertEquals(w:toStringClouds(veafWeatherUnitSystem.Systems.Icao, false), "Broken clouds @ 4000ft ASL")
 end
 
+-- ----------------------------------------------------------------------------
+-- FEAT-CAMPAIGN-SITAC-WEATHER 04: the mission's clouds for the weather panel, base above SEA LEVEL, from the same ATIS
+-- pieces as the airfield's clouds.
+-- ----------------------------------------------------------------------------
+TestVeafWeatherSitacMissionClouds = {}
+
+function TestVeafWeatherSitacMissionClouds:setUp()
+  TestVeafWeatherSitac.setUp(self)
+end
+
+function TestVeafWeatherSitacMissionClouds:tearDown()
+  TestVeafWeatherSitac.tearDown(self)
+end
+
+function TestVeafWeatherSitacMissionClouds:_clouds(preset, density, base)
+  env.mission.weather.clouds = { preset = preset, density = density, base = base, iprecptns = 0 }
+end
+
+function TestVeafWeatherSitacMissionClouds:test_no_clouds_gives_nil()
+  luaunit.assertNil(veafWeather.sitacMissionClouds({ x = 0, y = 0, z = 0 }))
+end
+
+function TestVeafWeatherSitacMissionClouds:test_the_base_is_above_the_sea_not_the_ground()
+  -- base 1100 m above the sea = 3609 ft -> 3500 ft; the ground (351 m) must not be taken off (it would give 2500 ft)
+  self:_clouds("", 6, 1100)
+  luaunit.assertEquals(veafWeather.sitacMissionClouds({ x = 0, y = 0, z = 0 }), { coverage = "BKN", base_ft = 3500 })
+end
+
+function TestVeafWeatherSitacMissionClouds:test_a_preset_keeps_its_coverage_with_a_density_of_zero()
+  self:_clouds("Preset9", 0, 1265)
+  luaunit.assertEquals(veafWeather.sitacMissionClouds({ x = 0, y = 0, z = 0 }), { coverage = "BKN", base_ft = 4000 })
+end
+
+function TestVeafWeatherSitacMissionClouds:test_cavok_when_the_atis_would_say_cavok()
+  self:_clouds("", 2, 3000)
+  luaunit.assertEquals(veafWeather.sitacMissionClouds({ x = 0, y = 0, z = 0 }), { coverage = "CAVOK" })
+end
+
+function TestVeafWeatherSitacMissionClouds:test_it_shares_the_airfield_rounding()
+  self:_clouds("", 6, 1265)
+  local vec3 = { x = 0, y = 0, z = 0 }
+  local sea = veafWeather.sitacMissionClouds(vec3)
+  luaunit.assertEquals(sea.base_ft, 4000) -- 4150 ft -> 4000
+end
+
 os.exit(luaunit.LuaUnit.run())

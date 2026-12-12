@@ -126,7 +126,7 @@ def set_weather(
     """Set the base mission's weather, in the fields DCS reads, backed up first.
 
     The blank mission ``prepare --theatre`` writes carries ``clouds.preset = "Preset1"`` at
-    ``base = 0``, and nothing wrote ``weather`` (FIX-SCRATCH-MISSION-FINDINGS ticket 19). This goes
+    its lowest base, 840 m (0 m until FEAT-CAMPAIGN-SITAC-WEATHER ticket 05), and nothing wrote ``weather`` (FIX-SCRATCH-MISSION-FINDINGS ticket 19). This goes
     through the converter the build's weather variants use, with the same vocabulary as
     ``versions[].weather``, so a base mission and a variant can never disagree on what a field means.
     The keys it does not set (``cyclones``, dust…) keep their value.

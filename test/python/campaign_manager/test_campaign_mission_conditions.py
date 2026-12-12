@@ -25,7 +25,7 @@ from campaign_manager.models import CampaignDefinition
 from campaign_manager.next_mission import prepare_next_mission
 from veaf_libs.dcs_wind import surface_wind
 from veaf_libs.mission_wind import first_player_departure, resolve_reference_airfield
-from veaf_mission_mcp.mission_folder import open_mission
+from veaf_mission_mcp.mission_folder import commit_mission, open_mission
 from veaf_mission_mcp.mission_settings import set_mission_date, set_weather
 from weather_injector.weather.dcs_weather_converter import DCSWeatherConverter
 
@@ -237,6 +237,49 @@ class TestTheMissionFolder:
         report = prepare_next_mission(campaign, initial_state(campaign), tmp_path, tmp_path / "m1")
         assert report.conditions is None
         _, after = open_mission(tmp_path / "m1")
+        assert (after["date"], after["start_time"], after["weather"]) == (
+            before["date"],
+            before["start_time"],
+            before["weather"],
+        )
+
+
+class TestTheCloudBase:
+    """FEAT-CAMPAIGN-SITAC-WEATHER 05: the Campagne mission flew Preset1 at base 0, under the preset's 840 m."""
+
+    @staticmethod
+    def _set_clouds(folder: Path, clouds: dict) -> None:
+        mission, content = open_mission(folder)
+        content["weather"]["clouds"] = clouds
+        commit_mission(mission, folder)
+
+    @staticmethod
+    def _clouds(folder: Path) -> dict:
+        return open_mission(folder)[1]["weather"]["clouds"]
+
+    def test_a_persistent_campaign_s_mission_gets_a_base_inside_its_preset_s_range(self, tmp_path: Path) -> None:
+        template = mission_template(tmp_path)
+        self._set_clouds(template, {"base": 0, "density": 0, "iprecptns": 0, "preset": "Preset1", "thickness": 200})
+        campaign = _campaign(mode="persistent", objectives=[{"capture": ["Senaki"]}])
+        prepare_next_mission(campaign, initial_state(campaign), tmp_path, tmp_path / "m1")
+        assert self._clouds(tmp_path / "m1") == {
+            "base": 840,
+            "density": 0,
+            "iprecptns": 0,
+            "preset": "Preset1",
+            "thickness": 200,
+        }
+
+    def test_a_refresh_moves_a_base_outside_the_range_and_nothing_else(self, tmp_path: Path) -> None:
+        mission_template(tmp_path)
+        campaign = _campaign(start_date="2016-06-01")
+        prepare_next_mission(campaign, initial_state(campaign), tmp_path, tmp_path / "m1")
+        self._set_clouds(tmp_path / "m1", {"base": 5000, "density": 0, "iprecptns": 0, "preset": "Preset1"})
+        _, before = open_mission(tmp_path / "m1")
+        prepare_next_mission(campaign, initial_state(campaign), tmp_path, tmp_path / "m1")
+        _, after = open_mission(tmp_path / "m1")
+        assert after["weather"]["clouds"]["base"] == 4200
+        after["weather"]["clouds"]["base"] = 5000
         assert (after["date"], after["start_time"], after["weather"]) == (
             before["date"],
             before["start_time"],

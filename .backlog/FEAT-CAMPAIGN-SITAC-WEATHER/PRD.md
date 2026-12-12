@@ -27,6 +27,7 @@ Two repositories: this repository (the airfield weather in the block), the websi
 | 02 | [The website shows the mission weather and the airfield weather](tickets/02-site-weather.md) |
 | 03 | [The runway in service and the clouds in an airfield's popup](tickets/03-runway-and-clouds.md) (David, 2026-12-12) |
 | 04 | [The mission's clouds in the weather panel, and a popup that does not blink](tickets/04-mission-clouds-and-steady-popup.md) (David, 2026-12-12) |
+| 05 | [One weather source, and a cloud base inside the preset's range](tickets/05-one-source-and-cloud-base.md) (David, 2026-12-12) |
 
 ## Out of scope
 

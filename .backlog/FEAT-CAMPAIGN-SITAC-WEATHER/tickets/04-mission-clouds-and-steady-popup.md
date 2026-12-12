@@ -1,6 +1,6 @@
 # 04 — The mission's clouds in the weather panel, and a popup that does not blink
 
-Status: 🔄 in-progress — PRs open: VMCT#1473, bot#12, website#279
+Status: ✅ done — VMCT#1473, bot#12, website#279 merged and deployed 2026-12-12; the panel's single source and the cloud base move to ticket 05
 Type: feature + fix
 Repositories: VMCT (this one), `VEAF/DCSServerBot` (campaign plugin), `VEAF/website-2026`
 

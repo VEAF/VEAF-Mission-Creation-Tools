@@ -1443,6 +1443,21 @@ local _cloudCodes = {
   [_cloudDensity.Overcast] = "OVC",
 }
 
+--- The clouds the ATIS gives from its weather data.
+--- @param weatherData table a `veafWeatherData`
+--- @param bHeight boolean true for the base above the ground (the ATIS's), false above the sea
+--- @return table|nil
+local function _sitacCloudsOf(weatherData, bHeight)
+  local code = _cloudCodes[weatherData:getNormalizedCloudsDensity()]
+  if not code then
+    return nil
+  end
+  if weatherData:isCavok() then
+    return { coverage = "CAVOK" }
+  end
+  return { coverage = code, base_ft = _roundedCloudBaseFeet(weatherData:getNormalizedCloudBaseMeters(bHeight)) }
+end
+
 --- The runway in service and the clouds the ATIS gives at a point (FEAT-CAMPAIGN-SITAC-WEATHER 03), taken from the
 --- ATIS's own pieces on the weather data the ATIS builds: `veafAirbase:getRunwayInServiceString` on its wind direction
 --- (it answers with a calm wind too: the ATIS does not special-case it), `veafWeatherData:getNormalizedCloudsDensity`,
@@ -1459,16 +1474,19 @@ function veafWeather.sitacRunwayAndClouds(vec3, veafAirbase)
   if runway == "" then
     runway = nil
   end
-  local clouds
-  local code = _cloudCodes[weatherData:getNormalizedCloudsDensity()]
-  if code then
-    if weatherData:isCavok() then
-      clouds = { coverage = "CAVOK" }
-    else
-      clouds = { coverage = code, base_ft = _roundedCloudBaseFeet(weatherData:getNormalizedCloudBaseMeters(true)) }
-    end
-  end
-  return runway, clouds
+  return runway, _sitacCloudsOf(weatherData, true)
+end
+
+--- The mission's clouds for the campaign map's weather panel (FEAT-CAMPAIGN-SITAC-WEATHER 04): the same ATIS pieces and
+--- base rounding as an airfield's clouds, but the base is ABOVE SEA LEVEL (ASL), the one reference that holds for the
+--- whole map. A DCS cloud preset (density 0 in the mission) keeps its coverage.
+--- @param vec3 table any point of the map (the weather is the mission's, one for the whole map)
+--- @return table|nil `coverage` (`FEW`, `SCT`, `BKN`, `OVC`) and `base_ft` (feet above SEA LEVEL, rounded to 500 ft);
+---   `{ coverage = "CAVOK" }` when the ATIS would say CAVOK; nil with no clouds
+function veafWeather.sitacMissionClouds(vec3)
+  -- a point at the sea (1 m, the margin of `veaf.getLandHeight`: at 0 the fog thickness of 0 would count as fog),
+  -- so that the ATIS's CAVOK test reads the clouds above the sea
+  return _sitacCloudsOf(veafWeatherData:create(vec3, nil, 1), false)
 end
 
 --- A point's surface weather for the campaign map's `sitac` block (FEAT-CAMPAIGN-SITAC-WEATHER 01), rounded the way

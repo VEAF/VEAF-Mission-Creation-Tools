@@ -316,6 +316,30 @@ function TestCampaignSitac:test_the_weather_is_asked_with_the_veaf_airbase_for_t
   luaunit.assertIs(given, veafAirbase)
 end
 
+function TestCampaignSitac:test_the_sitac_carries_the_mission_clouds()
+  airbasesAndWeather(self, {})
+  veafWeather.sitacMissionClouds = function()
+    return { coverage = "BKN", base_ft = 7500 }
+  end
+  luaunit.assertEquals(veafCampaign.stateTable().sitac.weather, { clouds = { coverage = "BKN", base_ft = 7500 } })
+end
+
+function TestCampaignSitac:test_no_mission_clouds_gives_no_weather_key()
+  airbasesAndWeather(self, {})
+  veafWeather.sitacMissionClouds = function()
+    return nil
+  end
+  luaunit.assertNil(veafCampaign.stateTable().sitac.weather)
+end
+
+function TestCampaignSitac:test_a_failing_mission_clouds_does_not_break_the_block()
+  airbasesAndWeather(self, {})
+  veafWeather.sitacMissionClouds = function()
+    error("boom")
+  end
+  luaunit.assertNil(veafCampaign.stateTable().sitac.weather)
+end
+
 function TestCampaignSitac:test_a_town_zone_carries_no_weather()
   airbasesAndWeather(self, { Minakh = Airbase.Category.AIRDROME })
   local sitac = veafCampaign.stateTable().sitac

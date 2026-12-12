@@ -11,6 +11,7 @@ Not a ``smoke-test`` suite: a smoke check is one Lua call judged at once, and th
 """
 
 import math
+import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -189,4 +190,11 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    # Not run by a typer app: turn its Exit into an exit code, and a bridge failure into one line, not a traceback.
+    try:
+        main()
+    except typer.Exit as stop:
+        sys.exit(stop.exit_code)
+    except RuntimeError as error:
+        console.print(f"[red]✗[/]  the bridge stopped answering (mission paused, ended or DCS closed): {error}")
+        sys.exit(1)

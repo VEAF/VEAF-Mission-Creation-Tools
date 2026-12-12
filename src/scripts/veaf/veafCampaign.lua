@@ -4850,45 +4850,65 @@ end
 --- the radars are asked at most this often. A map refreshed every 10 s is enough for a controller.
 veafCampaign.DETECTION_SECONDS = 10
 
---- The last radar detection pass: `{ at, names }`, `names` the set of unit names the players' side radars see; nil
---- before the first one.
+--- The last radar detection pass: `{ at, names, groups }`, `names` the set of unit names the players' side radars see,
+--- `groups` how many groups were asked; nil before the first one.
 veafCampaign.radarDetection = nil
 
---- Whether each unit type already read is a radar that gives the air picture, by type name (`isAirPictureRadar`).
-local airPictureRadars = {}
+--- The attributes that tell a radar when DCS cannot say whether a type carries one (`Unit:hasSensors` missing).
+veafCampaign.RADAR_ATTRIBUTES = { "AWACS", "EWR", "SAM SR", "SAM TR" }
 
---- Whether a unit is of a type that gives the air picture: an AWACS or an early-warning radar, by its DCS attribute
---- (`AWACS`, `EWR`), not by a list of types. Read once per type.
+--- Whether each unit type already read carries a radar, by type name (`carriesRadar`).
+local radarTypes = {}
+
+--- Whether a unit's type carries a radar: what DCS says of its sensors (`Unit:hasSensors(Unit.SensorType.RADAR)`), which
+--- covers an AWACS, an EWR, a SAM's search and tracking radars, a warship and a fighter alike; failing that, its DCS
+--- attributes (`RADAR_ATTRIBUTES`). Never a list of types. Read once per type.
 --- @param unit table a DCS unit
 --- @param typeName string its type
 --- @return boolean
-local function isAirPictureRadar(unit, typeName)
-  local known = airPictureRadars[typeName]
+local function carriesRadar(unit, typeName)
+  local known = radarTypes[typeName]
   if known == nil then
-    local okAwacs, awacs = pcall(unit.hasAttribute, unit, "AWACS")
-    local okEwr, ewr = pcall(unit.hasAttribute, unit, "EWR")
-    known = (okAwacs and awacs == true) or (okEwr and ewr == true)
-    airPictureRadars[typeName] = known
+    local sensor = Unit.SensorType and Unit.SensorType.RADAR
+    local ok, value = false, nil
+    if sensor and unit.hasSensors then
+      ok, value = pcall(unit.hasSensors, unit, sensor)
+    end
+    if ok and value ~= nil then
+      known = value == true
+    else
+      known = false
+      for _, attribute in ipairs(veafCampaign.RADAR_ATTRIBUTES) do
+        local okAttribute, has = pcall(unit.hasAttribute, unit, attribute)
+        if okAttribute and has == true then
+          known = true
+          break
+        end
+      end
+    end
+    radarTypes[typeName] = known
   end
   return known
 end
 
---- Whether a group holds a radar of the air picture that works now: an EWR that exists and is active, or an AWACS
---- that also flies (a late-activated group answers `isExist`, only `isActive` tells; `docs/agents/dcs-runtime-traps.md`).
+--- Whether a group holds a radar that works now: a unit with a radar that exists and is active (a late-activated group
+--- answers `isExist`, only `isActive` tells; `docs/agents/dcs-runtime-traps.md`), flown by the AI, and in the air for an
+--- aircraft. A human pilot's radar does not count: DCS gives no access to what it sees.
 --- @param group table a DCS group
---- @param airborne boolean true for an aircraft group: its radar counts in the air only
+--- @param airborne boolean true for an aircraft group
 --- @return boolean
 local function hasWorkingRadar(group, airborne)
   local okUnits, units = pcall(group.getUnits, group)
   for _, unit in ipairs(okUnits and type(units) == "table" and units or {}) do
     local okType, typeName = pcall(unit.getTypeName, unit)
-    if okType and typeName and isAirPictureRadar(unit, typeName) then
+    if okType and typeName and carriesRadar(unit, typeName) then
       local okAlive, alive = pcall(veaf.isUnitAlive, unit)
-      local okAir, inAir = true, true
+      local okAir, inAir, okPlayer, player = true, true, true, nil
       if airborne then
         okAir, inAir = pcall(unit.inAir, unit)
+        okPlayer, player = pcall(unit.getPlayerName, unit)
       end
-      if okAlive and alive and okAir and inAir then
+      if okAlive and alive and okAir and inAir and okPlayer and player == nil then
         return true
       end
     end
@@ -4896,12 +4916,13 @@ local function hasWorkingRadar(group, airborne)
   return false
 end
 
---- The names of the units the players' side AWACS and EWR see on radar now (FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT 02):
---- `Controller:getDetectedTargets(Controller.Detection.RADAR)` on the controller of each group holding a working one.
---- A ground unit has no controller of its own in DCS, only its group: a group that mixes an EWR with a SAM's search
---- radar gives both radars' detections. The entries are objects of any category (a missile, a static): each is read
---- under `pcall`, as `veafSpawnAircraft` learned (2026-09-01, "Static doesn't exist"). A pass stands for
---- `DETECTION_SECONDS`; nothing sticks: an aircraft no radar sees any more is out of the next pass.
+--- The names of the units the players' side radars see now (FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT 02, David, 2026-12-12:
+--- every radar of the side, not only AWACS and EWR): `Controller:getDetectedTargets(RADAR, DLINK)` (radar and datalink) on the controller of
+--- each group of the side, aircraft, helicopters, ground and ships, holding a working radar (`hasWorkingRadar`), each group
+--- asked once. Ground units and ships have no controller of their own in DCS, only their group. Visual and optical
+--- detection do not count: they are not on a controller's screen. The entries are objects of any category (a missile, a
+--- static): each is read under `pcall`, as `veafSpawnAircraft` learned (2026-09-01, "Static doesn't exist"). A pass stands
+--- for `DETECTION_SECONDS`; nothing sticks: an aircraft no radar sees any more is out of the next pass.
 --- @return table the set of unit names
 function veafCampaign.radarDetectedNames()
   local now = timer.getTime()
@@ -4909,16 +4930,23 @@ function veafCampaign.radarDetectedNames()
   if last and now >= last.at and now - last.at < veafCampaign.DETECTION_SECONDS then
     return last.names
   end
-  local names = {}
-  local radar = Controller and Controller.Detection and Controller.Detection.RADAR
+  local names, asked = {}, 0
+  local detection = Controller and Controller.Detection or {}
   local own = veafCampaign.SIDES[veafCampaign.playerSide()]
-  if radar and own then
-    for _, category in ipairs({ Group.Category.AIRPLANE, Group.Category.GROUND }) do
-      local okGroups, groups = pcall(coalition.getGroups, own, category)
+  if detection.RADAR and own then
+    local categories = {
+      { Group.Category.AIRPLANE, true },
+      { Group.Category.HELICOPTER, true },
+      { Group.Category.GROUND, false },
+      { Group.Category.SHIP, false },
+    }
+    for _, category in ipairs(categories) do
+      local okGroups, groups = pcall(coalition.getGroups, own, category[1])
       for _, group in ipairs(okGroups and type(groups) == "table" and groups or {}) do
-        if hasWorkingRadar(group, category == Group.Category.AIRPLANE) then
+        if hasWorkingRadar(group, category[2]) then
+          asked = asked + 1
           local okTargets, targets = pcall(function()
-            return group:getController():getDetectedTargets(radar)
+            return group:getController():getDetectedTargets(detection.RADAR, detection.DLINK)
           end)
           for _, target in ipairs(okTargets and type(targets) == "table" and targets or {}) do
             local object = type(target) == "table" and target.object
@@ -4933,7 +4961,7 @@ function veafCampaign.radarDetectedNames()
       end
     end
   end
-  veafCampaign.radarDetection = { at = now, names = names }
+  veafCampaign.radarDetection = { at = now, names = names, groups = asked }
   return names
 end
 

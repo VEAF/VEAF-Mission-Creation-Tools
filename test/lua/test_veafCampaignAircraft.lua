@@ -24,6 +24,7 @@ dofile(src .. "/veafCampaign.lua")
 -- ---------------------------------------------------------------------------
 
 local RADAR = 4 -- the value of `Controller.Detection.RADAR` in DCS
+local DLINK = 32 -- and of `Controller.Detection.DLINK`
 
 --- A persistent campaign of one blue and one red zone: blue flies, red is the enemy side.
 local function persistentData()
@@ -77,6 +78,12 @@ local function unitOf(name, typeName, x, y, speed, options)
   function unit.hasAttribute(_, attribute)
     return (options.attributes or {})[attribute] == true
   end
+  -- what DCS says of its sensors; left out (as on a mock of old), the module falls back on the attributes
+  if options.radar ~= nil then
+    function unit.hasSensors(_, sensor)
+      return sensor == Unit.SensorType.RADAR and options.radar
+    end
+  end
   function unit.getPoint()
     return { x = x, y = y, z = 0 }
   end
@@ -105,6 +112,7 @@ function TestCampaignAircraft:setUp()
     getGroups = coalition.getGroups,
     getPlayers = coalition.getPlayers,
     detection = Controller.Detection,
+    sensorType = Unit.SensorType,
     dcsbot = dcsbot,
   }
   veafEventHandler.callbacks = {}
@@ -116,7 +124,8 @@ function TestCampaignAircraft:setUp()
   end
   env.mission = { theatre = "Syria" }
   veafCampaignEconomy, veafCampaignLogistics, veafSupport = nil, nil, nil
-  Controller.Detection = { VISUAL = 1, OPTIC = 2, RADAR = RADAR, IRST = 8, RWR = 16, DLINK = 32 }
+  Controller.Detection = { VISUAL = 1, OPTIC = 2, RADAR = RADAR, IRST = 8, RWR = 16, DLINK = DLINK }
+  Unit.SensorType = { OPTIC = 0, RADAR = 1, IRST = 2, RWR = 3 }
   -- the world: `self.world[side][category]` a list of groups
   self.world = {}
   self.asked = {} -- the detection filter each controller was asked with
@@ -147,6 +156,7 @@ function TestCampaignAircraft:tearDown()
   veafCampaignEconomy, veafCampaignLogistics, veafSupport = self.saved.economy, self.saved.logistics, self.saved.support
   coalition.getGroups, coalition.getPlayers = self.saved.getGroups, self.saved.getPlayers
   Controller.Detection = self.saved.detection
+  Unit.SensorType = self.saved.sensorType
   dcsbot = self.saved.dcsbot
   veafCampaign.data = nil
   veafCampaign.listeners = {}
@@ -333,7 +343,7 @@ function TestCampaignAircraft:test_seen_by_an_awacs_is_detected()
   local cap = self:redCap()
   self:awacs({ cap })
   luaunit.assertTrue(aircraftOf(veafCampaign.sitacUnits())[1].detected)
-  luaunit.assertEquals(self.asked, { { group = "Overlord", filters = { RADAR } } })
+  luaunit.assertEquals(self.asked, { { group = "Overlord", filters = { RADAR, DLINK } } })
 end
 
 function TestCampaignAircraft:test_seen_by_an_ewr_is_detected()
@@ -370,12 +380,89 @@ function TestCampaignAircraft:test_an_awacs_on_the_ground_or_not_activated_detec
   luaunit.assertFalse(aircraftOf(veafCampaign.sitacUnits())[1].detected)
 end
 
-function TestCampaignAircraft:test_a_group_with_no_awacs_or_ewr_is_not_asked()
+function TestCampaignAircraft:test_a_group_with_no_radar_is_not_asked()
   local cap = self:redCap()
-  self:group(coalition.side.BLUE, Group.Category.AIRPLANE, "Blue CAP", { unitOf("Blue CAP-1", "F-16C_50", 0, 0, 0) }, { cap })
-  self:group(coalition.side.BLUE, Group.Category.GROUND, "SA-6", { unitOf("Kub", "Kub 1S91 str", 0, 0, 0, { inAir = false }) }, { cap })
+  self:group(
+    coalition.side.BLUE,
+    Group.Category.AIRPLANE,
+    "Blue CAS",
+    { unitOf("Blue CAS-1", "A-10A", 0, 0, 0, { radar = false }) },
+    { cap }
+  )
+  self:group(
+    coalition.side.BLUE,
+    Group.Category.GROUND,
+    "Trucks",
+    { unitOf("Truck", "Ural-375", 0, 0, 0, { inAir = false, radar = false }) },
+    { cap }
+  )
   luaunit.assertFalse(aircraftOf(veafCampaign.sitacUnits())[1].detected)
   luaunit.assertEquals(self.asked, {})
+end
+
+-- every radar of the players' side counts (David, 2026-12-12, option a), not only AWACS and EWR
+
+function TestCampaignAircraft:test_a_sam_radar_alone_sees_the_cap()
+  local cap = self:redCap()
+  self:group(coalition.side.BLUE, Group.Category.GROUND, "Hawk", {
+    unitOf("Hawk sr", "Hawk sr", 0, 0, 0, { inAir = false, radar = true }),
+    unitOf("Hawk ln", "Hawk ln", 0, 0, 0, { inAir = false, radar = false }),
+  }, { cap })
+  luaunit.assertTrue(aircraftOf(veafCampaign.sitacUnits())[1].detected)
+  luaunit.assertEquals(self.asked, { { group = "Hawk", filters = { RADAR, DLINK } } }) -- the group once
+end
+
+function TestCampaignAircraft:test_a_warship_sees_the_cap()
+  local cap = self:redCap()
+  self:group(coalition.side.BLUE, Group.Category.SHIP, "Ticonderoga", {
+    unitOf("CG-1", "TICONDEROG", 0, 0, 0, { inAir = false, radar = true }),
+  }, { cap })
+  luaunit.assertTrue(aircraftOf(veafCampaign.sitacUnits())[1].detected)
+end
+
+function TestCampaignAircraft:test_an_ai_fighter_in_the_air_sees_the_cap()
+  local cap = self:redCap()
+  self:group(coalition.side.BLUE, Group.Category.AIRPLANE, "Blue CAP", {
+    unitOf("Blue CAP-1", "F-15C", 0, 8000, 250, { radar = true }),
+  }, { cap })
+  luaunit.assertTrue(aircraftOf(veafCampaign.sitacUnits())[1].detected)
+end
+
+function TestCampaignAircraft:test_a_helicopter_with_a_radar_sees_the_cap()
+  local cap = self:redCap()
+  self:group(coalition.side.BLUE, Group.Category.HELICOPTER, "Longbow", {
+    unitOf("Longbow-1", "AH-64D_BLK_II", 0, 300, 60, { radar = true }),
+  }, { cap })
+  luaunit.assertTrue(aircraftOf(veafCampaign.sitacUnits())[1].detected)
+end
+
+function TestCampaignAircraft:test_a_human_fighter_or_one_on_the_ground_does_not_count()
+  local cap = self:redCap()
+  self:group(coalition.side.BLUE, Group.Category.AIRPLANE, "Viper", {
+    unitOf("Viper-1", "F-15C", 0, 8000, 250, { radar = true, player = "Zip" }),
+  }, { cap })
+  self:group(coalition.side.BLUE, Group.Category.AIRPLANE, "Parked", {
+    unitOf("Parked-1", "F-15C", 0, 0, 0, { radar = true, inAir = false }),
+  }, { cap })
+  luaunit.assertFalse(aircraftOf(veafCampaign.sitacUnits())[1].detected)
+  luaunit.assertEquals(self.asked, {})
+end
+
+function TestCampaignAircraft:test_without_sensor_data_the_attributes_decide()
+  local cap = self:redCap()
+  -- no `hasSensors` on the unit: its `SAM SR` attribute tells
+  self:group(coalition.side.BLUE, Group.Category.GROUND, "SA-6", {
+    unitOf("Kub", "Kub 1S91 str", 0, 0, 0, { inAir = false, attributes = { ["SAM SR"] = true } }),
+  }, { cap })
+  luaunit.assertTrue(aircraftOf(veafCampaign.sitacUnits())[1].detected)
+end
+
+function TestCampaignAircraft:test_the_pass_counts_the_groups_it_asked()
+  self:redCap()
+  self:awacs({})
+  self:ewr({})
+  veafCampaign.sitacUnits()
+  luaunit.assertEquals(veafCampaign.radarDetection.groups, 2)
 end
 
 function TestCampaignAircraft:test_an_enemy_radar_does_not_count()

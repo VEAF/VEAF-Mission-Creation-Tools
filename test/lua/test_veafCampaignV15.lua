@@ -3842,6 +3842,23 @@ function TestCampaignDebugLog:test_the_release_track_stops_with_the_bomber()
   luaunit.assertEquals(#logged("after its release"), 1)
 end
 
+function TestCampaignDebugLog:test_each_aircraft_of_a_bomber_group_has_its_own_track()
+  start({ bombers = { min_distance = 50000 } })
+  local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])
+  releaseFrom(raid, bomberAt({ x = 0, y = 8000, z = 0 }), bombAt({ x = 50, y = 7990, z = 0 }), 1000)
+  dcs_mocks.currentTime = 1000
+  veafCampaignOps.onFlightEvent({
+    type = { id = world.event.S_EVENT_SHOT },
+    initiator = { unitName = raid.name .. " #2", unitType = "B-1B" },
+    dcsInitiator = bomberAt({ x = 0, y = 9000, z = 500 }),
+    weapon = bombAt({ x = 80, y = 8990, z = 500 }),
+    weaponName = "GBU-38",
+  })
+  dcs_mocks.runScheduled(1001)
+  luaunit.assertStrContains(logged(raid.name .. " #1, 1 s after its release")[1], "8000 m")
+  luaunit.assertStrContains(logged(raid.name .. " #2, 1 s after its release")[1], "nearest of 1 bomb(s): 80 m ahead")
+end
+
 function TestCampaignDebugLog:test_a_players_release_is_not_tracked_this_way()
   start()
   releaseFrom({ name = "Viper" }, bomberAt({ x = 0, y = 5000, z = 0 }), bombAt({ x = 50, y = 4990, z = 0 }), 1000)

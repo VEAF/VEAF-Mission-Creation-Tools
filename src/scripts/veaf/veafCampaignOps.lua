@@ -246,6 +246,8 @@ veafCampaignOps.BOMB_TRACK_MAX = 120
 --- (FIX-CAMPAIGN-BOMBER-OWN-BOMB): a B-1B was hit by its own GBU-38 6 s after its first releases (2026-12-08), and
 --- what it and its bombs did in between was not recorded.
 veafCampaignOps.RELEASE_TRACK_SECONDS = 15
+--- The release tracks running, by the bomber's unit name.
+veafCampaignOps.releaseTracks = {}
 --- Metres: a weapon that ends nearer than this to a campaign target is said to have ended on it.
 veafCampaignOps.IMPACT_TARGET_RADIUS = 300
 --- Seconds after a weapon ends before the life of the targets around it is read: DCS applies a blast's damage a moment
@@ -3130,25 +3132,25 @@ end
 --- Log a campaign bomber and its nearest bomb every second from its release until `RELEASE_TRACK_SECONDS` after its
 --- last one (FIX-CAMPAIGN-BOMBER-OWN-BOMB): its altitude, heading, climb and speed tell whether it turns, climbs or
 --- dives into its bombs, and the bomb's place against its track whether a bomb rises to it.
---- @param flight table the campaign flight
+--- @param unitName string the bomber's unit name: each aircraft of a group has its own track
 --- @param bomber table the DCS unit
 --- @param weapon table the DCS weapon just released
-local function followRelease(flight, bomber, weapon)
+local function followRelease(unitName, bomber, weapon)
   local now = timer.getTime()
-  local track = flight.releaseTrack
+  local track = veafCampaignOps.releaseTracks[unitName]
   if track then
     table.insert(track.weapons, weapon)
     track.untilTime = now + veafCampaignOps.RELEASE_TRACK_SECONDS
     return
   end
   track = { started = now, untilTime = now + veafCampaignOps.RELEASE_TRACK_SECONDS, weapons = { weapon } }
-  flight.releaseTrack = track
+  veafCampaignOps.releaseTracks[unitName] = track
   local function look()
     local okExists, exists = pcall(bomber.isExist, bomber)
     local okPoint, point = pcall(bomber.getPoint, bomber)
     local okVelocity, velocity = pcall(bomber.getVelocity, bomber)
     if not (okExists and exists and okPoint and okVelocity and type(point) == "table" and type(velocity) == "table") then
-      flight.releaseTrack = nil
+      veafCampaignOps.releaseTracks[unitName] = nil
       return
     end
     local aircraft = { point = point, velocity = velocity }
@@ -3174,7 +3176,7 @@ local function followRelease(flight, bomber, weapon)
     veafCampaign.debug(
       "FLIGHT",
       "%s, %d s after its release: %d m, heading %d, %s %.1f m/s, %d m/s; %s",
-      flight.name .. " #1",
+      unitName,
       math.floor(timer.getTime() - track.started + 0.5),
       math.floor(point.y + 0.5),
       heading,
@@ -3185,7 +3187,7 @@ local function followRelease(flight, bomber, weapon)
         or "no bomb of it in the air"
     )
     if timer.getTime() + 1 > track.untilTime + 0.001 then
-      flight.releaseTrack = nil
+      veafCampaignOps.releaseTracks[unitName] = nil
       return
     end
     veaf.scheduleFunction(look, nil, timer.getTime() + 1)
@@ -3220,7 +3222,7 @@ function veafCampaignOps.onFlightEvent(event)
   if id == world.event.S_EVENT_SHOT and isBombOrMissile(event.weapon) then
     trackShot(event, flight, shooter)
     if flight and flight.role == "bomber" and shooter and shooter.getVelocity then
-      followRelease(flight, shooter, event.weapon)
+      followRelease(eventUnitName(event.initiator) or eventUnitName(shooter) or flight.name, shooter, event.weapon)
     end
   end
   if flight and id == world.event.S_EVENT_SHOT then
@@ -3516,6 +3518,7 @@ function veafCampaignOps.initialize()
   veafCampaignOps.helicopters, veafCampaignOps.flights, veafCampaignOps.hunted = {}, {}, {}
   veafCampaignOps.nextSupply, veafCampaignOps.nextStrike, veafCampaignOps.strikeCount = {}, {}, 0
   veafCampaignOps.raids, veafCampaignOps.nextRaid = {}, {}
+  veafCampaignOps.releaseTracks = {}
   veafCampaignOps.usedNames, veafCampaignOps.nextAirDefenceReport = {}, nil
   veafCampaignOps.capDraws, veafCampaignOps.lastCapRefusal = {}, {}
   veafCampaignOps.nextSweepCheck, veafCampaignOps.sweepReadyAt = {}, {}

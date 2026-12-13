@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [FEAT-CAMPAIGN-SAVE-HISTORY](FEAT-CAMPAIGN-SAVE-HISTORY/PRD.md) · ⬜
+
+Every campaign keeps a tiered history of its saves (10 in the current hour, 11 hourly, 30 daily) on the Storage Box behind the CDN, outside its public folder; a website admin page lists them, shows each on the frozen campaign map, and restores one after a before-restore copy (last 5 kept). Game masters restore only with no player connected; admins even with players, optionally warning them by DCS text, Discord and the SRS guard. Bot, website, VEAF-Servers. Decided by David (2026-12-13).
+
 ### [FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY](FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY/PRD.md) · ⬜
 
 What « détecté » means on the SITAC: today an enemy ground unit is shown to the advanced pilot while its zone is reconnoitred or its convoy reported, no sensor involved, and the word clashes with the radar sense the ENEMY-AIRCRAFT lot will give it. Decided by David (2026-12-12): two levels, « renseigné » (garrison or convoy known: bought intelligence, spy, reported convoy) and « détecté » (each unit seen: low pass, drone, JTAC, later sensors).

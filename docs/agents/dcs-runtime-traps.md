@@ -739,34 +739,6 @@ away any flight still on the ground `takeoff_timeout` after its spawn.
 *What it cost:* A `bomber_alone` bought for 600 credits sat on Hatay's ground; the credits were lost
 (FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK).
 
-### A scripted AI UH-1H, spawned on the ground in a town zone, aborted 5 s after its take-off with no shot and no hit, its crew bailed out, it crashed 2 minutes later {#scripted-ai-helicopter-disabled-at-take-off-without-a-hit}
-
-Measured **2026-12-12**.
-
-Measured in the Campagne server's `dcs.log` (Syria, persistent campaign « Bouclier de l'Oronte »).
-A capture UH-1H bought by the players was spawned on the ground near the centre of Jisr al-Shughur (`veaf.findSpawnPoint`, 600 m, 30 m clearance).
-These events, and nothing else, name its unit:
-
-| Time | Event |
-|---|---|
-| 20:42:16 | spawn, `engine startup` |
-| 20:42:52 | `takeoff` |
-| 20:42:57 | `ai abort mission` |
-| 20:43:01 | the campaign's follower no longer finds a live unit (`isExist()` and `getLife() >= 1`) |
-| 20:43:07 | `eject` |
-| 20:43:47 | `engine shutdown` |
-| 20:45:10 | `crash` |
-
-No `shot`, `hit` or `kill` names it.
-Not established: what damaged it (a building, a tree, a power line, a vehicle at its take-off point), nor whether it repeats.
-
-**What to do:** None known yet.
-The campaign refunds a bought helicopter that never got farther than `HELICOPTER_REFUND_RADIUS` (5 km) from its start.
-It logs what DCS still answers of a lost helicopter (life, in the air, distance from its start), to tell the cause next time.
-An in-game check through the bridge, at the same take-off point, is the measure still to take.
-
-*What it cost:* 250 credits lost by the players, and a capture they could not explain (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 ticket 01).
-
 ## Air defence {#air-defence}
 
 ### A SAM site with no early-warning radar is not dark — it is permanently lit {#sam-without-ewr-is-lit}
@@ -1559,6 +1531,34 @@ no release, no error in `dcs.log`.
 name with another id was spawned again; give the attacker its targets anew.
 
 *What it cost:* The unescorted raid of the FIX-CAMPAIGN-RAID-EFFECTIVENESS measurements: 600 credits, nothing hit.
+
+### A scripted AI UH-1H aborted 5 s after its take-off, no hit seen, then crashed {#ai-helicopter-lost-at-take-off-no-hit}
+
+Measured **2026-12-12**.
+
+Measured in the Campagne server's `dcs.log` (Syria, persistent campaign « Bouclier de l'Oronte »).
+A capture UH-1H bought by the players was spawned on the ground near the centre of Jisr al-Shughur (`veaf.findSpawnPoint`, 600 m, 30 m clearance).
+These events, and nothing else, name its unit:
+
+| Time | Event |
+|---|---|
+| 20:42:16 | spawn, `engine startup` |
+| 20:42:52 | `takeoff` |
+| 20:42:57 | `ai abort mission` |
+| 20:43:01 | the campaign's follower no longer finds a live unit (`isExist()` and `getLife() >= 1`) |
+| 20:43:07 | `eject` |
+| 20:43:47 | `engine shutdown` |
+| 20:45:10 | `crash` |
+
+No `shot`, `hit` or `kill` names it.
+Not established: what damaged it (a building, a tree, a power line, a vehicle at its take-off point), nor whether it repeats.
+
+**What to do:** None known yet.
+The campaign refunds a bought helicopter that never got farther than `HELICOPTER_REFUND_RADIUS` (5 km) from its start.
+It logs what DCS still answers of a lost helicopter (life, in the air, distance from its start), to tell the cause next time.
+An in-game check through the bridge, at the same take-off point, is the measure still to take.
+
+*What it cost:* 250 credits lost by the players, and a capture they could not explain (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 ticket 01).
 
 ## Weather and wind {#weather}
 

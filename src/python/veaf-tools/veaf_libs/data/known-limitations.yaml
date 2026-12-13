@@ -2753,10 +2753,10 @@ limitations:
   cost: |
     In a campaign, a blue SAM may add nothing to the advanced pilot's picture. With no blue EWR (Northern
     Syria), the map shows no enemy aircraft once the AWACS is down.
-- id: scripted-ai-helicopter-disabled-at-take-off-without-a-hit
+- id: ai-helicopter-lost-at-take-off-no-hit
   kind: dcs
-  area: spawning
-  title: "A scripted AI UH-1H, spawned on the ground in a town zone, aborted 5 s after its take-off with no shot and no hit, its crew bailed out, it crashed 2 minutes later"
+  area: scripting
+  title: "A scripted AI UH-1H aborted 5 s after its take-off, no hit seen, then crashed"
   measured: "2026-12-12"
   theatres: [Syria]
   symptom: |

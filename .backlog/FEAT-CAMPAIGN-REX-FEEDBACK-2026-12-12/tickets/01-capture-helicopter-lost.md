@@ -14,7 +14,7 @@ Done when: the log shows the cause of the death, a test covers « helicopter die
 
 The death, in `dcs-20261213-091328.log` (2026-12-12): the UH-1H `blue supply Bassel Al-Assad` spawned at 20:42:16 near the centre of Jisr al-Shughur, took off at 20:42:52, `ai abort mission` at 20:42:57; at 20:43:01 the follower found no live unit and wrote "gone: the group no longer exists" — wrong, the unit was still in the world: `eject` at 20:43:07, `engine shutdown` at 20:43:47, `crash` at 20:45:10.
 No `shot`, `hit` or `kill` names it.
-It was damaged at its take-off by something the log does not say (a building, a tree, a power line?): recorded as `scripted-ai-helicopter-disabled-at-take-off-without-a-hit` in the known limitations.
+It was damaged at its take-off by something the log does not say (a building, a tree, a power line?): recorded as `ai-helicopter-lost-at-take-off-no-hit` in the known limitations.
 
 The block: the code never kept the dead helicopter as under way, and a shop purchase does not look at the helicopters under way at all (a test now proves a second one can be bought).
 The log holds no second `capture` purchase and no Lua error after 20:43; a refused purchase was told on screen but never logged, so the log cannot say whether Rex's next click was refused or never reached the shop.

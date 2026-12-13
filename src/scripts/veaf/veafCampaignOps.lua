@@ -700,17 +700,18 @@ end
 --- 250 credits were lost (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 01). One lost farther, to the enemy or not, gives nothing.
 veafCampaignOps.HELICOPTER_REFUND_RADIUS = 5000
 
---- Give a bought helicopter's credits back when it ended without its job, last seen within `HELICOPTER_REFUND_RADIUS` of
---- its start; a record never seen alive counts as at its start.
+--- Give a bought helicopter's credits back when it ended without its job and never got farther than
+--- `HELICOPTER_REFUND_RADIUS` from its start. The farthest point seen counts, not the last: one that flew out and
+--- came back to its start, or was shot down on its way back, gives nothing. A record never seen alive gives nothing
+--- either: DCS may not answer a group just spawned by its name yet, and that one may still fly and capture.
 local function refundIfLostAtStart(record)
-  if not (record.purchase and veafCampaignEconomy and veafCampaignEconomy.refund) then
+  if not (record.purchase and record.farthest and veafCampaignEconomy and veafCampaignEconomy.refund) then
     return
   end
   if record.outcome == "delivered" or record.outcome == "captured" or record.outcome == "aborted" then
     return
   end
-  local last = record.lastPoint or record.start
-  if last and record.start and distance2d(last, record.start) > veafCampaignOps.HELICOPTER_REFUND_RADIUS then
+  if record.farthest > veafCampaignOps.HELICOPTER_REFUND_RADIUS then
     return
   end
   veafCampaignEconomy.refund(record.purchase, record.from, "campaign.shop.refund_lost_at_start")
@@ -778,8 +779,9 @@ function veafCampaignOps.followHelicopter(record, now)
     refundIfLostAtStart(record)
     return
   end
-  local point = unit:getPoint()
-  record.lastPoint = { x = point.x, z = point.z }
+  if record.start then
+    record.farthest = math.max(record.farthest or 0, distance2d(unit:getPoint(), record.start))
+  end
   local inAir = unit:inAir()
   local landedHere = not inAir and distance2d(unit:getPoint(), target:getCenter()) <= (target.entry.radius or 2000)
   if inAir then

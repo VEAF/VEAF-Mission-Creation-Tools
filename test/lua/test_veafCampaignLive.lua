@@ -1065,6 +1065,31 @@ function TestCampaignShop:test_a_bought_helicopter_shot_down_on_its_way_is_not_r
   luaunit.assertEquals(#self.helicopters, 2)
 end
 
+-- review of #1483: the farthest point seen counts, not the last
+function TestCampaignShop:test_a_bought_helicopter_that_flew_out_and_came_back_to_its_start_is_not_refunded()
+  veafCampaignEconomy.credits = 1000
+  local price = veafCampaignEconomy.price("capture")
+  luaunit.assertTrue(veafCampaignEconomy.buy({ "capture", "Poti" }))
+  local record = veafCampaignOps.helicopters[#veafCampaignOps.helicopters]
+  helicopterWith(record.name, { x = record.start.x + 30000, z = record.start.z }, 1, true)
+  veafCampaignOps.followHelicopter(record, 600)
+  helicopterWith(record.name, { x = record.start.x + 200, z = record.start.z }, 1, false) -- landed back where it left
+  veafCampaignOps.followHelicopter(record, 1200)
+  luaunit.assertEquals(record.outcome, "failed")
+  luaunit.assertEquals(veafCampaignEconomy.credits, 1000 - price)
+end
+
+-- review of #1483: DCS may not answer a group just spawned by its name, and that one may still fly and capture
+function TestCampaignShop:test_a_bought_helicopter_never_seen_alive_is_not_refunded()
+  veafCampaignEconomy.credits = 1000
+  local price = veafCampaignEconomy.price("capture")
+  luaunit.assertTrue(veafCampaignEconomy.buy({ "capture", "Poti" }))
+  local record = veafCampaignOps.helicopters[#veafCampaignOps.helicopters]
+  veafCampaignOps.followHelicopter(record, 10)
+  luaunit.assertEquals(record.outcome, "gone")
+  luaunit.assertEquals(veafCampaignEconomy.credits, 1000 - price)
+end
+
 function TestCampaignShop:test_a_helicopter_the_ai_paid_for_is_not_refunded_in_credits()
   veafCampaignEconomy.credits = 1000
   local record = veafCampaignOps.sendHelicopter("blue", veafCampaign.zones["Poti"], "capture")

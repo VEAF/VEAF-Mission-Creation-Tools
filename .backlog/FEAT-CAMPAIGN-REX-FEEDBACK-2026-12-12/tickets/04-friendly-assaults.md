@@ -11,3 +11,5 @@ What exists: the campaign already plans automatic assaults for the sides listed 
 3. The players must know a friendly convoy left and needs cover: the same message and SITAC line as an enemy one (with the reminder of FIX-CAMPAIGN-CONVOY-INTEL-REMINDER), plus a campaign task « escort the convoy to X » (task board of `veafCampaignEconomy.lua`).
 
 Done when: a blue convoy leaves on its own, the players are told, and an escort task appears; tests cover the task.
+
+Bound by the « Constraint on every automatic sortie » of the [PRD](../PRD.md): back-off on failures, a budget per hour, a reserve, one at a time.

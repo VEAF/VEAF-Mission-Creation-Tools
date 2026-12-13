@@ -12,3 +12,5 @@ Proposal:
 - the players told when it goes up and where it orbits (message + SITAC), and how to call it (the same as a bought one).
 
 Done when: with `cap: [red, blue]` a friendly CAP goes up on its own and is replaced when lost, with the stock paying for it; tests cover the setting and the payment; the campaign doc lists the setting.
+
+Bound by the « Constraint on every automatic sortie » of the [PRD](../PRD.md): back-off on failures, a budget per hour, a reserve, one at a time.

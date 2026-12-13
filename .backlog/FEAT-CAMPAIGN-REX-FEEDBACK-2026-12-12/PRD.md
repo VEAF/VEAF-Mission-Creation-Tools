@@ -19,6 +19,17 @@ His overall verdict: the campaign is good, but still a bit too easy compared wit
 
 Ticket 01 is a defect and goes first, alone if needed. Tickets 03 to 07 change how the campaign plays: David decides which ones and in what order.
 
+## Constraint on every automatic sortie (David, 2026-12-13)
+
+« Faut juste faire gaffe, avec ces CAP / BARCAP / strike / convois d'assaut automatiques, que ça ne vide pas les stocks en boucle, parce que DCS est très très nul en IA. »
+
+Applies to tickets 04, 05 and 07, and to any automatic sortie added later:
+- **Failures back off.** A sortie lost without result (shot down before its task, stuck, destroyed on the way) counts as a failure. The campaign already backs off failed convoys and helicopters (`veafCampaign.recordFailure`, `route_failures` in a row ban that sortie for `route_failure_seconds`); the new sorties use the same mechanism, per kind and target.
+- **A budget per hour.** Automatic sorties of a side spend at most a share of its stock per hour (a setting), and never below a reserve kept for rebuilding; the players' purchases are not limited by it.
+- **One at a time.** At most one automatic sortie of a kind underway per side and target (one friendly CAP up, one friendly assault per target).
+- **Logged.** Each automatic sortie and each refusal (budget, back-off, reserve) has one log line, so a stock emptied anyway can be read afterwards.
+- **Tested against the worst case.** A test runs a side whose every automatic sortie is lost at once, over several simulated hours, and checks the stock never drops below its reserve.
+
 ## Out of scope
 
 - Building mission 2 of Oronte: set aside by David on 2026-12-13.

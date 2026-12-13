@@ -12,3 +12,5 @@ Proposal, to be decided by David:
 - a JTAC that appears near an objective the players attack, as a campaign event, at most one at a time.
 
 Done when: David has chosen which events; each chosen one has its trigger, its message, its reward and penalty, and its tests.
+
+Bound by the « Constraint on every automatic sortie » of the [PRD](../PRD.md): back-off on failures, a budget per hour, a reserve, one at a time.

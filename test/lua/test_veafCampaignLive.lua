@@ -1109,6 +1109,10 @@ function TestCampaignShop:test_a_refused_purchase_is_logged_with_its_reason()
   veafCampaign.zones["Kobuleti"].entry.owner = "red" -- no zone of ours to leave from
   luaunit.assertFalse(veafCampaignEconomy.buy({ "capture", "Poti" }))
   luaunit.assertEquals(#dcs_mocks.findLog("refused %[capture%] for %[Poti%]: campaign.shop.refused_spawn"), 1)
+  -- and a purchase made outside `buy`: the assault order's charge
+  veafCampaignEconomy.credits = 100
+  luaunit.assertFalse(veafCampaignEconomy.charge(300, "Assault"))
+  luaunit.assertEquals(#dcs_mocks.findLog("refused %[Assault%]: costs 300, 100 credits left"), 1)
 end
 
 function TestCampaignShop:test_kills_captures_and_deliveries_earn_credits()
@@ -1517,6 +1521,13 @@ function TestCampaignUpgrades:test_a_bought_battery_joins_the_zone_s_garrison_at
   luaunit.assertEquals(#group.units, 5)
   luaunit.assertEquals(group.units[1].type, "Hawk ln")
   luaunit.assertEquals(#dcs_mocks.messagesContaining("Hawk battery"), 1)
+end
+
+-- FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 01: a refused upgrade is logged as well as told
+function TestCampaignUpgrades:test_a_refused_upgrade_is_logged_with_its_reason()
+  veafCampaignEconomy.credits = 0
+  luaunit.assertFalse(veafCampaignEconomy.buyUpgrade({ "hawk", "Kobuleti" }))
+  luaunit.assertEquals(#dcs_mocks.findLog("refused upgrade %[hawk%] for %[Kobuleti%]: costs %d+, 0 credits left"), 1)
 end
 
 function TestCampaignUpgrades:test_the_battery_is_in_the_world_at_once_when_its_zone_is_awake_in_its_record_when_asleep()

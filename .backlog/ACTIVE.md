@@ -6,6 +6,10 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
+### [FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12](FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12/PRD.md) · 🔄
+
+Rex's feedback after flying Oronte mission 1: a bought capture helicopter dies at once and blocks the next one (defect), enemy fighters spawning over the players, a harder enemy (Tor M2, Pantsir, fighters), friendly assault convoys leaving on their own, events (JTAC, convoy calling for support), civilian traffic, a friendly CAP going up on its own, the time left on every campaign timer (capture, rebuild, assault). Eight tickets; 01 first, the others for David to choose. Ticket 01 implemented (2026-12-13, VMCT #1483), waiting for its local in-game check; the others wait for David's choice.
+
 ### [FEAT-CAMPAIGN-SAVE-HISTORY](FEAT-CAMPAIGN-SAVE-HISTORY/PRD.md) · 🔄
 
 Every campaign keeps a tiered history of its saves (10 in the current hour, 11 hourly, 30 daily) on the Storage Box behind the CDN, outside its public folder; a website admin page lists them, shows each on the frozen campaign map, and restores one after a before-restore copy (last 5 kept). Game masters restore only with no player connected; admins even with players, optionally warning them by DCS text, Discord and the SRS guard. Bot, website, VEAF-Servers. Decided by David (2026-12-13); implementation started the same day (bot, website, VEAF-Servers).

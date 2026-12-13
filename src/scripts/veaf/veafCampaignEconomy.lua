@@ -618,6 +618,7 @@ end
 function veafCampaignEconomy.charge(price, label, kind)
   if veafCampaignEconomy.credits < price then
     tell("campaign.shop.too_expensive", label, price, veafCampaignEconomy.credits)
+    logger():info("refused [%s]: costs %d, %d credits left", label, price, veafCampaignEconomy.credits)
     return false
   end
   veafCampaignEconomy.credits = veafCampaignEconomy.credits - price
@@ -1036,6 +1037,7 @@ function veafCampaignEconomy.buyEscort(parameters)
   end
   if veafCampaignEconomy.credits < price then
     answer("campaign.shop.too_expensive", label, price, veafCampaignEconomy.credits)
+    logger():info("refused [escort] for [%s]: costs %d, %d credits left", group:getName(), price, veafCampaignEconomy.credits)
     return false
   end
   local side = veafCampaign.playerSide()
@@ -1043,6 +1045,7 @@ function veafCampaignEconomy.buyEscort(parameters)
   local origin = nearestAirfield(side, point)
   if not origin then
     answer("campaign.shop.refused", label, veaf.t("campaign.shop.refused_no_airfield"))
+    logger():info("refused [escort] for [%s]: campaign.shop.refused_no_airfield", group:getName())
     return false
   end
   local helicopter = unit:hasAttribute("Helicopters")
@@ -1107,7 +1110,7 @@ function veafCampaignEconomy.buy(parameters)
   if not item or veafCampaign.over then
     return false
   end
-  -- every refusal is logged as well as told: on 2026-12-12 a refused click said it on screen only, and dcs.log could
+  -- from here on, every refusal is logged as well as told: on 2026-12-12 a refused click said it on screen only, and dcs.log could
   -- not tell it from a click that never reached the shop (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 01)
   if veafCampaignEconomy.credits < price then
     tell("campaign.shop.too_expensive", veaf.t("campaign.shop.item." .. itemId), price, veafCampaignEconomy.credits)
@@ -1297,10 +1300,18 @@ function veafCampaignEconomy.buyUpgrade(parameters)
   local price = veafCampaignEconomy.upgradePrice(upgradeId)
   if not price then
     tell("campaign.shop.refused", label, veaf.t("campaign.shop.refused_spawn"))
+    logger():info("refused upgrade [%s] for [%s]: no price", upgradeId, tostring(zoneName))
     return false
   end
   if veafCampaignEconomy.credits < price then
     tell("campaign.shop.too_expensive", label, price, veafCampaignEconomy.credits)
+    logger():info(
+      "refused upgrade [%s] for [%s]: costs %d, %d credits left",
+      upgradeId,
+      tostring(zoneName),
+      price,
+      veafCampaignEconomy.credits
+    )
     return false
   end
   local zone = veafCampaign.zones[zoneName]
@@ -1308,6 +1319,7 @@ function veafCampaignEconomy.buyUpgrade(parameters)
   local group = not why and zone:addUpgrade(upgradeId, veafCampaignEconomy.upgradeOffer(upgradeId))
   if not group then
     tell("campaign.shop.refused", label, veaf.t(why or "campaign.shop.refused_placed", argument))
+    logger():info("refused upgrade [%s] for [%s]: %s", upgradeId, tostring(zoneName), why or "campaign.shop.refused_placed")
     return false
   end
   veafCampaignEconomy.credits = veafCampaignEconomy.credits - price

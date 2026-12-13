@@ -1414,6 +1414,42 @@ function TestVeafGroupSpawnChain:test_a_teleport_keeps_its_name()
   luaunit.assertEquals(spawned().name, "Convoy")
 end
 
+--- FIX-DCS-CHECKS-2026-12-07 ticket 03: a teleported aircraft keeps the heading it had, unless told
+--- otherwise. A tanker moved to fly west kept flying north-east, turned about, and reached its tasks
+--- waypoint two and a half minutes later instead of one.
+function TestVeafGroupSpawnChain:test_a_teleport_can_face_a_new_heading()
+  VeafGroupSpawn:new()
+    :forGroup("Arco")
+    :withGroupData({
+      country = "USA",
+      category = "AIRPLANE",
+      name = "Arco",
+      units = { { type = "KC-135", x = 1, y = 2, heading = 0.85 }, { type = "KC-135", x = 3, y = 4, heading = 0.85 } },
+    })
+    :at({ x = 5000, y = 6000, z = 6000 })
+    :facing(4.71)
+    :teleport()
+
+  for _, unit in ipairs(spawned().units) do
+    luaunit.assertEquals(unit.heading, 4.71)
+  end
+end
+
+function TestVeafGroupSpawnChain:test_a_teleport_keeps_its_heading_by_default()
+  VeafGroupSpawn:new()
+    :forGroup("Arco")
+    :withGroupData({
+      country = "USA",
+      category = "AIRPLANE",
+      name = "Arco",
+      units = { { type = "KC-135", x = 1, y = 2, heading = 0.85 } },
+    })
+    :at({ x = 5000, y = 6000, z = 6000 })
+    :teleport()
+
+  luaunit.assertEquals(spawned().units[1].heading, 0.85)
+end
+
 function TestVeafGroupSpawnChain:test_building_only_creates_nothing()
   -- Replaces MiST's unnamed second argument. All three sites that passed it were cloning.
   local data = VeafGroupSpawn:new():forGroup("Convoy"):at({ x = 5000, y = 0, z = 6000 }):buildCloneData()

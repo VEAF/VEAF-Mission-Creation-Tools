@@ -793,6 +793,52 @@ function TestVeafMoveTankerTasks:test_a_circle_records_one_point()
   luaunit.assertEquals(#veafMove.orbits.ARCO.points, 1)
 end
 
+--- FIX-DCS-CHECKS-2026-12-07 ticket 03, measured 2026-12-07 (R59): Arco 1 teleported to fly west kept
+--- its old heading (49°), turned about, and came back in DCS's Tanker menu after 151 s, not a minute.
+--- The teleported tanker now faces its first leg: the tasks waypoint is then straight ahead of it.
+function TestVeafMoveTankerTasks:test_a_teleported_tanker_faces_its_first_leg()
+  self:_plant(true)
+  local savedSpawn = VeafGroupSpawn
+  local savedEscort = veafMove.teleportEscort
+  local faced = {}
+  VeafGroupSpawn = {
+    new = function()
+      local spawn
+      spawn = {
+        forGroup = function(_, name)
+          spawn._name = name
+          return spawn
+        end,
+        at = function(_, point)
+          spawn._point = point
+          return spawn
+        end,
+        facing = function(_, heading)
+          faced[spawn._name] = heading
+          return spawn
+        end,
+        teleport = function()
+          return true
+        end,
+      }
+      return spawn
+    end,
+  }
+  veafMove.teleportEscort = function()
+    return false
+  end
+  local ok, result = pcall(veafMove.moveTanker, MARKER, "ARCO", -1, -1, 270, 20, true, true)
+  VeafGroupSpawn = savedSpawn
+  veafMove.teleportEscort = savedEscort
+  luaunit.assertTrue(ok, tostring(result))
+  luaunit.assertTrue(result)
+  luaunit.assertAlmostEquals(faced.ARCO, math.rad(270), 1e-9)
+  -- and the tasks waypoint lies on that heading, ahead of where it was teleported
+  local points = dcs_mocks.tasksSet[#dcs_mocks.tasksSet].task.params.route.points
+  local first, second = points[1], points[2]
+  luaunit.assertAlmostEquals(veaf.headingBetweenPoints(first, second), math.rad(270), 1e-6)
+end
+
 function TestVeafMoveTankerTasks:test_a_refused_move_records_nothing()
   veafMove.orbits = {}
   luaunit.assertFalse(veafMove.moveTanker(MARKER, "NOBODY", -1, -1, nil, nil, false, true))

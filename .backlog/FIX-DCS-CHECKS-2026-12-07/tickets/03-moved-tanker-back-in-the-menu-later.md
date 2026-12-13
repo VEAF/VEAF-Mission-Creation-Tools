@@ -1,6 +1,6 @@
 # 03 — A moved tanker comes back in DCS's Tanker menu after 2.5 min, not 1
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 Type: fix
 
 ## Measured, 2026-12-07
@@ -27,3 +27,11 @@ To check: give the teleported unit the heading of its first leg, or put the task
 ## Done when
 
 A tanker moved by `veafMove` is back in DCS's Tanker menu about a minute after the move, measured with the `wcTanker::onEvent:4` line.
+
+## Done, 2026-12-13
+
+Cause, read in the code: a teleport reads the group as it is (`veafDcsSpawner.getCurrentGroupData`), heading included, and nothing changed that heading. `moveTanker` teleports the tanker three minutes behind the leg start, on the leg's own line, and puts the tasks waypoint 45 s ahead of it towards the approach point; with the tanker still facing 49° and the leg at 270°, that waypoint was behind it and inside its turn.
+Fix: `VeafGroupSpawn:facing(heading)` turns every teleported unit; `moveTanker` teleports the tanker facing its leg, and `teleportEscort` its escort the same way. Tests: `test_a_teleported_tanker_faces_its_first_leg` (`test_veafMove.lua`), `test_a_teleport_can_face_a_new_heading` (`test_veafDcsSpawner.lua`).
+A move without `teleport` keeps the tanker where it is and was not measured as slow; it is unchanged.
+
+To check in game: the R59 run again (`veafMove.moveTankerToMe({{"Arco 1", 270}, …})`), with the `wcTanker::onEvent:4` line about 60 s after the move, and the tanker's heading 270° at the first read.

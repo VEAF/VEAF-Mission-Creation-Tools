@@ -4723,6 +4723,35 @@ function TestCampaignFriendlyCap:test_it_goes_for_an_enemy_ai_fighter_near_its_z
   luaunit.assertEquals(tasks[1].params.unitId, fighter:getID())
 end
 
+function TestCampaignFriendlyCap:test_a_bought_cap_holds_its_station()
+  -- a BARCAP or a helicopter's escort the players bought keeps its job: only the automatic CAP goes for the enemy's AI
+  friendly()
+  redFighterUp("red cap Senaki", 70000)
+  local tasks = {}
+  local aircraft = unitAt({ x = 50000 }, { inAir = true })
+  aircraft.getController = function()
+    return {
+      setTask = function(_, task)
+        table.insert(tasks, task)
+      end,
+    }
+  end
+  dcs_mocks.addGroup("blue cap bought", {
+    getUnits = function()
+      return { aircraft }
+    end,
+  })
+  table.insert(veafCampaignOps.flights, {
+    name = "blue cap bought",
+    side = "blue",
+    role = "cap",
+    zone = { x = 50000, z = 0, radius = 15000 },
+    spawnedAt = timer.getTime(),
+  })
+  veafCampaignOps.commitCaps("blue", 100)
+  luaunit.assertEquals(#tasks, 0)
+end
+
 function TestCampaignFriendlyCap:test_the_red_cap_does_not_answer_to_this_setting()
   -- the players' enemy keeps its CAP whatever `cap` lists: it is sized on the players
   start({ cap = { "blue" } })

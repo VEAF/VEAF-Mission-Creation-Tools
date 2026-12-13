@@ -1921,17 +1921,27 @@ end
 --- Send each CAP at the nearest player within reach of its zone, and let it go when he leaves it
 --- (FEAT-CAMPAIGN-AIR-THREAT 01): a CAP only flew its race-track and engaged what its watchdog found in the radius.
 --- The players it goes for are the ones it engages (`capEngages`) and not under the air defence of their side.
+--- For the players' side, only its automatic CAP, and at the enemy's AI fighters (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12
+--- 07): a CAP or BARCAP the players bought, or their helicopter's escort, keeps its job.
 --- @param side string the side whose CAP it is
 --- @param now number the mission time
 function veafCampaignOps.commitCaps(side, now)
   local players = coalition.getPlayers(veafCampaign.SIDES[veafCampaign.enemyOf(side)]) or {}
-  if side == veafCampaign.playerSide() then
+  local friendly = side == veafCampaign.playerSide()
+  if friendly then
     -- the friendly CAP (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 07): no player flies the enemy's fighters
     players = veafCampaignOps.enemyFighters(side)
   end
   for _, flight in ipairs(veafCampaignOps.flights) do
     -- not a raid's BARCAP: it holds its station for its bombers
-    if flight.side == side and flight.role == "cap" and flight.zone and not flight.package and not flight.done then
+    if
+      flight.side == side
+      and flight.role == "cap"
+      and flight.zone
+      and not flight.package
+      and not flight.done
+      and (flight.auto or not friendly)
+    then
       local units = airborneUnits(flight.name)
       local candidates = {}
       for _, player in ipairs(#units > 0 and players or {}) do

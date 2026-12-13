@@ -2351,7 +2351,14 @@ end
 --- @param capture table the zone's `entry.capture`: `side`, `seconds` held, `byHelicopter`
 --- @return string
 function veafCampaign.captureTimeLeft(capture)
-  local left = math.max(0, math.ceil(veafCampaign.captureSeconds(capture.byHelicopter) - (capture.seconds or 0)))
+  return veafCampaign.timeLeftText(veafCampaign.captureSeconds(capture.byHelicopter) - (capture.seconds or 0))
+end
+
+--- A time left as a player reads it: `4 min 30 s`, `8 min`, `45 s`, never below zero.
+--- @param left number seconds
+--- @return string
+function veafCampaign.timeLeftText(left)
+  left = math.max(0, math.ceil(left))
   local minutes, seconds = math.floor(left / 60), left % 60
   if minutes == 0 then
     return string.format("%d s", seconds)
@@ -2359,6 +2366,85 @@ function veafCampaign.captureTimeLeft(capture)
     return string.format("%d min", minutes)
   end
   return string.format("%d min %d s", minutes, seconds)
+end
+
+--- The campaign's timers running on a zone, each by the mission time it ends (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 08):
+--- the sitac block carries them as they are, the situation tells the time left of the ones a side may know.
+--- - `capture_ends`, `capture_side`: the zone taken, if the side holding it alone stays (everybody sees a capture);
+--- - `rebuilt_at`, `rebuild_kind`: a depot whose buildings are all down rebuilt by itself (`network.depot_rebuild_seconds`),
+---   or the first destroyed building of a factory a delivery may rebuild (`factory.rebuild_seconds`);
+--- - `assaults`: each assault convoy announced on the zone, `{ side, from, at }` it leaves at: only its side knows;
+--- - `bans`: each sortie a side gave up sending to the zone after its failures, `{ kind, side, ends }`: the game master's.
+--- @param zone table
+--- @param now number the mission time
+--- @return table the timers, an empty table when none runs
+function veafCampaign.zoneTimers(zone, now)
+  local entry, timers = zone.entry, {}
+  if entry.capture then
+    timers.capture_side = entry.capture.side
+    timers.capture_ends = now + math.max(0, veafCampaign.captureSeconds(entry.capture.byHelicopter) - (entry.capture.seconds or 0))
+  end
+  local depotLeft = entry.depot_down_seconds and veafCampaign.setting("network", "depot_rebuild_seconds") - entry.depot_down_seconds
+  if zone:isDepot() and depotLeft then
+    -- past its delay with nobody holding the zone, it waits for the next owner: no time left to tell
+    if depotLeft > 0 then
+      timers.rebuild_kind, timers.rebuilt_at = "depot", now + depotLeft
+    end
+  elseif zone:isFactory() then
+    local delay = veafCampaign.setting("factory", "rebuild_seconds")
+    for _, structure in ipairs(entry.structures or {}) do
+      local left = delay - (structure.down_seconds or 0)
+      if not structure.alive and left > 0 and (not timers.rebuilt_at or now + left < timers.rebuilt_at) then
+        timers.rebuild_kind, timers.rebuilt_at = "factory", now + left
+      end
+    end
+  end
+  for _, pending in pairs(veafCampaign.pendingAssaults) do
+    if pending.to == zone.name then
+      timers.assaults = timers.assaults or {}
+      table.insert(timers.assaults, { side = pending.side, from = pending.from, at = pending.at })
+    end
+  end
+  for key, failure in pairs(veafCampaign.failures) do
+    local kind, side, target = string.match(key, "^(%S+) (%S+) (.+)$")
+    if target == zone.name and (failure.bannedUntil or 0) > now then
+      timers.bans = timers.bans or {}
+      table.insert(timers.bans, { kind = kind, side = side, ends = failure.bannedUntil })
+    end
+  end
+  -- pairs has no order: the sitac block and the situation read the same, save after save
+  table.sort(timers.assaults or {}, function(a, b)
+    return a.side < b.side
+  end)
+  table.sort(timers.bans or {}, function(a, b)
+    return a.kind .. a.side < b.kind .. b.side
+  end)
+  return timers
+end
+
+--- What the situation adds to a zone's line of its timers, for a side: a depot or a factory rebuilt, and the side's own
+--- assault convoys announced. A capture has its own words (`campaign.situation.capture`); a ban is the game master's.
+--- @param zone table
+--- @param side string|nil the side reading; nil reads no assault
+--- @param now number the mission time
+--- @return string
+function veafCampaign.timersText(zone, side, now)
+  local timers, text = veafCampaign.zoneTimers(zone, now), ""
+  if timers.rebuilt_at then
+    text = text .. veaf.t("campaign.situation.rebuild_" .. timers.rebuild_kind, veafCampaign.timeLeftText(timers.rebuilt_at - now))
+  end
+  for _, assault in ipairs(timers.assaults or {}) do
+    if assault.side == side then
+      text = text
+        .. veaf.t(
+          "campaign.situation.assault",
+          veaf.t("campaign.side." .. assault.side),
+          veafCampaign.zoneTitle(assault.from),
+          veafCampaign.timeLeftText(assault.at - now)
+        )
+    end
+  end
+  return text
 end
 
 --- Advance the capture of a neutral zone by one beat. One side alone runs the clock; both sides stop
@@ -4354,6 +4440,7 @@ function veafCampaign.situationText(side)
     if capture then
       line = line .. veaf.t("campaign.situation.capture", veaf.t("campaign.side." .. capture.side), veafCampaign.captureTimeLeft(capture))
     end
+    line = line .. veafCampaign.timersText(zone, side, timer.getTime())
     table.insert(lines, line)
   end
   if data.objectives and #data.objectives > 0 then
@@ -5416,6 +5503,7 @@ function veafCampaign.sitacTable(withoutUnits)
         local standing, total = zone:structuresStanding()
         structures = { standing = standing, total = total }
       end
+      local timers = veafCampaign.zoneTimers(zone, timer.getTime())
       table.insert(zones, {
         name = zone.name,
         waypoint = entry.waypoint,
@@ -5435,6 +5523,13 @@ function veafCampaign.sitacTable(withoutUnits)
         -- views drop it (FEAT-CAMPAIGN-SITAC-PARITY 05)
         wake_reason = zone.wakeReason,
         weather = sitacAirfieldWeather(zone),
+        -- the end of each running timer, in mission time like `updated` (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 08):
+        -- `assaults` are their side's only, `bans` the game master's, the bot's views filter them
+        capture_ends = timers.capture_ends,
+        rebuilt_at = timers.rebuilt_at,
+        rebuild_kind = timers.rebuild_kind,
+        assaults = timers.assaults,
+        bans = timers.bans,
       })
     end
   end

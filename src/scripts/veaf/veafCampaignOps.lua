@@ -111,6 +111,10 @@ veafCampaignOps.CAP_COMMIT_SAM_MARGIN = 5000
 veafCampaignOps.SWEEP_RANGE = 50000
 veafCampaignOps.SWEEP_CHECK_SECONDS = 60
 
+--- No aeroplane of a side takes off from an airfield a player of the other side flies within this many metres of
+--- (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 02): its nearest other field sends it, and none at all when it has no other.
+veafCampaignOps.TAKEOFF_CLEAR_RANGE = 10000
+
 --- The stand types a fighter or a strike aircraft may start on: every one but the runway (16) and the
 --- helicopter pads (40). Read from `Airbase:getParking()`'s `Term_Type`.
 veafCampaignOps.EXCLUDED_STAND_TYPES = { [16] = true, [40] = true }
@@ -498,8 +502,28 @@ function veafCampaignOps.runwayLength(zone)
   return longest
 end
 
+--- How far from an airfield zone's centre the nearest flying player of the other side is, when within
+--- `TAKEOFF_CLEAR_RANGE` of it; nil when none is.
+--- @param side string the side whose aeroplanes would take off
+--- @param zone table the airfield zone
+--- @return number|nil metres
+function veafCampaignOps.playerOverhead(side, zone)
+  local center, nearest = zone:getCenter(), nil
+  for _, unit in ipairs(coalition.getPlayers(veafCampaign.SIDES[veafCampaign.enemyOf(side)]) or {}) do
+    if unit:isExist() and unit:inAir() then
+      local d = distance2d(center, unit:getPoint())
+      if d <= veafCampaignOps.TAKEOFF_CLEAR_RANGE and (not nearest or d < nearest) then
+        nearest = d
+      end
+    end
+  end
+  return nearest
+end
+
 --- Whether the side's aeroplanes may take off from an airfield zone: a runway long enough
---- (`min_runway_length`), no flight kept on the ground there lately (`grounded_seconds`), and no enemy air defence
+--- (`min_runway_length`), no player of the other side flying over it (`TAKEOFF_CLEAR_RANGE`: the MiG-29 that
+--- spawned under Rex's nose on 2026-12-12, so another field launches them), no flight kept on the ground there
+--- lately (`grounded_seconds`), and no enemy air defence
 --- covering it. A SEAD flight takes off all the same: putting that defence out is its job, and what it destroys
 --- frees the field for the strikes (David, 2026-11-16). A field refused is logged with its reason.
 --- @param side string
@@ -514,6 +538,19 @@ function veafCampaignOps.canTakeOffFrom(side, zone, role)
   local grounded = veafCampaignOps.groundedFields[zone.name]
   if grounded and grounded > timer.getTime() then
     veafCampaign.debugOnce(key, "grounded", "DECISION", "nothing of %s takes off from [%s]: a flight stayed on its ground", side, zone.name)
+    return false
+  end
+  local overhead = veafCampaignOps.playerOverhead(side, zone)
+  if overhead then
+    veafCampaign.debugOnce(
+      key,
+      "overhead",
+      "DECISION",
+      "nothing of %s takes off from [%s]: a player of the other side flies %d km from it",
+      side,
+      zone.name,
+      math.floor(overhead / 1000)
+    )
     return false
   end
   local length = veafCampaignOps.runwayLength(zone)

@@ -103,6 +103,75 @@ Roles are set or removed at login, then every hour, from the member's roles on t
 
 The `sitac` block's fields are in [The block for the web map](../PERSISTENT_CAMPAIGN.en.md#sitac), and the pilots' how-to is in [The map on the website](../PERSISTENT_CAMPAIGN.en.md#site-map).
 
+## The save history {#save-history}
+
+The bot keeps copies of each campaign's saves, and the site can go back to one of them.
+It needs the `campaign` plugin of the VEAF fork of DCSServerBot, with a history folder set.
+
+### What is kept {#history-copies}
+
+Every 30 seconds, the bot checks whether `persistent.state` has changed.
+When it has, the bot writes a copy into `<history folder>\<campaign>\`, with a summary: real date, mission time, each side's zones, resources, stock, credits, units, and losses since the previous copy.
+A save identical to the previous one is not copied again.
+
+The bot keeps:
+
+| Copies | Spacing | Time covered |
+|---|---|---|
+| up to 10 | one every 6 minutes | one hour |
+| up to 12 | one per hour | half a day |
+| up to 30 | one per day | a month |
+
+The history folder must **never** be served publicly: a save shows every unit of both sides.
+At VEAF, it is a Storage Box folder outside the public CDN, which the site reads read-only.
+
+Only `persistent.state` is copied.
+The destroyed scenery (`persistent.scenery`) is not: after a restore, what has fallen stays fallen.
+
+### The history page {#history-page}
+
+On the site's map, the "Save history" button opens the campaign's page.
+It shows the copies by tier, their summary, each one's situation map, the "before restore" copies and the restore log.
+
+| Who | Site role | What they can do |
+|---|---|---|
+| Game master | `ROLE_CAMPAIGN_GAMEMASTER` | see the history, and restore when **no player** is connected |
+| Campaign admin | `ROLE_CAMPAIGN_ADMIN`, or site administrator | restore **even with players**, after a warning |
+
+The `ROLE_CAMPAIGN_ADMIN` role is given like the others, by hand or from a Discord role (see [The three levels and the roles](#roles)).
+
+### Restore a save {#restore}
+
+1. Pick the copy on the page, then "Restaurer cette copie".
+2. Campaign admin only: tick "Prévenir les joueurs avant" and set the delay (2 minutes by default, 15 at most).
+3. Confirm.
+
+During the delay, the bot warns the players every 30 seconds: an on-screen message in DCS and an announcement on the guard frequencies through SRS; it also posts a message on Discord, once.
+Then the bot:
+
+1. keeps the current state as a "before restore" copy (the last 5 stay);
+2. stops the mission;
+3. writes the copy into both state files;
+4. starts the mission again.
+
+To undo a restore, restore the "before restore" copy it left.
+Aircraft and convoys under way at the moment of the stop are lost, as at any restart (see [What is not restored](#not-restored)).
+Each restore goes into the log: who, when, which copy, and whether it succeeded.
+
+### The bot settings {#history-config}
+
+In the bot's `config/plugins/campaign.yaml`, block `history`:
+
+| Key | Role | Default |
+|---|---|---|
+| `directory` | folder of the copies, one sub-folder per campaign; a UNC path for a network share | none: without it, no copy and no restore |
+| `guard_frequencies` | frequencies (MHz, AM) of the warning spoken through SRS | `243.0,121.5` |
+| `warn_message` | the warning text; `{time}` is replaced by the time left | an English text |
+| `discord_channel` | Discord channel of the warning | the server's events channel |
+
+A network share's credential goes into the Windows credential store of the account running the bot (`cmdkey`), never into this file.
+The SRS warning needs the fork's `srsgateway` plugin; without it, the bot warns in game and on Discord only.
+
 ## Commands reserved to administrators {#reserved}
 
 Some commands would be cheating in a persistent campaign: they are reserved to the administrator level, whatever their level elsewhere.

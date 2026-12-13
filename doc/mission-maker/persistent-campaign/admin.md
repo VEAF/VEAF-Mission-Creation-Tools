@@ -103,6 +103,75 @@ Les rôles sont posés ou retirés à la connexion, puis toutes les heures, d'ap
 
 Le détail des champs du bloc `sitac` est dans [Le bloc pour la carte web](../PERSISTENT_CAMPAIGN.md#sitac), et le mode d'emploi pour les pilotes dans [La carte sur le site](../PERSISTENT_CAMPAIGN.md#site-map).
 
+## L'historique des sauvegardes {#save-history}
+
+Le bot garde des copies des sauvegardes de chaque campagne, et le site permet de revenir à l'une d'elles.
+Il faut le plugin `campaign` du fork VEAF de DCSServerBot, avec un dossier d'historique réglé.
+
+### Ce qui est gardé {#history-copies}
+
+Toutes les 30 secondes, le bot regarde si `persistent.state` a changé.
+Quand il a changé, le bot en écrit une copie dans `<dossier d'historique>\<campagne>\`, avec un résumé : date réelle, heure de la mission, zones de chaque camp, ressources, stock, crédits, unités, et pertes depuis la copie précédente.
+Une sauvegarde identique à la précédente n'est pas recopiée.
+
+Le bot garde :
+
+| Copies | Espacement | Durée couverte |
+|---|---|---|
+| jusqu'à 10 | une toutes les 6 minutes | une heure |
+| jusqu'à 12 | une par heure | une demi-journée |
+| jusqu'à 30 | une par jour | un mois |
+
+Le dossier d'historique ne doit **jamais** être servi au public : une sauvegarde montre toutes les unités des deux camps.
+À la VEAF, c'est un dossier de la Storage Box hors du CDN public, que le site lit en lecture seule.
+
+Seul `persistent.state` est copié.
+Le décor détruit (`persistent.scenery`) ne l'est pas : après une restauration, ce qui est tombé reste tombé.
+
+### La page de l'historique {#history-page}
+
+Sur la carte du site, le bouton « Historique des sauvegardes » ouvre la page de la campagne.
+On y voit les copies par tranche, leur résumé, la carte de situation de chacune, les copies « avant restauration » et le journal des restaurations.
+
+| Qui | Rôle du site | Ce qu'il peut faire |
+|---|---|---|
+| Maître de jeu | `ROLE_CAMPAIGN_GAMEMASTER` | voir l'historique, et restaurer quand **aucun joueur** n'est connecté |
+| Admin de campagne | `ROLE_CAMPAIGN_ADMIN`, ou administrateur du site | restaurer **même avec des joueurs**, après un préavis |
+
+Le rôle `ROLE_CAMPAIGN_ADMIN` se donne comme les autres, à la main ou depuis un rôle Discord (voir [Les trois niveaux et les rôles](#roles)).
+
+### Restaurer une sauvegarde {#restore}
+
+1. Choisissez la copie dans la page, puis « Restaurer cette copie ».
+2. Admin de campagne seulement : cochez « Prévenir les joueurs avant » et réglez le délai (2 minutes par défaut, 15 au plus).
+3. Confirmez.
+
+Pendant le délai, le bot prévient les joueurs toutes les 30 secondes : un message à l'écran dans DCS et une annonce sur les fréquences de garde par SRS ; il poste aussi un message sur Discord, une seule fois.
+Puis le bot :
+
+1. garde l'état actuel comme copie « avant restauration » (les 5 dernières restent) ;
+2. arrête la mission ;
+3. écrit la copie dans les deux fichiers d'état ;
+4. relance la mission.
+
+Pour annuler une restauration, restaurez la copie « avant restauration » qu'elle a laissée.
+Les avions et les convois en route au moment de l'arrêt sont perdus, comme à tout redémarrage (voir [Ce qui n'est pas repris](#not-restored)).
+Chaque restauration est inscrite au journal : qui, quand, quelle copie, et si elle a réussi.
+
+### Les réglages du bot {#history-config}
+
+Dans `config/plugins/campaign.yaml` du bot, bloc `history` :
+
+| Clé | Rôle | Défaut |
+|---|---|---|
+| `directory` | dossier des copies, un sous-dossier par campagne ; un chemin UNC pour un partage réseau | aucun : sans lui, ni copie ni restauration |
+| `guard_frequencies` | fréquences (MHz, AM) du préavis parlé par SRS | `243.0,121.5` |
+| `warn_message` | texte du préavis ; `{time}` est remplacé par le temps restant | un texte en anglais |
+| `discord_channel` | salon Discord du préavis | le salon des événements du serveur |
+
+L'identifiant d'un partage réseau va dans le gestionnaire d'identification Windows du compte qui fait tourner le bot (`cmdkey`), jamais dans ce fichier.
+Le préavis par SRS demande le plugin `srsgateway` du fork ; sans lui, le bot prévient en jeu et sur Discord seulement.
+
 ## Les commandes réservées aux administrateurs {#reserved}
 
 Certaines commandes seraient de la triche dans une campagne persistante : elles sont réservées au niveau administrateur, quel que soit leur niveau ailleurs.

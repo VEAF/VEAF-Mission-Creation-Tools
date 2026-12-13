@@ -17,6 +17,7 @@
 - **The F10 map** shows each zone as a circle in its side's colour, with its name, its waypoint number and its garrison's state, and the links between zones. Territory is tinted by side, and the front reads between the two colours.
 - **An enemy garrison is "unknown"** until it has been reconnoitred: a low overflight, a drone, a spy team, or bought intel.
 - **Every announcement says who speaks**: "Blue command" or "Red command" for what a side does, "Intelligence" for what is learned about the enemy: a convoy leaving, a raid arriving.
+- **An enemy column is announced once, when it leaves.** When you take a slot, you get the list of the enemy columns already reported and still on the road: assault or supply, from where, to where, how many kilometres from their target. And when an assault column comes within 15 km of its target, your whole side is warned once.
 - **The theatre dossier** and the **kneeboard** give the day's situation, the network, the enemy, your assets and the radio.
 
 ## The F10 menu {#f10-menu}

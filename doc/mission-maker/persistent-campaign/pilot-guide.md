@@ -17,6 +17,7 @@
 - **La carte F10** montre chaque zone en cercle de la couleur de son camp, avec son nom, son numéro de waypoint et l'état de sa garnison, et les liaisons entre zones. Le territoire est teinté par camp, et le front se lit entre les deux couleurs.
 - **Une garnison ennemie est « inconnue »** tant qu'elle n'a pas été reconnue : un survol bas, un drone, une équipe espion, ou du renseignement acheté.
 - **Chaque annonce dit qui parle** : « Commandement bleu » ou « Commandement rouge » pour ce que fait un camp, « Renseignement » pour ce qu'on apprend de l'ennemi : un convoi qui part, un raid qui arrive.
+- **Une colonne ennemie n'est annoncée qu'une fois, à son départ.** En prenant un slot, vous recevez la liste des colonnes ennemies déjà signalées et encore en route : assaut ou ravitaillement, d'où, vers où, à combien de kilomètres de leur cible. Et quand une colonne d'assaut arrive à 15 km de sa cible, tout votre camp est prévenu une fois.
 - **Le dossier de théâtre** et la **planchette** donnent la situation du jour, le réseau, l'ennemi, vos moyens et la radio.
 
 ## Le menu F10 {#f10-menu}

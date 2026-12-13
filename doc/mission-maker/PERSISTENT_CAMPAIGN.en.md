@@ -31,6 +31,7 @@
 - **The enemy pays for what it sends** with the [resources](#resources) its factories make: destroying its [factories](#zone-kinds) or cutting its [supply network](#network) grounds its CAP in the end.
 - **The map is tinted** by side, each zone holding the [territory](#territory) nearest to it, and the front reads between the two colours.
 - **Every announcement says who speaks**: "Blue command:" (or red) for what a side does or suffers, "Intelligence:" for what is learnt of the enemy — a convoy or a helicopter leaving, a raid inbound.
+- **An enemy column is recalled to the pilots who arrive**: a player taking a slot gets, for his group only, the enemy columns already reported to his side and still on the road, with their distance to their target. A reported assault column that comes within `intel_close_km` (15 km) of its target is announced once to the side it attacks ("An enemy column is 14 km from Jisr al-Shughur."); the distance is measured every `convoy_report_seconds`, so the alert may come a little closer in.
 - **The F10 → Other → VEAF → Campaign menu** gives the situation, the credits, [my earnings](#my-earnings), the tasks, the intelligence and the shop; the "(admin)" commands come last.
 - **The game ends** when one side holds no zone left: a victory if it is the enemy, a defeat if it is us. A mission with [objectives](#objectives) is won by them only.
   Everyone is told, and the campaign starts afresh at the next load of the mission.
@@ -1221,6 +1222,7 @@ garrison_types:
 | `assault_speed` | 55 | km/h: an assault convoy's speed |
 | `supply_speed` | 70 | km/h: a supply convoy's speed |
 | `convoy_report_seconds` | 300 | seconds between two `dcs.log` lines on an assault convoy's progress |
+| `intel_close_km` | 15 | distance (km) to its target under which a reported enemy assault column is announced once to the side it attacks |
 | `fall_back_seconds` | 120 | how long an assault convoy must fall back, without taking its road again, for its assault to be over |
 | `retire_quiet_seconds` | 300 | a convoy to retire leaves only after this long without contact (a shot fired or taken, an enemy newly in sight), and with no player within `wake_radius` |
 | `route_failures` | 2 | helicopters or convoys failed in a row to a zone before the side gives it up |

@@ -10,7 +10,7 @@ Repository: `VEAF/website-2026`, campaign map and backend.
 2. A controller or the game master draws a zone: a circle or a polygon, with a name (« CAP Nord »); he can move, rename and delete it.
 3. A zone belongs to the campaign and is stored by the backend: it stays from one mission to the next.
 4. Advanced pilots and up see the zones; visitors do not.
-5. The contact card (ticket 05) offers the campaign's zones in its « Zone » field.
+5. The contact card (ticket 19) offers the campaign's zones in its « Zone » field.
 
 ## Out of scope
 

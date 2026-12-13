@@ -4,7 +4,7 @@ Status: ⬜ ready
 
 Rex, 2026-12-12: « en plus du menu, on pourrait avoir des événements, genre un JTAC qui spawn sur un objectif, genre un convoi d'assaut qui demande du soutien (quand on est là). Si on ne l'aide pas, on perd des points. »
 
-Related: [FEAT-CONVOY-UNDER-FIRE](../../FEAT-CONVOY-UNDER-FIRE/PRD.md) (a convoy under fire calls for CAS and falls back, waiting for its in-game check), [FEAT-CAMPAIGN-GAME-MASTER-TASKS](../../FEAT-CAMPAIGN-GAME-MASTER-TASKS/PRD.md) (tasks posted by hand).
+Related: [FEAT-CONVOY-UNDER-FIRE](../../FEAT-CONVOY-UNDER-FIRE/PRD.md) (a convoy under fire calls for CAS and falls back, waiting for its in-game check), [FEAT-CAMPAIGN-SITAC-GAME-MASTER](../../FEAT-CAMPAIGN-SITAC-GAME-MASTER/PRD.md) (tasks posted by hand).
 
 Proposal, to be decided by David:
 - only while players are in the air;

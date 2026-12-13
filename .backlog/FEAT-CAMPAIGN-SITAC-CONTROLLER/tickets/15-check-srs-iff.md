@@ -19,4 +19,4 @@ A second client (David, or a session with SRS) sets mode 3 to 4201 and presses I
 ## Done when
 
 The answers are written in this ticket and in the PRD, with the message fields and their values as measured.
-If SRS does not publish the IFF, tickets 03 and 04 are closed 🚫 with the reason, and ticket 05 keeps working without the IDENT.
+If SRS does not publish the IFF, tickets 17 and 18 are closed 🚫 with the reason, and ticket 19 keeps working without the IDENT.

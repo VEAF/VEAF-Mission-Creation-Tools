@@ -4,15 +4,15 @@ Status: ⬜ ready
 Type: feature
 Repository: `VEAF/website-2026`, campaign map and backend.
 
-Needs ticket 02 (callsign and spawn time), ticket 06 (the flights list) and ticket 07 (the zones list).
+Needs ticket 16 (callsign and spawn time), ticket 20 (the flights list) and ticket 21 (the zones list).
 Replaces [VEAF/website-2026#269](https://github.com/VEAF/website-2026/issues/269).
 
 ## What
 
 1. A click on a players' side aircraft, for a controller or the game master, opens its contact card:
-   - **callsign**: pre-filled with the slot callsign of ticket 02; a nested list (the VEAF flight of ticket 06, then the number) or free text;
+   - **callsign**: pre-filled with the slot callsign of ticket 16; a nested list (the VEAF flight of ticket 20, then the number) or free text;
    - **mission**: SEAD, DEAD, CAP, BARCAP, TARCAP, CAS, Strike, Escort, Recon, or free text; optional;
-   - **zone**: the campaign's zones of ticket 07, or free text; optional;
+   - **zone**: the campaign's zones of ticket 21, or free text; optional;
    - **parameters**: the report distance and the coordinate format, set by default from the aircraft type by a table in the website's code (A-10, AH-64 in MGRS; F-16, F/A-18 in DMS with decimals…), changed per contact;
    - **notes**: free text, private to the controller who writes them.
 2. The report distance draws a circle around the aircraft, which the controller shows or hides per contact.

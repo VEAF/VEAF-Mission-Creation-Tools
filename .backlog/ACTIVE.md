@@ -8,7 +8,7 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ### [FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY](FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY/PRD.md) · 🔄
 
-What « détecté » means on the SITAC: today an enemy ground unit is shown to the advanced pilot while its zone is reconnoitred or its convoy reported, no sensor involved, and the word clashes with the radar sense the ENEMY-AIRCRAFT lot will give it. Decided by David (2026-12-12): two levels, « renseigné » (garrison or convoy known: bought intelligence, spy, reported convoy) and « détecté » (each unit seen: low pass, drone, JTAC, later sensors).
+What « détecté » means on the SITAC: today an enemy ground unit is shown to the advanced pilot while its zone is reconnoitred or its convoy reported, no sensor involved, and the word clashes with the radar sense the ENEMY-AIRCRAFT lot will give it. Decided by David (2026-12-12): two levels, « renseigné » (garrison or convoy known: bought intelligence, spy, reported convoy) and « détecté » (each unit seen: low pass, drone, JTAC, and since ticket 04 a players' side radar). Tickets 01–04 done; the in-game check by David is pending.
 
 
 ### [FEAT-CAMPAIGN-CHAINED-MISSIONS](FEAT-CAMPAIGN-CHAINED-MISSIONS/PRD.md) · 🔄

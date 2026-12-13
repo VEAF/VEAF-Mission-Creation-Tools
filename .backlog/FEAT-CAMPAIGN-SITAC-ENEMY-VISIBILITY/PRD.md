@@ -43,4 +43,4 @@ This changes a campaign rule, not only a label: today every reconnaissance shows
 1. **VMCT**: each enemy zone carries its intelligence level and until when (`informed` / `detected`, from the sources above); the reveal paths (intelligence purchase, spy, low pass, drone, JTAC) set the right level; a unit is `detected` only under the detected level; a reported convoy is informed (its axis, not its vehicles). The `sitac` block gives an informed zone's garrison composition, still hidden from the public view. Lua tests; the pilot guide says what each source gives.
 2. **Bot**: let the new keys through in the views that show them, with a test.
 3. **Website**: the labels « Renseigné » / « Détecté » (popup, hover, legend), the informed zone's garrison and composition in its popup, units on the map only when detected; the doc pages (`site-map`, `pilot-guide`).
-4. **Later, own lot or ticket after ENEMY-AIRCRAFT**: ground units seen by a players' side sensor become detected.
+4. ✅ **VMCT**: ground units seen by a players' side radar (the radar pass of ENEMY-AIRCRAFT) become detected.

@@ -90,6 +90,7 @@ Un clic sur son icône ouvre une bulle : sa sorte, son camp, son numéro de wayp
 En vue pilote avancé, la bulle d'une zone ennemie reconnue dit aussi ce que votre camp en sait, et pour combien de minutes encore.
 « Renseigné » : la garnison est connue, sa composition s'affiche ligne par ligne, mais ses unités ne sont pas sur la carte (renseignement acheté, équipe espion).
 « Détecté » : chaque unité est sur la carte, à sa position (survol bas, drone, JTAC).
+Une unité ennemie qu'un radar de votre camp voit (AWACS, EWR, SAM, navire, avion de l'IA) est aussi détectée, seule, quel que soit le niveau de sa zone.
 La bulle d'une zone de votre camp donne toujours sa composition.
 Pour un aérodrome, la bulle donne aussi la météo du terrain, telle que l'ATIS la donne en jeu :
 

@@ -19,6 +19,7 @@
   La reconnaissance a deux niveaux, qui durent chacun le temps du renseignement.
   Le renseignement acheté et l'équipe espion rendent la zone **renseignée** : on connaît sa garnison et sa composition, mais pas la place de chaque unité.
   Un survol bas, un drone ou un JTAC rendent la zone **détectée** : chaque unité apparaît sur la carte du site, à sa position.
+  Une unité ennemie (garnison ou convoi) qu'un radar de votre camp voit est aussi **détectée**, quel que soit le niveau de sa zone : AWACS, EWR, SAM, navire ou avion piloté par l'IA, et ce qu'ils reçoivent en datalink. La vue d'un pilote et le radar d'un joueur ne comptent pas.
   Un convoi ennemi annoncé est renseigné : on connaît son axe, pas ses véhicules.
 - **Chaque annonce dit qui parle** : « Commandement bleu » ou « Commandement rouge » pour ce que fait un camp, « Renseignement » pour ce qu'on apprend de l'ennemi : un convoi qui part, un raid qui arrive.
 - **Une colonne ennemie n'est annoncée qu'une fois, à son départ.** En prenant un slot, vous recevez la liste des colonnes ennemies déjà signalées et encore en route : assaut ou ravitaillement, d'où, vers où, à combien de kilomètres de leur cible. Et quand une colonne d'assaut arrive à 15 km de sa cible, tout votre camp est prévenu une fois.

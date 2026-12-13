@@ -2689,6 +2689,50 @@ function TestCampaignBombers:test_a_bought_raid_stuck_on_the_ground_is_taken_awa
   luaunit.assertEquals(veafCampaignEconomy.credits, 2000)
 end
 
+--- FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK 02: blue holds Kobuleti and a second airfield, Batumi, `x` metres along the line.
+local function withBatumi(x, fields)
+  start({ bombers = { min_distance = 50000 } }, function(d)
+    table.insert(d.zones, zone("Batumi", "blue", x, { airbase = "Batumi" }))
+  end)
+  airfieldsWithRunway(2400)
+  veafCampaignOps.BOMBER_RUNWAY_FIELDS = { ["Tu-22M3"] = fields }
+end
+
+function TestCampaignBombers:test_the_bomber_leaves_from_the_nearest_field_it_can_taxi_on()
+  local fields = veafCampaignOps.BOMBER_RUNWAY_FIELDS
+  -- Zugdidi is 150 km from Kobuleti, 210 km from Batumi: only Batumi is known to take the bomber
+  withBatumi(-60000, { "Batumi" })
+  local origin, airStart = veafCampaignOps.raidOrigin("blue", veafCampaign.zones["Zugdidi"])
+  luaunit.assertEquals(origin.name, "Batumi")
+  luaunit.assertFalse(airStart)
+  -- a type no field is listed for leaves from the nearest field, on its runway, as before
+  veafCampaignOps.BOMBER_RUNWAY_FIELDS = {}
+  origin, airStart = veafCampaignOps.raidOrigin("blue", veafCampaign.zones["Zugdidi"])
+  luaunit.assertEquals(origin.name, "Kobuleti")
+  luaunit.assertFalse(airStart)
+  veafCampaignOps.BOMBER_RUNWAY_FIELDS = fields
+end
+
+function TestCampaignBombers:test_with_no_field_it_can_taxi_on_in_reach_the_bomber_starts_in_the_air()
+  local fields = veafCampaignOps.BOMBER_RUNWAY_FIELDS
+  -- Batumi is known to take it, but 450 km from Zugdidi: beyond `BOMBER_FIELD_REACH`
+  withBatumi(-300000, { "Batumi" })
+  luaunit.assertTrue(450000 > veafCampaignOps.BOMBER_FIELD_REACH)
+  local origin, airStart = veafCampaignOps.raidOrigin("blue", veafCampaign.zones["Zugdidi"])
+  luaunit.assertEquals(origin.name, "Kobuleti")
+  luaunit.assertTrue(airStart)
+  -- bought: the bomber starts in the air over Kobuleti, never on its runway, and nothing waits for it to take off
+  veafCampaignEconomy.credits = 2000
+  luaunit.assertTrue(veafCampaignEconomy.buy({ "bomber_alone", "Zugdidi" }))
+  local flight = veafCampaignOps.flights[#veafCampaignOps.flights]
+  luaunit.assertEquals(flight.origin, "Kobuleti")
+  luaunit.assertFalse(flight.onGround)
+  luaunit.assertFalse(flight.runway)
+  luaunit.assertNil(self.flights[#self.flights].params.takeoffPoint)
+  luaunit.assertTrue(self.flights[#self.flights].group.units[1].alt > 6000, "at its altitude over the field")
+  veafCampaignOps.BOMBER_RUNWAY_FIELDS = fields
+end
+
 function TestCampaignBombers:test_the_ai_raid_and_the_escorted_purchase_keep_the_whole_package()
   start({ bombers = { min_distance = 50000, escort = true } }, function(d)
     d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"

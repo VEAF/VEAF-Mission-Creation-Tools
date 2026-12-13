@@ -200,6 +200,18 @@ veafCampaignOps.EGRESS_DISTANCE = 20000
 --- (2026-12-08). 50 km at 220 m/s is close to four minutes; a B-1B climbed some 5 800 m in 2 min 20 (2026-12-08).
 veafCampaignOps.CLIMB_DISTANCE = 50000
 
+--- The DCS airbases a bomber type is known to taxi on from a runway start, by type (FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK 02).
+--- A raid of a listed type leaves from the nearest of them in reach, else starts in the air over its field: on
+--- 2026-12-10 a B-1B spawned `From Runway` at Hatay never moved (`No path found … width=41.670 m` in `dcs.log`, its
+--- wingspan). The B-1B took off from Akrotiri (2026-12-08, `runway-starts-wait-their-turn`) and from Gaziantep (the bought
+--- raids of FIX-CAMPAIGN-RAID-EFFECTIVENESS, 2026-12-08); no other field is measured yet. A type not listed leaves
+--- from the nearest field, on its runway.
+veafCampaignOps.BOMBER_RUNWAY_FIELDS = { ["B-1B"] = { "Akrotiri", "Gaziantep" } }
+
+--- How far from its target a field the bomber can taxi on is still chosen, in metres: a quarter of what it flies in
+--- `RAID_TIMEOUT`, so that the way there and back takes half of it, the take-off, the climb and a hold the rest.
+veafCampaignOps.BOMBER_FIELD_REACH = veafCampaignOps.RAID_TIMEOUT * veafCampaignOps.BOMBER_SPEED / 4
+
 --- How far below its cruise altitude a raid's flight may still be and hold, in metres: a flight still climbing
 --- out of its field does not hold (2026-11-16: with the hold over the field, both pushed straight after take-off).
 veafCampaignOps.HOLD_ALTITUDE_SLACK = 1000
@@ -2031,20 +2043,43 @@ end
 
 --- Where a raid leaves from: the side's airfield zone nearest the target that is at least
 --- `bombers.min_distance` from it, so that the defenders have the time to intercept, and that no enemy air
---- defence covers (`canTakeOffFrom`).
+--- defence covers (`canTakeOffFrom`). For a bomber type `BOMBER_RUNWAY_FIELDS` lists, the nearest such field it is
+--- known to taxi on, within `BOMBER_FIELD_REACH`; with none, the nearest field, the bomber starting in the air over it.
 --- @return table|nil the zone
+--- @return boolean true when the bomber starts in the air over it
 function veafCampaignOps.raidOrigin(side, target)
-  local best, bestDistance = nil, nil
+  local bomber = veafCampaignOps.aircraft(side, "bomber")
+  local fields = bomber and veafCampaignOps.BOMBER_RUNWAY_FIELDS[bomber.type]
+  local fits = {}
+  for _, name in ipairs(fields or {}) do
+    fits[name] = true
+  end
+  local best, bestDistance, fitting, fittingDistance = nil, nil, nil, nil
   local minimum = veafCampaign.setting("bombers", "min_distance")
   for _, zone in ipairs(veafCampaign.zoneList) do
     if zone.placed and zone.entry.owner == side and zone.entry.airbase then
       local d = distance2d(zone:getCenter(), target:getCenter())
-      if d >= minimum and (not bestDistance or d < bestDistance) and veafCampaignOps.canTakeOffFrom(side, zone) then
-        best, bestDistance = zone, d
+      local nearer = not bestDistance or d < bestDistance
+      local fitsNearer = fits[zone.entry.airbase]
+        and d <= veafCampaignOps.BOMBER_FIELD_REACH
+        and (not fittingDistance or d < fittingDistance)
+      if d >= minimum and (nearer or fitsNearer) and veafCampaignOps.canTakeOffFrom(side, zone) then
+        if nearer then
+          best, bestDistance = zone, d
+        end
+        if fitsNearer then
+          fitting, fittingDistance = zone, d
+        end
       end
     end
   end
-  return best
+  if not fields then
+    return best, false
+  end
+  if fitting then
+    return fitting, false
+  end
+  return best, best ~= nil
 end
 
 --- The zone of the target's side whose air defence covers the target and has the most of it: what a raid's
@@ -2233,7 +2268,7 @@ end
 --- (FIX-CAMPAIGN-RAID-EFFECTIVENESS 01)
 --- @return table|nil the raid's record
 function veafCampaignOps.sendRaid(side, target, purchased, alone)
-  local origin = veafCampaignOps.raidOrigin(side, target)
+  local origin, airStart = veafCampaignOps.raidOrigin(side, target)
   if not (origin and veafCampaignOps.aircraft(side, "bomber")) then
     veafCampaign.debug(
       "DECISION",
@@ -2266,6 +2301,7 @@ function veafCampaignOps.sendRaid(side, target, purchased, alone)
     from = origin.name,
     purchased = purchased or nil,
     alone = alone or nil,
+    airStart = airStart or nil,
     startedAt = now,
     airdromeId = airbase and airbase:getID(),
     -- its flights leave one field together: the one-runway-start rule of spawnFlight does not hold them apart
@@ -2406,7 +2442,17 @@ function veafCampaignOps.spawnRaidBomber(record)
     params.hold = { x = record.hold.x, z = record.hold.z, flag = record.bomberFlag }
     params.speed = veafCampaignOps.STRIKE_SPEED
   end
-  record.name = veafCampaignOps.spawnFlight(record.side, "bomber", origin, "campaign_bomber", params, veafCampaignOps.BOMBER_ALTITUDE)
+  if record.airStart then
+    logger():info(
+      "the %s bomber starts in the air over [%s]: no field it is known to taxi on lies within %d km of [%s]",
+      record.side,
+      record.from,
+      math.floor(veafCampaignOps.BOMBER_FIELD_REACH / 1000),
+      record.target
+    )
+  end
+  record.name =
+    veafCampaignOps.spawnFlight(record.side, "bomber", origin, "campaign_bomber", params, veafCampaignOps.BOMBER_ALTITUDE, record.airStart)
   record.bomberAltitude = params.altitude
   if not record.name then
     return false

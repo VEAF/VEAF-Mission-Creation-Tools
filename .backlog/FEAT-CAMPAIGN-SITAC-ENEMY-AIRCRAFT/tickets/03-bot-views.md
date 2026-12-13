@@ -1,6 +1,6 @@
 # 03 — The bot views let the aircraft through
 
-Status: ⬜ ready
+Status: ✅ done — in [VEAF/DCSServerBot#14](https://github.com/VEAF/DCSServerBot/pull/14) (open, not merged yet; 153 plugin tests pass). Beyond the ticket: the live feed keeps the `aircraft` table of `campaignLivePlayers` and serves it on `/campaign/live`, which the site needs to move them.
 
 Repository: `VEAF/DCSServerBot`, campaign plugin (FEAT-CAMPAIGN-SITAC-UNITS ticket 02).
 

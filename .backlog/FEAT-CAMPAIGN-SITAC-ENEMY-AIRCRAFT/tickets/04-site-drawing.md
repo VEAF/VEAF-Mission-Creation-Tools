@@ -1,6 +1,6 @@
 # 04 — The website draws the enemy aircraft
 
-Status: ⬜ ready
+Status: ✅ done — in [VEAF/website-2026#281](https://github.com/VEAF/website-2026/pull/281) (open, not merged yet; 474 tests and the build pass; drawing and hover checked in the browser pane on a fixture). Still to do after the merge and the deploy: the check on veaf.org of the « Done when » (game master, advanced pilot, visitor).
 
 Repository: `VEAF/website-2026`, campaign map.
 

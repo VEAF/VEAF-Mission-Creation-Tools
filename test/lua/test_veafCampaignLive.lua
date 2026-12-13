@@ -1008,6 +1008,113 @@ function TestCampaignShop:test_a_resupply_helicopter_is_sold_for_a_building_past
   luaunit.assertEquals(veafCampaignEconomy.credits, 1000 - veafCampaignEconomy.price("resupply"))
 end
 
+--- A helicopter group whose single unit stands at `point` with `life`, as DCS answers for a wreck still in the world.
+local function helicopterWith(name, point, life, inAir)
+  dcs_mocks.addGroup(name, {
+    getUnits = function()
+      local unit = unitAt(point, { inAir = inAir })
+      unit.getLife = function()
+        return life
+      end
+      return { unit }
+    end,
+  })
+end
+
+-- FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 01: on 2026-12-12 a bought capture UH-1H aborted 5 s after its take-off at
+-- Jisr al-Shughur, no shot, no hit, and its 250 credits were lost; the buyer saw nothing more
+function TestCampaignShop:test_a_bought_helicopter_lost_near_its_start_is_refunded_and_another_can_be_bought()
+  veafCampaignEconomy.credits = 1000
+  local price = veafCampaignEconomy.price("capture")
+  luaunit.assertTrue(veafCampaignEconomy.buy({ "capture", "Poti" }))
+  luaunit.assertEquals(veafCampaignEconomy.credits, 1000 - price)
+  local record = veafCampaignOps.helicopters[#veafCampaignOps.helicopters]
+  helicopterWith(record.name, { x = record.start.x + 100, z = record.start.z }, 1, false)
+  veafCampaignOps.followHelicopter(record, 10)
+  luaunit.assertNil(record.done)
+  -- damaged at its take-off: the unit is still in the world, its life under 1
+  helicopterWith(record.name, { x = record.start.x + 300, z = record.start.z }, 0, true)
+  veafCampaignOps.followHelicopter(record, 20)
+  luaunit.assertTrue(record.done)
+  luaunit.assertEquals(veafCampaignEconomy.credits, 1000, "the shop's price back")
+  luaunit.assertEquals(#dcs_mocks.messagesContaining(veaf.t("campaign.shop.item.capture")), 2, "bought, then refunded")
+  -- what DCS still answered, for the next diagnosis
+  luaunit.assertEquals(#dcs_mocks.findLog("unit still in the world, life 0, in the air, 0 km from its start"), 1)
+  -- once only
+  veafCampaignOps.followHelicopter(record, 30)
+  luaunit.assertEquals(veafCampaignEconomy.credits, 1000)
+  -- and the next one can be bought
+  luaunit.assertTrue(veafCampaignEconomy.buy({ "capture", "Poti" }))
+  luaunit.assertEquals(veafCampaignEconomy.credits, 1000 - price)
+  luaunit.assertEquals(#self.helicopters, 2)
+end
+
+function TestCampaignShop:test_a_bought_helicopter_shot_down_on_its_way_is_not_refunded_and_another_can_be_bought()
+  veafCampaignEconomy.credits = 1000
+  local price = veafCampaignEconomy.price("capture")
+  luaunit.assertTrue(veafCampaignEconomy.buy({ "capture", "Poti" }))
+  local record = veafCampaignOps.helicopters[#veafCampaignOps.helicopters]
+  helicopterWith(record.name, { x = 30000, z = 0 }, 1, true)
+  veafCampaignOps.followHelicopter(record, 600)
+  veafCampaignOps.onFlightEvent({ id = world.event.S_EVENT_CRASH, initiator = { unitName = record.name .. " #1" } })
+  dcs_mocks.removeGroup(record.name)
+  veafCampaignOps.followHelicopter(record, 610)
+  luaunit.assertEquals(record.outcome, "destroyed")
+  luaunit.assertEquals(veafCampaignEconomy.credits, 1000 - price, "lost to the enemy on its way: nothing back")
+  luaunit.assertTrue(veafCampaignEconomy.buy({ "capture", "Poti" }))
+  luaunit.assertEquals(#self.helicopters, 2)
+end
+
+-- review of #1483: the farthest point seen counts, not the last
+function TestCampaignShop:test_a_bought_helicopter_that_flew_out_and_came_back_to_its_start_is_not_refunded()
+  veafCampaignEconomy.credits = 1000
+  local price = veafCampaignEconomy.price("capture")
+  luaunit.assertTrue(veafCampaignEconomy.buy({ "capture", "Poti" }))
+  local record = veafCampaignOps.helicopters[#veafCampaignOps.helicopters]
+  helicopterWith(record.name, { x = record.start.x + 30000, z = record.start.z }, 1, true)
+  veafCampaignOps.followHelicopter(record, 600)
+  helicopterWith(record.name, { x = record.start.x + 200, z = record.start.z }, 1, false) -- landed back where it left
+  veafCampaignOps.followHelicopter(record, 1200)
+  luaunit.assertEquals(record.outcome, "failed")
+  luaunit.assertEquals(veafCampaignEconomy.credits, 1000 - price)
+end
+
+-- review of #1483: DCS may not answer a group just spawned by its name, and that one may still fly and capture
+function TestCampaignShop:test_a_bought_helicopter_never_seen_alive_is_not_refunded()
+  veafCampaignEconomy.credits = 1000
+  local price = veafCampaignEconomy.price("capture")
+  luaunit.assertTrue(veafCampaignEconomy.buy({ "capture", "Poti" }))
+  local record = veafCampaignOps.helicopters[#veafCampaignOps.helicopters]
+  veafCampaignOps.followHelicopter(record, 10)
+  luaunit.assertEquals(record.outcome, "gone")
+  luaunit.assertEquals(veafCampaignEconomy.credits, 1000 - price)
+end
+
+function TestCampaignShop:test_a_helicopter_the_ai_paid_for_is_not_refunded_in_credits()
+  veafCampaignEconomy.credits = 1000
+  local record = veafCampaignOps.sendHelicopter("blue", veafCampaign.zones["Poti"], "capture")
+  veafCampaignOps.followHelicopter(record, 20) -- gone at its start, no purchase
+  luaunit.assertEquals(record.outcome, "gone")
+  luaunit.assertEquals(veafCampaignEconomy.credits, 1000)
+end
+
+-- FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 01: a refused click said it on screen only, so dcs.log could not tell a refusal
+-- from a click that never reached the shop
+function TestCampaignShop:test_a_refused_purchase_is_logged_with_its_reason()
+  luaunit.assertFalse(veafCampaignEconomy.buy({ "jtac", "Senaki" }))
+  luaunit.assertEquals(#dcs_mocks.findLog("refused %[jtac%] for %[Senaki%]: costs 300, 100 credits left"), 1)
+  luaunit.assertFalse(veafCampaignEconomy.buy({ "smoke", "Kobuleti" }))
+  luaunit.assertEquals(#dcs_mocks.findLog("refused %[smoke%] for %[Kobuleti%]: campaign.shop.refused_zone"), 1)
+  veafCampaignEconomy.credits = 1000
+  veafCampaign.zones["Kobuleti"].entry.owner = "red" -- no zone of ours to leave from
+  luaunit.assertFalse(veafCampaignEconomy.buy({ "capture", "Poti" }))
+  luaunit.assertEquals(#dcs_mocks.findLog("refused %[capture%] for %[Poti%]: campaign.shop.refused_spawn"), 1)
+  -- and a purchase made outside `buy`: the assault order's charge
+  veafCampaignEconomy.credits = 100
+  luaunit.assertFalse(veafCampaignEconomy.charge(300, "Assault"))
+  luaunit.assertEquals(#dcs_mocks.findLog("refused %[Assault%]: costs 300, 100 credits left"), 1)
+end
+
 function TestCampaignShop:test_kills_captures_and_deliveries_earn_credits()
   -- a kill earns half at once, the other half when the pilot lands at a friendly base (economy.landing_share)
   veafCampaignEconomy.onKill(kill("Zip"))
@@ -1414,6 +1521,13 @@ function TestCampaignUpgrades:test_a_bought_battery_joins_the_zone_s_garrison_at
   luaunit.assertEquals(#group.units, 5)
   luaunit.assertEquals(group.units[1].type, "Hawk ln")
   luaunit.assertEquals(#dcs_mocks.messagesContaining("Hawk battery"), 1)
+end
+
+-- FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 01: a refused upgrade is logged as well as told
+function TestCampaignUpgrades:test_a_refused_upgrade_is_logged_with_its_reason()
+  veafCampaignEconomy.credits = 0
+  luaunit.assertFalse(veafCampaignEconomy.buyUpgrade({ "hawk", "Kobuleti" }))
+  luaunit.assertEquals(#dcs_mocks.findLog("refused upgrade %[hawk%] for %[Kobuleti%]: costs %d+, 0 credits left"), 1)
 end
 
 function TestCampaignUpgrades:test_the_battery_is_in_the_world_at_once_when_its_zone_is_awake_in_its_record_when_asleep()

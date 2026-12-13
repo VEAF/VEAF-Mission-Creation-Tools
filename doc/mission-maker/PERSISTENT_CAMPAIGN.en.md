@@ -742,6 +742,9 @@ What the players buy is paid in credits, never from the [resources](#resources).
 The flight a purchase sends at once (a raid's bomber, the CAP, the strike), still on the ground `takeoff_timeout` (600 s) after its spawn, is taken away like the AI's: the purchase is refunded in credits, once, its raid ends with all its flights, and the side gets a message that says so ("Unescorted bomber raid could not take off from Hatay: taken away, 600 credits back").
 The escort, SEAD and BARCAP of an escorted raid leave afterwards: stuck on the ground, they are taken away the same way, with nothing back, since the bomber has left.
 The field sends no aeroplane for `grounded_seconds` (3,600 s), so that the next purchase does not get stuck at the same place.
+A bought helicopter (capture or resupply) lost before it got more than 5 km from its start (`veafCampaignOps.HELICOPTER_REFUND_RADIUS`) is refunded the same way, once; lost farther, shot down or not, it gives nothing back.
+On 2026-12-12 a bought capture UH-1H aborted 5 s after its take-off, no shot and no hit seen, and its 250 credits were lost.
+Every refused purchase is also written in `dcs.log` with its reason (`refused [capture] for [Bassel Al-Assad]: …`), and the line of a lost helicopter says what DCS still answers of it: whether its unit is still in the world, its life, in the air or on the ground, its distance from its start.
 
 ### Zone upgrades {#upgrades}
 

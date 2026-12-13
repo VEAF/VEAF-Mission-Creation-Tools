@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 — Rex's feedback on the Oronte campaign: one defect, a harder enemy, more life on the map
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 Origin: Rex (F-15E pilot) on Discord, evening of 2026-12-12, after flying the persistent campaign « Bouclier de l'Oronte » (mission 1, won that night at 21:45 UTC); passed on by David on 2026-12-13 (« retours de Rex à noter »).
 His overall verdict: the campaign is good, but still a bit too easy compared with Foothold.

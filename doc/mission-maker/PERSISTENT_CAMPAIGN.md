@@ -742,6 +742,9 @@ Ce que les joueurs achètent se paie en crédits, jamais sur les [ressources](#r
 Le vol qu'un achat fait partir aussitôt (le bombardier d'un raid, la CAP, la frappe), encore au sol `takeoff_timeout` (600 s) après son apparition, est retiré comme ceux de l'IA : l'achat est remboursé en crédits, une seule fois, son raid s'arrête avec tous ses vols, et le camp reçoit un message qui le dit (« Raid de bombardiers sans escorte n'a pas pu décoller de Hatay : retiré, 600 crédits rendus »).
 L'escorte, la SEAD et la BARCAP d'un raid escorté partent ensuite : restées au sol, elles sont retirées de la même façon, sans remboursement, puisque le bombardier, lui, est parti.
 Le terrain n'envoie plus d'avion pendant `grounded_seconds` (3 600 s), pour que l'achat suivant ne reste pas bloqué au même endroit.
+Un hélico acheté (capture ou ravitaillement) perdu avant de s'être éloigné de plus de 5 km de son départ (`veafCampaignOps.HELICOPTER_REFUND_RADIUS`) est remboursé de la même façon, une seule fois ; perdu plus loin, abattu ou non, il ne rend rien.
+Le 12/12/2026, un UH-1H de capture acheté a avorté 5 s après son décollage, sans tir ni coup reçu, et ses 250 crédits étaient perdus.
+Chaque achat refusé est aussi écrit dans `dcs.log` avec sa raison (`refused [capture] for [Bassel Al-Assad]: …`), et la ligne d'un hélico perdu dit ce que DCS en répond encore : unité encore présente ou non, sa vie, en vol ou au sol, sa distance au départ.
 
 ### Renforcer une zone {#upgrades}
 

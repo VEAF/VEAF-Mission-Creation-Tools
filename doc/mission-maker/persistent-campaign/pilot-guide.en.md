@@ -92,6 +92,8 @@ F10 → Other → VEAF → Campaign → **Shop**. Each item lists the zones it a
 
 Only one CAS flight and one SEAD flight are airborne at a time.
 If the bought aircraft (a raid's bomber, the CAP, the strike) has not taken off 10 minutes after its spawn, it is taken away and the side gets its credits back: a message says so.
+A bought capture or resupply helicopter lost before it has flown 5 km from its start gives its credits back too; shot down farther, it gives nothing.
+A refused purchase always says why, and nothing is charged.
 The **assault convoy** (300) is bought elsewhere: F10 → Other → VEAF → Campaign → Assaults, open to every pilot of the players' side.
 
 **Upgrade a zone.** Shop → Zone upgrades → one of your zones: a bought group (Hawk, NASAMS, IRIS-T, Patriot, Avenger, Rapier, Gepard, infantry, armour) joins the zone's garrison.

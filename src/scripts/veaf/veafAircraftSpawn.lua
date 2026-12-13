@@ -169,7 +169,7 @@ end
 --- Copied whole **but** its engagement tasks (`ENGAGE_TASK_IDS`): an engagement is a job, not an option,
 --- and the roles that read these options leave the engaging to the CAP watchdog or to their own task.
 --- The Mission Editor gives every CAP flight an `EngageTargets` (Air) with no distance bound; carried on
---- a `-cap`, it let DCS chase a leaving target 79 km from the CAP's zone, an order the watchdog never gave
+--- a `-cap`, it let DCS chase a leaving target 79 km from the centre of the CAP's zone, an order the watchdog never gave
 --- and could not take back (FIX-DCS-CHECKS-2026-12-07 ticket 02, measured 2026-12-07).
 ---
 --- @param points table|nil route points

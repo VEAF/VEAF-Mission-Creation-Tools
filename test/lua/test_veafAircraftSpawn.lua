@@ -313,7 +313,7 @@ end
 
 --- FIX-DCS-CHECKS-2026-12-07 ticket 02: a `veafSpawn-` CAP template's first waypoint carries the
 --- `EngageTargets` (Air, no distance bound) the Mission Editor gives a CAP flight. Copied as an option, it
---- let DCS chase a target the watchdog had no say over, 79 km out of the zone (R42, 2026-12-07).
+--- let DCS chase a target the watchdog had no say over, 79 km from the zone's centre (R42, 2026-12-07).
 function TestAircraftSpawnRouteReading:test_first_waypoint_options_leave_the_engagement_tasks_out()
   local tasks = { engageTask("EngageTargets", { "Air" }), engageTask("EngageTargetsInZone", { "Air" }) }
   for _, option in ipairs(templateOptions().params.tasks) do

@@ -150,6 +150,9 @@ A patrol built from a group template whose first waypoint carries no instruction
 settings its template's author intended (radar, ECM, rules of engagement). That case is reported in the
 DCS log, naming the template at fault.
 
+The engagement tasks of that first waypoint are not carried over: the Mission Editor adds one (`EngageTargets`, air targets, no distance limit) to every flight tasked CAP, and it let the patrol chase a target far beyond its zone.
+The patrol engages only what the watchdog picks for it.
+
 ### Spawn an AWACS {#awacs}
 
 ```

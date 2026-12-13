@@ -6,6 +6,10 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
+### [FEAT-CAMPAIGN-SITAC-RADIO-LISTEN](FEAT-CAMPAIGN-SITAC-RADIO-LISTEN/PRD.md) · 🔄
+
+Today one role, `ROLE_RADIO`, gates both hearing the live radio on the SITAC and sending. Add a listen-only role (`ROLE_RADIO_LISTEN`), with `ROLE_RADIO` including it and a radio ban removing only sending. Website-2026, one PR. Asked by David (2026-12-13), who accepted the four recommendations the same day; implementation started on website-2026 (branch `feature/campaign-sitac-radio-listen`).
+
 ### [FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY](FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY/PRD.md) · 🔄
 
 What « détecté » means on the SITAC: today an enemy ground unit is shown to the advanced pilot while its zone is reconnoitred or its convoy reported, no sensor involved, and the word clashes with the radar sense the ENEMY-AIRCRAFT lot will give it. Decided by David (2026-12-12): two levels, « renseigné » (garrison or convoy known: bought intelligence, spy, reported convoy) and « détecté » (each unit seen: low pass, drone, JTAC, and since ticket 04 a players' side radar). Ticket 04 done on the VMCT side; the in-game check by David is pending.

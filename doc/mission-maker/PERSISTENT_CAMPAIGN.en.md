@@ -15,7 +15,7 @@
   A neutral zone is taken by holding the ground: ground units of a single side staying there for `capture_seconds` (120 s by default) — CTLD 2 troops or crate, a convoy, a `_spawn` group, a Combined Arms vehicle, a **landed** helicopter.
   Landed helicopters alone take `helicopter_capture_seconds` (600 s), and leave a token garrison: what a helicopter carries, `helicopter_garrison` soldiers (6) and no vehicle, whatever the zone's size class.
   The F10 map and the situation show the time left until the zone is taken.
-  The situation (*Campaign* → *Situation*) also gives the time left before a depot's buildings are rebuilt ("depot rebuilt in 23 min"), before a destroyed factory building can be rebuilt by a delivery, and before an assault convoy of the reader's own side leaves ("red assault convoy leaves Senaki in 6 min"): the enemy's assaults stay unknown until their convoy is on the road.
+  The situation (*Campaign* → *Situation*) also gives the time left before a depot's buildings are rebuilt ("depot rebuilt in 23 min"), before a destroyed factory building can be rebuilt by a delivery, and before an assault convoy of the reader's own side leaves ("red assault convoy leaves Senaki in 6 min"; in French « colonne d'assaut du camp rouge »): the enemy's assaults stay unknown until their convoy is on the road.
   The new garrison appears at once.
   Its infantry holds one position, within `infantry_radius` (600 m) of the zone's centre, off the concrete and the buildings; armour and air defence keep the whole zone.
   A garrison already in the save keeps its positions: only a garrison drawn anew (a capture, a new draw) is placed this way.
@@ -240,6 +240,22 @@ A zone taken loses its battery and the new owner draws its own, as for the long 
 medium_range_sams: { per_side: 3, min_spacing: 60000 }
 zones:
   - { name: Hama, at: { airfield: Hama }, size: airfield, side: red, medium_range_sam: true }
+```
+
+### Point defence {#point-defence}
+
+Every garrison drawn for a red zone also gets one point defence launcher: a Tor M2 or a Pantsir S1 in the modern era, an SA-8 (Osa) in the cold war, nothing in WW2.
+Each launcher carries its own radar and fires alone.
+Before, only defence level 5 (an airfield) could draw a Tor or a Pantsir: the outposts of the front, at defence 3, had only Strelas, Shilkas and HQ-7s, and Rex found "no Tor M2 nor Pantsir" (2026-12-12).
+`garrison.point_defense` sets how many per side, `{ red: 1, blue: 0 }` by default; a number alone applies to both sides.
+Blue draws a Roland.
+A declared garrison (`garrison_list`) and the token garrison of a side whose reserve is empty get none.
+The launcher costs the side like any air defence unit of the garrison.
+
+```yaml
+dynamic:
+  garrison:
+    point_defense: { red: 2, blue: 1 }
 ```
 
 ## The mission's objectives {#objectives}
@@ -643,10 +659,11 @@ Its garrison comes group by group, about `wake_units_per_beat` (10) units per be
 
 ## Enemy air {#air}
 
-- **CAP**: the enemy keeps one CAP up per `air.cap_per_players` (2) players of the [opposition level](scripts/veafQraManager.en.md#opposition-level), over its front zone nearest our fighters.
+- **CAP**: the enemy keeps one CAP up per `air.cap_per_players` (1) players of the [opposition level](scripts/veafQraManager.en.md#opposition-level), over its front zone nearest our fighters.
   That level follows the **fighters** in the air: the players carrying a radar-guided air-to-air missile (the `air_to_air` follow, set by default when the mission follows nothing else). Helicopters and attack airplanes (A-10, Su-25, AV-8B…) do not count: when no fighter flies, no CAP takes off.
   Its patrol circle (40 km at most) stops 15 km short of our zones' air defence reach; when even a 5 km circle would be in their reach, it takes the next front zone, and does not fly when none suits: it does not throw itself at our SAMs.
   It engages our combat airplanes; a helicopter or an attack airplane it detects is engaged only on a draw of `air.cap_helicopter_chance` (25 %), made once per aircraft, as Foothold's `InvisibleA10` option.
+  Since 2026-12-13 it keeps one per fighter (one per two before): Foothold keeps two for one player, three for two. Its default CAP is a MiG-29S with four R-77, as Foothold's: on 2026-12-12 the CAP's MiG-29A fired only R-60s and R-73s before Rex's F-15E shot them down from 30 km.
   It also **goes for** a player it would engage who is out of its circle but within 30 km of it (`CAP_COMMIT_MARGIN`), and lets go when he leaves that distance; it does not follow him under the air defence of our zones. Before 2026-12-01 it engaged only what its own radar showed inside the circle (22 km over Hama), and a player at 40 km was never met. At most `air.max_flights` (6) flights are up at once, strikes and CAP together.
 - **Light sweeps**: with no fighter up, every minute a roll of `air.sweep_chance` (20 %) may send one light aeroplane (`air.<side>.sweep`: an L-39ZA with two R-60M by default; a Su-25 needs a loadout of the shipped list) after the nearest helicopter or attack airplane within 50 km of a zone of the enemy side, from its nearest usable airfield. It is paid from the side's stock like any sortie, and `air.sweep_cooldown_seconds` (1,800 s) must pass before the next one. It attacks that player's group only.
 - **Strikes**: every `air.strike_seconds` (900 s), a CAS strike (on the zone with the most units) or a SEAD strike (on the one with the most air defence), in turn, on a zone bordering the enemy's territory.
@@ -660,6 +677,7 @@ Its garrison comes group by group, about `wake_units_per_beat` (10) units per be
   A **SEAD** flight takes off all the same: putting that defence out is its job, and what it destroys frees the field for the strikes.
   Otherwise the sortie leaves from another airfield, or does not leave, and `dcs.log` says so (`[CAMPAIGN DECISION] nothing of red takes off from [Senaki]: it is under the air defence of [Kobuleti]`).
   `air.max_flights` (6) flights in the air at most per side.
+- **Pilots' skill**: every aeroplane the campaign flies (the AI's CAP, strikes, raids, sweeps and Hunter, and the flights bought in the shop) has the skill `air.skill`, `Excellent` by default (`High` before 2026-12-13); DCS's values are `Average`, `Good`, `High`, `Excellent` and `Random`.
 - **Hunter**: a player flying a fighter on a kill streak (between 8 and 16 on the ground, or between 4 and 8 in the air, drawn once per life) then has a 10 % chance at every kill to have two enemy fighters scrambled at that player, whose side is told.
 
 Aircraft are declared by type and loadout **by the name** the Mission Editor gives it; the tools check both and turn them into pylons, so the mission needs no aircraft template.
@@ -668,7 +686,7 @@ Aircraft are declared by type and loadout **by the name** the Mission Editor giv
 dynamic:
   air:
     red:
-      cap:  { type: MiG-29A, loadout: "R-73*2,R-60M*2,R-27R*2", count: 2 }
+      cap:  { type: MiG-29S, loadout: "R-77*4,R-73*2,Fuel-1500", count: 2 }
       cas:  { type: Su-25, loadout: "FAB-250*4,UB-13*2,R-60M*2,Fuel*2", count: 2 }
       sead: { type: MiG-27K, loadout: "Kh-25MPU*2,R-60M*2,Fuel", count: 2 }
     blue:
@@ -676,6 +694,7 @@ dynamic:
 ```
 
 These are the defaults, made for the `MODERN` era: a campaign of another era declares its own.
+A `COLD_WAR` campaign keeps the MiG-29A with `R-73*2,R-60M*2,R-27R*2` for red's CAP on its own: the R-77 entered service in the 1990s.
 An unknown loadout is refused by `campaign validate`, with the list of the type's loadouts.
 
 ## Credits and shop {#shop}
@@ -1232,6 +1251,7 @@ garrison_types:
 | `garrison.wander_range` | 400 | metres: a platoon wanders this far from where it was drawn, never beyond 80% of the zone's radius |
 | `garrison.pause` | 600 | seconds between two moves of a platoon, between half and one and a half times this |
 | `garrison.disperse_seconds` | 90 | seconds an attacked platoon scatters for (DCS's "disperse on attack" option); 0: it does not scatter |
+| `garrison.point_defense` | `{ red: 1, blue: 0 }` | [point defence](#point-defence) launchers added to every drawn garrison, per side; a number alone applies to both |
 | `supply` | `[red]` | the sides whose AI helicopters capture and resupply |
 | `supply_seconds` | 600 | interval between two helicopters of a side |
 | `max_helicopters` | 2 | a side's supply helicopters in the air |
@@ -1250,7 +1270,7 @@ garrison_types:
 | `helicopter` | `{red: Mi-8MT, blue: UH-1H}` | each side's helicopter type |
 | `supply_crate` | `Zone supplies` | the name of the CTLD 2 crate that resupplies |
 | `hunter` | `{enabled: true, ground_kills: 8, air_kills: 4, chance: 10}` | the Hunter |
-| `air` | see [enemy air](#air) | `strike_seconds` (900), `max_flights` (6), `cap_per_players` (2), `cap_helicopter_chance` (25), `sweep_chance` (20), `sweep_cooldown_seconds` (1800), and each side's aircraft (`cap`, `cas`, `sead`, `bomber`, `sweep`) |
+| `air` | see [enemy air](#air) | `strike_seconds` (900), `max_flights` (6), `cap_per_players` (1), `cap_helicopter_chance` (25), `sweep_chance` (20), `sweep_cooldown_seconds` (1800), `skill` (`Excellent`), and each side's aircraft (`cap`, `cas`, `sead`, `bomber`, `sweep`) |
 | `economy` | see [the shop](#shop) | `start_credits`, `kill_ground`, `kill_sam` (30), `kill_air` (50), `kill_building` (100), `rescue` (200), `capture`, `delivery`, `prices`, `tanker`, `credits_per_point` (6), `demolition` (100), `warehouse_delivery` (50), `landing_share` (50), `upgrades_per_zone` (2) |
 | `tasks` | see [the tasks](#tasks) | `count`, `refresh_seconds`, `air_kills`, `rewards` (`attack`, `capture`, `resupply`, `air`, `intercept`) |
 | `intel` | see [intelligence](#intel) | `hidden`, `seconds`, `overflight_altitude`, `spy_troops`, `spy_range` |

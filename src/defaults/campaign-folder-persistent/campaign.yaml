@@ -76,6 +76,7 @@ dynamic:
     wander_range: 400    # metres from where a platoon was drawn that it wanders, and never beyond 80% of the zone's radius
     pause: 600           # seconds between two moves of a platoon, between half and one and a half times this
     disperse_seconds: 90 # seconds a platoon scatters when attacked (DCS's "disperse on attack"); 0 = it does not scatter
+    point_defense: { red: 1, blue: 0 } # Tor M2 or Pantsir S1 (red, modern), Roland (blue) added to every drawn garrison
   reach_wake_margin: 20000
   front_depth: 40000
   takeoff_threat_range: 40000

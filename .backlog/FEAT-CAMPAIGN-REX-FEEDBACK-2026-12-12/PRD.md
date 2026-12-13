@@ -11,7 +11,7 @@ His overall verdict: the campaign is good, but still a bit too easy compared wit
 |---|---|---|
 | 01 | [A bought capture helicopter dies at once, and no other can be bought](tickets/01-capture-helicopter-lost.md) | fix |
 | 02 | [Enemy fighters spawn under the players' noses](tickets/02-enemy-fighters-spawn-overhead.md) | fix (low) |
-| 03 | [A harder enemy: Tor M2, Pantsir, fighters that bother](tickets/03-harder-enemy.md) | feature |
+| 03 | [A harder enemy: Tor M2, Pantsir, fighters that bother](tickets/03-harder-enemy.md) | feature: a Tor M2 or a Pantsir in every red garrison, MiG-29S with R-77, one CAP per fighter, `Excellent` pilots; in review, in-game check pending |
 | 04 | [Friendly assault convoys that leave on their own and need the players](tickets/04-friendly-assaults.md) | feature |
 | 05 | [Events: a JTAC on an objective, a convoy calling for support](tickets/05-events.md) | feature |
 | 06 | [Civilian traffic to blur the search for enemy convoys](tickets/06-civilian-traffic.md) | feature |

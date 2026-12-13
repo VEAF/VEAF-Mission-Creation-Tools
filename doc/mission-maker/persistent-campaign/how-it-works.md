@@ -13,6 +13,7 @@ Chaque zone a un camp (bleu, rouge ou neutre), une garnison, et des liaisons ave
 - Une zone dont la garnison est détruite devient **neutre**. Elle ne change jamais de camp d'un coup.
 - On prend une zone neutre en y tenant le terrain : unités au sol d'un seul camp, sans ennemi dans la zone.
   Le temps de prise est de `capture_seconds` (120 s). Avec des hélicoptères posés seuls, il est de `helicopter_capture_seconds` (600 s), et la garnison reste symbolique.
+- En ère moderne, chaque garnison rouge tirée au sort compte un Tor M2 ou un Pantsir S1 (`garrison.point_defense`), avant-postes compris.
 - La nouvelle garnison apparaît aussitôt, et un aérodrome pris passe au camp du preneur, avec ses slots.
 - Les véhicules d'une garnison se déplacent dans leur zone de temps en temps, par pelotons, et se dispersent quand on les attaque. L'infanterie, la défense sol-air et les bâtiments restent en place.
 - Un pilote éjecté n'est l'ennemi de personne : il ne tient ni ne conteste une zone, et n'arrête aucun convoi.
@@ -70,7 +71,7 @@ Les tables complètes sont dans [Crédits et boutique](../PERSISTENT_CAMPAIGN.md
 
 ## L'aviation ennemie {#air}
 
-- **La CAP se règle sur nos chasseurs.** Elle compte les joueurs en l'air qui emportent un missile air-air à guidage radar : une CAP par tranche de 2 joueurs (`air.cap_per_players`). Hélicoptères et avions d'attaque (A-10, Su-25, AV-8B) ne comptent pas : s'ils sont seuls en l'air, aucune CAP ne décolle.
+- **La CAP se règle sur nos chasseurs.** Elle compte les joueurs en l'air qui emportent un missile air-air à guidage radar : une CAP par joueur (`air.cap_per_players`), un MiG-29S armé de R-77 par défaut. Hélicoptères et avions d'attaque (A-10, Su-25, AV-8B) ne comptent pas : s'ils sont seuls en l'air, aucune CAP ne décolle.
 - **Elle se place face à nos chasseurs**, au-dessus de la première zone du front qui n'est pas sous nos SAM. Son cercle s'arrête 15 km avant leur portée : elle ne se jette pas dans nos défenses.
 - **Hélicoptères et A-10 sont rarement pris pour cible** : un tirage à 25 % (`air.cap_helicopter_chance`), fait une fois par appareil.
 - **Balayages légers.** Quand aucun chasseur n'est en l'air, un avion léger peut partir (20 % de chance par minute, `air.sweep_chance`).

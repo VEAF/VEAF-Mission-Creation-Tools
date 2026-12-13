@@ -186,7 +186,7 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   -- every minute while no fighter is up, then a cooldown
   -- FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 03 (Rex, 2026-12-12: the enemy aircraft are not much of a bother compared with
   -- Foothold, whose red keeps 2 CAP up for 1 player, 3 for 2, 4 for 3): `cap_per_players` 2 until then; `skill`, the
-  -- skill of the aeroplanes the AI flies (`veafCampaignOps.spawnFlight`), was "High"; Foothold's blue flies "Excellent"
+  -- skill of the aeroplanes `veafCampaignOps.spawnFlight` spawns, the AI's and those bought in the shop, was "High"; Foothold's blue flies "Excellent"
   air = {
     strike_seconds = 900,
     max_flights = 6,

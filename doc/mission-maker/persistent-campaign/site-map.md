@@ -161,7 +161,7 @@ Un clic ouvre le panneau de coordonnées, avec le type, depuis quand l'unité es
 Une unité de garnison détruite reste grise d'une soirée à l'autre, jusqu'à ce qu'une livraison la remette en état : elle reprend alors sa couleur.
 Un véhicule de convoi ou un avion détruit ne reste que jusqu'à la fin de la mission en cours.
 
-Le curseur **Pertes depuis**, en bas à gauche de la carte, ne garde que les pertes récentes : aucune, 15 min, 30 min, 1 h, 2 h, 6 h, 24 h, ou toujours.
+Le curseur **Pertes depuis**, en bas à droite de la carte, ne garde que les pertes récentes : aucune, 15 min, 30 min, 1 h, 2 h, 6 h, 24 h, ou toujours.
 « Toujours » est le réglage par défaut : il montre tout ce que la sauvegarde garde encore, donc pas plus loin que les règles ci-dessus.
 Une perte dont l'heure n'est pas connue n'apparaît qu'à « toujours ».
 Le navigateur retient la position du curseur, comme le fond de carte et les couches masquées.

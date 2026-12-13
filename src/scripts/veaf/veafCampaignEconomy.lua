@@ -642,19 +642,23 @@ local DETECTING = { overflight = true, jtac = true }
 function veafCampaignEconomy.reveal(zone, seconds, how)
   local now = timer.getTime()
   local untilTime = now + (seconds or veafCampaign.setting("intel", "seconds"))
-  local already
+  local informed = veafCampaign.isRevealed(zone)
+  local detecting = DETECTING[how] and not veafCampaign.isDetected(zone)
   if DETECTING[how] then
-    already = veafCampaign.isDetected(zone)
     zone.detectedUntil = math.max(zone.detectedUntil or 0, untilTime)
-  else
-    already = veafCampaign.isRevealed(zone)
   end
   zone.revealedUntil = math.max(zone.revealedUntil or 0, untilTime)
   zone:draw()
-  if not already then
+  local by = veaf.t("campaign.intel.by_" .. how)
+  if not informed then
+    -- a reveal counts the zone once, whatever level it gives
     veafCampaignEconomy.counters.reveals = veafCampaignEconomy.counters.reveals + 1
-    tell("campaign.intel.revealed", veafCampaign.zoneTitle(zone.name), veaf.t("campaign.intel.by_" .. how))
+    tell("campaign.intel.revealed", veafCampaign.zoneTitle(zone.name), by)
     logger():info("zone [%s] revealed by %s", zone.name, how)
+  elseif detecting then
+    -- the garrison was known already: what is new is each unit, on the web map
+    tell("campaign.intel.detected", veafCampaign.zoneTitle(zone.name), by)
+    logger():info("zone [%s] detected by %s", zone.name, how)
   end
 end
 

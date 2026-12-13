@@ -1783,9 +1783,23 @@ function TestCampaignIntel:test_a_low_overflight_of_an_informed_zone_detects_it(
   coalition.getPlayers = function(side)
     return side == BLUE and { unitAt({ x = 100500, y = 300 }) } or {}
   end
+  local reveals = veafCampaignEconomy.counters.reveals
   veafCampaignEconomy.checkOverflights()
   luaunit.assertTrue(veafCampaign.isDetected(senaki))
-  luaunit.assertEquals(#dcs_mocks.messagesContaining("overflight"), 1)
+  -- the garrison was already known: the message says what is new, its units spotted, and the zone counts once
+  luaunit.assertEquals(#dcs_mocks.messagesContaining("garrison is known"), 1)
+  luaunit.assertEquals(#dcs_mocks.messagesContaining("units are spotted (overflight)"), 1)
+  luaunit.assertEquals(veafCampaignEconomy.counters.reveals, reveals)
+end
+
+function TestCampaignIntel:test_a_first_detection_says_the_garrison_is_known_and_counts_once()
+  start({ air = {} })
+  local senaki = veafCampaign.zones["Senaki"]
+  local reveals = veafCampaignEconomy.counters.reveals
+  veafCampaignEconomy.reveal(senaki, 600, "jtac")
+  luaunit.assertEquals(#dcs_mocks.messagesContaining("garrison is known"), 1)
+  luaunit.assertEquals(#dcs_mocks.messagesContaining("units are spotted"), 0)
+  luaunit.assertEquals(veafCampaignEconomy.counters.reveals, reveals + 1)
 end
 
 function TestCampaignIntel:test_a_detection_survives_a_restart_with_the_time_it_had_left()

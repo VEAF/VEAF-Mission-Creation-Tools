@@ -1,6 +1,6 @@
 # CHORE-CAMPAIGN-FOLLOWUPS-2026-12-07 — what the control session left open on 2026-12-06
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 
 The loose ends of the evening of 2026-12-06 that are not a feature, kept in one lot so none is forgotten. David's plan: a release on 2026-12-07, these after it.
 

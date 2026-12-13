@@ -165,6 +165,7 @@ Le curseur **Pertes depuis**, en bas à droite de la carte, ne garde que les per
 « Toujours » est le réglage par défaut : il montre tout ce que la sauvegarde garde encore, donc pas plus loin que les règles ci-dessus.
 Une perte dont l'heure n'est pas connue n'apparaît qu'à « toujours ».
 Le navigateur retient la position du curseur, comme le fond de carte et les couches masquées.
+La carte d'une copie, dans l'historique des sauvegardes, n'a pas de curseur : elle montre toutes les pertes de la copie, datées depuis l'heure de la copie.
 
 ### Le soutien, les joueurs, les éjectés {#support-players}
 

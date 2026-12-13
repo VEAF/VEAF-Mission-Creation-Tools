@@ -165,6 +165,7 @@ The **Losses since** slider, at the bottom right of the map, keeps only the rece
 "Always" is the default: it shows everything the save still carries, so no further back than the rules above.
 A loss whose time is not known appears only at "always".
 The browser remembers the slider's position, like the base map and the hidden layers.
+The map of a copy, in the save history, has no slider: it shows all the copy's losses, aged from when the copy was written.
 
 ### Support, players, ejected pilots {#support-players}
 

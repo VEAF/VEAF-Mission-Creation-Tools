@@ -2283,6 +2283,10 @@ veaf.i18nCatalog = {
     fr = "%s n'a pas pu décoller de %s : retiré, %d crédits rendus, solde %d",
     en = "%s could not take off from %s: taken away, %d credits back, balance %d",
   },
+  ["campaign.shop.refund_lost_at_start"] = {
+    fr = "%s perdu près de %s, avant de s'en éloigner : %d crédits rendus, solde %d",
+    en = "%s lost near %s before it got away: %d credits back, balance %d",
+  },
   ["campaign.shop.too_expensive"] = {
     fr = "%s coûte %d crédits, la coalition n'en a que %d.",
     en = "%s costs %d credits; the coalition has %d.",

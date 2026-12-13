@@ -694,11 +694,55 @@ function veafCampaignOps.landingSpot(zone)
   return center
 end
 
+--- How far from its start a bought helicopter may be lost and still give its credits back: one lost before it got
+--- away never began its job, as a bought flight that never took off (FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK 01). On
+--- 2026-12-12 a bought capture UH-1H aborted 5 s after its take-off at Jisr al-Shughur, no shot and no hit seen, and its
+--- 250 credits were lost (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 01). One lost farther, to the enemy or not, gives nothing.
+veafCampaignOps.HELICOPTER_REFUND_RADIUS = 5000
+
+--- Give a bought helicopter's credits back when it ended without its job, last seen within `HELICOPTER_REFUND_RADIUS` of
+--- its start; a record never seen alive counts as at its start.
+local function refundIfLostAtStart(record)
+  if not (record.purchase and veafCampaignEconomy and veafCampaignEconomy.refund) then
+    return
+  end
+  if record.outcome == "delivered" or record.outcome == "captured" or record.outcome == "aborted" then
+    return
+  end
+  local last = record.lastPoint or record.start
+  if last and record.start and distance2d(last, record.start) > veafCampaignOps.HELICOPTER_REFUND_RADIUS then
+    return
+  end
+  veafCampaignEconomy.refund(record.purchase, record.from, "campaign.shop.refund_lost_at_start")
+end
+
+--- What DCS still answers of a helicopter the follower takes for lost, for the log: on 2026-12-12 the UH-1H said "gone,
+--- the group no longer exists" had its crew bail out 6 s later and crashed 2 minutes later.
+local function lostState(record)
+  local ok, state = pcall(function()
+    local group = Group.getByName(record.name)
+    local units = group and group:isExist() and group:getUnits()
+    local unit = type(units) == "table" and units[1]
+    if not (unit and unit:isExist()) then
+      return "no unit of it left in the world"
+    end
+    local point = unit:getPoint()
+    return string.format(
+      "unit still in the world, life %s, %s, %d km from its start",
+      tostring(unit:getLife()),
+      unit:inAir() and "in the air" or "on the ground",
+      record.start and math.floor(distance2d(point, record.start) / 1000) or -1
+    )
+  end)
+  return ok and state or "no unit of it left in the world"
+end
+
 --- Close a helicopter's record, and take the helicopter away.
 local function finish(record, outcome)
   record.done, record.outcome = true, outcome
   destroyGroup(record.name)
   veafCampaignOps.rememberHelicopter(record)
+  refundIfLostAtStart(record)
   if outcome == "failed" then
     veafCampaignOps.counters.helicoptersFailed = veafCampaignOps.counters.helicoptersFailed + 1
   end
@@ -727,12 +771,15 @@ function veafCampaignOps.followHelicopter(record, now)
     veafCampaignOps.counters.helicoptersFailed = veafCampaignOps.counters.helicoptersFailed + 1
     veafCampaignOps.rememberHelicopter(record)
     if record.outcome == "destroyed" then
-      logger():info("supply helicopter [%s] to [%s] destroyed", record.name, record.to)
+      logger():info("supply helicopter [%s] to [%s] destroyed: %s", record.name, record.to, lostState(record))
     else
-      logger():info("supply helicopter [%s] to [%s] gone: the group no longer exists and no death of it was seen", record.name, record.to)
+      logger():info("supply helicopter [%s] to [%s] gone, no death of it seen: %s", record.name, record.to, lostState(record))
     end
+    refundIfLostAtStart(record)
     return
   end
+  local point = unit:getPoint()
+  record.lastPoint = { x = point.x, z = point.z }
   local inAir = unit:inAir()
   local landedHere = not inAir and distance2d(unit:getPoint(), target:getCenter()) <= (target.entry.radius or 2000)
   if inAir then

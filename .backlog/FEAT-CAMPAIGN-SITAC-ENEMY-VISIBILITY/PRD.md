@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY — which enemy ground units the SITAC shows, and what « détecté » means
 
-Status: ⬜ ready
+Status: 🔄 in progress
 
 Origin: David, 2026-12-12: « la visibilité des unités ennemies (que signifie "détecté" ?) ».
 

@@ -1,6 +1,6 @@
 # FIX-CAMPAIGN-BOMBER-OWN-BOMB — a campaign B-1B shot down by its own GBU-38
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 
 Split from FIX-CAMPAIGN-RAID-EFFECTIVENESS (David, 2026-12-08: merge that lot, this one apart).
 
@@ -21,3 +21,7 @@ Why. Leads, none checked: the route `armGuidedBomber` gives (from where it is, t
 ## Tickets
 
 1. [01 — find the cause](tickets/01-find-the-cause.md)
+
+## State (2026-12-13)
+
+The code shows no cause (ticket 01): the route does not turn the bomber into its bombs, it flies on along their track, and the bomber group has one aircraft. In debug mode, a campaign bomber and its nearest bomb are now logged every second after each release (`RELEASE_TRACK_SECONDS`), and the case is in `known-limitations.yaml`. Waiting for a raid in David's DCS to measure which lead holds; ticket 01 gives the deadlines and how to read the lines.

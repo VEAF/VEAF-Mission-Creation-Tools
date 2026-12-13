@@ -2802,3 +2802,24 @@ limitations:
     An in-game check through the bridge, at the same take-off point, is the measure still to take.
   cost: |
     250 credits lost by the players, and a capture they could not explain (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 ticket 01).
+- id: bomber-hit-by-its-own-guided-bomb
+  kind: dcs
+  area: scripting
+  title: "An AI B-1B was hit by one of its own GBU-38 seconds after releasing it"
+  measured: "2026-12-08"
+  symptom: |
+    Raid 5 of FIX-CAMPAIGN-RAID-EFFECTIVENESS, on a local server: a lone B-1B with 84 GBU-38, ROE open
+    fire, one `AttackUnit` per garrison vehicle, at 8 147 m and about 220 m/s straight at Idlib. It
+    released one GBU-38 at t = 834 s and one at t = 835 s, 28.4 and 28.2 km from its aim. At t = 841 s
+    DCS sent a `hit` event with the B-1B as both initiator and target, weapon GBU-38; then the AI
+    aborted, the engines stopped and the crew ejected. One bomb ended 26 km from the aim, some 2 km
+    on from where both were released. No bomber was hit in the two other raids of that day that
+    released GBU-38 (26 to 33 km out), nor in the B-1B attack tests of the same lot at 7 000 m
+    (releases from about 25 km).
+    Not established: why. The bomber's track and the bombs' positions between the release and the hit
+    were not recorded.
+  workaround: |
+    None known. With the campaign's debug mode on, a campaign bomber and its nearest bomb are now logged
+    every second after each release (`RELEASE_TRACK_SECONDS`), to measure it on the next raid.
+  cost: |
+    The bomber and its 82 remaining bombs lost; nothing of the garrison hit (17 → 17).

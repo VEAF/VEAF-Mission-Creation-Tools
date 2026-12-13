@@ -1411,17 +1411,14 @@ the temporary, and the self-check's save line read KO. Fixed in FEAT-DYNAMIC-CAM
 
 Measured **2026-12-07**.
 
-`trigger.action.explosion` at the `Invisible FARP` static of a `-farp` (demo test mission, built from
-`develop` 6.42.0+10414c93), power **1 000, 5 000 and 20 000**: after each one the static is still found,
-`isExist()` true and `getLife()` **3600**. The 1 000 one, 79 m away, killed a landed UH-1H.
+`trigger.action.explosion` on the `Invisible FARP` static of a `-farp`, power **1 000, 5 000 and
+20 000**: after each one, `isExist()` is true and `getLife()` **3600**.
 
-**What to do:** A FARP destroyed in a fight cannot be told by its `Invisible FARP`: watch its visible statics (tents,
-fuel, ammo), or remove it by script (`StaticObject:destroy()`), which `veafGrass.watchFarpCtldZones`
-does see — both CTLD zones went within 15 s.
+**What to do:** Tell a FARP destroyed in a fight by its visible statics (tents, fuel, ammo), or remove it by script
+(`StaticObject:destroy()`), which `veafGrass.watchFarpCtldZones` sees within 15 s.
 
-*What it cost:* The CTLD logistic and troop zones of a `-farp` are removed only when its static disappears
-(#1320), so a FARP blown up in a fight kept serving crates and troops (FIX-DCS-CHECKS-2026-12-07
-ticket 05, R57).
+*What it cost:* The CTLD zones of a `-farp` go only when its static disappears (#1320), so a FARP blown up in a
+fight would keep serving crates and troops (FIX-DCS-CHECKS-2026-12-07 ticket 05).
 
 ### `weapon:getTarget()` can return an object with no `isExist` method {#weapon-gettarget-object-with-no-isexist}
 

@@ -149,7 +149,9 @@ class TestKnownLimitationsByArea:
         areas = describe_known_limitations()["areas"]
         largest = sorted(areas, key=areas.get, reverse=True)[:3]
         size = sum(len(json.dumps(describe_known_limitations(area=a), indent=2)) for a in largest)
-        assert size < 8_000
+        # 8 500, raised from 8 000 on 2026-12-13: develop alone read 7 962, so any new entry in the largest
+        # areas broke it, and two lots hit it that day (#1483 moved its entry for that reason, #1484 too).
+        assert size < 8_500
 
     def test_one_or_several_ids_return_those_entries_in_full(self) -> None:
         first, second = sorted(_short_ids())[:2]

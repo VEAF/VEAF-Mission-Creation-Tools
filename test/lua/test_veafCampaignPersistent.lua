@@ -2171,4 +2171,154 @@ function TestCampaignReinforce:test_a_side_whose_resources_are_not_counted_gets_
   luaunit.assertEquals(veafCampaign.zones["Senaki"]:strengthPercent(), 100)
 end
 
+-- FIX-CAMPAIGN-CONVOY-INTEL-REMINDER: a pilot who joins late hears of the enemy columns on the road, and the
+-- targeted side hears once that an assault column closes in.
+TestCampaignConvoyIntelReminder = { setUp = setUpSuite, tearDown = tearDownSuite }
+
+--- A player's aircraft as the event handler hands it over, in group 42.
+local function pilotOf(side, name)
+  return {
+    getName = function()
+      return name or "Hog 1"
+    end,
+    getPlayerName = function()
+      return "Zip"
+    end,
+    getCoalition = function()
+      return side
+    end,
+    getGroup = function()
+      return {
+        getID = function()
+          return 42
+        end,
+      }
+    end,
+  }
+end
+
+local function groupMessages()
+  local found = {}
+  for _, message in ipairs(dcs_mocks.messages) do
+    if message.fn == "outTextForGroup" and message.target == 42 then
+      table.insert(found, message.text)
+    end
+  end
+  return found
+end
+
+function TestCampaignConvoyIntelReminder:test_a_pilot_taking_a_slot_hears_of_a_reported_column()
+  veafCampaign.data = persistentData()
+  veafCampaign.initialize()
+  table.insert(
+    veafCampaign.convoys,
+    { name = "Senaki - Kobuleti assault", side = "red", from = "Senaki", to = "Kobuleti", reported = true, lastDistance = 23400 }
+  )
+  dcs_mocks.messages = {}
+  veafCampaign.onPlayerBirth({ dcsInitiator = pilotOf(coalition.side.BLUE) })
+  local texts = groupMessages()
+  luaunit.assertEquals(#texts, 1)
+  luaunit.assertStrContains(texts[1], "Senaki")
+  luaunit.assertStrContains(texts[1], "Kobuleti")
+  luaunit.assertStrContains(texts[1], "23 km")
+end
+
+function TestCampaignConvoyIntelReminder:test_nothing_of_a_column_not_reported_ended_or_his_own()
+  veafCampaign.data = persistentData()
+  veafCampaign.initialize()
+  table.insert(veafCampaign.convoys, { name = "a", side = "red", from = "Senaki", to = "Kobuleti", reported = false })
+  table.insert(veafCampaign.convoys, { name = "b", side = "red", from = "Poti", to = "Kobuleti", reported = true, ended = true })
+  table.insert(veafCampaign.convoys, { name = "c", side = "blue", from = "Kobuleti", to = "Senaki", reported = true })
+  dcs_mocks.messages = {}
+  veafCampaign.onPlayerBirth({ dcsInitiator = pilotOf(coalition.side.BLUE) })
+  luaunit.assertEquals(#groupMessages(), 0, "nothing sent when there is no column to tell")
+end
+
+function TestCampaignConvoyIntelReminder:test_birth_and_player_enter_together_tell_once()
+  veafCampaign.data = persistentData()
+  veafCampaign.initialize()
+  table.insert(veafCampaign.convoys, { name = "a", side = "red", from = "Senaki", to = "Kobuleti", kind = "supply", reported = true })
+  dcs_mocks.messages = {}
+  veafCampaign.onPlayerBirth({ dcsInitiator = pilotOf(coalition.side.BLUE) })
+  veafCampaign.onPlayerBirth({ dcsInitiator = pilotOf(coalition.side.BLUE) })
+  luaunit.assertEquals(#groupMessages(), 1)
+  veafCampaign.onPlayerBirth({ initiator = { unitName = "Hog 2" } })
+  luaunit.assertEquals(#groupMessages(), 1, "an AI or an event without a player tells nothing")
+end
+
+--- Follow an assault convoy whose single unit stands at `x` metres east of Kobuleti's centre.
+local function closingConvoy()
+  local here = { x = 50000 }
+  veafCampaign.convoyUnits = function()
+    return {
+      {
+        getPoint = function()
+          return { x = here.x, y = 0, z = 0 }
+        end,
+      },
+    }
+  end
+  return here
+end
+
+local function closeInAlerts()
+  local found = {}
+  for _, message in ipairs(dcs_mocks.messages) do
+    if message.fn == "outTextForCoalition" and message.text:find("Kobuleti", 1, true) then
+      table.insert(found, message)
+    end
+  end
+  return found
+end
+
+function TestCampaignConvoyIntelReminder:test_an_assault_column_closing_in_is_told_once()
+  veafCampaign.data = persistentData({ convoy_report_seconds = 300, intel_close_km = 15 })
+  veafCampaign.initialize()
+  local savedUnits = veafCampaign.convoyUnits
+  local here = closingConvoy()
+  local record = { name = "Senaki - Kobuleti assault", side = "red", from = "Senaki", to = "Kobuleti", sentAt = 0, reported = true }
+  dcs_mocks.messages = {}
+  veafCampaign.followConvoyProgress(record, 300)
+  luaunit.assertEquals(#closeInAlerts(), 0, "50 km out: no alert")
+  here.x = 14000
+  veafCampaign.followConvoyProgress(record, 600)
+  here.x = 20000
+  veafCampaign.followConvoyProgress(record, 900)
+  here.x = 12000
+  veafCampaign.followConvoyProgress(record, 1200)
+  veafCampaign.convoyUnits = savedUnits
+  local alerts = closeInAlerts()
+  luaunit.assertEquals(#alerts, 1, "once, even after a turn back")
+  luaunit.assertEquals(alerts[1].target, coalition.side.BLUE)
+  luaunit.assertStrContains(alerts[1].text, "14 km")
+  luaunit.assertTrue(record.closeReported)
+end
+
+function TestCampaignConvoyIntelReminder:test_no_alert_for_a_supply_column_or_one_not_reported()
+  veafCampaign.data = persistentData({ convoy_report_seconds = 300 })
+  veafCampaign.initialize()
+  local savedUnits = veafCampaign.convoyUnits
+  closingConvoy().x = 5000
+  local supply = { name = "s", kind = "supply", side = "red", from = "Senaki", to = "Kobuleti", sentAt = 0, reported = true }
+  local hidden = { name = "h", side = "red", from = "Senaki", to = "Kobuleti", sentAt = 0, reported = false }
+  dcs_mocks.messages = {}
+  veafCampaign.followConvoyProgress(supply, 300)
+  veafCampaign.followConvoyProgress(hidden, 300)
+  veafCampaign.convoyUnits = savedUnits
+  luaunit.assertEquals(#closeInAlerts(), 0)
+end
+
+function TestCampaignConvoyIntelReminder:test_the_threshold_comes_from_the_data_table()
+  luaunit.assertEquals(veafCampaign.DYNAMIC_DEFAULTS.intel_close_km, 15)
+  veafCampaign.data = persistentData({ convoy_report_seconds = 300, intel_close_km = 5 })
+  veafCampaign.initialize()
+  local savedUnits = veafCampaign.convoyUnits
+  closingConvoy().x = 8000
+  local record = { name = "a", side = "red", from = "Senaki", to = "Kobuleti", sentAt = 0, reported = true }
+  dcs_mocks.messages = {}
+  veafCampaign.followConvoyProgress(record, 300)
+  veafCampaign.convoyUnits = savedUnits
+  luaunit.assertEquals(#closeInAlerts(), 0, "8 km is outside a 5 km threshold")
+end
+
 os.exit(luaunit.LuaUnit.run())

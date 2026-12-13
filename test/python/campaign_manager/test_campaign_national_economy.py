@@ -201,6 +201,14 @@ class TestValidation:
         parse_dynamic({"resources": {"start": bad}}, issues)
         assert issues
 
+    def test_the_convoy_close_in_threshold_is_a_setting(self) -> None:
+        # FIX-CAMPAIGN-CONVOY-INTEL-REMINDER: the runtime reads dynamic.intel_close_km
+        issues: list[ValidationIssue] = []
+        assert parse_dynamic({"intel_close_km": 10}, issues)["intel_close_km"] == 10
+        assert issues == []
+        parse_dynamic({"intel_close_km": 0}, issues)
+        assert issues
+
 
 def _result(tmp_path: Path, mission: int, factories: list[str]) -> Path:
     names = ",".join(f'"{name}"' for name in factories)

@@ -129,6 +129,9 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   assault_speed = 55,
   supply_speed = 70,
   convoy_report_seconds = 300,
+  -- FIX-CAMPAIGN-CONVOY-INTEL-REMINDER: an enemy assault column already reported, closer than this (km) to its target,
+  -- is told once more to the side it attacks; measured at each `convoy_report_seconds`
+  intel_close_km = 15,
   -- FIX-CAMPAIGN-THIRD-SERVER-FLIGHT 07: the assault on Menagh vanished under a player's guns on 2026-11-19, retired as
   -- "fell back" on one sample of the convoy watch's state. A fall-back counts once it has lasted `fall_back_seconds`,
   -- and a retired convoy leaves only once no player is within `wake_radius` and nothing has touched it for
@@ -3037,6 +3040,66 @@ function veafCampaign.reportConvoy(record, now)
   )
 end
 
+--- When each player's unit last heard the reminder below, by unit name: a slot raises a birth and a player-enter
+--- event together, and the pilot hears it once.
+veafCampaign.remindedAt = {}
+
+--- A player takes a slot: his group hears of the enemy columns already reported to his side and still on the road,
+--- with the distance to their target as `followConvoyProgress` last measured it. `reportConvoy` tells a column once,
+--- at its departure; a pilot who joined later never heard of it (FIX-CAMPAIGN-CONVOY-INTEL-REMINDER, Jisr al-Shughur,
+--- 2026-12-11). Nothing is sent when there is no such column.
+--- @param event table the S_EVENT_BIRTH or S_EVENT_PLAYER_ENTER_UNIT as veafEventHandler hands it over
+function veafCampaign.onPlayerBirth(event)
+  local unit = veafCampaign.playerUnitOf(event)
+  if not unit then
+    return
+  end
+  local okSide, coalitionId = pcall(unit.getCoalition, unit)
+  local okName, name = pcall(unit.getName, unit)
+  local okGroup, group = pcall(unit.getGroup, unit)
+  if not (okSide and okName and okGroup and group) then
+    return
+  end
+  local now = timer.getTime()
+  if veafCampaign.remindedAt[name] and now - veafCampaign.remindedAt[name] < 10 then
+    return
+  end
+  local side
+  for key, id in pairs(veafCampaign.SIDES) do
+    if id == coalitionId then
+      side = key
+    end
+  end
+  if not side then
+    return
+  end
+  local lines = {}
+  for _, record in ipairs(veafCampaign.convoys) do
+    if record.side ~= side and record.reported and not record.ended then
+      local kind = record.kind == "supply" and "supply" or "assault"
+      table.insert(
+        lines,
+        veaf.t(
+          "campaign.convoy_on_road",
+          veaf.t("campaign.convoy_kind." .. kind),
+          veafCampaign.zoneTitle(record.from),
+          veafCampaign.zoneTitle(record.to)
+        )
+          .. (record.lastDistance and veaf.t("campaign.convoy_distance_left", math.floor(record.lastDistance / 1000 + 0.5)) or "")
+      )
+    end
+  end
+  if #lines == 0 then
+    return
+  end
+  veafCampaign.remindedAt[name] = now
+  trigger.action.outTextForGroup(
+    group:getID(),
+    veaf.t("campaign.speaker.intel") .. veaf.t("campaign.convoys_on_road") .. table.concat(lines),
+    20
+  )
+end
+
 --- Take a convoy off the road: its units leave the world, its place under the convoy cap is free, and what was paid
 --- for its survivors from the side's resources goes back to them.
 --- @param record table the convoy's record
@@ -3591,6 +3654,8 @@ end
 
 --- Where an assault convoy stands, every `convoy_report_seconds`: its distance to its target and what it covered
 --- since the last report, so the log says whether it drives on, stands still or turns back (ticket 05).
+--- A reported assault column closer than `intel_close_km` to its target is also told once to the side it attacks
+--- (FIX-CAMPAIGN-CONVOY-INTEL-REMINDER).
 --- @param record table the convoy's record
 --- @param now number the mission time
 function veafCampaign.followConvoyProgress(record, now)
@@ -3632,6 +3697,21 @@ function veafCampaign.followConvoyProgress(record, now)
     how,
     moved and string.format(" (%.1f km in %d min)", moved / 1000, math.floor(every / 60)) or ""
   )
+  if
+    record.reported
+    and record.kind ~= "supply"
+    and not record.closeReported
+    and distance <= veafCampaign.setting("intel_close_km") * 1000
+  then
+    -- once per convoy: one that turns back and comes in again is not told twice (FIX-CAMPAIGN-CONVOY-INTEL-REMINDER)
+    record.closeReported = true
+    veafCampaign.announce(
+      veafCampaign.enemyOf(record.side),
+      "intel",
+      veaf.t("campaign.convoy_close_in", math.floor(distance / 1000 + 0.5), veafCampaign.zoneTitle(record.to)),
+      20
+    )
+  end
   record.lastPoint, record.lastDistance = here, distance
 end
 
@@ -7103,7 +7183,7 @@ function veafCampaign.initialize()
   veafCampaign.territorySignature, veafCampaign.frontCache = nil, nil
   veafCampaign.convoys, veafCampaign.pendingAssaults, veafCampaign.assaultPath = {}, {}, nil
   veafCampaign.nextAttack, veafCampaign.over, veafCampaign.savedParts = {}, nil, {}
-  veafCampaign.failures = {}
+  veafCampaign.failures, veafCampaign.remindedAt = {}, {}
   veafCampaign.beatHooks, veafCampaign.selfChecks = {}, {}
   veafCampaign.builtGroups = nil -- taken at the first dormancy pass
   -- the save's slots are read again by the reload below; a drain of an earlier run is gone with it
@@ -7183,6 +7263,8 @@ function veafCampaign.initialize()
   end
   veafEventHandler.addCallback("veafCampaign.onUnitDead", { "S_EVENT_DEAD", "S_EVENT_UNIT_LOST" }, veafCampaign.onUnitDead)
   veafEventHandler.addCallback("veafCampaign.onMissionEnd", { "S_EVENT_MISSION_END" }, veafCampaign.onMissionEnd)
+  -- both events, as veafWeather.onPlayerEnterUnit explains: a single-player slot raises only the birth
+  veafEventHandler.addCallback("veafCampaign.onPlayerBirth", { "S_EVENT_BIRTH", "S_EVENT_PLAYER_ENTER_UNIT" }, veafCampaign.onPlayerBirth)
   veafCampaign.drawConnections()
   for _, zone in ipairs(veafCampaign.zoneList) do
     if zone.placed then

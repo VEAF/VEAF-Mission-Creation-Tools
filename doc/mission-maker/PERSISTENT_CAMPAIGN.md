@@ -31,6 +31,7 @@
 - **L'ennemi paie ce qu'il envoie** avec les [ressources](#resources) que font ses usines : détruire ses [usines](#zone-kinds) ou couper son [réseau d'approvisionnement](#network) finit par clouer sa CAP au sol.
 - **La carte est teintée** par camp, chaque zone tenant le [territoire](#territory) le plus proche d'elle, et le front se lit entre les deux couleurs.
 - **Chaque annonce dit qui parle** : « Commandement bleu : » (ou rouge) pour ce que fait ou subit un camp, « Renseignement : » pour ce qu'on apprend de l'ennemi — un convoi ou un hélicoptère qui part, un raid qui arrive.
+- **Une colonne ennemie est rappelée aux pilotes qui arrivent** : un joueur qui prend un slot reçoit, pour son seul groupe, les colonnes ennemies déjà signalées à son camp et encore en route, avec leur distance à leur cible. Une colonne d'assaut signalée qui passe sous `intel_close_km` (15 km) de sa cible est annoncée une fois au camp visé (« Une colonne ennemie est à 14 km de Jisr al-Shughur. ») ; la distance est mesurée toutes les `convoy_report_seconds`, l'alerte peut donc tomber un peu plus près.
 - **Le menu F10 → Autres → VEAF → Campagne** donne la situation, les crédits, [mes gains](#my-earnings), les tâches, le renseignement et la boutique ; les commandes « (admin) » viennent en dernier.
 - **La partie se termine** quand un camp ne tient plus aucune zone : victoire si c'est l'ennemi, défaite si c'est nous. Une mission qui a des [objectifs](#objectives) se gagne par eux seuls.
   C'est annoncé à tous, et la campagne repart de zéro au prochain chargement de la mission.
@@ -1221,6 +1222,7 @@ garrison_types:
 | `assault_speed` | 55 | km/h : la vitesse d'un convoi d'assaut |
 | `supply_speed` | 70 | km/h : la vitesse d'un convoi de ravitaillement |
 | `convoy_report_seconds` | 300 | intervalle entre deux lignes de `dcs.log` sur l'avancée d'un convoi d'assaut |
+| `intel_close_km` | 15 | distance (km) à sa cible sous laquelle une colonne d'assaut ennemie signalée est annoncée une fois au camp visé |
 | `fall_back_seconds` | 120 | combien de temps un convoi d'assaut doit se replier sans reprendre sa route pour que son assaut soit fini |
 | `retire_quiet_seconds` | 300 | un convoi à retirer ne part qu'après ce temps sans contact (coup tiré ou reçu, ennemi nouvellement en vue), et sans joueur à moins de `wake_radius` |
 | `route_failures` | 2 | hélicoptères ou convois ratés de suite vers une zone avant que le camp y renonce |

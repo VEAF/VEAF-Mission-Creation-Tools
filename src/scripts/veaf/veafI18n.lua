@@ -2076,6 +2076,21 @@ veaf.i18nCatalog = {
     fr = "Une colonne ennemie quitte %s en direction de %s.",
     en = "An enemy column is leaving %s towards %s.",
   },
+  ["campaign.convoys_on_road"] = {
+    fr = "colonnes ennemies signalées en route.",
+    en = "enemy columns reported on the road.",
+  },
+  ["campaign.convoy_on_road"] = {
+    fr = "\n- %s, de %s vers %s",
+    en = "\n- %s, from %s to %s",
+  },
+  ["campaign.convoy_kind.assault"] = { fr = "assaut", en = "assault" },
+  ["campaign.convoy_kind.supply"] = { fr = "ravitaillement", en = "supply" },
+  ["campaign.convoy_distance_left"] = { fr = ", à %d km", en = ", %d km out" },
+  ["campaign.convoy_close_in"] = {
+    fr = "Une colonne ennemie est à %d km de %s.",
+    en = "An enemy column is %d km from %s.",
+  },
   ["campaign.supply_sent_own"] = {
     fr = "Un convoi de ravitaillement quitte %s pour %s.",
     en = "A supply convoy leaves %s for %s.",

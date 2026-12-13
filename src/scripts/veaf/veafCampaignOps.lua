@@ -879,14 +879,28 @@ function veafCampaignOps.paidSortie(side, price, what, launch, kind)
   return sent
 end
 
+--- End the raid a grounded bomber belonged to, and take its other flights away with it.
+local function endGroundedRaid(bomberName)
+  for _, raid in ipairs(veafCampaignOps.raids) do
+    if raid.name == bomberName and not raid.done then
+      raid.done, raid.outcome = true, "grounded"
+      for _, other in ipairs({ raid.escort, raid.sead, raid.barcap }) do
+        destroyGroup(other)
+      end
+      veafCampaign.debug("FLIGHT", "raid on [%s] ends: grounded", raid.target)
+    end
+  end
+end
+
 --- Take away the flights that never took off: still on the ground `takeoff_timeout` after their spawn, they are
---- destroyed, their price goes back to the AI's stock, and their field sends no aeroplane for `grounded_seconds`
---- (FIX-CAMPAIGN-SECOND-SERVER-FLIGHT 01: about 880 points of red's stock sat on Taftanaz's strip for an hour).
+--- destroyed and their field sends no aeroplane for `grounded_seconds` (FIX-CAMPAIGN-SECOND-SERVER-FLIGHT 01: about
+--- 880 points of red's stock sat on Taftanaz's strip for an hour). An AI flight's price goes back to its side's
+--- stock; a flight the players bought gives its purchase's credits back and ends its raid (FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK
+--- 01: a bought B-1B sat on Hatay's ground for good on 2026-12-10, its 600 credits lost).
 --- @param now number the mission time
 function veafCampaignOps.followFlights(now)
   for _, flight in ipairs(veafCampaignOps.flights) do
-    -- the AI's flights only: a flight the players bought is theirs to wait for, paid in credits
-    if flight.onGround and not flight.airborne and not flight.done and flight.side ~= veafCampaign.playerSide() then
+    if flight.onGround and not flight.airborne and not flight.done then
       local unit = liveUnit(flight.name)
       if unit and unit:inAir() then
         flight.airborne = true
@@ -894,20 +908,24 @@ function veafCampaignOps.followFlights(now)
         flight.done, flight.outcome = true, "grounded"
         destroyGroup(flight.name)
         veafCampaignOps.groundedFields[flight.origin] = now + veafCampaign.setting("grounded_seconds")
-        local refund = 0
-        if veafCampaignLogistics and veafCampaignLogistics.active then
+        local refund, currency = 0, "point(s)"
+        if flight.purchase then
+          refund, currency = veafCampaignEconomy.refund(flight.purchase, flight.origin), "credit(s)"
+          endGroundedRaid(flight.name)
+        elseif flight.side ~= veafCampaign.playerSide() and veafCampaignLogistics and veafCampaignLogistics.active then
           refund = flight.price or 0
           veafCampaignLogistics.credit(flight.side, refund, "refund")
         end
         veafCampaignOps.counters.grounded = veafCampaignOps.counters.grounded + 1
         logger():info(
-          "%s %s flight [%s] never took off from [%s] in %d s: taken away, %d point(s) back; no aeroplane leaves [%s] for %d s",
+          "%s %s flight [%s] never took off from [%s] in %d s: taken away, %d %s back; no aeroplane leaves [%s] for %d s",
           flight.side,
           tostring(flight.role),
           flight.name,
           flight.origin,
           math.floor(now - flight.spawnedAt),
           refund,
+          currency,
           flight.origin,
           veafCampaign.setting("grounded_seconds")
         )

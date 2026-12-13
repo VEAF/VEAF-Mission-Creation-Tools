@@ -633,8 +633,9 @@ function TestCampaignResources:test_a_flight_that_never_takes_off_is_taken_away_
   luaunit.assertFalse(veafCampaignOps.canTakeOffFrom("red", veafCampaign.zones[flight.origin]))
 end
 
--- review of #1310: the flights of one raid leave one field together; a flight the players bought is theirs
-function TestCampaignResources:test_a_raid_s_flights_leave_together_and_a_players_flight_is_never_taken_away()
+-- review of #1310: the flights of one raid leave one field together; FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK 01: a players'
+-- flight stuck on the ground is taken away too, and one the shop did not sell gives nothing back
+function TestCampaignResources:test_a_raid_s_flights_leave_together_and_a_players_flight_stuck_is_taken_away()
   start({ takeoff_timeout = 600 })
   airfieldsWithRunway(2400)
   local this = self
@@ -654,9 +655,29 @@ function TestCampaignResources:test_a_raid_s_flights_leave_together_and_a_player
   luaunit.assertNotNil(second, "one package")
   local kobuleti = veafCampaign.zones["Kobuleti"]
   veafCampaignOps.spawnFlight("blue", "cap", kobuleti, "zone_defense", { zone = { x = 0, y = 0 } }, 6000)
-  local bought = veafCampaignOps.flights[#veafCampaignOps.flights]
-  veafCampaignOps.followFlights(bought.spawnedAt + 5000)
-  luaunit.assertNil(bought.outcome)
+  local players = veafCampaignOps.flights[#veafCampaignOps.flights]
+  local credits, stock = veafCampaignEconomy.credits, veafCampaignLogistics.stock("blue")
+  veafCampaignOps.followFlights(players.spawnedAt + 5000)
+  luaunit.assertEquals(players.outcome, "grounded")
+  luaunit.assertEquals(veafCampaignEconomy.credits, credits, "not bought: no credit back")
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue"), stock, "the players' side pays in credits, not resources")
+end
+
+-- FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK 01: a flight the players bought that took off is theirs, whatever the time
+function TestCampaignResources:test_a_bought_flight_that_took_off_is_never_taken_away()
+  start({ takeoff_timeout = 600 })
+  airfieldsWithRunway(2400)
+  veafCampaignEconomy.credits = 1000
+  luaunit.assertTrue(veafCampaignEconomy.buy({ "cap", "Kobuleti" }))
+  local credits = veafCampaignEconomy.credits
+  local flight = veafCampaignOps.flights[#veafCampaignOps.flights]
+  luaunit.assertTrue(flight.onGround)
+  luaunit.assertNotNil(flight.purchase)
+  veafCampaignOps.followFlights(flight.spawnedAt + 10)
+  luaunit.assertTrue(flight.airborne)
+  veafCampaignOps.followFlights(flight.spawnedAt + 5000)
+  luaunit.assertNil(flight.outcome)
+  luaunit.assertEquals(veafCampaignEconomy.credits, credits)
 end
 
 function TestCampaignResources:test_a_flight_in_the_air_is_never_taken_away()
@@ -2627,6 +2648,45 @@ function TestCampaignBombers:test_the_players_buy_a_raid_without_escort()
   luaunit.assertEquals(veafCampaignEconomy.credits, 1400)
   luaunit.assertEquals(rolesFlown(self), { "campaign_bomber" })
   luaunit.assertNil(self.flights[1].params.hold)
+end
+
+-- FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK 01: on 2026-12-10 a bought B-1B sat on Hatay's ground for good (DCS found no
+-- taxi path), and its 600 credits were lost
+function TestCampaignBombers:test_a_bought_raid_stuck_on_the_ground_is_taken_away_refunded_and_ended()
+  start({ bombers = { min_distance = 50000 }, takeoff_timeout = 600, grounded_seconds = 3600 })
+  airfieldsWithRunway(2400)
+  veafAircraftSpawn.spawnAirplaneGroup = function(groupData, role, params)
+    table.insert(self.flights, { group = groupData, role = role, params = params })
+    dcs_mocks.addGroup(groupData.name, {
+      getUnits = function()
+        return { unitAt({ x = 0 }, { inAir = false }) }
+      end,
+    })
+    return groupData.name
+  end
+  veafCampaignEconomy.credits = 2000
+  local stock = veafCampaignLogistics.stock("blue")
+  luaunit.assertTrue(veafCampaignEconomy.buy({ "bomber_alone", "Zugdidi" }))
+  luaunit.assertEquals(veafCampaignEconomy.credits, 1400)
+  local raid = veafCampaignOps.raids[#veafCampaignOps.raids]
+  local flight = veafCampaignOps.flights[#veafCampaignOps.flights]
+  luaunit.assertEquals(flight.name, raid.name)
+  luaunit.assertTrue(flight.runway)
+  veafCampaignOps.followFlights(flight.spawnedAt + 599)
+  luaunit.assertNil(flight.done)
+  luaunit.assertEquals(veafCampaignEconomy.credits, 1400)
+  veafCampaignOps.followFlights(flight.spawnedAt + 600)
+  luaunit.assertEquals(flight.outcome, "grounded")
+  luaunit.assertEquals(veafCampaignEconomy.credits, 2000, "the shop's price back")
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue"), stock, "no resource given for credits")
+  luaunit.assertTrue(raid.done)
+  luaunit.assertEquals(raid.outcome, "grounded")
+  luaunit.assertNil(veafCampaignOps.raidUnderway("blue"))
+  luaunit.assertFalse(veafCampaignOps.canTakeOffFrom("blue", veafCampaign.zones[flight.origin]))
+  luaunit.assertEquals(#messagesContaining("could not take off from Kobuleti"), 1)
+  -- once only
+  veafCampaignOps.followFlights(flight.spawnedAt + 5000)
+  luaunit.assertEquals(veafCampaignEconomy.credits, 2000)
 end
 
 function TestCampaignBombers:test_the_ai_raid_and_the_escorted_purchase_keep_the_whole_package()

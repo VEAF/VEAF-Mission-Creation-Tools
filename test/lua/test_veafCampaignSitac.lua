@@ -154,7 +154,9 @@ function TestCampaignSitac:setUp()
     getGroupData = veaf.getGroupData,
     getAirbase = Airbase.getByName,
     weather = veafWeather,
+    move = veafMove,
   }
+  veafMove = nil
   veafEventHandler.callbacks = {}
   land.getSurfaceType = function()
     return land.SurfaceType.LAND
@@ -189,6 +191,7 @@ function TestCampaignSitac:tearDown()
   veaf.getGroupData = self.saved.getGroupData
   Airbase.getByName = self.saved.getAirbase
   veafWeather = self.saved.weather
+  veafMove = self.saved.move
   veafCampaign.supportRoutes = {}
   veafCampaign.data = nil
   veafCampaign.listeners = {}
@@ -993,6 +996,57 @@ function TestCampaignSitac:test_a_mission_with_no_route_for_the_asset_writes_nei
   luaunit.assertEquals(arco.name, "Arco")
   luaunit.assertNil(arco.route)
   luaunit.assertNil(arco.orbit)
+end
+
+--- FIX-CAMPAIGN-SITAC-SUPPORT-ORBIT: a tanker moved by the SUPPORT module or by a player's marker flies the orbit
+--- `veafMove.moveTanker` recorded, not its Mission Editor one; the route leading to the old orbit is left out.
+local function arcoMovedTo(orbits)
+  supportWithRoutes({
+    Arco = {
+      waypoint(0, 0, 3000, 150),
+      waypoint(10000, 20000, 7000, 200, { pattern = "Race-Track", altitude = 7620, speed = 210 }),
+      waypoint(10000, 60000, 7000, 200),
+    },
+  })
+  veafMove = { orbits = orbits }
+  groupOf("Arco", flying("KC-135", 0, 7000, { attributes = { Tankers = true } }))
+  return veafCampaign.stateTable().sitac.support[1]
+end
+
+function TestCampaignSitac:test_a_moved_tanker_carries_the_orbit_it_was_given_and_no_route()
+  local arco = arcoMovedTo({
+    Arco = {
+      pattern = "Race-Track",
+      altitude = 6000,
+      speed = 190,
+      points = { { x = 50000, y = 10000, alt = 6000, speed = 190 }, { x = 50000, y = 40000, alt = 6000, speed = 190 } },
+    },
+  })
+  luaunit.assertNil(arco.route)
+  luaunit.assertEquals({ arco.orbit.pattern, arco.orbit.altitude, arco.orbit.speed }, { "Race-Track", 6000, 190 })
+  luaunit.assertEquals(#arco.orbit.points, 2)
+  luaunit.assertAlmostEquals(arco.orbit.points[1].latitude, 36.5, 1e-9)
+  luaunit.assertAlmostEquals(arco.orbit.points[1].longitude, 37.1, 1e-9)
+  luaunit.assertAlmostEquals(arco.orbit.points[2].longitude, 37.4, 1e-9)
+  luaunit.assertEquals({ arco.orbit.points[2].altitude, arco.orbit.points[2].speed }, { 6000, 190 })
+end
+
+function TestCampaignSitac:test_a_tanker_never_moved_keeps_its_mission_editor_orbit_and_route()
+  local arco = arcoMovedTo({ Somebody = { pattern = "Circle", points = { { x = 0, y = 0 } } } })
+  luaunit.assertEquals(#arco.route, 3)
+  luaunit.assertEquals({ arco.orbit.altitude, arco.orbit.speed }, { 7620, 210 })
+  luaunit.assertAlmostEquals(arco.orbit.points[1].longitude, 37.2, 1e-9)
+end
+
+function TestCampaignSitac:test_a_tanker_whose_record_was_cleared_is_back_on_its_mission_editor_orbit()
+  local orbits = { Arco = { pattern = "Circle", altitude = 6000, speed = 190, points = { { x = 0, y = 0 } } } }
+  luaunit.assertNil(arcoMovedTo(orbits).route)
+  -- respawned: `veafSupport.onBirth` clears the record
+  orbits.Arco = nil
+  local arco = veafCampaign.stateTable().sitac.support[1]
+  luaunit.assertEquals(#arco.route, 3)
+  luaunit.assertEquals(arco.orbit.pattern, "Race-Track")
+  luaunit.assertAlmostEquals(arco.orbit.points[1].longitude, 37.2, 1e-9)
 end
 
 function TestCampaignSitac:test_a_support_that_is_gone_carries_no_route()

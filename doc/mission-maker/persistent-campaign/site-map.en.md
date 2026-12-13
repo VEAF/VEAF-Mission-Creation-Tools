@@ -145,6 +145,7 @@ A campaign running an older mission may still show a generic icon (truck, shield
 ### Support, players, ejected pilots {#support-players}
 
 - **Tankers and AWACS**: their icon, their racetrack, and on hover their frequency, TACAN and altitude.
+  The racetrack is the one they fly now: it follows the moves of the SUPPORT module and of the players' `_move tanker` markers. Once moved, their Mission Editor route is no longer drawn; it comes back when the aircraft respawns.
 - **Players in flight**: an aircraft in their side's colour, with their name, their aircraft and their altitude. The pilot who talks on the radio gets a green halo with a microphone, red on the guard (see [Radio from the map](#radio)).
 - **Ejected pilots**: a parachute at their position, with their name and their altitude.
 - **Missions**: the icon of the mission's kind and its reward, next to the target zone.

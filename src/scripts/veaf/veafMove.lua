@@ -80,6 +80,11 @@ traceMarkerId = 6548
 debugMarkers = {}
 
 veafMove.Tankers = {}
+
+--- The orbit `veafMove.moveTanker` last gave each tanker or AWACS, by group name: `{ time, pattern, altitude, speed, points }`,
+--- `points` the leg's start and, when the route has one, its end (Mission Editor shape: `y` is the runtime `z`). The
+--- campaign SITAC draws it instead of the Mission Editor orbit; a respawn clears it (`veafSupport.onBirth`).
+veafMove.orbits = {}
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 -- Utility methods
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -701,6 +706,17 @@ function veafMove.moveTanker(eventPos, groupName, speed, alt, hdg, distance, tel
 
     delay = 1
   end
+
+  -- recorded once the move cannot fail any more. `time` lets `veafSupport.onBirth` tell a teleport's own respawn,
+  -- whose birth may reach it later (a delayed callback), from a respawn after the move. A Circle has no point3.
+  local legEnd = point3 and { x = point3.x, y = point3.y, alt = point3.alt, speed = point3.speed } or nil
+  veafMove.orbits[groupName] = {
+    time = timer.getTime(),
+    pattern = orbitTask.params.pattern,
+    altitude = alt,
+    speed = speed,
+    points = { { x = point2.x, y = point2.y, alt = point2.alt, speed = point2.speed }, legEnd },
+  }
 
   veaf.loggers.get(veafMove.Id):debug(string.format("Resetting moved tanker mission in %d seconds", delay))
   veafMove.replaceMission(unitGroup, tankerData, delay)

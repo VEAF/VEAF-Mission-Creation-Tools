@@ -504,8 +504,13 @@ function TestCampaignAircraft:test_a_pass_stands_for_ten_seconds_and_nothing_sti
   luaunit.assertEquals(#self.asked, 2)
 end
 
-function TestCampaignAircraft:test_no_enemy_aircraft_no_radar_asked()
+function TestCampaignAircraft:test_no_enemy_unit_no_radar_asked()
   self:awacs({})
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    if zone.entry.owner == "red" then
+      zone.entry.garrison[1].units[1].alive = false
+    end
+  end
   veafCampaign.sitacUnits()
   luaunit.assertEquals(self.asked, {})
 end
@@ -574,6 +579,62 @@ function TestCampaignAircraft:test_the_ground_pass_carries_no_aircraft()
       luaunit.assertNotEquals(unit.kind, "aircraft")
     end
   end
+end
+
+-- ---------------------------------------------------------------------------
+-- FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY 04: enemy ground units a players' side radar sees are detected
+-- ---------------------------------------------------------------------------
+
+--- The block's units of a kind.
+local function unitsOfKind(units, kind)
+  local list = {}
+  for _, unit in ipairs(units) do
+    if unit.kind == kind then
+      table.insert(list, unit)
+    end
+  end
+  return list
+end
+
+function TestCampaignAircraft:test_a_garrison_unit_seen_by_a_radar_is_detected()
+  self:ewr({ unitOf("Anadan garrison #1", "T-72B", 150000, 0, 0, { inAir = false }) })
+  local garrison = unitsOfKind(veafCampaign.sitacUnits(), "garrison")
+  luaunit.assertEquals(#garrison, 2)
+  for _, unit in ipairs(garrison) do
+    luaunit.assertTrue(unit.detected, unit.name)
+  end
+end
+
+function TestCampaignAircraft:test_a_garrison_unit_no_radar_sees_is_not_detected()
+  self:ewr({})
+  for _, unit in ipairs(unitsOfKind(veafCampaign.sitacUnits(), "garrison")) do
+    luaunit.assertEquals(unit.detected, unit.side == "blue", unit.name)
+  end
+end
+
+function TestCampaignAircraft:test_a_convoy_vehicle_seen_by_a_radar_is_detected()
+  local truck = unitOf("Red convoy-1", "Ural-375", 120000, 0, 10, { inAir = false })
+  local tank = unitOf("Red convoy-2", "T-72B", 121000, 0, 10, { inAir = false })
+  self.saved.convoyUnits = veafCampaign.convoyUnits
+  veafCampaign.convoyUnits = function()
+    return { truck, tank }
+  end
+  veafCampaign.convoys = { { side = "red", name = "Red convoy", to = "Minakh" } }
+  self:awacs({ truck })
+  local ok, units = pcall(veafCampaign.sitacUnits)
+  veafCampaign.convoyUnits = self.saved.convoyUnits
+  luaunit.assertTrue(ok, units)
+  local convoy = unitsOfKind(units, "convoy")
+  luaunit.assertEquals(#convoy, 2)
+  luaunit.assertTrue(convoy[1].detected)
+  luaunit.assertFalse(convoy[2].detected)
+end
+
+function TestCampaignAircraft:test_the_ground_units_and_the_aircraft_share_one_radar_pass()
+  self:redCap()
+  self:ewr({})
+  veafCampaign.sitacUnits()
+  luaunit.assertEquals(#self.asked, 1)
 end
 
 os.exit(luaunit.LuaUnit.run())

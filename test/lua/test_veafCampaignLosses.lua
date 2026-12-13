@@ -403,7 +403,7 @@ function TestCampaignLosses:test_an_enemy_loss_a_player_of_the_players_side_dest
   luaunit.assertEquals(loss.by, "Paluche")
 end
 
-function TestCampaignLosses:test_an_enemy_loss_an_ai_destroyed_in_a_zone_not_revealed_is_not_detected()
+function TestCampaignLosses:test_an_enemy_loss_an_ai_destroyed_in_a_zone_not_detected_is_not_detected()
   local name = garrisonName("Anadan", 1)
   local blueAi = objectOf("Blue tank", "M-1 Abrams", coalition.side.BLUE, Unit.Category.GROUND_UNIT, "Blue armor", 0, 0, nil)
   veafCampaign.onLossEvent(killOf(blueAi, name))

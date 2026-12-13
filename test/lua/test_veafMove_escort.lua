@@ -469,6 +469,9 @@ function TestVeafMoveEscortLostByTheTeleport:setUp()
         at = function()
           return spawn
         end,
+        facing = function()
+          return spawn
+        end,
         teleport = function()
           test.teleported = true
           dcs_mocks.removeGroup(spawn._name)
@@ -565,6 +568,9 @@ function TestVeafMoveTeleportEscortWaypoints:setUp()
           return spawn
         end,
         at = function()
+          return spawn
+        end,
+        facing = function()
           return spawn
         end,
         teleport = function()
@@ -713,6 +719,9 @@ function TestVeafMoveAfacRecord:setUp()
         return spawn
       end,
       at = function()
+        return spawn
+      end,
+      facing = function()
         return spawn
       end,
       withGroupData = function()

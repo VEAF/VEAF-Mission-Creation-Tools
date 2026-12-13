@@ -37,6 +37,10 @@ An enemy column is reported once, at its departure: pilots who join later, or mi
 
 ## 🧑 Waiting for a human
 
+### [FIX-DCS-CHECKS-2026-12-07](FIX-DCS-CHECKS-2026-12-07/PRD.md) · 🧑
+
+What the in-game checks of 2026-12-07 found: an escort does not follow a group added by script (so the `-awacs` escort never joins), a CAP chases a leaving target far out of its zone with no watchdog order, a tanker moved by `veafMove` comes back in DCS's Tanker menu after 2.5 min instead of 1, an alias command drops `delayed` (`-cap fox3, delayed 30` spawns at once), a FARP laid around a landed helicopter is missing from its CTLD menu until it takes off, and an `Invisible FARP` resists explosions. Five tickets, all measured through the bridge. Implemented 2026-12-13: the tanker teleported facing its leg (03), the CAP rid of its template's unbounded `EngageTargets` (02), the FARP troop zone announced to CTLD (05), ticket 04 done earlier (#1469); each waits for its in-game check, and ticket 01 for the discriminating run written in it (DCS needed).
+
 ### [FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK](FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK/PRD.md) · 🧑
 
 A bought `bomber_alone` sat on Hatay's ground for good: DCS found no taxi path for the B-1B, and the take-off timeout skips the players' flights, so 600 credits were lost. Take away and refund a bought flight stuck on the ground, and start the bomber from a field it can taxi on, measured, else in the air. Decided by David (2026-12-10, options a + b). Implemented 2026-12-13 (PR #1481): the refund, and the B-1B from Akrotiri or Gaziantep else in the air; waiting for David to measure in a local DCS which other Syria fields take a B-1B (ticket 02).

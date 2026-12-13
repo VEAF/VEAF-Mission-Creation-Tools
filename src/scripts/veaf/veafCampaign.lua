@@ -3654,6 +3654,8 @@ end
 
 --- Where an assault convoy stands, every `convoy_report_seconds`: its distance to its target and what it covered
 --- since the last report, so the log says whether it drives on, stands still or turns back (ticket 05).
+--- A reported assault column closer than `intel_close_km` to its target is also told once to the side it attacks
+--- (FIX-CAMPAIGN-CONVOY-INTEL-REMINDER).
 --- @param record table the convoy's record
 --- @param now number the mission time
 function veafCampaign.followConvoyProgress(record, now)

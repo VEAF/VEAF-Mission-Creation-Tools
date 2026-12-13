@@ -1596,6 +1596,40 @@ function TestVeafGrassFarpCtldZones:test_a_destroyed_farp_leaves_neither_zone()
   luaunit.assertEquals(troops[1].args[1], "FARP Alpha")
 end
 
+--- FIX-DCS-CHECKS-2026-12-07 ticket 05, measured 2026-12-07 (R57): a FARP laid around a landed helicopter
+--- was missing from its CTLD troop menu. CTLD refreshes an on-ground player's menu on `OnTroopZoneUpdated`,
+--- which `registerFOBAsTroopZone` does not publish; the logistic zone's own update comes before the troop
+--- zone exists.
+function TestVeafGrassFarpCtldZones:test_a_new_farp_tells_ctld_its_troop_zone_appeared()
+  veafGrass.buildFarpUnits(_farp(), nil, "FARP Alpha", true)
+  local published = _zoneCalls("_publishTroopZoneUpdated")
+  luaunit.assertEquals(#published, 1)
+  luaunit.assertEquals(published[1].args[1], { { name = "FARP Alpha", coalition = 2 } })
+  luaunit.assertEquals(published[1].args[2], {})
+  -- after the troop zone is registered, or the refresh reads a list without it
+  local calls = CTLDZoneManager.getInstance().calls
+  local registeredAt, publishedAt
+  for index, call in ipairs(calls) do
+    if call.method == "registerFOBAsTroopZone" then
+      registeredAt = index
+    elseif call.method == "_publishTroopZoneUpdated" then
+      publishedAt = index
+    end
+  end
+  luaunit.assertTrue(publishedAt > registeredAt)
+end
+
+function TestVeafGrassFarpCtldZones:test_a_destroyed_farp_tells_ctld_its_troop_zone_went()
+  veafGrass.buildFarpUnits(_farp(), nil, "FARP Alpha", true)
+  self.farpStatic.exists = false
+  self.farpStatic.life = 0
+  dcs_mocks.runScheduled(timer.getTime() + 60)
+  local published = _zoneCalls("_publishTroopZoneUpdated")
+  luaunit.assertEquals(#published, 2)
+  luaunit.assertEquals(published[2].args[1], {})
+  luaunit.assertEquals(published[2].args[2], { { name = "FARP Alpha", coalition = 2, reason = "removed" } })
+end
+
 function TestVeafGrassFarpCtldZones:test_a_standing_farp_keeps_both_zones()
   veafGrass.buildFarpUnits(_farp(), nil, "FARP Alpha", true)
   dcs_mocks.runScheduled(timer.getTime() + 600)

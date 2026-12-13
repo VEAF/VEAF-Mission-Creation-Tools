@@ -1138,6 +1138,8 @@ CTLDZoneManager = _manager({
     return true
   end,
   unregisterTroopZone = function() end,
+  -- private in CTLD, called by veafGrass: registerFOBAsTroopZone does not publish it (FIX-DCS-CHECKS-2026-12-07)
+  _publishTroopZoneUpdated = function() end,
   setTroopZoneActive = function() end,
   getLogisticZonesAtPoint = function()
     return dcs_mocks.logisticZonesAtPoint or {}

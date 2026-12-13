@@ -241,6 +241,11 @@ veafCampaignOps.GUIDED_ARM_MARGIN = 1000
 --- Seconds between two looks at a bomb in flight, and the longest it is followed.
 veafCampaignOps.BOMB_TRACK_STEP = 0.5
 veafCampaignOps.BOMB_TRACK_MAX = 120
+
+--- Seconds after its last release during which a campaign bomber and its bombs are logged every second
+--- (FIX-CAMPAIGN-BOMBER-OWN-BOMB): a B-1B was hit by its own GBU-38 6 s after its first releases (2026-12-08), and
+--- what it and its bombs did in between was not recorded.
+veafCampaignOps.RELEASE_TRACK_SECONDS = 15
 --- Metres: a weapon that ends nearer than this to a campaign target is said to have ended on it.
 veafCampaignOps.IMPACT_TARGET_RADIUS = 300
 --- Seconds after a weapon ends before the life of the targets around it is read: DCS applies a blast's damage a moment
@@ -3105,6 +3110,89 @@ local function trackShot(event, flight, shooter)
   end)
 end
 
+--- Where a point lies from an aircraft, along its track: ahead or behind, right or left, above or below, in metres.
+--- @param aircraft table `{ point, velocity }`, two vec3
+--- @param point table a vec3
+--- @return string
+function veafCampaignOps.describeClearance(aircraft, point)
+  local vx, vz = aircraft.velocity.x, aircraft.velocity.z
+  local speed = math.max(0.001, math.sqrt(vx * vx + vz * vz))
+  local fx, fz = vx / speed, vz / speed
+  local dx, dz = point.x - aircraft.point.x, point.z - aircraft.point.z
+  -- x is north and z east (docs/agents/dcs-coordinates.md): the right of a heading (fx, fz) is (-fz, fx)
+  local ahead, right, above = dx * fx + dz * fz, dx * -fz + dz * fx, point.y - aircraft.point.y
+  local function side(value, positive, negative)
+    return string.format("%d m %s", math.floor(math.abs(value) + 0.5), value >= 0 and positive or negative)
+  end
+  return string.format("%s, %s, %s", side(ahead, "ahead", "behind"), side(right, "right", "left"), side(above, "above", "below"))
+end
+
+--- Log a campaign bomber and its nearest bomb every second from its release until `RELEASE_TRACK_SECONDS` after its
+--- last one (FIX-CAMPAIGN-BOMBER-OWN-BOMB): its altitude, heading, climb and speed tell whether it turns, climbs or
+--- dives into its bombs, and the bomb's place against its track whether a bomb rises to it.
+--- @param flight table the campaign flight
+--- @param bomber table the DCS unit
+--- @param weapon table the DCS weapon just released
+local function followRelease(flight, bomber, weapon)
+  local now = timer.getTime()
+  local track = flight.releaseTrack
+  if track then
+    table.insert(track.weapons, weapon)
+    track.untilTime = now + veafCampaignOps.RELEASE_TRACK_SECONDS
+    return
+  end
+  track = { started = now, untilTime = now + veafCampaignOps.RELEASE_TRACK_SECONDS, weapons = { weapon } }
+  flight.releaseTrack = track
+  local function look()
+    local okExists, exists = pcall(bomber.isExist, bomber)
+    local okPoint, point = pcall(bomber.getPoint, bomber)
+    local okVelocity, velocity = pcall(bomber.getVelocity, bomber)
+    if not (okExists and exists and okPoint and okVelocity and type(point) == "table" and type(velocity) == "table") then
+      flight.releaseTrack = nil
+      return
+    end
+    local aircraft = { point = point, velocity = velocity }
+    local nearest, nearestDistance, flying = nil, nil, {}
+    for _, bomb in ipairs(track.weapons) do
+      local okBomb, bombExists = pcall(bomb.isExist, bomb)
+      local okBombPoint, bombPoint = false, nil
+      if okBomb and bombExists then
+        okBombPoint, bombPoint = pcall(bomb.getPoint, bomb)
+      end
+      if okBombPoint and type(bombPoint) == "table" then
+        table.insert(flying, bomb)
+        local dx, dy, dz = bombPoint.x - point.x, bombPoint.y - point.y, bombPoint.z - point.z
+        local distance = math.sqrt(dx * dx + dy * dy + dz * dz)
+        if not nearestDistance or distance < nearestDistance then
+          nearest, nearestDistance = bombPoint, distance
+        end
+      end
+    end
+    track.weapons = flying
+    local speed = math.sqrt(velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z)
+    local heading = math.floor(math.deg(math.atan2(velocity.z, velocity.x)) + 360.5) % 360
+    veafCampaign.debug(
+      "FLIGHT",
+      "%s, %d s after its release: %d m, heading %d, %s %.1f m/s, %d m/s; %s",
+      flight.name .. " #1",
+      math.floor(timer.getTime() - track.started + 0.5),
+      math.floor(point.y + 0.5),
+      heading,
+      velocity.y >= 0 and "climbing" or "descending",
+      math.abs(velocity.y),
+      math.floor(speed + 0.5),
+      nearest and string.format("nearest of %d bomb(s): %s", #flying, veafCampaignOps.describeClearance(aircraft, nearest))
+        or "no bomb of it in the air"
+    )
+    if timer.getTime() + 1 > track.untilTime + 0.001 then
+      flight.releaseTrack = nil
+      return
+    end
+    veaf.scheduleFunction(look, nil, timer.getTime() + 1)
+  end
+  veaf.scheduleFunction(look, nil, now + 1)
+end
+
 --- A weapon released, a kill, a landing, a crash: told when a campaign aircraft is in it.
 function veafCampaignOps.onFlightEvent(event)
   if type(event) ~= "table" then
@@ -3131,6 +3219,9 @@ function veafCampaignOps.onFlightEvent(event)
   local victim = veafCampaignOps.flightOf(eventUnitName(event.target))
   if id == world.event.S_EVENT_SHOT and isBombOrMissile(event.weapon) then
     trackShot(event, flight, shooter)
+    if flight and flight.role == "bomber" and shooter and shooter.getVelocity then
+      followRelease(flight, shooter, event.weapon)
+    end
   end
   if flight and id == world.event.S_EVENT_SHOT then
     local weapon = event.weaponName

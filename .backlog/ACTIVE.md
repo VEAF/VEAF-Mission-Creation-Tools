@@ -37,6 +37,10 @@ An enemy column is reported once, at its departure: pilots who join later, or mi
 
 ## 🧑 Waiting for a human
 
+### [CHORE-CAMPAIGN-FOLLOWUPS-2026-12-07](CHORE-CAMPAIGN-FOLLOWUPS-2026-12-07/PRD.md) · 🧑
+
+The loose ends of the evening of 2026-12-06. The campaign page of the site links `/documentation/latest/` in VEAF/VEAF-Servers#63; merging it and republishing the pages wait for the control session; the corrected public artifact is published (2026-12-13). The in-game checks are tracked by their own lots; the Israel campaign questions are David's.
+
 ### [FIX-CAMPAIGN-BOMBER-OWN-BOMB](FIX-CAMPAIGN-BOMBER-OWN-BOMB/PRD.md) · 🧑
 
 A campaign B-1B with GBU-38 was hit by its own bomb 6 s after its first releases, at 8 147 m, 28 km out (raid 5 of FIX-CAMPAIGN-RAID-EFFECTIVENESS, 2026-12-08). The cause is not known; split from that lot by David. The code shows no cause; the lot logs the bomber and its bombs every second after a release, and waits for a raid in David's DCS (2026-12-13).

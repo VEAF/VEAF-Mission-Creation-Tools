@@ -2042,6 +2042,15 @@ veaf.i18nCatalog = {
     fr = ", capture %s en cours, prise dans %s",
     en = ", %s capture in progress, taken in %s",
   },
+  ["campaign.situation.rebuild_depot"] = { fr = ", dépôt reconstruit dans %s", en = ", depot rebuilt in %s" },
+  ["campaign.situation.rebuild_factory"] = {
+    fr = ", un bâtiment de l'usine reconstructible dans %s",
+    en = ", a factory building can be rebuilt in %s",
+  },
+  ["campaign.situation.assault"] = {
+    fr = ", colonne d'assaut %s au départ de %s dans %s",
+    en = ", %s assault convoy leaves %s in %s",
+  },
   ["campaign.situation.objectives"] = { fr = "Objectifs :", en = "Objectives:" },
   ["campaign.objective.capture"] = { fr = "- prendre %s", en = "- capture %s" },
   ["campaign.objective.destroy"] = { fr = "- détruire %s", en = "- destroy %s" },

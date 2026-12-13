@@ -816,6 +816,75 @@ function TestCampaignResources:test_a_helicopter_capture_counts_down_from_its_ow
   luaunit.assertStrContains(veafCampaign.situationText(), "taken in 8 min")
 end
 
+-- FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 08: the time left on every campaign timer
+function TestCampaignResources:test_a_capture_ends_when_its_delay_is_held()
+  start()
+  timer.setTime(1000)
+  local poti = veafCampaign.zones["Poti"]
+  poti:becomeNeutral()
+  poti.sidesPresent = function()
+    return { [coalition.side.BLUE] = "a tank" }, { [coalition.side.BLUE] = true }
+  end
+  poti:checkCapture(20)
+  local timers = veafCampaign.zoneTimers(poti, 1000)
+  luaunit.assertEquals(timers.capture_side, "blue")
+  luaunit.assertEquals(timers.capture_ends, 1000 + veafCampaign.captureSeconds(false) - 20)
+  local sitac
+  for _, zone in ipairs(veafCampaign.sitacTable(true).zones) do
+    sitac = zone.name == "Poti" and zone or sitac
+  end
+  luaunit.assertEquals(sitac.capture_ends, timers.capture_ends)
+end
+
+function TestCampaignResources:test_a_factory_s_first_building_rebuildable_is_told_to_both_sides()
+  start()
+  local factory = veafCampaign.zones["Tkvarcheli"]
+  factory.entry.structures[1].alive, factory.entry.structures[1].down_seconds = false, 600
+  factory.entry.structures[2].alive, factory.entry.structures[2].down_seconds = false, 1000
+  factory.entry.structures[3].alive, factory.entry.structures[3].down_seconds = false, 1900 -- rebuildable already
+  local timers = veafCampaign.zoneTimers(factory, 0)
+  luaunit.assertEquals(timers.rebuild_kind, "factory")
+  luaunit.assertEquals(timers.rebuilt_at, veafCampaign.setting("factory", "rebuild_seconds") - 1000)
+  timer.setTime(0)
+  luaunit.assertStrContains(veafCampaign.situationText("blue"), "a factory building can be rebuilt in 13 min 20 s")
+end
+
+function TestCampaignResources:test_a_depot_down_is_rebuilt_in_its_delay_and_waits_for_an_owner_after()
+  start()
+  local zugdidi = veafCampaign.zones["Zugdidi"]
+  zugdidi.entry.kind = "depot"
+  zugdidi.entry.structures = { { alive = false } }
+  zugdidi.entry.depot_down_seconds = 700
+  local timers = veafCampaign.zoneTimers(zugdidi, 50)
+  luaunit.assertEquals(timers.rebuild_kind, "depot")
+  luaunit.assertEquals(timers.rebuilt_at, 50 + veafCampaign.setting("network", "depot_rebuild_seconds") - 700)
+  zugdidi.entry.depot_down_seconds = veafCampaign.setting("network", "depot_rebuild_seconds") + 10
+  luaunit.assertNil(veafCampaign.zoneTimers(zugdidi, 50).rebuilt_at)
+end
+
+function TestCampaignResources:test_an_assault_announced_is_told_to_its_own_side_only()
+  start()
+  timer.setTime(100)
+  local poti = veafCampaign.zones["Poti"]
+  veafCampaign.pendingAssaults["Poti|red"] = { side = "red", from = "Senaki", to = "Poti", at = 460 }
+  luaunit.assertEquals(veafCampaign.zoneTimers(poti, 100).assaults, { { side = "red", from = "Senaki", at = 460 } })
+  luaunit.assertStrContains(veafCampaign.situationText("red"), "red assault convoy leaves Senaki in 6 min")
+  luaunit.assertNotStrContains(veafCampaign.situationText("blue"), "assault convoy")
+  luaunit.assertNotStrContains(veafCampaign.situationText(), "assault convoy")
+end
+
+function TestCampaignResources:test_a_ban_is_carried_for_the_game_master_and_never_told()
+  start()
+  timer.setTime(100)
+  veafCampaign.failures["convoy red Poti"] = { count = 0, bannedUntil = 600 }
+  veafCampaign.failures["helicopter red Senaki"] = { count = 1 } -- one failure is no ban
+  local poti = veafCampaign.zoneTimers(veafCampaign.zones["Poti"], 100)
+  luaunit.assertEquals(poti.bans, { { kind = "convoy", side = "red", ends = 600 } })
+  luaunit.assertNil(veafCampaign.zoneTimers(veafCampaign.zones["Senaki"], 100).bans)
+  luaunit.assertNil(veafCampaign.zoneTimers(veafCampaign.zones["Poti"], 600).bans, "over")
+  luaunit.assertNotStrContains(veafCampaign.situationText("red"), "convoy")
+end
+
 function TestCampaignResources:test_the_ai_starts_with_enough_to_last_an_evening()
   -- 2026-11-16: red ran dry after 1 h 20 with 500 points, 30 an hour and 120 a factory
   luaunit.assertEquals(veafCampaign.DYNAMIC_DEFAULTS.resources.start, 1000)

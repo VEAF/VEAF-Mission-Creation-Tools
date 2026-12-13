@@ -898,7 +898,7 @@ limitations:
     FEAT-OBJECTIVE-MISSION-PROMPT, whose static zone stayed open with its truck destroyed.
 - id: invisible-farp-does-not-die-from-explosions
   kind: dcs
-  area: spawning
+  area: scripting
   title: "An `Invisible FARP` static does not die from explosions"
   measured: "2026-12-07"
   symptom: |

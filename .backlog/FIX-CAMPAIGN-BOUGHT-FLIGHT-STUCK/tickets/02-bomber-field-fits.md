@@ -1,6 +1,6 @@
 # 02 — The bomber leaves from a field it can taxi on
 
-Status: ⬜ ready
+Status: 🔄 in progress (the fallback is implemented; the in-game measure is not done)
 
 Measure in a local DCS, on Syria, which fields accept a B-1B spawned `From Runway`: the aircraft takes off within `takeoff_timeout`, no `No path found` in `dcs.log`. Hatay first (it failed on 2026-12-10), then the campaign's other fields with a runway long enough for the bomber.
 Record the fields that fail, and the DCS behaviour, in `known-limitations.yaml` (`kind: dcs`, with the date).
@@ -9,3 +9,19 @@ Then the raid's origin is chosen among the fields that accept the bomber's type;
 Where the list of fields lives (a setting per aircraft type, or the campaign's `mission.yaml`) is decided after the measure.
 
 Done when: the measure is written in the PRD, unit tests cover the origin choice and the air-start fallback, and a `bomber_alone` bought with Hatay as the nearest field takes off.
+
+## Done without the measure (2026-12-13)
+
+No DCS session was available to this lot, so the ticket's safe fallback is implemented from what is already measured:
+
+- `veafCampaignOps.BOMBER_RUNWAY_FIELDS = { ["B-1B"] = { "Akrotiri", "Gaziantep" } }`, a constant in the code: the B-1B took off from Akrotiri (`runway-starts-wait-their-turn`, 2026-12-08) and from Gaziantep (the bought raids of FIX-CAMPAIGN-RAID-EFFECTIVENESS, 2026-12-08).
+- `raidOrigin` returns the nearest listed field within `BOMBER_FIELD_REACH` (a quarter of `RAID_TIMEOUT` at `BOMBER_SPEED`: 396 km) and at least `bombers.min_distance` from the target; with none, the nearest field and `airStart`: the bomber spawns at its altitude over it (`spawnFlight`'s air start). A type not listed (Tu-22M3…) is unchanged.
+- The escort, SEAD and BARCAP of a package still take off from the runway: fighters taxi there.
+- `known-limitations.yaml`: `b-1b-finds-no-taxi-path-at-hatay` (`kind: dcs`, 2026-12-10, Syria), rendered into `docs/agents/dcs-runtime-traps.md`.
+- Tests: `test_the_bomber_leaves_from_the_nearest_field_it_can_taxi_on`, `test_with_no_field_it_can_taxi_on_in_reach_the_bomber_starts_in_the_air`.
+
+## Left to measure (needs David's DCS)
+
+1. In a local DCS on Syria, through the VEAF bridge (`dcs-serve`, `mission-check-prepare`): spawn one B-1B `From Runway` at each blue campaign field with a long enough runway, Hatay first. Deadline per field: airborne within `takeoff_timeout` (600 s game time), else stop and note it. Read `dcs.log` for `No path found`.
+2. Add the fields that pass to `BOMBER_RUNWAY_FIELDS`, the ones that fail to the `known-limitations.yaml` entry, and decide then whether the list moves to a campaign setting.
+3. Buy a `bomber_alone` whose nearest field is Hatay on the Campagne server: it must start in the air over Hatay (or leave from Gaziantep when it is within 396 km of the target) and reach its target.

@@ -32,10 +32,6 @@ A controller's scope on the real-time SITAC, LotATC's interface without its rada
 
 The controller's contact card on the SITAC: the GCI asks a pilot for an IFF code and an IDENT, the icon lights up, and he fills in its card: callsign (a VEAF flights list managed in the website's admin, pre-filled from the DCS slot), mission, zone (a new « Zones » layer the controller draws, kept per campaign), report distance with a circle, coordinate format by aircraft type, private notes. Nothing is deleted at a respawn without the controller's answer. Takes in VEAF/website-2026#269 and ticket 11 of FEAT-CAMPAIGN-SITAC-RADAR-VECTORS; seven tickets over the SRS gateway, VMCT, the bot and the website, after FEAT-CAMPAIGN-SITAC-CONTROLLER-ROLE. Decided by David (2026-12-12).
 
-### [FIX-CAMPAIGN-CONVOY-INTEL-REMINDER](FIX-CAMPAIGN-CONVOY-INTEL-REMINDER/PRD.md) · ⬜
-
-An enemy column is reported once, at its departure: pilots who join later, or missed 20 s of text, never hear of it (Jisr al-Shughur, 2026-12-11). A reminder of the reported columns still on the road when a pilot takes a slot, and one alert to the side when an assault column comes within 15 km of its target. Decided by David (2026-12-11, options a + b).
-
 ### [FEAT-CAMPAIGN-SITAC-WEAPONS](FEAT-CAMPAIGN-SITAC-WEAPONS/PRD.md) · ⬜
 
 Missiles, bombs and rocket salvos (one icon per salvo) on the game master's real-time SITAC, and their impacts kept on a hideable layer for the running mission. Three tickets over VMCT, the bot plugin and the website; starts once FEAT-CAMPAIGN-SITAC-REALTIME is checked in game. Decided by David (2026-12-10, options a + b).

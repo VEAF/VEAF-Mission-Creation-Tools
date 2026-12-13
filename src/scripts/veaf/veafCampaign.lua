@@ -107,6 +107,10 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   -- own point of a 2 to 3 km zone could not be found (David, 2026-11-22, FIX-CAMPAIGN-SIXTH-SERVER-FLIGHT 06)
   infantry_radius = 600,
   supply = { "red" }, -- the sides whose AI helicopters capture and resupply zones
+  -- FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 07 (Rex, 2026-12-13: a CAP deployed on its own rather than bought): the sides
+  -- that keep a CAP up on their own. The players' enemy keeps its CAP whatever this lists, sized on the players; the
+  -- players' side, listed, keeps one up while an enemy fighter flies, paid from its stock (`veafCampaignOps.maintainCaps`)
+  cap = { "red" },
   supply_seconds = 600,
   max_helicopters = 2,
   helicopter_timeout = 1200, -- the least time a supply helicopter has to land; a long route gives more (helicopterTimeout)
@@ -199,7 +203,9 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   -- the V1.5 (tickets 11 to 18)
   -- start, background and factory output raised on 2026-11-17: on the first server evening red ran dry after
   -- 1 h 20 (no raid, SEAD or CAP), its two garrisons taken by helicopter having cost it 128 points of 225
-  resources = { enabled = true, start = 1000, background_per_hour = 60, reserve = 100, prices = {} },
+  -- `auto_share`: the percentage of its stock a side's automatic sorties of the PRD of FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12
+  -- (the friendly CAP) spend in an hour at most (David, 2026-12-13: "que ça ne vide pas les stocks en boucle")
+  resources = { enabled = true, start = 1000, background_per_hour = 60, reserve = 100, auto_share = 25, prices = {} },
   -- `rebuild_seconds`: a destroyed building stays destroyed this long, a supply helicopter notwithstanding
   -- (FEAT-CAMPAIGN-SUPPLY-STAGING 03)
   factory = { buildings = 3, per_hour = 180, types = { "Workshop A", "Tech combine", "Tech hangar A" }, rebuild_seconds = 1800 },
@@ -506,7 +512,7 @@ function veafCampaign.sideSetting(key, sub, side)
   return default
 end
 
---- Whether `side` is in a setting that lists sides (`attacks`, `supply`).
+--- Whether `side` is in a setting that lists sides (`attacks`, `supply`, `cap`).
 function veafCampaign.sideListed(key, side)
   for _, listed in ipairs(veafCampaign.setting(key) or {}) do
     if listed == side then

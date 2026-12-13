@@ -4493,4 +4493,294 @@ function TestCampaignSitacSupply:test_the_block_leaves_the_sides_as_they_were()
   luaunit.assertNil(sides.blue.supply)
 end
 
+-- ---------------------------------------------------------------------------
+-- The friendly CAP (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 07)
+-- ---------------------------------------------------------------------------
+-- Rex, 2026-12-13: "déployer ça automatiquement plutôt que de passer par le menu". A side listed in `cap` beside the
+-- players keeps one CAP up while an enemy fighter flies, paid from its stock, bound by the PRD's constraint on every
+-- automatic sortie: back-off on failures, a budget per hour, the reserve, one at a time.
+TestCampaignFriendlyCap = { setUp = setUpSuite, tearDown = tearDownSuite }
+
+--- A red fighter flight in the air, x metres along the line of zones.
+local function redFighterUp(name, x)
+  name = name or "red cap Senaki"
+  local fighter = unitAt({ x = x or 110000 }, { inAir = true, type = "MiG-29A" })
+  fighter.getID = function()
+    return 501
+  end
+  fighter.hasAttribute = function()
+    return false
+  end
+  dcs_mocks.addGroup(name, {
+    getUnits = function()
+      return { fighter }
+    end,
+  })
+  table.insert(veafCampaignOps.flights, { name = name, side = "red", role = "cap", spawnedAt = timer.getTime() })
+  return fighter
+end
+
+local function blueCaps()
+  local found = {}
+  for _, flight in ipairs(veafCampaignOps.flights) do
+    if flight.side == "blue" and flight.role == "cap" and flight.auto then
+      table.insert(found, flight)
+    end
+  end
+  return found
+end
+
+--- The last blue CAP ends: shot down (`destroyed`) or gone, `FLIGHT_GRACE` past.
+local function endLastBlueCap(destroyed)
+  local caps = blueCaps()
+  local flight = caps[#caps]
+  dcs_mocks.removeGroup(flight.name)
+  if destroyed then
+    veafCampaignOps.deaths[flight.name] = true
+  end
+  timer.setTime(timer.getTime() + veafCampaignOps.FLIGHT_GRACE + 1)
+  return flight
+end
+
+local function friendly(dynamic)
+  dynamic = dynamic or {}
+  dynamic.cap = dynamic.cap or { "red", "blue" }
+  start(dynamic)
+end
+
+function TestCampaignFriendlyCap:test_no_friendly_cap_unless_the_players_side_is_listed()
+  start()
+  redFighterUp()
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertEquals(#self.flights, 0)
+end
+
+function TestCampaignFriendlyCap:test_one_cap_goes_up_while_an_enemy_fighter_flies_and_one_at_a_time()
+  friendly()
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertEquals(#self.flights, 0) -- nothing to answer
+  redFighterUp()
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertEquals(#self.flights, 1)
+  luaunit.assertEquals(self.flights[1].role, "zone_defense")
+  luaunit.assertEquals(self.flights[1].params.zone.x, 50000) -- Poti, blue's front zone
+  luaunit.assertEquals(blueCaps()[1].origin, "Kobuleti")
+  redFighterUp("red cap Zugdidi", 150000)
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertEquals(#self.flights, 1) -- one at a time, whatever the enemy flies
+end
+
+function TestCampaignFriendlyCap:test_an_enemy_player_fighter_calls_for_it_too()
+  -- the players' side is red here: blue's fighters are players
+  friendly({ cap = { "red" } })
+  veafCampaign.data.player_side = "red"
+  local fighter = unitAt({ x = 60000 }, { inAir = true, player = "P1", side = BLUE })
+  fighter.hasAttribute = function()
+    return false
+  end
+  coalition.getPlayers = function(side)
+    return side == BLUE and { fighter } or {}
+  end
+  veafCampaignOps.maintainCaps("red")
+  luaunit.assertEquals(#self.flights, 1)
+  luaunit.assertTrue(veafCampaignOps.flights[1].auto)
+end
+
+function TestCampaignFriendlyCap:test_it_is_paid_from_the_side_s_stock_not_the_players_credits()
+  friendly()
+  local credits = veafCampaignEconomy.credits
+  redFighterUp()
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue"), 940) -- two at 30
+  luaunit.assertEquals(veafCampaignEconomy.credits, credits)
+end
+
+function TestCampaignFriendlyCap:test_the_reserve_holds_it_back()
+  friendly({ resources = { auto_share = 100 } })
+  veafCampaignLogistics.stocks.blue = 159
+  redFighterUp()
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertEquals(#self.flights, 0)
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue"), 159)
+end
+
+function TestCampaignFriendlyCap:test_the_players_are_told_where_it_holds_and_from_where()
+  friendly()
+  redFighterUp()
+  veafCampaignOps.maintainCaps("blue")
+  local told = dcs_mocks.messagesContaining("Friendly CAP")
+  luaunit.assertEquals(#told, 1)
+  luaunit.assertStrContains(told[1].text, "Poti")
+  luaunit.assertStrContains(told[1].text, "Kobuleti")
+  luaunit.assertEquals(told[1].target, BLUE)
+end
+
+function TestCampaignFriendlyCap:test_it_is_replaced_when_lost_and_given_up_after_two_losses_with_no_kill()
+  friendly()
+  redFighterUp()
+  veafCampaignOps.maintainCaps("blue")
+  endLastBlueCap(true)
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertEquals(#self.flights, 2) -- replaced
+  endLastBlueCap(true)
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertEquals(#self.flights, 2) -- Poti given up: blue's only front zone
+  luaunit.assertTrue(veafCampaign.givenUp("cap", "blue", "Poti"))
+  timer.setTime(timer.getTime() + veafCampaign.setting("route_failure_seconds") + 1)
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertEquals(#self.flights, 3)
+end
+
+function TestCampaignFriendlyCap:test_a_cap_that_shot_something_down_is_no_failure()
+  friendly()
+  redFighterUp()
+  veafCampaignOps.maintainCaps("blue")
+  local flight = blueCaps()[1]
+  veafCampaignOps.onFlightEvent({
+    type = { id = world.event.S_EVENT_KILL },
+    initiator = { unitName = flight.name .. " #1" },
+    target = { unitName = "red cap Senaki #1" },
+  })
+  endLastBlueCap(true)
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertNil(veafCampaign.failures["cap blue Poti"])
+  luaunit.assertEquals(#self.flights, 2)
+end
+
+function TestCampaignFriendlyCap:test_a_cap_gone_home_is_no_failure()
+  friendly()
+  redFighterUp()
+  veafCampaignOps.maintainCaps("blue")
+  endLastBlueCap(false)
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertNil(veafCampaign.failures["cap blue Poti"])
+end
+
+function TestCampaignFriendlyCap:test_its_sorties_spend_at_most_their_share_of_the_stock_in_an_hour()
+  friendly() -- 25 % of 1000: four CAP at 60, not five
+  redFighterUp()
+  for _ = 1, 5 do
+    veafCampaignOps.maintainCaps("blue")
+    endLastBlueCap(false)
+  end
+  luaunit.assertEquals(#self.flights, 4)
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue"), 760)
+  timer.setTime(timer.getTime() + 3600)
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertEquals(#self.flights, 5)
+end
+
+function TestCampaignFriendlyCap:test_a_refusal_for_the_budget_is_logged_once()
+  friendly({ resources = { auto_share = 1 } })
+  redFighterUp()
+  veafCampaignOps.maintainCaps("blue")
+  veafCampaignOps.maintainCaps("blue")
+  local lines = 0
+  for _, entry in ipairs(dcs_mocks.logs) do
+    if string.find(entry.text, "blue sends no CAP: its automatic sorties spent", 1, true) then
+      lines = lines + 1
+    end
+  end
+  luaunit.assertEquals(lines, 1)
+end
+
+function TestCampaignFriendlyCap:test_a_grounded_friendly_cap_goes_back_to_the_stock()
+  friendly()
+  redFighterUp()
+  veafCampaignOps.maintainCaps("blue")
+  local flight = blueCaps()[1]
+  flight.onGround = true
+  dcs_mocks.addGroup(flight.name, {
+    getUnits = function()
+      return { unitAt({ x = 0 }, { inAir = false }) }
+    end,
+  })
+  veafCampaignOps.followFlights(flight.spawnedAt + veafCampaign.setting("takeoff_timeout"))
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue"), 1000)
+end
+
+function TestCampaignFriendlyCap:test_it_goes_for_an_enemy_ai_fighter_near_its_zone()
+  friendly()
+  local fighter = redFighterUp("red cap Senaki", 70000)
+  veafCampaignOps.maintainCaps("blue")
+  local flight = blueCaps()[1]
+  local tasks = {}
+  local aircraft = unitAt({ x = 50000 }, { inAir = true })
+  aircraft.getController = function()
+    return {
+      setTask = function(_, task)
+        table.insert(tasks, task)
+      end,
+    }
+  end
+  dcs_mocks.addGroup(flight.name, {
+    getUnits = function()
+      return { aircraft }
+    end,
+  })
+  veafCampaignOps.commitCaps("blue", 100)
+  luaunit.assertEquals(#tasks, 1)
+  luaunit.assertEquals(tasks[1].params.unitId, fighter:getID())
+end
+
+function TestCampaignFriendlyCap:test_a_bought_cap_holds_its_station()
+  -- a BARCAP or a helicopter's escort the players bought keeps its job: only the automatic CAP goes for the enemy's AI
+  friendly()
+  redFighterUp("red cap Senaki", 70000)
+  local tasks = {}
+  local aircraft = unitAt({ x = 50000 }, { inAir = true })
+  aircraft.getController = function()
+    return {
+      setTask = function(_, task)
+        table.insert(tasks, task)
+      end,
+    }
+  end
+  dcs_mocks.addGroup("blue cap bought", {
+    getUnits = function()
+      return { aircraft }
+    end,
+  })
+  table.insert(veafCampaignOps.flights, {
+    name = "blue cap bought",
+    side = "blue",
+    role = "cap",
+    zone = { x = 50000, z = 0, radius = 15000 },
+    spawnedAt = timer.getTime(),
+  })
+  veafCampaignOps.commitCaps("blue", 100)
+  luaunit.assertEquals(#tasks, 0)
+end
+
+function TestCampaignFriendlyCap:test_the_red_cap_does_not_answer_to_this_setting()
+  -- the players' enemy keeps its CAP whatever `cap` lists: it is sized on the players
+  start({ cap = { "blue" } })
+  veafCampaignOps.maintainCaps("red")
+  luaunit.assertEquals(#self.flights, 1)
+end
+
+--- The PRD's worst case: every friendly CAP shot down at once, for six hours; the stock never goes under its reserve.
+function TestCampaignFriendlyCap:test_six_hours_of_caps_all_lost_at_once_never_empty_the_stock()
+  for _, settings in ipairs({ {}, { resources = { auto_share = 100, start = 400 } } }) do
+    friendly(settings)
+    redFighterUp()
+    local sent, start0 = 0, timer.getTime()
+    while timer.getTime() < start0 + 6 * 3600 do
+      local before = #self.flights
+      veafCampaignOps.maintainCaps("blue")
+      if #self.flights > before then
+        sent = sent + 1
+        endLastBlueCap(true)
+      else
+        timer.setTime(timer.getTime() + 60)
+      end
+      luaunit.assertTrue(veafCampaignLogistics.stock("blue") >= veafCampaign.setting("resources", "reserve"))
+    end
+    -- two losses then an hour off: at most two an hour
+    luaunit.assertTrue(sent <= 12, "sent " .. sent)
+    luaunit.assertTrue(sent > 0)
+    self.flights = {}
+  end
+end
+
 os.exit(luaunit.LuaUnit.run())

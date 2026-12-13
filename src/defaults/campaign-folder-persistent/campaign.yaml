@@ -91,6 +91,7 @@ dynamic:
   attack_seconds: 900
   supply: [red]
   supply_seconds: 600
+  cap: [red]   # the sides that keep a CAP up on their own; add the players' side for a friendly CAP
   helicopter_capture_seconds: 600
   convoy_timeout: 2700
   economy:

@@ -15,7 +15,7 @@ His overall verdict: the campaign is good, but still a bit too easy compared wit
 | 04 | [Friendly assault convoys that leave on their own and need the players](tickets/04-friendly-assaults.md) | feature |
 | 05 | [Events: a JTAC on an objective, a convoy calling for support](tickets/05-events.md) | feature |
 | 06 | [Civilian traffic to blur the search for enemy convoys](tickets/06-civilian-traffic.md) | feature |
-| 07 | [A friendly CAP that goes up on its own](tickets/07-friendly-cap.md) | feature |
+| 07 | [A friendly CAP that goes up on its own](tickets/07-friendly-cap.md) | feature: `cap: [red, blue]` keeps one blue CAP up while an enemy fighter flies, paid from blue's stock within `resources.auto_share` per hour, given up on a zone after two losses; in review, in-game check pending |
 | 08 | [Time left on every campaign timer](tickets/08-time-left-counters.md) | feature (David, 2026-12-13): VMCT merged (#1487), bot (VEAF/DCSServerBot#18) and website (VEAF/website-2026#288) in review |
 
 Ticket 01 is a defect and goes first, alone if needed. Tickets 03 to 07 change how the campaign plays: David decides which ones and in what order.

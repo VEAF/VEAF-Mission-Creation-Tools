@@ -200,13 +200,15 @@ veafCampaignOps.EGRESS_DISTANCE = 20000
 --- (2026-12-08). 50 km at 220 m/s is close to four minutes; a B-1B climbed some 5 800 m in 2 min 20 (2026-12-08).
 veafCampaignOps.CLIMB_DISTANCE = 50000
 
---- The DCS airbases a bomber type is known to taxi on from a runway start, by type (FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK 02).
---- A raid of a listed type leaves from the nearest of them in reach, else starts in the air over its field: on
+--- The DCS airbases a bomber type is known to taxi on from a runway start, by theatre and type
+--- (FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK 02). A raid of a type listed for the mission's theatre leaves from the nearest of
+--- them in reach, else starts in the air over its field: on
 --- 2026-12-10 a B-1B spawned `From Runway` at Hatay never moved (`No path found … width=41.670 m` in `dcs.log`, its
 --- wingspan). The B-1B took off from Akrotiri (2026-12-08, `runway-starts-wait-their-turn`) and from Gaziantep (the bought
 --- raids of FIX-CAMPAIGN-RAID-EFFECTIVENESS, 2026-12-08); no other field is measured yet. A type not listed leaves
---- from the nearest field, on its runway.
-veafCampaignOps.BOMBER_RUNWAY_FIELDS = { ["B-1B"] = { "Akrotiri", "Gaziantep" } }
+--- from the nearest field, on its runway, and so does every bomber on a theatre not listed: a raid starts in the air
+--- only where a field is measured to fail.
+veafCampaignOps.BOMBER_RUNWAY_FIELDS = { Syria = { ["B-1B"] = { "Akrotiri", "Gaziantep" } } }
 
 --- How far from its target a field the bomber can taxi on is still chosen, in metres: a quarter of what it flies in
 --- `RAID_TIMEOUT`, so that the way there and back takes half of it, the take-off, the climb and a hold the rest.
@@ -896,8 +898,11 @@ local function endGroundedRaid(bomberName)
   for _, raid in ipairs(veafCampaignOps.raids) do
     if raid.name == bomberName and not raid.done then
       raid.done, raid.outcome = true, "grounded"
-      for _, other in ipairs({ raid.escort, raid.sead, raid.barcap }) do
-        destroyGroup(other)
+      -- one by one: a SEAD still waiting for its zone leaves a nil that `ipairs` would stop at, sparing the BARCAP
+      for _, key in ipairs({ "escort", "sead", "barcap" }) do
+        if raid[key] then
+          destroyGroup(raid[key])
+        end
       end
       veafCampaign.debug("FLIGHT", "raid on [%s] ends: grounded", raid.target)
     end
@@ -907,8 +912,10 @@ end
 --- Take away the flights that never took off: still on the ground `takeoff_timeout` after their spawn, they are
 --- destroyed and their field sends no aeroplane for `grounded_seconds` (FIX-CAMPAIGN-SECOND-SERVER-FLIGHT 01: about
 --- 880 points of red's stock sat on Taftanaz's strip for an hour). An AI flight's price goes back to its side's
---- stock; a flight the players bought gives its purchase's credits back and ends its raid (FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK
---- 01: a bought B-1B sat on Hatay's ground for good on 2026-12-10, its 600 credits lost).
+--- stock; the flight a purchase put in the world at once (a raid's bomber, a CAP, a strike) gives the purchase's
+--- credits back and ends its raid (FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK 01: a bought B-1B sat on Hatay's ground for good on
+--- 2026-12-10, its 600 credits lost). The flights a bought raid sends later (escort, SEAD, BARCAP) carry no purchase:
+--- stuck, they are taken away with nothing back, their bomber gone on without them.
 --- @param now number the mission time
 function veafCampaignOps.followFlights(now)
   for _, flight in ipairs(veafCampaignOps.flights) do
@@ -2043,13 +2050,15 @@ end
 
 --- Where a raid leaves from: the side's airfield zone nearest the target that is at least
 --- `bombers.min_distance` from it, so that the defenders have the time to intercept, and that no enemy air
---- defence covers (`canTakeOffFrom`). For a bomber type `BOMBER_RUNWAY_FIELDS` lists, the nearest such field it is
---- known to taxi on, within `BOMBER_FIELD_REACH`; with none, the nearest field, the bomber starting in the air over it.
+--- defence covers (`canTakeOffFrom`). For a bomber type `BOMBER_RUNWAY_FIELDS` lists on the mission's theatre, the
+--- nearest such field it is known to taxi on, within `BOMBER_FIELD_REACH` unless it is the nearest field anyway; with
+--- none, the nearest field, the bomber starting in the air over it.
 --- @return table|nil the zone
 --- @return boolean true when the bomber starts in the air over it
 function veafCampaignOps.raidOrigin(side, target)
   local bomber = veafCampaignOps.aircraft(side, "bomber")
-  local fields = bomber and veafCampaignOps.BOMBER_RUNWAY_FIELDS[bomber.type]
+  local theatre = env.mission and veafCampaignOps.BOMBER_RUNWAY_FIELDS[env.mission.theatre]
+  local fields = bomber and theatre and theatre[bomber.type]
   local fits = {}
   for _, name in ipairs(fields or {}) do
     fits[name] = true
@@ -2079,7 +2088,7 @@ function veafCampaignOps.raidOrigin(side, target)
   if fitting then
     return fitting, false
   end
-  return best, best ~= nil
+  return best, best ~= nil and not fits[best.entry.airbase]
 end
 
 --- The zone of the target's side whose air defence covers the target and has the most of it: what a raid's
@@ -2466,11 +2475,12 @@ function veafCampaignOps.spawnRaidBomber(record)
         groupId = groupId,
         airdromeId = record.airdromeId,
         home = params.home,
-        -- beside and above its bomber, not inside it, when a field DCS does not know starts both in the air
+        -- beside and above its bomber, not inside it, when both start in the air: over a field DCS does not know, or
+        -- with a bomber that can taxi on no field in reach
         startOffset = veafCampaignOps.ESCORT_START_OFFSET,
         package = record.package,
         runway = true,
-      }, veafCampaignOps.BOMBER_ALTITUDE)
+      }, veafCampaignOps.BOMBER_ALTITUDE, record.airStart)
     end
   end
   veafCampaign.debug(

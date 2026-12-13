@@ -91,7 +91,7 @@ F10 → Other → VEAF → Campaign → **Shop**. Each item lists the zones it a
 | Tanker | a tanker (boom or basket) put back in the air out of the defences' range | 300 |
 
 Only one CAS flight and one SEAD flight are airborne at a time.
-A bought flight that has not taken off 10 minutes after its spawn is taken away, and the side gets its credits back: a message says so.
+If the bought aircraft (a raid's bomber, the CAP, the strike) has not taken off 10 minutes after its spawn, it is taken away and the side gets its credits back: a message says so.
 The **assault convoy** (300) is bought elsewhere: F10 → Other → VEAF → Campaign → Assaults, open to every pilot of the players' side.
 
 **Upgrade a zone.** Shop → Zone upgrades → one of your zones: a bought group (Hawk, NASAMS, IRIS-T, Patriot, Avenger, Rapier, Gepard, infantry, armour) joins the zone's garrison.

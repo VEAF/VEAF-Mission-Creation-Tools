@@ -739,7 +739,8 @@ The SEAD leaves at once: it does not wait for a player's order (Foothold's "push
 
 Prices change in `economy.prices` (`jtac`, `illumination`, `smoke`, `intel`, `cap`, `barcap`, `capture`, `resupply`, `bomber` (escorted raid), `bomber_alone` (bomber alone), `cas`, `sead`, `escort`, `tanker`, the [zone upgrades](#upgrades) by their name, and `assault` for the assault order of F10 → Other → VEAF → Campaign → Assaults, 300).
 What the players buy is paid in credits, never from the [resources](#resources).
-A bought flight still on the ground `takeoff_timeout` (600 s) after its spawn is taken away, like the AI's: the purchase is refunded in credits, once, its raid ends, and the side gets a message that says so ("Unescorted bomber raid could not take off from Hatay: taken away, 600 credits back").
+The flight a purchase sends at once (a raid's bomber, the CAP, the strike), still on the ground `takeoff_timeout` (600 s) after its spawn, is taken away like the AI's: the purchase is refunded in credits, once, its raid ends with all its flights, and the side gets a message that says so ("Unescorted bomber raid could not take off from Hatay: taken away, 600 credits back").
+The escort, SEAD and BARCAP of an escorted raid leave afterwards: stuck on the ground, they are taken away the same way, with nothing back, since the bomber has left.
 The field sends no aeroplane for `grounded_seconds` (3,600 s), so that the next purchase does not get stuck at the same place.
 
 ### Zone upgrades {#upgrades}
@@ -1023,10 +1024,10 @@ One raid of a side in the air at a time.
 
 The players buy the same package in the [shop](#shop): **Escorted bomber raid**, on an enemy zone, or the bomber alone, cheaper: **Unescorted bomber raid**, with no BARCAP, no SEAD, no escort.
 
-A B-1B leaves only from a field where DCS can taxi it: Akrotiri or Gaziantep, the two it took off from (`veafCampaignOps.BOMBER_RUNWAY_FIELDS`), the one nearest the target, 396 km away at most.
-With no listed field in reach, it starts in the air, at its altitude, over the nearest field.
+On Syria, a B-1B leaves only from a field where DCS can taxi it: Akrotiri or Gaziantep, the two it took off from (`veafCampaignOps.BOMBER_RUNWAY_FIELDS`), the one nearest the target, 396 km away at most, or farther when it is the nearest field anyway.
+With no listed field in reach, it starts in the air, at its altitude, over the nearest field, and its escort starts in the air beside it.
 On 2026-12-10, two B-1B put on Hatay's runway never moved: DCS found no taxiway wide enough for their wingspan (`No path found … width=41.670 m` in `dcs.log`).
-Any other bomber type leaves from the nearest field, on its runway.
+Any other bomber type, or a B-1B on another map, leaves from the nearest field, on its runway.
 
 The bombers are declared like the other aircraft, role `bomber`:
 

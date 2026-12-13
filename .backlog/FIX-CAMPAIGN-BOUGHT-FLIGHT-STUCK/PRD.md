@@ -1,6 +1,6 @@
 # FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK — a bought flight stuck on the ground is taken away and refunded, and the bomber leaves from a field it can taxi on
 
-Status: 🔄 in-progress
+Status: 🧑 waiting-human
 
 Origin: David, 2026-12-10, on the Campagne server (`Campagne_Oronte`, VMCT 6.43.0): « on a acheté un raid de bombardier et il ne bouge pas depuis plusieurs minutes ».
 

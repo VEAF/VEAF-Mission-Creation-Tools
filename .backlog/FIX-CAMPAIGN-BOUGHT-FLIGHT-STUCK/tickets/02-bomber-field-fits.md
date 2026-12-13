@@ -1,6 +1,6 @@
 # 02 — The bomber leaves from a field it can taxi on
 
-Status: 🔄 in progress (the fallback is implemented; the in-game measure is not done)
+Status: 🧑 waiting-human (the fallback is implemented; the in-game measure needs David's DCS)
 
 Measure in a local DCS, on Syria, which fields accept a B-1B spawned `From Runway`: the aircraft takes off within `takeoff_timeout`, no `No path found` in `dcs.log`. Hatay first (it failed on 2026-12-10), then the campaign's other fields with a runway long enough for the bomber.
 Record the fields that fail, and the DCS behaviour, in `known-limitations.yaml` (`kind: dcs`, with the date).
@@ -14,9 +14,9 @@ Done when: the measure is written in the PRD, unit tests cover the origin choice
 
 No DCS session was available to this lot, so the ticket's safe fallback is implemented from what is already measured:
 
-- `veafCampaignOps.BOMBER_RUNWAY_FIELDS = { ["B-1B"] = { "Akrotiri", "Gaziantep" } }`, a constant in the code: the B-1B took off from Akrotiri (`runway-starts-wait-their-turn`, 2026-12-08) and from Gaziantep (the bought raids of FIX-CAMPAIGN-RAID-EFFECTIVENESS, 2026-12-08).
-- `raidOrigin` returns the nearest listed field within `BOMBER_FIELD_REACH` (a quarter of `RAID_TIMEOUT` at `BOMBER_SPEED`: 396 km) and at least `bombers.min_distance` from the target; with none, the nearest field and `airStart`: the bomber spawns at its altitude over it (`spawnFlight`'s air start). A type not listed (Tu-22M3…) is unchanged.
-- The escort, SEAD and BARCAP of a package still take off from the runway: fighters taxi there.
+- `veafCampaignOps.BOMBER_RUNWAY_FIELDS = { Syria = { ["B-1B"] = { "Akrotiri", "Gaziantep" } } }`, a constant in the code, by theatre (review of #1481: a list for every map would have air-started every B-1B on Caucasus): the B-1B took off from Akrotiri (`runway-starts-wait-their-turn`, 2026-12-08) and from Gaziantep (the bought raids of FIX-CAMPAIGN-RAID-EFFECTIVENESS, 2026-12-08).
+- `raidOrigin` returns the nearest listed field within `BOMBER_FIELD_REACH` (a quarter of `RAID_TIMEOUT` at `BOMBER_SPEED`: 396 km) and at least `bombers.min_distance` from the target; the nearest field is kept, on its runway, when it is listed, even beyond the reach; with none, the nearest field and `airStart`: the bomber spawns at its altitude over it (`spawnFlight`'s air start). A type or a theatre not listed is unchanged.
+- The escort of an air-started bomber starts in the air beside it (`ESCORT_START_OFFSET`); the SEAD and BARCAP, which fly their own way, still take off from the runway.
 - `known-limitations.yaml`: `b-1b-finds-no-taxi-path-at-hatay` (`kind: dcs`, 2026-12-10, Syria), rendered into `docs/agents/dcs-runtime-traps.md`.
 - Tests: `test_the_bomber_leaves_from_the_nearest_field_it_can_taxi_on`, `test_with_no_field_it_can_taxi_on_in_reach_the_bomber_starts_in_the_air`.
 

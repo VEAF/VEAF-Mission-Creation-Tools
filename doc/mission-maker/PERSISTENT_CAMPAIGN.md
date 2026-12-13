@@ -739,7 +739,8 @@ La SEAD part tout de suite : elle n'attend pas d'ordre du joueur (« push on com
 
 Les prix se changent dans `economy.prices` (`jtac`, `illumination`, `smoke`, `intel`, `cap`, `barcap`, `capture`, `resupply`, `bomber` (raid escorté), `bomber_alone` (bombardier seul), `cas`, `sead`, `escort`, `tanker`, les [renforts de zone](#upgrades) par leur nom, et `assault` pour l'ordre d'assaut de F10 → Autres → VEAF → Campagne → Assauts, 300).
 Ce que les joueurs achètent se paie en crédits, jamais sur les [ressources](#resources).
-Un vol acheté encore au sol `takeoff_timeout` (600 s) après son apparition est retiré, comme ceux de l'IA : l'achat est remboursé en crédits, une seule fois, son raid s'arrête, et le camp reçoit un message qui le dit (« Raid de bombardiers sans escorte n'a pas pu décoller de Hatay : retiré, 600 crédits rendus »).
+Le vol qu'un achat fait partir aussitôt (le bombardier d'un raid, la CAP, la frappe), encore au sol `takeoff_timeout` (600 s) après son apparition, est retiré comme ceux de l'IA : l'achat est remboursé en crédits, une seule fois, son raid s'arrête avec tous ses vols, et le camp reçoit un message qui le dit (« Raid de bombardiers sans escorte n'a pas pu décoller de Hatay : retiré, 600 crédits rendus »).
+L'escorte, la SEAD et la BARCAP d'un raid escorté partent ensuite : restées au sol, elles sont retirées de la même façon, sans remboursement, puisque le bombardier, lui, est parti.
 Le terrain n'envoie plus d'avion pendant `grounded_seconds` (3 600 s), pour que l'achat suivant ne reste pas bloqué au même endroit.
 
 ### Renforcer une zone {#upgrades}
@@ -1023,10 +1024,10 @@ Un seul raid d'un camp en l'air à la fois.
 
 Les joueurs achètent le même paquet à la [boutique](#shop) : **Raid de bombardiers escorté**, sur une zone ennemie, ou le bombardier seul, moins cher : **Raid de bombardiers sans escorte**, sans BARCAP, sans SEAD, sans escorte.
 
-Un B-1B ne part que d'un terrain où DCS sait le faire rouler : Akrotiri ou Gaziantep, les deux où il a décollé (`veafCampaignOps.BOMBER_RUNWAY_FIELDS`), le plus proche de la cible, à 396 km au plus.
-Sans terrain de la liste à portée, il démarre en vol, à son altitude, au-dessus du terrain le plus proche.
+Sur Syria, un B-1B ne part que d'un terrain où DCS sait le faire rouler : Akrotiri ou Gaziantep, les deux où il a décollé (`veafCampaignOps.BOMBER_RUNWAY_FIELDS`), le plus proche de la cible, à 396 km au plus, ou plus loin s'il est de toute façon le terrain le plus proche.
+Sans terrain de la liste à portée, il démarre en vol, à son altitude, au-dessus du terrain le plus proche, et son escorte démarre en vol à côté de lui.
 Le 10/12/2026, deux B-1B posés sur la piste de Hatay n'ont jamais bougé : DCS ne leur trouvait pas de taxiway assez large pour leur envergure (`No path found … width=41.670 m` dans `dcs.log`).
-Un autre type de bombardier part du terrain le plus proche, sur sa piste.
+Un autre type de bombardier, ou un B-1B sur une autre carte, part du terrain le plus proche, sur sa piste.
 
 Les bombardiers se déclarent comme les autres avions, rôle `bomber` :
 

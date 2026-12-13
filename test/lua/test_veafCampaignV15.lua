@@ -2689,13 +2689,49 @@ function TestCampaignBombers:test_a_bought_raid_stuck_on_the_ground_is_taken_awa
   luaunit.assertEquals(veafCampaignEconomy.credits, 2000)
 end
 
+-- review of #1481: a bought package whose bomber stays on the ground ends whole, even with its SEAD not left yet
+function TestCampaignBombers:test_a_grounded_bought_raid_takes_its_package_away_before_its_sead_leaves()
+  start({ takeoff_timeout = 600 })
+  local destroyed = {}
+  local function group(name, inAir)
+    dcs_mocks.addGroup(name, {
+      getUnits = function()
+        return { unitAt({ x = 0 }, { inAir = inAir }) }
+      end,
+      destroy = function()
+        table.insert(destroyed, name)
+      end,
+    })
+  end
+  group("bomber C", false)
+  group("escort C", false)
+  group("barcap C", true)
+  veafCampaignEconomy.credits = 0
+  table.insert(veafCampaignOps.flights, {
+    name = "bomber C",
+    side = "blue",
+    role = "bomber",
+    origin = "Kobuleti",
+    spawnedAt = 0,
+    onGround = true,
+    purchase = { item = "bomber", price = 1300 },
+  })
+  local raid =
+    { name = "bomber C", escort = "escort C", barcap = "barcap C", seadPending = true, side = "blue", target = "Zugdidi", startedAt = 0 }
+  table.insert(veafCampaignOps.raids, raid)
+  veafCampaignOps.followFlights(600)
+  luaunit.assertEquals(raid.outcome, "grounded")
+  luaunit.assertEquals(destroyed, { "bomber C", "escort C", "barcap C" })
+  luaunit.assertEquals(veafCampaignEconomy.credits, 1300)
+end
+
 --- FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK 02: blue holds Kobuleti and a second airfield, Batumi, `x` metres along the line.
 local function withBatumi(x, fields)
   start({ bombers = { min_distance = 50000 } }, function(d)
     table.insert(d.zones, zone("Batumi", "blue", x, { airbase = "Batumi" }))
   end)
   airfieldsWithRunway(2400)
-  veafCampaignOps.BOMBER_RUNWAY_FIELDS = { ["Tu-22M3"] = fields }
+  veafCampaignOps.BOMBER_RUNWAY_FIELDS = { Caucasus = { ["Tu-22M3"] = fields } }
 end
 
 function TestCampaignBombers:test_the_bomber_leaves_from_the_nearest_field_it_can_taxi_on()
@@ -2706,8 +2742,26 @@ function TestCampaignBombers:test_the_bomber_leaves_from_the_nearest_field_it_ca
   luaunit.assertEquals(origin.name, "Batumi")
   luaunit.assertFalse(airStart)
   -- a type no field is listed for leaves from the nearest field, on its runway, as before
-  veafCampaignOps.BOMBER_RUNWAY_FIELDS = {}
+  veafCampaignOps.BOMBER_RUNWAY_FIELDS = { Caucasus = {} }
   origin, airStart = veafCampaignOps.raidOrigin("blue", veafCampaign.zones["Zugdidi"])
+  luaunit.assertEquals(origin.name, "Kobuleti")
+  luaunit.assertFalse(airStart)
+  -- and so does any bomber on a theatre with no field listed: it starts in the air only where a field fails
+  veafCampaignOps.BOMBER_RUNWAY_FIELDS = { Syria = { ["Tu-22M3"] = { "Batumi" } } }
+  origin, airStart = veafCampaignOps.raidOrigin("blue", veafCampaign.zones["Zugdidi"])
+  luaunit.assertEquals(origin.name, "Kobuleti")
+  luaunit.assertFalse(airStart)
+  veafCampaignOps.BOMBER_RUNWAY_FIELDS = fields
+end
+
+function TestCampaignBombers:test_the_nearest_field_it_can_taxi_on_is_kept_beyond_reach()
+  local fields = veafCampaignOps.BOMBER_RUNWAY_FIELDS
+  -- Kobuleti is listed and the nearest field: farther than `BOMBER_FIELD_REACH`, still left from on its runway
+  withBatumi(-300000, { "Kobuleti" })
+  local reach = veafCampaignOps.BOMBER_FIELD_REACH
+  veafCampaignOps.BOMBER_FIELD_REACH = 100000
+  local origin, airStart = veafCampaignOps.raidOrigin("blue", veafCampaign.zones["Zugdidi"])
+  veafCampaignOps.BOMBER_FIELD_REACH = reach
   luaunit.assertEquals(origin.name, "Kobuleti")
   luaunit.assertFalse(airStart)
   veafCampaignOps.BOMBER_RUNWAY_FIELDS = fields

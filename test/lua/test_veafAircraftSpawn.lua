@@ -334,6 +334,18 @@ function TestAircraftSpawnRouteReading:test_first_waypoint_options_leave_the_eng
   luaunit.assertFalse(veafAircraftSpawn.routeEngagesAir({ { task = options } }))
 end
 
+function TestAircraftSpawnRouteReading:test_a_holed_task_table_keeps_the_options_after_its_hole()
+  local options = templateOptions().params.tasks
+  options[1].number, options[2].number = 2, 4
+  local engage = engageTask("EngageTargets", { "Air" })
+  engage.number = 1
+  local options2 = veafAircraftSpawn.firstWaypointOptions({ { task = combo({ [1] = engage, [2] = options[1], [4] = options[2] }) } })
+  luaunit.assertEquals(#options2.params.tasks, 2)
+  luaunit.assertEquals(options2.params.tasks[1].params, templateOptions().params.tasks[1].params)
+  luaunit.assertEquals(options2.params.tasks[2].params, templateOptions().params.tasks[2].params)
+  luaunit.assertEquals({ options2.params.tasks[1].number, options2.params.tasks[2].number }, { 1, 2 })
+end
+
 function TestAircraftSpawnRouteReading:test_an_empty_first_waypoint_has_no_options()
   luaunit.assertNil(veafAircraftSpawn.firstWaypointOptions({ { task = combo({}) } }))
   luaunit.assertNil(veafAircraftSpawn.firstWaypointOptions({ { task = engageTask("EngageTargets", { "Air" }) } }))

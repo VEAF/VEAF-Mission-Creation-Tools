@@ -828,6 +828,11 @@ activated and four missiles within 3.5 minutes; with no `EngageTargets`, and wit
 the Mission Editor does when the CAP task is chosen. `create_cap_mission` writes it that way, and
 `edit_route add_task` takes `task_position` to insert a task before an orbit instead of appending.
 
+Not for the CAPs VEAF spawns (`-cap`, a QRA or air wave given `zone_defense`): their watchdog pushes an
+`EngageUnit` per target and owns the engagement, so their template's `EngageTargets` is left out
+(FIX-DCS-CHECKS-2026-12-07 ticket 02: unbounded, it chased a leaving target 79 km from the zone's
+centre). That `EngageUnit` alone makes them fire is not measured yet: R42 item 2 checks it.
+
 *What it cost:* The on-demand CAPs `create_cap_mission` built before FIX-SCRATCH-MISSION-FINDINGS ticket 17 carried
 an `Orbit` alone: they patrolled and never fought.
 

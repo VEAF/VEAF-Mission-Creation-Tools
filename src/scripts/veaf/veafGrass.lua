@@ -1751,6 +1751,9 @@ veafGrass.FARP_ZONES_WATCH_PERIOD = 10
 local function publishTroopZoneChange(zoneManager, added, removed)
   if type(zoneManager._publishTroopZoneUpdated) == "function" then
     zoneManager:_publishTroopZoneUpdated(added, removed)
+  else
+    -- a CTLD update renamed it: say so, or a helicopter on the ground misses the FARP again unseen
+    veaf.loggers.get(veafGrass.Id):warn("CTLD has no _publishTroopZoneUpdated: troop menus are not refreshed for the FARP's zone")
   end
 end
 

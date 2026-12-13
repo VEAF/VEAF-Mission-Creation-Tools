@@ -37,4 +37,11 @@ The table of the ticket is also misread on one point: with one target, the watch
 Fix: `firstWaypointOptions` leaves the engagement tasks (`EngageTargets`, `EngageTargetsInZone`) out and renumbers the rest, so the watchdog is the only one to engage, as `raceTrackRoute`'s comment already says it is meant to be. Test: `test_first_waypoint_options_leave_the_engagement_tasks_out` (`test_veafAircraftSpawn.lua`).
 No break-off rule was added: with nothing but the watchdog's `EngageUnit`, a leaving target is dropped (`is leaving, not chasing it`) or expires after 20 s, and either rebuilds the patrol (`resumePatrol`), as the mocks already test.
 
-To check in game: the R42 item 2 run again; the CAP leader back under its zone's radius within 2 min of the target turning cold, and `is leaving, not chasing it` or `resumes its patrol` in `dcs.log`. Then FEAT-CAP-WATCHDOG ticket 03 can tune `CAP_COLD_CUTOFF`.
+Risk found by the review of #1484: `cap-engages-only-through-an-engage-task-before-its-orbit` (known limitations, measured 2026-10-03) saw editor CAP flights with no `EngageTargets` hold fire for four minutes. Those flights had no scripted attack task; a VEAF CAP gets the watchdog's `EngageUnit`, which was never measured alone, since the template's `EngageTargets` always rode along until now.
+
+To check in game, both halves of R42 item 2:
+
+1. An **armed** red target flying at the CAP inside its zone: the CAP **fires** (a missile in `dcs.log` or on the F10 map) within 2 min of `new detection`.
+2. The run of the table above: the CAP leader back under its zone's radius within 2 min of the target turning cold, and `is leaving, not chasing it` or `resumes its patrol` in `dcs.log`.
+
+If item 1 fails, the fallback is to turn the template's `EngageTargets` into an `EngageTargetsInZone` on the CAP's own zone, rather than dropping it. Then FEAT-CAP-WATCHDOG ticket 03 can tune `CAP_COLD_CUTOFF`.

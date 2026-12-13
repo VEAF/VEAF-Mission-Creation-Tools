@@ -183,14 +183,21 @@ function veafAircraftSpawn.firstWaypointOptions(points)
   for _, wrapped in pairs(tasksOf(first)) do
     if type(wrapped) == "table" and wrapped.id == "WrappedAction" then
       local options = veaf.deepCopy(task)
+      -- `pairs` and a sort on the task's own number, so a holed table loses nothing but its hole
       local kept = {}
-      for _, option in ipairs(options.params.tasks) do
-        if not veafAircraftSpawn.ENGAGE_TASK_IDS[option.id] then
-          option.number = #kept + 1
-          table.insert(kept, option)
+      for key, option in pairs(options.params.tasks) do
+        if type(option) == "table" and not veafAircraftSpawn.ENGAGE_TASK_IDS[option.id] then
+          table.insert(kept, { order = tonumber(option.number) or tonumber(key) or 0, option = option })
         end
       end
-      options.params.tasks = kept
+      table.sort(kept, function(a, b)
+        return a.order < b.order
+      end)
+      options.params.tasks = {}
+      for index, entry in ipairs(kept) do
+        entry.option.number = index
+        options.params.tasks[index] = entry.option
+      end
       return options
     end
   end

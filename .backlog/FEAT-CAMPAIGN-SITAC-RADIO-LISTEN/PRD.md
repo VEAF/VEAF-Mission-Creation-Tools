@@ -16,6 +16,11 @@ Origin: David, 2026-12-13: « affiner la granularité de la radio sur la SITAC, 
 3. **A radio ban** keeps the right to listen and removes sending (it is a sanction on sending), unless David wants it to cut listening too.
 4. Backend: every live-radio route checks `can_listen_radio`, every send route keeps `can_send_radio`. Frontend: `auth.canListenRadio` opens the live radio, `auth.canSendRadio` shows the send tools.
 
+## Decisions
+
+- 2026-12-13, David: the four recommendations above are accepted.
+- 2026-12-13, David: a virtual role « Invité » in the site's Discord role screen, same PR. It means "no Discord role": every user holds it, Discord role or not; it is a fixed entry that cannot be deleted, and its website roles (e.g. `ROLE_RADIO_LISTEN`) go to every user in addition to those of their real Discord roles. Stored as `discord_role_id = "guest"` in `discord_role_mapping`, applied by the role sync at login and every hour. A user who never linked Discord gains its roles but does not lose them when the mapping is removed.
+
 ## Scope
 
 | # | Ticket | Repository |

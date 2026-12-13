@@ -15,7 +15,7 @@
   Une zone neutre se prend en y tenant le terrain : des unités au sol d'un seul camp y restent `capture_seconds` (120 s par défaut) — troupes ou caisse CTLD 2, convoi, groupe `_spawn`, véhicule Combined Arms, hélicoptère **posé**.
   Des hélicoptères posés, seuls, mettent `helicopter_capture_seconds` (600 s), et ne laissent qu'une garnison symbolique : ce qu'emporte un hélicoptère, `helicopter_garrison` fantassins (6) et aucun véhicule, quelle que soit la classe de la zone.
   La carte F10 et la situation montrent le temps qui reste avant la prise.
-  La situation (*Campagne* → *Situation*) donne aussi le temps qui reste avant la reconstruction des bâtiments d'un dépôt (« dépôt reconstruit dans 23 min »), avant qu'une livraison puisse reconstruire un bâtiment d'usine détruit, et avant le départ d'une colonne d'assaut du camp qui la lit (« colonne d'assaut rouge au départ de Senaki dans 6 min ») : les assauts ennemis restent inconnus tant que leur colonne n'est pas sur la route.
+  La situation (*Campagne* → *Situation*) donne aussi le temps qui reste avant la reconstruction des bâtiments d'un dépôt (« dépôt reconstruit dans 23 min »), avant qu'une livraison puisse reconstruire un bâtiment d'usine détruit, et avant le départ d'une colonne d'assaut du camp qui la lit (« colonne d'assaut du camp rouge au départ de Senaki dans 6 min ») : les assauts ennemis restent inconnus tant que leur colonne n'est pas sur la route.
   La nouvelle garnison apparaît aussitôt.
   Son infanterie tient une seule position, à moins de `infantry_radius` (600 m) du centre de la zone, hors du béton et des bâtiments ; blindés et défense sol-air gardent toute la zone.
   Une garnison déjà dans la sauvegarde garde ses positions : seule une garnison tirée de nouveau (une prise, un nouveau tirage) se place ainsi.
@@ -240,6 +240,22 @@ Une zone prise perd sa batterie et le nouveau propriétaire tire la sienne, comm
 medium_range_sams: { per_side: 3, min_spacing: 60000 }
 zones:
   - { name: Hama, at: { airfield: Hama }, size: airfield, side: red, medium_range_sam: true }
+```
+
+### La défense rapprochée {#point-defence}
+
+Chaque garnison tirée d'une zone rouge reçoit en plus un lanceur de défense rapprochée : un Tor M2 ou un Pantsir S1 en ère moderne, un SA-8 (Osa) en guerre froide, rien en WW2.
+Chaque lanceur porte son propre radar et tire seul.
+Avant, seul le niveau de défense 5 (un aérodrome) pouvait tirer un Tor ou un Pantsir : les avant-postes du front, en défense 3, n'avaient que des Strela, des Shilka et des HQ-7, et Rex ne trouvait « ni Tor M2 ni Pantsir » (12/12/2026).
+`garrison.point_defense` en règle le nombre par camp, `{ red: 1, blue: 0 }` par défaut ; un nombre seul vaut pour les deux camps.
+Le bleu tire un Roland.
+Une garnison déclarée (`garrison_list`) et la garnison minimale d'un camp au stock de réserve vide n'en reçoivent pas.
+Le lanceur coûte au camp comme toute unité de défense antiaérienne de la garnison.
+
+```yaml
+dynamic:
+  garrison:
+    point_defense: { red: 2, blue: 1 }
 ```
 
 ## Les objectifs de la mission {#objectives}
@@ -675,10 +691,11 @@ Sa garnison arrive groupe par groupe, environ `wake_units_per_beat` (10) unités
 
 ## L'aviation ennemie {#air}
 
-- **CAP** : l'ennemi tient en l'air une CAP par tranche de `air.cap_per_players` (2) joueurs du [niveau d'opposition](scripts/veafQraManager.md#opposition-level), au-dessus de sa zone du front la plus proche de nos chasseurs.
+- **CAP** : l'ennemi tient en l'air une CAP par tranche de `air.cap_per_players` (1) joueurs du [niveau d'opposition](scripts/veafQraManager.md#opposition-level), au-dessus de sa zone du front la plus proche de nos chasseurs.
   Ce niveau suit les **chasseurs** en l'air : les joueurs qui emportent un missile air-air à guidage radar (le suivi `air_to_air`, mis d'office quand la mission ne suit rien d'autre). Hélicoptères et avions d'attaque (A-10, Su-25, AV-8B…) ne comptent pas : quand aucun chasseur ne vole, aucune CAP ne décolle.
   Son cercle de patrouille (40 km au plus) s'arrête 15 km avant la portée des défenses antiaériennes de nos zones ; quand même un cercle de 5 km serait à leur portée, elle prend la zone du front suivante, et ne part pas si aucune ne convient : elle ne vient pas se jeter dans nos SAM.
   Elle engage nos avions de combat ; un hélicoptère ou un avion d'attaque qu'elle détecte n'est engagé que sur un tirage de `air.cap_helicopter_chance` (25 %), fait une fois par appareil, comme l'option `InvisibleA10` de Foothold.
+  Depuis le 13/12/2026, il en tient une par chasseur (une pour deux avant) : Foothold en tient deux pour un joueur, trois pour deux. Sa CAP par défaut est un MiG-29S armé de quatre R-77, comme celle de Foothold : le 12/12/2026, les MiG-29A de la CAP n'ont tiré que des R-60 et des R-73 avant que le F-15E de Rex les abatte à 30 km.
   Elle **va aussi chercher** un joueur qu'elle engagerait, hors de son cercle mais à moins de 30 km (`CAP_COMMIT_MARGIN`), et le lâche quand il s'éloigne ; elle ne le suit pas sous la défense antiaérienne de nos zones. Avant le 2026-12-01, elle n'engageait que ce que son radar montrait dans le cercle (22 km sur Hama), et un joueur à 40 km n'était jamais rencontré. Au plus `air.max_flights` (6) vols sont en l'air en même temps, frappes et CAP ensemble.
 - **Balayages légers** : quand aucun chasseur n'est en l'air, chaque minute un tirage de `air.sweep_chance` (20 %) peut envoyer un avion léger (`air.<camp>.sweep` : un L-39ZA avec deux R-60M par défaut ; un Su-25 demande un loadout de la liste livrée) sur l'hélicoptère ou l'avion d'attaque le plus proche à moins de 50 km d'une zone du camp ennemi, depuis son terrain utilisable le plus proche. Il est payé sur le stock du camp comme toute sortie, et `air.sweep_cooldown_seconds` (1 800 s) doivent s'écouler avant le suivant. Il n'attaque que le groupe de ce joueur.
 - **Frappes** : toutes les `air.strike_seconds` (900 s), une frappe CAS (sur la zone qui a le plus d'unités) ou SEAD (sur celle qui a le plus de défense antiaérienne), en alternance, sur une zone qui borde le territoire ennemi.
@@ -692,6 +709,7 @@ Sa garnison arrive groupe par groupe, environ `wake_units_per_beat` (10) unités
   Une **SEAD** décolle quand même : éteindre cette défense est son travail, et ce qu'elle détruit libère le terrain pour les frappes.
   Sinon la sortie part d'un autre aérodrome, ou ne part pas, et `dcs.log` le dit (`[CAMPAIGN DECISION] nothing of red takes off from [Senaki]: it is under the air defence of [Kobuleti]`).
   `air.max_flights` (6) vols en l'air au plus par camp.
+- **Niveau des pilotes** : tous les avions que la campagne fait voler (CAP, frappes, raids, balayages, Hunter de l'IA, et les vols achetés à la boutique) ont le niveau `air.skill`, `Excellent` par défaut (`High` avant le 13/12/2026) ; les valeurs de DCS sont `Average`, `Good`, `High`, `Excellent` et `Random`.
 - **Hunter** : un joueur en chasseur qui enchaîne les victoires (entre 8 et 16 au sol, ou entre 4 et 8 en l'air, tiré une fois par vie) a ensuite 10 % de chances à chaque victoire de voir décoller deux chasseurs ennemis contre ce joueur ; son camp est prévenu.
 
 Les avions se déclarent par type et chargement **par son nom** dans l'éditeur de mission ; les outils vérifient l'un et l'autre et en tirent les pylônes, si bien que la mission n'a besoin d'aucun modèle d'avion.
@@ -700,7 +718,7 @@ Les avions se déclarent par type et chargement **par son nom** dans l'éditeur 
 dynamic:
   air:
     red:
-      cap:  { type: MiG-29A, loadout: "R-73*2,R-60M*2,R-27R*2", count: 2 }
+      cap:  { type: MiG-29S, loadout: "R-77*4,R-73*2,Fuel-1500", count: 2 }
       cas:  { type: Su-25, loadout: "FAB-250*4,UB-13*2,R-60M*2,Fuel*2", count: 2 }
       sead: { type: MiG-27K, loadout: "Kh-25MPU*2,R-60M*2,Fuel", count: 2 }
     blue:
@@ -708,6 +726,7 @@ dynamic:
 ```
 
 Ce sont les valeurs par défaut, faites pour l'ère `MODERN` : une campagne d'une autre ère déclare les siens.
+Une campagne `COLD_WAR` garde d'office pour la CAP rouge le MiG-29A avec `R-73*2,R-60M*2,R-27R*2` : le R-77 est entré en service dans les années 1990.
 Un chargement inconnu est refusé par `campaign validate`, avec la liste des chargements du type.
 
 ## Crédits et boutique {#shop}
@@ -1264,6 +1283,7 @@ garrison_types:
 | `garrison.wander_range` | 400 | mètres : un peloton se promène aussi loin de son lieu de tirage, jamais au-delà de 80 % du rayon de la zone |
 | `garrison.pause` | 600 | secondes entre deux déplacements d'un peloton, entre la moitié et une fois et demie ce temps |
 | `garrison.disperse_seconds` | 90 | secondes pendant lesquelles un peloton attaqué se disperse (l'option « disperse on attack » de DCS) ; 0 : il ne se disperse pas |
+| `garrison.point_defense` | `{ red: 1, blue: 0 }` | lanceurs de [défense rapprochée](#point-defence) ajoutés à chaque garnison tirée, par camp ; un nombre seul vaut pour les deux |
 | `supply` | `[red]` | les camps dont les hélicoptères IA capturent et ravitaillent |
 | `supply_seconds` | 600 | intervalle entre deux hélicoptères d'un camp |
 | `max_helicopters` | 2 | hélicoptères de ravitaillement d'un camp en vol |
@@ -1282,7 +1302,7 @@ garrison_types:
 | `helicopter` | `{red: Mi-8MT, blue: UH-1H}` | le type de l'hélicoptère de chaque camp |
 | `supply_crate` | `Zone supplies` | le nom de la caisse CTLD 2 qui ravitaille |
 | `hunter` | `{enabled: true, ground_kills: 8, air_kills: 4, chance: 10}` | le Hunter |
-| `air` | voir [l'aviation ennemie](#air) | `strike_seconds` (900), `max_flights` (6), `cap_per_players` (2), `cap_helicopter_chance` (25), `sweep_chance` (20), `sweep_cooldown_seconds` (1800), et les avions de chaque camp (`cap`, `cas`, `sead`, `bomber`, `sweep`) |
+| `air` | voir [l'aviation ennemie](#air) | `strike_seconds` (900), `max_flights` (6), `cap_per_players` (1), `cap_helicopter_chance` (25), `sweep_chance` (20), `sweep_cooldown_seconds` (1800), `skill` (`Excellent`), et les avions de chaque camp (`cap`, `cas`, `sead`, `bomber`, `sweep`) |
 | `economy` | voir [la boutique](#shop) | `start_credits`, `kill_ground`, `kill_sam` (30), `kill_air` (50), `kill_building` (100), `rescue` (200), `capture`, `delivery`, `prices`, `tanker`, `credits_per_point` (6), `demolition` (100), `warehouse_delivery` (50), `landing_share` (50), `upgrades_per_zone` (2) |
 | `tasks` | voir [les tâches](#tasks) | `count`, `refresh_seconds`, `air_kills`, `rewards` (`attack`, `capture`, `resupply`, `air`, `intercept`) |
 | `intel` | voir [le renseignement](#intel) | `hidden`, `seconds`, `overflight_altitude`, `spy_troops`, `spy_range` |

@@ -1497,7 +1497,7 @@ function veafCampaignOps.spawnFlight(side, aircraftRole, origin, roleName, param
       type = aircraft.type,
       name = string.format("%s #%d", name, index),
       heading = 0,
-      skill = "High",
+      skill = veafCampaign.setting("air", "skill"),
       payload = veaf.deepCopy(aircraft.payload),
     })
   end

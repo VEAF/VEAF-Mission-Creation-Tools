@@ -30,7 +30,9 @@ AIR_ROLES: tuple[str, ...] = ("cap", "cas", "sead", "bomber", "sweep")
 #: What each side flies when `dynamic.air` does not say: type, DCS loadout name, aircraft per flight.
 DEFAULT_AIR: dict[str, dict[str, dict[str, Any]]] = {
     "red": {
-        "cap": {"type": "MiG-29A", "loadout": "R-73*2,R-60M*2,R-27R*2", "count": 2},
+        # FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 03: Foothold's red CAP (`RED_MIG29S_CAP_R77`). The MiG-29A's R-27R
+        # needs the radar held on its target until the hit; on 2026-12-12 two of them fired only R-60 and R-73
+        "cap": {"type": "MiG-29S", "loadout": "R-77*4,R-73*2,Fuel-1500", "count": 2},
         "cas": {"type": "Su-25", "loadout": "FAB-250*4,UB-13*2,R-60M*2,Fuel*2", "count": 2},
         "sead": {"type": "MiG-27K", "loadout": "Kh-25MPU*2,R-60M*2,Fuel", "count": 2},
         "bomber": {"type": "Tu-22M3", "loadout": "FAB-500*33", "count": 1},
@@ -45,6 +47,16 @@ DEFAULT_AIR: dict[str, dict[str, dict[str, Any]]] = {
         "sweep": {"type": "L-39ZA", "loadout": "R-60Mx2", "count": 1},
     },
 }
+
+
+#: What an era flies in place of `DEFAULT_AIR`, side by side and role by role: the R-77 entered service in the
+#: 1990s, so a cold war red CAP keeps the MiG-29A with R-27R.
+ERA_AIR: dict[str, dict[str, dict[str, dict[str, Any]]]] = {
+    "COLD_WAR": {"red": {"cap": {"type": "MiG-29A", "loadout": "R-73*2,R-60M*2,R-27R*2", "count": 2}}},
+}
+
+#: The skills DCS gives an AI aircraft (`air.skill`).
+SKILLS: tuple[str, ...] = ("Average", "Good", "High", "Excellent", "Random")
 
 
 def _positive(value: Any) -> bool:
@@ -152,7 +164,13 @@ _SCHEMA: dict[str, Check | dict[str, Check]] = {
     "route_failure_seconds": _natural,
     "helicopter": _helicopters,
     "supply_crate": _text,
-    "garrison": {"behaviour": _behaviour, "wander_range": _positive, "pause": _positive, "disperse_seconds": _natural},
+    "garrison": {
+        "behaviour": _behaviour,
+        "wander_range": _positive,
+        "pause": _positive,
+        "disperse_seconds": _natural,
+        "point_defense": _natural_or_sides,
+    },
     "hunter": {"enabled": _flag, "ground_kills": _positive, "air_kills": _positive, "chance": _percent},
     "economy": {
         "start_credits": _natural,
@@ -239,6 +257,7 @@ _AIR_SETTINGS: dict[str, Check] = {
     "cap_helicopter_chance": _percent,
     "sweep_chance": _percent,
     "sweep_cooldown_seconds": _natural,
+    "skill": lambda value: value in SKILLS,
 }
 
 
@@ -246,7 +265,9 @@ def _issue(setting: str) -> ValidationIssue:
     return ValidationIssue(ERROR, t("campaign.issue.bad_dynamic", setting=setting))
 
 
-def _resolve_aircraft(side: str, role: str, declared: Any, issues: list[ValidationIssue]) -> dict[str, Any] | None:
+def _resolve_aircraft(
+    side: str, role: str, declared: Any, issues: list[ValidationIssue], era: str = "MODERN"
+) -> dict[str, Any] | None:
     """Turn one declared aircraft into what the runtime spawns: type, count and a complete payload.
 
     Args:
@@ -254,11 +275,12 @@ def _resolve_aircraft(side: str, role: str, declared: Any, issues: list[Validati
         role: One of `AIR_ROLES`.
         declared: The `{type, loadout, count}` entry, or ``None`` for the shipped one.
         issues: Where a problem found is appended.
+        era: The campaign's era, which may ship another aircraft (`ERA_AIR`).
 
     Returns:
         ``{type, count, payload = {fuel, chaff, flare, gun, pylons}}``, or ``None`` when invalid.
     """
-    entry = dict(DEFAULT_AIR[side][role])
+    entry = dict(ERA_AIR.get(era, {}).get(side, {}).get(role) or DEFAULT_AIR[side][role])
     setting = f"dynamic.air.{side}.{role}"
     if declared is not None:
         if not isinstance(declared, dict) or not set(declared) <= {"type", "loadout", "count"}:
@@ -286,8 +308,8 @@ def _resolve_aircraft(side: str, role: str, declared: Any, issues: list[Validati
     return {"type": unit_type, "count": count, "payload": payload}
 
 
-def _parse_air(raw: Any, issues: list[ValidationIssue]) -> dict[str, Any]:
-    """Read `dynamic.air`: the settings, and each side's aircraft resolved to payloads."""
+def _parse_air(raw: Any, issues: list[ValidationIssue], era: str = "MODERN") -> dict[str, Any]:
+    """Read `dynamic.air`: the settings, and each side's aircraft resolved to payloads, the era's when it has its own."""
     air: dict[str, Any] = {}
     if raw is None:
         raw = {}
@@ -305,17 +327,18 @@ def _parse_air(raw: Any, issues: list[ValidationIssue]) -> dict[str, Any]:
     for side in COALITIONS:
         side_block = raw.get(side)
         declared: dict[str, Any] = side_block if isinstance(side_block, dict) else {}
-        resolved = {role: _resolve_aircraft(side, role, declared.get(role), issues) for role in AIR_ROLES}
+        resolved = {role: _resolve_aircraft(side, role, declared.get(role), issues, era) for role in AIR_ROLES}
         air[side] = {role: aircraft for role, aircraft in resolved.items() if aircraft is not None}
     return air
 
 
-def parse_dynamic(raw: Any, issues: list[ValidationIssue]) -> dict[str, Any]:
+def parse_dynamic(raw: Any, issues: list[ValidationIssue], era: str = "MODERN") -> dict[str, Any]:
     """Read `dynamic:`, the live play of a persistent campaign.
 
     Args:
         raw: The block as loaded, or ``None``.
         issues: Where every problem found is appended.
+        era: The campaign's era (`veaf.ERA`), for the aircraft it ships.
 
     Returns:
         The valid settings, as the runtime reads them; the aircraft always present, resolved.
@@ -348,5 +371,5 @@ def parse_dynamic(raw: Any, issues: list[ValidationIssue]) -> dict[str, Any]:
             settings[key] = value
         else:
             issues.append(_issue(f"dynamic.{key}"))
-    settings["air"] = _parse_air(raw.get("air"), issues)
+    settings["air"] = _parse_air(raw.get("air"), issues, era)
     return settings

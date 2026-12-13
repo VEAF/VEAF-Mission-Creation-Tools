@@ -13,6 +13,7 @@ Each zone has a side (blue, red or neutral), a garrison, and links to its neighb
 - A zone whose garrison is destroyed becomes **neutral**. It never changes hands in one step.
 - You take a neutral zone by holding the ground: ground units of a single side, with no enemy in the zone.
   The capture time is `capture_seconds` (120 s). With landed helicopters alone it is `helicopter_capture_seconds` (600 s), and the garrison stays symbolic.
+- In the modern era, every drawn red garrison holds a Tor M2 or a Pantsir S1 (`garrison.point_defense`), outposts included.
 - The new garrison appears at once, and a captured airfield passes to the captor's side, with its slots.
 - A garrison's vehicles move about their zone from time to time, in platoons, and scatter when attacked. Infantry, air defence and buildings stay put.
 - An ejected pilot is nobody's enemy: they neither hold nor contest a zone, and stop no convoy.
@@ -70,7 +71,7 @@ The full tables are in [Credits and shop](../PERSISTENT_CAMPAIGN.en.md#shop) and
 
 ## Enemy air {#air}
 
-- **The CAP follows our fighters.** It counts the airborne players carrying a radar-guided air-to-air missile: one CAP per 2 players (`air.cap_per_players`). Helicopters and attack aircraft (A-10, Su-25, AV-8B) do not count: if they are alone in the air, no CAP takes off.
+- **The CAP follows our fighters.** It counts the airborne players carrying a radar-guided air-to-air missile: one CAP per player (`air.cap_per_players`), a MiG-29S with R-77 by default. Helicopters and attack aircraft (A-10, Su-25, AV-8B) do not count: if they are alone in the air, no CAP takes off.
 - **It places itself facing our fighters**, over the first front zone that is not under our SAMs. Its circle stops 15 km short of their range: it does not throw itself into our defences.
 - **Helicopters and A-10s are rarely targeted**: a 25% draw (`air.cap_helicopter_chance`), made once per aircraft.
 - **Light sweeps.** When no fighter is airborne, a light aircraft may leave (20% chance per minute, `air.sweep_chance`).

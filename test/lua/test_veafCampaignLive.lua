@@ -548,9 +548,10 @@ function TestCampaignAir:test_the_cap_count_follows_the_opposition_level()
   start()
   luaunit.assertEquals(veafCampaignOps.wantedCaps(), 1)
   opposition(2)
-  luaunit.assertEquals(veafCampaignOps.wantedCaps(), 1)
-  opposition(8)
-  luaunit.assertEquals(veafCampaignOps.wantedCaps(), 4) -- one per 2 players (FEAT-CAMPAIGN-AIR-THREAT 01)
+  -- one per player since FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 03 (one per 2 in FEAT-CAMPAIGN-AIR-THREAT 01)
+  luaunit.assertEquals(veafCampaignOps.wantedCaps(), 2)
+  opposition(5)
+  luaunit.assertEquals(veafCampaignOps.wantedCaps(), 5)
   opposition(20)
   luaunit.assertEquals(veafCampaignOps.wantedCaps(), 6)
   opposition(4, true)
@@ -577,7 +578,7 @@ function TestCampaignAir:test_no_cap_when_following_and_no_fighter_is_up()
   luaunit.assertEquals(veafCampaignOps.wantedCaps(), 0)
   opposition(4)
   veafOpposition.follow, veafOpposition.FOLLOW_OFF = "air_to_air", "off"
-  luaunit.assertEquals(veafCampaignOps.wantedCaps(), 2)
+  luaunit.assertEquals(veafCampaignOps.wantedCaps(), 4)
 end
 
 function TestCampaignAir:test_a_persistent_campaign_follows_the_fighters_unless_the_mission_follows_already()
@@ -654,6 +655,24 @@ function TestCampaignAir:test_a_cap_covers_the_front_with_the_zone_defense_role(
   luaunit.assertEquals(#flight.group.units, 2)
   veafCampaignOps.maintainCaps("red")
   luaunit.assertEquals(#self.flights, 1) -- one wanted, one up
+end
+
+-- FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 03: Foothold's blue flies "Excellent"; the campaign's flew "High"
+function TestCampaignAir:test_the_campaign_s_aircraft_fly_excellent_by_default()
+  start()
+  veafCampaignOps.maintainCaps("red")
+  for _, unit in ipairs(self.flights[1].group.units) do
+    luaunit.assertEquals(unit.skill, "Excellent")
+  end
+end
+
+function TestCampaignAir:test_the_skill_is_a_setting()
+  start()
+  veafCampaign.data.dynamic = veafCampaign.data.dynamic or {}
+  veafCampaign.data.dynamic.air = veafCampaign.data.dynamic.air or {}
+  veafCampaign.data.dynamic.air.skill = "Good"
+  veafCampaignOps.maintainCaps("red")
+  luaunit.assertEquals(self.flights[1].group.units[1].skill, "Good")
 end
 
 function TestCampaignAir:test_cas_strikes_the_enemy_zone_with_most_units_sead_the_most_air_defence()

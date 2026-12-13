@@ -95,7 +95,10 @@ local function setUpSuite(self)
   end
   self.casCalls = {}
   veafCampaign.composeGarrison = function(name, center, radius, size, side)
-    table.insert(this.casCalls, { name = name, size = size.size, defense = size.defense, armor = size.armor, side = side })
+    table.insert(
+      this.casCalls,
+      { name = name, size = size.size, defense = size.defense, armor = size.armor, side = side, pointDefense = size.point_defense }
+    )
     return { placed("T-72B", 1, 2), placed("BMP-2", 3, 4) }
   end
   veafCampaign.data = nil
@@ -146,6 +149,43 @@ function TestVeafCampaignDraw:test_a_zone_with_no_recorded_garrison_draws_one_fr
   luaunit.assertEquals(#self.casCalls, 1)
   local call = self.casCalls[1]
   luaunit.assertEquals({ call.size, call.defense, call.armor, call.side }, { 2, 1, 1, coalition.side.RED })
+end
+
+-- FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 03: Rex found no Tor M2 nor Pantsir at the front; the outposts drew none
+function TestVeafCampaignDraw:test_a_red_garrison_asks_for_one_point_defence_launcher_a_blue_one_for_none()
+  veafCampaign.data = { zones = { zoneEntry("Senaki", "red"), zoneEntry("Kobuleti", "blue") } }
+  veafCampaign.initialize()
+  local byName = {}
+  for _, call in ipairs(self.casCalls) do
+    byName[call.name] = call.pointDefense
+  end
+  luaunit.assertEquals(byName["Senaki garrison"], 1)
+  luaunit.assertEquals(byName["Kobuleti garrison"], 0)
+end
+
+function TestVeafCampaignDraw:test_the_campaign_sets_the_point_defence_of_each_side()
+  veafCampaign.data = {
+    zones = { zoneEntry("Senaki", "red"), zoneEntry("Kobuleti", "blue") },
+    dynamic = { garrison = { point_defense = { red = 2 } } },
+  }
+  veafCampaign.initialize()
+  luaunit.assertEquals(self.casCalls[1].pointDefense, 2)
+  -- a side the campaign leaves out keeps its default, a number and not the default table
+  luaunit.assertEquals(self.casCalls[2].pointDefense, 0)
+end
+
+function TestVeafCampaignDraw:test_a_token_garrison_gets_no_point_defence()
+  veafCampaign.data = { zones = { zoneEntry("Senaki", "red") } }
+  veafCampaign.initialize()
+  self.casCalls = {}
+  veafCampaign.zones["Senaki"]:drawGarrison({ armor = 0, infantry = 0 })
+  luaunit.assertEquals(self.casCalls[1].pointDefense, 0)
+end
+
+function TestVeafCampaignDraw:test_the_zone_s_size_class_is_left_as_it_was()
+  veafCampaign.data = { zones = { zoneEntry("Senaki", "red") } }
+  veafCampaign.initialize()
+  luaunit.assertNil(veafCampaign.data.zones[1].size.point_defense)
 end
 
 function TestVeafCampaignDraw:test_the_drawn_garrison_is_recorded_in_the_data_table()
@@ -682,6 +722,38 @@ function TestVeafCampaignCompose:test_only_a_level_above_5_draws_two()
   luaunit.assertEquals(count(self.made, "air defense"), 2)
 end
 
+function TestVeafCampaignCompose:test_a_garrison_asked_for_point_defence_places_its_launchers_in_one_group()
+  local placedGroups = {}
+  veafCasMission.placeGroup = function(group, position, spacing, result)
+    table.insert(placedGroups, group)
+    table.insert(result, placed(group.kind, position.x, position.y))
+    return result
+  end
+  veafCampaign.composeGarrison(
+    "Z",
+    { x = 1, y = 0, z = 2 },
+    1500,
+    { size = 1, defense = 3, armor = 1, point_defense = 2 },
+    coalition.side.RED
+  )
+  local pointDefence = placedGroups[#placedGroups]
+  luaunit.assertEquals(pointDefence.groupName, "Z - Point Defense")
+  luaunit.assertEquals(#pointDefence.units, 2)
+end
+
+function TestVeafCampaignCompose:test_no_point_defence_unless_asked()
+  local names = {}
+  veafCasMission.placeGroup = function(group, position, spacing, result)
+    table.insert(names, group.groupName or group.kind)
+    table.insert(result, placed(group.kind, position.x, position.y))
+    return result
+  end
+  veafCampaign.composeGarrison("Z", { x = 1, y = 0, z = 2 }, 1500, { size = 1, defense = 3, armor = 1 }, coalition.side.RED)
+  for _, name in ipairs(names) do
+    luaunit.assertNotEquals(name, "Z - Point Defense")
+  end
+end
+
 function TestVeafCampaignCompose:test_no_armour_and_no_defence_mean_infantry_alone()
   veafCampaign.composeGarrison("Z", { x = 1, y = 0, z = 2 }, 1500, { size = 1, defense = 0, armor = 0 }, coalition.side.RED)
   luaunit.assertEquals(self.made, { "infantry", "infantry" })
@@ -807,6 +879,67 @@ end
 -- ---------------------------------------------------------------------------
 -- TestVeafCampaignSpawn
 -- ---------------------------------------------------------------------------
+-- ---------------------------------------------------------------------------
+-- TestVeafCampaignPointDefense — FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 03
+-- ---------------------------------------------------------------------------
+TestVeafCampaignPointDefense = {}
+
+function TestVeafCampaignPointDefense:setUp()
+  self.era = veaf.config.era
+  self.style = veafCasMission.AIR_DEFENSE_STYLE
+  veafCasMission.AIR_DEFENSE_STYLE = {}
+end
+
+function TestVeafCampaignPointDefense:tearDown()
+  veaf.config.era = self.era
+  veafCasMission.AIR_DEFENSE_STYLE = self.style
+end
+
+local function typesOf(group)
+  local types = {}
+  for _, unit in ipairs(group and group.units or {}) do
+    types[unit[1]] = true
+  end
+  return types
+end
+
+function TestVeafCampaignPointDefense:test_red_draws_a_tor_m2_or_a_pantsir_in_the_modern_era()
+  veaf.config.era = veaf.ERA.MODERN
+  local random, calls = math.random, 0
+  math.random = function(low, high)
+    calls = calls + 1 -- each launcher drawn on its own: the lowest, then the highest
+    return calls % 2 == 1 and low or high
+  end
+  local group = veafCampaign.pointDefenseGroup("Z - Point Defense", 2, coalition.side.RED)
+  math.random = random
+  luaunit.assertEquals(#group.units, 2)
+  luaunit.assertEquals(typesOf(group), { CHAP_TorM2 = true, CHAP_PantsirS1 = true })
+end
+
+function TestVeafCampaignPointDefense:test_red_draws_an_osa_in_the_cold_war()
+  -- the Tor M2 entered service in 2009, the Pantsir S1 in 2012
+  veaf.config.era = veaf.ERA.COLD_WAR
+  local group = veafCampaign.pointDefenseGroup("Z - Point Defense", 3, coalition.side.RED)
+  luaunit.assertEquals(typesOf(group), { ["Osa 9A33 ln"] = true })
+end
+
+function TestVeafCampaignPointDefense:test_blue_draws_a_roland()
+  veaf.config.era = veaf.ERA.MODERN
+  luaunit.assertEquals(typesOf(veafCampaign.pointDefenseGroup("Z", 2, coalition.side.BLUE)), { ["Roland ADS"] = true })
+end
+
+function TestVeafCampaignPointDefense:test_nothing_in_ww2()
+  veaf.config.era = veaf.ERA.WW2
+  luaunit.assertNil(veafCampaign.pointDefenseGroup("Z", 1, coalition.side.RED))
+end
+
+function TestVeafCampaignPointDefense:test_a_side_styled_like_the_other_draws_the_other_s()
+  veaf.config.era = veaf.ERA.MODERN
+  veafCasMission.AIR_DEFENSE_STYLE[coalition.side.BLUE] = coalition.side.RED
+  local types = typesOf(veafCampaign.pointDefenseGroup("Z", 20, coalition.side.BLUE))
+  luaunit.assertNil(types["Roland ADS"])
+end
+
 TestVeafCampaignSpawn = { setUp = setUpSuite, tearDown = tearDownSuite }
 
 function TestVeafCampaignSpawn:test_a_recorded_garrison_spawns_identically()

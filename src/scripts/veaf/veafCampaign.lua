@@ -5544,15 +5544,16 @@ end
 --- of every garrison, at their wreck (else at their record), then the running mission's losses (`missionLosses`).
 --- Each with `at` (mission time), `time` (real time, `wallClock`, kept in a garrison record as `diedAt`) and `by` (a
 --- player's name, or `ai`) when known. `detected` is true for the players' side;
---- for the enemy side, when its zone is revealed now (`isRevealed`) or a player of the players' side destroyed it. A
---- garrison unit brought back is alive again, and drops out. The reader (the bot) filters by access level.
+--- for the enemy side, when its zone is detected now (`isDetected`: a wreck shows where the living unit would have shown,
+--- David, 2026-12-13) or a player of the players' side destroyed it. A garrison unit brought back is alive again, and
+--- drops out. The reader (the bot) filters by access level.
 --- @return table a list
 function veafCampaign.sitacLosses()
   local losses = {}
   local own = veafCampaign.playerSide()
   local function add(loss, zone)
     local killer = veafCampaign.lossKillers[loss.name]
-    local detected = loss.side == own or (killer ~= nil and killer.ours) or (zone ~= nil and veafCampaign.isRevealed(zone))
+    local detected = loss.side == own or (killer ~= nil and killer.ours) or (zone ~= nil and veafCampaign.isDetected(zone))
     local lat, lon = coord.LOtoLL({ x = loss.x, y = 0, z = loss.z })
     table.insert(losses, {
       side = loss.side,

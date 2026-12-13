@@ -570,7 +570,7 @@ Elle a les mêmes champs qu'une unité de `units` (`side`, `kind`, `type`, `role
 Une carcasse de convoi ou d'avion ne reste que jusqu'à la fin de la mission en cours : la sauvegarde ne la garde pas, pour que la carte ne se remplisse pas de gris au fil des soirées.
 
 `detected` est vrai pour une perte du camp des joueurs.
-Pour une perte du camp ennemi, il est vrai quand sa zone est révélée au moment de la sauvegarde, ou quand un joueur du camp des joueurs l'a détruite : il sait ce qu'il a touché.
+Pour une perte du camp ennemi, il est vrai quand sa zone est **détectée** au moment de la sauvegarde (une carcasse se montre là où l'unité vivante se serait montrée : une zone seulement renseignée n'en montre aucune), ou quand un joueur du camp des joueurs l'a détruite : il sait ce qu'il a touché.
 Il est faux dans les autres cas, par exemple une unité ennemie qu'une IA a détruite dans une zone que les joueurs ne voient pas.
 
 Qui la voit, selon le filtre du bot : le **game master** (`full`) voit toutes les pertes ; le **pilote confirmé** (`advanced`) ne voit que celles qui ont `detected = true` ; la vue **publique** ne porte pas de `losses`.

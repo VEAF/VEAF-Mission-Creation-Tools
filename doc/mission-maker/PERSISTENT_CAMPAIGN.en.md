@@ -570,7 +570,7 @@ It has the same fields as a unit of `units` (`side`, `kind`, `type`, `role`, `gr
 A convoy or aircraft wreck stays only until the end of the running mission: the save does not keep it, so that the map does not fill with grey over the evenings.
 
 `detected` is true for a loss of the players' side.
-For a loss of the enemy side, it is true when its zone is revealed at the time of the save, or when a player of the players' side destroyed it: they know what they hit.
+For a loss of the enemy side, it is true when its zone is **detected** at the time of the save (a wreck shows where the living unit would have shown: a zone that is only informed shows none), or when a player of the players' side destroyed it: they know what they hit.
 It is false otherwise, for example an enemy unit an AI destroyed in a zone the players do not see.
 
 Which view sees it, as the bot filters it: the **game master** (`full`) sees every loss; the **advanced pilot** (`advanced`) sees only those with `detected = true`; the **public** view carries no `losses`.

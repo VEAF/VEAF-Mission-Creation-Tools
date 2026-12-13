@@ -6,6 +6,10 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
+### [FEAT-CAMPAIGN-SAVE-HISTORY](FEAT-CAMPAIGN-SAVE-HISTORY/PRD.md) · 🔄
+
+Every campaign keeps a tiered history of its saves (10 in the current hour, 11 hourly, 30 daily) on the Storage Box behind the CDN, outside its public folder; a website admin page lists them, shows each on the frozen campaign map, and restores one after a before-restore copy (last 5 kept). Game masters restore only with no player connected; admins even with players, optionally warning them by DCS text, Discord and the SRS guard. Bot, website, VEAF-Servers. Decided by David (2026-12-13); implementation started the same day (bot, website, VEAF-Servers).
+
 ### [FEAT-CAMPAIGN-SITAC-RADIO-LISTEN](FEAT-CAMPAIGN-SITAC-RADIO-LISTEN/PRD.md) · 🔄
 
 Today one role, `ROLE_RADIO`, gates both hearing the live radio on the SITAC and sending. Add a listen-only role (`ROLE_RADIO_LISTEN`), with `ROLE_RADIO` including it and a radio ban removing only sending. Website-2026, one PR. Asked by David (2026-12-13), who accepted the four recommendations the same day; implementation started on website-2026 (branch `feature/campaign-sitac-radio-listen`).

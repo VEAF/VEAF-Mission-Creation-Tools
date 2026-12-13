@@ -19,6 +19,7 @@ His overall verdict: the campaign is good, but still a bit too easy compared wit
 | 08 | [Time left on every campaign timer](tickets/08-time-left-counters.md) | feature (David, 2026-12-13): VMCT merged (#1487), bot (VEAF/DCSServerBot#18) and website (VEAF/website-2026#288) in review |
 
 Ticket 01 is a defect and goes first, alone if needed. Tickets 03 to 07 change how the campaign plays: David decides which ones and in what order.
+Order chosen by David, 2026-12-13: ticket 03 first, then ticket 07 (more enemy fighters, then a friendly CAP to meet them); 04, 05 and 06 wait for his word.
 
 ## Constraint on every automatic sortie (David, 2026-12-13)
 

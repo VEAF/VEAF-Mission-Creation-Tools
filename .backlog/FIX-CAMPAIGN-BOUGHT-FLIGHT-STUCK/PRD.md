@@ -1,6 +1,6 @@
 # FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK — a bought flight stuck on the ground is taken away and refunded, and the bomber leaves from a field it can taxi on
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 
 Origin: David, 2026-12-10, on the Campagne server (`Campagne_Oronte`, VMCT 6.43.0): « on a acheté un raid de bombardier et il ne bouge pas depuis plusieurs minutes ».
 
@@ -20,6 +20,10 @@ Origin: David, 2026-12-10, on the Campagne server (`Campagne_Oronte`, VMCT 6.43.
 
 - **a.** The `takeoff_timeout` applies to the flights the players bought too: taken away, their credits given back to the side's players, and a message in game says why. The generic net, for any future DCS block.
 - **b.** The bomber leaves from a field where it can taxi: measure which fields accept a B-1B on a runway start, choose the raid's origin among them, and when none is in reach, start it in the air over its field.
+
+## Measure (ticket 02)
+
+Not done yet: no DCS session was available on 2026-12-13. What is measured so far: the B-1B finds no taxi path at Hatay (2026-12-10, `dcs.log`), and took off from Akrotiri and Gaziantep (2026-12-08). The code leaves from those two, else starts the bomber in the air; ticket 02 lists what is left to measure.
 
 ## Scope
 

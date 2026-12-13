@@ -646,7 +646,7 @@ Sa garnison arrive groupe par groupe, environ `wake_units_per_beat` (10) unités
 - **Frappes** : toutes les `air.strike_seconds` (900 s), une frappe CAS (sur la zone qui a le plus d'unités) ou SEAD (sur celle qui a le plus de défense antiaérienne), en alternance, sur une zone qui borde le territoire ennemi.
   Une frappe CAS laisse de côté une zone sous une défense antiaérienne mesurée de 15 km ou plus (un Hawk, un SA-6), la sienne ou celle d'une voisine : c'est le travail de la SEAD.
   Une frappe n'ouvre le feu que sur les unités au sol de sa zone (ROE *open fire*, pas *weapons free*), même armée de missiles air-air : le 22/11/2026, un Su-25 en *weapons free* avait abattu l'AWACS avec ses R-60M.
-- Elles **décollent** de l'aérodrome ennemi le plus proche, moteur chaud sur des parkings libres (les abris d'abord, les places ouvertes ensuite ; un gros avion, bombardier ou transport, jamais dans un abri), ou de la piste quand il n'y en a pas assez ; sans aérodrome, pas de sortie. Il en va de même pour la CAP, la BARCAP et le Hunter ; les vols d'un [raid de bombardiers](#bombers), eux, partent toujours de la piste.
+- Elles **décollent** de l'aérodrome ennemi le plus proche, moteur chaud sur des parkings libres (les abris d'abord, les places ouvertes ensuite ; un gros avion, bombardier ou transport, jamais dans un abri), ou de la piste quand il n'y en a pas assez ; sans aérodrome, pas de sortie. Il en va de même pour la CAP, la BARCAP et le Hunter ; les vols d'un [raid de bombardiers](#bombers), eux, partent de la piste, sauf un bombardier qui ne sait rouler sur aucun terrain à portée.
   Rien ne décolle d'un aérodrome à moins de `takeoff_threat_range` (40 km) d'une défense antiaérienne ennemie dont la portée a été mesurée (un Patriot abattrait les avions pendant qu'ils montent) ; la portée que donne DCS est celle du missile contre une cible haute, bien plus longue que celle à laquelle le SAM voit un avion qui décolle, d'où ce plafond, une estimation à régler.
   Aucun avion de l'IA ne part d'un terrain dont la plus longue piste fait moins de `min_runway_length` (1 500 m), et un seul vol à la fois part de la piste d'un terrain : le 17/11/2026, quinze avions envoyés de Taftanaz se sont empilés sur un même point de sa piste sans jamais décoller.
   Un vol encore au sol `takeoff_timeout` (600 s) après son apparition est retiré, son prix rendu au stock, et son terrain n'envoie plus d'avion pendant `grounded_seconds` (3 600 s).
@@ -739,6 +739,9 @@ La SEAD part tout de suite : elle n'attend pas d'ordre du joueur (« push on com
 
 Les prix se changent dans `economy.prices` (`jtac`, `illumination`, `smoke`, `intel`, `cap`, `barcap`, `capture`, `resupply`, `bomber` (raid escorté), `bomber_alone` (bombardier seul), `cas`, `sead`, `escort`, `tanker`, les [renforts de zone](#upgrades) par leur nom, et `assault` pour l'ordre d'assaut de F10 → Autres → VEAF → Campagne → Assauts, 300).
 Ce que les joueurs achètent se paie en crédits, jamais sur les [ressources](#resources).
+Le vol qu'un achat fait partir aussitôt (le bombardier d'un raid, la CAP, la frappe), encore au sol `takeoff_timeout` (600 s) après son apparition, est retiré comme ceux de l'IA : l'achat est remboursé en crédits, une seule fois, son raid s'arrête avec tous ses vols, et le camp reçoit un message qui le dit (« Raid de bombardiers sans escorte n'a pas pu décoller de Hatay : retiré, 600 crédits rendus »).
+L'escorte, la SEAD et la BARCAP d'un raid escorté partent ensuite : restées au sol, elles sont retirées de la même façon, sans remboursement, puisque le bombardier, lui, est parti.
+Le terrain n'envoie plus d'avion pendant `grounded_seconds` (3 600 s), pour que l'achat suivant ne reste pas bloqué au même endroit.
 
 ### Renforcer une zone {#upgrades}
 
@@ -1021,6 +1024,11 @@ Un seul raid d'un camp en l'air à la fois.
 
 Les joueurs achètent le même paquet à la [boutique](#shop) : **Raid de bombardiers escorté**, sur une zone ennemie, ou le bombardier seul, moins cher : **Raid de bombardiers sans escorte**, sans BARCAP, sans SEAD, sans escorte.
 
+Sur Syria, un B-1B ne part que d'un terrain où DCS sait le faire rouler : Akrotiri ou Gaziantep, les deux où il a décollé (`veafCampaignOps.BOMBER_RUNWAY_FIELDS`), le plus proche de la cible, à 396 km au plus, ou plus loin s'il est de toute façon le terrain le plus proche.
+Sans terrain de la liste à portée, il démarre en vol, à son altitude, au-dessus du terrain le plus proche, et son escorte démarre en vol à côté de lui.
+Le 10/12/2026, deux B-1B posés sur la piste de Hatay n'ont jamais bougé : DCS ne leur trouvait pas de taxiway assez large pour leur envergure (`No path found … width=41.670 m` dans `dcs.log`).
+Un autre type de bombardier, ou un B-1B sur une autre carte, part du terrain le plus proche, sur sa piste.
+
 Les bombardiers se déclarent comme les autres avions, rôle `bomber` :
 
 ```yaml
@@ -1191,7 +1199,7 @@ garrison_types:
 | `reach_wake_margin` | 20000 | mètres : un avion ennemi aussi loin au-delà de la portée de la défense d'une zone la réveille |
 | `takeoff_threat_range` | 40000 | mètres : rien d'autre qu'une SEAD ne décolle aussi près d'une défense ennemie mesurée |
 | `min_runway_length` | 1500 | mètres : aucun avion de l'IA ne part d'un terrain dont la plus longue piste est plus courte |
-| `takeoff_timeout` | 600 | un vol encore au sol au bout de ce temps est retiré, son prix rendu |
+| `takeoff_timeout` | 600 | un vol encore au sol au bout de ce temps est retiré, son prix rendu : au stock pour l'IA, en crédits pour un achat |
 | `grounded_seconds` | 3600 | un terrain qui a gardé un vol au sol n'envoie plus d'avion pendant ce temps |
 | `front_depth` | 40000 | mètres : une zone aussi près de la ligne de front tracée sur la carte est toujours éveillée |
 | `sleep_seconds` | 600 | une zone sans joueur près d'elle depuis ce temps se rendort |

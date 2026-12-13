@@ -33,6 +33,10 @@ An enemy column is reported once, at its departure: pilots who join later, or mi
 
 ## 🧑 Waiting for a human
 
+### [FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK](FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK/PRD.md) · 🧑
+
+A bought `bomber_alone` sat on Hatay's ground for good: DCS found no taxi path for the B-1B, and the take-off timeout skips the players' flights, so 600 credits were lost. Take away and refund a bought flight stuck on the ground, and start the bomber from a field it can taxi on, measured, else in the air. Decided by David (2026-12-10, options a + b). Implemented 2026-12-13 (PR #1481): the refund, and the B-1B from Akrotiri or Gaziantep else in the air; waiting for David to measure in a local DCS which other Syria fields take a B-1B (ticket 02).
+
 ### [FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS](FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS/PRD.md) · 🧑
 
 A blue pilot on a blue rear base of the campaign had no CTLD logistics on 2026-12-07: the logistics module took the campaign's ownership for a capture (class A→B) and waited for ground troops a sleeping zone never puts in the world, and Abu al-Duhur's garrison stands out of the probe's 2 km. Two fixes decided by David: a friendly player wakes his zone, and a campaign base's logistic zone follows the campaign's owner with no troops required. Merged in #1450 (2026-12-08); waits for its in-game check, R61 of `DCS-SESSION-TODO.md`.

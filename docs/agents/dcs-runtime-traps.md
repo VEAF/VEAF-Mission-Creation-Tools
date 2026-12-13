@@ -717,6 +717,28 @@ instead.
 *What it cost:* The campaign raids started from the parking and their flights reached the hold minutes apart
 (FIX-CAMPAIGN-RAID-EFFECTIVENESS 02).
 
+### A B-1B spawned `From Runway` at Hatay never moves: DCS finds no taxi path as wide as its wingspan {#b-1b-finds-no-taxi-path-at-hatay}
+
+Measured **2026-12-10**.
+
+Two B-1B added by script `From Runway` at Hatay, on the Campagne server (`Campagne_Oronte`). The same
+second, `dcs.log` says twice:
+
+`WARNING FLIGHT (Main): Hatay: No path found for 'B-1B' … from parking 'None' (for airplane) 0.000 X 0.000 m (index:0) to runway '04' (index:1) with width=41.670 m`
+
+41.67 m is the B-1B's wingspan. The aircraft never moved, and no scripting event says so: the group
+exists, on the ground, for good. A runway start still taxis to the threshold DCS picks (a B-1B taxied
+5 min 30 at a local field on 2026-12-08), so it needs a path as wide as the aircraft too.
+The same B-1B took off from Akrotiri and from Gaziantep (2026-12-08). The other Syria fields are not
+measured for it.
+
+**What to do:** Start a wide aircraft only from a field it is measured to taxi on, else in the air over its field.
+The persistent campaign does it for its bombers (`veafCampaignOps.BOMBER_RUNWAY_FIELDS`), and takes
+away any flight still on the ground `takeoff_timeout` after its spawn.
+
+*What it cost:* A `bomber_alone` bought for 600 credits sat on Hatay's ground; the credits were lost
+(FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK).
+
 ## Air defence {#air-defence}
 
 ### A SAM site with no early-warning radar is not dark — it is permanently lit {#sam-without-ewr-is-lit}

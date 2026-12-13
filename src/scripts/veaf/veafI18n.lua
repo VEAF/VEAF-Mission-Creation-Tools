@@ -2279,6 +2279,10 @@ veaf.i18nCatalog = {
     en = "Escort bought for %s: two fighters leave from %s. %d credits, balance %d",
   },
   ["campaign.shop.bought"] = { fr = "Acheté : %s (%s) pour %d crédits, solde %d", en = "Bought: %s (%s) for %d credits, balance %d" },
+  ["campaign.shop.refund_grounded"] = {
+    fr = "%s n'a pas pu décoller de %s : retiré, %d crédits rendus, solde %d",
+    en = "%s could not take off from %s: taken away, %d credits back, balance %d",
+  },
   ["campaign.shop.too_expensive"] = {
     fr = "%s coûte %d crédits, la coalition n'en a que %d.",
     en = "%s costs %d credits; the coalition has %d.",

@@ -646,7 +646,7 @@ Its garrison comes group by group, about `wake_units_per_beat` (10) units per be
 - **Strikes**: every `air.strike_seconds` (900 s), a CAS strike (on the zone with the most units) or a SEAD strike (on the one with the most air defence), in turn, on a zone bordering the enemy's territory.
   A CAS strike leaves out a zone under a measured air defence of 15 km or more (a Hawk, an SA-6), the zone's own or a neighbour's: that is the SEAD's job.
   A strike opens fire only on its zone's ground units (ROE open fire, not weapons free), even with air-to-air missiles on board: on 2026-11-22 a Su-25, weapons free, shot the AWACS down with its R-60M.
-- They **take off** from the nearest enemy airfield, hot on free stands (shelters first, open stands after; a large aircraft, bomber or transport, never in a shelter), or from the runway when there are not enough; no airfield, no sortie. So do the CAP, the BARCAP and the Hunter; the flights of a [bomber raid](#bombers) always take off from the runway.
+- They **take off** from the nearest enemy airfield, hot on free stands (shelters first, open stands after; a large aircraft, bomber or transport, never in a shelter), or from the runway when there are not enough; no airfield, no sortie. So do the CAP, the BARCAP and the Hunter; the flights of a [bomber raid](#bombers) take off from the runway, save a bomber that can taxi on no field in reach.
   Nothing takes off from an airfield within `takeoff_threat_range` (40 km) of an enemy air defence whose reach was measured (a Patriot would shoot the aircraft down while they climb); the reach DCS gives is the missile's against a high target, much longer than the range at which the SAM sees an aircraft taking off, hence this cap, an estimation to tune.
   No aeroplane of the AI leaves a field whose longest runway is shorter than `min_runway_length` (1,500 m), and one flight at a time leaves a field's runway: on 2026-11-17 fifteen aircraft sent from Taftanaz piled up on one spot of its strip and never took off.
   A flight still on the ground `takeoff_timeout` (600 s) after its spawn is taken away, its price back in the stock, and its field sends no aeroplane for `grounded_seconds` (3,600 s).
@@ -739,6 +739,9 @@ The SEAD leaves at once: it does not wait for a player's order (Foothold's "push
 
 Prices change in `economy.prices` (`jtac`, `illumination`, `smoke`, `intel`, `cap`, `barcap`, `capture`, `resupply`, `bomber` (escorted raid), `bomber_alone` (bomber alone), `cas`, `sead`, `escort`, `tanker`, the [zone upgrades](#upgrades) by their name, and `assault` for the assault order of F10 → Other → VEAF → Campaign → Assaults, 300).
 What the players buy is paid in credits, never from the [resources](#resources).
+The flight a purchase sends at once (a raid's bomber, the CAP, the strike), still on the ground `takeoff_timeout` (600 s) after its spawn, is taken away like the AI's: the purchase is refunded in credits, once, its raid ends with all its flights, and the side gets a message that says so ("Unescorted bomber raid could not take off from Hatay: taken away, 600 credits back").
+The escort, SEAD and BARCAP of an escorted raid leave afterwards: stuck on the ground, they are taken away the same way, with nothing back, since the bomber has left.
+The field sends no aeroplane for `grounded_seconds` (3,600 s), so that the next purchase does not get stuck at the same place.
 
 ### Zone upgrades {#upgrades}
 
@@ -1021,6 +1024,11 @@ One raid of a side in the air at a time.
 
 The players buy the same package in the [shop](#shop): **Escorted bomber raid**, on an enemy zone, or the bomber alone, cheaper: **Unescorted bomber raid**, with no BARCAP, no SEAD, no escort.
 
+On Syria, a B-1B leaves only from a field where DCS can taxi it: Akrotiri or Gaziantep, the two it took off from (`veafCampaignOps.BOMBER_RUNWAY_FIELDS`), the one nearest the target, 396 km away at most, or farther when it is the nearest field anyway.
+With no listed field in reach, it starts in the air, at its altitude, over the nearest field, and its escort starts in the air beside it.
+On 2026-12-10, two B-1B put on Hatay's runway never moved: DCS found no taxiway wide enough for their wingspan (`No path found … width=41.670 m` in `dcs.log`).
+Any other bomber type, or a B-1B on another map, leaves from the nearest field, on its runway.
+
 The bombers are declared like the other aircraft, role `bomber`:
 
 ```yaml
@@ -1191,7 +1199,7 @@ garrison_types:
 | `reach_wake_margin` | 20000 | metres: an enemy aircraft this far beyond a zone's air defence reach wakes it |
 | `takeoff_threat_range` | 40000 | metres: nothing but a SEAD takes off this close to an enemy air defence measured |
 | `min_runway_length` | 1500 | metres: no aeroplane of the AI leaves a field whose longest runway is shorter |
-| `takeoff_timeout` | 600 | a flight still on the ground after this long is taken away, its price back |
+| `takeoff_timeout` | 600 | a flight still on the ground after this long is taken away, its price back: to the stock for the AI, in credits for a purchase |
 | `grounded_seconds` | 3600 | a field that kept a flight on the ground sends no aeroplane for this long |
 | `front_depth` | 40000 | metres: a zone this close to the front line drawn on the map is always awake |
 | `sleep_seconds` | 600 | a zone with no player near it for this long goes back to sleep |

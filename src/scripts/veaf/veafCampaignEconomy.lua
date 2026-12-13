@@ -1116,6 +1116,7 @@ function veafCampaignEconomy.buy(parameters)
     tell("campaign.shop.refused", veaf.t("campaign.shop.item." .. itemId), veaf.t("campaign.shop.refused_zone"))
     return false
   end
+  local flightsBefore = #veafCampaignOps.flights
   local ok, done, why = pcall(veafCampaignEconomy.effects[itemId], zone, zoneName)
   if not ok then
     logger():error("shop item [%s] failed: %s", itemId, tostring(done))
@@ -1128,10 +1129,38 @@ function veafCampaignEconomy.buy(parameters)
   veafCampaignEconomy.credits = veafCampaignEconomy.credits - price
   veafCampaignEconomy.book("credits", "spent", "shop " .. itemId, price)
   veafCampaignEconomy.counters.purchases = veafCampaignEconomy.counters.purchases + 1
+  -- the flights the item put in the world, so that one stuck on the ground gives the credits back
+  local purchase = { item = itemId, price = price }
+  for index = flightsBefore + 1, #veafCampaignOps.flights do
+    veafCampaignOps.flights[index].purchase = purchase
+  end
   tell("campaign.shop.bought", veaf.t("campaign.shop.item." .. itemId), zoneName or "-", price, veafCampaignEconomy.credits)
   logger():info("bought [%s] for [%s], %d credits", itemId, tostring(zoneName), price)
   veafCampaign.debug("SHOP", "%s bought on [%s] for %d credits, %d left", itemId, tostring(zoneName), price, veafCampaignEconomy.credits)
   return true
+end
+
+--- Give a purchase's credits back, once, when a flight it put in the world could not take off: taken away by
+--- `veafCampaignOps.followFlights` (FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK 01).
+--- @param purchase table `{ item, price, refunded }`, shared by the flights of one purchase
+--- @param origin string the name of the field the flight could not leave
+--- @return number the credits given back, 0 when already given
+function veafCampaignEconomy.refund(purchase, origin)
+  if purchase.refunded then
+    return 0
+  end
+  purchase.refunded = true
+  veafCampaignEconomy.credits = veafCampaignEconomy.credits + purchase.price
+  veafCampaignEconomy.book("credits", "earned", "refund " .. purchase.item, purchase.price)
+  tell(
+    "campaign.shop.refund_grounded",
+    veaf.t("campaign.shop.item." .. purchase.item),
+    veafCampaign.zoneTitle(origin),
+    purchase.price,
+    veafCampaignEconomy.credits
+  )
+  logger():info("[%s] never took off from [%s]: %d credits back", purchase.item, origin, purchase.price)
+  return purchase.price
 end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------

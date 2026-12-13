@@ -91,6 +91,7 @@ F10 → Autres → VEAF → Campagne → **Boutique**. Chaque article donne la l
 | Ravitailleur | un ravitailleur (perche ou panier) remis en l'air hors de portée des défenses | 300 |
 
 Un seul vol CAS et un seul vol SEAD sont en l'air à la fois.
+Si l'avion acheté (le bombardier d'un raid, la CAP, la frappe) n'a pas décollé 10 minutes après son apparition, il est retiré et le camp récupère ses crédits : un message le dit.
 Le **convoi d'assaut** (300) s'achète ailleurs : F10 → Autres → VEAF → Campagne → Assauts, ouvert à tous les pilotes du camp des joueurs.
 
 **Renforcer une zone.** Boutique → Renforcer une zone → une de vos zones : un groupe acheté (Hawk, NASAMS, IRIS-T, Patriot, Avenger, Rapier, Gepard, infanterie, blindés) rejoint la garnison de la zone.

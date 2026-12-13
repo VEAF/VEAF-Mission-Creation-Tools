@@ -71,7 +71,7 @@ Si une relecture échoue, la carte reste affichée avec les données précédent
 Le bouton des couches, en haut à droite de la carte, choisit le fond de carte et coche les couches.
 
 - **Fonds de carte** : Satellite, Plan, Relief, et Olympus quand le théâtre en a un.
-- **Couches** : territoire, ligne de front, liaisons, zones, convois, soutien, joueurs, pilotes éjectés, missions, bullseye ; et pour les niveaux qui les voient, unités et ravitaillement.
+- **Couches** : territoire, ligne de front, liaisons, zones, convois, soutien, joueurs, pilotes éjectés, missions, bullseye ; et pour les niveaux qui les voient, unités, pertes et ravitaillement.
 
 Le navigateur retient le fond de carte et les couches décochées, d'une visite à l'autre.
 
@@ -147,6 +147,25 @@ En vue pilote avancé et game master, les unités au sol ont une icône par fami
 Le survol donne la famille, le type et le groupe.
 Un clic ouvre le panneau de coordonnées : camp, famille, zone la plus proche, et « Non détecté » pour une unité ennemie que votre camp n'a pas repérée (vue game master).
 Une campagne qui tourne sur une mission plus ancienne peut encore montrer une icône générique (camion, bouclier) pour certaines unités.
+
+### Les pertes {#losses}
+
+En vue pilote avancé et game master, la couche **Pertes** montre les unités détruites : l'icône de leur famille, en gris et à demi transparente, à l'endroit de la carcasse.
+Les unités vivantes restent dessinées par-dessus.
+Le pilote avancé voit les pertes de son camp et les pertes ennemies que son camp connaît : celles d'une zone révélée en ce moment, et celles qu'un joueur de son camp a détruites.
+Le game master les voit toutes ; le visiteur n'en voit aucune.
+
+Le survol donne le type de l'unité et la mention « Détruit ».
+Un clic ouvre le panneau de coordonnées, avec le type, depuis quand l'unité est détruite (« il y a 12 min ») et qui l'a détruite (un nom de joueur, ou « IA ») quand la mission le sait.
+
+Une unité de garnison détruite reste grise d'une soirée à l'autre, jusqu'à ce qu'une livraison la remette en état : elle reprend alors sa couleur.
+Un véhicule de convoi ou un avion détruit ne reste que jusqu'à la fin de la mission en cours.
+
+Le curseur **Pertes depuis**, en bas à droite de la carte, ne garde que les pertes récentes : aucune, 15 min, 30 min, 1 h, 2 h, 6 h, 24 h, ou toujours.
+« Toujours » est le réglage par défaut : il montre tout ce que la sauvegarde garde encore, donc pas plus loin que les règles ci-dessus.
+Une perte dont l'heure n'est pas connue n'apparaît qu'à « toujours ».
+Le navigateur retient la position du curseur, comme le fond de carte et les couches masquées.
+La carte d'une copie, dans l'historique des sauvegardes, n'a pas de curseur : elle montre toutes les pertes de la copie, datées depuis l'heure de la copie.
 
 ### Le soutien, les joueurs, les éjectés {#support-players}
 

@@ -71,7 +71,7 @@ When a read fails, the map stays on screen with the previous data, and a banner 
 The layers button, at the top right of the map, picks the base map and ticks the layers.
 
 - **Base maps**: Satellite, Streets, Topographic, and Olympus when the theatre has one.
-- **Layers**: territory, front line, connections, zones, convoys, support, players, ejected pilots, missions, bullseye; and for the levels that see them, units and supply.
+- **Layers**: territory, front line, connections, zones, convoys, support, players, ejected pilots, missions, bullseye; and for the levels that see them, units, losses and supply.
 
 The browser remembers the base map and the unticked layers, from one visit to the next.
 
@@ -147,6 +147,25 @@ In the advanced pilot and game master views, ground units have one icon per fami
 Hovering gives the family, the type and the group.
 A click opens the coordinates panel: side, family, nearest zone, and "Not detected" for an enemy unit your side has not spotted (game master view).
 A campaign running an older mission may still show a generic icon (truck, shield) for some units.
+
+### Losses {#losses}
+
+In the advanced pilot and game master views, the **Pertes** layer shows the destroyed units: the icon of their family, grey and half transparent, where the wreck is.
+The living units stay drawn above them.
+The advanced pilot sees their side's losses and the enemy losses their side knows of: those of a zone revealed right now, and those a player of their side destroyed.
+The game master sees them all; the visitor sees none.
+
+Hovering gives the unit's type and the word "Détruit".
+A click opens the coordinates panel, with the type, how long ago the unit was destroyed ("il y a 12 min") and who destroyed it (a player's name, or "IA") when the mission knows.
+
+A destroyed garrison unit stays grey from one evening to the next, until a delivery repairs it: it then takes its colour back.
+A destroyed convoy vehicle or aircraft stays only until the end of the running mission.
+
+The **Losses since** slider, at the bottom right of the map, keeps only the recent losses: none, 15 min, 30 min, 1 h, 2 h, 6 h, 24 h, or always.
+"Always" is the default: it shows everything the save still carries, so no further back than the rules above.
+A loss whose time is not known appears only at "always".
+The browser remembers the slider's position, like the base map and the hidden layers.
+The map of a copy, in the save history, has no slider: it shows all the copy's losses, aged from when the copy was written.
 
 ### Support, players, ejected pilots {#support-players}
 

@@ -458,6 +458,11 @@ sitac = {
     { name = "Overlord", alive = false },
   },
   bullseye = { blue = { latitude = 36.5, longitude = 37.2 }, red = { latitude = 35.9, longitude = 37.3 } },
+  losses = {
+    { side = "red", kind = "garrison", type = "T-72B", role = "heavy_armor", group = "Kafr Naya garrison", lat = 36.41,
+      lon = 37.03, mgrs = "37S BV 12345 67890", zone = "Kafr Naya", at = 4810.5, time = 1765648800, by = "Zip",
+      detected = true },
+  },
 }
 ```
 
@@ -480,6 +485,7 @@ sitac = {
 - `sides` gives the players' side's credits and each side's resources, when they are counted.
 - `units` lists the units the map can place: `{ side, kind, type, role, group, lat, lon, mgrs, zone, detected }`, plus `route` on the first vehicle of each convoy.
   `kind` is `garrison` (a living unit of the garrison of a zone held by a side, at its **current** position in the world when its zone is awake; at its recorded point when the zone sleeps or the unit is not in the world yet; a neutral zone has none) or `convoy` (a vehicle of a convoy under way; `zone` is its destination, `route` the two ends of the axis the F10 map draws, as `[lat, lon]` pairs) or `aircraft` (an enemy AI aircraft in flight, [below](#sitac-aircraft)).
+  A destroyed unit is no longer there: it moves to `losses` ([below](#sitac-losses)).
   `role` is the unit's family, which the website's map draws as an icon: `sam` (any piece of a surface-to-air missile system: launcher, radar, command post, and the MANPADS soldier), `aaa` (anti-aircraft artillery), `heavy_armor` (tanks), `light_vehicle` (light armour, armed vehicle, truck, car), `infantry` (soldiers) or `other` (artillery, early-warning radar, train, unknown type). The mission reads it from the type's DCS attributes: a new type is classified with nothing to update.
   `detected` is true for the players' side; for the other side it is the zone's reveal at the time of the save (garrison) or whether the players were told of the convoy. The file is not public: the bot filters by access level.
 - `mgrs`, on every unit and every entry of `zones`, is the string DCS computes with `coord.LLtoMGRS` to 1 m (grid zone, 100 km square, then easting and northing as 5 + 5 digits), for example `37S BV 12345 67890`: the site displays it without converting anything.
@@ -527,6 +533,32 @@ In a campaign, a blue SAM may therefore add nothing to what the advanced pilot s
 
 Which view sees it, as the bot will filter it: the **game master** (`full`) sees every enemy aircraft; the **advanced pilot** (`advanced`) and the controller see only those with `detected = true`, with their `altitude`, `heading` and `speed`; the **public** view carries no `units`.
 
+#### A destroyed unit {#sitac-losses}
+
+The `losses` list carries the destroyed units, which the website's map draws in grey on the "Pertes" layer.
+It has the same fields as a unit of `units` (`side`, `kind`, `type`, `role`, `group`, `lat`, `lon`, `mgrs`, `zone`, `detected`), plus:
+
+| Field | Type | Unit, values |
+|---|---|---|
+| `at` | number | the simulation time of the loss, in seconds; absent when the mission does not know it |
+| `time` | number | the real time of the loss, in seconds since 1970 (UTC), for the site's timeline; absent when the DCS scripting environment gives no `os` |
+| `by` | string | the name of the player who destroyed it, or `"ai"` for an AI; absent when no kill event said so |
+
+`kind` says where the wreck comes from, and how long it stays:
+
+- `garrison`: a dead unit of a zone's garrison, where its wreck is (at its recorded place when the mission did not learn it). It stays from one mission to the next, as the death the save records, and leaves the list when a delivery brings it back: the unit takes its colour back on the map. A loss of an earlier mission has neither `at` nor `by`, but keeps its `time`: the save writes it in the unit's record (`diedAt`).
+  A zone that loses its whole garrison turns neutral and forgets its units: its wrecks then stay until the end of the running mission.
+- `convoy`: a destroyed convoy vehicle; `zone` is the convoy's destination.
+- `aircraft`: an enemy side AI aircraft or helicopter shot down, with no `zone`. As in `units`, a human's aircraft, an AWACS or a tanker of the SUPPORT module, and the players' side aircraft are not there.
+
+A convoy or aircraft wreck stays only until the end of the running mission: the save does not keep it, so that the map does not fill with grey over the evenings.
+
+`detected` is true for a loss of the players' side.
+For a loss of the enemy side, it is true when its zone is revealed at the time of the save, or when a player of the players' side destroyed it: they know what they hit.
+It is false otherwise, for example an enemy unit an AI destroyed in a zone the players do not see.
+
+Which view sees it, as the bot filters it: the **game master** (`full`) sees every loss; the **advanced pilot** (`advanced`) sees only those with `detected = true`; the **public** view carries no `losses`.
+
 The next five lists use the **field names of Foothold's save**, so that the sitac shows them as it shows Foothold's.
 They are as fresh as the save: one every `save_seconds` (60 s) of simulation, and none while the server is paused.
 
@@ -554,10 +586,10 @@ The website takes the level from the user's highest campaign role; a visitor wit
 | Level | Website role | What is shown |
 |---|---|---|
 | Visitor | `ROLE_CAMPAIGN_MAP` (or none) | zones, front, territory, links, convoys, credits, players, support (tankers and AWACS, with their racetrack), and only the players' side resources |
-| Advanced pilot | `ROLE_CAMPAIGN_ADVANCED` | also: the detected units (`units` with `detected`) and the supply network (`supply`) of the players' side |
-| Game master | `ROLE_CAMPAIGN_GAMEMASTER` | everything: undetected enemy units, and the resources and supply of both sides |
+| Advanced pilot | `ROLE_CAMPAIGN_ADVANCED` | also: the detected units (`units` with `detected`), their losses and the detected enemy losses (`losses`), and the supply network (`supply`) of the players' side |
+| Game master | `ROLE_CAMPAIGN_GAMEMASTER` | everything: undetected enemy units, every loss, and the resources and supply of both sides |
 
-The filter works twice: the bot gives `units` and `supply` only to the levels entitled to them, and the website removes again whatever the user's level does not allow, whatever the bot answered.
+The filter works twice: the bot gives `units`, `losses` and `supply` only to the levels entitled to them, and the website removes again whatever the user's level does not allow, whatever the bot answered.
 `player_side` tells the bot and the website which side to talk about in the public and advanced views.
 
 **On the map.**

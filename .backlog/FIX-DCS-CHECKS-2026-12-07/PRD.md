@@ -1,6 +1,6 @@
 # FIX-DCS-CHECKS-2026-12-07 — what the in-game checks of 2026-12-07 found
 
-Status: 🔄 in-progress
+Status: 🧑 waiting-human — every ticket waits for its in-game check (DCS); see each ticket
 
 Origin: the checks run without a pilot on 2026-12-07 (R59, R41, R42, R43, R57 of `DCS-SESSION-TODO.md`), on the demo test mission built from `develop` (6.42.0+10414c93), everything read through the VEAF bridge.
 Five defects came out of them; one lot, one branch, one PR.

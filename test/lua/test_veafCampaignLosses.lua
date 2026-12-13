@@ -1,0 +1,443 @@
+--- Tests for veafCampaign.lua's losses on the web map (FEAT-CAMPAIGN-SITAC-LOSSES 01): the `losses` list of the `sitac`
+--- block keeps the destroyed garrison units (from their records), convoy vehicles and enemy AI aircraft (from the running
+--- mission's dead and lost events), with the time of the loss and its killer when known, and `detected` by the rule of
+--- the lot: the players' side losses, and the enemy ones of a zone revealed now or that a player of the players' side
+--- destroyed.
+local _base = debug.getinfo(1, "S").source:match("^@(.+)[\\/]") or "."
+luaunit = dofile(_base .. "/luaunit.lua")
+dofile(_base .. "/dcs_mocks.lua")
+local src = _base .. "/../../src/scripts/veaf"
+dofile(src .. "/veaf.lua")
+dofile(src .. "/veafI18n.lua")
+dofile(src .. "/veafScheduler.lua")
+dofile(src .. "/veafMath.lua")
+dofile(src .. "/veafGeo.lua")
+dofile(src .. "/veafMissionDb.lua")
+dofile(src .. "/veafDcsSpawner.lua")
+dofile(src .. "/dcsUnits.lua")
+dofile(src .. "/veafUnits.lua")
+dofile(src .. "/veafCasMission.lua")
+dofile(src .. "/veafEventHandler.lua")
+dofile(src .. "/veafRadio.lua")
+dofile(src .. "/veafCampaign.lua")
+
+-- ---------------------------------------------------------------------------
+-- Helpers
+-- ---------------------------------------------------------------------------
+
+--- A persistent campaign of one blue zone and one red zone, two garrison units each: blue flies, red is the enemy side.
+local function persistentData()
+  local function zone(name, owner, x)
+    return {
+      name = name,
+      x = x,
+      z = 0,
+      radius = 2000,
+      owner = owner,
+      size = { size = 1, defense = 1, armor = 1, long_range_sam = false },
+      garrison = {
+        {
+          name = name .. " garrison",
+          units = {
+            { type = "T-72B", x = x, z = 0, heading = 0, alive = true },
+            { type = "ZSU-23-4 Shilka", x = x + 50, z = 0, heading = 0, alive = true },
+          },
+        },
+      },
+    }
+  end
+  return {
+    format_version = 1,
+    campaign = "Bouclier de l'Oronte",
+    mission = 1,
+    persistent = true,
+    player_side = "blue",
+    dynamic = {},
+    zones = { zone("Minakh", "blue", 0), zone("Anadan", "red", 150000) },
+    connections = { { "Minakh", "Anadan" } },
+    sides = {},
+  }
+end
+
+--- A DCS object as an event hands it over, `dcsInitiator`: its name, type, side, category and group, standing at `x`/`z`.
+local function objectOf(name, typeName, side, category, groupName, x, z, player)
+  local object = {}
+  function object.getName()
+    return name
+  end
+  function object.getTypeName()
+    return typeName
+  end
+  function object.getCoalition()
+    return side
+  end
+  function object.getDesc()
+    return { category = category }
+  end
+  function object.getPlayerName()
+    return player
+  end
+  function object.getGroup()
+    return {
+      getName = function()
+        return groupName
+      end,
+    }
+  end
+  function object.getPoint()
+    return { x = x, y = 0, z = z }
+  end
+  return object
+end
+
+--- A dead (or lost, or crash) event as veafEventHandler hands it over: the data table and the DCS object.
+local function deathOf(object)
+  return { initiator = { unitName = object.getName() }, dcsInitiator = object }
+end
+
+--- A kill event: `killer` the killer's DCS object, the target by its name.
+local function killOf(killer, targetName)
+  return { initiator = { unitName = killer.getName() }, dcsInitiator = killer, target = { unitName = targetName } }
+end
+
+local function garrisonName(zoneName, index)
+  return veafCampaign.unitName(veafCampaign.zones[zoneName].entry.garrison[1], index)
+end
+
+--- A blue player in an F/A-18C, the killer of the tests.
+local function bluePlayer()
+  return objectOf("Paluche's Hornet", "FA-18C_hornet", coalition.side.BLUE, Unit.Category.AIRPLANE, "Blue flight", 0, 0, "Paluche")
+end
+
+--- A red AI tank, killer of a blue unit.
+local function redTank()
+  return objectOf("Red tank", "T-90", coalition.side.RED, Unit.Category.GROUND_UNIT, "Red armor", 0, 0, nil)
+end
+
+local function lossesOf(kind)
+  local list = {}
+  for _, loss in ipairs(veafCampaign.sitacLosses()) do
+    if kind == nil or loss.kind == kind then
+      table.insert(list, loss)
+    end
+  end
+  return list
+end
+
+TestCampaignLosses = {}
+
+function TestCampaignLosses:setUp()
+  dcs_mocks.reset()
+  self.saved = {
+    fileSystem = veafCampaign.fileSystem,
+    callbacks = veafEventHandler.callbacks,
+    surface = land.getSurfaceType,
+    LOtoLL = coord.LOtoLL,
+    mission = env.mission,
+    economy = veafCampaignEconomy,
+    logistics = veafCampaignLogistics,
+    support = veafSupport,
+    getGroups = coalition.getGroups,
+    getPlayers = coalition.getPlayers,
+  }
+  veafEventHandler.callbacks = {}
+  land.getSurfaceType = function()
+    return land.SurfaceType.LAND
+  end
+  coord.LOtoLL = function(point)
+    return 36 + point.x / 100000, 37 + point.z / 100000, 0
+  end
+  env.mission = { theatre = "Syria" }
+  veafCampaignEconomy, veafCampaignLogistics, veafSupport = nil, nil, nil
+  coalition.getGroups = function()
+    return {}
+  end
+  coalition.getPlayers = function()
+    return {}
+  end
+  veafCampaign.fileSystem = function()
+    return nil, nil, "no file system in these tests"
+  end
+  veafCampaign.listeners = {}
+  veafCampaign.saveParts = {}
+  veafCampaign.data = persistentData()
+  veafCampaign.initialize()
+  -- spawned: a garrison unit is known by its DCS name once in the world
+  veafCampaign.zones["Minakh"]:spawnGroup(1)
+  veafCampaign.zones["Anadan"]:spawnGroup(1)
+  dcs_mocks.scheduledTasks = {}
+  timer.setTime(1000)
+end
+
+function TestCampaignLosses:tearDown()
+  veafCampaign.fileSystem = self.saved.fileSystem
+  veafEventHandler.callbacks = self.saved.callbacks
+  land.getSurfaceType = self.saved.surface
+  coord.LOtoLL = self.saved.LOtoLL
+  env.mission = self.saved.mission
+  veafCampaignEconomy, veafCampaignLogistics, veafSupport = self.saved.economy, self.saved.logistics, self.saved.support
+  coalition.getGroups, coalition.getPlayers = self.saved.getGroups, self.saved.getPlayers
+  veafCampaign.data = nil
+  veafCampaign.listeners = {}
+  veafCampaign.saveParts = {}
+  veafCampaign.convoys = {}
+end
+
+--- A red convoy on its way from Anadan to Minakh.
+local function redConvoy()
+  local record = { name = "Red convoy", side = "red", from = "Anadan", to = "Minakh", alive = { "BTR-80" } }
+  veafCampaign.convoys = { record }
+  return record
+end
+
+-- ---------------------------------------------------------------------------
+-- Garrison losses
+-- ---------------------------------------------------------------------------
+
+function TestCampaignLosses:test_a_garrison_unit_destroyed_is_a_loss_at_its_wreck_with_its_time()
+  local name = garrisonName("Anadan", 1)
+  veafCampaign.onUnitDead(deathOf(objectOf(name, "T-72B", coalition.side.RED, Unit.Category.GROUND_UNIT, "Anadan garrison", 150100, 50)))
+  local losses = lossesOf()
+  luaunit.assertEquals(#losses, 1)
+  local loss = losses[1]
+  luaunit.assertEquals(loss.side, "red")
+  luaunit.assertEquals(loss.kind, "garrison")
+  luaunit.assertEquals(loss.type, "T-72B")
+  luaunit.assertEquals(loss.role, veafCampaign.unitRole("T-72B"))
+  luaunit.assertEquals(loss.group, "Anadan garrison")
+  luaunit.assertEquals(loss.zone, "Anadan")
+  luaunit.assertAlmostEquals(loss.lat, 37.501, 1e-9)
+  luaunit.assertAlmostEquals(loss.lon, 37.0005, 1e-9)
+  luaunit.assertEquals(loss.mgrs, "37S BV 12345 67890")
+  luaunit.assertEquals(loss.at, 1000)
+  luaunit.assertNil(loss.by, "no kill event: who destroyed it is not known")
+end
+
+function TestCampaignLosses:test_a_garrison_unit_lost_in_an_earlier_mission_is_at_its_record_without_time()
+  veafCampaign.zones["Anadan"].entry.garrison[1].units[2].alive = false -- as the save brought it back
+  local losses = lossesOf()
+  luaunit.assertEquals(#losses, 1)
+  luaunit.assertEquals(losses[1].type, "ZSU-23-4 Shilka")
+  luaunit.assertAlmostEquals(losses[1].lat, 37.5005, 1e-9)
+  luaunit.assertAlmostEquals(losses[1].lon, 37, 1e-9)
+  luaunit.assertNil(losses[1].at)
+  luaunit.assertNil(losses[1].by)
+end
+
+function TestCampaignLosses:test_a_unit_brought_back_leaves_the_losses()
+  local name = garrisonName("Anadan", 1)
+  veafCampaign.onUnitDead(deathOf(objectOf(name, "T-72B", coalition.side.RED, Unit.Category.GROUND_UNIT, "Anadan garrison", 150100, 50)))
+  veafCampaign.onLossEvent(killOf(bluePlayer(), name))
+  luaunit.assertEquals(#lossesOf(), 1)
+  local zone = veafCampaign.zones["Anadan"]
+  zone.lastLossAt = nil
+  zone:reinforce()
+  luaunit.assertTrue(zone.entry.garrison[1].units[1].alive)
+  luaunit.assertEquals(lossesOf(), {})
+  -- dead again, by an AI this time: the earlier killer is not reported
+  veafCampaign.onUnitDead(deathOf(objectOf(name, "T-72B", coalition.side.RED, Unit.Category.GROUND_UNIT, "Anadan garrison", 150100, 50)))
+  luaunit.assertNil(lossesOf()[1].by)
+end
+
+function TestCampaignLosses:test_the_wrecks_of_a_zone_that_turned_neutral_stay_for_the_mission()
+  for index = 1, 2 do
+    local name = garrisonName("Anadan", index)
+    veafCampaign.onUnitDead(
+      deathOf(objectOf(name, "T-72B", coalition.side.RED, Unit.Category.GROUND_UNIT, "Anadan garrison", 150000 + index, 0))
+    )
+  end
+  luaunit.assertEquals(veafCampaign.zones["Anadan"].entry.owner, "neutral")
+  local losses = lossesOf("garrison")
+  luaunit.assertEquals(#losses, 2)
+  luaunit.assertEquals(losses[1].side, "red")
+  luaunit.assertEquals(losses[1].zone, "Anadan")
+  luaunit.assertEquals(losses[1].at, 1000)
+end
+
+-- ---------------------------------------------------------------------------
+-- Convoy and aircraft losses
+-- ---------------------------------------------------------------------------
+
+function TestCampaignLosses:test_a_convoy_vehicle_destroyed_is_a_loss()
+  redConvoy()
+  veafCampaign.onUnitDead(
+    deathOf(objectOf("Red convoy #1", "BTR-80", coalition.side.RED, Unit.Category.GROUND_UNIT, "Red convoy", 80000, 200))
+  )
+  local losses = lossesOf()
+  luaunit.assertEquals(#losses, 1)
+  luaunit.assertEquals(losses[1].kind, "convoy")
+  luaunit.assertEquals(losses[1].side, "red")
+  luaunit.assertEquals(losses[1].type, "BTR-80")
+  luaunit.assertEquals(losses[1].group, "Red convoy")
+  luaunit.assertEquals(losses[1].zone, "Minakh")
+  luaunit.assertAlmostEquals(losses[1].lat, 36.8, 1e-9)
+  luaunit.assertEquals(losses[1].at, 1000)
+end
+
+function TestCampaignLosses:test_a_convoy_vehicle_seen_alive_is_known_by_its_name_when_its_object_no_longer_answers()
+  local record = redConvoy()
+  dcs_mocks.addUnit("Red convoy-1", {
+    getTypeName = function()
+      return "Ural-375"
+    end,
+    getLife = function()
+      return 10
+    end,
+  })
+  dcs_mocks.addGroup("Red convoy", {
+    getUnits = function()
+      return { Unit.getByName("Red convoy-1") }
+    end,
+  })
+  veafCampaign.convoyUnits(record)
+  local wreck = {
+    getPoint = function()
+      return { x = 70000, y = 0, z = 0 }
+    end,
+  }
+  veafCampaign.onUnitDead({ initiator = { unitName = "Red convoy-1" }, dcsInitiator = wreck })
+  local losses = lossesOf("convoy")
+  luaunit.assertEquals(#losses, 1)
+  luaunit.assertEquals(losses[1].type, "Ural-375")
+  luaunit.assertEquals(losses[1].group, "Red convoy")
+end
+
+function TestCampaignLosses:test_an_enemy_ai_aircraft_shot_down_is_a_loss()
+  local mig = objectOf("Red CAP-1", "MiG-29A", coalition.side.RED, Unit.Category.AIRPLANE, "Red CAP", 120000, 300)
+  veafCampaign.onLossEvent({ id = world.event.S_EVENT_CRASH, initiator = { unitName = "Red CAP-1" }, dcsInitiator = mig })
+  local losses = lossesOf()
+  luaunit.assertEquals(#losses, 1)
+  luaunit.assertEquals(losses[1].kind, "aircraft")
+  luaunit.assertEquals(losses[1].side, "red")
+  luaunit.assertEquals(losses[1].type, "MiG-29A")
+  luaunit.assertEquals(losses[1].role, "fighter")
+  luaunit.assertEquals(losses[1].group, "Red CAP")
+  luaunit.assertNil(losses[1].zone)
+end
+
+function TestCampaignLosses:test_one_death_reported_by_several_events_is_one_loss()
+  local mig = objectOf("Red CAP-1", "MiG-29A", coalition.side.RED, Unit.Category.AIRPLANE, "Red CAP", 120000, 300)
+  veafCampaign.onLossEvent({ id = world.event.S_EVENT_CRASH, initiator = { unitName = "Red CAP-1" }, dcsInitiator = mig })
+  veafCampaign.onUnitDead(deathOf(mig))
+  veafCampaign.onUnitDead(deathOf(mig))
+  luaunit.assertEquals(#lossesOf(), 1)
+end
+
+function TestCampaignLosses:test_the_aircraft_left_out()
+  veafSupport = {
+    setting = function(key)
+      return key == "assets" and { "Magic" } or nil
+    end,
+  }
+  local deaths = {
+    objectOf("Human", "MiG-29A", coalition.side.RED, Unit.Category.AIRPLANE, "Red flight", 0, 0, "Ivan"),
+    objectOf("Magic-1", "A-50", coalition.side.RED, Unit.Category.AIRPLANE, "Magic", 0, 0),
+    objectOf("Blue CAP-1", "F-16C_50", coalition.side.BLUE, Unit.Category.AIRPLANE, "Blue CAP", 0, 0),
+    objectOf("Some truck", "Ural-375", coalition.side.RED, Unit.Category.GROUND_UNIT, "Not a convoy", 0, 0),
+  }
+  for _, object in ipairs(deaths) do
+    veafCampaign.onUnitDead(deathOf(object))
+  end
+  luaunit.assertEquals(lossesOf(), {})
+end
+
+function TestCampaignLosses:test_a_death_without_a_place_is_not_listed()
+  redConvoy()
+  veafCampaign.onUnitDead({ initiator = { unitName = "Red convoy #1" } })
+  luaunit.assertEquals(lossesOf(), {})
+end
+
+function TestCampaignLosses:test_a_new_mission_starts_without_the_convoy_and_aircraft_losses()
+  local mig = objectOf("Red CAP-1", "MiG-29A", coalition.side.RED, Unit.Category.AIRPLANE, "Red CAP", 120000, 300)
+  veafCampaign.onUnitDead(deathOf(mig))
+  luaunit.assertEquals(#lossesOf(), 1)
+  veafCampaign.data = persistentData()
+  veafCampaign.initialize()
+  luaunit.assertEquals(lossesOf(), {})
+end
+
+-- ---------------------------------------------------------------------------
+-- Who destroyed it, and `detected`
+-- ---------------------------------------------------------------------------
+
+function TestCampaignLosses:test_a_players_side_loss_is_detected_and_names_an_ai_killer()
+  local name = garrisonName("Minakh", 1)
+  veafCampaign.onLossEvent(killOf(redTank(), name))
+  veafCampaign.onUnitDead(deathOf(objectOf(name, "T-72B", coalition.side.BLUE, Unit.Category.GROUND_UNIT, "Minakh garrison", 10, 0)))
+  local loss = lossesOf()[1]
+  luaunit.assertEquals(loss.side, "blue")
+  luaunit.assertTrue(loss.detected)
+  luaunit.assertEquals(loss.by, "ai")
+end
+
+function TestCampaignLosses:test_an_enemy_loss_of_a_zone_revealed_now_is_detected()
+  veafCampaign.zones["Anadan"].revealedUntil = 1500
+  veafCampaign.zones["Anadan"].entry.garrison[1].units[1].alive = false
+  luaunit.assertTrue(lossesOf()[1].detected)
+  timer.setTime(2000)
+  luaunit.assertFalse(lossesOf()[1].detected, "no longer revealed")
+end
+
+function TestCampaignLosses:test_an_enemy_loss_a_player_of_the_players_side_destroyed_is_detected()
+  local mig = objectOf("Red CAP-1", "MiG-29A", coalition.side.RED, Unit.Category.AIRPLANE, "Red CAP", 120000, 300)
+  veafCampaign.onUnitDead(deathOf(mig))
+  veafCampaign.onLossEvent(killOf(bluePlayer(), "Red CAP-1")) -- the kill read after the death
+  local loss = lossesOf()[1]
+  luaunit.assertTrue(loss.detected)
+  luaunit.assertEquals(loss.by, "Paluche")
+end
+
+function TestCampaignLosses:test_an_enemy_loss_an_ai_destroyed_in_a_zone_not_revealed_is_not_detected()
+  local name = garrisonName("Anadan", 1)
+  local blueAi = objectOf("Blue tank", "M-1 Abrams", coalition.side.BLUE, Unit.Category.GROUND_UNIT, "Blue armor", 0, 0, nil)
+  veafCampaign.onLossEvent(killOf(blueAi, name))
+  veafCampaign.onUnitDead(deathOf(objectOf(name, "T-72B", coalition.side.RED, Unit.Category.GROUND_UNIT, "Anadan garrison", 150100, 50)))
+  local loss = lossesOf()[1]
+  luaunit.assertFalse(loss.detected)
+  luaunit.assertEquals(loss.by, "ai")
+end
+
+function TestCampaignLosses:test_a_kill_by_a_player_of_the_enemy_side_does_not_reveal_the_loss()
+  local name = garrisonName("Anadan", 1)
+  local redPlayer = objectOf("Ivan's MiG", "MiG-29A", coalition.side.RED, Unit.Category.AIRPLANE, "Red flight", 0, 0, "Ivan")
+  veafCampaign.onLossEvent(killOf(redPlayer, name))
+  veafCampaign.onUnitDead(deathOf(objectOf(name, "T-72B", coalition.side.RED, Unit.Category.GROUND_UNIT, "Anadan garrison", 150100, 50)))
+  local loss = lossesOf()[1]
+  luaunit.assertFalse(loss.detected)
+  luaunit.assertEquals(loss.by, "Ivan")
+end
+
+-- ---------------------------------------------------------------------------
+-- The block
+-- ---------------------------------------------------------------------------
+
+function TestCampaignLosses:test_the_list_has_no_holes_and_the_block_carries_it()
+  redConvoy()
+  veafCampaign.zones["Minakh"].entry.garrison[1].units[1].alive = false
+  veafCampaign.zones["Anadan"].entry.garrison[1].units[2].alive = false
+  veafCampaign.onUnitDead(
+    deathOf(objectOf("Red convoy #1", "BTR-80", coalition.side.RED, Unit.Category.GROUND_UNIT, "Red convoy", 80000, 200))
+  )
+  veafCampaign.onUnitDead(deathOf(objectOf("Red CAP-1", "MiG-29A", coalition.side.RED, Unit.Category.AIRPLANE, "Red CAP", 120000, 300)))
+  local losses = veafCampaign.sitacTable(true).losses
+  local count = 0
+  for _ in pairs(losses) do
+    count = count + 1
+  end
+  luaunit.assertEquals(count, 4)
+  luaunit.assertEquals(#losses, 4)
+  luaunit.assertEquals(#veafCampaign.stateTable().sitac.losses, 4)
+end
+
+function TestCampaignLosses:test_the_kills_and_crashes_are_listened_to()
+  local found
+  for _, callback in ipairs(veafEventHandler.callbacks) do
+    if callback.call == veafCampaign.onLossEvent then
+      found = callback
+    end
+  end
+  luaunit.assertNotNil(found)
+  luaunit.assertEquals(found.events, { "S_EVENT_KILL", "S_EVENT_CRASH" })
+end
+
+os.exit(luaunit.LuaUnit.run())

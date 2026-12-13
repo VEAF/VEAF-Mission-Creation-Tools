@@ -768,6 +768,24 @@ veafCampaign.unitIndex = {}
 --- Which factory building a DCS static name is: `{ zone, index }` (ticket 11).
 veafCampaign.structureIndex = {}
 
+--- The losses of the running mission no garrison record keeps, for the sitac (FEAT-CAMPAIGN-SITAC-LOSSES 01): convoy
+--- vehicles, enemy AI aircraft, and the dead garrison units of a zone turned neutral. `{ side, kind, type, group, name,
+--- x, z, zone, at }`. Never saved: the map must not fill with grey over the evenings.
+veafCampaign.missionLosses = {}
+
+--- The names of `missionLosses`, so that the dead, lost and crash events of one death make one loss.
+veafCampaign.lossNames = {}
+
+--- Who destroyed a unit, by its name, from its kill event: `{ by, ours }`, `by` the player's name or `ai`, `ours` true
+--- when a player of the players' side. For the running mission.
+veafCampaign.lossKillers = {}
+
+--- When a garrison unit died in the running mission, by its name: its record, which the save keeps, has no clock.
+veafCampaign.lossTimes = {}
+
+--- A convoy vehicle seen alive, by its name: `{ record, type }`. Its dead object often no longer says its group.
+veafCampaign.convoyVehicleNames = {}
+
 --- The buildings of a factory stand this far apart, in a row, in metres.
 veafCampaign.STRUCTURE_SPACING = 60
 
@@ -1815,6 +1833,9 @@ function VeafCampaignZone:reinforce(points)
         local unit = group.units[candidate.index]
         unit.alive = true
         unit.missiles = nil
+        -- back on the map in its colour: its earlier death says nothing of a next one (FEAT-CAMPAIGN-SITAC-LOSSES 01)
+        local name = veafCampaign.unitName(group, candidate.index)
+        veafCampaign.lossTimes[name], veafCampaign.lossKillers[name] = nil, nil
         local wrecks = veafCampaign.clearWreck(unit) -- before the unit is spawned
         cleared = cleared + wrecks
         if wrecks > 0 then
@@ -1884,6 +1905,8 @@ function VeafCampaignZone:onUnitLost(groupIndex, unitIndex, point)
   if point then
     unit.diedX, unit.diedZ = point.x, point.z -- where the wreck is: a vehicle that wandered is not at its recorded place
   end
+  -- when it died, for the sitac's losses (FEAT-CAMPAIGN-SITAC-LOSSES 01): kept for the running mission only, not in its record
+  veafCampaign.lossTimes[veafCampaign.unitName(group, unitIndex)] = timer.getTime()
   self.lastLossAt = timer.getTime() -- under fire: no delivery reinforces it for a while (ticket 03)
   if self:countUnits() == 0 then
     self:becomeNeutral()
@@ -1893,6 +1916,27 @@ end
 --- The zone has lost its whole garrison: it belongs to nobody, and waits to be captured.
 function VeafCampaignZone:becomeNeutral()
   local former = self.entry.owner
+  -- its wrecks outlive the garrison records dropped below, until the end of the mission (FEAT-CAMPAIGN-SITAC-LOSSES 01)
+  for _, group in ipairs(self.entry.garrison or {}) do
+    for index, unit in ipairs(group.units or {}) do
+      local name = veafCampaign.unitName(group, index)
+      local x, z = unit.diedX or unit.x, unit.diedZ or unit.z
+      if not unit.alive and x and z and not veafCampaign.lossNames[name] then
+        veafCampaign.lossNames[name] = true
+        table.insert(veafCampaign.missionLosses, {
+          side = former,
+          kind = "garrison",
+          type = unit.type,
+          group = group.name,
+          name = name,
+          x = x,
+          z = z,
+          zone = self.name,
+          at = veafCampaign.lossTimes[name],
+        })
+      end
+    end
+  end
   self.entry.owner = "neutral"
   self.entry.garrison = nil
   self.entry.reach = nil -- the air defence remembered went with its garrison
@@ -3131,6 +3175,11 @@ function veafCampaign.convoyUnits(record)
         local fixer = veafUnits and unit and unit:getTypeName() == veafUnits.DefaultPathfindingUnitType
         if unit and not fixer and unit:isExist() and unit:getLife() >= 1 then
           table.insert(units, unit)
+          -- known by its name, for its loss: a dead vehicle's object often no longer says its group (FEAT-CAMPAIGN-SITAC-LOSSES 01)
+          local okName, unitName = pcall(unit.getName, unit)
+          if okName and unitName and veafCampaign.convoyVehicleNames then
+            veafCampaign.convoyVehicleNames[unitName] = { record = record, type = unit:getTypeName() }
+          end
         end
       end
     end
@@ -5412,6 +5461,64 @@ function veafCampaign.sitacUnits()
   return units
 end
 
+--- The destroyed units a web map draws in grey, rebuilt at every save (FEAT-CAMPAIGN-SITAC-LOSSES 01): the dead units
+--- of every garrison, at their wreck (else at their record), then the running mission's losses (`missionLosses`).
+--- Each with `at` (mission time) and `by` (a player's name, or `ai`) when known. `detected` is true for the players' side;
+--- for the enemy side, when its zone is revealed now (`isRevealed`) or a player of the players' side destroyed it. A
+--- garrison unit brought back is alive again, and drops out. The reader (the bot) filters by access level.
+--- @return table a list
+function veafCampaign.sitacLosses()
+  local losses = {}
+  local own = veafCampaign.playerSide()
+  local function add(loss, zone)
+    local killer = veafCampaign.lossKillers[loss.name]
+    local detected = loss.side == own or (killer ~= nil and killer.ours) or (zone ~= nil and veafCampaign.isRevealed(zone))
+    local lat, lon = coord.LOtoLL({ x = loss.x, y = 0, z = loss.z })
+    table.insert(losses, {
+      side = loss.side,
+      kind = loss.kind,
+      type = loss.type,
+      role = loss.kind == "aircraft" and veafCampaign.aircraftRole(loss.type) or veafCampaign.unitRole(loss.type),
+      group = loss.group,
+      lat = lat,
+      lon = lon,
+      mgrs = mgrsOf(lat, lon),
+      zone = loss.zone,
+      at = loss.at,
+      by = killer and killer.by or nil,
+      detected = detected == true,
+    })
+  end
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    local entry = zone.entry
+    if veafCampaign.SIDES[entry.owner] ~= nil then
+      for _, group in ipairs(entry.garrison or {}) do
+        for index, unit in ipairs(group.units or {}) do
+          local x, z = unit.diedX or unit.x, unit.diedZ or unit.z
+          if not unit.alive and x and z then
+            local name = veafCampaign.unitName(group, index)
+            add({
+              side = entry.owner,
+              kind = "garrison",
+              type = unit.type,
+              group = group.name,
+              name = name,
+              x = x,
+              z = z,
+              zone = zone.name,
+              at = veafCampaign.lossTimes[name],
+            }, zone)
+          end
+        end
+      end
+    end
+  end
+  for _, loss in ipairs(veafCampaign.missionLosses) do
+    add(loss, loss.kind == "garrison" and veafCampaign.zones[loss.zone] or nil)
+  end
+  return losses
+end
+
 --- The supply network of each side, rebuilt at every save (FEAT-CAMPAIGN-SITAC-UNITS 05): stock, production, factories, each
 --- zone's route and the deliveries under way with their phase and path. Written by `veafCampaignLogistics.sitacSupply`; a campaign
 --- without logistics has none. The reader (the bot) filters by access level: the state file is not public.
@@ -5610,6 +5717,7 @@ function veafCampaign.sitacTable(withoutUnits)
     support = veafCampaign.sitacSupport(),
     bullseye = veafCampaign.sitacBullseye(),
     units = not withoutUnits and veafCampaign.sitacUnits() or nil,
+    losses = veafCampaign.sitacLosses(),
     supply = veafCampaign.sitacSupply(),
   }
 end
@@ -7329,7 +7437,82 @@ function veafCampaign.deathPoint(event, name)
   return nil
 end
 
---- A unit died or was lost: if it is a garrison unit, record it.
+--- The convoy a dead vehicle belonged to: by its name when it was seen alive (`convoyVehicleNames`), else by its group's name.
+--- @param name string the unit's name
+--- @param object table|nil its DCS object
+--- @return table|nil the convoy's record
+--- @return string|nil the vehicle's type, when its name was seen alive
+local function convoyOfVehicle(name, object)
+  local seen = veafCampaign.convoyVehicleNames[name]
+  if seen then
+    return seen.record, seen.type
+  end
+  local groupName = ask(ask(object, "getGroup"), "getName")
+  if groupName == nil then
+    return nil
+  end
+  for _, record in ipairs(veafCampaign.convoys) do
+    for _, candidate in ipairs(convoyGroupNames(record)) do
+      if candidate == groupName then
+        return record
+      end
+    end
+  end
+  return nil
+end
+
+--- Record the death of a convoy vehicle or of an enemy AI aircraft in the running mission's losses
+--- (FEAT-CAMPAIGN-SITAC-LOSSES 01). A garrison unit has its record; any other unit, a human's aircraft, a support aircraft
+--- (the `support` list has them), a unit of the players' side's aircraft, is left out, as is a death with no place.
+--- Once per unit: DCS reports one death by several events.
+--- @param event table the dead, lost or crash event, as veafEventHandler hands it over
+--- @param name string the unit's name
+function veafCampaign.recordMissionLoss(event, name)
+  if veafCampaign.lossNames[name] or veafCampaign.unitIndex[name] then
+    return
+  end
+  local object = event and event.dcsInitiator
+  local data = event and event.initiator or {}
+  local loss
+  local record, typeName = convoyOfVehicle(name, object)
+  if record then
+    loss = { side = record.side, kind = "convoy", group = record.name, zone = record.to }
+    loss.type = typeName or data.unitType or ask(object, "getTypeName")
+  else
+    local category = data.unitCategory
+    local desc = ask(object, "getDesc")
+    if type(desc) == "table" and desc.category ~= nil then
+      category = desc.category
+    end
+    if category ~= Unit.Category.AIRPLANE and category ~= Unit.Category.HELICOPTER then
+      return
+    end
+    local enemy = veafCampaign.enemyOf(veafCampaign.playerSide())
+    local side = ask(object, "getCoalition") or data.unitCoalition
+    if side ~= veafCampaign.SIDES[enemy] or ask(object, "getPlayerName") or data.unitPilotName then
+      return
+    end
+    local groupName = ask(ask(object, "getGroup"), "getName")
+    if veafSupport and veafSupport.setting and groupName then
+      for _, asset in ipairs(veafSupport.setting("assets") or {}) do
+        if asset == groupName then
+          return
+        end
+      end
+    end
+    loss = { side = enemy, kind = "aircraft", group = groupName, type = ask(object, "getTypeName") or data.unitType }
+  end
+  local point = veafCampaign.deathPoint(event, name)
+  if not point then
+    return
+  end
+  loss.name, loss.x, loss.z, loss.at = name, point.x, point.z, timer.getTime()
+  veafCampaign.lossNames[name] = true
+  table.insert(veafCampaign.missionLosses, loss)
+end
+
+--- A unit died or was lost: if it is a garrison unit, record it; a convoy vehicle or an enemy AI aircraft, a loss of the
+--- mission (`recordMissionLoss`).
 function veafCampaign.onUnitDead(event)
   local name = veafEventHandler.unitNameFromEvent(event)
   if not name and event and event.dcsInitiator and event.dcsInitiator.getName then
@@ -7347,6 +7530,37 @@ function veafCampaign.onUnitDead(event)
     building.zone:onStructureLost(building.index)
     building.zone:draw()
   end
+  if name and not where and not building then
+    veafCampaign.recordMissionLoss(event, name)
+  end
+end
+
+--- A kill or a crash, for the sitac's losses (FEAT-CAMPAIGN-SITAC-LOSSES 01). A kill records who destroyed its target, by
+--- the target's name (`lossKillers`): the player's name, or `ai`; it may come before or after the target's death. A crash
+--- is an aircraft's death, which DCS does not always report as dead or lost.
+--- @param event table as veafEventHandler hands it over
+function veafCampaign.onLossEvent(event)
+  if not event then
+    return
+  end
+  -- veafEventHandler hands a data table: its type under `type`
+  local id = event.type and event.type.id or event.id
+  if id == world.event.S_EVENT_CRASH then
+    local name = veafEventHandler.unitNameFromEvent(event) or ask(event.dcsInitiator, "getName")
+    if name then
+      veafCampaign.recordMissionLoss(event, name)
+    end
+    return
+  end
+  local target = event.target or {}
+  local name = target.unitName or ask(event.dcsTarget, "getName")
+  local killer = event.dcsInitiator or event.initiator
+  if not name or not killer then
+    return
+  end
+  local player = ask(killer, "getPlayerName")
+  local own = veafCampaign.SIDES[veafCampaign.playerSide()]
+  veafCampaign.lossKillers[name] = { by = player or "ai", ours = player ~= nil and ask(killer, "getCoalition") == own }
 end
 
 --- The mission ends: write the state one last time.
@@ -7365,6 +7579,8 @@ function veafCampaign.initialize()
   veafCampaign.structureIndex, veafCampaign.homecoming, veafCampaign.territoryMarks = {}, {}, {}
   veafCampaign.territorySignature, veafCampaign.frontCache = nil, nil
   veafCampaign.convoys, veafCampaign.pendingAssaults, veafCampaign.assaultPath = {}, {}, nil
+  veafCampaign.missionLosses, veafCampaign.lossNames, veafCampaign.lossKillers = {}, {}, {}
+  veafCampaign.lossTimes, veafCampaign.convoyVehicleNames = {}, {}
   veafCampaign.nextAttack, veafCampaign.over, veafCampaign.savedParts = {}, nil, {}
   veafCampaign.failures, veafCampaign.remindedAt = {}, {}
   veafCampaign.beatHooks, veafCampaign.selfChecks = {}, {}
@@ -7445,6 +7661,7 @@ function veafCampaign.initialize()
     end
   end
   veafEventHandler.addCallback("veafCampaign.onUnitDead", { "S_EVENT_DEAD", "S_EVENT_UNIT_LOST" }, veafCampaign.onUnitDead)
+  veafEventHandler.addCallback("veafCampaign.onLossEvent", { "S_EVENT_KILL", "S_EVENT_CRASH" }, veafCampaign.onLossEvent)
   veafEventHandler.addCallback("veafCampaign.onMissionEnd", { "S_EVENT_MISSION_END" }, veafCampaign.onMissionEnd)
   -- both events, as veafWeather.onPlayerEnterUnit explains: a single-player slot raises only the birth
   veafEventHandler.addCallback("veafCampaign.onPlayerBirth", { "S_EVENT_BIRTH", "S_EVENT_PLAYER_ENTER_UNIT" }, veafCampaign.onPlayerBirth)

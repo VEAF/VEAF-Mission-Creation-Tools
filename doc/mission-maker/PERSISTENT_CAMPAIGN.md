@@ -489,7 +489,7 @@ sitac = {
   `capture_ends`, la zone prise si le camp qui la tient seul y reste ;
   `rebuilt_at` avec `rebuild_kind` : `depot`, ses bâtiments reconstruits d'eux-mêmes (`network.depot_rebuild_seconds`), ou `factory`, le premier bâtiment détruit qu'une livraison peut reconstruire (`factory.rebuild_seconds`) ;
   `assaults`, chaque colonne d'assaut annoncée sur la zone, `{ side, from, at }`, `at` son heure de départ : seul son camp peut la connaître ;
-  `bans`, chaque sorte de sortie qu'un camp a renoncé à envoyer vers la zone après ses échecs, `{ kind, side, ends }` (`kind` vaut `convoy` ou `helicopter`) : pour le game master.
+  `bans`, chaque sorte de sortie qu'un camp a renoncé à envoyer vers la zone après ses échecs, `{ kind, side, ends }` (`kind` vaut `convoy`, `helicopter` ou `cap`, la [CAP amie](#friendly-cap)) : pour le game master.
 - `awake` est faux pour une zone en sommeil.
 - `wake_reason` dit pourquoi la zone est tenue éveillée : `always` (zone de front, ou cible d'une sortie), `player` (un joueur ennemi s'approche), `ai` (un appareil ou un véhicule ennemi s'approche), `friendly` (un joueur de son camp s'y est posé ou arrive bas et lent). Absent quand rien ne l'appelle. Une zone endormie peut l'avoir : elle attend une place parmi les zones éveillées (`max_awake_zones`). Le bot ne le donne qu'à la vue maître de jeu.
 - `weather` n'existe que sur un aérodrome (une zone dont l'aérodrome a une piste ; pas une FARP, pas une ville) : la météo que l'ATIS donne au point de référence de l'aérodrome, recalculée à chaque écriture du bloc, arrondie comme l'ATIS l'affiche. `qnh_hpa` et `qfe_hpa` sont en hPa entiers, `qnh_inhg` et `qfe_inhg` en inHg à deux décimales. `temperature_c` est en °C entiers, mesurée au niveau de la mer comme le QNH : c'est celle de l'ATIS, pas celle du sol. Le vent est le vent de surface, à 10 m du sol : `wind_from_true` et `wind_from_mag` sont la direction **d'où il vient**, en degrés vrais et magnétiques (l'ATIS donne le magnétique), `wind_kt` sa force en nœuds entiers, `wind_mps` en m/s entiers ; `calm` est vrai quand l'ATIS dit « calme » (0,5 m/s ou moins). `runway` est la piste en service telle que l'ATIS la recommande (« 09 »), calculée sur le même vent que lui, vent calme compris ; absente si l'ATIS n'en donne pas. `clouds` donne les nuages comme l'ATIS : `coverage` (`FEW`, `SCT`, `BKN`, `OVC`) et `base_ft` (pieds **au-dessus du sol**, arrondis à 500 ft, comme la ligne de nuages de l'ATIS) ; `{ coverage = "CAVOK" }` quand l'ATIS dit CAVOK ; absente sans nuages.
@@ -728,6 +728,34 @@ dynamic:
 Ce sont les valeurs par défaut, faites pour l'ère `MODERN` : une campagne d'une autre ère déclare les siens.
 Une campagne `COLD_WAR` garde d'office pour la CAP rouge le MiG-29A avec `R-73*2,R-60M*2,R-27R*2` : le R-77 est entré en service dans les années 1990.
 Un chargement inconnu est refusé par `campaign validate`, avec la liste des chargements du type.
+
+## La CAP amie {#friendly-cap}
+
+Un camp listé dans `cap` tient une CAP en l'air de lui-même, sans passer par la [boutique](#shop).
+Par défaut, `cap: [red]` : seul l'ennemi en tient une.
+Pour une campagne où les joueurs volent bleu, `cap: [red, blue]` ajoute la CAP amie.
+L'ennemi des joueurs garde sa CAP quoi que dise la liste : elle se règle sur les joueurs (voir [l'aviation ennemie](#air)).
+
+- **Quand** : une CAP amie décolle dès qu'un chasseur ennemi est en l'air : une CAP, un balayage, ou un joueur adverse armé pour le combat aérien.
+  Une seule vole à la fois.
+  Elle est remplacée quand elle tombe, tant que le camp peut la payer.
+- **Où** : au-dessus de notre zone du front la plus proche des chasseurs ennemis, au départ de notre aérodrome le plus proche.
+  Son cercle s'arrête 15 km avant la portée des défenses ennemies, comme celui de la CAP ennemie.
+  Elle va chercher un chasseur ennemi à moins de 30 km de son cercle.
+- **Qui paie** : le stock de ressources du camp, au prix de ses avions (`air.<camp>.cap`, deux F-15C par défaut pour le bleu).
+  Les crédits des joueurs n'y servent pas.
+  Un vol resté au sol est retiré, et son prix revient au stock.
+- **Les joueurs sont prévenus** de son départ : « CAP amie en l'air : 2 F-15C décollent de Kobuleti pour couvrir Poti dans un rayon de 30 km. »
+  Elle n'apparaît pas encore sur la carte web.
+
+Trois garde-fous l'empêchent de vider le stock, l'IA de DCS perdant souvent ses avions :
+
+- **Un budget par heure** : les sorties automatiques d'un camp dépensent au plus `resources.auto_share` (25 %) de son stock sur une heure glissante.
+  Au-delà, `dcs.log` le dit une fois : `blue sends no CAP: its automatic sorties spent their 25% of the stock this hour`.
+- **La réserve** : comme toute sortie de l'IA, elle ne part pas si le stock passait sous `resources.reserve` (100).
+- **Le recul après un échec** : une CAP abattue, ou restée au sol, sans avoir rien abattu compte comme un échec.
+  Après `route_failures` (2) échecs de suite sur une zone, le camp n'y envoie plus de CAP pendant `route_failure_seconds` (3 600 s), et prend sa zone du front suivante s'il en a une.
+  Une CAP qui a abattu un avion efface le compte ; une CAP rentrée sans perte ne compte pas.
 
 ## Crédits et boutique {#shop}
 
@@ -1284,6 +1312,7 @@ garrison_types:
 | `garrison.pause` | 600 | secondes entre deux déplacements d'un peloton, entre la moitié et une fois et demie ce temps |
 | `garrison.disperse_seconds` | 90 | secondes pendant lesquelles un peloton attaqué se disperse (l'option « disperse on attack » de DCS) ; 0 : il ne se disperse pas |
 | `garrison.point_defense` | `{ red: 1, blue: 0 }` | lanceurs de [défense rapprochée](#point-defence) ajoutés à chaque garnison tirée, par camp ; un nombre seul vaut pour les deux |
+| `cap` | `[red]` | les camps qui tiennent une [CAP](#friendly-cap) d'eux-mêmes ; l'ennemi des joueurs garde la sienne de toute façon |
 | `supply` | `[red]` | les camps dont les hélicoptères IA capturent et ravitaillent |
 | `supply_seconds` | 600 | intervalle entre deux hélicoptères d'un camp |
 | `max_helicopters` | 2 | hélicoptères de ravitaillement d'un camp en vol |
@@ -1306,7 +1335,7 @@ garrison_types:
 | `economy` | voir [la boutique](#shop) | `start_credits`, `kill_ground`, `kill_sam` (30), `kill_air` (50), `kill_building` (100), `rescue` (200), `capture`, `delivery`, `prices`, `tanker`, `credits_per_point` (6), `demolition` (100), `warehouse_delivery` (50), `landing_share` (50), `upgrades_per_zone` (2) |
 | `tasks` | voir [les tâches](#tasks) | `count`, `refresh_seconds`, `air_kills`, `rewards` (`attack`, `capture`, `resupply`, `air`, `intercept`) |
 | `intel` | voir [le renseignement](#intel) | `hidden`, `seconds`, `overflight_altitude`, `spy_troops`, `spy_range` |
-| `resources` | voir [les ressources](#resources) | `enabled` (true), `start` (1000), `background_per_hour` (60), `reserve` (100), `prices` |
+| `resources` | voir [les ressources](#resources) | `enabled` (true), `start` (1000), `background_per_hour` (60), `reserve` (100), `auto_share` (25), `prices` |
 | `factory` | voir [les usines](#zone-kinds) | `buildings` (3), `per_hour` (180), `types`, `rebuild_seconds` (1800) |
 | `network` | voir [le réseau](#network) | `hop_seconds` (600), `convoy_units` (6), `isolated_seconds` (absent), `depot_store` (4), `max_deliveries` (3), `under_fire_seconds` (300), `damaged_factory_seconds` (300), `staging_seconds` (120), `threat_radius` (5000), `depot_buildings` (3), `depot_types`, `depot_rebuild_seconds` (2700) |
 | `demolition` | voir [la démolition](#demolition) | `troops` (`Sappers`), `range` (5000), `fuse` (120) |

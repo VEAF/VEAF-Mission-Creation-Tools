@@ -2275,6 +2275,10 @@ veaf.i18nCatalog = {
     fr = "BARCAP : en station à %d km de %s, hors de portée de ses défenses (%d km mesurés), au départ de %s.",
     en = "BARCAP: on station %d km from %s, out of its air defence's reach (%d km measured), from %s.",
   },
+  ["campaign.friendly_cap"] = {
+    fr = "CAP amie en l'air : %d %s décollent de %s pour couvrir %s dans un rayon de %d km.",
+    en = "Friendly CAP up: %d %s take off from %s to cover %s within %d km.",
+  },
   ["campaign.shop.barcap_assumed"] = {
     fr = "BARCAP : en station à %d km de %s, hors de portée supposée de ses défenses (%d km estimés, zone non observée), au départ de %s.",
     en = "BARCAP: on station %d km from %s, out of its air defence's assumed reach (%d km estimated, zone not observed), from %s.",

@@ -3743,6 +3743,129 @@ function TestCampaignDebugLog:test_a_campaign_bomber_keeps_its_own_line_and_gets
   luaunit.assertEquals(#logged("FAB-250 fired by " .. raid.name .. " #1 ends"), 1)
 end
 
+-- FIX-CAMPAIGN-BOMBER-OWN-BOMB: a B-1B hit by its own GBU-38 6 s after its first releases (2026-12-08). What the
+-- bomber and its bombs do in the seconds after a release is logged, so the next raid tells which lead holds.
+
+function TestCampaignDebugLog:test_a_bomb_is_placed_against_the_bombers_heading()
+  local bomber = { point = { x = 0, y = 8000, z = 0 }, velocity = { x = 220, y = 0, z = 0 } }
+  luaunit.assertEquals(veafCampaignOps.describeClearance(bomber, { x = 50, y = 7990, z = -10 }), "50 m ahead, 10 m left, 10 m below")
+  -- flying east, a point to the south is on its right and one to the east ahead
+  bomber.velocity = { x = 0, y = 0, z = 220 }
+  luaunit.assertEquals(veafCampaignOps.describeClearance(bomber, { x = -30, y = 8020, z = -40 }), "40 m behind, 30 m right, 20 m above")
+end
+
+--- A campaign bomber in flight at `point`, flying north at 220 m/s and climbing at `climb`; `alive` false removes it.
+local function bomberAt(point, climb)
+  local bomber = { alive = true, point = point }
+  bomber.isExist = function()
+    return bomber.alive
+  end
+  bomber.getPoint = function()
+    return { x = bomber.point.x, y = bomber.point.y, z = bomber.point.z }
+  end
+  bomber.getVelocity = function()
+    return { x = 220, y = climb or 0, z = 0 }
+  end
+  bomber.getAmmo = function()
+    return {}
+  end
+  return bomber
+end
+
+--- A bomb in the air at `point` (a vec3), as long as `gone` is not set.
+local function bombAt(point)
+  local bomb = { gone = false, point = point }
+  bomb.isExist = function()
+    return not bomb.gone
+  end
+  bomb.getPoint = function()
+    return { x = bomb.point.x, y = bomb.point.y, z = bomb.point.z }
+  end
+  bomb.getTypeName = function()
+    return "GBU-38"
+  end
+  bomb.getDesc = function()
+    return { category = Weapon.Category.BOMB }
+  end
+  return bomb
+end
+
+local function releaseFrom(raid, bomber, bomb, at)
+  dcs_mocks.currentTime = at
+  veafCampaignOps.onFlightEvent({
+    type = { id = world.event.S_EVENT_SHOT },
+    initiator = { unitName = raid.name .. " #1", unitType = "B-1B" },
+    dcsInitiator = bomber,
+    weapon = bomb,
+    weaponName = "GBU-38",
+  })
+end
+
+function TestCampaignDebugLog:test_after_a_release_the_bomber_and_its_nearest_bomb_are_told_every_second()
+  start({ bombers = { min_distance = 50000 } })
+  local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])
+  local bomber = bomberAt({ x = 0, y = 8147, z = 0 }, 1.5)
+  releaseFrom(raid, bomber, bombAt({ x = 120, y = 8100, z = 0 }), 1000)
+  dcs_mocks.runScheduled(1002)
+  local lines = logged("after its release")
+  luaunit.assertEquals(#lines, 2)
+  luaunit.assertStrContains(lines[1], raid.name .. " #1, 1 s after its release: 8147 m, heading 0, climbing 1.5 m/s, 220 m/s")
+  luaunit.assertStrContains(lines[1], "nearest of 1 bomb(s): 120 m ahead, 0 m right, 47 m below")
+end
+
+function TestCampaignDebugLog:test_the_release_track_stops_after_its_seconds_and_a_new_release_extends_it()
+  start({ bombers = { min_distance = 50000 } })
+  local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])
+  local bomber = bomberAt({ x = 0, y = 8000, z = 0 })
+  local first = bombAt({ x = 500, y = 7000, z = 0 })
+  releaseFrom(raid, bomber, first, 1000)
+  dcs_mocks.runScheduled(1005)
+  releaseFrom(raid, bomber, bombAt({ x = 30, y = 7990, z = 0 }), 1005)
+  dcs_mocks.runScheduled(1006)
+  luaunit.assertStrContains(logged("6 s after its release")[1], "nearest of 2 bomb(s): 30 m ahead")
+  -- a bomb that ended is no longer counted
+  first.gone = true
+  dcs_mocks.runScheduled(1007)
+  luaunit.assertStrContains(logged("7 s after its release")[1], "nearest of 1 bomb(s)")
+  dcs_mocks.runScheduled(1005 + veafCampaignOps.RELEASE_TRACK_SECONDS + 5)
+  luaunit.assertEquals(#logged("after its release"), 5 + veafCampaignOps.RELEASE_TRACK_SECONDS)
+end
+
+function TestCampaignDebugLog:test_the_release_track_stops_with_the_bomber()
+  start({ bombers = { min_distance = 50000 } })
+  local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])
+  local bomber = bomberAt({ x = 0, y = 8000, z = 0 })
+  releaseFrom(raid, bomber, bombAt({ x = 50, y = 7990, z = 0 }), 1000)
+  dcs_mocks.runScheduled(1001)
+  bomber.alive = false
+  dcs_mocks.runScheduled(1010)
+  luaunit.assertEquals(#logged("after its release"), 1)
+end
+
+function TestCampaignDebugLog:test_each_aircraft_of_a_bomber_group_has_its_own_track()
+  start({ bombers = { min_distance = 50000 } })
+  local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])
+  releaseFrom(raid, bomberAt({ x = 0, y = 8000, z = 0 }), bombAt({ x = 50, y = 7990, z = 0 }), 1000)
+  dcs_mocks.currentTime = 1000
+  veafCampaignOps.onFlightEvent({
+    type = { id = world.event.S_EVENT_SHOT },
+    initiator = { unitName = raid.name .. " #2", unitType = "B-1B" },
+    dcsInitiator = bomberAt({ x = 0, y = 9000, z = 500 }),
+    weapon = bombAt({ x = 80, y = 8990, z = 500 }),
+    weaponName = "GBU-38",
+  })
+  dcs_mocks.runScheduled(1001)
+  luaunit.assertStrContains(logged(raid.name .. " #1, 1 s after its release")[1], "8000 m")
+  luaunit.assertStrContains(logged(raid.name .. " #2, 1 s after its release")[1], "nearest of 1 bomb(s): 80 m ahead")
+end
+
+function TestCampaignDebugLog:test_a_players_release_is_not_tracked_this_way()
+  start()
+  releaseFrom({ name = "Viper" }, bomberAt({ x = 0, y = 5000, z = 0 }), bombAt({ x = 50, y = 4990, z = 0 }), 1000)
+  dcs_mocks.runScheduled(1005)
+  luaunit.assertEquals(#logged("after its release"), 0)
+end
+
 function TestCampaignDebugLog:test_a_campaign_aircraft_shot_down_is_told_with_its_killer()
   start({ bombers = { min_distance = 50000 } })
   local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])

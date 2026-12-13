@@ -37,6 +37,10 @@ An enemy column is reported once, at its departure: pilots who join later, or mi
 
 ## 🧑 Waiting for a human
 
+### [FIX-CAMPAIGN-BOMBER-OWN-BOMB](FIX-CAMPAIGN-BOMBER-OWN-BOMB/PRD.md) · 🧑
+
+A campaign B-1B with GBU-38 was hit by its own bomb 6 s after its first releases, at 8 147 m, 28 km out (raid 5 of FIX-CAMPAIGN-RAID-EFFECTIVENESS, 2026-12-08). The cause is not known; split from that lot by David. The code shows no cause; the lot logs the bomber and its bombs every second after a release, and waits for a raid in David's DCS (2026-12-13).
+
 ### [FIX-DCS-CHECKS-2026-12-07](FIX-DCS-CHECKS-2026-12-07/PRD.md) · 🧑
 
 What the in-game checks of 2026-12-07 found: an escort does not follow a group added by script (so the `-awacs` escort never joins), a CAP chases a leaving target far out of its zone with no watchdog order, a tanker moved by `veafMove` comes back in DCS's Tanker menu after 2.5 min instead of 1, an alias command drops `delayed` (`-cap fox3, delayed 30` spawns at once), a FARP laid around a landed helicopter is missing from its CTLD menu until it takes off, and an `Invisible FARP` resists explosions. Five tickets, all measured through the bridge. Implemented 2026-12-13: the tanker teleported facing its leg (03), the CAP rid of its template's unbounded `EngageTargets` (02), the FARP troop zone announced to CTLD (05), ticket 04 done earlier (#1469); each waits for its in-game check, and ticket 01 for the discriminating run written in it (DCS needed).

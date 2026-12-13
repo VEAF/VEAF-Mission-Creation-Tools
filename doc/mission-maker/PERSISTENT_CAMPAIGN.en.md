@@ -1126,6 +1126,8 @@ While the campaign is being tuned, `dynamic.debug` (on by default) writes in `dc
 
 In debug mode, a second `[CAMPAIGN FLIGHT]` line follows each bomb or missile impact: `… fired by X, life after the blast: Tech hangar A in [Al-Safira] 47 m 30% of 500 (table), T-72B in [Poti] 80 m dead`. It lists every building, garrison unit and convoy unit within 300 m of the impact, nearest first, with the life left as a percent of the initial life, read **once, 2 s after the weapon ends** (a blast's damage is not applied at the instant of the end). The list stops at **12 targets**, then `… and N more`: a CBU on a garrison hits dozens. `dead`: the unit no longer exists or has no life left; `life ?`: its life cannot be read. DCS gives no initial life for a building: its percent is told against the measured life of its type (`(table)`), and an unknown type shows `life ? (N left)`. No line is written when no target is within 300 m, and nothing is sent to the players.
 
+After each release by a campaign bomber, one `[CAMPAIGN FLIGHT]` line a second follows it until **15 s** after its last release: `… #1, 6 s after its release: 8147 m, heading 152, climbing 0.4 m/s, 221 m/s; nearest of 2 bomb(s): 310 m ahead, 4 m left, 95 m below`. It gives its altitude, heading, vertical speed and speed, and where its nearest bomb lies against its track (ahead or behind, right or left, above or below). A B-1B was hit by its own GBU-38 6 s after its first releases (2026-12-08): on the next raid, these lines tell whether it turns, climbs or dives into its bombs, or whether a bomb rises to it.
+
 `debug: false` turns it off, once the campaign is trusted.
 
 The credits earned are written whether `debug` is on or not:

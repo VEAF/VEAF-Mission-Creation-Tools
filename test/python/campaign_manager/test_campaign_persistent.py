@@ -115,7 +115,13 @@ class TestTheDynamicBlock:
                 "threat_radius": 4000,
             },
             "infantry_radius": 800,
-            "garrison": {"behaviour": "static", "wander_range": 300, "pause": 120, "disperse_seconds": 0},
+            "garrison": {
+                "behaviour": "static",
+                "wander_range": 300,
+                "pause": 120,
+                "disperse_seconds": 0,
+                "point_defense": {"red": 2, "blue": 1},
+            },
             "demolition": {"troops": "Sapeurs", "range": 4000, "fuse": 90},
             "warehouse": {"enabled": False, "load": 5},
             "bombers": {"enabled": True, "seconds": 1800, "min_distance": 60000, "escort": True, "package_delay": 120},
@@ -159,6 +165,8 @@ class TestTheDynamicBlock:
             ({"garrison": {"wander_range": 0}}, "dynamic.garrison.wander_range"),
             ({"garrison": {"pause": 0}}, "dynamic.garrison.pause"),
             ({"garrison": {"disperse_seconds": -1}}, "dynamic.garrison.disperse_seconds"),
+            ({"garrison": {"point_defense": -1}}, "dynamic.garrison.point_defense"),
+            ({"garrison": {"point_defense": {"green": 1}}}, "dynamic.garrison.point_defense"),
             ({"weather": 1}, "dynamic.weather"),
             ({"resources": {"start": -5}}, "dynamic.resources.start"),
             ({"resources": {"prices": {"T-72B": "cheap"}}}, "dynamic.resources.prices"),
@@ -243,6 +251,35 @@ class TestTheAircraft:
             "R_60" in str(pylon["CLSID"]) or "60" in str(pylon["CLSID"])
             for pylon in sweep["payload"]["pylons"].values()
         )
+
+    def test_red_s_cap_flies_the_mig_29s_with_r_77_as_in_foothold(self) -> None:
+        # FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 03: the MiG-29A's R-27R needs its radar on the target to the end
+        cap = _persistent().dynamic["air"]["red"]["cap"]
+        assert cap["type"] == "MiG-29S"
+        assert (
+            cap["payload"]["pylons"]
+            == _persistent(
+                dynamic={"air": {"red": {"cap": {"type": "MiG-29S", "loadout": "R-77*4,R-73*2,Fuel-1500"}}}}
+            ).dynamic["air"]["red"]["cap"]["payload"]["pylons"]
+        )
+
+    def test_a_cold_war_campaign_keeps_the_mig_29a(self) -> None:
+        # the R-77 entered service in the 1990s
+        cap = _persistent(head={"era": "COLD_WAR"}).dynamic["air"]["red"]["cap"]
+        assert cap["type"] == "MiG-29A"
+
+    def test_a_declared_cap_wins_over_the_era_s(self) -> None:
+        air = {"red": {"cap": {"count": 4}}}
+        cap = _persistent(head={"era": "COLD_WAR"}, dynamic={"air": air}).dynamic["air"]["red"]["cap"]
+        assert (cap["type"], cap["count"]) == ("MiG-29A", 4)
+
+    def test_the_skill_of_the_campaign_s_aircraft_is_a_setting(self) -> None:
+        assert _persistent(dynamic={"air": {"skill": "Good"}}).dynamic["air"]["skill"] == "Good"
+
+    def test_an_unknown_skill_is_refused(self) -> None:
+        campaign, issues = _parse(head={"mode": "persistent"}, dynamic={"air": {"skill": "Ace"}})
+        assert campaign is None
+        assert any("dynamic.air.skill" in m for m in _errors(issues))
 
     def test_a_sweep_chance_above_a_hundred_is_refused(self) -> None:
         campaign, issues = _parse(head={"mode": "persistent"}, dynamic={"air": {"sweep_chance": 101}})

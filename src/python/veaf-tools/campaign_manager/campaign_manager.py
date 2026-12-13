@@ -936,7 +936,7 @@ def parse_campaign(raw: Any) -> tuple[CampaignDefinition | None, list[Validation
     if mode not in MODES:
         issues.append(_error("unknown_mode", mode=mode, known=", ".join(MODES)))
     mission_file = _parse_mission_file(head.get("mission_file"), mode, issues)
-    dynamic = parse_dynamic(raw.get("dynamic"), issues)
+    dynamic = parse_dynamic(raw.get("dynamic"), issues, era)
     garrison_types = parse_garrison_types(raw.get("garrison_types"), issues)
     economy_floor = _parse_economy_floor(raw.get("economy"), issues)
     if garrison_types and mode != "persistent":

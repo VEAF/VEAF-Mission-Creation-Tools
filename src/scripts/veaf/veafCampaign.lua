@@ -154,6 +154,10 @@ veafCampaign.DYNAMIC_DEFAULTS = {
     wander_range = 400, -- metres from where a group was drawn that it wanders, never beyond 80% of its zone's radius
     pause = 600, -- seconds between two moves of a group, between half and one and a half times this
     disperse_seconds = 90, -- seconds a group scatters when it is attacked (DCS's "disperse on attack")
+    -- FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 03 (Rex, 2026-12-12: "Tor M2 et Pantsir manquants surtout"): the launchers
+    -- of point defence a drawn garrison adds, per side, whatever its size class (`veafCampaign.POINT_DEFENSE_TYPES`).
+    -- Only level 5 drew a Tor or a Tunguska, so the outposts of the front never had one
+    point_defense = { red = 1, blue = 0 },
   },
   economy = {
     start_credits = 500,
@@ -180,10 +184,14 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   -- `max_flights` 4 and `cap_per_players` 3 until 2026-12-01: one flight of two MiG-29 over Hama, at a time, on the
   -- evenings of 2026-11-28 and 29 (FEAT-CAMPAIGN-AIR-THREAT 01). `sweep_*`: the light sweep, a chance (%) looked at
   -- every minute while no fighter is up, then a cooldown
+  -- FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 03 (Rex, 2026-12-12: the enemy aircraft are not much of a bother compared with
+  -- Foothold, whose red keeps 2 CAP up for 1 player, 3 for 2, 4 for 3): `cap_per_players` 2 until then; `skill`, the
+  -- skill of the aeroplanes the AI flies (`veafCampaignOps.spawnFlight`), was "High"; Foothold's blue flies "Excellent"
   air = {
     strike_seconds = 900,
     max_flights = 6,
-    cap_per_players = 2,
+    cap_per_players = 1,
+    skill = "Excellent",
     cap_helicopter_chance = 25,
     sweep_chance = 20,
     sweep_cooldown_seconds = 1800,
@@ -976,7 +984,46 @@ function veafCampaign.composeGarrison(name, center, radius, size, side)
       place(veafCasMission.generateAirDefenseGroup(name .. " - Air Defense Group " .. index, size.defense, side))
     end
   end
+  if (size.point_defense or 0) > 0 then
+    place(veafCampaign.pointDefenseGroup(name .. " - Point Defense", size.point_defense, side))
+  end
   return units
+end
+
+--- The launchers of point defence a garrison draws from, by side and era (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 03):
+--- each one tracks and fires alone, no radar of another vehicle needed. The Tor M2 and the Pantsir S1 come with DCS
+--- (Currenthill Assets Pack, FEAT-CAMPAIGN-AIR-DEFENCE-VARIETY); they entered service in 2009 and 2012, the cold war
+--- draws the Osa. WW2 had no missile: nothing.
+veafCampaign.POINT_DEFENSE_TYPES = {
+  [coalition.side.RED] = {
+    [veaf.ERA.MODERN] = { "CHAP_TorM2", "CHAP_PantsirS1" },
+    [veaf.ERA.COLD_WAR] = { "Osa 9A33 ln" },
+  },
+  [coalition.side.BLUE] = {
+    [veaf.ERA.MODERN] = { "Roland ADS" },
+    [veaf.ERA.COLD_WAR] = { "Roland ADS" },
+  },
+}
+
+--- A group of `count` point defence launchers of the side and the mission's era, each drawn on its own; the side's
+--- air defence style (`veafCasMission.AIR_DEFENSE_STYLE`) is followed, as the generated levels follow it.
+--- @param name string the group name
+--- @param count number how many launchers
+--- @param side number the DCS coalition
+--- @return table|nil the group definition, or nil when the era has none
+function veafCampaign.pointDefenseGroup(name, count, side)
+  side = veafCasMission.AIR_DEFENSE_STYLE[side] or side
+  local byEra = veafCampaign.POINT_DEFENSE_TYPES[side]
+  local types = byEra and byEra[veaf.config.era or veaf.ERA.MODERN]
+  if not types or count <= 0 then
+    return nil
+  end
+  local width = math.max(3, count + 1)
+  local definition = { disposition = { h = width, w = width }, units = {}, description = name, groupName = name }
+  for _ = 1, count do
+    table.insert(definition.units, { veaf.randomlyChooseFrom(types), random = true })
+  end
+  return definition
 end
 
 --- What a transport helicopter carries: `count` soldiers of the side and the era, no vehicle. The garrison a
@@ -998,9 +1045,10 @@ function veafCampaign.composeHelicopterGarrison(name, center, radius, count, sid
   return units
 end
 
---- The size class a draw uses: the zone's own, or the smallest one when the reserve it takes from is
---- empty — a side with nothing left in reserve can only scrape a token garrison together.
-local function sizeForDraw(size, reserve)
+--- The size class a draw uses: the zone's own with the side's point defence (`garrison.point_defense`), or the
+--- smallest one when the reserve it takes from is empty — a side with nothing left in reserve can only scrape a
+--- token garrison together.
+local function sizeForDraw(size, reserve, owner)
   if reserve and reserveTotal(reserve) == 0 then
     return {
       size = 1,
@@ -1008,9 +1056,15 @@ local function sizeForDraw(size, reserve)
       armor = math.min(1, size.armor),
       long_range_sam = false,
       medium_range_sam = false,
+      point_defense = 0,
     }
   end
-  return size
+  local drawn = {}
+  for key, value in pairs(size) do
+    drawn[key] = value
+  end
+  drawn.point_defense = veafCampaign.sideSetting("garrison", "point_defense", owner) or 0
+  return drawn
 end
 
 --- Draw the zone's garrison for its owner, place it, and record it in the zone's entry.
@@ -1042,7 +1096,7 @@ function VeafCampaignZone:drawGarrison(reserve, soldiers)
     end
     table.insert(placedGroups, { name = self.name .. " garrison", units = units })
   else
-    local size = sizeForDraw(self.entry.size, reserve)
+    local size = sizeForDraw(self.entry.size, reserve, self.entry.owner)
     local units = veafCampaign.composeGarrison(self.name .. " garrison", center, radius, size, side)
     table.insert(placedGroups, { name = self.name .. " garrison", units = units })
     -- the batteries a zone asks for, each its own group, named so that the briefings and the wake order can tell them

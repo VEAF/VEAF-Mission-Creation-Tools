@@ -311,6 +311,29 @@ function TestAircraftSpawnRouteReading:test_first_waypoint_options_are_copied()
   luaunit.assertFalse(options == points[1].task, "a copy, so the role cannot edit the template")
 end
 
+--- FIX-DCS-CHECKS-2026-12-07 ticket 02: a `veafSpawn-` CAP template's first waypoint carries the
+--- `EngageTargets` (Air, no distance bound) the Mission Editor gives a CAP flight. Copied as an option, it
+--- let DCS chase a target the watchdog had no say over, 79 km out of the zone (R42, 2026-12-07).
+function TestAircraftSpawnRouteReading:test_first_waypoint_options_leave_the_engagement_tasks_out()
+  local tasks = { engageTask("EngageTargets", { "Air" }), engageTask("EngageTargetsInZone", { "Air" }) }
+  for _, option in ipairs(templateOptions().params.tasks) do
+    table.insert(tasks, option)
+  end
+  for index, task in ipairs(tasks) do
+    task.number = index
+  end
+  local options = veafAircraftSpawn.firstWaypointOptions({ { task = combo(tasks) } })
+  local expected = templateOptions()
+  luaunit.assertEquals(#options.params.tasks, #expected.params.tasks)
+  for index, task in ipairs(options.params.tasks) do
+    luaunit.assertEquals(task.id, "WrappedAction")
+    luaunit.assertEquals(task.number, index, "renumbered, as DCS runs a ComboTask by number")
+    luaunit.assertEquals(task.params, expected.params.tasks[index].params)
+  end
+  luaunit.assertEquals(#tasks, #expected.params.tasks + 2, "the template is not edited")
+  luaunit.assertFalse(veafAircraftSpawn.routeEngagesAir({ { task = options } }))
+end
+
 function TestAircraftSpawnRouteReading:test_an_empty_first_waypoint_has_no_options()
   luaunit.assertNil(veafAircraftSpawn.firstWaypointOptions({ { task = combo({}) } }))
   luaunit.assertNil(veafAircraftSpawn.firstWaypointOptions({ { task = engageTask("EngageTargets", { "Air" }) } }))

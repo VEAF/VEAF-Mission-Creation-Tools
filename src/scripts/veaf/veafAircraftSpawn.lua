@@ -166,6 +166,12 @@ end
 --- copied whole; anything else is not options, and nil comes back. This is the rule `-cap` has always
 --- applied to its templates.
 ---
+--- Copied whole **but** its engagement tasks (`ENGAGE_TASK_IDS`): an engagement is a job, not an option,
+--- and the roles that read these options leave the engaging to the CAP watchdog or to their own task.
+--- The Mission Editor gives every CAP flight an `EngageTargets` (Air) with no distance bound; carried on
+--- a `-cap`, it let DCS chase a leaving target 79 km from the CAP's zone, an order the watchdog never gave
+--- and could not take back (FIX-DCS-CHECKS-2026-12-07 ticket 02, measured 2026-12-07).
+---
 --- @param points table|nil route points
 --- @return table|nil a copy of the first waypoint's task
 function veafAircraftSpawn.firstWaypointOptions(points)
@@ -176,7 +182,16 @@ function veafAircraftSpawn.firstWaypointOptions(points)
   end
   for _, wrapped in pairs(tasksOf(first)) do
     if type(wrapped) == "table" and wrapped.id == "WrappedAction" then
-      return veaf.deepCopy(task)
+      local options = veaf.deepCopy(task)
+      local kept = {}
+      for _, option in ipairs(options.params.tasks) do
+        if not veafAircraftSpawn.ENGAGE_TASK_IDS[option.id] then
+          option.number = #kept + 1
+          table.insert(kept, option)
+        end
+      end
+      options.params.tasks = kept
+      return options
     end
   end
   return nil

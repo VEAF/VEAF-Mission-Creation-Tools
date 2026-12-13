@@ -1,6 +1,6 @@
 # 02 — A CAP chases a leaving target far out of its zone
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 Type: fix
 
 ## Measured, 2026-12-07
@@ -28,3 +28,13 @@ The watchdog's leaving rule itself is seen to work: `targetName=veafSpawn-f14a-f
 ## Done when
 
 The run above ends with the blue CAP back inside its zone, with a test of the break-off on the mocks.
+
+## Done, 2026-12-13
+
+Cause, read in the code and in the templates: the `veafSpawn-` CAP templates are Mission Editor flights tasked `CAP`, so their first waypoint carries the `EngageTargets` (Air, priority 0, no `maxDist`) the editor adds by itself (`test/veaf-tools/mission-builder/src/spawnableAircrafts`, `veafSpawn-f15-fox1`). `veafAircraftSpawn.firstWaypointOptions` copied that `ComboTask` whole as the "options" of the role, so every `-cap`, `zone_defense` and `-escort` spawned with an unbounded air engagement of its own, besides the watchdog. Once the watchdog lifted `PROHIBIT_AA` for a target, DCS's engagement had no distance bound and nothing took it back; `resumePatrol` even put it back on the first waypoint.
+The table of the ticket is also misread on one point: with one target, the watchdog does order — an `EngageUnit` on the group, logged at trace level only; `goes for target` is logged only when targets are spread over several aircraft.
+
+Fix: `firstWaypointOptions` leaves the engagement tasks (`EngageTargets`, `EngageTargetsInZone`) out and renumbers the rest, so the watchdog is the only one to engage, as `raceTrackRoute`'s comment already says it is meant to be. Test: `test_first_waypoint_options_leave_the_engagement_tasks_out` (`test_veafAircraftSpawn.lua`).
+No break-off rule was added: with nothing but the watchdog's `EngageUnit`, a leaving target is dropped (`is leaving, not chasing it`) or expires after 20 s, and either rebuilds the patrol (`resumePatrol`), as the mocks already test.
+
+To check in game: the R42 item 2 run again; the CAP leader back under its zone's radius within 2 min of the target turning cold, and `is leaving, not chasing it` or `resumes its patrol` in `dcs.log`. Then FEAT-CAP-WATCHDOG ticket 03 can tune `CAP_COLD_CUTOFF`.

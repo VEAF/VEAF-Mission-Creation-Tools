@@ -1,6 +1,6 @@
 # 04 — Ground units seen by a players' side sensor are detected
 
-Status: ⬜ ready
+Status: ✅ done
 
 ## What
 

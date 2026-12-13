@@ -5178,12 +5178,19 @@ end
 --- with the players' aircraft, at their rate.
 --- Cheap: no point read, no conversion; `sitacUnitRecordOf` reads each one, so the live feed can read a batch per tick.
 --- `detected` is true for the players' side; for the other side, a garrison's is its zone's detected level now
---- (`isDetected`), and a convoy's vehicles are never: its report only informs (the sitac `convoys` entry). The first vehicle of a convoy is `first` and carries its `route` (the F10 axis).
+--- (`isDetected`), and a convoy's vehicles are not by their report: it only informs (the sitac `convoys` entry). The first vehicle of a convoy is `first` and carries its `route` (the F10 axis).
+--- Whatever its zone's level, an enemy garrison unit or convoy vehicle a players' side radar sees is `detected`
+--- (FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY 04): the radar pass of the aircraft (`radarDetectedNames`), read once.
 --- @param groundOnly boolean|nil leave the aircraft out
 --- @return table a list
 function veafCampaign.sitacUnitRefs(groundOnly)
   local refs = {}
   local own = veafCampaign.playerSide()
+  local seen
+  local function seenByRadar(name)
+    seen = seen or veafCampaign.radarDetectedNames()
+    return name ~= nil and seen[name] == true
+  end
   for _, zone in ipairs(veafCampaign.zoneList) do
     local entry = zone.entry
     if veafCampaign.SIDES[entry.owner] ~= nil then
@@ -5192,16 +5199,17 @@ function veafCampaign.sitacUnitRefs(groundOnly)
       for _, group in ipairs(entry.garrison or {}) do
         for index, unit in ipairs(group.units or {}) do
           if unit.alive then
+            local name = veafCampaign.unitName(group, index)
             table.insert(refs, {
               side = entry.owner,
               kind = "garrison",
               type = unit.type,
               group = group.name,
-              name = veafCampaign.unitName(group, index),
+              name = name,
               record = unit,
               awake = awake,
               zone = zone.name,
-              detected = detected,
+              detected = detected or seenByRadar(name),
             })
           end
         end
@@ -5227,7 +5235,7 @@ function veafCampaign.sitacUnitRefs(groundOnly)
           name = okName and name or nil,
           object = vehicle,
           zone = record.to,
-          detected = detected,
+          detected = detected or seenByRadar(okName and name or nil),
           route = route,
           first = first,
         })

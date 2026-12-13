@@ -90,6 +90,7 @@ A click on its icon opens a bubble: its kind, its side, its waypoint number, its
 In the advanced pilot view, the bubble of a reconnoitred enemy zone also says what your side knows of it, and for how many more minutes.
 "Informed": the garrison is known, its composition shows line by line, but its units are not on the map (bought intel, spy team).
 "Detected": each unit is on the map, where it stands (low overflight, drone, JTAC).
+An enemy unit a radar of your side sees (AWACS, EWR, SAM, ship, AI aircraft) is detected too, on its own, whatever its zone's level.
 The bubble of a zone of your side always gives its composition.
 For an airfield, the bubble also gives the airfield's weather, as the ATIS gives it in game:
 

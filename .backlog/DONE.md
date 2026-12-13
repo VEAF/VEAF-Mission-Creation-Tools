@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT](FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT/PRD.md) · ✅
+
+The SITAC shows no enemy aircraft, not even to the game master. Send the enemy AI aircraft in the `units` list: all of them to the game master, the ones a players' side AWACS or EWR detects to the advanced pilot. Four tickets over VMCT, the bot plugin and the website. Decided by David (2026-12-10, options a + b). VMCT tickets 01 and 02 under way (2026-12-12); 03 (bot) and 04 (website) follow from the record format they fix.
+
 ### [FEAT-CAMPAIGN-SITAC-WEATHER](FEAT-CAMPAIGN-SITAC-WEATHER/PRD.md) · ✅
 
 The SITAC shows the weather the mission's ATIS gives: each airfield's popup has its QNH, QFE, wind, runway in service and clouds (AGL), and the « Météo » panel reads only the mission's ATIS weather, clouds in MSL. A preset's cloud base is clamped to the range DCS gives it (a `base = 0` written by the blank mission had put the clouds at -1000 ft AGL), the open popup survives the refreshes without blinking. Five tickets across VMCT, the bot fork and the website, all deployed and checked by David on 2026-12-12.

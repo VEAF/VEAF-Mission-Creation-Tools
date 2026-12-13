@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT — the SITAC shows the enemy aircraft: all to the game master, the ones our radars see to the advanced pilot
 
-Status: 🔄 in-progress
+Status: ✅ done (VMCT #1476, VEAF/DCSServerBot #14, website-2026 #281; deployed 2026-12-13; closed on David's word: no enemy aircraft were airborne on the Campagne server to check on veaf.org, the check will be done in real play in the coming days)
 
 Origin: David, 2026-12-10: « il semble que les avions ennemis ne soient pas reportés sur la SITAC ».
 They are not, by decision of [FEAT-CAMPAIGN-SITAC-UNITS](../FEAT-CAMPAIGN-SITAC-UNITS/PRD.md): « No red aircraft in this version (no detection exists for them; they would need a rule of their own) ».

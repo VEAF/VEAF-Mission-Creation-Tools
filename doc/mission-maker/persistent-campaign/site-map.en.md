@@ -152,7 +152,8 @@ A campaign running an older mission may still show a generic icon (truck, shield
 
 In the advanced pilot and game master views, the **Pertes** layer shows the destroyed units: the icon of their family, grey and half transparent, where the wreck is.
 The living units stay drawn above them.
-The advanced pilot sees their side's losses and the enemy losses their side knows of: those of a zone revealed right now, and those a player of their side destroyed.
+The advanced pilot sees their side's losses and the enemy losses their side knows of: those of a zone **detected** right now, and those a player of their side destroyed.
+So an enemy wreck shows where the living unit would have shown: a zone that is only informed shows none.
 The game master sees them all; the visitor sees none.
 
 Hovering gives the unit's type and the word "Détruit".

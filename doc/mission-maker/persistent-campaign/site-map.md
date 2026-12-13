@@ -152,7 +152,8 @@ Une campagne qui tourne sur une mission plus ancienne peut encore montrer une ic
 
 En vue pilote avancé et game master, la couche **Pertes** montre les unités détruites : l'icône de leur famille, en gris et à demi transparente, à l'endroit de la carcasse.
 Les unités vivantes restent dessinées par-dessus.
-Le pilote avancé voit les pertes de son camp et les pertes ennemies que son camp connaît : celles d'une zone révélée en ce moment, et celles qu'un joueur de son camp a détruites.
+Le pilote avancé voit les pertes de son camp et les pertes ennemies que son camp connaît : celles d'une zone **détectée** en ce moment, et celles qu'un joueur de son camp a détruites.
+Une carcasse ennemie se montre donc là où l'unité vivante se serait montrée : une zone seulement renseignée n'en montre aucune.
 Le game master les voit toutes ; le visiteur n'en voit aucune.
 
 Le survol donne le type de l'unité et la mention « Détruit ».

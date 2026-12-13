@@ -13,7 +13,8 @@ Origin: David, 2026-12-10: « une option sympa : garder les unités détruites e
 
 1. **Who sees which wreck.**
    - The players' side losses: every level that sees the players' side units (advanced pilot, game master).
-   - Enemy losses: the advanced pilot sees those of a zone **revealed now**, and those **the players destroyed** (they know what they hit). The game master sees all.
+   - Enemy losses: the advanced pilot sees those of a zone **detected now**, and those **the players destroyed** (they know what they hit). The game master sees all.
+   - Changed by David, 2026-12-13: « detected », not « revealed ». Revealed is the informed level (FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY): the garrison is known, but its living units are not drawn. A wreck shows where the living unit would have shown, so the map stays consistent. An enemy loss with no zone (a convoy vehicle, an aircraft) keeps the players' kill as its only rule: its living unit shows by radar, and a radar does not see a wreck.
    - The visitor sees no unit, so no wreck.
 2. **How long.**
    - A garrison unit brought back (repair, delivery) is the same record turned `alive = true` again: it takes its colour back, no wreck left.

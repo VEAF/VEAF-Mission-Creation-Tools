@@ -1,7 +1,7 @@
 --- Tests for veafCampaign.lua's losses on the web map (FEAT-CAMPAIGN-SITAC-LOSSES 01): the `losses` list of the `sitac`
 --- block keeps the destroyed garrison units (from their records), convoy vehicles and enemy AI aircraft (from the running
 --- mission's dead and lost events), with the time of the loss and its killer when known, and `detected` by the rule of
---- the lot: the players' side losses, and the enemy ones of a zone revealed now or that a player of the players' side
+--- the lot: the players' side losses, and the enemy ones of a zone detected now or that a player of the players' side
 --- destroyed.
 local _base = debug.getinfo(1, "S").source:match("^@(.+)[\\/]") or "."
 luaunit = dofile(_base .. "/luaunit.lua")
@@ -378,12 +378,20 @@ function TestCampaignLosses:test_a_players_side_loss_is_detected_and_names_an_ai
   luaunit.assertEquals(loss.by, "ai")
 end
 
-function TestCampaignLosses:test_an_enemy_loss_of_a_zone_revealed_now_is_detected()
+function TestCampaignLosses:test_an_enemy_loss_of_a_zone_detected_now_is_detected()
   veafCampaign.zones["Anadan"].revealedUntil = 1500
+  veafCampaign.zones["Anadan"].detectedUntil = 1500
   veafCampaign.zones["Anadan"].entry.garrison[1].units[1].alive = false
   luaunit.assertTrue(lossesOf()[1].detected)
   timer.setTime(2000)
-  luaunit.assertFalse(lossesOf()[1].detected, "no longer revealed")
+  luaunit.assertFalse(lossesOf()[1].detected, "no longer detected")
+end
+
+-- David, 2026-12-13: a wreck shows where the living unit would have shown; an informed zone draws no unit
+function TestCampaignLosses:test_an_enemy_loss_of_a_zone_only_informed_is_not_detected()
+  veafCampaign.zones["Anadan"].revealedUntil = 1500
+  veafCampaign.zones["Anadan"].entry.garrison[1].units[1].alive = false
+  luaunit.assertFalse(lossesOf()[1].detected)
 end
 
 function TestCampaignLosses:test_an_enemy_loss_a_player_of_the_players_side_destroyed_is_detected()
@@ -395,7 +403,7 @@ function TestCampaignLosses:test_an_enemy_loss_a_player_of_the_players_side_dest
   luaunit.assertEquals(loss.by, "Paluche")
 end
 
-function TestCampaignLosses:test_an_enemy_loss_an_ai_destroyed_in_a_zone_not_revealed_is_not_detected()
+function TestCampaignLosses:test_an_enemy_loss_an_ai_destroyed_in_a_zone_not_detected_is_not_detected()
   local name = garrisonName("Anadan", 1)
   local blueAi = objectOf("Blue tank", "M-1 Abrams", coalition.side.BLUE, Unit.Category.GROUND_UNIT, "Blue armor", 0, 0, nil)
   veafCampaign.onLossEvent(killOf(blueAi, name))

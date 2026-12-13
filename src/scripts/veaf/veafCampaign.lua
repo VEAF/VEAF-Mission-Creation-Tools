@@ -5178,7 +5178,7 @@ end
 --- with the players' aircraft, at their rate.
 --- Cheap: no point read, no conversion; `sitacUnitRecordOf` reads each one, so the live feed can read a batch per tick.
 --- `detected` is true for the players' side; for the other side, a garrison's is its zone's detected level now
---- (`isDetected`), and a convoy's vehicles are never: its report only informs (the sitac `convoys` entry). The first vehicle of a convoy is `first` and carries its `route` (the F10 axis).
+--- (`isDetected`), and a convoy's vehicles are not by their report: it only informs (the sitac `convoys` entry). The first vehicle of a convoy is `first` and carries its `route` (the F10 axis).
 --- Whatever its zone's level, an enemy garrison unit or convoy vehicle a players' side radar sees is `detected`
 --- (FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY 04): the radar pass of the aircraft (`radarDetectedNames`), read once.
 --- @param groundOnly boolean|nil leave the aircraft out

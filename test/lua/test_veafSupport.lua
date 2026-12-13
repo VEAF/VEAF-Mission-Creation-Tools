@@ -223,6 +223,18 @@ function TestVeafSupport:test_a_respawn_forgets_the_orbit_the_move_recorded()
   luaunit.assertEquals(veafMove.orbits, {})
 end
 
+function TestVeafSupport:test_the_birth_of_a_teleport_keeps_the_orbit_its_move_recorded()
+  veafMove.orbits = { Texaco = { time = 100, pattern = "Race-Track" } }
+  local teleport = birth("Texaco")
+  teleport.time = 100
+  veafSupport.onBirth(teleport)
+  luaunit.assertNotNil(veafMove.orbits.Texaco, "the move's own respawn")
+  local respawn = birth("Texaco")
+  respawn.time = 160
+  veafSupport.onBirth(respawn)
+  luaunit.assertNil(veafMove.orbits.Texaco, "a respawn after the move")
+end
+
 function TestVeafSupport:test_another_group_s_birth_keeps_the_recorded_orbit()
   veafMove.orbits = { ["AWACS Magic"] = { pattern = "Circle" } }
   veafSupport.onBirth(birth("Somebody else"))

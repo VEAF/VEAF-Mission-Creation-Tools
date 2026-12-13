@@ -783,6 +783,16 @@ function TestVeafMoveTankerTasks:test_a_player_s_move_records_its_altitude_and_s
   luaunit.assertEquals(#orbit.points, 2)
 end
 
+function TestVeafMoveTankerTasks:test_a_circle_records_one_point()
+  veafMove.orbits = {}
+  self:_plant(false)
+  env.mission.coalition.blue.country[1].plane.group[1].route.points[2].task.params.tasks[1].params.pattern = "Circle"
+  veafMissionDb.buildSnapshot()
+  luaunit.assertTrue(veafMove.moveTanker(MARKER, "ARCO", -1, -1, 90, 20, false, true))
+  luaunit.assertEquals(veafMove.orbits.ARCO.pattern, "Circle")
+  luaunit.assertEquals(#veafMove.orbits.ARCO.points, 1)
+end
+
 function TestVeafMoveTankerTasks:test_a_refused_move_records_nothing()
   veafMove.orbits = {}
   luaunit.assertFalse(veafMove.moveTanker(MARKER, "NOBODY", -1, -1, nil, nil, false, true))

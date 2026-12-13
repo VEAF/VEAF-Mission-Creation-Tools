@@ -347,8 +347,10 @@ function veafSupport.onBirth(event)
   local unit = event and event.dcsInitiator
   local group = unit and unit.getGroup and unit:getGroup()
   local name = group and group.getName and group:getName()
-  -- back on its Mission Editor orbit: the one a move recorded is no longer flown
-  if name and veafMove and veafMove.orbits then
+  -- back on its Mission Editor orbit: the one a move recorded is no longer flown, unless this birth is the move's own
+  -- teleport, born at the time the move was recorded
+  local orbit = name and veafMove and veafMove.orbits and veafMove.orbits[name]
+  if orbit and not (orbit.time and event.time and event.time <= orbit.time) then
     veafMove.orbits[name] = nil
   end
   local state = name and veafSupport.state[name]

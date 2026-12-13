@@ -873,6 +873,15 @@ function TestCampaignResources:test_an_assault_announced_is_told_to_its_own_side
   luaunit.assertNotStrContains(veafCampaign.situationText(), "assault convoy")
 end
 
+-- « colonne » is feminine: « colonne d'assaut rouge », not « rouge » read as the side's masculine name (REX 2026-12-12)
+function TestCampaignResources:test_the_french_assault_line_names_the_side_s_camp()
+  start()
+  timer.setTime(100)
+  veaf.config.language = "fr"
+  veafCampaign.pendingAssaults["Poti|red"] = { side = "red", from = "Senaki", to = "Poti", at = 460 }
+  luaunit.assertStrContains(veafCampaign.situationText("red"), "colonne d'assaut du camp rouge au départ de Senaki")
+end
+
 function TestCampaignResources:test_a_ban_is_carried_for_the_game_master_and_never_told()
   start()
   timer.setTime(100)

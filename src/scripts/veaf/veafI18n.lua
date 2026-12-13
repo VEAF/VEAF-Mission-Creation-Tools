@@ -2048,7 +2048,7 @@ veaf.i18nCatalog = {
     en = ", a factory building can be rebuilt in %s",
   },
   ["campaign.situation.assault"] = {
-    fr = ", colonne d'assaut %s au départ de %s dans %s",
+    fr = ", colonne d'assaut du camp %s au départ de %s dans %s",
     en = ", %s assault convoy leaves %s in %s",
   },
   ["campaign.situation.objectives"] = { fr = "Objectifs :", en = "Objectives:" },

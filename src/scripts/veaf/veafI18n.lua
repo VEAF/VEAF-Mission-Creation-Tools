@@ -2238,6 +2238,10 @@ veaf.i18nCatalog = {
     fr = "Renseignement : la garnison de %s est connue (%s). Détail : Campagne > Renseignement.",
     en = "Intelligence: %s's garrison is known (%s). Details: Campaign > Intel.",
   },
+  ["campaign.intel.detected"] = {
+    fr = "Renseignement : les unités de %s sont repérées (%s), chacune à sa position sur la carte du site.",
+    en = "Intelligence: %s's units are spotted (%s), each where it stands on the website map.",
+  },
   ["campaign.intel.by_overflight"] = { fr = "survol", en = "overflight" },
   ["campaign.intel.by_jtac"] = { fr = "drone JTAC", en = "JTAC drone" },
   ["campaign.intel.by_purchase"] = { fr = "renseignement acheté", en = "intel bought" },

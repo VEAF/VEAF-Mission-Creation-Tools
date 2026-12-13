@@ -87,6 +87,10 @@ Son nom commence par son numéro de waypoint, celui du plan de vol des pilotes :
 Une zone sans waypoint garde son nom seul.
 
 Un clic sur son icône ouvre une bulle : sa sorte, son camp, son numéro de waypoint, sa garnison (unités vivantes sur le total), ses bâtiments debout, et une capture en cours avec son chrono.
+En vue pilote avancé, la bulle d'une zone ennemie reconnue dit aussi ce que votre camp en sait, et pour combien de minutes encore.
+« Renseigné » : la garnison est connue, sa composition s'affiche ligne par ligne, mais ses unités ne sont pas sur la carte (renseignement acheté, équipe espion).
+« Détecté » : chaque unité est sur la carte, à sa position (survol bas, drone, JTAC).
+La bulle d'une zone de votre camp donne toujours sa composition.
 Pour un aérodrome, la bulle donne aussi la météo du terrain, telle que l'ATIS la donne en jeu :
 
 - le vent, d'où il vient, en degrés **magnétiques** comme l'ATIS (« Vent 085°M / 15 kt (8 m/s) »), ou « Vent calme » ;
@@ -123,6 +127,7 @@ Le survol du camion donne son camp, son trajet et son nombre de véhicules.
 
 Quand votre vue contient les véhicules du convoi (pilote avancé, game master), le camion est placé à la hauteur du véhicule de tête : c'est sa vraie progression sur le trajet.
 Sinon (vue publique, convoi ennemi non détecté), le camion est posé aux deux tiers de la ligne, à titre indicatif.
+Un convoi ennemi annoncé est « renseigné » : son infobulle le dit, mais ses véhicules ne sont pas sur la carte.
 Si deux convois du même camp vont vers la même zone et qu'on ne peut pas les distinguer, le survol le signale : « position estimée ».
 
 ### Les unités {#units}
@@ -271,7 +276,7 @@ Un administrateur du site donne ce rôle, à la main ou à partir de vos rôles 
 | Profil | Qui | Ce qu'il voit |
 |---|---|---|
 | Public | tout le monde, même sans compte | les zones, le front, le territoire, les liaisons, les convois, les joueurs en vol, le soutien, les missions, les éjectés, le classement ; les crédits et le stock de votre camp seulement |
-| Pilote avancé | rôle « pilote avancé » de campagne | en plus : les unités de votre camp, les unités ennemies **détectées**, le ravitaillement de votre camp |
+| Pilote avancé | rôle « pilote avancé » de campagne | en plus : les unités de votre camp, les unités ennemies **détectées**, ce que votre camp sait des zones ennemies (renseignée ou détectée, composition), le ravitaillement de votre camp |
 | Game master | rôle « game master » de campagne | tout : les unités ennemies non détectées, le ravitaillement et les ressources de l'ennemi, la raison du réveil des zones, le bouton Temps réel |
 
 **La page s'ouvre toujours sur le profil Public**, quel que soit votre rôle.

@@ -406,7 +406,11 @@ function TestCampaignSitac:test_a_convoy_under_way_gives_its_side_route_and_unit
   }
   local sitac = veafCampaign.stateTable().sitac
   veafCampaign.refreshConvoy = saved
-  luaunit.assertEquals(sitac.convoys, { { side = "blue", from = "Minakh", to = "Kafr Naya", units = 2, group = "convoy 1" } })
+  -- the players' side knows its own convoy: informed (no axis recorded here, so no route)
+  luaunit.assertEquals(
+    sitac.convoys,
+    { { side = "blue", from = "Minakh", to = "Kafr Naya", units = 2, group = "convoy 1", informed = true } }
+  )
 end
 
 --- FEAT-CAMPAIGN-SITAC-PARITY: the website places a convoy's truck at its lead vehicle, and reads its vehicles in the
@@ -479,9 +483,12 @@ function TestCampaignSitac:test_a_dead_garrison_unit_is_left_out()
   luaunit.assertEquals(count, 1)
 end
 
-function TestCampaignSitac:test_red_garrison_units_are_tagged_with_the_reveal_of_their_zone()
+function TestCampaignSitac:test_red_garrison_units_are_tagged_with_the_detection_of_their_zone()
   dcs_mocks.currentTime = 100
   veafCampaign.zones["Kafr Naya"].revealedUntil = 500
+  veafCampaign.zones["Kafr Naya"].detectedUntil = 500
+  -- informed only: the garrison is known, not its units one by one
+  veafCampaign.zones["Anadan"].revealedUntil = 500
   local units = sitacUnits(veafCampaign.stateTable().sitac, "garrison")
   local seen = {}
   for _, unit in ipairs(units) do
@@ -547,7 +554,7 @@ function TestCampaignSitac:test_a_convoy_lists_its_vehicles_and_its_route_on_the
   luaunit.assertNil(convoy[2].route)
 end
 
-function TestCampaignSitac:test_a_red_convoy_is_detected_once_the_players_were_told()
+function TestCampaignSitac:test_a_red_convoy_is_informed_once_the_players_were_told()
   local saved = veafCampaign.convoyUnits
   veafCampaign.convoyUnits = function()
     return {
@@ -572,10 +579,64 @@ function TestCampaignSitac:test_a_red_convoy_is_detected_once_the_players_were_t
     axisTo = { x = 1, y = 0, z = 1 },
   }
   veafCampaign.convoys = { record }
-  luaunit.assertFalse(sitacUnits(veafCampaign.stateTable().sitac, "convoy")[1].detected)
+  local sitac = veafCampaign.stateTable().sitac
+  luaunit.assertFalse(sitacUnits(sitac, "convoy")[1].detected)
+  luaunit.assertNil(sitac.convoys[1].informed)
+  luaunit.assertNil(sitac.convoys[1].route)
+  -- reported: informed, its axis known, its vehicles still not detected
   record.reported = true
-  luaunit.assertTrue(sitacUnits(veafCampaign.stateTable().sitac, "convoy")[1].detected)
+  sitac = veafCampaign.stateTable().sitac
+  luaunit.assertFalse(sitacUnits(sitac, "convoy")[1].detected)
+  luaunit.assertTrue(sitac.convoys[1].informed)
+  luaunit.assertEquals(sitac.convoys[1].route, { { 36, 37 }, { 36.00001, 37.00001 } })
   veafCampaign.convoyUnits = saved
+end
+
+function TestCampaignSitac:test_an_enemy_zone_carries_its_intelligence_level_and_composition()
+  dcs_mocks.currentTime = 100
+  local sitac = veafCampaign.stateTable().sitac
+  luaunit.assertNil(sitacZone(sitac, "Kafr Naya").intel)
+  luaunit.assertNil(sitacZone(sitac, "Kafr Naya").composition)
+  veafCampaign.zones["Kafr Naya"].revealedUntil = 700
+  sitac = veafCampaign.stateTable().sitac
+  luaunit.assertEquals(sitacZone(sitac, "Kafr Naya").intel, { level = "informed", seconds = 600 })
+  luaunit.assertEquals(sitacZone(sitac, "Kafr Naya").composition, {
+    { type = "BMP-2", count = 1 },
+    { type = "T-72B", count = 1 },
+    { type = "Ural-375", count = 1 },
+  })
+  veafCampaign.zones["Kafr Naya"].detectedUntil = 400
+  luaunit.assertEquals(sitacZone(veafCampaign.stateTable().sitac, "Kafr Naya").intel, { level = "detected", seconds = 300 })
+end
+
+function TestCampaignSitac:test_a_zone_of_the_players_side_carries_its_composition_and_no_intel()
+  local entry = sitacZone(veafCampaign.stateTable().sitac, "Minakh")
+  luaunit.assertNil(entry.intel)
+  luaunit.assertEquals(#entry.composition, 3)
+end
+
+function TestCampaignSitac:test_a_blue_convoy_is_informed_with_its_route()
+  local saved, savedRefresh = veafCampaign.convoyUnits, veafCampaign.refreshConvoy
+  veafCampaign.refreshConvoy = function() end
+  veafCampaign.convoyUnits = function()
+    return {}
+  end
+  veafCampaign.convoys = {
+    {
+      name = "convoy 1",
+      side = "blue",
+      from = "Minakh",
+      to = "Kafr Naya",
+      alive = {},
+      absorbed = {},
+      axisFrom = { x = 0, y = 0, z = 0 },
+      axisTo = { x = 50000, y = 0, z = 0 },
+    },
+  }
+  local convoy = veafCampaign.stateTable().sitac.convoys[1]
+  veafCampaign.convoyUnits, veafCampaign.refreshConvoy = saved, savedRefresh
+  luaunit.assertTrue(convoy.informed)
+  luaunit.assertEquals(convoy.route, { { 36, 37 }, { 36.5, 37 } })
 end
 
 function TestCampaignSitac:test_an_ended_convoy_is_not_listed()

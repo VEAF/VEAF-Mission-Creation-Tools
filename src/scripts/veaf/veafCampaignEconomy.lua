@@ -631,48 +631,42 @@ end
 -- Intelligence (ticket 08)
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
+--- The reveals that see each unit, the « detected » level; the others only inform (FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY).
+local DETECTING = { overflight = true, jtac = true }
+
 --- Reveal an enemy zone to the players' side for a while: its strength on the map, its composition in
---- the Intel menu.
+--- the Intel menu. A low pass and a JTAC (a drone is one) detect it too: its units go on the web map.
 --- @param zone table
 --- @param seconds number|nil the default is `intel.seconds`
 --- @param how string the i18n key's last part: "overflight", "jtac", "purchase", "spy"
 function veafCampaignEconomy.reveal(zone, seconds, how)
   local now = timer.getTime()
-  local already = (zone.revealedUntil or 0) > now
-  zone.revealedUntil = math.max(zone.revealedUntil or 0, now + (seconds or veafCampaign.setting("intel", "seconds")))
+  local untilTime = now + (seconds or veafCampaign.setting("intel", "seconds"))
+  local informed = veafCampaign.isRevealed(zone)
+  local detecting = DETECTING[how] and not veafCampaign.isDetected(zone)
+  if DETECTING[how] then
+    zone.detectedUntil = math.max(zone.detectedUntil or 0, untilTime)
+  end
+  zone.revealedUntil = math.max(zone.revealedUntil or 0, untilTime)
   zone:draw()
-  if not already then
+  local by = veaf.t("campaign.intel.by_" .. how)
+  if not informed then
+    -- a reveal counts the zone once, whatever level it gives
     veafCampaignEconomy.counters.reveals = veafCampaignEconomy.counters.reveals + 1
-    tell("campaign.intel.revealed", veafCampaign.zoneTitle(zone.name), veaf.t("campaign.intel.by_" .. how))
+    tell("campaign.intel.revealed", veafCampaign.zoneTitle(zone.name), by)
     logger():info("zone [%s] revealed by %s", zone.name, how)
+  elseif detecting then
+    -- the garrison was known already: what is new is each unit, on the web map
+    tell("campaign.intel.detected", veafCampaign.zoneTitle(zone.name), by)
+    logger():info("zone [%s] detected by %s", zone.name, how)
   end
 end
 
 --- The composition of a zone's live garrison, air defence first: one line per type, with its count.
 function veafCampaignEconomy.compositionText(zone)
-  local counts, order = {}, {}
-  for _, group in ipairs(zone.entry.garrison or {}) do
-    for _, unit in ipairs(group.units) do
-      if unit.alive then
-        if not counts[unit.type] then
-          counts[unit.type] = 0
-          table.insert(order, unit.type)
-        end
-        counts[unit.type] = counts[unit.type] + 1
-      end
-    end
-  end
-  table.sort(order, function(a, b)
-    local airA = veafCampaign.reserveCategory(a) == "air_defense"
-    local airB = veafCampaign.reserveCategory(b) == "air_defense"
-    if airA ~= airB then
-      return airA
-    end
-    return a < b
-  end)
   local lines = { veaf.t("campaign.intel.report", veafCampaign.zoneTitle(zone.name), zone:strengthPercent()) }
-  for _, typeName in ipairs(order) do
-    table.insert(lines, string.format("- %s x%d", typeName, counts[typeName]))
+  for _, line in ipairs(veafCampaign.garrisonComposition(zone)) do
+    table.insert(lines, string.format("- %s x%d", line.type, line.count))
   end
   return table.concat(lines, "\n")
 end
@@ -700,7 +694,7 @@ function veafCampaignEconomy.checkOverflights()
   end
   local ceiling = veafCampaign.setting("intel", "overflight_altitude")
   for _, zone in ipairs(veafCampaign.zoneList) do
-    if zone.placed and zone.awake and veafCampaign.hidesFrom(zone, veafCampaign.playerSide()) then
+    if zone.placed and zone.awake and veafCampaign.hidesFrom(zone, veafCampaign.playerSide(), true) then
       local center = zone:getCenter()
       for _, unit in ipairs(players) do
         if unit and unit:isExist() then
@@ -1801,13 +1795,16 @@ end
 
 --- What the save keeps: the credits, and the intelligence still valid, as seconds left.
 function veafCampaignEconomy.save()
-  local now, revealed = timer.getTime(), {}
+  local now, revealed, detected = timer.getTime(), {}, {}
   for _, zone in ipairs(veafCampaign.zoneList) do
     if (zone.revealedUntil or 0) > now then
       revealed[zone.name] = math.floor(zone.revealedUntil - now)
     end
+    if (zone.detectedUntil or 0) > now then
+      detected[zone.name] = math.floor(zone.detectedUntil - now)
+    end
   end
-  return { credits = veafCampaignEconomy.credits, revealed = revealed, pilots = veafCampaignEconomy.pilots }
+  return { credits = veafCampaignEconomy.credits, revealed = revealed, detected = detected, pilots = veafCampaignEconomy.pilots }
 end
 
 --- Take back what the save kept.
@@ -1823,6 +1820,12 @@ function veafCampaignEconomy.load(saved)
     local zone = veafCampaign.zones[name]
     if zone and tonumber(seconds) then
       zone.revealedUntil = timer.getTime() + tonumber(seconds)
+    end
+  end
+  for name, seconds in pairs(type(saved.detected) == "table" and saved.detected or {}) do
+    local zone = veafCampaign.zones[name]
+    if zone and tonumber(seconds) then
+      zone.detectedUntil = timer.getTime() + tonumber(seconds)
     end
   end
 end

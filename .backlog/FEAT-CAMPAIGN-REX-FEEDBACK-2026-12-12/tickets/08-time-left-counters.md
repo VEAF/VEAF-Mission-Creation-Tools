@@ -1,6 +1,6 @@
 # 08 — Time left on every campaign timer
 
-Status: 🔄 in-progress (VMCT done; the bot and the website left)
+Status: 🧑 waiting-human (VMCT merged in #1487; the bot and the website in review: VEAF/DCSServerBot#18, VEAF/website-2026#288; then the merge, the deploy and the in-game check)
 
 David, 2026-12-13: « ajouter les compteurs de temps restant (ex : captures) ».
 
@@ -34,7 +34,12 @@ Every field is the mission time the timer ends at, on the clock of the block's `
 A list (`assaults`, `bans`) is used where a zone can carry several timers of a kind: two sides may plan an assault on one neutral zone.
 Tests: `test_veafCampaignV15.lua`, from `test_a_capture_ends_when_its_delay_is_held` to `test_a_ban_is_carried_for_the_game_master_and_never_told`.
 
+Done on 2026-12-13:
+- **the bot** (VEAF/DCSServerBot#18): the public and advanced views keep a zone's `capture_ends`, `rebuilt_at` and `rebuild_kind`, and its `assaults` of the players' side only (whitelisted: `side`, `from`, `at`; no key when none is the players'); the full view keeps the block whole, every assault and the `bans`. The public view carries the players' assaults too: they are what the mission's *Situation* tells that side, the public view already serves that side's stock. Tests in `plugins/campaign/tests/test_views.py`;
+- **the website** (VEAF/website-2026#288): the zone popup tells the time left on each timer the view carries, in the words of the *Situation* (FR/EN), counted down every second while it is open, without panning the map. Mission time now = `updated` + the save's age when read + the time since, while the server runs the mission (`server_status` `Running`); stopped or paused, the save's time left is kept. Below the game master, the backend's `restrict_sitac` and the profile selector drop `bans` and the other side's `assaults`, as the bot does. Tests: `campaignTimers.spec.ts`, `CampaignMap.spec.ts`, `campaign.spec.ts`, `test_campaign.py`.
+
+Found on the way: the *Situation* writes « colonne d'assaut bleu » (`campaign.side.blue` is « bleu », the noun is feminine); the website says « colonne d'assaut du camp bleu ».
+
 Left:
-- **the bot**: the views keep `capture_ends`, `rebuilt_at` and `rebuild_kind` for every view that sees the zone, `assaults` only for the entries of the players' side (all of them for the game master), `bans` for the game master only;
-- **the website**: a countdown in the zone popup, `field − updated − (time since the block was read)`;
-- **in game** (local check on David's DCS, through the bridge): destroy every building of a depot, then read *Campagne* → *Situation*, deadline 2 min of game time: its line must read « dépôt reconstruit dans 44 min » and some seconds; the next save's `sitac` must carry its `rebuilt_at`.
+- **in game** (local check on David's DCS, through the bridge): destroy every building of a depot, then read *Campagne* → *Situation*, deadline 2 min of game time: its line must read « dépôt reconstruit dans 44 min » and some seconds; the next save's `sitac` must carry its `rebuilt_at`;
+- **on the SITAC** (once the bot and the website are deployed): with a capture in progress, open the zone's popup on veaf.org, deadline 1 min: it reads « Prise dans … » and counts down every second, and agrees with *Campagne* → *Situation* in game within a few seconds; as a visitor (Public profile), an announced enemy assault convoy does not show.

@@ -460,7 +460,8 @@ sitac = {
   bullseye = { blue = { latitude = 36.5, longitude = 37.2 }, red = { latitude = 35.9, longitude = 37.3 } },
   losses = {
     { side = "red", kind = "garrison", type = "T-72B", role = "heavy_armor", group = "Kafr Naya garrison", lat = 36.41,
-      lon = 37.03, mgrs = "37S BV 12345 67890", zone = "Kafr Naya", at = 4810.5, by = "Zip", detected = true },
+      lon = 37.03, mgrs = "37S BV 12345 67890", zone = "Kafr Naya", at = 4810.5, time = 1765648800, by = "Zip",
+      detected = true },
   },
 }
 ```
@@ -540,11 +541,12 @@ Elle a les mêmes champs qu'une unité de `units` (`side`, `kind`, `type`, `role
 | Champ | Type | Unité, valeurs |
 |---|---|---|
 | `at` | nombre | le temps de simulation de la perte, en secondes ; absent quand la mission ne le sait pas |
+| `time` | nombre | l'heure réelle de la perte, en secondes depuis 1970 (UTC), qui sert à la frise du site ; absent quand l'environnement des scripts de DCS ne donne pas `os` |
 | `by` | chaîne | le nom du joueur qui l'a détruite, ou `"ai"` pour une IA ; absent quand aucun événement de destruction ne l'a dit |
 
 `kind` dit d'où vient la carcasse, et combien de temps elle reste :
 
-- `garrison` : une unité morte de la garnison d'une zone, à l'endroit de sa carcasse (son point enregistré si la mission ne l'a pas su). Elle reste d'une mission à l'autre, comme la mort qu'enregistre la sauvegarde, et quitte la liste quand une livraison la ramène : l'unité reprend sa couleur sur la carte. Une perte d'une mission précédente n'a ni `at` ni `by`.
+- `garrison` : une unité morte de la garnison d'une zone, à l'endroit de sa carcasse (son point enregistré si la mission ne l'a pas su). Elle reste d'une mission à l'autre, comme la mort qu'enregistre la sauvegarde, et quitte la liste quand une livraison la ramène : l'unité reprend sa couleur sur la carte. Une perte d'une mission précédente n'a ni `at` ni `by`, mais garde son `time` : la sauvegarde l'écrit dans la fiche de l'unité (`diedAt`).
   Une zone qui perd toute sa garnison devient neutre et oublie ses unités : ses carcasses restent alors jusqu'à la fin de la mission en cours.
 - `convoy` : un véhicule de convoi détruit ; `zone` est la destination du convoi.
 - `aircraft` : un avion ou hélicoptère IA du camp ennemi abattu, sans `zone`. Comme dans `units`, un appareil d'un humain, un AWACS ou un ravitailleur du module SUPPORT, et les appareils du camp des joueurs n'y sont pas.

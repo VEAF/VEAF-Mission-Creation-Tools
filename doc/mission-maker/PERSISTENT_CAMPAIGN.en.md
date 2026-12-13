@@ -460,7 +460,8 @@ sitac = {
   bullseye = { blue = { latitude = 36.5, longitude = 37.2 }, red = { latitude = 35.9, longitude = 37.3 } },
   losses = {
     { side = "red", kind = "garrison", type = "T-72B", role = "heavy_armor", group = "Kafr Naya garrison", lat = 36.41,
-      lon = 37.03, mgrs = "37S BV 12345 67890", zone = "Kafr Naya", at = 4810.5, by = "Zip", detected = true },
+      lon = 37.03, mgrs = "37S BV 12345 67890", zone = "Kafr Naya", at = 4810.5, time = 1765648800, by = "Zip",
+      detected = true },
   },
 }
 ```
@@ -540,11 +541,12 @@ It has the same fields as a unit of `units` (`side`, `kind`, `type`, `role`, `gr
 | Field | Type | Unit, values |
 |---|---|---|
 | `at` | number | the simulation time of the loss, in seconds; absent when the mission does not know it |
+| `time` | number | the real time of the loss, in seconds since 1970 (UTC), for the site's timeline; absent when the DCS scripting environment gives no `os` |
 | `by` | string | the name of the player who destroyed it, or `"ai"` for an AI; absent when no kill event said so |
 
 `kind` says where the wreck comes from, and how long it stays:
 
-- `garrison`: a dead unit of a zone's garrison, where its wreck is (at its recorded place when the mission did not learn it). It stays from one mission to the next, as the death the save records, and leaves the list when a delivery brings it back: the unit takes its colour back on the map. A loss of an earlier mission has neither `at` nor `by`.
+- `garrison`: a dead unit of a zone's garrison, where its wreck is (at its recorded place when the mission did not learn it). It stays from one mission to the next, as the death the save records, and leaves the list when a delivery brings it back: the unit takes its colour back on the map. A loss of an earlier mission has neither `at` nor `by`, but keeps its `time`: the save writes it in the unit's record (`diedAt`).
   A zone that loses its whole garrison turns neutral and forgets its units: its wrecks then stay until the end of the running mission.
 - `convoy`: a destroyed convoy vehicle; `zone` is the convoy's destination.
 - `aircraft`: an enemy side AI aircraft or helicopter shot down, with no `zone`. As in `units`, a human's aircraft, an AWACS or a tanker of the SUPPORT module, and the players' side aircraft are not there.

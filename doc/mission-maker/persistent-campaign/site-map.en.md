@@ -161,6 +161,11 @@ A click opens the coordinates panel, with the type, how long ago the unit was de
 A destroyed garrison unit stays grey from one evening to the next, until a delivery repairs it: it then takes its colour back.
 A destroyed convoy vehicle or aircraft stays only until the end of the running mission.
 
+The **Losses since** slider, at the bottom left of the map, keeps only the recent losses: none, 15 min, 30 min, 1 h, 2 h, 6 h, 24 h, or always.
+"Always" is the default: it shows everything the save still carries, so no further back than the rules above.
+A loss whose time is not known appears only at "always".
+The browser remembers the slider's position, like the base map and the hidden layers.
+
 ### Support, players, ejected pilots {#support-players}
 
 - **Tankers and AWACS**: their icon, their racetrack, and on hover their frequency, TACAN and altitude.

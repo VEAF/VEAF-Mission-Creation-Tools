@@ -770,7 +770,7 @@ veafCampaign.structureIndex = {}
 
 --- The losses of the running mission no garrison record keeps, for the sitac (FEAT-CAMPAIGN-SITAC-LOSSES 01): convoy
 --- vehicles, enemy AI aircraft, and the dead garrison units of a zone turned neutral. `{ side, kind, type, group, name,
---- x, z, zone, at }`. Never saved: the map must not fill with grey over the evenings.
+--- x, z, zone, at, time }`. Never saved: the map must not fill with grey over the evenings.
 veafCampaign.missionLosses = {}
 
 --- The names of `missionLosses`, so that the dead, lost and crash events of one death make one loss.
@@ -1337,6 +1337,23 @@ function veafCampaign.unitName(group, unitIndex)
   return string.format("%s #%d", group.name, unitIndex)
 end
 
+--- The real time, in seconds since 1970 (UTC), for the time of a loss (FEAT-CAMPAIGN-SITAC-LOSSES, the map's timeline):
+--- unlike the mission time, it means the same after a restart. Nil when the scripting environment gives no `os`.
+--- @return number|nil
+function veafCampaign.wallClock()
+  local l_os = os
+  if not l_os and SERVER_CONFIG and SERVER_CONFIG.getModule then
+    l_os = SERVER_CONFIG.getModule("os")
+  end
+  if l_os and l_os.time then
+    local ok, now = pcall(l_os.time)
+    if ok and type(now) == "number" then
+      return now
+    end
+  end
+  return nil
+end
+
 --- Spawn one group of the zone's recorded garrison, without the units it has lost. A group of that name
 --- already in the world is replaced by it: `coalition.addGroup` with an existing name replaces the group
 --- (dcs-runtime-traps).
@@ -1836,6 +1853,7 @@ function VeafCampaignZone:reinforce(points)
         -- back on the map in its colour: its earlier death says nothing of a next one (FEAT-CAMPAIGN-SITAC-LOSSES 01)
         local name = veafCampaign.unitName(group, candidate.index)
         veafCampaign.lossTimes[name], veafCampaign.lossKillers[name] = nil, nil
+        unit.diedAt = nil
         local wrecks = veafCampaign.clearWreck(unit) -- before the unit is spawned
         cleared = cleared + wrecks
         if wrecks > 0 then
@@ -1907,6 +1925,7 @@ function VeafCampaignZone:onUnitLost(groupIndex, unitIndex, point)
   end
   -- when it died, for the sitac's losses (FEAT-CAMPAIGN-SITAC-LOSSES 01): kept for the running mission only, not in its record
   veafCampaign.lossTimes[veafCampaign.unitName(group, unitIndex)] = timer.getTime()
+  unit.diedAt = veafCampaign.wallClock() -- the real time, saved with the record: it survives a restart (the timeline)
   self.lastLossAt = timer.getTime() -- under fire: no delivery reinforces it for a while (ticket 03)
   if self:countUnits() == 0 then
     self:becomeNeutral()
@@ -1933,6 +1952,7 @@ function VeafCampaignZone:becomeNeutral()
           z = z,
           zone = self.name,
           at = veafCampaign.lossTimes[name],
+          time = unit.diedAt,
         })
       end
     end
@@ -5463,7 +5483,8 @@ end
 
 --- The destroyed units a web map draws in grey, rebuilt at every save (FEAT-CAMPAIGN-SITAC-LOSSES 01): the dead units
 --- of every garrison, at their wreck (else at their record), then the running mission's losses (`missionLosses`).
---- Each with `at` (mission time) and `by` (a player's name, or `ai`) when known. `detected` is true for the players' side;
+--- Each with `at` (mission time), `time` (real time, `wallClock`, kept in a garrison record as `diedAt`) and `by` (a
+--- player's name, or `ai`) when known. `detected` is true for the players' side;
 --- for the enemy side, when its zone is revealed now (`isRevealed`) or a player of the players' side destroyed it. A
 --- garrison unit brought back is alive again, and drops out. The reader (the bot) filters by access level.
 --- @return table a list
@@ -5485,6 +5506,7 @@ function veafCampaign.sitacLosses()
       mgrs = mgrsOf(lat, lon),
       zone = loss.zone,
       at = loss.at,
+      time = loss.time,
       by = killer and killer.by or nil,
       detected = detected == true,
     })
@@ -5507,6 +5529,7 @@ function veafCampaign.sitacLosses()
               z = z,
               zone = zone.name,
               at = veafCampaign.lossTimes[name],
+              time = unit.diedAt,
             }, zone)
           end
         end
@@ -7506,7 +7529,7 @@ function veafCampaign.recordMissionLoss(event, name)
   if not point then
     return
   end
-  loss.name, loss.x, loss.z, loss.at = name, point.x, point.z, timer.getTime()
+  loss.name, loss.x, loss.z, loss.at, loss.time = name, point.x, point.z, timer.getTime(), veafCampaign.wallClock()
   veafCampaign.lossNames[name] = true
   table.insert(veafCampaign.missionLosses, loss)
 end

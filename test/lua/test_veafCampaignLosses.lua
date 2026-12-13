@@ -124,6 +124,9 @@ local function lossesOf(kind)
   return list
 end
 
+--- The real time of the tests, seconds since 1970 (2026-12-13 18:00 UTC).
+local CLOCK = 1765648800
+
 TestCampaignLosses = {}
 
 function TestCampaignLosses:setUp()
@@ -139,6 +142,7 @@ function TestCampaignLosses:setUp()
     support = veafSupport,
     getGroups = coalition.getGroups,
     getPlayers = coalition.getPlayers,
+    wallClock = veafCampaign.wallClock,
   }
   veafEventHandler.callbacks = {}
   land.getSurfaceType = function()
@@ -167,6 +171,9 @@ function TestCampaignLosses:setUp()
   veafCampaign.zones["Anadan"]:spawnGroup(1)
   dcs_mocks.scheduledTasks = {}
   timer.setTime(1000)
+  veafCampaign.wallClock = function()
+    return CLOCK
+  end
 end
 
 function TestCampaignLosses:tearDown()
@@ -177,6 +184,7 @@ function TestCampaignLosses:tearDown()
   env.mission = self.saved.mission
   veafCampaignEconomy, veafCampaignLogistics, veafSupport = self.saved.economy, self.saved.logistics, self.saved.support
   coalition.getGroups, coalition.getPlayers = self.saved.getGroups, self.saved.getPlayers
+  veafCampaign.wallClock = self.saved.wallClock
   veafCampaign.data = nil
   veafCampaign.listeners = {}
   veafCampaign.saveParts = {}
@@ -438,6 +446,70 @@ function TestCampaignLosses:test_the_kills_and_crashes_are_listened_to()
   end
   luaunit.assertNotNil(found)
   luaunit.assertEquals(found.events, { "S_EVENT_KILL", "S_EVENT_CRASH" })
+end
+
+-- ---------------------------------------------------------------------------
+-- The real time of a loss, for the map's timeline (PRD decision 4)
+-- ---------------------------------------------------------------------------
+
+function TestCampaignLosses:test_a_garrison_loss_carries_its_real_time_and_its_record_keeps_it()
+  local name = garrisonName("Anadan", 1)
+  veafCampaign.onUnitDead(deathOf(objectOf(name, "T-72B", coalition.side.RED, Unit.Category.GROUND_UNIT, "Anadan garrison", 150100, 50)))
+  luaunit.assertEquals(lossesOf()[1].time, CLOCK)
+  luaunit.assertEquals(veafCampaign.zones["Anadan"].entry.garrison[1].units[1].diedAt, CLOCK, "saved with the record")
+end
+
+function TestCampaignLosses:test_a_garrison_loss_of_an_earlier_mission_keeps_its_real_time()
+  local unit = veafCampaign.zones["Anadan"].entry.garrison[1].units[2]
+  unit.alive, unit.diedAt = false, CLOCK - 86400 -- as the save brought it back
+  local losses = lossesOf()
+  luaunit.assertNil(losses[1].at, "the mission time of another mission means nothing")
+  luaunit.assertEquals(losses[1].time, CLOCK - 86400)
+end
+
+function TestCampaignLosses:test_a_unit_brought_back_forgets_its_real_time()
+  local name = garrisonName("Anadan", 1)
+  veafCampaign.onUnitDead(deathOf(objectOf(name, "T-72B", coalition.side.RED, Unit.Category.GROUND_UNIT, "Anadan garrison", 150100, 50)))
+  local zone = veafCampaign.zones["Anadan"]
+  zone.lastLossAt = nil
+  zone:reinforce()
+  luaunit.assertTrue(zone.entry.garrison[1].units[1].alive)
+  luaunit.assertNil(zone.entry.garrison[1].units[1].diedAt)
+end
+
+function TestCampaignLosses:test_the_wrecks_of_a_neutral_zone_and_a_convoy_carry_their_real_time()
+  for index = 1, 2 do
+    local name = garrisonName("Anadan", index)
+    veafCampaign.onUnitDead(
+      deathOf(objectOf(name, "T-72B", coalition.side.RED, Unit.Category.GROUND_UNIT, "Anadan garrison", 150000 + index, 0))
+    )
+  end
+  redConvoy()
+  veafCampaign.onUnitDead(
+    deathOf(objectOf("Red convoy #1", "BTR-80", coalition.side.RED, Unit.Category.GROUND_UNIT, "Red convoy", 80000, 200))
+  )
+  local losses = lossesOf()
+  luaunit.assertEquals(#losses, 3)
+  for _, loss in ipairs(losses) do
+    luaunit.assertEquals(loss.time, CLOCK, loss.kind)
+  end
+end
+
+function TestCampaignLosses:test_without_a_clock_a_loss_has_no_real_time()
+  veafCampaign.wallClock = function()
+    return nil
+  end
+  local name = garrisonName("Anadan", 1)
+  veafCampaign.onUnitDead(deathOf(objectOf(name, "T-72B", coalition.side.RED, Unit.Category.GROUND_UNIT, "Anadan garrison", 150100, 50)))
+  luaunit.assertNil(lossesOf()[1].time)
+  luaunit.assertEquals(lossesOf()[1].at, 1000, "the mission time is still there")
+end
+
+function TestCampaignLosses:test_the_clock_reads_the_real_time_when_the_environment_gives_os()
+  veafCampaign.wallClock = self.saved.wallClock
+  local before = os.time()
+  local now = veafCampaign.wallClock()
+  luaunit.assertTrue(now >= before and now <= os.time())
 end
 
 os.exit(luaunit.LuaUnit.run())

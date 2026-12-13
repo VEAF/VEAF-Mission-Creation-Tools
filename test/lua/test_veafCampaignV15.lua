@@ -601,6 +601,36 @@ function TestCampaignResources:test_no_aeroplane_leaves_a_field_whose_runway_is_
   luaunit.assertFalse(veafCampaignOps.canTakeOffFrom("red", senaki))
 end
 
+-- FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 02: MiG-29 spawned under Rex's nose, over the field he was attacking
+function TestCampaignResources:test_no_aeroplane_leaves_a_field_a_player_of_the_other_side_flies_over()
+  start()
+  local senaki = veafCampaign.zones["Senaki"]
+  local blue = {}
+  coalition.getPlayers = function(side)
+    return side == coalition.side.BLUE and blue or {}
+  end
+  luaunit.assertTrue(veafCampaignOps.canTakeOffFrom("red", senaki))
+  blue[1] = unitAt({ x = 100000, z = 9000 }, { inAir = false })
+  luaunit.assertTrue(veafCampaignOps.canTakeOffFrom("red", senaki), "a player on the ground stops nothing")
+  blue[1] = unitAt({ x = 100000, z = 9000 }, { inAir = true })
+  luaunit.assertFalse(veafCampaignOps.canTakeOffFrom("red", senaki), "9 km over the field")
+  luaunit.assertTrue(veafCampaignOps.canTakeOffFrom("blue", veafCampaign.zones["Kobuleti"]), "the player's own side flies")
+  blue[1] = unitAt({ x = 100000, z = 11000 }, { inAir = true })
+  luaunit.assertTrue(veafCampaignOps.canTakeOffFrom("red", senaki), "11 km away")
+end
+
+function TestCampaignResources:test_the_hunter_leaves_from_another_field_than_the_one_the_player_flies_over()
+  start()
+  veafCampaign.zones["Zugdidi"].entry.airbase = "Zugdidi"
+  local player = unitAt({ x = 100000, z = 5000 }, { inAir = true })
+  coalition.getPlayers = function(side)
+    return side == coalition.side.BLUE and { player } or {}
+  end
+  veafCampaignLogistics.stocks.red = 200
+  luaunit.assertNotNil(veafCampaignOps.launchHunter(player, "Rex"))
+  luaunit.assertEquals(veafCampaignOps.flights[#veafCampaignOps.flights].origin, "Zugdidi")
+end
+
 function TestCampaignResources:test_a_flight_that_never_takes_off_is_taken_away_refunded_and_its_field_grounded()
   start({ takeoff_timeout = 600, grounded_seconds = 3600 })
   airfieldsWithRunway(2400)

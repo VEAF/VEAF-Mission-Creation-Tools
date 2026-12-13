@@ -2576,21 +2576,80 @@ function VeafCampaignZone:mapLabel()
 end
 
 --- Whether the zone is revealed to the players' side now (FEAT-DYNAMIC-CAMPAIGN ticket 08).
+--- Revealed is the « informed » level (FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY): the garrison is known, not its units.
 function veafCampaign.isRevealed(zone)
   return (zone.revealedUntil or 0) > timer.getTime()
 end
 
+--- Whether the players' side sees the zone's units one by one now, the « detected » level (FEAT-CAMPAIGN-SITAC-ENEMY-
+--- VISIBILITY): a low pass, a drone or a JTAC. A detected zone is revealed too, for at least as long.
+function veafCampaign.isDetected(zone)
+  return (zone.detectedUntil or 0) > timer.getTime()
+end
+
+--- The intelligence the players' side has on the zone now, for the sitac block: the highest level and its seconds left.
+--- @param zone table
+--- @return table|nil `{ level = "detected"|"informed", seconds }`, nil when the zone is neither
+function veafCampaign.intelOf(zone)
+  local now = timer.getTime()
+  if veafCampaign.isDetected(zone) then
+    return { level = "detected", seconds = math.floor(zone.detectedUntil - now) }
+  end
+  if veafCampaign.isRevealed(zone) then
+    return { level = "informed", seconds = math.floor(zone.revealedUntil - now) }
+  end
+  return nil
+end
+
 --- Whether a zone's strength is hidden from a side: in a persistent campaign that hides garrisons
---- (`intel.hidden`), an enemy zone the players' side has not revealed.
+--- (`intel.hidden`), an enemy zone the players' side has not revealed — or, with `detail`, not detected.
 --- @param zone table
 --- @param side string "blue" or "red"
-function veafCampaign.hidesFrom(zone, side)
+--- @param detail boolean|nil ask about the detected level rather than the informed one
+function veafCampaign.hidesFrom(zone, side, detail)
+  local known
+  if detail then
+    known = veafCampaign.isDetected(zone)
+  else
+    known = veafCampaign.isRevealed(zone)
+  end
   return veafCampaign.isPersistent()
     and veafCampaign.setting("intel", "hidden") == true
     and side == veafCampaign.playerSide()
     and veafCampaign.SIDES[zone.entry.owner] ~= nil
     and zone.entry.owner ~= side
-    and not veafCampaign.isRevealed(zone)
+    and not known
+end
+
+--- The composition of a zone's live garrison, air defence first, then by type name.
+--- @param zone table
+--- @return table a list of `{ type, count }`
+function veafCampaign.garrisonComposition(zone)
+  local counts, order = {}, {}
+  for _, group in ipairs(zone.entry.garrison or {}) do
+    for _, unit in ipairs(group.units or {}) do
+      if unit.alive then
+        if not counts[unit.type] then
+          counts[unit.type] = 0
+          table.insert(order, unit.type)
+        end
+        counts[unit.type] = counts[unit.type] + 1
+      end
+    end
+  end
+  table.sort(order, function(a, b)
+    local airA = veafCampaign.reserveCategory(a) == "air_defense"
+    local airB = veafCampaign.reserveCategory(b) == "air_defense"
+    if airA ~= airB then
+      return airA
+    end
+    return a < b
+  end)
+  local composition = {}
+  for _, typeName in ipairs(order) do
+    table.insert(composition, { type = typeName, count = counts[typeName] })
+  end
+  return composition
 end
 
 --- What a side sees of the zone on the map.
@@ -5118,8 +5177,8 @@ end
 --- then the enemy side's AI aircraft in flight (`sitacAircraftRefs`) unless `groundOnly`: the live feed sends those
 --- with the players' aircraft, at their rate.
 --- Cheap: no point read, no conversion; `sitacUnitRecordOf` reads each one, so the live feed can read a batch per tick.
---- `detected` is true for the players' side; for the other side, a garrison's is its zone's reveal now and a convoy's
---- is whether the players were told of it. The first vehicle of a convoy is `first` and carries its `route` (the F10 axis).
+--- `detected` is true for the players' side; for the other side, a garrison's is its zone's detected level now
+--- (`isDetected`), and a convoy's vehicles are never: its report only informs (the sitac `convoys` entry). The first vehicle of a convoy is `first` and carries its `route` (the F10 axis).
 --- @param groundOnly boolean|nil leave the aircraft out
 --- @return table a list
 function veafCampaign.sitacUnitRefs(groundOnly)
@@ -5128,7 +5187,7 @@ function veafCampaign.sitacUnitRefs(groundOnly)
   for _, zone in ipairs(veafCampaign.zoneList) do
     local entry = zone.entry
     if veafCampaign.SIDES[entry.owner] ~= nil then
-      local detected = entry.owner == own or veafCampaign.isRevealed(zone)
+      local detected = entry.owner == own or veafCampaign.isDetected(zone)
       local awake = zone.awake ~= false
       for _, group in ipairs(entry.garrison or {}) do
         for index, unit in ipairs(group.units or {}) do
@@ -5151,7 +5210,7 @@ function veafCampaign.sitacUnitRefs(groundOnly)
   end
   for _, record in ipairs(veafCampaign.convoys) do
     if not record.ended then
-      local detected = record.side == own or record.reported == true
+      local detected = record.side == own
       -- raw points: converted with the unit, in the drain (`sitacUnitOf`)
       local route
       if record.axisFrom and record.axisTo then
@@ -5311,8 +5370,9 @@ local function sitacAirfieldWeather(zone)
 end
 
 --- What a web map outside DCS needs to draw the campaign (FEAT-CAMPAIGN-SITAC-STATE): positions in lat/lon,
---- kinds, links, and counts only. The garrison's composition stays out: the intelligence rule hides it until
---- the zone is reconnoitred, and the map is public. Rebuilt at every save; the reload never reads it.
+--- kinds, links, and counts. A zone's `composition` is there only where the players' side knows it — its own zones,
+--- and an enemy one under intelligence, whose `intel` gives the level (FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY): the
+--- reader (the bot) drops both from the public view. Rebuilt at every save; the reload never reads it.
 --- @param withoutUnits boolean|nil leave `units` out: the incremental save writes them itself, a batch per tick
 --- @return table the `sitac` block of the state file
 function veafCampaign.sitacTable(withoutUnits)
@@ -5334,6 +5394,15 @@ function veafCampaign.sitacTable(withoutUnits)
         end
         garrison = { alive = alive, total = total }
       end
+      local intel, composition
+      if veafCampaign.SIDES[entry.owner] ~= nil then
+        if entry.owner ~= veafCampaign.playerSide() then
+          intel = veafCampaign.intelOf(zone)
+        end
+        if entry.garrison and (intel or entry.owner == veafCampaign.playerSide()) then
+          composition = veafCampaign.garrisonComposition(zone)
+        end
+      end
       local structures
       if entry.structures then
         local standing, total = zone:structuresStanding()
@@ -5348,6 +5417,8 @@ function veafCampaign.sitacTable(withoutUnits)
         mgrs = mgrsOf(lat, lon),
         owner = entry.owner,
         garrison = garrison,
+        intel = intel,
+        composition = composition,
         capture = entry.capture and { side = entry.capture.side, seconds = entry.capture.seconds } or nil,
         structures = structures,
         awake = zone.awake ~= false,
@@ -5386,12 +5457,21 @@ function veafCampaign.sitacTable(withoutUnits)
     if not record.ended then
       -- `group` is the `group` of its vehicles in the `units` block: the website tells apart by it two convoys of one
       -- side to the same zone, to place each truck at its own lead vehicle (FEAT-CAMPAIGN-SITAC-PARITY)
+      -- informed: the players' side knows of it — its own, or an enemy one reported after its intelligence delay — and
+      -- then its axis; its vehicles stay off the map until detected (FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY)
+      local informed = record.side == veafCampaign.playerSide() or record.reported == true
+      local route
+      if informed and record.axisFrom and record.axisTo then
+        route = { latLon(record.axisFrom), latLon(record.axisTo) }
+      end
       table.insert(convoys, {
         side = record.side,
         from = record.from,
         to = record.to,
         units = #(record.alive or {}),
         group = record.name,
+        informed = informed or nil,
+        route = route,
       })
     end
   end

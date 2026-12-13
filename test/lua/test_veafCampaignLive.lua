@@ -1747,6 +1747,60 @@ function TestCampaignIntel:test_a_low_overflight_of_an_awake_zone_reveals_it()
   luaunit.assertTrue(veafCampaign.isRevealed(senaki))
 end
 
+--- FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY: bought intelligence and a spy inform, a low pass and a JTAC detect.
+function TestCampaignIntel:test_bought_intelligence_informs_without_detecting()
+  start({ air = {} })
+  local senaki = veafCampaign.zones["Senaki"]
+  dcs_mocks.currentTime = 100
+  veafCampaignEconomy.reveal(senaki, 600, "purchase")
+  luaunit.assertTrue(veafCampaign.isRevealed(senaki))
+  luaunit.assertFalse(veafCampaign.isDetected(senaki))
+  luaunit.assertEquals(veafCampaign.intelOf(senaki), { level = "informed", seconds = 600 })
+end
+
+function TestCampaignIntel:test_a_jtac_detects_and_informs()
+  start({ air = {} })
+  local senaki = veafCampaign.zones["Senaki"]
+  dcs_mocks.currentTime = 100
+  veafCampaignEconomy.reveal(senaki, 300, "jtac")
+  luaunit.assertTrue(veafCampaign.isRevealed(senaki))
+  luaunit.assertTrue(veafCampaign.isDetected(senaki))
+  luaunit.assertEquals(veafCampaign.intelOf(senaki), { level = "detected", seconds = 300 })
+  -- bought intelligence lasting longer: detected for the JTAC's time, then informed
+  veafCampaignEconomy.reveal(senaki, 900, "purchase")
+  dcs_mocks.currentTime = 500
+  luaunit.assertEquals(veafCampaign.intelOf(senaki), { level = "informed", seconds = 500 })
+  dcs_mocks.currentTime = 1001
+  luaunit.assertNil(veafCampaign.intelOf(senaki))
+end
+
+function TestCampaignIntel:test_a_low_overflight_of_an_informed_zone_detects_it()
+  start({ air = {} })
+  local senaki = veafCampaign.zones["Senaki"]
+  senaki.awake = true
+  veafCampaignEconomy.reveal(senaki, 600, "spy")
+  luaunit.assertFalse(veafCampaign.isDetected(senaki))
+  coalition.getPlayers = function(side)
+    return side == BLUE and { unitAt({ x = 100500, y = 300 }) } or {}
+  end
+  veafCampaignEconomy.checkOverflights()
+  luaunit.assertTrue(veafCampaign.isDetected(senaki))
+  luaunit.assertEquals(#dcs_mocks.messagesContaining("overflight"), 1)
+end
+
+function TestCampaignIntel:test_a_detection_survives_a_restart_with_the_time_it_had_left()
+  start({ air = {} })
+  dcs_mocks.currentTime = 100
+  veafCampaignEconomy.reveal(veafCampaign.zones["Senaki"], 600, "overflight")
+  dcs_mocks.currentTime = 400
+  local saved = veafCampaignEconomy.save()
+  luaunit.assertEquals(saved.detected, { Senaki = 300 })
+  dcs_mocks.currentTime = 0
+  veafCampaign.zones["Senaki"].detectedUntil = nil
+  veafCampaignEconomy.load(saved)
+  luaunit.assertEquals(veafCampaign.zones["Senaki"].detectedUntil, 300)
+end
+
 function TestCampaignIntel:test_the_composition_lists_air_defence_first()
   start({ air = {} })
   local senaki = veafCampaign.zones["Senaki"]

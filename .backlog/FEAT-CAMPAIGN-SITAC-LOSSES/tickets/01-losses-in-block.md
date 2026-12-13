@@ -1,6 +1,6 @@
 # 01 — The `sitac` block carries the losses
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 ## What
 

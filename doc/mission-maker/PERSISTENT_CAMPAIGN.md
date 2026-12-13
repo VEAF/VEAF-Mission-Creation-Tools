@@ -458,6 +458,10 @@ sitac = {
     { name = "Overlord", alive = false },
   },
   bullseye = { blue = { latitude = 36.5, longitude = 37.2 }, red = { latitude = 35.9, longitude = 37.3 } },
+  losses = {
+    { side = "red", kind = "garrison", type = "T-72B", role = "heavy_armor", group = "Kafr Naya garrison", lat = 36.41,
+      lon = 37.03, mgrs = "37S BV 12345 67890", zone = "Kafr Naya", at = 4810.5, by = "Zip", detected = true },
+  },
 }
 ```
 
@@ -480,6 +484,7 @@ sitac = {
 - `sides` donne les crédits du camp des joueurs et les ressources de chaque camp, quand elles sont comptées.
 - `units` liste les unités que la carte peut placer : `{ side, kind, type, role, group, lat, lon, mgrs, zone, detected }`, et `route` en plus sur le premier véhicule de chaque convoi.
   `kind` vaut `garrison` (unité vivante de la garnison d'une zone tenue par un camp, à sa position **actuelle** dans le monde quand sa zone est réveillée ; à son point enregistré quand la zone dort ou que l'unité n'est pas encore dans le monde ; une zone neutre n'en a pas) ou `convoy` (un véhicule d'un convoi en route ; `zone` est sa destination, `route` les deux extrémités de l'axe que trace la carte F10, en paires `[lat, lon]`) ou `aircraft` (un avion IA ennemi en vol, [plus bas](#sitac-aircraft)).
+  Une unité détruite n'y est plus : elle passe dans `losses` ([plus bas](#sitac-losses)).
   `role` est la famille de l'unité, que la carte du site dessine par une icône : `sam` (toute pièce d'un système sol-air à missiles : lanceur, radar, poste de commandement, et le soldat MANPADS), `aaa` (artillerie antiaérienne), `heavy_armor` (chars), `light_vehicle` (blindé léger, véhicule armé, camion, voiture), `infantry` (soldats) ou `other` (artillerie, radar d'alerte avancée, train, type inconnu). La mission la lit dans les attributs DCS du type : un type nouveau est classé sans rien mettre à jour.
   `detected` est vrai pour le camp des joueurs ; pour l'autre camp, c'est la révélation de la zone au moment de la sauvegarde (garnison) ou le fait que les joueurs aient été prévenus du convoi. Le fichier n'est pas public : c'est le bot qui filtre selon le niveau d'accès.
 - `mgrs`, sur chaque unité et chaque entrée de `zones`, est la chaîne que DCS calcule avec `coord.LLtoMGRS` au mètre (zone de grille, carré de 100 km, puis easting et northing sur 5 + 5 chiffres), par exemple `37S BV 12345 67890` : le site l'affiche sans rien convertir.
@@ -527,6 +532,31 @@ Dans une campagne, un SAM bleu peut donc ne rien ajouter à ce que voit le pilot
 
 Qui le voit, selon le filtre du bot : le **game master** (`full`) voit tous les avions ennemis ; le **pilote confirmé** (`advanced`) et le contrôleur ne voient que ceux qui ont `detected = true`, avec leurs `altitude`, `heading` et `speed` ; la vue **publique** ne porte pas de `units`.
 
+#### Une unité détruite {#sitac-losses}
+
+La liste `losses` porte les unités détruites, que la carte du site dessine en gris sur la couche « Pertes ».
+Elle a les mêmes champs qu'une unité de `units` (`side`, `kind`, `type`, `role`, `group`, `lat`, `lon`, `mgrs`, `zone`, `detected`), plus :
+
+| Champ | Type | Unité, valeurs |
+|---|---|---|
+| `at` | nombre | le temps de simulation de la perte, en secondes ; absent quand la mission ne le sait pas |
+| `by` | chaîne | le nom du joueur qui l'a détruite, ou `"ai"` pour une IA ; absent quand aucun événement de destruction ne l'a dit |
+
+`kind` dit d'où vient la carcasse, et combien de temps elle reste :
+
+- `garrison` : une unité morte de la garnison d'une zone, à l'endroit de sa carcasse (son point enregistré si la mission ne l'a pas su). Elle reste d'une mission à l'autre, comme la mort qu'enregistre la sauvegarde, et quitte la liste quand une livraison la ramène : l'unité reprend sa couleur sur la carte. Une perte d'une mission précédente n'a ni `at` ni `by`.
+  Une zone qui perd toute sa garnison devient neutre et oublie ses unités : ses carcasses restent alors jusqu'à la fin de la mission en cours.
+- `convoy` : un véhicule de convoi détruit ; `zone` est la destination du convoi.
+- `aircraft` : un avion ou hélicoptère IA du camp ennemi abattu, sans `zone`. Comme dans `units`, un appareil d'un humain, un AWACS ou un ravitailleur du module SUPPORT, et les appareils du camp des joueurs n'y sont pas.
+
+Une carcasse de convoi ou d'avion ne reste que jusqu'à la fin de la mission en cours : la sauvegarde ne la garde pas, pour que la carte ne se remplisse pas de gris au fil des soirées.
+
+`detected` est vrai pour une perte du camp des joueurs.
+Pour une perte du camp ennemi, il est vrai quand sa zone est révélée au moment de la sauvegarde, ou quand un joueur du camp des joueurs l'a détruite : il sait ce qu'il a touché.
+Il est faux dans les autres cas, par exemple une unité ennemie qu'une IA a détruite dans une zone que les joueurs ne voient pas.
+
+Qui la voit, selon le filtre du bot : le **game master** (`full`) voit toutes les pertes ; le **pilote confirmé** (`advanced`) ne voit que celles qui ont `detected = true` ; la vue **publique** ne porte pas de `losses`.
+
 Les cinq listes suivantes reprennent les **noms de champs de la sauvegarde Foothold**, pour que la sitac les affiche comme elle affiche Foothold.
 Elles sont aussi fraîches que la sauvegarde : une toutes les `save_seconds` (60 s) de simulation, et rien pendant une pause du serveur.
 
@@ -554,10 +584,10 @@ Le site déduit le niveau du rôle de campagne le plus haut de l'utilisateur ; u
 | Niveau | Rôle du site | Ce qu'on voit |
 |---|---|---|
 | Visiteur | `ROLE_CAMPAIGN_MAP` (ou aucun) | zones, front, territoire, liaisons, convois, crédits, joueurs, soutien (ravitailleurs et AWACS, avec leur hippodrome), et les seules ressources du camp des joueurs |
-| Pilote avancé | `ROLE_CAMPAIGN_ADVANCED` | en plus : les unités détectées (`units` avec `detected`) et le réseau de ravitaillement (`supply`) du camp des joueurs |
-| Game master | `ROLE_CAMPAIGN_GAMEMASTER` | tout : les unités ennemies non détectées, les ressources et le ravitaillement des deux camps |
+| Pilote avancé | `ROLE_CAMPAIGN_ADVANCED` | en plus : les unités détectées (`units` avec `detected`), leurs pertes et les pertes ennemies détectées (`losses`), et le réseau de ravitaillement (`supply`) du camp des joueurs |
+| Game master | `ROLE_CAMPAIGN_GAMEMASTER` | tout : les unités ennemies non détectées, toutes les pertes, les ressources et le ravitaillement des deux camps |
 
-Le filtre est double : le bot ne donne `units` et `supply` qu'aux niveaux qui y ont droit, et le site retire à nouveau ce que le niveau de l'utilisateur ne permet pas, quoi que le bot ait répondu.
+Le filtre est double : le bot ne donne `units`, `losses` et `supply` qu'aux niveaux qui y ont droit, et le site retire à nouveau ce que le niveau de l'utilisateur ne permet pas, quoi que le bot ait répondu.
 `player_side` dit au bot et au site de quel camp parler en vue publique et avancée.
 
 **Sur la carte.**

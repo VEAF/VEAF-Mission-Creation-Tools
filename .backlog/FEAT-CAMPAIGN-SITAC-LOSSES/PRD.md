@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-LOSSES — the SITAC keeps the destroyed units, greyed
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 Origin: David, 2026-12-10: « une option sympa : garder les unités détruites en grisé sur la SITAC ».
 

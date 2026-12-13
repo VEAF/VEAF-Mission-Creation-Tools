@@ -498,7 +498,12 @@ function veafCampaign.sideSetting(key, sub, side)
     return value[side]
   end
   local defaults = veafCampaign.DYNAMIC_DEFAULTS[key]
-  return defaults and defaults[sub]
+  local default = defaults and defaults[sub]
+  if type(default) == "table" then
+    -- a default given per side too (`garrison.point_defense`): the side's own
+    return default[side]
+  end
+  return default
 end
 
 --- Whether `side` is in a setting that lists sides (`attacks`, `supply`).

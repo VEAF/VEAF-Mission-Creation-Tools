@@ -165,11 +165,13 @@ end
 
 function TestVeafCampaignDraw:test_the_campaign_sets_the_point_defence_of_each_side()
   veafCampaign.data = {
-    zones = { zoneEntry("Senaki", "red") },
+    zones = { zoneEntry("Senaki", "red"), zoneEntry("Kobuleti", "blue") },
     dynamic = { garrison = { point_defense = { red = 2 } } },
   }
   veafCampaign.initialize()
   luaunit.assertEquals(self.casCalls[1].pointDefense, 2)
+  -- a side the campaign leaves out keeps its default, a number and not the default table
+  luaunit.assertEquals(self.casCalls[2].pointDefense, 0)
 end
 
 function TestVeafCampaignDraw:test_a_token_garrison_gets_no_point_defence()

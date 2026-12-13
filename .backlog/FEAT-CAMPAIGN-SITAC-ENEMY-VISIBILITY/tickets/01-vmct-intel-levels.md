@@ -1,6 +1,6 @@
 # 01 — Each enemy zone carries its intelligence level
 
-Status: 🔄 in progress
+Status: 🔄 in progress — [#1479](https://github.com/VEAF/VEAF-Mission-Creation-Tools/pull/1479)
 
 ## What
 

@@ -87,6 +87,10 @@ Its name starts with its waypoint number, the one of the pilots' flight plan: "W
 A zone with no waypoint keeps its name alone.
 
 A click on its icon opens a bubble: its kind, its side, its waypoint number, its garrison (units alive out of the total), its standing buildings, and a capture under way with its timer.
+In the advanced pilot view, the bubble of a reconnoitred enemy zone also says what your side knows of it, and for how many more minutes.
+"Informed": the garrison is known, its composition shows line by line, but its units are not on the map (bought intel, spy team).
+"Detected": each unit is on the map, where it stands (low overflight, drone, JTAC).
+The bubble of a zone of your side always gives its composition.
 For an airfield, the bubble also gives the airfield's weather, as the ATIS gives it in game:
 
 - the wind, where it blows from, in **magnetic** degrees like the ATIS ("Wind 085°M / 15 kt (8 m/s)"), or "Wind calm";
@@ -123,6 +127,7 @@ Hovering the truck gives its side, its route and its number of vehicles.
 
 When your view holds the convoy's vehicles (advanced pilot, game master), the truck sits level with the lead vehicle: its real progress along the route.
 Otherwise (public view, undetected enemy convoy), the truck is put two thirds of the way along the line, as a stand-in.
+A reported enemy convoy is "informed": its hover says so, but its vehicles are not on the map.
 When two convoys of the same side head for the same zone and cannot be told apart, the hover says so: "estimated position".
 
 ### Units {#units}
@@ -271,7 +276,7 @@ A site administrator gives that role, by hand or from your roles on the VEAF Dis
 | Profile | Who | What it shows |
 |---|---|---|
 | Public | everyone, even without an account | zones, front, territory, connections, convoys, players in flight, support, missions, ejected pilots, ranking; your side's credits and stock only |
-| Advanced pilot | campaign "advanced pilot" role | also: your side's units, the **detected** enemy units, your side's supply |
+| Advanced pilot | campaign "advanced pilot" role | also: your side's units, the **detected** enemy units, what your side knows of the enemy zones (informed or detected, composition), your side's supply |
 | Game master | campaign "game master" role | everything: undetected enemy units, the enemy's supply and resources, why zones are awake, the Real time button |
 
 **The page always opens on the Public profile**, whatever your role.

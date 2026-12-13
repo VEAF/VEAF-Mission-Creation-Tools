@@ -1,6 +1,6 @@
 # 02 — The bot lets the new keys through
 
-Status: ⬜ ready
+Status: 🔄 in progress — [VEAF/DCSServerBot#15](https://github.com/VEAF/DCSServerBot/pull/15)
 
 ## What
 

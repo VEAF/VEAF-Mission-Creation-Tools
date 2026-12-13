@@ -21,6 +21,7 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - MCP authoring guide, compact profile: every section read alone now keeps at least 300 characters under the response cap, with a test. `combat-zone-vs-qra` lost two repeated sentences (215 → 399 characters of margin) and `checklist`, which was 13 975 characters and so cut, is split into `checklist`, `checklist-campaign` and `checklist-content` (FIX-MCP-GUIDE-SECTION-MARGIN).
 - An alias command with `delayed` (`-cap fox3, delayed 30`) spawned at once: the shortcut path did not let the spawn module honour the start delay. It now defers like `_spawn` does (FIX-DCS-CHECKS-2026-12-07 ticket 04).
+- **The campaign SITAC draws the orbit the tankers and AWACS fly now, not their Mission Editor one** (FIX-CAMPAIGN-SITAC-SUPPORT-ORBIT, David, 2026-12-10): `veafMove.moveTanker` records the orbit it gives (`veafMove.orbits`), whether the SUPPORT module or a player's `_move tanker` marker moved the aircraft, and the `sitac` block sends that one, without the Mission Editor route that led to the old orbit. A respawn clears the record, so the aircraft is drawn back on its Mission Editor orbit and route.
 
 ### Added
 

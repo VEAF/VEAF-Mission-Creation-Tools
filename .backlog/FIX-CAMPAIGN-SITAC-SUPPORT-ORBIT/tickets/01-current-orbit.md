@@ -1,6 +1,6 @@
 # 01 — The sitac block carries the orbit flown now
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 ## What
 

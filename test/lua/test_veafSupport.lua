@@ -214,6 +214,22 @@ function TestVeafSupport:test_another_group_s_birth_changes_nothing()
   luaunit.assertEquals(#self.moves, 1)
 end
 
+--- FIX-CAMPAIGN-SITAC-SUPPORT-ORBIT: a respawn puts the aircraft back on its Mission Editor orbit, so the orbit
+--- `veafMove.moveTanker` recorded for it is forgotten, whether the SUPPORT module or a player moved it.
+function TestVeafSupport:test_a_respawn_forgets_the_orbit_the_move_recorded()
+  veafMove.orbits = { ["AWACS Magic"] = { pattern = "Circle" }, ["Texaco"] = { pattern = "Race-Track" } }
+  veafSupport.onBirth(birth("AWACS Magic"))
+  veafSupport.onBirth(birth("Texaco"))
+  luaunit.assertEquals(veafMove.orbits, {})
+end
+
+function TestVeafSupport:test_another_group_s_birth_keeps_the_recorded_orbit()
+  veafMove.orbits = { ["AWACS Magic"] = { pattern = "Circle" } }
+  veafSupport.onBirth(birth("Somebody else"))
+  veafSupport.onBirth({})
+  luaunit.assertEquals(veafMove.orbits, { ["AWACS Magic"] = { pattern = "Circle" } })
+end
+
 function TestVeafSupport:test_a_campaign_gives_its_threats_its_front_and_its_voice()
   local told = {}
   veafSupport.threatSource = function()

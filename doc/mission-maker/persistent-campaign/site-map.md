@@ -145,6 +145,7 @@ Une campagne qui tourne sur une mission plus ancienne peut encore montrer une ic
 ### Le soutien, les joueurs, les éjectés {#support-players}
 
 - **Ravitailleurs et AWACS** : leur icône, leur hippodrome, leur fréquence, leur TACAN et leur altitude au survol.
+  L'hippodrome est celui qu'ils volent maintenant : il suit les déplacements du module SUPPORT et des marqueurs `_move tanker` des joueurs. Une fois déplacé, leur route de l'éditeur n'est plus tracée ; elle revient quand l'avion respawn.
 - **Joueurs en vol** : un avion dans la couleur de leur camp, avec leur nom, leur appareil et leur altitude. Le pilote qui parle à la radio s'entoure d'un halo vert avec un micro, rouge sur la garde (voir [La radio depuis la carte](#radio)).
 - **Pilotes éjectés** : un parachute à leur position, avec leur nom et leur altitude.
 - **Missions** : l'icône de la sorte de mission et sa récompense, à côté de la zone visée.

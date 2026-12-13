@@ -4683,6 +4683,22 @@ local function plannedRoute(name)
   return planned
 end
 
+--- The orbit a support aircraft was last moved to by `veafMove.moveTanker` (the SUPPORT module or a player's marker),
+--- in the sitac's shape, or nil when it was never moved since its birth (FIX-CAMPAIGN-SITAC-SUPPORT-ORBIT).
+--- @param name string the group's name
+--- @return table|nil `{ pattern, altitude, speed, points }`
+local function movedOrbit(name)
+  local moved = veafMove and veafMove.orbits and veafMove.orbits[name]
+  if type(moved) ~= "table" or type(moved.points) ~= "table" then
+    return nil
+  end
+  local points = {}
+  for _, point in ipairs(moved.points) do
+    table.insert(points, routePoint(point))
+  end
+  return { pattern = moved.pattern, altitude = moved.altitude, speed = moved.speed, points = points }
+end
+
 --- The bullseye of each side the mission declares one for, as `{ latitude, longitude }` (the mission table's vec2:
 --- its `y` is the runtime `z`). A side with none is left out.
 --- @return table `{ blue = ..., red = ... }`
@@ -4700,7 +4716,8 @@ end
 
 --- The players' side's AWACS and tankers the SUPPORT module holds (FIX-CAMPAIGN-THIRD-SERVER-FLIGHT 06): where each
 --- flies now, its kind, frequency (MHz) and TACAN; one that is gone is listed by its name, `alive = false`. A flying
---- one also carries its planned `route` and `orbit` when the mission has them (FEAT-CAMPAIGN-SITAC-ROUTES).
+--- one also carries its planned `route` and `orbit` when the mission has them (FEAT-CAMPAIGN-SITAC-ROUTES); once moved,
+--- the orbit it was moved to and no route (FIX-CAMPAIGN-SITAC-SUPPORT-ORBIT).
 --- @return table a list, in the module's order
 function veafCampaign.sitacSupport()
   local list = {}
@@ -4723,6 +4740,7 @@ function veafCampaign.sitacSupport()
         local radio = veaf.getTankerData and veaf.getTankerData(name) or {}
         local tacan = radio.tankerTacanChannel and (tostring(radio.tankerTacanChannel) .. (radio.tankerTacanMode or "")) or nil
         local planned = plannedRoute(name)
+        local moved = movedOrbit(name)
         table.insert(
           list,
           placed({
@@ -4732,8 +4750,8 @@ function veafCampaign.sitacSupport()
             frequency = radio.tankerFrequency,
             tacan = tacan,
             alive = true,
-            route = planned and planned.route or nil,
-            orbit = planned and planned.orbit or nil,
+            route = not moved and planned and planned.route or nil,
+            orbit = moved or planned and planned.orbit or nil,
           }, point)
         )
       end

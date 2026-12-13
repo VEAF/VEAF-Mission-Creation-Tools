@@ -340,12 +340,17 @@ function veafSupport.follow(name, now)
 end
 
 --- The birth of a unit: an asset's group born again is a respawn. DCS keeps the Mission Editor's group id on a
---- respawn (`VeafGroupSpawn:respawn`, measured in game), so the id cannot tell it; the birth of its units does.
+--- respawn (`VeafGroupSpawn:respawn`, measured in game), so the id cannot tell it; the birth of its units does. Any
+--- group's birth also forgets the orbit `veafMove.moveTanker` recorded for it (FIX-CAMPAIGN-SITAC-SUPPORT-ORBIT).
 --- @param event table the event as `veafEventHandler` hands it
 function veafSupport.onBirth(event)
   local unit = event and event.dcsInitiator
   local group = unit and unit.getGroup and unit:getGroup()
   local name = group and group.getName and group:getName()
+  -- back on its Mission Editor orbit: the one a move recorded is no longer flown
+  if name and veafMove and veafMove.orbits then
+    veafMove.orbits[name] = nil
+  end
   local state = name and veafSupport.state[name]
   if state then
     state.respawned = true

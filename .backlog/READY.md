@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [FEAT-SITAC-ATC-OWN-SIDE](FEAT-SITAC-ATC-OWN-SIDE/PRD.md) · ⬜
+
+The controller's view of the SITAC shows only the selected side's airfields and their control zones (CTR, TMA…), not the enemy's. One point to settle before coding: the airspaces tied to no airfield (R, P, D). Asked by David (2026-12-14).
+
 ### [FEAT-WEB-RADIO-PTT-PER-RADIO](FEAT-WEB-RADIO-PTT-PER-RADIO/PRD.md) · ⬜
 
 One push-to-talk key per radio in the website's live radio, set independently, instead of a single key on the selected radio. Asked by David (2026-12-14).

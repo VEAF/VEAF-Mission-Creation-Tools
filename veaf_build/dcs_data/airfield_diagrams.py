@@ -38,9 +38,17 @@ RUNWAY_DUMPS_DIR = AIRBASE_DUMPS_DIR / "runways"
 #: A runway name further than this from both of its runway's directions is another runway's (schema note on
 #: ``getRunways``: at a field with several runways, element k carries the name of runway ceil(k / 2)).
 _NAME_TOLERANCE_DEG = 40.0
+#: Two runways whose axes are within this are parallel: one's name numbers the other.
+_PARALLEL_TOLERANCE_DEG = 2.0
 
 #: ``Term_Type`` 16 is a spawn point on the runway, not a parking stand (``veaf_libs/dcs_parking.py``).
 _RUNWAY_SPAWN_POINT = "16"
+#: DCS puts one at each end of every runway, on its centreline (measured 2026-12-14 on the ten captured theatres:
+#: at 260 fields with one runway, the two points are the captured length apart, to the metre). A point counts
+#: within this of the centreline, in metres…
+_SPAWN_AXIS_TOLERANCE_M = 30.0
+#: …and pairs with one on the other side of the centre when their distances to it differ by less than this.
+_SPAWN_PAIR_TOLERANCE_M = 15.0
 
 #: An ILS belongs to a runway when its course is within this of the runway's axis…
 _ILS_AXIS_TOLERANCE_DEG = 5.0
@@ -268,6 +276,62 @@ def _runway(element: dict[str, str]) -> _Runway | None:
     return _Runway(x, z, heading, length, width, element.get("Name", "").strip())
 
 
+def _own_names(elements: list[dict[str, str]], runways: list[_Runway | None]) -> list[str]:
+    """Give each runway element the name of its own runway.
+
+    At a field with several runways, element k of ``getRunways`` carries the name of runway ceil(k / 2), end
+    by end: element 2k - 1 names runway k (measured 2026-12-14: Ramat David lists 33, 15, 11 for runways laid
+    on 327°, 110° and 89°). A runway whose element 2k - 1 does not exist takes a parallel runway's name, or
+    none, its course then numbering it.
+
+    Args:
+        elements: The field's captured elements, in DCS's order.
+        runways: The same elements read by :func:`_runway`.
+
+    Returns:
+        One name per element, ``""`` when it has none of its own.
+    """
+    by_index = {element.get("index", "").strip(): element.get("Name", "").strip() for element in elements}
+    indexes = [element.get("index", "").strip() for element in elements]
+    names = [by_index.get(str(2 * int(k) - 1), "") if k.isdigit() else "" for k in indexes]
+    for i, runway in enumerate(runways):
+        if names[i] or runway is None:
+            continue
+        for j, other in enumerate(runways):
+            if names[j] and other and _axis_angle(runway.heading, other.heading) <= _PARALLEL_TOLERANCE_DEG:
+                names[i] = names[j]
+                break
+    return names
+
+
+def _fit_to_spawn_points(runway: _Runway, spawns: list[tuple[float, float]]) -> None:
+    """Set a runway's length, and its centre if need be, from the spawn points DCS puts at both of its ends.
+
+    At a field with several runways, element k > 1 of ``getRunways`` carries another runway's length (measured
+    2026-12-14: Ben Gurion, Cologne, Frankfurt), and its position is sometimes on its runway's axis but not at
+    its centre (Abu Dhabi). Its course is its own. Two points as far from the position on either side give the
+    length: a crossing runway's end can sit on this runway's axis, on one side only. Failing such a pair, the
+    only two points on the axis are the runway's ends, and their middle its centre. Otherwise nothing changes.
+
+    Args:
+        runway: The runway, changed in place.
+        spawns: The field's runway spawn points, ``(x, z)`` in the terrain's metres.
+    """
+    along, across = _unit(runway.heading), _unit(runway.heading + 90)
+    offsets = [
+        (x - runway.x) * along[0] + (z - runway.z) * along[1]
+        for x, z in spawns
+        if abs((x - runway.x) * across[0] + (z - runway.z) * across[1]) <= _SPAWN_AXIS_TOLERANCE_M
+    ]
+    pairs = [a - b for a in offsets if a > 0 for b in offsets if b < 0 and abs(a + b) <= _SPAWN_PAIR_TOLERANCE_M]
+    if pairs:
+        runway.length = max(pairs)
+    elif len(offsets) == 2:
+        shift = sum(offsets) / 2
+        runway.x, runway.z = runway.x + shift * along[0], runway.z + shift * along[1]
+        runway.length = abs(offsets[0] - offsets[1])
+
+
 def _same_runway(a: _Runway, b: _Runway) -> bool:
     """Tell whether two captured elements are one runway, listed twice or once per direction.
 
@@ -384,8 +448,18 @@ def theatre_file(theatre: str, sources: Sources) -> dict[str, Any]:
         if position.get("elevation") is not None:
             airfield["elevation"] = round(float(position["elevation"]))
         runways: list[tuple[_Runway, list[dict[str, Any]]]] = []
-        for element in runway_elements.get(airdrome_id, []):
-            runway = _runway(element)
+        spawns = [
+            (float(stand["x"]), float(stand["y"]))
+            for stand in parking.get(airdrome_id, [])
+            if str(stand["t"]) == _RUNWAY_SPAWN_POINT
+        ]
+        elements = runway_elements.get(airdrome_id, [])
+        read = [_runway(element) for element in elements]
+        for element, runway, name in zip(elements, read, _own_names(elements, read), strict=True):
+            if runway:
+                runway.name = name
+            if runway and _perimeter_size(element, runway.heading) is None:
+                _fit_to_spawn_points(runway, spawns)
             if runway and runway.length > 0 and not any(_same_runway(runway, kept) for kept, _ in runways):
                 runways.append((runway, _runway_ends(theatre, runway)))
         if airdrome_id in runway_elements:

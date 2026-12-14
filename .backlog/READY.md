@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [FEAT-SITAC-BRAA-ON-SHEET](FEAT-SITAC-BRAA-ON-SHEET/PRD.md) · ⬜
+
+A contact's sheet on the SITAC lists the BRAA lines that touch it, each with a delete button, as the Radar panel's BRAA tab does. Asked by David (2026-12-14).
+
 ### [FEAT-SITAC-NATO-NAMES](FEAT-SITAC-NATO-NAMES/PRD.md) · ⬜
 
 A table from DCS air defence types to their NATO names (« SA-11 Gadfly »), shown on the SITAC before the DCS type. Asked by David (2026-12-14).

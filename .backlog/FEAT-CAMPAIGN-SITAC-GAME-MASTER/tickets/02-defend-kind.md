@@ -1,6 +1,6 @@
 # 02 — The `defend` kind
 
-Status: ⬜ ready
+Status: 🔄 in progress
 
 `defend` on a friendly zone, with a duration or not:
 - done when the duration runs out with the zone still ours, or, without a duration, when no enemy assault convoy heads for it any more after one did (destroyed or retired);

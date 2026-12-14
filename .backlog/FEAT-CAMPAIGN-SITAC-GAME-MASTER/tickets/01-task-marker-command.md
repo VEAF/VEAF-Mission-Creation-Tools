@@ -1,6 +1,6 @@
 # 01 — The `_task` marker command: post, list, close
 
-Status: ⬜ ready
+Status: 🔄 in progress
 
 A VEAF marker command, game master security level, for the campaign's players' side:
 - post a task of a kind (`attack`, `capture`, `resupply`, `air`, `intercept`, `defend`, `free`) on the zone nearest the marker or named in it, with an optional reward and, for `defend`, a duration;

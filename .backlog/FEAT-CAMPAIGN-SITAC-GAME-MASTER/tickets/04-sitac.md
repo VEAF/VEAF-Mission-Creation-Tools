@@ -1,6 +1,6 @@
 # 04 — The SITAC shows defend and free tasks
 
-Status: ⬜ ready
+Status: 🔄 in progress
 
 The `sitac` block's missions carry the new kinds: `defend` with its end time, `free` with its text and its target's place (group position or point) instead of a zone. If the bot's views whitelist the mission keys, `text`, `target` and `ends` are let through to the views that see the missions. The website draws them like the other missions, at their target's place, with the text in the popup.
 

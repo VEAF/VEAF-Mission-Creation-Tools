@@ -1628,7 +1628,7 @@ every second after each release (`RELEASE_TRACK_SECONDS`), to measure it on the 
 
 *What it cost:* The bomber and its 82 remaining bombs lost; nothing of the garrison hit (17 → 17).
 
-### The VEAF servers sanitize `os` but leave `io` and `lfs` open: `os.time()` is nil in production {#veaf-servers-sanitize-os-not-io-lfs}
+### The VEAF servers sanitize `os` but leave `io` and `lfs` open: `os.time()` is nil in production {#veaf-servers-sanitize-os}
 
 Measured **2026-10-03**.
 

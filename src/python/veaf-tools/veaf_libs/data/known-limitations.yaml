@@ -2883,7 +2883,7 @@ limitations:
     (`veafCampaign.GUN_THREAT`), an estimation that is short for a 57 mm or a 100 mm gun.
   workaround: |
     None needed in flight: a site the players come near wakes, and its circle appears with it.
-- id: veaf-servers-sanitize-os-not-io-lfs
+- id: veaf-servers-sanitize-os
   kind: dcs
   area: scripting
   title: "The VEAF servers sanitize `os` but leave `io` and `lfs` open: `os.time()` is nil in production"

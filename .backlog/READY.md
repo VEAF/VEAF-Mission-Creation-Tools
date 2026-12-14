@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [FEAT-AWACS-EPLRS-IN-EDITOR](FEAT-AWACS-EPLRS-IN-EDITOR/PRD.md) · ⬜
+
+An AWACS placed by hand in the Mission Editor may lack « EPLRS(on) », which David believes the F-16 and F/A-18 datalinks need. Measure it in game first; if confirmed, a known limitation and a warning from `mission build`. Spawned AWACS already have it. Asked by David (2026-12-14).
+
 ### [FEAT-SITAC-ATC-OWN-SIDE](FEAT-SITAC-ATC-OWN-SIDE/PRD.md) · ⬜
 
 The controller's view of the SITAC shows only the selected side's airfields and their control zones (CTR, TMA…), not the enemy's. R, P and D areas stay visible to everyone (David, 2026-12-14). Asked by David (2026-12-14).

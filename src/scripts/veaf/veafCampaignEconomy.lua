@@ -2156,7 +2156,7 @@ local CAMPAIGN_ACTIONS = {
   },
 }
 
---- What `websiteAction` runs, for a level a known pilot has at least.
+--- What `websiteAction` runs, for a level of 0 at least (the base pilot: the shop and the open commands).
 --- @return boolean ok
 --- @return string|nil reason
 --- @return string|nil message
@@ -2213,8 +2213,10 @@ function veafCampaignEconomy.websiteAction(request)
   local ok, reason, message
   if veafCampaign.over then
     ok, reason, message = false, "refused", veaf.t("campaign.gm_task.over")
-  elseif level < veafSecurity.LEVEL_KNOWN_PILOT then
-    -- a visitor acts on nothing, even a command open to all (the bot refuses him first)
+  elseif level < 0 then
+    -- no level, or a negative one: acts on nothing, even a command open to all (the bot refuses a visitor first).
+    -- Level 0 is the website's base pilot (FEAT-CAMPAIGN-SITAC-ACCESS): he runs what a player with no level runs in
+    -- game, the shop and the open marker commands; each secured command checks its own level in `executeAs`.
     ok, reason, message = false, "level", veaf.t("campaign.website.refused_level")
   else
     ok, reason, message = runWebsiteAction(request, level, author)

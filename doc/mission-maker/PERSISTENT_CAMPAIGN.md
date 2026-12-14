@@ -434,6 +434,7 @@ La mission ne relit jamais ce bloc : il est recalculé à chaque sauvegarde.
 ```lua
 sitac = {
   theatre = "Syria", campaign = "Bouclier de l'Oronte", updated = 5432.1, -- temps de simulation, en secondes
+  started = 1765648800, -- heure réelle du démarrage de la mission
   player_side = "blue",
   zones = {
     { name = "Minakh", waypoint = 3, kind = "airfield", lat = 36.52, lon = 37.04, owner = "blue",
@@ -487,6 +488,7 @@ sitac = {
 - `zones` suit l'ordre de `campaign.yaml` ; `kind` vaut `airfield`, `outpost`, `factory` ou `depot` ; `lat`/`lon` sont le centre de la zone, en degrés décimaux.
 - `garrison` ne donne que des **nombres** d'unités vivantes et totales, jamais leur type : la composition reste cachée tant que la zone n'est pas reconnue, et la carte est publique. Une zone neutre n'en a pas.
 - `capture` n'apparaît que pendant une capture ; `structures`, que pour une usine ou un dépôt qui a des bâtiments.
+- `started` est l'heure réelle (secondes depuis 1970, UTC) à laquelle la mission a démarré : une nouvelle valeur veut dire que la mission a redémarré, et le site efface alors les fiches de contact du contrôleur. Absent quand l'environnement de script n'a pas `os`.
 - Les **minuteurs en cours** donnent l'heure de mission à laquelle ils finissent, en secondes, sur la même horloge que `updated` (un compte à rebours, c'est cette heure moins `updated`, moins le temps écoulé depuis la lecture du bloc) ; chacun est absent quand il ne tourne pas :
   `capture_ends`, la zone prise si le camp qui la tient seul y reste ;
   `rebuilt_at` avec `rebuild_kind` : `depot`, ses bâtiments reconstruits d'eux-mêmes (`network.depot_rebuild_seconds`), ou `factory`, le premier bâtiment détruit qu'une livraison peut reconstruire (`factory.rebuild_seconds`) ;

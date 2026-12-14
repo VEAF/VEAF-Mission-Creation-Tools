@@ -461,6 +461,16 @@ function TestCampaignScope:test_a_live_player_carries_his_object_id_for_srs()
   luaunit.assertEquals(veafCampaign.livePlayers()[1].objectId, 16777472)
 end
 
+function TestCampaignScope:test_the_block_says_when_the_mission_run_started()
+  local wallClock = veafCampaign.wallClock
+  veafCampaign.wallClock = function()
+    return 1765648800
+  end
+  veafCampaign.initialize()
+  veafCampaign.wallClock = wallClock
+  luaunit.assertEquals(veafCampaign.stateTable().sitac.started, 1765648800)
+end
+
 function TestCampaignScope:test_an_ai_birth_records_nothing()
   veafCampaign.onPlayerSpawn(birthOf(unitOf({ name = "Bandit-1", type = "Su-27" })))
   luaunit.assertNil(veafCampaign.playerSpawns["Bandit-1"])

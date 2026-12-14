@@ -434,6 +434,7 @@ The mission never reads this block back: it is computed again at every save.
 ```lua
 sitac = {
   theatre = "Syria", campaign = "Bouclier de l'Oronte", updated = 5432.1, -- simulation time, in seconds
+  started = 1765648800, -- the real time the mission started
   player_side = "blue",
   zones = {
     { name = "Minakh", waypoint = 3, kind = "airfield", lat = 36.52, lon = 37.04, owner = "blue",
@@ -487,6 +488,7 @@ sitac = {
 - `zones` follows the order of `campaign.yaml`; `kind` is `airfield`, `outpost`, `factory` or `depot`; `lat`/`lon` are the zone's centre, in decimal degrees.
 - `garrison` gives only the **counts** of units alive and in total, never their type: the composition stays hidden until the zone is reconnoitred, and the map is public. A neutral zone has none.
 - `capture` is there only during a capture; `structures`, only for a factory or a depot that has buildings.
+- `started` is the real time (seconds since 1970, UTC) the mission started: a new value means the mission restarted, and the website then clears the controller's contact cards. Absent when the scripting environment has no `os`.
 - The **running timers** give the mission time they end at, in seconds, on the same clock as `updated` (a countdown is that time minus `updated`, minus the time since the block was read); each is absent when it does not run:
   `capture_ends`, the zone taken if the side holding it alone stays;
   `rebuilt_at` with `rebuild_kind`: `depot`, its buildings rebuilt by themselves (`network.depot_rebuild_seconds`), or `factory`, the first destroyed building a delivery may rebuild (`factory.rebuild_seconds`);

@@ -6026,6 +6026,8 @@ function veafCampaign.sitacTable(withoutUnits)
     theatre = env.mission and env.mission.theatre,
     campaign = veafCampaign.data.campaign,
     updated = timer.getTime(),
+    -- the real time this mission run started (`wallClock`), absent without `os`: a new value is a restart
+    started = veafCampaign.startedAt,
     -- which side the readers show as the players' (David, 2026-12-06): absent means blue to them
     player_side = veafCampaign.playerSide(),
     zones = zones,
@@ -7921,6 +7923,9 @@ function veafCampaign.initialize()
   veafCampaign.nextAttack, veafCampaign.over, veafCampaign.savedParts = {}, nil, {}
   veafCampaign.failures, veafCampaign.remindedAt = {}, {}
   veafCampaign.beatHooks, veafCampaign.selfChecks = {}, {}
+  -- the real time this mission run started: the website clears its contact cards when it changes
+  -- (FEAT-CAMPAIGN-SITAC-CONTROLLER 16); the spawns of an earlier run are gone with it
+  veafCampaign.startedAt, veafCampaign.playerSpawns = veafCampaign.wallClock(), {}
   veafCampaign.builtGroups = nil -- taken at the first dormancy pass
   -- the save's slots are read again by the reload below; a drain of an earlier run is gone with it
   veafCampaign.drain, veafCampaign.slotRanks, veafCampaign.saveSeq, veafCampaign.saveFailureReported = nil, nil, nil, nil

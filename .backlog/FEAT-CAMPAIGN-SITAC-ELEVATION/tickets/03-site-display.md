@@ -1,6 +1,6 @@
 # 03 — The website shows a height with every coordinate
 
-Status: ⬜ ready
+Status: ✅ done (merged and deployed; in-game check in the PRD)
 
 Repository: `VEAF/website-2026`, campaign map.
 

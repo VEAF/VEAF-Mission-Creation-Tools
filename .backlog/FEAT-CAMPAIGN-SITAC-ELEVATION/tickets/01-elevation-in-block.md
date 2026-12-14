@@ -1,6 +1,6 @@
 # 01 — The `sitac` block carries the terrain elevation of ground places
 
-Status: ⬜ ready
+Status: ✅ done (merged and deployed; in-game check in the PRD)
 
 ## What
 

@@ -520,4 +520,17 @@ function TestCampaignLosses:test_the_clock_reads_the_real_time_when_the_environm
   luaunit.assertTrue(now >= before and now <= os.time())
 end
 
+function TestCampaignLosses:test_a_wreck_carries_the_terrain_elevation_at_its_place()
+  local height = land.getHeight
+  -- the northing plus twice the easting: land.getHeight takes the easting as y (FEAT-CAMPAIGN-SITAC-ELEVATION 01)
+  land.getHeight = function(vec2)
+    return vec2.x + 2 * vec2.y
+  end
+  local name = garrisonName("Anadan", 1)
+  veafCampaign.onUnitDead(deathOf(objectOf(name, "T-72B", coalition.side.RED, Unit.Category.GROUND_UNIT, "Anadan garrison", 150100, 50)))
+  local losses = lossesOf()
+  land.getHeight = height
+  luaunit.assertEquals(losses[1].elevation, 150200)
+end
+
 os.exit(luaunit.LuaUnit.run())

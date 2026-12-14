@@ -16,6 +16,10 @@ The controller (GCI and air traffic control) on the SITAC, in one lot (David, 20
 
 ## 🧑 Waiting for a human
 
+### [FEAT-CAMPAIGN-SITAC-ELEVATION](FEAT-CAMPAIGN-SITAC-ELEVATION/PRD.md) · 🧑
+
+A height with every SITAC coordinate: altitude for aircraft, DCS terrain elevation for ground units, zones, wrecks and markpoints. A markpoint asks a new bot route for DCS's elevation, MGRS and lat/lon, and a click on any point of the map uses the same route (ticket 06 of FEAT-CAMPAIGN-SITAC-UNITS, moved here). Four tickets over VMCT, the bot plugin and the website. Asked by David (2026-12-10). Shipped 2026-12-14 (VMCT #1496, bot #23, site #293); waiting for the in-game check in the PRD.
+
 ### [FEAT-CAMPAIGN-AIR-ECONOMY](FEAT-CAMPAIGN-AIR-ECONOMY/PRD.md) · 🧑
 
 Two stocks per side (David, 2026-12-13): an air stock made by the airbases pays everything that flies, a ground stock made by the factories, depots and background pays the rest; a side whose air stock cannot keep its CAP up concentrates on one priority base (CAP, supply, point defence). Both sides follow it. Taking or destroying the enemy's airbases empties his sky. 7 tickets across VMCT, the bot and the website. Implementation started on 2026-12-14 (VMCT branch `feature/FEAT-CAMPAIGN-AIR-ECONOMY`, then the bot and the website).

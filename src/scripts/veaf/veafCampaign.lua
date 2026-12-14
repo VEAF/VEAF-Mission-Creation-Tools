@@ -4912,6 +4912,15 @@ local function pointOf(object)
   return ok and type(point) == "table" and point or nil
 end
 
+--- The terrain elevation at a point of the map, in whole metres above sea level (FEAT-CAMPAIGN-SITAC-ELEVATION 01): what
+--- the F10 map gives under the cursor. `land.getHeight` takes a vec2, whose `y` is the easting (docs/agents/dcs-coordinates.md).
+--- @param x number the northing
+--- @param z number the easting
+--- @return number
+local function elevationAt(x, z)
+  return math.floor(land.getHeight({ x = x, y = z }) + 0.5)
+end
+
 --- A position in the sitac's Foothold shape: `latitude`, `longitude`, `altitude` (metres above sea level).
 local function placed(entry, point)
   local latitude, longitude = coord.LOtoLL(point)
@@ -5174,6 +5183,8 @@ function veafCampaign.sitacEjectedPilots()
         placed({
           playerName = wounded.player or wounded.desc or groupName,
           lostCredits = lost[wounded.originalUnit] or 0,
+          -- the ground under him, besides his own `altitude` (FEAT-CAMPAIGN-SITAC-ELEVATION 01)
+          elevation = elevationAt(point.x, point.z),
         }, point)
       )
     end
@@ -5414,6 +5425,8 @@ function veafCampaign.sitacUnitOf(record)
     route = route,
     -- an aircraft only (FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT 01): metres above sea level
     altitude = record.altitude,
+    -- anything but an aircraft (FEAT-CAMPAIGN-SITAC-ELEVATION 01): the terrain elevation at its place, metres
+    elevation = not aircraft and elevationAt(record.x, record.z) or nil,
     -- every unit (FEAT-CAMPAIGN-SITAC-CONTROLLER 06): degrees true (the record's is from the map's north), ground
     -- speed in m/s
     heading = trueHeadingOf(record, record.heading),
@@ -5803,6 +5816,8 @@ function veafCampaign.sitacLosses()
       lat = lat,
       lon = lon,
       mgrs = mgrsOf(lat, lon),
+      -- the ground at the wreck, an aircraft's too (FEAT-CAMPAIGN-SITAC-ELEVATION 01)
+      elevation = elevationAt(loss.x, loss.z),
       zone = loss.zone,
       at = loss.at,
       time = loss.time,
@@ -5904,7 +5919,10 @@ function veafCampaign.sitacTable(withoutUnits)
   for _, zone in ipairs(veafCampaign.zoneList) do
     local entry = zone.entry
     if entry.x and entry.z then
-      local lat, lon = coord.LOtoLL(zone:getCenter())
+      local centre = zone:getCenter()
+      local lat, lon = coord.LOtoLL(centre)
+      -- a zone does not move: its terrain elevation is read once (FEAT-CAMPAIGN-SITAC-ELEVATION 01)
+      zone.sitacElevation = zone.sitacElevation or elevationAt(centre.x, centre.z)
       local garrison
       if entry.garrison then
         local alive, total = 0, 0
@@ -5940,6 +5958,7 @@ function veafCampaign.sitacTable(withoutUnits)
         lat = lat,
         lon = lon,
         mgrs = mgrsOf(lat, lon),
+        elevation = zone.sitacElevation,
         owner = entry.owner,
         garrison = garrison,
         intel = intel,

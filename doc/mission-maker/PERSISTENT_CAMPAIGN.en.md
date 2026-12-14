@@ -503,7 +503,7 @@ sitac = {
 - `convoys` lists the convoys still on the road, assault and supply alike (without saying which); `units` counts their vehicles alive; `group` is the convoy's group name, the same as the `group` of its vehicles in `units`. The website uses it to place each convoy's truck at its lead vehicle, even when two convoys of one side head for the same zone.
 - `player_side` says which side is the players' (`"blue"` or `"red"`, the `player_side` of `campaign.yaml`): the bot and the website use it to choose the stock, the units and the supply they show the public; when it is absent they take blue.
 - `sides` gives the players' side's credits and each side's resources, when they are counted: `resources` the ground stock, `air` the [air stock](#air-stock), and `priority_base` the base the side [concentrates](#concentration) on, while it does.
-- `units` lists the units the map can place: `{ side, kind, type, role, group, lat, lon, mgrs, zone, detected, heading, speed }`, plus `route` on the first vehicle of each convoy and `threat` on an air defence unit.
+- `units` lists the units the map can place: `{ side, kind, type, role, group, lat, lon, mgrs, zone, detected, heading, speed }`, `elevation` on a ground unit, plus `route` on the first vehicle of each convoy and `threat` on an air defence unit.
   `kind` is `garrison` (a living unit of the garrison of a zone held by a side, at its **current** position in the world when its zone is awake; at its recorded point when the zone sleeps or the unit is not in the world yet; a neutral zone has none) or `convoy` (a vehicle of a convoy under way; `zone` is its destination, `route` the two ends of the axis the F10 map draws, as `[lat, lon]` pairs) or `aircraft` (an enemy AI aircraft in flight, [below](#sitac-aircraft)).
   A destroyed unit is no longer there: it moves to `losses` ([below](#sitac-losses)).
   `role` is the unit's family, which the website's map draws as an icon: `sam` (any piece of a surface-to-air missile system: launcher, radar, command post, and the MANPADS soldier), `aaa` (anti-aircraft artillery), `heavy_armor` (tanks), `light_vehicle` (light armour, armed vehicle, truck, car), `infantry` (soldiers) or `other` (artillery, early-warning radar, train, unknown type). The mission reads it from the type's DCS attributes: a new type is classified with nothing to update.
@@ -513,6 +513,9 @@ sitac = {
   `threat` is an air defence unit's engagement range in metres (role `sam` or `aaa`): the longest maximum range of the missiles its type carries (`getAmmo`, `rangeMaxAltMax`), read once on a live unit of that type; a gun-only unit gets 3 000 m (`veafCampaign.GUN_THREAT`, an estimation: DCS gives a shell no range).
   A radar, a command post, and a launcher whose type no unit was read awake of during the mission carry no `threat`.
 - `mgrs`, on every unit and every entry of `zones`, is the string DCS computes with `coord.LLtoMGRS` to 1 m (grid zone, 100 km square, then easting and northing as 5 + 5 digits), for example `37S BV 12345 67890`: the site displays it without converting anything.
+- `elevation` is the terrain elevation, in whole metres above sea level, as DCS gives it (`land.getHeight`) and the F10 map shows it under the cursor. It is on every zone (at its centre, read once per mission: a zone does not move), on every unit that is not an aircraft, on every loss (where the wreck lies) and on every ejected pilot (under him, besides his `altitude`).
+  An aircraft has its `altitude` only, in metres above sea level. The live feed carries `elevation` with the ground units it moves.
+  For any other point of the map, the website asks the bot for the terrain elevation, which the bot reads in DCS (route `/campaign/point` of the `campaign` plugin).
 - `supply` gives, **per side** (`blue`, `red`), the supply network: `{ stock, per_hour, factories, routes, deliveries }`.
   `stock` and `per_hour` are the ground stock's points and its production per hour, `air_stock` and `air_per_hour` the air stock's; `sides[side].resources` stays as it is for the other readers.
   `factories` lists the side's factories: `{ zone, standing, total }` (buildings standing and total).
@@ -560,7 +563,7 @@ Which view sees it, as the bot will filter it: the **game master** (`full`) sees
 #### A destroyed unit {#sitac-losses}
 
 The `losses` list carries the destroyed units, which the website's map draws in grey on the "Pertes" layer.
-It has the same fields as a unit of `units` (`side`, `kind`, `type`, `role`, `group`, `lat`, `lon`, `mgrs`, `zone`, `detected`), plus:
+It has the same fields as a unit of `units` (`side`, `kind`, `type`, `role`, `group`, `lat`, `lon`, `mgrs`, `elevation`, `zone`, `detected`), plus:
 
 | Field | Type | Unit, values |
 |---|---|---|
@@ -592,7 +595,7 @@ They are as fresh as the save: one every `save_seconds` (60 s) of simulation, an
 - `playerStats`: the ranking, by pilot name. `Points` is the total of the credits he earned; `Air`, `Helo`, `SAM` (all the ground-based air defence), `Ground Units`, `Infantry` and `Structure` count what he destroyed; `Deaths` his deaths, `Warehouse delivery` his weapon deliveries.
   These figures are kept in the save and start from zero with the campaign. A capture is credited to no pilot: it does not show in the ranking.
   A pilot of the players' side is in it as soon as he takes a slot, at zero if he has earned nothing yet.
-- `ejectedPilots`: the players' side's pilots on the ground the CSAR waits to rescue, AI included; `lostCredits` gives the credits he carried, lost at the ejection (a rescue does not give them back). A pilot picked up leaves the list.
+- `ejectedPilots`: the players' side's pilots on the ground the CSAR waits to rescue, AI included; `lostCredits` gives the credits he carried, lost at the ejection (a rescue does not give them back); `elevation` the terrain elevation under him. A pilot picked up leaves the list.
 - `missions`: the [task board](#tasks), with the title the F10 menu gives; `description` gives an air superiority task's progress; `kind`, `zone` and `reward` on top of Foothold's.
 - `support`: the players' side's [AWACS and tankers](#support), where they fly, with their kind (`awacs`, `tanker_boom`, `tanker_basket`, `tanker_both`, `tanker`), their frequency in MHz and their TACAN; one destroyed has only its name and `alive = false`.
   One in flight also carries `route`, its waypoints **as planned** in the editor (`latitude`, `longitude`, `altitude` in metres, `speed` in m/s), and `orbit` when a waypoint holds an Orbit task: `pattern` (`Race-Track` or `Circle`), `altitude`, `speed` and `points`, one point for a `Circle`, two for a `Race-Track` (the waypoint holding the task and the next one: DCS flies the leg between the two). This is the editor's plan, static: it follows neither the aircraft nor an orbit the support module moved. It is read once per aircraft, capped at 40 waypoints, and absent when the mission has none.

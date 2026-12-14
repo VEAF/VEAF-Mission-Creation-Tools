@@ -143,6 +143,7 @@ function TestCampaignSitac:setUp()
     fileSystem = veafCampaign.fileSystem,
     callbacks = veafEventHandler.callbacks,
     surface = land.getSurfaceType,
+    height = land.getHeight,
     LOtoLL = coord.LOtoLL,
     mission = env.mission,
     economy = veafCampaignEconomy,
@@ -183,6 +184,7 @@ function TestCampaignSitac:tearDown()
   veafCampaign.fileSystem = self.saved.fileSystem
   veafEventHandler.callbacks = self.saved.callbacks
   land.getSurfaceType = self.saved.surface
+  land.getHeight = self.saved.height
   coord.LOtoLL = self.saved.LOtoLL
   env.mission = self.saved.mission
   veafCampaignEconomy, veafCampaignLogistics = self.saved.economy, self.saved.logistics
@@ -1193,6 +1195,61 @@ function TestCampaignSitac:test_a_sitac_unit_carries_its_family()
     luaunit.assertEquals(unit.role, veafCampaign.unitRole(unit.type), unit.type)
   end
   luaunit.assertEquals(veafCampaign.sitacUnitOf({ x = 10, z = 20, type = "T-72B" }).role, "heavy_armor")
+end
+
+-- FEAT-CAMPAIGN-SITAC-ELEVATION 01: the terrain elevation, in metres, of every place on the ground
+
+--- A terrain that tells the northing from the easting: `x + 2 * y` metres above sea level, plus 0.4 m that the block
+--- rounds off. Records each vec2 it is asked for.
+local function slopedTerrain()
+  local asked = {}
+  land.getHeight = function(vec2)
+    table.insert(asked, vec2)
+    return vec2.x + 2 * vec2.y + 0.4
+  end
+  return asked
+end
+
+function TestCampaignSitac:test_a_ground_unit_carries_the_terrain_elevation_at_its_place()
+  slopedTerrain()
+  -- x = 10 north, z = 20 east: land.getHeight takes the easting as y
+  luaunit.assertEquals(veafCampaign.sitacUnitOf({ x = 10, z = 20, kind = "garrison", type = "T-72B" }).elevation, 50)
+  for _, unit in ipairs(sitacUnits(veafCampaign.stateTable().sitac, "garrison")) do
+    luaunit.assertNotNil(unit.elevation, unit.type)
+  end
+end
+
+function TestCampaignSitac:test_an_aircraft_carries_its_altitude_and_no_elevation()
+  slopedTerrain()
+  local unit = veafCampaign.sitacUnitOf({ x = 10, z = 20, kind = "aircraft", type = "MiG-29A", altitude = 3000 })
+  luaunit.assertEquals(unit.altitude, 3000)
+  luaunit.assertNil(unit.elevation)
+end
+
+function TestCampaignSitac:test_a_zone_carries_the_terrain_elevation_at_its_centre_read_once()
+  local asked = slopedTerrain()
+  local zone = sitacZone(veafCampaign.stateTable().sitac, "Kafr Naya")
+  local centre = veafCampaign.zones["Kafr Naya"]:getCenter()
+  luaunit.assertEquals(zone.elevation, math.floor(centre.x + 2 * centre.z + 0.5))
+  local first = #asked
+  veafCampaign.stateTable()
+  -- a zone does not move: the second block asks the terrain for the units only, never the zones again
+  local again = 0
+  for index = first + 1, #asked do
+    if asked[index].x == centre.x and asked[index].y == centre.z then
+      again = again + 1
+    end
+  end
+  luaunit.assertEquals(again, 0)
+end
+
+function TestCampaignSitac:test_an_ejected_pilot_carries_the_elevation_under_him_and_his_altitude()
+  slopedTerrain()
+  csar = { woundedGroups = { ["Downed Pilot #1"] = { side = coalition.side.BLUE, originalUnit = "Zip's Hog", player = "Zip" } } }
+  groupOf("Downed Pilot #1", flying("Soldier M4", 50000, 120, {}))
+  local pilot = veafCampaign.stateTable().sitac.ejectedPilots[1]
+  luaunit.assertEquals(pilot.altitude, 120)
+  luaunit.assertEquals(pilot.elevation, 50000)
 end
 
 os.exit(luaunit.LuaUnit.run())

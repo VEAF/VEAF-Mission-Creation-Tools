@@ -1,6 +1,6 @@
 # 07 — Tuning and the in-game check
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 Repository: VMCT; the Campagne server (Oronte).
 

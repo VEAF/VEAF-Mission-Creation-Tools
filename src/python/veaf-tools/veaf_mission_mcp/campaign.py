@@ -220,6 +220,8 @@ def campaign_next(
                 "floor_applied": report.economy.floor_applied,
                 "start": report.economy.start,
                 "background_per_hour": report.economy.background_per_hour,
+                "airbases": report.economy.airbases,
+                "air_per_hour": report.economy.air_per_hour,
             }
             if report.economy
             else None

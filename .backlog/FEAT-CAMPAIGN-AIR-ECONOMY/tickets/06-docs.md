@@ -1,6 +1,6 @@
 # 06 — Documentation
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 Repository: VMCT, `doc/` (FR and EN), the persistent campaign pages, `CHANGELOG.md`.
 

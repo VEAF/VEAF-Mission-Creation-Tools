@@ -19,6 +19,7 @@ from campaign_manager.campaign_worker import CampaignWorker
 from campaign_manager.dynamic_settings import parse_dynamic
 from campaign_manager.models import DEFAULT_ECONOMY_FLOOR, CampaignDefinition
 from campaign_manager.national_economy import (
+    DEFAULT_AIR_PER_BASE_PER_HOUR,
     DEFAULT_BACKGROUND_PER_HOUR,
     DEFAULT_FACTORY_PER_HOUR,
     DEFAULT_START,
@@ -164,6 +165,33 @@ class TestTheRule:
         assert resources and factory
         assert (DEFAULT_START, DEFAULT_BACKGROUND_PER_HOUR) == (int(resources[1]), int(resources[2]))
         assert DEFAULT_FACTORY_PER_HOUR == int(factory[1])
+
+
+class TestTheAirStock:
+    """FEAT-CAMPAIGN-AIR-ECONOMY 03: what flies is paid from a second stock, made by the airbases a side holds."""
+
+    def test_the_enemy_s_airbases_in_the_mission_make_its_air_production(self) -> None:
+        campaign = _campaign()
+        economy = national_economy(campaign, _registry(), mission_view(campaign, 1))
+        assert economy.airbases == 1  # Senaki; the factories stand on coordinates
+        assert economy.air_per_hour == DEFAULT_AIR_PER_BASE_PER_HOUR
+
+    def test_a_mission_where_the_enemy_holds_no_airbase_makes_no_air(self) -> None:
+        campaign = _campaign()
+        economy = national_economy(campaign, _registry(["Factory A"]), mission_view(campaign, 2))
+        assert (economy.airbases, economy.air_per_hour) == (0, 0)
+
+    def test_the_production_of_a_base_can_be_given_per_side(self) -> None:
+        raw = _raw()
+        raw["dynamic"] = {"air": {"per_base_per_hour": {"blue": 200, "red": 90}}}
+        campaign = _campaign(raw)
+        assert national_economy(campaign, _registry(), mission_view(campaign, 1)).air_per_hour == 90
+
+    def test_the_default_is_the_runtime_s(self) -> None:
+        lua = (REPO / "src" / "scripts" / "veaf" / "veafCampaign.lua").read_text(encoding="utf-8")
+        per_base = re.search(r"\n    per_base_per_hour = (\d+),", lua)
+        assert per_base
+        assert DEFAULT_AIR_PER_BASE_PER_HOUR == int(per_base[1])
 
 
 class TestValidation:

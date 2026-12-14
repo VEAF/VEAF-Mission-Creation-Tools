@@ -126,8 +126,11 @@ local function playerCoalition()
   return veafCampaign.SIDES[veafCampaign.playerSide()]
 end
 
+--- Tell the players' side; the text told, for who needs it too.
 local function tell(key, ...)
-  trigger.action.outTextForCoalition(playerCoalition(), veaf.t(key, ...), 15)
+  local text = veaf.t(key, ...)
+  trigger.action.outTextForCoalition(playerCoalition(), text, 15)
+  return text
 end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1119,6 +1122,7 @@ end
 --- longer suits, or the effect cannot be had.
 --- @param parameters table `{ itemId, zoneName }`
 --- @return boolean whether it was bought
+--- @return string|nil why not, as told to the side (the website shows it, FEAT-CAMPAIGN-SITAC-GAME-MASTER 06)
 function veafCampaignEconomy.buy(parameters)
   local itemId, zoneName = parameters[1], parameters[2]
   local price = veafCampaignEconomy.price(itemId)
@@ -1134,15 +1138,15 @@ function veafCampaignEconomy.buy(parameters)
   -- from here on, every refusal is logged as well as told: on 2026-12-12 a refused click said it on screen only, and dcs.log could
   -- not tell it from a click that never reached the shop (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 01)
   if veafCampaignEconomy.credits < price then
-    tell("campaign.shop.too_expensive", veaf.t("campaign.shop.item." .. itemId), price, veafCampaignEconomy.credits)
+    local told = tell("campaign.shop.too_expensive", veaf.t("campaign.shop.item." .. itemId), price, veafCampaignEconomy.credits)
     logger():info("refused [%s] for [%s]: costs %d, %d credits left", itemId, tostring(zoneName), price, veafCampaignEconomy.credits)
-    return false
+    return false, told
   end
   local zone = zoneName and veafCampaign.zones[zoneName]
   if item.zones and not (zone and zoneSuits(item.zones, zone)) then
-    tell("campaign.shop.refused", veaf.t("campaign.shop.item." .. itemId), veaf.t("campaign.shop.refused_zone"))
+    local told = tell("campaign.shop.refused", veaf.t("campaign.shop.item." .. itemId), veaf.t("campaign.shop.refused_zone"))
     logger():info("refused [%s] for [%s]: campaign.shop.refused_zone", itemId, tostring(zoneName))
-    return false
+    return false, told
   end
   local flightsBefore, helicoptersBefore = #veafCampaignOps.flights, #veafCampaignOps.helicopters
   local ok, done, why = pcall(veafCampaignEconomy.effects[itemId], zone, zoneName)
@@ -1152,9 +1156,9 @@ function veafCampaignEconomy.buy(parameters)
   end
   if not done then
     why = why or "campaign.shop.refused_spawn"
-    tell("campaign.shop.refused", veaf.t("campaign.shop.item." .. itemId), veaf.t(why))
+    local told = tell("campaign.shop.refused", veaf.t("campaign.shop.item." .. itemId), veaf.t(why))
     logger():info("refused [%s] for [%s]: %s", itemId, tostring(zoneName), why)
-    return false
+    return false, told
   end
   veafCampaignEconomy.credits = veafCampaignEconomy.credits - price
   veafCampaignEconomy.book("credits", "spent", "shop " .. itemId, price)
@@ -1311,6 +1315,7 @@ end
 --- the zone no longer suits, or the group cannot be placed.
 --- @param parameters table `{ upgradeId, zoneName }`
 --- @return boolean whether it was bought
+--- @return string|nil why not, as told to the side
 function veafCampaignEconomy.buyUpgrade(parameters)
   local upgradeId, zoneName = parameters[1], parameters[2]
   local upgrade = upgradeOf(upgradeId)
@@ -1320,12 +1325,12 @@ function veafCampaignEconomy.buyUpgrade(parameters)
   local label = veaf.t("campaign.shop.upgrade." .. upgradeId)
   local price = veafCampaignEconomy.upgradePrice(upgradeId)
   if not price then
-    tell("campaign.shop.refused", label, veaf.t("campaign.shop.refused_spawn"))
+    local told = tell("campaign.shop.refused", label, veaf.t("campaign.shop.refused_spawn"))
     logger():info("refused upgrade [%s] for [%s]: no price", upgradeId, tostring(zoneName))
-    return false
+    return false, told
   end
   if veafCampaignEconomy.credits < price then
-    tell("campaign.shop.too_expensive", label, price, veafCampaignEconomy.credits)
+    local told = tell("campaign.shop.too_expensive", label, price, veafCampaignEconomy.credits)
     logger():info(
       "refused upgrade [%s] for [%s]: costs %d, %d credits left",
       upgradeId,
@@ -1333,15 +1338,15 @@ function veafCampaignEconomy.buyUpgrade(parameters)
       price,
       veafCampaignEconomy.credits
     )
-    return false
+    return false, told
   end
   local zone = veafCampaign.zones[zoneName]
   local why, argument = upgradeRefusal(upgrade, zone)
   local group = not why and zone:addUpgrade(upgradeId, veafCampaignEconomy.upgradeOffer(upgradeId))
   if not group then
-    tell("campaign.shop.refused", label, veaf.t(why or "campaign.shop.refused_placed", argument))
+    local told = tell("campaign.shop.refused", label, veaf.t(why or "campaign.shop.refused_placed", argument))
     logger():info("refused upgrade [%s] for [%s]: %s", upgradeId, tostring(zoneName), why or "campaign.shop.refused_placed")
-    return false
+    return false, told
   end
   veafCampaignEconomy.credits = veafCampaignEconomy.credits - price
   veafCampaignEconomy.book("credits", "spent", "upgrade " .. upgradeId, price)
@@ -2031,6 +2036,169 @@ function veafCampaignEconomy.onTaskMarker(pos, event)
   logger():info("[%s] by [%s]: %s", text, tostring(event.author), ok and "done" or message)
   veaf.reportToPilot(message, 20, veaf.getRequesterCoalition(event))
   return true
+end
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- The website's actions (FEAT-CAMPAIGN-SITAC-GAME-MASTER 06): what a user of the campaign map does in the mission,
+-- through the functions a pilot reaches in game. DCSServerBot's campaign plugin checks the user's role and rate,
+-- computes his level, and hands the request over in the mission environment.
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+--- The shop for the website's campaign panel: each item with its title, price and the targets it applies to now (zones,
+--- or tankers), the zone upgrades with the players' zones that take them, and the assault orders. An escort is left
+--- out: it covers the buyer's own group, and a website user has none.
+--- @return table `{ items, upgrades, upgrade_zones, assaults }`
+function veafCampaignEconomy.sitacShop()
+  local items = {}
+  for _, item in ipairs(veafCampaignEconomy.ITEMS) do
+    if item.id ~= "escort" then
+      local entry = { id = item.id, title = veaf.t("campaign.shop.item." .. item.id), price = veafCampaignEconomy.price(item.id) }
+      if item.zones then
+        entry.targets = {}
+        for _, zone in ipairs(veafCampaign.zoneList) do
+          if zone.placed and zoneSuits(item.zones, zone) then
+            table.insert(entry.targets, { name = zone.name, title = veafCampaign.zoneTitle(zone.name) })
+          end
+        end
+      elseif item.id == "tanker" then
+        entry.targets = {}
+        for _, name in ipairs(veafCampaignEconomy.tankers()) do
+          table.insert(entry.targets, { name = name, title = veafCampaignEconomy.tankerTitle(name) })
+        end
+      end
+      table.insert(items, entry)
+    end
+  end
+  local upgrades = {}
+  for _, upgrade in ipairs(veafCampaignEconomy.availableUpgrades()) do
+    local price = veafCampaignEconomy.upgradePrice(upgrade.id)
+    if price then
+      table.insert(upgrades, { id = upgrade.id, title = veaf.t("campaign.shop.upgrade." .. upgrade.id), price = price })
+    end
+  end
+  local upgradeZones = {}
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    if zone.placed and zoneSuits("own", zone) then
+      table.insert(upgradeZones, { name = zone.name, title = veafCampaign.zoneTitle(zone.name) })
+    end
+  end
+  -- the assault order is blue's (`veafCampaign.orderAssault`)
+  local assaults = nil
+  if veafCampaign.playerSide() == "blue" and veafCampaign.orderAssault then
+    assaults = { price = veafCampaignEconomy.price("assault"), orders = {} }
+    for _, zone in ipairs(veafCampaign.zoneList) do
+      if zone.placed and zone.entry.owner == "blue" then
+        for _, neighbour in ipairs(veafCampaign.neighbours(zone.name)) do
+          if neighbour.entry.owner ~= "blue" then
+            table.insert(assaults.orders, { from = zone.name, to = neighbour.name })
+          end
+        end
+      end
+    end
+  end
+  return { items = items, upgrades = upgrades, upgrade_zones = upgradeZones, assaults = assaults }
+end
+
+--- The campaign menu's actions the website may run: the shop function each calls, which answers whether it was done and
+--- why not, and what the side is told the user buys.
+local CAMPAIGN_ACTIONS = {
+  buy = {
+    run = function(request)
+      return veafCampaignEconomy.buy({ request.item, request.target })
+    end,
+    label = function(request)
+      return veaf.t("campaign.shop.item." .. tostring(request.item))
+    end,
+  },
+  upgrade = {
+    run = function(request)
+      return veafCampaignEconomy.buyUpgrade({ request.upgrade, request.zone })
+    end,
+    label = function(request)
+      return veaf.t("campaign.shop.upgrade." .. tostring(request.upgrade))
+    end,
+  },
+  assault = {
+    run = function(request)
+      return veafCampaign.orderAssault({ request.from, request.to })
+    end,
+    label = function()
+      return veaf.t("campaign.shop.item.assault")
+    end,
+  },
+}
+
+--- What `websiteAction` runs, for a level a known pilot has at least.
+--- @return boolean ok
+--- @return string|nil reason
+--- @return string|nil message
+local function runWebsiteAction(request, level, author)
+  local side = playerCoalition()
+  if request.kind == "marker" then
+    local lat, lon, text = tonumber(request.lat), tonumber(request.lon), request.text
+    if not (lat and lon and type(text) == "string" and text ~= "") then
+      return false, "bad_request", nil
+    end
+    local pos = coord.LLtoLO(lat, lon, 0)
+    pos.y = land.getHeight({ x = pos.x, y = pos.z })
+    local done, why = veafCommands.executeAs(pos, text, side, level, author)
+    if done then
+      trigger.action.outTextForCoalition(side, veaf.t("campaign.website.action", author, text), 15)
+      return true, nil, nil
+    end
+    return false, why, veaf.t("campaign.website.refused_" .. tostring(why))
+  end
+  local action = request.kind == "campaign" and CAMPAIGN_ACTIONS[request.action]
+  if not action then
+    return false, "bad_request", nil
+  end
+  -- said before the purchase: the shop tells the side its outcome after it, as for a pilot's
+  trigger.action.outTextForCoalition(side, veaf.t("campaign.website.action", author, action.label(request)), 15)
+  local ok, done, told = pcall(action.run, request)
+  if not ok then
+    logger():error("website action [%s] raised: %s", tostring(request.action), tostring(done))
+    return false, "error", nil
+  end
+  if done then
+    return true, nil, nil
+  end
+  return false, "refused", told
+end
+
+--- Run an action a website user asked for, on behalf of the players' side, and answer the bot: a VEAF marker command at
+--- a map point (`kind = "marker"`, `lat`, `lon`, `text`), through the marker handlers at the level the bot computed and
+--- never above the admin's; or an action of the campaign menu (`kind = "campaign"`, `action` `buy` with `item` and
+--- `target`, `upgrade` with `upgrade` and `zone`, `assault` with `from` and `to`), paid from the side's credits.
+--- Logged with the user's name and role, told to the side as a pilot's action is, and answered to the bot
+--- (`campaignActionResult`).
+--- @param request table `{ id, user, role, level, kind, ... }`
+--- @return table `{ id, ok, reason, message }`, reason one of "bad_request", "level", "policy", "unknown", "not_run",
+--- "refused", "error"
+function veafCampaignEconomy.websiteAction(request)
+  request = type(request) == "table" and request or {}
+  local level = math.min(tonumber(request.level) or -1, veafSecurity.LEVEL_ADMIN)
+  local author = string.format("%s (site)", tostring(request.user or "?"))
+  local described = request.kind == "marker" and tostring(request.text) or tostring(request.action)
+  local ok, reason, message
+  if veafCampaign.over then
+    ok, reason, message = false, "refused", veaf.t("campaign.gm_task.over")
+  elseif level < veafSecurity.LEVEL_KNOWN_PILOT then
+    -- a visitor acts on nothing, even a command open to all (the bot refuses him first)
+    ok, reason, message = false, "level", veaf.t("campaign.website.refused_level")
+  else
+    ok, reason, message = runWebsiteAction(request, level, author)
+  end
+  logger():info(
+    "website action [%s] by [%s] (%s, level %d): %s",
+    described,
+    tostring(request.user),
+    tostring(request.role),
+    level,
+    ok and "done" or ("refused, " .. tostring(reason))
+  )
+  local result = { command = "campaignActionResult", id = request.id, ok = ok, reason = reason, message = message }
+  veafCampaign.sendToBot(result)
+  return result
 end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------

@@ -469,4 +469,143 @@ function TestGameMasterSitac:test_defend_carries_its_end_and_free_its_text_and_t
   luaunit.assertNotNil(convoy.id)
 end
 
+-- ---------------------------------------------------------------------------
+-- The website's actions, run in the mission (ticket 06)
+-- ---------------------------------------------------------------------------
+TestWebsiteActions = { setUp = setUpSuite, tearDown = tearDownSuite }
+
+function TestWebsiteActions:setUp()
+  setUpSuite(self)
+  self.sent = {}
+  local this = self
+  self.savedBot = dcsbot
+  dcsbot = {
+    sendBotTable = function(message)
+      table.insert(this.sent, message)
+    end,
+  }
+  self.ran = {}
+  local function handler(keyphrase)
+    return function(pos, event)
+      if not event.text:find(keyphrase, 1, true) then
+        return false
+      end
+      table.insert(this.ran, { text = event.text, pos = pos, side = event.coalition, author = event.author })
+      return true
+    end
+  end
+  start()
+  veafCommands.registerCommandHandler(handler("_smoke"), 1, "KNOWN_PILOT", "_smoke")
+  veafCommands.registerCommandHandler(handler("_destroy"), 1, "ADMIN", "_destroy")
+end
+
+function TestWebsiteActions:tearDown()
+  dcsbot = self.savedBot
+  tearDownSuite(self)
+end
+
+local function marker(text, level)
+  return { id = "a1", user = "Zip", role = "pilot_advanced", level = level, kind = "marker", lat = 42, lon = 3, text = text }
+end
+
+function TestWebsiteActions:test_a_marker_command_runs_at_its_level_at_the_map_point_for_the_players_side()
+  local result = veafCampaignEconomy.websiteAction(marker("_smoke red", veafSecurity.LEVEL_KNOWN_PILOT))
+  luaunit.assertTrue(result.ok)
+  luaunit.assertEquals(#self.ran, 1)
+  luaunit.assertEquals({ self.ran[1].pos.x, self.ran[1].pos.z }, { 42000, 3000 })
+  luaunit.assertEquals(self.ran[1].side, BLUE)
+  luaunit.assertEquals(self.ran[1].author, "Zip (site)")
+end
+
+function TestWebsiteActions:test_a_command_above_the_level_is_refused()
+  local result = veafCampaignEconomy.websiteAction(marker("_destroy", veafSecurity.LEVEL_KNOWN_PILOT))
+  luaunit.assertFalse(result.ok)
+  luaunit.assertEquals(result.reason, "level")
+  luaunit.assertEquals(#self.ran, 0)
+  luaunit.assertTrue(veafCampaignEconomy.websiteAction(marker("_destroy", veafSecurity.LEVEL_ADMIN)).ok)
+end
+
+function TestWebsiteActions:test_a_level_above_the_admin_s_counts_as_the_admin_s_and_no_level_is_refused()
+  luaunit.assertTrue(veafCampaignEconomy.websiteAction(marker("_destroy", 1000)).ok)
+  local result = veafCampaignEconomy.websiteAction(marker("_smoke red", nil))
+  luaunit.assertFalse(result.ok)
+  luaunit.assertEquals(result.reason, "level")
+end
+
+function TestWebsiteActions:test_an_unknown_command_or_a_missing_point_is_refused()
+  luaunit.assertEquals(veafCampaignEconomy.websiteAction(marker("_nothing", veafSecurity.LEVEL_ADMIN)).reason, "unknown")
+  local request = marker("_smoke red", veafSecurity.LEVEL_ADMIN)
+  request.lat = nil
+  luaunit.assertEquals(veafCampaignEconomy.websiteAction(request).reason, "bad_request")
+end
+
+function TestWebsiteActions:test_a_purchase_is_paid_from_the_side_s_credits()
+  local price = veafCampaignEconomy.price("intel")
+  veafCampaignEconomy.credits = price + 5
+  local result = veafCampaignEconomy.websiteAction({
+    id = "a2",
+    user = "Zip",
+    role = "pilot_advanced",
+    level = veafSecurity.LEVEL_KNOWN_PILOT,
+    kind = "campaign",
+    action = "buy",
+    item = "intel",
+    target = "Senaki",
+  })
+  luaunit.assertTrue(result.ok)
+  luaunit.assertEquals(veafCampaignEconomy.credits, 5)
+end
+
+function TestWebsiteActions:test_a_purchase_the_side_cannot_pay_is_refused_and_says_why()
+  veafCampaignEconomy.credits = 0
+  local result = veafCampaignEconomy.websiteAction({
+    id = "a3",
+    user = "Zip",
+    role = "pilot_advanced",
+    level = veafSecurity.LEVEL_KNOWN_PILOT,
+    kind = "campaign",
+    action = "buy",
+    item = "intel",
+    target = "Senaki",
+  })
+  luaunit.assertFalse(result.ok)
+  luaunit.assertEquals(result.reason, "refused")
+  luaunit.assertStrContains(result.message, tostring(veafCampaignEconomy.price("intel")))
+  luaunit.assertEquals(veafCampaignEconomy.credits, 0)
+end
+
+function TestWebsiteActions:test_an_unknown_campaign_action_is_refused()
+  local result = veafCampaignEconomy.websiteAction({ id = "a4", user = "Zip", level = 1, kind = "campaign", action = "steal" })
+  luaunit.assertFalse(result.ok)
+  luaunit.assertEquals(result.reason, "bad_request")
+end
+
+function TestWebsiteActions:test_each_action_is_traced_told_to_the_side_and_answered_to_the_bot()
+  veafCampaignEconomy.websiteAction(marker("_smoke red", veafSecurity.LEVEL_KNOWN_PILOT))
+  luaunit.assertTrue(#dcs_mocks.findLog("Zip") > 0)
+  luaunit.assertTrue(#dcs_mocks.findLog("pilot_advanced") > 0)
+  local told = dcs_mocks.messagesContaining("Zip (site)")
+  luaunit.assertEquals(#told, 1)
+  luaunit.assertEquals(told[1].target, BLUE)
+  luaunit.assertEquals(#self.sent, 1)
+  luaunit.assertEquals(self.sent[1].command, "campaignActionResult")
+  luaunit.assertEquals({ self.sent[1].id, self.sent[1].ok }, { "a1", true })
+end
+
+function TestWebsiteActions:test_the_sitac_lists_the_shop_with_prices_and_targets()
+  local shop = veafCampaignEconomy.sitacShop()
+  local byId = {}
+  for _, item in ipairs(shop.items) do
+    byId[item.id] = item
+  end
+  luaunit.assertEquals(byId.intel.price, veafCampaignEconomy.price("intel"))
+  luaunit.assertEquals(byId.intel.title, veaf.t("campaign.shop.item.intel"))
+  local targets = {}
+  for _, target in ipairs(byId.intel.targets) do
+    table.insert(targets, target.name)
+  end
+  luaunit.assertEquals(targets, { "Senaki", "Zugdidi" })
+  luaunit.assertNil(byId.escort, "an escort is for the buyer's own group: none from the site")
+end
+
 os.exit(luaunit.LuaUnit.run())

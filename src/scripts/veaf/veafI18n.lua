@@ -2339,6 +2339,25 @@ veaf.i18nCatalog = {
   ["campaign.gm_task.no_raid"] = { fr = "Aucun raid ennemi en cours à intercepter", en = "No enemy raid under way to intercept" },
   ["campaign.gm_task.bad_value"] = { fr = "Valeur incorrecte pour %s : %s", en = "Wrong value for %s: %s" },
   ["campaign.gm_task.over"] = { fr = "La campagne est terminée", en = "The campaign is over" },
+  -- the website's actions (FEAT-CAMPAIGN-SITAC-GAME-MASTER 06)
+  ["campaign.website.action"] = { fr = "%s : %s", en = "%s: %s" },
+  ["campaign.website.refused_level"] = {
+    fr = "Votre rôle sur le site ne donne pas accès à cette commande",
+    en = "Your role on the website does not give this command",
+  },
+  ["campaign.website.refused_policy"] = {
+    fr = "Cette commande est réservée ou coupée dans cette mission",
+    en = "This command is reserved or turned off in this mission",
+  },
+  ["campaign.website.refused_unknown"] = { fr = "Commande inconnue", en = "Unknown command" },
+  ["campaign.website.refused_not_run"] = {
+    fr = "La commande n'a rien fait (paramètres ?)",
+    en = "The command did nothing (its parameters?)",
+  },
+  ["campaign.website.refused_error"] = {
+    fr = "La commande a échoué dans la mission",
+    en = "The command failed in the mission",
+  },
   ["campaign.gm_task.help"] = {
     fr = "_task <kind>[, zone <nom>][, reward <crédits>][, minutes <durée>] : attack, capture, resupply, defend, air, intercept\n"
       .. "_task free[, group <nom> | , nearest][, reward <crédits>], text <votre texte>\n"

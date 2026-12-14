@@ -142,7 +142,8 @@ Les détails, avec les délais, sont dans [Ravitaillement et reconstruction](sup
 
 ## Détruire ce qui fait vivre l'ennemi {#hit-the-enemy}
 
-- **Les usines.** Détruire leurs bâtiments, à la bombe ou avec les sapeurs, prive l'ennemi de production. Il engage moins de CAP, de frappes et de renforts.
+- **Les usines.** Détruire leurs bâtiments, à la bombe ou avec les sapeurs, prive l'ennemi de production. Il engage moins de convois, de renforts et de garnisons.
+- **Les bases aériennes.** Tout ce que l'ennemi fait voler (CAP, frappes, SEAD, raids, hélicoptères) se paie sur ce que produisent ses bases aériennes. Prenez-les ou détruisez leurs bâtiments : son ciel se vide. À court d'avions, il replie sa chasse au-dessus d'une seule base, et laisse le reste du front sans couverture.
 - **Les sapeurs.** Déposez le groupe CTLD « Sappers » à moins de 5 km des bâtiments d'une usine ennemie : il y marche, pose ses charges, et elles sautent 2 minutes plus tard. Chaque bâtiment détruit rapporte 100 crédits.
 - **Les convois.** Un convoi ennemi est annoncé à son départ, avec son axe sur la carte : c'est une cible. Détruit en route, il ne ravitaille rien.
 - **Les hélicoptères de ravitaillement et de capture ennemis** sont annoncés aussi : interceptez-les. Quand l'un d'eux reconstruit un bâtiment d'usine, l'annonce « Renseignement » vous le dit à son arrivée.

@@ -54,10 +54,11 @@ Voir [Un front qui bouge tout seul](../PERSISTENT_CAMPAIGN.md#front).
 
 ## L'économie : ressources, usines, crédits {#economy}
 
-Chaque camp a un **stock de ressources**. Tout ce que l'IA engage s'y paie : convois, hélicoptères, vols, garnisons, raids.
+Chaque camp a **deux stocks**. Le stock sol paie ce que l'IA engage au sol : convois, garnisons, renforts. Le stock air paie tout ce qui vole : CAP, frappes, raids, hélicoptères.
 
 - **Les usines** remplissent le stock tant que leurs bâtiments tiennent (`factory.per_hour`, 180 par heure, plus une petite production de fond de 60 par heure).
-- **Détruire une usine** réduit donc ce que l'ennemi peut engager. Sans ressources, sa CAP reste au sol.
+- **Détruire une usine** réduit donc ce que l'ennemi peut engager au sol.
+- **Les bases aériennes** remplissent le stock air : 120 points par heure chacune (`air.per_base_per_hour`). Prendre ou détruire une base ennemie réduit ce qu'il peut faire voler ; à court d'avions, il concentre sa défense sur une seule base. Le détail est dans [Le stock air](../PERSISTENT_CAMPAIGN.md#air-stock).
 - **Les zones abîmées** se remettent en état aux frais de leur camp : voir [Ravitaillement et reconstruction](supply.md).
 
 Les **pilotes** ont un compte de **crédits** pour toute la coalition, sauvegardé avec la campagne : 500 au départ (`economy.start_credits`).

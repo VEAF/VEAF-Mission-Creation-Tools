@@ -33,7 +33,7 @@ De gauche à droite :
 - la flèche de retour vers la liste des campagnes ;
 - le nom de la campagne, son théâtre et son serveur ;
 - l'œil : votre niveau de vue. Passez la souris dessus pour lire ce qu'il vous montre ;
-- les crédits et le stock de votre camp (et ceux de l'ennemi en vue game master) ;
+- les crédits et les deux stocks de votre camp, sol et air (et ceux de l'ennemi en vue game master) ;
 - les outils de la carte : règle, repère, réglages, et la radio si vous y avez droit ;
 - le bouton **Temps réel**, pour le game master seulement ;
 - la fraîcheur des données ;

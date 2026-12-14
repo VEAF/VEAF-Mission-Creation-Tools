@@ -54,10 +54,11 @@ See [A front that moves on its own](../PERSISTENT_CAMPAIGN.en.md#front).
 
 ## The economy: resources, factories, credits {#economy}
 
-Each side has a **resource stock**. Everything the AI commits is paid from it: convoys, helicopters, flights, garrisons, raids.
+Each side has **two stocks**. The ground stock pays for what the AI commits on the ground: convoys, garrisons, reinforcements. The air stock pays for everything that flies: CAP, strikes, raids, helicopters.
 
 - **Factories** fill the stock as long as their buildings stand (`factory.per_hour`, 180 per hour, plus a small background production of 60 per hour).
-- **Destroying a factory** therefore reduces what the enemy can commit. With no resources, its CAP stays on the ground.
+- **Destroying a factory** therefore reduces what the enemy can commit on the ground.
+- **Airbases** fill the air stock: 120 points an hour each (`air.per_base_per_hour`). Taking or destroying an enemy base reduces what it can fly; short of aircraft, it concentrates its defence on a single base. The detail is in [The air stock](../PERSISTENT_CAMPAIGN.en.md#air-stock).
 - **Damaged zones** are restored at their side's expense: see [Resupply and rebuilding](supply.en.md).
 
 The **pilots** have a **credit** account for the whole coalition, saved with the campaign: 500 at the start (`economy.start_credits`).

@@ -2839,7 +2839,7 @@ limitations:
     The bomber and its 82 remaining bombs lost; nothing of the garrison hit (17 → 17).
 - id: sitac-threat-circle-needs-a-unit-read-awake
   kind: tool
-  area: runtime
+  area: air-defence
   title: "The web map's threat circle of a SAM site appears only once a launcher of its type was read awake"
   symptom: |
     An air defence unit's `threat` in the sitac block (FEAT-CAMPAIGN-SITAC-CONTROLLER 12) is its type's longest

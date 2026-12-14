@@ -93,6 +93,10 @@ local function unitOf(options)
   function unit.getFuel()
     return options.fuel
   end
+  function unit.getCallsign()
+    return options.callsign
+  end
+  unit.id_ = options.objectId
   return unit
 end
 
@@ -171,6 +175,8 @@ function TestCampaignScope:tearDown()
   veafCampaign.convoys = {}
   veafCampaign.missileReach = {}
   veafCampaign.realtimeLoop, veafCampaign.realtimeLeaseUntil = nil, nil
+  veafCampaign.playerSpawns = {}
+  dcs_mocks.currentTime = 0
   dcsbot = nil
 end
 
@@ -380,6 +386,95 @@ function TestCampaignScope:test_a_players_heading_is_true_and_speed_is_ground_sp
   local player = veafCampaign.livePlayers()[1]
   luaunit.assertAlmostEquals(player.heading, 180, 1e-6)
   luaunit.assertAlmostEquals(player.speed, 200, 1e-9)
+end
+
+-- ---------------------------------------------------------------------------
+-- FEAT-CAMPAIGN-SITAC-CONTROLLER 16: the slot callsign and the spawn time
+-- ---------------------------------------------------------------------------
+
+--- The birth of `unit`, as veafEventHandler hands it over.
+local function birthOf(unit)
+  return { id = world.event.S_EVENT_BIRTH, initiator = unit }
+end
+
+function TestCampaignScope:test_a_player_carries_his_slot_callsign_in_both_tables()
+  self:playersOn({ unitOf({ name = "Hog-1", type = "A-10C_2", player = "Zip", callsign = "Enfield11" }) }, {})
+  luaunit.assertEquals(veafCampaign.livePlayers()[1].callsign, "Enfield11")
+  luaunit.assertEquals(veafCampaign.sitacPlayers()[1].callsign, "Enfield11")
+end
+
+function TestCampaignScope:test_a_slot_with_no_callsign_carries_none()
+  self:playersOn({ unitOf({ name = "Hog-1", type = "A-10C_2", player = "Zip", callsign = "" }) }, {})
+  luaunit.assertNil(veafCampaign.livePlayers()[1].callsign)
+  luaunit.assertNil(veafCampaign.sitacPlayers()[1].callsign)
+end
+
+function TestCampaignScope:test_the_spawn_time_is_the_birth_events()
+  local hog = unitOf({ name = "Hog-1", type = "A-10C_2", player = "Zip", objectId = 16777472 })
+  dcs_mocks.currentTime = 120.6
+  veafCampaign.onPlayerSpawn(birthOf(hog))
+  dcs_mocks.currentTime = 300
+  self:playersOn({ hog }, {})
+  luaunit.assertEquals(veafCampaign.livePlayers()[1].spawnedAt, 120)
+  luaunit.assertEquals(veafCampaign.sitacPlayers()[1].spawnedAt, 120)
+end
+
+function TestCampaignScope:test_the_birth_and_the_player_enter_of_one_spawn_give_one_time()
+  local hog = unitOf({ name = "Hog-1", type = "A-10C_2", player = "Zip", objectId = 16777472 })
+  dcs_mocks.currentTime = 120
+  veafCampaign.onPlayerSpawn(birthOf(hog))
+  dcs_mocks.currentTime = 121.5
+  veafCampaign.onPlayerSpawn({ id = world.event.S_EVENT_PLAYER_ENTER_UNIT, initiator = hog })
+  self:playersOn({ hog }, {})
+  luaunit.assertEquals(veafCampaign.livePlayers()[1].spawnedAt, 120)
+end
+
+function TestCampaignScope:test_a_respawn_in_the_same_slot_gives_a_new_time_with_the_same_unit_id()
+  local hog = unitOf({ name = "Hog-1", type = "A-10C_2", player = "Zip", objectId = 16777472 })
+  dcs_mocks.currentTime = 120
+  veafCampaign.onPlayerSpawn(birthOf(hog))
+  dcs_mocks.currentTime = 900
+  veafCampaign.onPlayerSpawn(birthOf(hog))
+  self:playersOn({ hog }, {})
+  luaunit.assertEquals(veafCampaign.livePlayers()[1].spawnedAt, 900)
+end
+
+function TestCampaignScope:test_a_player_seen_without_a_birth_is_born_when_first_seen()
+  self:playersOn({ unitOf({ name = "Hog-1", type = "A-10C_2", player = "Zip" }) }, {})
+  dcs_mocks.currentTime = 450.2
+  luaunit.assertEquals(veafCampaign.sitacPlayers()[1].spawnedAt, 450)
+  dcs_mocks.currentTime = 500
+  luaunit.assertEquals(veafCampaign.livePlayers()[1].spawnedAt, 450)
+end
+
+function TestCampaignScope:test_another_player_in_the_slot_is_a_new_spawn()
+  local hog = unitOf({ name = "Hog-1", type = "A-10C_2", player = "Zip" })
+  dcs_mocks.currentTime = 120
+  veafCampaign.onPlayerSpawn(birthOf(hog))
+  self:playersOn({ unitOf({ name = "Hog-1", type = "A-10C_2", player = "Bob" }) }, {})
+  dcs_mocks.currentTime = 125
+  luaunit.assertEquals(veafCampaign.livePlayers()[1].spawnedAt, 125)
+end
+
+function TestCampaignScope:test_a_live_player_carries_his_object_id_for_srs()
+  self:playersOn({ unitOf({ name = "Hog-1", type = "A-10C_2", player = "Zip", objectId = 16777472 }) }, {})
+  luaunit.assertEquals(veafCampaign.livePlayers()[1].objectId, 16777472)
+end
+
+function TestCampaignScope:test_an_ai_birth_records_nothing()
+  veafCampaign.onPlayerSpawn(birthOf(unitOf({ name = "Bandit-1", type = "Su-27" })))
+  luaunit.assertNil(veafCampaign.playerSpawns["Bandit-1"])
+end
+
+function TestCampaignScope:test_the_spawn_callback_is_registered_on_both_events()
+  local found
+  for _, callback in pairs(veafEventHandler.callbacks) do
+    if callback.name == "veafCampaign.onPlayerSpawn" then
+      found = callback
+    end
+  end
+  luaunit.assertNotNil(found)
+  luaunit.assertEquals(found.events, { "S_EVENT_BIRTH", "S_EVENT_PLAYER_ENTER_UNIT" })
 end
 
 os.exit(luaunit.LuaUnit.run())

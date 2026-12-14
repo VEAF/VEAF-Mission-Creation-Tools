@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-CONTROLLER — the controller (GCI and air traffic control) on the SITAC: the role, the scope, the contact card
 
-Status: 🔄 in-progress — part A shipped and deployed 2026-12-14 (ticket 01 in #1476, 02 VEAF/DCSServerBot#20, 03 VEAF/website-2026#290), its in-game check by David pending; part B (tickets 04 to 13) in progress since 2026-12-14; part C not started
+Status: 🔄 in-progress — part A shipped and deployed 2026-12-14 (ticket 01 in #1476, 02 VEAF/DCSServerBot#20, 03 VEAF/website-2026#290), its in-game check by David pending; part B (tickets 04 to 13) shipped and deployed 2026-12-14; part C (tickets 15 to 21) in progress since 2026-12-14, ticket 15 done: SRS publishes the transponder
 
 Origin: David, 2026-12-13: « regroupe les fonctionnalités pour contrôler et GCI en un lot et celles pour game master en un autre lot ». This lot merges FEAT-CAMPAIGN-SITAC-CONTROLLER-ROLE, FEAT-CAMPAIGN-SITAC-RADAR-VECTORS, FEAT-CAMPAIGN-SITAC-CONTROLLER-CARD; their tickets are renumbered in that order, and each former PRD is a part below, unchanged but for the numbers.
 
@@ -145,6 +145,11 @@ He then clicks the icon and fills in the contact card:
    The gateway does not read it today (its code searched on 2026-12-12).
    As far as known, the DCS mission API gives no player IFF: checked in the same ticket.
 3. **The SRS contact is tied to the icon** by the DCS unit the SRS client reports, if it reports one (checked in ticket 15); else by the player name.
+
+**What ticket 15 found** (2026-12-14, SRS 2.4.1.0 source, details in [the ticket](tickets/15-check-srs-iff.md)): the server relays each client's `RadioInfo.iff` (`mode1`, `mode2`, `mode3`, `mode4`, `status` 0 off / 1 normal / 2 IDENT, `control`) to every client in each `RADIO_UPDATE` and `SYNC`, as soon as it changes; the client caps an IDENT at 40 s.
+Each client reports `RadioInfo.unitId`, the aircraft's runtime object id (`LoGetPlayerPlaneId`), which the mission reads as the unit's `id_` (ticket 16 sends it as `objectId`; their equality is measured in game).
+The DCS mission API gives no player IFF.
+So tickets 17 and 18 go on.
 4. **The callsign**: the card is pre-filled with the callsign of the DCS slot, which the mission can read (`Unit.getCallsign`); the controller corrects it.
    The list offers the VEAF standard flights (Archer…), defined in the missions and globally at VEAF: **a list of settings global to the website**, managed in its admin (David: « une liste de paramètres globale au site, c'est le mieux »).
    The flight, then the number; or free text.

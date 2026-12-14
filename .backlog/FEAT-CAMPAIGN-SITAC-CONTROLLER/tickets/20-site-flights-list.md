@@ -1,6 +1,6 @@
 # 06 — The VEAF flights list in the website's admin
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 Type: feature
 Repository: `VEAF/website-2026`, admin and backend.
 

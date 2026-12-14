@@ -1,6 +1,6 @@
 # 03 — The gateway and the bot serve the transponder and the IDENT
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 Type: feature
 Repositories: `VEAF/VEAF-SRS-Gateway`, `VEAF/DCSServerBot` (campaign plugin)
 

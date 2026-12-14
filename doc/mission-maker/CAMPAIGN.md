@@ -224,6 +224,7 @@ Dans les deux cas, une écriture coupée laisse un fichier entier, et `campaign 
 
 Il faut `io` et `lfs` dans l'environnement des scripts de mission (`MissionScripting.lua` non assaini sur ces deux-là).
 C'est le cas des serveurs VEAF, qui n'assainissent que `os` et `loadlib` (mesuré le 2026-10-03).
+Sans `os`, la campagne lit l'heure réelle (début de mission, heure des pertes sur la carte) dans la date de modification d'un fichier `Logs\veafCampaign-clock.txt`, qu'elle réécrit au plus une fois par seconde.
 Sans `io` ou `lfs`, la mission le dit une fois et tourne quand même : la campagne ne peut simplement pas l'enregistrer.
 
 ### Récupérer le fichier sur un serveur {#fetch-state}

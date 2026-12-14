@@ -1630,10 +1630,11 @@ every second after each release (`RELEASE_TRACK_SECONDS`), to measure it on the 
 
 ### The VEAF servers sanitize `os` but leave `io` and `lfs` open: `os.time()` is nil in production {#veaf-servers-sanitize-os-not-io-lfs}
 
-Measured **2026-12-14**.
+Measured **2026-10-03**.
 
 The `MissionScripting.lua` of the VEAF production servers (`C:\DCS World OpenBeta Server\Scripts\MissionScripting.lua`,
-read 2026-12-14) runs `sanitizeModule('os')` and leaves `io` and `lfs` open. A mission script sees no `os` at
+measured 2026-10-03, read again 2026-12-14) runs `sanitizeModule('os')` and `sanitizeModule('loadlib')`, and leaves
+`io` and `lfs` open. A mission script sees no `os` at
 all: `os.time()`, `os.date()`, `os.getenv()` raise or, guarded, return nothing. No error otherwise: a script
 that tests for `os` and falls back to nil goes silently without. On a mission maker's PC `os` is usually open,
 so every test passes there.

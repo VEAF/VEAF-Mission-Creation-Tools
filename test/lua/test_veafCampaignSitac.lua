@@ -654,13 +654,17 @@ function TestCampaignSitac:test_each_side_has_its_credits_and_stock()
   veafCampaignEconomy = { credits = 1915 }
   veafCampaignLogistics = {
     active = true,
-    stock = function(side)
+    stock = function(side, pool)
+      if pool == "air" then
+        return ({ blue = 300, red = 120 })[side]
+      end
       return ({ blue = 600, red = 250 })[side]
     end,
   }
   local sitac = veafCampaign.stateTable().sitac
-  luaunit.assertEquals(sitac.sides.blue, { credits = 1915, resources = 600 })
-  luaunit.assertEquals(sitac.sides.red, { resources = 250 })
+  -- `resources` the ground stock, `air` the air stock (FEAT-CAMPAIGN-AIR-ECONOMY)
+  luaunit.assertEquals(sitac.sides.blue, { credits = 1915, resources = 600, air = 300 })
+  luaunit.assertEquals(sitac.sides.red, { resources = 250, air = 120 })
 end
 
 function TestCampaignSitac:test_without_economy_nor_resources_the_sides_are_empty()

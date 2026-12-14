@@ -56,11 +56,13 @@ function TestCampaignEconomySim:test_an_average_team_affords_a_hawk_within_two_e
 end
 
 function TestCampaignEconomySim:test_red_pays_its_sead_for_most_of_the_first_hour()
-  local hour = medianHour({ player = "average", strategy = "never", hours = 2 }, function(run)
-    return run.redDry.sead
+  -- FEAT-CAMPAIGN-AIR-ECONOMY: the SEAD is paid from the air stock, which a raid empties and the airbases refill, so
+  -- what counts is how long red can pay one, not when it first cannot (measured 2026-12-14: 94%, short for a few
+  -- minutes after its first raid, at 0 h 30)
+  local share = medianHour({ player = "average", strategy = "never", hours = 1 }, function(run)
+    return 1 - run.redShort.sead / run.air.beats
   end)
-  -- measured 1 h 00, after the first bomber raid
-  luaunit.assertTrue(hour >= 0.75, string.format("red cannot pay a SEAD from %.2f h", hour))
+  luaunit.assertTrue(share >= 0.75, string.format("red can pay a SEAD %d%% of its first hour", share * 100))
 end
 
 -- FIX-CAMPAIGN-ECONOMY-BALANCE 05: the upgrades, drawn from the real groups of veaf-units.yaml and priced unit by unit,
@@ -95,8 +97,9 @@ function TestCampaignEconomySim:test_the_simulator_plays_the_real_campaign()
   -- the kills reached the economy through the event handler, and red spent with its own decision code
   luaunit.assertTrue(run.counts.groundKills > 0)
   luaunit.assertTrue(run.ledger.credits.earned.kill_ground ~= nil or run.ledger.credits.earned.kill_sam ~= nil)
-  luaunit.assertNotNil(run.ledger.red.spent.flight)
+  luaunit.assertNotNil(run.ledger["red air"].spent.flight) -- what flies is paid from the air stock
   luaunit.assertNotNil(run.ledger.red.earned.production)
+  luaunit.assertNotNil(run.ledger["red air"].earned.production)
   luaunit.assertEquals(#run.rows, 1)
 end
 

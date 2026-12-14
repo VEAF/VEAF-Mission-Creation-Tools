@@ -33,7 +33,7 @@ From left to right:
 - the back arrow to the list of campaigns;
 - the campaign's name, its theatre and its server;
 - the eye: your view level. Hover over it to read what it shows you;
-- your side's credits and stock (and the enemy's in the game master view);
+- your side's credits and both its stocks, ground and air (and the enemy's in the game master view);
 - the map tools: ruler, markpoint, settings, and the radio if you are allowed to use it;
 - the **Real time** button, for the game master only;
 - the data freshness;

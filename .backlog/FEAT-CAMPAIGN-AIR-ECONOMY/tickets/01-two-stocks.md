@@ -1,6 +1,6 @@
 # 01 — Two stocks per side: air and ground
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 Repository: VMCT, `veafCampaignLogistics.lua`, `veafCampaignOps.lua`, `veafCampaign.lua` (save and settings).
 

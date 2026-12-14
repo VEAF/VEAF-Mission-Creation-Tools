@@ -27,7 +27,7 @@ Le mission maker, lui, décrit le théâtre une fois (zones, liaisons, usines) e
 ## Ce que la campagne fait toute seule {#what-it-does}
 
 - **Elle fait vivre le front.** L'ennemi contre-attaque par convoi, prend les zones neutres en hélicoptère, tient une CAP, frappe en CAS et en SEAD, et lance des raids de bombardiers.
-- **Elle fait payer l'IA.** Tout ce que l'ennemi engage se paie sur un stock de ressources que ses usines remplissent. Détruire une usine ou couper une route l'affaiblit.
+- **Elle fait payer l'IA.** Ce que l'ennemi engage au sol se paie sur un stock que ses usines remplissent, ce qu'il fait voler sur un stock que ses bases aériennes remplissent. Détruire une usine ou couper une route affaiblit ses troupes ; prendre ses bases vide son ciel.
 - **Elle remet les zones en état à un rythme lisible.** Les convois, les délais et la reconstruction sont décrits dans [Ravitaillement et reconstruction](supply.md).
 - **Elle garde le serveur léger.** Une zone loin des joueurs et du front dort : sa garnison n'est plus qu'une ligne de la sauvegarde.
 - **Elle se sauvegarde.** Un redémarrage reprend exactement où on en était.

@@ -884,11 +884,42 @@ local function ledgerTotals(account)
   return earned, spent
 end
 
+--- Copy `extra`'s keys onto `target`, a table into a table.
+local function mergeInto(target, extra)
+  for key, value in pairs(extra or {}) do
+    if type(value) == "table" and type(target[key]) == "table" then
+      mergeInto(target[key], value)
+    else
+      target[key] = value
+    end
+  end
+end
+
 --- Play one team, one strategy, one seed, for `hours` of play.
---- @param options table `{ player, strategy, seed, hours, rewards, fixture }`; `rewards` overrides `economy` settings
---- @return table `{ rows = { hourly }, firstPurchase, purchases, refused, counts, redDry = { sead, raid } }`
+--- @param options table `{ player, strategy, seed, hours, rewards, fixture, owners, dynamic, fighters, airLifetime }`;
+--- `rewards` overrides `economy` settings, `owners` the zones' owners by name, `dynamic` any setting; `fighters` the
+--- enemy fighters red's CAP is sized on (the opposition's level), `airLifetime` how long a flight lives, in seconds
+--- (FEAT-CAMPAIGN-AIR-ECONOMY 07)
+--- @return table `{ rows = { hourly }, firstPurchase, purchases, refused, counts, redDry = { sead, raid }, redShort, air }`
 function sim.run(options)
   sim.loadModules()
+  local getLevel, lifetime = veafOpposition.getLevel, sim.AIR_LIFETIME
+  if options.fighters then
+    veafOpposition.getLevel = function()
+      return options.fighters
+    end
+  end
+  sim.AIR_LIFETIME = options.airLifetime or lifetime
+  local ok, run = pcall(sim.play, options)
+  veafOpposition.getLevel, sim.AIR_LIFETIME = getLevel, lifetime
+  if not ok then
+    error(run, 0)
+  end
+  return run
+end
+
+--- `sim.run`'s play, once its stubs are in place.
+function sim.play(options)
   local player = sim.PLAYERS[options.player or "average"]
   local run = {
     seed = options.seed or 1,
@@ -902,11 +933,19 @@ function sim.run(options)
     serial = 0,
     counts = { groundKills = 0, airKills = 0, buildingKills = 0, deaths = 0, rescues = 0, captures = 0 },
     redDry = {},
+    -- the beats red could not pay each, from its air stock: it refills, so the first one says little
+    redShort = { sead = 0, raid = 0 },
+    -- the air economy, beat by beat: beats played, beats red concentrated, beats red flew fewer CAP than it wanted
+    air = { beats = 0, concentrated = 0, short = 0, bases = {} },
   }
   local fixture = sim.fixture(options.fixture)
   installWorld(run, fixture)
   local data = deepCopy(fixture.data)
+  for _, zone in ipairs(data.zones) do
+    zone.owner = (options.owners or {})[zone.name] or zone.owner
+  end
   data.dynamic = data.dynamic or {}
+  mergeInto(data.dynamic, deepCopy(options.dynamic or {}))
   data.dynamic.economy = data.dynamic.economy or {}
   for key, value in pairs(options.rewards or {}) do
     data.dynamic.economy[key] = value
@@ -963,15 +1002,27 @@ function sim.run(options)
     end
     for _, kind in ipairs({ "sead", "raid" }) do
       local price = kind == "sead" and veafCampaignOps.flightPrice("red", "sead") or veafCampaignOps.raidPrice("red", true)
-      if not run.redDry[kind] and price > 0 and not veafCampaign.canPay("red", price) then
-        run.redDry[kind] = now / 3600
+      if price > 0 and not veafCampaign.canPay("red", price, nil, "air") then
+        run.redDry[kind] = run.redDry[kind] or now / 3600
+        run.redShort[kind] = run.redShort[kind] + 1
       end
+    end
+    run.air.beats = run.air.beats + 1
+    local base = veafCampaignOps.priorityBase("red")
+    if base then
+      run.air.concentrated = run.air.concentrated + 1
+      run.air.bases[base] = true
+      run.air.firstConcentrated = run.air.firstConcentrated or now / 3600
+    end
+    if veafCampaignOps.flightsUp("red", "cap") < veafCampaignOps.wantedCaps() then
+      run.air.short = run.air.short + 1
     end
     local hour = math.floor(now / 3600)
     if hour > lastHour then
       lastHour = hour
       local earned, spent = ledgerTotals("credits")
       local redEarned, redSpent = ledgerTotals("red")
+      local _, redAirSpent = ledgerTotals("red air")
       table.insert(run.rows, {
         hour = hour,
         credits = veafCampaignEconomy.credits,
@@ -981,10 +1032,14 @@ function sim.run(options)
         redEarned = redEarned - before.red,
         redSpent = redSpent - before.redSpent,
         blue = veafCampaignLogistics.stock("blue"),
+        redAir = veafCampaignLogistics.stock("red", "air"),
+        redAirSpent = redAirSpent - (before.redAirSpent or 0),
+        redAirLost = veafCampaignLogistics.counters.airLost.red or 0,
+        redAirPerHour = veafCampaignLogistics.productionPerHour("red", "air"),
         captures = run.counts.captures,
         groundKills = run.counts.groundKills,
       })
-      before = { credits = earned, creditsSpent = spent, red = redEarned, redSpent = redSpent }
+      before = { credits = earned, creditsSpent = spent, red = redEarned, redSpent = redSpent, redAirSpent = redAirSpent }
     end
   end
   run.ledger = veafCampaignEconomy.ledger

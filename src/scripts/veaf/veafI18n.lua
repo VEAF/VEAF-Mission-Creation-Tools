@@ -2401,8 +2401,8 @@ veaf.i18nCatalog = {
   },
   ["campaign.raid.sent"] = { fr = "Raid de bombardiers : départ de %s vers %s.", en = "Bomber raid: leaving %s for %s." },
   ["campaign.network.header"] = {
-    fr = "Ressources : %d points, production %d par heure. Réseau d'approvisionnement :",
-    en = "Resources: %d points, making %d an hour. Supply network:",
+    fr = "Ressources sol : %d points, production %d par heure. Ressources air : %d points, production %d par heure. Réseau d'approvisionnement :",
+    en = "Ground resources: %d points, making %d an hour. Air resources: %d points, making %d an hour. Supply network:",
   },
   ["campaign.network.zone"] = { fr = "- %s : %d min depuis %s", en = "- %s: %d min from %s" },
   ["campaign.network.cut"] = { fr = "- %s : coupée du réseau", en = "- %s: cut off" },
@@ -2496,8 +2496,8 @@ veaf.i18nCatalog = {
   ["menu.campaign.warehouse_unload"] = { fr = "Décharger l'armement", en = "Unload weapons" },
   ["menu.campaign.warehouse_cargo"] = { fr = "Armement à bord", en = "Cargo" },
   ["campaign.check.resources"] = {
-    fr = "ressources : bleu %d (+%d/h), rouge %d (+%d/h) ; dépensé bleu %d, rouge %d",
-    en = "resources: blue %d (+%d/h), red %d (+%d/h); spent blue %d, red %d",
+    fr = "ressources : bleu sol %d (+%d/h), air %d (+%d/h), rouge sol %d (+%d/h), air %d (+%d/h) ; dépensé bleu %d, rouge %d",
+    en = "resources: blue ground %d (+%d/h), air %d (+%d/h), red ground %d (+%d/h), air %d (+%d/h); spent blue %d, red %d",
   },
   ["campaign.check.resources_off"] = {
     fr = "ressources : non comptées (resources.enabled: false)",

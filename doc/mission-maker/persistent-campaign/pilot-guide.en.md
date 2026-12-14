@@ -142,7 +142,8 @@ The details, with the delays, are in [Resupply and rebuilding](supply.en.md).
 
 ## Destroying what keeps the enemy alive {#hit-the-enemy}
 
-- **Factories.** Destroying their buildings, by bomb or with the sappers, deprives the enemy of production. It commits less CAP, fewer strikes and fewer reinforcements.
+- **Factories.** Destroying their buildings, by bomb or with the sappers, deprives the enemy of production. It commits fewer convoys, reinforcements and garrisons.
+- **Airbases.** Everything the enemy flies (CAP, strikes, SEAD, raids, helicopters) is paid from what its airbases make. Take them or destroy their buildings: its sky empties. Short of aircraft, it pulls its fighters back over a single base, and leaves the rest of the front uncovered.
 - **Sappers.** Drop the CTLD "Sappers" group within 5 km of an enemy factory's buildings: it walks there, places its charges, and they blow 2 minutes later. Each building destroyed earns 100 credits.
 - **Convoys.** An enemy convoy is announced when it leaves, with its axis on the map: it is a target. Destroyed on the way, it resupplies nothing.
 - **Enemy resupply and capture helicopters** are announced too: intercept them. When one of them rebuilds a factory building, the "Intelligence" announcement tells you when it arrives.

@@ -132,6 +132,7 @@ def campaign_next(
                     floor=t("cmd.campaign_next.economy_floor") if economy.floor_applied else "",
                 )
             )
+            console.print(t("cmd.campaign_next.economy_air", airbases=economy.airbases, per_hour=economy.air_per_hour))
         if report.deck:
             console.print(t("cmd.campaign_briefing.done", path=report.deck, pdf=report.deck.with_suffix(".pdf")))
         if report.mission_deck:

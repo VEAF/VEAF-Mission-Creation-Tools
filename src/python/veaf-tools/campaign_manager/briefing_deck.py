@@ -358,7 +358,7 @@ def _mission_page(campaign: CampaignDefinition, prose: BriefingProse | None, mis
     return Page(t("campaign.deck.title.mission", mission=mission, title=page.title), blocks)
 
 
-def _live_front(campaign: CampaignDefinition) -> tuple[str, ...]:
+def _live_front(campaign: CampaignDefinition, state: CampaignState) -> tuple[str, ...]:
     """What the enemy does on its own in a persistent campaign, as the `dynamic:` block leaves it.
 
     The defaults are the runtime's (`veafCampaign.lua`): red attacks and resupplies, bombers fly,
@@ -366,6 +366,7 @@ def _live_front(campaign: CampaignDefinition) -> tuple[str, ...]:
 
     Args:
         campaign: The validated persistent campaign.
+        state: Who holds what when the mission starts, for the airbases each side's air stock comes from.
 
     Returns:
         The annex's lines on the living front.
@@ -382,6 +383,11 @@ def _live_front(campaign: CampaignDefinition) -> tuple[str, ...]:
         lines.append(t("campaign.deck.annex.live_bombers"))
     if (dynamic.get("resources") or {}).get("enabled", True):
         lines.append(t("campaign.deck.annex.live_resources"))
+        own, theirs = (
+            sum(1 for zone in campaign.zones if zone.location.airfield and state.zones[zone.name].owner == side)
+            for side in (campaign.player_side, enemy)
+        )
+        lines.append(t("campaign.deck.annex.live_air_stock", own=own, enemy=theirs))
     lines.append(t("campaign.deck.annex.live_shop"))
     return tuple(lines)
 
@@ -399,7 +405,7 @@ def _annex_page(campaign: CampaignDefinition, state: CampaignState) -> Page:
                         t("campaign.deck.annex.garrison_persistent"),
                     ),
                 ),
-                Block(t("campaign.deck.heading.annex_live"), _live_front(campaign)),
+                Block(t("campaign.deck.heading.annex_live"), _live_front(campaign, state)),
                 Block(t("campaign.deck.heading.annex_continuity"), (t("campaign.deck.annex.continuity_persistent"),)),
             ],
         )

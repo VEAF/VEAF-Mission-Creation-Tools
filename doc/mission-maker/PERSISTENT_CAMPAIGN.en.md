@@ -29,7 +29,7 @@
   Every airfield of the campaign has its slots ready from the build, even those the players' side does not hold yet (see [Building the mission](#build)).
   The campaign alone decides who owns an airfield: DCS's own capture of an airbase by the units around it is turned off on every airfield of the map.
 - **The front moves on its own**: the enemy [counter-attacks](#front), reinforces its zones by helicopter, and sends CAP, strikes and [bombers](#bombers).
-- **The enemy pays for what it sends** with the [resources](#resources) its factories make: destroying its [factories](#zone-kinds) or cutting its [supply network](#network) grounds its CAP in the end.
+- **The enemy pays for what it sends** from [two stocks](#air-stock): its factories and depots pay for its ground forces, its airbases for everything that flies. Destroying its [factories](#zone-kinds) or cutting its [supply network](#network) weakens its troops; taking or destroying its airbases empties its sky. Short of aircraft, it [falls back](#concentration) on a single base.
 - **The map is tinted** by side, each zone holding the [territory](#territory) nearest to it, and the front reads between the two colours.
 - **Every announcement says who speaks**: "Blue command:" (or red) for what a side does or suffers, "Intelligence:" for what is learnt of the enemy — a convoy or a helicopter leaving, a raid inbound.
 - **An enemy column is recalled to the pilots who arrive**: a player taking a slot gets, for his group only, the enemy columns already reported to his side and still on the road, with their distance to their target. A reported assault column that comes within `intel_close_km` (15 km) of its target is announced once to the side it attacks ("An enemy column is 14 km from Jisr al-Shughur."); the distance is measured every `convoy_report_seconds`, so the alert may come a little closer in.
@@ -366,6 +366,7 @@ economy:
 - Every mission must hold at least one enemy factory: `campaign validate` refuses a sector without one, because the players must have a factory to destroy.
 - `resources.start` and `resources.background_per_hour` also take a number per side: `{ blue: 800, red: 300 }`. The players' side keeps what the campaign declares.
 - `campaign next` prints the computed economy, and the MCP action returns it in its `economy` field.
+- The [air stock](#air-stock) is not carried from one mission to the next: the runtime computes its start and follows the bases as they change hands. `campaign next` only says how many airbases the enemy holds at the start and what they make (`airbases`, `air_per_hour` in the `economy` field).
 
 ## The save {#save}
 
@@ -498,7 +499,7 @@ sitac = {
 - `territory` gives each zone's **cell** (the tinted territory of the F10 map): `zone`, `owner` and `polygon`, a list of `{ lat, lon }` points (Leaflet's order). The cells come from the same computation as the front; their outer edge is the box around the zones, widened by `territory.margin`.
 - `convoys` lists the convoys still on the road, assault and supply alike (without saying which); `units` counts their vehicles alive; `group` is the convoy's group name, the same as the `group` of its vehicles in `units`. The website uses it to place each convoy's truck at its lead vehicle, even when two convoys of one side head for the same zone.
 - `player_side` says which side is the players' (`"blue"` or `"red"`, the `player_side` of `campaign.yaml`): the bot and the website use it to choose the stock, the units and the supply they show the public; when it is absent they take blue.
-- `sides` gives the players' side's credits and each side's resources, when they are counted.
+- `sides` gives the players' side's credits and each side's resources, when they are counted: `resources` the ground stock, `air` the [air stock](#air-stock), and `priority_base` the base the side [concentrates](#concentration) on, while it does.
 - `units` lists the units the map can place: `{ side, kind, type, role, group, lat, lon, mgrs, zone, detected }`, plus `route` on the first vehicle of each convoy.
   `kind` is `garrison` (a living unit of the garrison of a zone held by a side, at its **current** position in the world when its zone is awake; at its recorded point when the zone sleeps or the unit is not in the world yet; a neutral zone has none) or `convoy` (a vehicle of a convoy under way; `zone` is its destination, `route` the two ends of the axis the F10 map draws, as `[lat, lon]` pairs) or `aircraft` (an enemy AI aircraft in flight, [below](#sitac-aircraft)).
   A destroyed unit is no longer there: it moves to `losses` ([below](#sitac-losses)).
@@ -506,7 +507,7 @@ sitac = {
   `detected` is true for the players' side; for the other side it is the zone's reveal at the time of the save (garrison) or whether the players were told of the convoy. The file is not public: the bot filters by access level.
 - `mgrs`, on every unit and every entry of `zones`, is the string DCS computes with `coord.LLtoMGRS` to 1 m (grid zone, 100 km square, then easting and northing as 5 + 5 digits), for example `37S BV 12345 67890`: the site displays it without converting anything.
 - `supply` gives, **per side** (`blue`, `red`), the supply network: `{ stock, per_hour, factories, routes, deliveries }`.
-  `stock` and `per_hour` are the resource points and the production per hour; `sides[side].resources` stays as it is for the other readers.
+  `stock` and `per_hour` are the ground stock's points and its production per hour, `air_stock` and `air_per_hour` the air stock's; `sides[side].resources` stays as it is for the other readers.
   `factories` lists the side's factories: `{ zone, standing, total }` (buildings standing and total).
   `routes` gives, for each zone of the side, `{ zone, source, kind, delay }`: the zone that supplies it, its kind (`factory` or `depot`) and the delay in **seconds**; a zone no source reaches is `{ zone, cut_off = true }`, with no source.
   `deliveries` lists what is on its way: `{ zone, source, how, phase, eta, cost, route }`.
@@ -697,7 +698,7 @@ Its garrison comes group by group, about `wake_units_per_beat` (10) units per be
   It engages our combat airplanes; a helicopter or an attack airplane it detects is engaged only on a draw of `air.cap_helicopter_chance` (25 %), made once per aircraft, as Foothold's `InvisibleA10` option.
   Since 2026-12-13 it keeps one per fighter (one per two before): Foothold keeps two for one player, three for two. Its default CAP is a MiG-29S with four R-77, as Foothold's: on 2026-12-12 the CAP's MiG-29A fired only R-60s and R-73s before Rex's F-15E shot them down from 30 km.
   It also **goes for** a player it would engage who is out of its circle but within 30 km of it (`CAP_COMMIT_MARGIN`), and lets go when he leaves that distance; it does not follow him under the air defence of our zones. Before 2026-12-01 it engaged only what its own radar showed inside the circle (22 km over Hama), and a player at 40 km was never met. At most `air.max_flights` (6) flights are up at once, strikes and CAP together.
-- **Light sweeps**: with no fighter up, every minute a roll of `air.sweep_chance` (20 %) may send one light aeroplane (`air.<side>.sweep`: an L-39ZA with two R-60M by default; a Su-25 needs a loadout of the shipped list) after the nearest helicopter or attack airplane within 50 km of a zone of the enemy side, from its nearest usable airfield. It is paid from the side's stock like any sortie, and `air.sweep_cooldown_seconds` (1,800 s) must pass before the next one. It attacks that player's group only.
+- **Light sweeps**: with no fighter up, every minute a roll of `air.sweep_chance` (20 %) may send one light aeroplane (`air.<side>.sweep`: an L-39ZA with two R-60M by default; a Su-25 needs a loadout of the shipped list) after the nearest helicopter or attack airplane within 50 km of a zone of the enemy side, from its nearest usable airfield. It is paid from the side's [air stock](#air-stock) like any sortie, and `air.sweep_cooldown_seconds` (1,800 s) must pass before the next one. It attacks that player's group only.
 - **Strikes**: every `air.strike_seconds` (900 s), a CAS strike (on the zone with the most units) or a SEAD strike (on the one with the most air defence), in turn, on a zone bordering the enemy's territory.
   A CAS strike leaves out a zone under a measured air defence of 15 km or more (a Hawk, an SA-6), the zone's own or a neighbour's: that is the SEAD's job.
   A strike opens fire only on its zone's ground units (ROE open fire, not weapons free), even with air-to-air missiles on board: on 2026-11-22 a Su-25, weapons free, shot the AWACS down with its R-60M.
@@ -742,7 +743,7 @@ The players' enemy keeps its CAP whatever the list says: it is sized on the play
 - **Where**: over our front zone nearest the enemy fighters, from our nearest airfield.
   Its circle stops 15 km short of the enemy air defence's reach, as the enemy CAP's does.
   It goes for an enemy fighter within 30 km of its circle.
-- **Who pays**: the side's resource stock, at the price of its aircraft (`air.<side>.cap`, two F-15C by default for blue).
+- **Who pays**: the side's [air stock](#air-stock), at the price of its aircraft (`air.<side>.cap`, two F-15C by default for blue).
   The players' credits are not used.
   A flight stuck on the ground is taken away, and its price goes back to the stock.
 - **The players are told** when it leaves: "Friendly CAP up: 2 F-15C take off from Kobuleti to cover Poti within 30 km."
@@ -750,9 +751,9 @@ The players' enemy keeps its CAP whatever the list says: it is sized on the play
 
 Three safeguards keep it from emptying the stock, as DCS's AI often loses its aircraft:
 
-- **A budget per hour**: a side's automatic sorties spend at most `resources.auto_share` (25%) of its stock over a sliding hour.
+- **A budget per hour**: a side's automatic sorties spend at most `resources.auto_share` (25%) of its air stock over a sliding hour; that stock counts an hour of its bases' production too, without which 25% of the 220 starting points would not pay a CAP of 60.
   Beyond that, `dcs.log` says so once: `blue sends no CAP: its automatic sorties spent their 25% of the stock this hour`.
-- **The reserve**: as every sortie of the AI, it does not leave if the stock would drop below `resources.reserve` (100).
+- **The reserve**: as every sortie of the AI, it does not leave if the air stock would drop below `resources.reserve` (100).
 - **A back-off after failures**: a CAP shot down, or stuck on the ground, with no kill counts as a failure.
   After `route_failures` (2) failures in a row over a zone, the side sends no CAP there for `route_failure_seconds` (3,600 s), and takes its next front zone if it has one.
   A CAP that shot an aircraft down clears the count; a CAP back home with no loss counts for nothing.
@@ -946,7 +947,8 @@ To take a depot: destroy its buildings first, or it repairs its garrison itself;
 
 ## The AI's resources {#resources}
 
-Each side has **one stock of resource points** (`resources.start`, 1,000), saved with the campaign, and **everything the AI puts into play is paid from it** at the price of its units: the garrison of a captured zone, a reinforcement by the [network](#network), an assault convoy, a supply helicopter, a CAP, a strike, the Hunter, a [bomber raid](#bombers).
+Each side has **one stock of resource points** (`resources.start`, 1,000), saved with the campaign, and **everything the AI puts into play on the ground is paid from it** at the price of its units: the garrison of a captured zone, a reinforcement by the [network](#network), an assault convoy.
+What flies (a supply helicopter, a CAP, a strike, the Hunter, a [bomber raid](#bombers)) is paid from a second stock, the [air stock](#air-stock), which the airbases make.
 An empty stock sends nothing: a sortie leaves only if the stock stays above `resources.reserve` (100) once it is paid, so that the AI keeps what it needs to rebuild its zones.
 A captured zone its side cannot pay gets a token garrison, and so does a zone taken by helicopters alone.
 A [paid spawn](#paid-spawns) can take the stock below zero: the AI then pays for nothing, sortie nor reinforcement, until production brings it back up.
@@ -1001,6 +1003,48 @@ These are starting values, to be tuned on a server: one factory pays for about o
 Credits stay the players': what they buy does not come out of the resources, and what survives of a purchase is added to them at the next load.
 `resources.enabled: false` makes the AI free and unlimited, as before.
 
+### The air stock {#air-stock}
+
+Since 2026-12-14, each side has **two stocks**:
+
+| Stock | What makes it | What it pays for |
+|---|---|---|
+| **ground** (`resources`) | the background production, the factories, carried by the depots | garrisons, network reinforcements, convoys, paid ground spawns |
+| **air** | the airbases the side holds | everything the AI flies: CAP, strikes, SEAD, sweeps, the Hunter, bomber raids, the AI's helicopters |
+
+One stock never pays for the other, and the reserve (`resources.reserve`) holds for each.
+Taking or destroying the enemy's airbases therefore empties its sky; its factories and depots only feed its ground forces.
+
+- **Production**: each airfield zone a side holds makes `air.per_base_per_hour` (120) points an hour, times the share of its buildings standing when it has any.
+  A base taken produces for the taker from the next status line.
+- **The start**: `air.start`, or when it is left out, the reserve plus the dearest of two of the side's CAP and its SEAD.
+  On Oronte, red starts with 100 + 200 = 300 points: its SEAD (200) costs more than two CAP (120).
+- **The ceiling**: `air.stock_max`, or when it is left out, the reserve plus the dearest of three CAP (or every CAP the side keeps up, when it wants more) and a whole raid (bomber, BARCAP and SEAD), when bombers fly.
+  What goes over the ceiling is lost, and counted: a side does not hoard while nobody plays, to release ten flights when the players arrive.
+  The session summary writes it on a `lost` line.
+- **An old save**, from before the two stocks, holds one number per side: on loading, `resources.air_share` (40%) of it goes to the air stock, the rest to the ground stock, and `dcs.log` says so.
+
+Each `air` setting above takes one number for both sides, or one per side: `{ blue: 400, red: 250 }`.
+
+The status line of `dcs.log` gives both stocks: `red: 10 zones, ground 861 (+240/h), air 300 (+720/h), …`.
+
+### A side short of aircraft concentrates {#concentration}
+
+A side whose air stock no longer keeps its CAP up **concentrates its defence** on a priority base:
+
+- **When**: the price of the CAP it wants up (one at least) is more than its air stock, less the reserve, plus what its bases make in `air.concentrate_horizon_minutes` (15) minutes.
+  It stops when its air stock alone pays those CAP above the reserve.
+- **Which base**: its airbase that makes the most; on a tie, the nearest to an enemy zone.
+  It keeps it while it holds it.
+- **What changes**:
+  1. its CAP patrols over that base only;
+  2. it sends no strike, sweep or raid any more (a bought raid still leaves);
+  3. its network supplies that base first;
+  4. only that base draws its point defence; its other zones go without.
+- **How to read it**: `dcs.log` writes `[CAMPAIGN DECISION] red concentrates its defence on [Hama]: …` then `red no longer concentrates its defence …`; the status line adds `, concentrated on [Hama]`; the web map's block gives `priority_base`, which the game master's map marks.
+
+The values (120, 15, and the computed start and ceiling) come from a simulation on the Oronte save of 2026-12-13 (`poetry run campaign-sim air`): see ticket 07 of lot `FEAT-CAMPAIGN-AIR-ECONOMY`.
+
 ## The supply network {#network}
 
 > A step-by-step explanation, with diagrams: [Resupply and rebuilding](persistent-campaign/supply.en.md).
@@ -1022,7 +1066,7 @@ A side's factories feed its zones hop by hop, along the connections, and only th
   **The delay starts when the zone is quiet**: it no longer runs alongside `network.under_fire_seconds` (300 s), it adds to it. **A damaged factory starts later**: `network.damaged_factory_seconds` (300 s) per destroyed building is added to the start of all its deliveries, to itself as to its neighbours. A zone that feeds itself adds `network.staging_seconds` (120 s). After the last loss of a factory that feeds itself: 7 min (3 of 3 buildings), 12 min (2 of 3), 17 min (1 of 3). The 5 min slope is a first value, to tune on the server.
   A zone lost meanwhile receives nothing and the convoy turns back; a delivery with nothing left to repair, or what it did not spend, goes back to the stock.
   Players who fly logistics go faster: a crate, troops or a helicopter reinforce at once, without waiting for the network; the units brought back are paid from the stock, at their spawn price (see **Resupply** in [A front that moves on its own](#front)).
-- **A zone cut off** from every factory and depot is **no longer repaired** by the network: no convoy leaves for it. The players' own supplies (crates, troops, helicopter) still work, and so does the AI's supply helicopter: it is paid from the side's shared stock, with no factory, as long as that stock covers its price and the reserve. Destroying the factory therefore does not leave the zone damaged: the helicopter must also be shot down, or the stock emptied, which only the background production (`resources.background_per_hour`) then feeds. Setting `network.isolated_seconds` (absent by default) brings the repair back, after that delay and from the background production.
+- **A zone cut off** from every factory and depot is **no longer repaired** by the network: no convoy leaves for it. The players' own supplies (crates, troops, helicopter) still work, and so does the AI's supply helicopter: it is paid from the side's [air stock](#air-stock), with no factory, as long as that stock covers its price and the reserve. Destroying the factory therefore does not leave the zone damaged: the helicopter must also be shot down, or the air stock emptied, by taking or destroying the side's airbases. Setting `network.isolated_seconds` (absent by default) brings the repair back, after that delay and from the background production.
 - **The factory that feeds a cluster of zones can be read**: the network menu says "factory, feeds X, Y" on its line and "N min from the Z factory" on each zone's; the F10 map adds "feeds X, Y" to the factory's label.
 
 F10 → Other → VEAF → Campaign → **Supply network** gives the players their stock, their production, and for each of their zones its delay or "cut off".
@@ -1107,7 +1151,7 @@ With no defence to put out, no SEAD and no hold: the bomber climbs toward a poin
 On 2026-12-08, given its target from take-off, a B-1B flew its whole raid at 930 m and never climbed.
 
 No escort by default: the BARCAP holds the approach, and the last leg is the players' interception window; `bombers.escort: true` gives it one back.
-The package is paid whole, from the resources, or does not leave.
+The package is paid whole, from the [air stock](#air-stock), or does not leave.
 The players are told at once, and the [task board](#tasks) posts an intercept task.
 One raid of a side in the air at a time.
 
@@ -1331,11 +1375,11 @@ garrison_types:
 | `helicopter` | `{red: Mi-8MT, blue: UH-1H}` | each side's helicopter type |
 | `supply_crate` | `Zone supplies` | the name of the CTLD 2 crate that resupplies |
 | `hunter` | `{enabled: true, ground_kills: 8, air_kills: 4, chance: 10}` | the Hunter |
-| `air` | see [enemy air](#air) | `strike_seconds` (900), `max_flights` (6), `cap_per_players` (1), `cap_helicopter_chance` (25), `sweep_chance` (20), `sweep_cooldown_seconds` (1800), `skill` (`Excellent`), and each side's aircraft (`cap`, `cas`, `sead`, `bomber`, `sweep`) |
+| `air` | see [enemy air](#air) and [the air stock](#air-stock) | `strike_seconds` (900), `max_flights` (6), `cap_per_players` (1), `cap_helicopter_chance` (25), `sweep_chance` (20), `sweep_cooldown_seconds` (1800), `skill` (`Excellent`), `start` (computed), `per_base_per_hour` (120), `stock_max` (computed), `concentrate_horizon_minutes` (15), and each side's aircraft (`cap`, `cas`, `sead`, `bomber`, `sweep`) |
 | `economy` | see [the shop](#shop) | `start_credits`, `kill_ground`, `kill_sam` (30), `kill_air` (50), `kill_building` (100), `rescue` (200), `capture`, `delivery`, `prices`, `tanker`, `credits_per_point` (6), `demolition` (100), `warehouse_delivery` (50), `landing_share` (50), `upgrades_per_zone` (2) |
 | `tasks` | see [the tasks](#tasks) | `count`, `refresh_seconds`, `air_kills`, `rewards` (`attack`, `capture`, `resupply`, `air`, `intercept`) |
 | `intel` | see [intelligence](#intel) | `hidden`, `seconds`, `overflight_altitude`, `spy_troops`, `spy_range` |
-| `resources` | see [the resources](#resources) | `enabled` (true), `start` (1000), `background_per_hour` (60), `reserve` (100), `auto_share` (25), `prices` |
+| `resources` | see [the resources](#resources) | `enabled` (true), `start` (1000), `background_per_hour` (60), `reserve` (100), `auto_share` (25), `air_share` (40), `prices` |
 | `factory` | see [the factories](#zone-kinds) | `buildings` (3), `per_hour` (180), `types`, `rebuild_seconds` (1800) |
 | `network` | see [the network](#network) | `hop_seconds` (600), `convoy_units` (6), `isolated_seconds` (absent), `depot_store` (4), `max_deliveries` (3), `under_fire_seconds` (300), `damaged_factory_seconds` (300), `staging_seconds` (120), `threat_radius` (5000), `depot_buildings` (3), `depot_types`, `depot_rebuild_seconds` (2700) |
 | `demolition` | see [demolition](#demolition) | `troops` (`Sappers`), `range` (5000), `fuse` (120) |
@@ -1372,6 +1416,7 @@ These are written and tested outside DCS, not yet measured in game:
 - a zone upgrade bought (a Hawk battery on Hatay): placed in the zone, there after a restart, and the third one refused;
 - a garrison's vehicles driving about their zone and scattering when hit, a zone still repaired and taken as before;
 - the SAM sites under Skynet: one `[CAMPAIGN SKYNET]` line per SAM group as its zone wakes, `Hatay SAM` in a group of its own, Hatay's Gepard and Avenger still firing, and a red site going dark under an anti-radiation missile, then lighting up again;
-- a SEAD flight bought on Aleppo: it takes off from Hatay or Gaziantep and engages Aleppo's air defence, and a second SEAD is refused while it flies.
+- a SEAD flight bought on Aleppo: it takes off from Hatay or Gaziantep and engages Aleppo's air defence, and a second SEAD is refused while it flies;
+- the [two stocks](#air-stock): the status line gives them after 5 minutes, a base taken lowers the air production of the side that loses it, and a side short of aircraft writes its [concentration](#concentration) line.
 
 See also the [`veafCampaign` module reference](scripts/veafCampaign.en.md).

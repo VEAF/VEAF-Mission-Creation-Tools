@@ -199,13 +199,23 @@ veafCampaign.DYNAMIC_DEFAULTS = {
     cap_helicopter_chance = 25,
     sweep_chance = 20,
     sweep_cooldown_seconds = 1800,
+    -- FEAT-CAMPAIGN-AIR-ECONOMY (David, 2026-12-13): the air stock, made by the airbases and paying everything the AI
+    -- flies. `per_base_per_hour` each airfield zone a side holds makes, by the share of its buildings standing when it
+    -- has any; `start` and `stock_max`, left out, are computed per side (`veafCampaignLogistics.airStart`, `airCeiling`);
+    -- a side concentrates its defence on one base when its CAP cost more than its air stock and
+    -- `concentrate_horizon_minutes` of its air production (30 in the PRD, 15 after ticket 07's simulation: at 30, red
+    -- with half its bases against three fighters was short of CAP 95% of the time and never concentrated). Each may be
+    -- given per side, `{ blue = n, red = n }`
+    per_base_per_hour = 120,
+    concentrate_horizon_minutes = 15,
   },
   -- the V1.5 (tickets 11 to 18)
   -- start, background and factory output raised on 2026-11-17: on the first server evening red ran dry after
   -- 1 h 20 (no raid, SEAD or CAP), its two garrisons taken by helicopter having cost it 128 points of 225
   -- `auto_share`: the percentage of its stock a side's automatic sorties of the PRD of FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12
   -- (the friendly CAP) spend in an hour at most (David, 2026-12-13: "que ça ne vide pas les stocks en boucle")
-  resources = { enabled = true, start = 1000, background_per_hour = 60, reserve = 100, auto_share = 25, prices = {} },
+  -- `air_share`: the percentage of a save's single stock (before FEAT-CAMPAIGN-AIR-ECONOMY) that goes to the air stock on load
+  resources = { enabled = true, start = 1000, background_per_hour = 60, reserve = 100, auto_share = 25, air_share = 40, prices = {} },
   -- `rebuild_seconds`: a destroyed building stays destroyed this long, a supply helicopter notwithstanding
   -- (FEAT-CAMPAIGN-SUPPLY-STAGING 03)
   factory = { buildings = 3, per_hour = 180, types = { "Workshop A", "Tech combine", "Tech hangar A" }, rebuild_seconds = 1800 },
@@ -380,29 +390,31 @@ function veafCampaign.garrisonPrice(garrison)
   return veafCampaign.unitsPrice(units)
 end
 
---- Whether a side's AI can pay `cost` from its resources (ticket 12). Always true when nothing counts
+--- Whether a side's AI can pay `cost` from one of its stocks (ticket 12). Always true when nothing counts
 --- them: an episodic campaign, or `resources.enabled: false`.
 --- @param side string "blue" or "red"
 --- @param cost number points
 --- @param mode string|nil nil for a sortie, which keeps `resources.reserve`; "essential" down to zero
-function veafCampaign.canPay(side, cost, mode)
+--- @param pool string|nil "air" for what flies, "ground" (when nil) for the rest (FEAT-CAMPAIGN-AIR-ECONOMY)
+function veafCampaign.canPay(side, cost, mode, pool)
   local logistics = veafCampaignLogistics
   if not (logistics and logistics.active) then
     return true
   end
-  return logistics.canPay(side, cost, mode)
+  return logistics.canPay(side, cost, mode, pool)
 end
 
---- Pay `cost` from a side's resources, when it can (see `canPay`); "partial" pays what is there.
+--- Pay `cost` from one of a side's stocks, when it can (see `canPay`); "partial" pays what is there.
 --- @param what string|nil what for, for the log
 --- @param kind string|nil what for, for the session's books (`veafCampaignEconomy.book`): `flight`, `convoy`...
+--- @param pool string|nil "air" for what flies, "ground" (when nil) for the rest (FEAT-CAMPAIGN-AIR-ECONOMY)
 --- @return boolean whether it was paid
-function veafCampaign.pay(side, cost, mode, what, kind)
+function veafCampaign.pay(side, cost, mode, what, kind, pool)
   local logistics = veafCampaignLogistics
   if not (logistics and logistics.active) then
     return true
   end
-  return logistics.pay(side, cost, mode, what, kind)
+  return logistics.pay(side, cost, mode, what, kind, pool)
 end
 
 --- Tell a side a piece of campaign news, saying who speaks (David, 2026-11-16: "the announcements say nothing of
@@ -1074,10 +1086,23 @@ function veafCampaign.composeHelicopterGarrison(name, center, radius, count, sid
   return units
 end
 
+--- The point defence launchers a garrison drawn in a zone gets (`garrison.point_defense`): the side's own, but only
+--- at its priority base while it concentrates its defence (FEAT-CAMPAIGN-AIR-ECONOMY 05).
+--- @param owner string
+--- @param zoneName string
+--- @return number
+function veafCampaign.pointDefenseFor(owner, zoneName)
+  local base = veafCampaignOps and veafCampaignOps.priorityBase and veafCampaignOps.priorityBase(owner)
+  if base and base ~= zoneName then
+    return 0
+  end
+  return veafCampaign.sideSetting("garrison", "point_defense", owner) or 0
+end
+
 --- The size class a draw uses: the zone's own with the side's point defence (`garrison.point_defense`), or the
 --- smallest one when the reserve it takes from is empty — a side with nothing left in reserve can only scrape a
 --- token garrison together.
-local function sizeForDraw(size, reserve, owner)
+local function sizeForDraw(size, reserve, owner, zoneName)
   if reserve and reserveTotal(reserve) == 0 then
     return {
       size = 1,
@@ -1092,7 +1117,7 @@ local function sizeForDraw(size, reserve, owner)
   for key, value in pairs(size) do
     drawn[key] = value
   end
-  drawn.point_defense = veafCampaign.sideSetting("garrison", "point_defense", owner) or 0
+  drawn.point_defense = veafCampaign.pointDefenseFor(owner, zoneName)
   return drawn
 end
 
@@ -1125,7 +1150,7 @@ function VeafCampaignZone:drawGarrison(reserve, soldiers)
     end
     table.insert(placedGroups, { name = self.name .. " garrison", units = units })
   else
-    local size = sizeForDraw(self.entry.size, reserve, self.entry.owner)
+    local size = sizeForDraw(self.entry.size, reserve, self.entry.owner, self.name)
     local units = veafCampaign.composeGarrison(self.name .. " garrison", center, radius, size, side)
     table.insert(placedGroups, { name = self.name .. " garrison", units = units })
     -- the batteries a zone asks for, each its own group, named so that the briefings and the wake order can tell them
@@ -5778,8 +5803,12 @@ function veafCampaign.sitacTable(withoutUnits)
   for side in pairs(veafCampaign.SIDES) do
     sides[side] = {}
     if veafCampaignLogistics and veafCampaignLogistics.active and veafCampaignLogistics.stock then
+      -- `resources` stays the ground stock for the older readers; `air` is the air stock (FEAT-CAMPAIGN-AIR-ECONOMY)
       sides[side].resources = veafCampaignLogistics.stock(side)
+      sides[side].air = math.floor(veafCampaignLogistics.stock(side, "air"))
     end
+    -- the base a side short of air concentrates its defence on, while it does (FEAT-CAMPAIGN-AIR-ECONOMY 05)
+    sides[side].priority_base = veafCampaignOps and veafCampaignOps.priorityBase and veafCampaignOps.priorityBase(side) or nil
   end
   local player = sides[veafCampaign.playerSide()]
   if player and veafCampaignEconomy and veafCampaignEconomy.credits then

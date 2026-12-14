@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY — which enemy ground units the SITAC shows, and what « détecté » means
 
-Status: 🔄 in progress
+Status: 🧑 waiting-human — shipped (VMCT #1479 and #1480, bot #15, site #282); waiting for David's in-game check
 
 Origin: David, 2026-12-12: « la visibilité des unités ennemies (que signifie "détecté" ?) ».
 

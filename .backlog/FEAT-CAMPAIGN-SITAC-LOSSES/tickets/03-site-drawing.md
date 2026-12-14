@@ -1,6 +1,6 @@
 # 03 — The website draws the losses in grey
 
-Status: 🔄 in-progress
+Status: ✅ done (merged and deployed; in-game check in the PRD)
 
 Repository: `VEAF/website-2026`, campaign map.
 

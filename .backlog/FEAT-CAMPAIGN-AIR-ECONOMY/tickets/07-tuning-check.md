@@ -1,6 +1,6 @@
 # 07 — Tuning and the in-game check
 
-Status: 🔄 in-progress
+Status: 🧑 waiting-human (in-game check)
 
 Repository: VMCT; the Campagne server (Oronte).
 

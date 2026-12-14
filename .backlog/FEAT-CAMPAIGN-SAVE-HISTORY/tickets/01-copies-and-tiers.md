@@ -1,6 +1,6 @@
 # 01 — Copies after each complete save, tiers, dedupe, summary, written to the Storage Box
 
-Status: ⬜ ready
+Status: ✅ done (merged and deployed; in-game check in the PRD)
 
 ## What
 

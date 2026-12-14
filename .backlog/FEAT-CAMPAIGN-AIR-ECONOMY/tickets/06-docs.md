@@ -1,6 +1,6 @@
 # 06 — Documentation
 
-Status: 🔄 in-progress
+Status: ✅ done (merged and deployed; in-game check in the PRD)
 
 Repository: VMCT, `doc/` (FR and EN), the persistent campaign pages, `CHANGELOG.md`.
 

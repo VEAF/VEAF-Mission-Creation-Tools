@@ -1,6 +1,6 @@
 # 03 — Between missions: the Python economy carries both stocks
 
-Status: 🔄 in-progress
+Status: ✅ done (merged and deployed; in-game check in the PRD)
 
 Repository: VMCT, `src/python/veaf-tools/campaign_manager/` (`national_economy.py`, `next_mission.py`, `dynamic_settings.py`, `models.py`, `briefing_deck.py`).
 

@@ -1,6 +1,6 @@
 # 04 — Storage Box access, outside git
 
-Status: ⬜ ready
+Status: ✅ done (merged and deployed; in-game check in the PRD)
 
 ## What
 

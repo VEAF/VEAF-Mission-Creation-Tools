@@ -1,6 +1,6 @@
 # 03 — Admin page
 
-Status: ⬜ ready
+Status: ✅ done (merged and deployed; in-game check in the PRD)
 
 ## What
 

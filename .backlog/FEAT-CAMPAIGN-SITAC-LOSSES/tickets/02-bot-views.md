@@ -1,6 +1,6 @@
 # 02 — The bot views filter the losses
 
-Status: 🔄 in-progress
+Status: ✅ done (merged and deployed; in-game check in the PRD)
 
 Repository: `VEAF/DCSServerBot`, campaign plugin.
 

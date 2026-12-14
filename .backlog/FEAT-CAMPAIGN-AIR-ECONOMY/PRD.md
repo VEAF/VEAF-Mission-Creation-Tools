@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-AIR-ECONOMY — an air stock made by the airbases, and a side that concentrates its defence when it runs short
 
-Status: 🔄 in-progress
+Status: 🧑 waiting-human — shipped 2026-12-14 (VMCT #1492, bot #19, site #289); waiting for David's in-game check, ticket 07 step 2
 
 Origin: David, 2026-12-13, after REX 03 ([FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12](../FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12/PRD.md)) found that red could not pay its CAP at the end of mission 1.
 He turned down three ways of propping red up (CAP as essential spending, a catch-up production, a higher background production) and set the rule instead:

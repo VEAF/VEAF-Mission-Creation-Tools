@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-RADIO-LISTEN — finer radio rights on the SITAC, with a listen-only role
 
-Status: 🔄 in progress
+Status: 🧑 waiting-human — shipped (site #283); waiting for David's check of the listen-only role
 
 Origin: David, 2026-12-13: « affiner la granularité de la radio sur la SITAC, avec un rôle qui ne peut que écouter ».
 

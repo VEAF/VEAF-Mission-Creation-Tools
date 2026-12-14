@@ -1,6 +1,6 @@
 # 02 — The airbases make the air stock, with a ceiling
 
-Status: 🔄 in-progress
+Status: ✅ done (merged and deployed; in-game check in the PRD)
 
 Repository: VMCT, `veafCampaignLogistics.lua`.
 

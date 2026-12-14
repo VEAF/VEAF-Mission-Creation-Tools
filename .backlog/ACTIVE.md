@@ -6,44 +6,44 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
-### [FEAT-CAMPAIGN-AIR-ECONOMY](FEAT-CAMPAIGN-AIR-ECONOMY/PRD.md) · 🔄
+## 🧑 Waiting for a human
+
+### [FEAT-CAMPAIGN-AIR-ECONOMY](FEAT-CAMPAIGN-AIR-ECONOMY/PRD.md) · 🧑
 
 Two stocks per side (David, 2026-12-13): an air stock made by the airbases pays everything that flies, a ground stock made by the factories, depots and background pays the rest; a side whose air stock cannot keep its CAP up concentrates on one priority base (CAP, supply, point defence). Both sides follow it. Taking or destroying the enemy's airbases empties his sky. 7 tickets across VMCT, the bot and the website. Implementation started on 2026-12-14 (VMCT branch `feature/FEAT-CAMPAIGN-AIR-ECONOMY`, then the bot and the website).
 
-### [FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12](FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12/PRD.md) · 🔄
+### [FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12](FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12/PRD.md) · 🧑
 
 Rex's feedback after flying Oronte mission 1: a bought capture helicopter dies at once and blocks the next one (defect), enemy fighters spawning over the players, a harder enemy (Tor M2, Pantsir, fighters), friendly assault convoys leaving on their own, events (JTAC, convoy calling for support), civilian traffic, a friendly CAP going up on its own, the time left on every campaign timer (capture, rebuild, assault). Eight tickets; 01 first, the others for David to choose. Ticket 01 implemented (2026-12-13, VMCT #1483), waiting for its local in-game check; ticket 02 (no take-off from a field a player flies over) done and 08 (the time left, in game and in the sitac block) done in VMCT, its bot and website part left; 03 (a Tor M2 or a Pantsir in every red garrison, MiG-29S with R-77, one CAP per fighter, `Excellent` pilots) implemented, in review, then 07 in David's order; 04 to 06 wait for his word.
 
-### [FEAT-CAMPAIGN-SITAC-LOSSES](FEAT-CAMPAIGN-SITAC-LOSSES/PRD.md) · 🔄
+### [FEAT-CAMPAIGN-SITAC-LOSSES](FEAT-CAMPAIGN-SITAC-LOSSES/PRD.md) · 🧑
 
 Keep the destroyed units on the SITAC, in grey, on a layer that can be hidden: garrison wrecks already kept by VMCT, convoy vehicles and aircraft recorded for the running mission. Enemy wrecks by detection (revealed zone or destroyed by a player). Three tickets over VMCT, the bot plugin and the website. Asked by David (2026-12-10); implementation started on 2026-12-13 (VMCT, bot, website).
 
-### [FEAT-CAMPAIGN-SAVE-HISTORY](FEAT-CAMPAIGN-SAVE-HISTORY/PRD.md) · 🔄
+### [FEAT-CAMPAIGN-SAVE-HISTORY](FEAT-CAMPAIGN-SAVE-HISTORY/PRD.md) · 🧑
 
 Every campaign keeps a tiered history of its saves (10 in the current hour, 11 hourly, 30 daily) on the Storage Box behind the CDN, outside its public folder; a website admin page lists them, shows each on the frozen campaign map, and restores one after a before-restore copy (last 5 kept). Game masters restore only with no player connected; admins even with players, optionally warning them by DCS text, Discord and the SRS guard. Bot, website, VEAF-Servers. Decided by David (2026-12-13); implementation started the same day (bot, website, VEAF-Servers).
 
-### [FEAT-CAMPAIGN-SITAC-RADIO-LISTEN](FEAT-CAMPAIGN-SITAC-RADIO-LISTEN/PRD.md) · 🔄
+### [FEAT-CAMPAIGN-SITAC-RADIO-LISTEN](FEAT-CAMPAIGN-SITAC-RADIO-LISTEN/PRD.md) · 🧑
 
 Today one role, `ROLE_RADIO`, gates both hearing the live radio on the SITAC and sending. Add a listen-only role (`ROLE_RADIO_LISTEN`), with `ROLE_RADIO` including it and a radio ban removing only sending. Website-2026, one PR. Asked by David (2026-12-13), who accepted the four recommendations the same day; implementation started on website-2026 (branch `feature/campaign-sitac-radio-listen`).
 
-### [FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY](FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY/PRD.md) · 🔄
+### [FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY](FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY/PRD.md) · 🧑
 
 What « détecté » means on the SITAC: today an enemy ground unit is shown to the advanced pilot while its zone is reconnoitred or its convoy reported, no sensor involved, and the word clashes with the radar sense the ENEMY-AIRCRAFT lot will give it. Decided by David (2026-12-12): two levels, « renseigné » (garrison or convoy known: bought intelligence, spy, reported convoy) and « détecté » (each unit seen: low pass, drone, JTAC, and since ticket 04 a players' side radar). Ticket 04 done on the VMCT side; the in-game check by David is pending.
 
 
-### [FEAT-CAMPAIGN-CHAINED-MISSIONS](FEAT-CAMPAIGN-CHAINED-MISSIONS/PRD.md) · 🔄
+### [FEAT-CAMPAIGN-CHAINED-MISSIONS](FEAT-CAMPAIGN-CHAINED-MISSIONS/PRD.md) · 🧑
 
 A campaign of chained persistent missions: each mission covers a limited sector, has objectives (destruction first) and ends when they are met; `campaign next` builds the next one from a reduced bridgehead, and a national economy carries over, so the capacity destroyed in one sector lowers the enemy's starting stock in the next. Garrison and SAM tables become settable per campaign, so red can field Western or Israeli equipment while players stay blue. Framed by the control session on 2026-12-06 from David's Israel scenario on the Syria map; six tickets, one PR. Tickets 01 to 05 implemented on 2026-12-06 and waiting for flight checks (🧑); 06 (the Israel campaign) is not started.
 
-### [FIX-CAMPAIGN-SITAC-SUPPORT-ORBIT](FIX-CAMPAIGN-SITAC-SUPPORT-ORBIT/PRD.md) · 🔄
+### [FIX-CAMPAIGN-SITAC-SUPPORT-ORBIT](FIX-CAMPAIGN-SITAC-SUPPORT-ORBIT/PRD.md) · 🧑
 
 The SITAC draws the tankers' and AWACS' Mission Editor orbit, cached once, while the SUPPORT module and the players' move markers send them elsewhere. Record the orbit `veafMove.moveTanker` gives and send that one. Reported by David (2026-12-10).
 
-### [FIX-CAMPAIGN-CONVOY-INTEL-REMINDER](FIX-CAMPAIGN-CONVOY-INTEL-REMINDER/PRD.md) · 🔄
+### [FIX-CAMPAIGN-CONVOY-INTEL-REMINDER](FIX-CAMPAIGN-CONVOY-INTEL-REMINDER/PRD.md) · 🧑
 
 An enemy column is reported once, at its departure: pilots who join later, or missed 20 s of text, never hear of it (Jisr al-Shughur, 2026-12-11). A reminder of the reported columns still on the road when a pilot takes a slot, and one alert to the side when an assault column comes within 15 km of its target. Decided by David (2026-12-11, options a + b).
-
-## 🧑 Waiting for a human
 
 ### [CHORE-CAMPAIGN-FOLLOWUPS-2026-12-07](CHORE-CAMPAIGN-FOLLOWUPS-2026-12-07/PRD.md) · 🧑
 

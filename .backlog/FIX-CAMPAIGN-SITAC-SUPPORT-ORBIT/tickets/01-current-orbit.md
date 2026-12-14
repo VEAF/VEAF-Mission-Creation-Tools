@@ -1,6 +1,6 @@
 # 01 — The sitac block carries the orbit flown now
 
-Status: 🔄 in-progress
+Status: ✅ done (merged and deployed; in-game check in the PRD)
 
 ## What
 

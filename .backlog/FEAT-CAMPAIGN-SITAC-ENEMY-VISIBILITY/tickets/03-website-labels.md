@@ -1,6 +1,6 @@
 # 03 — The website shows « Renseigné » and « Détecté »
 
-Status: 🔄 in progress — [VEAF/website-2026#282](https://github.com/VEAF/website-2026/pull/282); doc in #1479
+Status: ✅ done (merged and deployed; in-game check in the PRD)
 
 ## What
 

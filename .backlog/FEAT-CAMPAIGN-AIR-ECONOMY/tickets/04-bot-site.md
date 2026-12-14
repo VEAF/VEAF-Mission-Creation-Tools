@@ -1,6 +1,6 @@
 # 04 — The bot and the website show both stocks
 
-Status: 🔄 in-progress
+Status: ✅ done (merged and deployed; in-game check in the PRD)
 
 Repositories: `VEAF/DCSServerBot` (`plugins/campaign/reader.py`), `VEAF/website-2026` (campaign map, top bar).
 

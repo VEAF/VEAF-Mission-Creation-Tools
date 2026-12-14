@@ -1,6 +1,6 @@
 # 02 — The bot lets the new keys through
 
-Status: 🔄 in progress — [VEAF/DCSServerBot#15](https://github.com/VEAF/DCSServerBot/pull/15)
+Status: ✅ done (merged and deployed; in-game check in the PRD)
 
 ## What
 

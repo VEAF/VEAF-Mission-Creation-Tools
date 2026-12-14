@@ -1,6 +1,6 @@
 # 07 — A friendly CAP that goes up on its own
 
-Status: 🔄 in-progress (in review, in-game check pending)
+Status: ✅ done (merged and deployed; in-game check in the PRD)
 
 Rex, 2026-12-13: « pareil pour de la CAP, ou une BARCAP, je ne sais pas, mais déployer ça automatiquement plutôt que de passer par le menu pour rendre ça plus dynamique, pourquoi pas ».
 

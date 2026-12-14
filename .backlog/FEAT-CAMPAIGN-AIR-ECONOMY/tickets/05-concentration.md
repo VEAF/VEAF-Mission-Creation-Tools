@@ -1,6 +1,6 @@
 # 05 — A side short of air concentrates on a priority base
 
-Status: 🔄 in-progress
+Status: ✅ done (merged and deployed; in-game check in the PRD)
 
 Repository: VMCT, `veafCampaignOps.lua`, `veafCampaignLogistics.lua`, `veafCampaign.lua`.
 

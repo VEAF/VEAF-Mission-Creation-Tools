@@ -1,6 +1,6 @@
 # 08 — Time left on every campaign timer
 
-Status: 🧑 waiting-human (VMCT merged in #1487; the bot and the website in review: VEAF/DCSServerBot#18, VEAF/website-2026#288; then the merge, the deploy and the in-game check)
+Status: ✅ done (merged and deployed; in-game check in the PRD)
 
 David, 2026-12-13: « ajouter les compteurs de temps restant (ex : captures) ».
 

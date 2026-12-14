@@ -71,7 +71,7 @@ When a read fails, the map stays on screen with the previous data, and a banner 
 The layers button, at the top right of the map, picks the base map and ticks the layers.
 
 - **Base maps**: Satellite, Streets, Topographic, and Olympus when the theatre has one.
-- **Layers**: territory, front line, connections, zones, convoys, support, players, ejected pilots, missions, bullseye; and for the levels that see them, units, losses and supply.
+- **Layers**: territory, front line, connections, zones, convoys, support, players, ejected pilots, missions, bullseye; and for the levels that see them, units, losses and supply; and the Airspaces layer, off at first (see [Airspaces](#airspaces)).
 
 The browser remembers the base map and the unticked layers, from one visit to the next.
 
@@ -176,6 +176,25 @@ The map of a copy, in the save history, has no slider: it shows all the copy's l
 - **Ejected pilots**: a parachute at their position, with their name and their altitude.
 - **Missions**: the icon of the mission's kind and its reward, next to the target zone.
 - **Bullseye**: each side's bullseye.
+
+### Airspaces {#airspaces}
+
+The **Espaces aériens** layer is off at first; anyone can switch it on, visitors included.
+It draws the theatre's real airspaces: CTRs, TMAs, CTAs, ATZs, restricted (R), danger (D) and prohibited (P) areas, TRAs and TSAs.
+
+- CTRs and ATZs have a solid line, TMAs and CTAs a dashed one; their colour gives their class (A to G) when the source gives it.
+- R, D and P areas are tinted: red for R and P, orange for D.
+- A click in a zone gives every zone stacked at that point: name, type, class, floor and ceiling, frequencies, source.
+
+The zones come from [openAIP](https://www.openaip.net) (CC BY-NC 4.0 licence), except in Syria and Lebanon, which openAIP does not cover: the Aleppo and Latakia CTRs, the Damascus CTA and the Beirut zones are copied there from the Syrian AIP (GACA, 2026) and the Lebanese AIP (2021).
+The Syrian military fields have no zone: no published source gives one.
+The source shows at the bottom right of the map while the layer is on.
+
+These are today's zones, not those of the mission's period.
+The layer shows neither approach procedures, nor VFR entry points, nor when a restricted area is active.
+The period theatres (Cold War Germany, Normandy, The Channel, Marianas 1944) have no such layer.
+
+The blue controllers of the VEAF servers have the same zones in LotATC.
 
 ## Coordinates {#coordinates}
 

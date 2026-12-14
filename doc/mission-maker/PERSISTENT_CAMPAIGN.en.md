@@ -500,11 +500,15 @@ sitac = {
 - `convoys` lists the convoys still on the road, assault and supply alike (without saying which); `units` counts their vehicles alive; `group` is the convoy's group name, the same as the `group` of its vehicles in `units`. The website uses it to place each convoy's truck at its lead vehicle, even when two convoys of one side head for the same zone.
 - `player_side` says which side is the players' (`"blue"` or `"red"`, the `player_side` of `campaign.yaml`): the bot and the website use it to choose the stock, the units and the supply they show the public; when it is absent they take blue.
 - `sides` gives the players' side's credits and each side's resources, when they are counted: `resources` the ground stock, `air` the [air stock](#air-stock), and `priority_base` the base the side [concentrates](#concentration) on, while it does.
-- `units` lists the units the map can place: `{ side, kind, type, role, group, lat, lon, mgrs, zone, detected }`, plus `route` on the first vehicle of each convoy.
+- `units` lists the units the map can place: `{ side, kind, type, role, group, lat, lon, mgrs, zone, detected, heading, speed }`, plus `route` on the first vehicle of each convoy and `threat` on an air defence unit.
   `kind` is `garrison` (a living unit of the garrison of a zone held by a side, at its **current** position in the world when its zone is awake; at its recorded point when the zone sleeps or the unit is not in the world yet; a neutral zone has none) or `convoy` (a vehicle of a convoy under way; `zone` is its destination, `route` the two ends of the axis the F10 map draws, as `[lat, lon]` pairs) or `aircraft` (an enemy AI aircraft in flight, [below](#sitac-aircraft)).
   A destroyed unit is no longer there: it moves to `losses` ([below](#sitac-losses)).
   `role` is the unit's family, which the website's map draws as an icon: `sam` (any piece of a surface-to-air missile system: launcher, radar, command post, and the MANPADS soldier), `aaa` (anti-aircraft artillery), `heavy_armor` (tanks), `light_vehicle` (light armour, armed vehicle, truck, car), `infantry` (soldiers) or `other` (artillery, early-warning radar, train, unknown type). The mission reads it from the type's DCS attributes: a new type is classified with nothing to update.
   `detected` is true for the players' side; for the other side it is the zone's reveal at the time of the save (garrison) or whether the players were told of the convoy. The file is not public: the bot filters by access level.
+  `heading` is where the unit points, in degrees from the **true** north (0 to 360), and `speed` its ground speed in m/s: a unit at its recorded point (a sleeping zone) stands still, `speed = 0`, facing the way it was placed.
+  The mission turns the map's heading into a true one: the DCS map's north is off the true north by a degree or two over a theatre, which a web map would draw as a skewed vector.
+  `threat` is an air defence unit's engagement range in metres (role `sam` or `aaa`): the longest maximum range of the missiles its type carries (`getAmmo`, `rangeMaxAltMax`), read once on a live unit of that type; a gun-only unit gets 3 000 m (`veafCampaign.GUN_THREAT`, an estimation: DCS gives a shell no range).
+  A radar, a command post, and a launcher whose type no unit was read awake of during the mission carry no `threat`.
 - `mgrs`, on every unit and every entry of `zones`, is the string DCS computes with `coord.LLtoMGRS` to 1 m (grid zone, 100 km square, then easting and northing as 5 + 5 digits), for example `37S BV 12345 67890`: the site displays it without converting anything.
 - `supply` gives, **per side** (`blue`, `red`), the supply network: `{ stock, per_hour, factories, routes, deliveries }`.
   `stock` and `per_hour` are the ground stock's points and its production per hour, `air_stock` and `air_per_hour` the air stock's; `sides[side].resources` stays as it is for the other readers.
@@ -533,8 +537,8 @@ The friendly AI aircraft are not listed.
 | `lat`, `lon` | number | degrees (WGS 84) |
 | `mgrs` | string | as for any unit, e.g. `"37S BV 12345 67890"` |
 | `altitude` | number | metres above sea level |
-| `heading` | number | degrees from the map's north, 0 to 360, the players' aircraft's field in the live feed |
-| `speed` | number | m/s, the players' aircraft's field in the live feed |
+| `heading` | number | degrees from the true north, 0 to 360, the players' aircraft's field in the live feed |
+| `speed` | number | ground speed in m/s (the climb left out), the players' aircraft's field in the live feed |
 | `detected` | boolean | true when a radar of the players' side sees it now, directly or by datalink |
 | `name` | string | the DCS unit's name: **live feed only**, as for the ground units |
 
@@ -642,7 +646,7 @@ The messages sent to the bot, through `dcsbot.sendBotTable`:
 
 | `command` | Content |
 |---|---|
-| `campaignLivePlayers` | `time`, `players`: the shape of `players` in the `sitac` block (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`), plus `name` (the unit), `heading` (degrees from the map's north) and `speed` (m/s); `aircraft`: the enemy AI aircraft in flight, each [an enemy aircraft record](#sitac-aircraft) with its `name` |
+| `campaignLivePlayers` | `time`, `players`: the shape of `players` in the `sitac` block (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`), plus `name` (the unit), `heading` (degrees from the true north) and `speed` (ground speed, m/s); a players' side aircraft also carries `fuel` (its internal fuel, a fraction of a full internal tank, above 1 with external tanks) and `weapons` (a list of `{ name, count, kind }`, `kind` one of `missile`, `rocket`, `bomb`, `torpedo`, guns left out; an empty list when it carries nothing), never an enemy one; `aircraft`: the enemy AI aircraft in flight, each [an enemy aircraft record](#sitac-aircraft) with its `name` |
 | `campaignLiveUnits` | `time`, `pass` (the pass number), `first` (rank of the batch's first unit in the pass), `count`, `total` (units in the pass), `last` (true on the batch that ends the pass), `units`: the shape of `units` in the `sitac` block, plus `name`; no aircraft (they go with `campaignLivePlayers`) |
 | `campaignRefresh` | `time`, `captures`: the list of `{ zone, side }` the save just written holds |
 

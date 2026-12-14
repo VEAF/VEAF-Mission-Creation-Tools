@@ -1,6 +1,6 @@
 # 01 — The « Radar » switch: heading, speed vector, trail
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 In `VEAF/website-2026`, on the campaign map, while real time is on:
 1. A « Radar » switch in the toolbar, off by default, hidden when real time is off; its state, the vector length (30 s, 1 min, 2 min), the vector's minute marks (on or off) and the trail's length (up to 5 min) and interval kept in the browser.

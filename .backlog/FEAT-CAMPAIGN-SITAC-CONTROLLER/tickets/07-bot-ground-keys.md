@@ -1,6 +1,6 @@
 # 04 — The bot lets heading and speed through for ground units
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 The `advanced` whitelist of unit keys in `plugins/campaign/reader.py` adds `heading` and `speed`, so the views that see a ground unit get them; `full` keeps everything. `public` sees no unit, unchanged.
 

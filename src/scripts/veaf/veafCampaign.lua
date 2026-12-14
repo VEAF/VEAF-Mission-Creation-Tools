@@ -4919,8 +4919,44 @@ local function placed(entry, point)
   return entry
 end
 
---- Where a unit points and how fast it goes: its `heading` in degrees from the map's north (0 to 360) and its `speed`
---- in m/s, each nil when DCS cannot give it. Shared by the players' aircraft of the live feed and the enemy aircraft.
+--- The true heading, in degrees from the true north (0 to 360), of a direction `{ x, z }` on the map at `point`: the
+--- bearing from the point to another one a kilometre along it, both converted to lat/lon. The map's own north (`x`) is
+--- off the true north by the projection's grid convergence, a degree or two over a theatre: a web map draws on true
+--- bearings (FEAT-CAMPAIGN-SITAC-CONTROLLER 06). Nil for a direction of no length.
+--- @param point table a point with `x` and `z`
+--- @param x number the direction's northing component, on the map
+--- @param z number its easting component
+--- @return number|nil
+local function trueHeading(point, x, z)
+  local length = math.sqrt(x * x + z * z)
+  if length == 0 then
+    return nil
+  end
+  local lat1, lon1 = coord.LOtoLL({ x = point.x, y = 0, z = point.z })
+  local lat2, lon2 = coord.LOtoLL({ x = point.x + x / length * 1000, y = 0, z = point.z + z / length * 1000 })
+  local phi1, phi2 = math.rad(lat1), math.rad(lat2)
+  local dLon = math.rad(lon2 - lon1)
+  local y = math.sin(dLon) * math.cos(phi2)
+  local east = math.cos(phi1) * math.sin(phi2) - math.sin(phi1) * math.cos(phi2) * math.cos(dLon)
+  return math.deg(math.atan2(y, east)) % 360
+end
+
+--- A heading in degrees from the map's north, as a true heading at `point` (`trueHeading`); nil for a nil heading.
+--- @param point table a point with `x` and `z`
+--- @param mapHeading number|nil degrees from the map's north
+--- @return number|nil
+local function trueHeadingOf(point, mapHeading)
+  if mapHeading == nil then
+    return nil
+  end
+  local radians = math.rad(mapHeading)
+  return trueHeading(point, math.cos(radians), math.sin(radians))
+end
+
+--- Where a unit points and how fast it goes: its `heading` in degrees from the map's north (0 to 360; `trueHeadingOf`
+--- turns it into a true one, a coordinate conversion the incremental save's snapshot must not make) and its ground
+--- `speed` in m/s (the vertical part left out, as a controller's scope reads it), each nil when DCS cannot give it.
+--- Shared by the players' aircraft of the live feed, the enemy aircraft and the ground units.
 --- @param unit table a DCS unit
 --- @return number|nil heading
 --- @return number|nil speed
@@ -4932,9 +4968,89 @@ local function motionOf(unit)
   end
   local okVelocity, velocity = pcall(unit.getVelocity, unit)
   if okVelocity and type(velocity) == "table" and velocity.x then
-    speed = math.sqrt(velocity.x ^ 2 + velocity.y ^ 2 + velocity.z ^ 2)
+    speed = math.sqrt(velocity.x ^ 2 + velocity.z ^ 2)
   end
   return heading, speed
+end
+
+--- How far a gun-only air defence unit reaches, in metres (FEAT-CAMPAIGN-SITAC-CONTROLLER 12): an estimation, not a
+--- measure. DCS gives a shell no range (the `desc` of a shell in `getAmmo` has none), so every gun gets the same figure,
+--- that of a light anti-aircraft gun (ZSU-23-4, ZU-23).
+veafCampaign.GUN_THREAT = 3000
+
+--- The longest missile range of each air defence type measured so far, in metres, by type name: read once on a live
+--- unit of the type (`getAmmo`, `rangeMaxAltMax`). A type no unit of was ever read awake has none.
+veafCampaign.missileReach = {}
+
+--- An air defence unit's engagement range on the web map, in metres (FEAT-CAMPAIGN-SITAC-CONTROLLER 12): its type's
+--- longest missile range (`missileReach`, measured on `unit` when the type has none yet), else `GUN_THREAT` for a gun;
+--- nil for a unit that is no air defence (`unitRole` other than `sam` or `aaa`), and for a radar, a command post or a
+--- launcher whose type was never read awake.
+--- @param typeName string|nil
+--- @param unit table|nil the live DCS unit, when there is one
+--- @return number|nil
+function veafCampaign.unitThreat(typeName, unit)
+  local role = veafCampaign.unitRole(typeName)
+  if role ~= "sam" and role ~= "aaa" then
+    return nil
+  end
+  if veafCampaign.missileReach[typeName] == nil and unit and unit.getAmmo then
+    local ok, ammo = pcall(unit.getAmmo, unit)
+    for _, item in ipairs(ok and type(ammo) == "table" and ammo or {}) do
+      local desc = item.desc
+      if desc and desc.category == Weapon.Category.MISSILE and type(desc.rangeMaxAltMax) == "number" and desc.rangeMaxAltMax > 0 then
+        veafCampaign.missileReach[typeName] = math.max(veafCampaign.missileReach[typeName] or 0, desc.rangeMaxAltMax)
+      end
+    end
+  end
+  return veafCampaign.missileReach[typeName] or (role == "aaa" and veafCampaign.GUN_THREAT or nil)
+end
+
+--- What DCS calls each weapon category, as the live feed names it (`weaponsOf`); shells are left out.
+local WEAPON_KINDS = { [1] = "missile", [2] = "rocket", [3] = "bomb", [4] = "torpedo" }
+
+--- A short summary of what a unit carries (FEAT-CAMPAIGN-SITAC-CONTROLLER 13): from `getAmmo`, one entry per weapon,
+--- `{ name, count, kind }`, `kind` one of `WEAPON_KINDS`, sorted by name; guns and their shells left out. An empty list
+--- for a unit that carries nothing (DCS's `getAmmo` then gives nil); nil when it cannot be read.
+--- @param unit table a DCS unit
+--- @return table|nil
+local function weaponsOf(unit)
+  local ok, ammo = pcall(unit.getAmmo, unit)
+  if not ok then
+    return nil
+  end
+  local byName, weapons = {}, {}
+  for _, item in ipairs(type(ammo) == "table" and ammo or {}) do
+    local desc = item.desc or {}
+    local kind = WEAPON_KINDS[desc.category]
+    local name = desc.displayName or desc.typeName
+    if kind and name and (item.count or 0) > 0 then
+      local entry = byName[name]
+      if entry then
+        entry.count = entry.count + item.count
+      else
+        entry = { name = name, count = item.count, kind = kind }
+        byName[name] = entry
+        table.insert(weapons, entry)
+      end
+    end
+  end
+  table.sort(weapons, function(a, b)
+    return a.name < b.name
+  end)
+  return weapons
+end
+
+--- A unit's internal fuel, a fraction of a full internal tank (`Unit:getFuel`, above 1 with external tanks), to the
+--- thousandth; nil when it cannot be read.
+--- @param unit table a DCS unit
+--- @return number|nil
+local function fuelOf(unit)
+  local ok, fuel = pcall(unit.getFuel, unit)
+  if ok and type(fuel) == "number" then
+    return math.floor(fuel * 1000 + 0.5) / 1000
+  end
+  return nil
 end
 
 --- The players in a slot, both sides, in Foothold's `players` shape (FIX-CAMPAIGN-THIRD-SERVER-FLIGHT 02). As fresh
@@ -5229,11 +5345,14 @@ function veafCampaign.sitacUnitOf(record)
     zone = record.zone,
     detected = record.detected,
     route = route,
-    -- an aircraft only (FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT 01): metres above sea level, degrees from the map's north,
-    -- m/s, the names of the live feed's players' aircraft
+    -- an aircraft only (FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT 01): metres above sea level
     altitude = record.altitude,
-    heading = record.heading,
+    -- every unit (FEAT-CAMPAIGN-SITAC-CONTROLLER 06): degrees true (the record's is from the map's north), ground
+    -- speed in m/s
+    heading = trueHeadingOf(record, record.heading),
     speed = record.speed,
+    -- an air defence unit's engagement range, metres (FEAT-CAMPAIGN-SITAC-CONTROLLER 12)
+    threat = record.threat,
   }
 end
 
@@ -5505,22 +5624,28 @@ end
 
 --- A reference of `sitacUnitRefs` read where it stands now: a garrison unit of an awake zone where it **is** in the
 --- world (its mobile platoons drive about without their record moving); one not found there, and every unit of a
---- sleeping zone, at its record. An aircraft where it flies, with its `altitude`, `heading` and `speed`. Nil when the unit
---- died since, or has no point.
+--- sleeping zone, at its record. An aircraft where it flies, with its `altitude`, `heading` and `speed`; a ground unit
+--- with its `heading` and `speed` (0 at its record) and, for an air defence unit, its `threat` (`unitThreat`). The
+--- heading is from the map's north: `sitacUnitOf` makes it true. Nil when the unit died since, or has no point.
 --- @param ref table one of `sitacUnitRefs`
 --- @return table|nil the record, with its map `x`/`z`
 function veafCampaign.sitacUnitRecordOf(ref)
-  local point
+  local point, object
   if ref.kind == "garrison" then
     if not ref.record.alive then
       return nil
     end
-    point = ref.awake and pointOf(Unit.getByName(ref.name)) or nil
-    if not point and ref.record.x and ref.record.z then
-      point = ref.record
+    object = ref.awake and Unit.getByName(ref.name) or nil
+    point = pointOf(object)
+    if not point then
+      object = nil
+      if ref.record.x and ref.record.z then
+        point = ref.record
+      end
     end
   else
-    point = pointOf(ref.object)
+    object = ref.object
+    point = pointOf(object)
   end
   if not point then
     return nil
@@ -5540,7 +5665,17 @@ function veafCampaign.sitacUnitRecordOf(ref)
   if ref.kind == "aircraft" then
     record.altitude = point.y
     record.heading, record.speed = motionOf(ref.object)
+    return record
   end
+  -- a ground unit (FEAT-CAMPAIGN-SITAC-CONTROLLER 06 and 12): where it points and how fast it goes, from the world when
+  -- it is there; at its record, standing still and facing as it was placed (the record's heading is in radians from
+  -- the map's north, as the Mission Editor writes it)
+  if object then
+    record.heading, record.speed = motionOf(object)
+  else
+    record.heading, record.speed = math.deg(ref.record and ref.record.heading or 0) % 360, 0
+  end
+  record.threat = veafCampaign.unitThreat(ref.type, object)
   return record
 end
 
@@ -6407,7 +6542,8 @@ end
 
 --- The players' aircraft of both sides, as the live feed sends them every `realtime.players_seconds`: the state
 --- file's `players` shape (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`), plus the
---- unit's `name`, its `heading` (degrees from the map's north, 0 to 360) and its `speed` (m/s).
+--- unit's `name`, its `heading` (degrees true, 0 to 360) and its ground `speed` (m/s); a players' side aircraft also its
+--- `fuel` (`fuelOf`) and `weapons` (`weaponsOf`, FEAT-CAMPAIGN-SITAC-CONTROLLER 13).
 --- @return table a list
 function veafCampaign.livePlayers()
   local players = {}
@@ -6420,7 +6556,13 @@ function veafCampaign.livePlayers()
       local point = pointOf(unit)
       if okName and name and okType and point then
         local entry = placed({ coalition = side, unitType = typeName, playerName = name, name = okUnit and unitName or nil }, point)
-        entry.heading, entry.speed = motionOf(unit)
+        local heading
+        heading, entry.speed = motionOf(unit)
+        entry.heading = trueHeadingOf(point, heading)
+        -- what LotATC calls datalink data, the players' side only: never what an enemy carries
+        if side == veafCampaign.playerSide() then
+          entry.fuel, entry.weapons = fuelOf(unit), weaponsOf(unit)
+        end
         table.insert(players, entry)
       end
     end

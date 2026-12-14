@@ -500,11 +500,15 @@ sitac = {
 - `convoys` liste les convois encore en route, d'assaut comme de ravitaillement (sans dire lequel) ; `units` compte leurs véhicules vivants ; `group` est le nom du groupe du convoi, le même que le `group` de ses véhicules dans `units`. Le site s'en sert pour poser le camion de chaque convoi à son véhicule de tête, même quand deux convois d'un camp vont vers la même zone.
 - `player_side` dit quel camp est celui des joueurs (`"blue"` ou `"red"`, le `player_side` de `campaign.yaml`) : le bot et le site s'en servent pour choisir le stock, les unités et le ravitaillement qu'ils montrent au public ; absent, ils prennent le bleu.
 - `sides` donne les crédits du camp des joueurs et les ressources de chaque camp, quand elles sont comptées : `resources` le stock sol, `air` le [stock air](#air-stock), et `priority_base` la base sur laquelle le camp [se concentre](#concentration), quand il le fait.
-- `units` liste les unités que la carte peut placer : `{ side, kind, type, role, group, lat, lon, mgrs, zone, detected }`, et `route` en plus sur le premier véhicule de chaque convoi.
+- `units` liste les unités que la carte peut placer : `{ side, kind, type, role, group, lat, lon, mgrs, zone, detected, heading, speed }`, et en plus `route` sur le premier véhicule de chaque convoi et `threat` sur une unité de défense aérienne.
   `kind` vaut `garrison` (unité vivante de la garnison d'une zone tenue par un camp, à sa position **actuelle** dans le monde quand sa zone est réveillée ; à son point enregistré quand la zone dort ou que l'unité n'est pas encore dans le monde ; une zone neutre n'en a pas) ou `convoy` (un véhicule d'un convoi en route ; `zone` est sa destination, `route` les deux extrémités de l'axe que trace la carte F10, en paires `[lat, lon]`) ou `aircraft` (un avion IA ennemi en vol, [plus bas](#sitac-aircraft)).
   Une unité détruite n'y est plus : elle passe dans `losses` ([plus bas](#sitac-losses)).
   `role` est la famille de l'unité, que la carte du site dessine par une icône : `sam` (toute pièce d'un système sol-air à missiles : lanceur, radar, poste de commandement, et le soldat MANPADS), `aaa` (artillerie antiaérienne), `heavy_armor` (chars), `light_vehicle` (blindé léger, véhicule armé, camion, voiture), `infantry` (soldats) ou `other` (artillerie, radar d'alerte avancée, train, type inconnu). La mission la lit dans les attributs DCS du type : un type nouveau est classé sans rien mettre à jour.
   `detected` est vrai pour le camp des joueurs ; pour l'autre camp, c'est la révélation de la zone au moment de la sauvegarde (garnison) ou le fait que les joueurs aient été prévenus du convoi. Le fichier n'est pas public : c'est le bot qui filtre selon le niveau d'accès.
+  `heading` est le cap de l'unité, en degrés depuis le nord **vrai** (de 0 à 360), et `speed` sa vitesse sol en m/s : une unité à son point enregistré (zone endormie) est à l'arrêt, `speed = 0`, tournée comme elle a été posée.
+  La mission convertit le cap de la carte en cap vrai : le nord de la carte DCS s'écarte du nord vrai d'un degré ou deux sur un théâtre, et une carte web tracerait un vecteur de travers.
+  `threat` est la portée d'engagement d'une unité de défense aérienne, en mètres (rôle `sam` ou `aaa`) : la plus grande portée maximale des missiles de son type (`getAmmo`, `rangeMaxAltMax`), lue une fois sur une unité vivante de ce type ; une unité qui n'a que des canons reçoit 3 000 m (`veafCampaign.GUN_THREAT`, une estimation : DCS ne donne aucune portée pour un obus).
+  Un radar, un poste de commandement, et un lanceur dont aucune unité du type n'a été lue réveillée pendant la mission n'ont pas de `threat`.
 - `mgrs`, sur chaque unité et chaque entrée de `zones`, est la chaîne que DCS calcule avec `coord.LLtoMGRS` au mètre (zone de grille, carré de 100 km, puis easting et northing sur 5 + 5 chiffres), par exemple `37S BV 12345 67890` : le site l'affiche sans rien convertir.
 - `supply` donne, **par camp** (`blue`, `red`), le réseau d'approvisionnement : `{ stock, per_hour, factories, routes, deliveries }`.
   `stock` et `per_hour` sont les points du stock sol et sa production par heure, `air_stock` et `air_per_hour` ceux du stock air ; `sides[camp].resources` reste tel quel pour les autres lecteurs.
@@ -533,8 +537,8 @@ Les avions IA amis ne sont pas listés.
 | `lat`, `lon` | nombre | degrés (WGS 84) |
 | `mgrs` | chaîne | comme pour toute unité, par exemple `"37S BV 12345 67890"` |
 | `altitude` | nombre | mètres au-dessus du niveau de la mer |
-| `heading` | nombre | degrés depuis le nord de la carte, de 0 à 360 : le champ des avions des joueurs dans le flux temps réel |
-| `speed` | nombre | m/s : le champ des avions des joueurs dans le flux temps réel |
+| `heading` | nombre | degrés depuis le nord vrai, de 0 à 360 : le champ des avions des joueurs dans le flux temps réel |
+| `speed` | nombre | vitesse sol en m/s (la montée n'y est pas) : le champ des avions des joueurs dans le flux temps réel |
 | `detected` | booléen | vrai quand un radar du camp des joueurs le voit en ce moment, directement ou par liaison de données |
 | `name` | chaîne | le nom de l'unité DCS : **flux temps réel seulement**, comme pour les unités au sol |
 
@@ -642,7 +646,7 @@ Les messages envoyés au bot, par `dcsbot.sendBotTable` :
 
 | `command` | Contenu |
 |---|---|
-| `campaignLivePlayers` | `time`, `players` : la forme de `players` dans le bloc `sitac` (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`), plus `name` (l'unité), `heading` (degrés depuis le nord de la carte) et `speed` (m/s) ; `aircraft` : les avions IA ennemis en vol, chacun [au format d'un avion ennemi](#sitac-aircraft) avec son `name` |
+| `campaignLivePlayers` | `time`, `players` : la forme de `players` dans le bloc `sitac` (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`), plus `name` (l'unité), `heading` (degrés depuis le nord vrai) et `speed` (vitesse sol, m/s) ; un avion du camp des joueurs porte aussi `fuel` (son carburant interne, en fraction d'un plein interne, au-delà de 1 avec des bidons) et `weapons` (une liste de `{ name, count, kind }`, `kind` parmi `missile`, `rocket`, `bomb`, `torpedo`, sans les canons ; une liste vide quand il n'emporte rien), jamais un avion ennemi ; `aircraft` : les avions IA ennemis en vol, chacun [au format d'un avion ennemi](#sitac-aircraft) avec son `name` |
 | `campaignLiveUnits` | `time`, `pass` (numéro du passage), `first` (rang de la première unité du lot dans le passage), `count`, `total` (unités du passage), `last` (vrai sur le lot qui finit le passage), `units` : la forme de `units` dans le bloc `sitac`, plus `name` ; aucun avion (ils partent avec `campaignLivePlayers`) |
 | `campaignRefresh` | `time`, `captures` : la liste des `{ zone, side }` que la sauvegarde qui vient d'être écrite contient |
 

@@ -24,7 +24,7 @@ Done in VMCT `feature/FEAT-SITAC-AIRFIELD-DIAGRAMS`:
 
 ### What `getRunways` returns (step 2)
 
-**Not measured yet: it needs DCS running, which this session does not drive.** No offline source exists: the terrain configuration is `terrain.cfg.lua.pak.crypt`, encrypted. What is known before the capture:
+**Measured on 2026-12-14: see « What `getRunways` returns (step 2, measured) » below.** Before the capture, no offline source existed: the terrain configuration is `terrain.cfg.lua.pak.crypt`, encrypted. What is known before the capture:
 
 - `veafAirbases.lua` reads `Name` (the runway number as a string), `course` in radians with the heading being `-course` (`math.deg(-dcsRunway.course)`), and it works in game for the ATIS's runway in service.
 - The shipped API schema (`dcs-world-api.lua`) declares `course`, `name`, `position` (Vec3), `width`, `length`, and notes that at a field with several runways element k carries its own position and course but the length, width and name of runway ceil(k / 2). The capture keeps the index and the perimeter to check that note.

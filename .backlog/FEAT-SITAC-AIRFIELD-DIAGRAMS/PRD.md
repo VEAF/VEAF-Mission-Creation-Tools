@@ -1,6 +1,6 @@
 # FEAT-SITAC-AIRFIELD-DIAGRAMS — airfield diagrams drawn from DCS data on the SITAC, at their place
 
-Status: ⬜ ready
+Status: 🧑 waiting-human — shipped 2026-12-14 (VMCT #1498, site #295); waiting for David's DCS capture of the runways (ticket 01) and the check on veaf.org (ticket 03)
 
 Origin: David, 2026-12-10: airfield charts (VAC and/or approach) laid over the SITAC base map at the right place, optionally, as SDVFR does.
 

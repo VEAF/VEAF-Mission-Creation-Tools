@@ -273,10 +273,12 @@ running DCS is authoritative. The table is built in two steps.
    captured yet (or those named with `--theatre`), the command writes an empty mission in DCS's
    `Missions\VEAF-capture-frequencies\` folder, says what to do (open it, launch it, take the
    spectator slot), **sees on its own** the map arrive in DCS, captures, then names the next one; at
-   the end it says DCS can be closed. The TACAN is read at the same time from the install's
-   `Beacons.lua` (TACAN and VORTAC). Each map is committed as
+   the end it says DCS can be closed. The TACAN and the ILS (each localizer, with its glideslope) are
+   read at the same time from the install's `Beacons.lua`. Each map is committed as
    `veaf_build/dcs_data/airfield_freq_dumps/<Theatre>.json`; interrupted, the command resumes where
    it stopped.
+   The same capture also records the map's runways (`Airbase:getRunways()`), in `veaf_build/dcs_data/airbase_dumps/runways/<Theatre>.json`, for the SITAC's [airfield diagrams](airfield-diagrams.en.md).
+   A map is therefore "already captured" only when it has both its frequencies **and** its runways.
 
    ```bash
    poetry run veaf-build update-dcs-data --airfield-freqs --capture --dcs-path "C:/jeux/DCS World"
@@ -289,6 +291,9 @@ running DCS is authoritative. The table is built in two steps.
    ```bash
    veaf-build update-dcs-data --airfield-freqs
    ```
+
+   With `--dcs-path` and without `--capture`, the command first reads the TACAN and the ILS again from the install's `Beacons.lua`, without starting DCS: they are files, not data of the running game.
+   A map the install does not have keeps its capture.
 
 A theatre never captured on this machine keeps its committed capture: the machine running the
 command only touches the map it has loaded. A test recomputes the table and the collections offline

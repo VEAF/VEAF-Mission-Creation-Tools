@@ -114,6 +114,7 @@ plugins:
             Scripts: Scripts
             Developer: Développeur
             Capture a map's airbases: Récupérer les aérodromes d'une carte
+            SITAC airfield diagrams: Les diagrammes d'aérodromes de la SITAC
             Publish the terrain data: Publier les données de terrain
             References: Références
             CLI Reference: Référence CLI
@@ -239,6 +240,7 @@ nav:
     - Guide: developer/GUIDE.md
     - DCS data generators: developer/dcs-data.md
     - Capture a map's airbases: developer/capture-airbases.md
+    - SITAC airfield diagrams: developer/airfield-diagrams.md
     - Publish the terrain data: developer/terrain-data.md
     - Mission editing MCP: developer/mission-editing-mcp.md
     - Radio preset projection: developer/radio-preset-projection.md

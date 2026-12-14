@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from veaf_libs.dcs_bridge_capture import RUNWAY_CAPTURE_LUA  # type: ignore[import-not-found]
 
 from veaf_build.dcs_data import airfield_freqs as A
 from veaf_build.dcs_data import airfield_freqs_session as S
@@ -45,8 +46,19 @@ def test_by_default_only_theatres_without_a_capture_are_captured(tmp_path: Path)
     dumps = tmp_path / "dumps"
     dumps.mkdir()
     (dumps / "Caucasus.json").write_text("{}", encoding="utf-8")
-    assert S.theatres_to_capture(["Caucasus", "Syria"], [], dumps) == ["Syria"]
-    assert S.theatres_to_capture(["Caucasus", "Syria"], ["caucasus"], dumps) == ["Caucasus"]
+    runways = tmp_path / "runways"
+    runways.mkdir()
+    (runways / "Caucasus.json").write_text("{}", encoding="utf-8")
+    assert S.theatres_to_capture(["Caucasus", "Syria"], [], dumps, runways) == ["Syria"]
+    assert S.theatres_to_capture(["Caucasus", "Syria"], ["caucasus"], dumps, runways) == ["Caucasus"]
+
+
+def test_a_theatre_with_frequencies_but_no_runways_is_captured_again(tmp_path: Path) -> None:
+    """The eight maps captured for the ATIS have no runways yet (FEAT-SITAC-AIRFIELD-DIAGRAMS)."""
+    dumps = tmp_path / "dumps"
+    dumps.mkdir()
+    (dumps / "Caucasus.json").write_text("{}", encoding="utf-8")
+    assert S.theatres_to_capture(["Caucasus", "Syria"], [], dumps, tmp_path / "runways") == ["Caucasus", "Syria"]
 
 
 def test_a_requested_theatre_that_is_not_installed_is_refused(tmp_path: Path) -> None:
@@ -159,3 +171,26 @@ def test_waiting_stops_at_once_on_a_lua_error_or_another_program_on_the_port() -
         with pytest.raises(type(error)):
             S.wait_for_theatre(exec_lua, "Syria", 900, clock=clock, sleep=clock.sleep)
         assert clock.now == 0.0
+
+
+_RUNWAYS = "Caucasus\n22\tName=13|course=-2.19|index=1|length=2400|position.x=-356000|position.z=617500|width=60"
+
+
+def test_capture_runways_runs_the_runway_chunk_in_the_mission_and_writes_the_dump(tmp_path: Path) -> None:
+    sent: list[str] = []
+
+    def exec_lua(code: str) -> str:
+        sent.append(code)
+        return _RUNWAYS
+
+    path, count = S.capture_runways(exec_lua, "Caucasus", tmp_path)
+    assert sent == [RUNWAY_CAPTURE_LUA]
+    assert count == 1
+    assert path == tmp_path / "Caucasus.json"
+    assert json.loads(path.read_text(encoding="utf-8"))["runways_by_airbase"]["22"][0]["Name"] == "13"
+
+
+def test_capture_runways_refuses_a_map_switched_under_it(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="Caucasus"):
+        S.capture_runways(lambda _c: _RUNWAYS, "Syria", tmp_path)
+    assert not list(tmp_path.glob("*.json"))

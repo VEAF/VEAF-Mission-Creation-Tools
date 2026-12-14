@@ -738,6 +738,7 @@ Capture les aérodromes d'un théâtre depuis une mission-pont en cours (via dcs
 | `--serve-url` | `str` | `http://127.0.0.1:8080` | URL de base de dcs-serve. |
 | `--out-dir` | `str` | `.` | Dossier où écrire <théâtre>.json. |
 | `--parking` | `boolean` | `false` | Capture aussi les emplacements de parking de chaque aérodrome dans parking/<théâtre>.json. |
+| `--runways` | `boolean` | `false` | Capture aussi les pistes de chaque aérodrome dans runways/<théâtre>.json (diagrammes d'aérodromes de la SITAC). |
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 
 ```powershell

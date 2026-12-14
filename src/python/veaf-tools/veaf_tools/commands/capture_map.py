@@ -11,6 +11,8 @@ and a bridge mission:
   airfield's parking slots as the runtime reports them. Needed to place an aircraft *on a stand*
   rather than at coordinates: a parked unit carries two distinct numbers (``parking`` and
   ``parking_id``, measured at 28 and 24 on the same aircraft), and neither can be invented.
+- ``veaf-tools capture-map --runways`` — additionally write ``runways/<theatre>.json``, every
+  airfield's runways as ``Airbase:getRunways()`` reports them, for the SITAC's airfield diagrams.
 """
 
 from pathlib import Path
@@ -20,11 +22,13 @@ from veaf_libs.dcs_bridge_capture import (
     DEFAULT_SERVE_URL,
     capture_airbases,
     capture_parking,
+    capture_runways,
     inject_bridge,
     resolve_api_key,
     resolve_bridge_lua,
     write_airbase_dump,
     write_parking_dump,
+    write_runway_dump,
 )
 
 from veaf_tools.app import VERBOSE_HELP, VERSION, app, console, logger, t
@@ -39,6 +43,7 @@ def capture_map(
     serve_url: str = typer.Option(DEFAULT_SERVE_URL, "--serve-url", help=t("cmd.capture_map.opt.serve_url")),
     out_dir: str = typer.Option(".", "--out-dir", help=t("cmd.capture_map.opt.out_dir")),
     parking: bool = typer.Option(False, "--parking", help=t("cmd.capture_map.opt.parking")),
+    runways: bool = typer.Option(False, "--runways", help=t("cmd.capture_map.opt.runways")),
     verbose: bool = typer.Option(False, help=VERBOSE_HELP),
 ) -> None:
     """Capture airbases from the running mission and write ``<theatre>.json``."""
@@ -53,6 +58,23 @@ def capture_map(
         console.print(f"[red]{e}[/red]")
         raise typer.Exit(code=1) from e
     console.print(t("cmd.capture_map.done", theatre=theatre, count=len(airbases), path=str(out)))
+
+    if runways:
+        console.print(t("cmd.capture_map.capturing_runways"))
+        try:
+            runway_theatre, captured = capture_runways(serve_url, key)
+            runways_out = write_runway_dump(runway_theatre, captured, Path(out_dir) / "runways")
+        except (RuntimeError, OSError) as e:
+            console.print(f"[red]{e}[/red]")
+            raise typer.Exit(code=1) from e
+        console.print(
+            t(
+                "cmd.capture_map.done_runways",
+                airbases=len(captured),
+                count=sum(len(entries) for entries in captured.values()),
+                path=str(runways_out),
+            )
+        )
 
     if not parking:
         return

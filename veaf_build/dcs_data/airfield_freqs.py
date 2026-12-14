@@ -113,6 +113,11 @@ return {theatre = theatre, airdromes = out}
 # `position = { ... }`, so it cannot be cut on braces.
 _BEACON_RE = re.compile(r"beaconId\s*=\s*'airfield(\d+)_\d+'(.*?)(?=beaconId|\Z)", re.DOTALL)
 _CHANNEL_RE = re.compile(r"channel\s*=\s*(\d+)")
+_FREQUENCY_RE = re.compile(r"frequency\s*=\s*([-\d.]+)")
+_CALLSIGN_RE = re.compile(r"callsign\s*=\s*'([^']*)'")
+_DIRECTION_RE = re.compile(r"direction\s*=\s*([-\d.]+)")
+#: ``position = { x, altitude, z }`` in the terrain's local metres.
+_POSITION_RE = re.compile(r"position\s*=\s*\{\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\}")
 
 
 def band_of(mhz: float) -> str | None:
@@ -156,6 +161,78 @@ def parse_tacans(text: str) -> dict[int, str]:
         if channel:
             tacans.setdefault(int(airdrome_id), f"{int(channel.group(1))}X")
     return dict(sorted(tacans.items()))
+
+
+def _glideslope_of(localizer: dict[str, Any], candidates: list[tuple[str, list[float]]]) -> list[float] | None:
+    """Picks a localizer's glideslope among those of its airfield on its frequency.
+
+    Args:
+        localizer: The localizer's record, with its ``callsign`` and ``localizer`` position.
+        candidates: ``(callsign, [x, z])`` of the glideslopes of the same airfield and frequency.
+
+    Returns:
+        The glideslope's ``[x, z]``, or ``None`` when there is no candidate.
+    """
+    named = [c for c in candidates if c[0].upper() == localizer["callsign"].upper()]
+    pool = named if len(named) == 1 else (named or candidates)
+    if not pool:
+        return None
+    x, z = localizer["localizer"]
+    return max(pool, key=lambda c: (c[1][0] - x) ** 2 + (c[1][1] - z) ** 2)[1]
+
+
+def parse_ils(text: str) -> dict[int, list[dict[str, Any]]]:
+    """Read the airfield ILS of a terrain ``Beacons.lua``: each localizer, with its glideslope.
+
+    Same file and same entries as :func:`parse_tacans` (FEAT-SITAC-AIRFIELD-DIAGRAMS): one source for the
+    navigation aids. A localizer's ``direction`` is the bearing its beam points to, away from the runway,
+    in degrees from the terrain's x axis; the landing course is the opposite. Its glideslope is the entry of
+    the same airfield on the same frequency, when the terrain has one: its callsign often differs (case,
+    or a name of its own), so it only breaks a tie, and between two glideslopes still tied (reciprocal
+    ILS on one frequency) the localizer takes the farther one, at the threshold its beam leads to.
+
+    Args:
+        text: Raw contents of ``Beacons.lua``.
+
+    Returns:
+        Airdrome id -> ``[{callsign, freq (MHz), direction, localizer: [x, z], glideslope?: [x, z]}]``, in
+        file order.
+    """
+    localizers: dict[int, list[dict[str, Any]]] = {}
+    glideslopes: dict[tuple[int, float], list[tuple[str, list[float]]]] = {}
+    for airdrome_id, body in _BEACON_RE.findall(text):
+        is_localizer = "BEACON_TYPE_ILS_LOCALIZER" in body
+        if not is_localizer and "BEACON_TYPE_ILS_GLIDESLOPE" not in body:
+            continue
+        frequency, position = _FREQUENCY_RE.search(body), _POSITION_RE.search(body)
+        callsign = _CALLSIGN_RE.search(body)
+        if not frequency or not position:
+            continue
+        mhz = round(float(frequency.group(1)) / 1_000_000, 3)
+        point = [round(float(position.group(1)), 1), round(float(position.group(3)), 1)]
+        name = callsign.group(1) if callsign else ""
+        key = (int(airdrome_id), mhz)
+        if not is_localizer:
+            glideslopes.setdefault(key, []).append((name, point))
+            continue
+        direction = _DIRECTION_RE.search(body)
+        localizers.setdefault(int(airdrome_id), []).append(
+            {
+                "callsign": name,
+                "freq": mhz,
+                "direction": round(float(direction.group(1)), 2) if direction else None,
+                "localizer": point,
+                "_key": key,
+            }
+        )
+    ils: dict[int, list[dict[str, Any]]] = {}
+    for airdrome_id in sorted(localizers):
+        for entry in localizers[airdrome_id]:
+            glideslope = _glideslope_of(entry, glideslopes.get(entry.pop("_key"), []))
+            if glideslope:
+                entry["glideslope"] = glideslope
+            ils.setdefault(airdrome_id, []).append(entry)
+    return ils
 
 
 def parse_capture(result: Any) -> tuple[str, list[dict[str, Any]]]:
@@ -207,23 +284,32 @@ def terrain_folder(theatre: str) -> str:
     return _TERRAIN_FOLDERS.get(theatre, theatre)
 
 
-def write_dump(theatre: str, records: list[dict[str, Any]], tacans: dict[int, str], dumps_dir: Path) -> Path:
-    """Write one theatre's capture, TACAN folded in, as ``<theatre>.json``.
+def write_dump(
+    theatre: str,
+    records: list[dict[str, Any]],
+    tacans: dict[int, str],
+    dumps_dir: Path,
+    ils: dict[int, list[dict[str, Any]]] | None = None,
+) -> Path:
+    """Write one theatre's capture, TACAN and ILS folded in, as ``<theatre>.json``.
 
     Args:
         theatre: Runtime theatre name.
         records: Output of :func:`parse_capture`.
         tacans: Output of :func:`parse_tacans` for that theatre.
         dumps_dir: Destination directory.
+        ils: Output of :func:`parse_ils` for that theatre, if read.
 
     Returns:
         The written path.
     """
     airdromes = []
     for record in sorted(records, key=lambda r: r["id"]):
-        entry = dict(record)
+        entry = {key: value for key, value in record.items() if key not in ("tacan", "ils")}
         if record["id"] in tacans:
             entry["tacan"] = tacans[record["id"]]
+        if ils and record["id"] in ils:
+            entry["ils"] = ils[record["id"]]
         airdromes.append(entry)
     dumps_dir.mkdir(parents=True, exist_ok=True)
     path = dumps_dir / f"{theatre}.json"
@@ -233,6 +319,44 @@ def write_dump(theatre: str, records: list[dict[str, Any]], tacans: dict[int, st
         newline="\n",
     )
     return path
+
+
+def read_beacons(dcs_path: Path, theatre: str) -> str:
+    """Return a theatre's ``Beacons.lua`` from a DCS install, or ``""`` when it has none.
+
+    Args:
+        dcs_path: The DCS install.
+        theatre: Runtime theatre name.
+
+    Returns:
+        The file's text.
+    """
+    beacons = dcs_path / "Mods" / "terrains" / terrain_folder(theatre) / "Beacons.lua"
+    return beacons.read_text(encoding="utf-8", errors="ignore") if beacons.is_file() else ""
+
+
+def refresh_beacons(dcs_path: Path, dumps_dir: Path = DUMPS_DIR) -> dict[str, tuple[int, int]]:
+    """Read TACAN and ILS again from ``Beacons.lua`` into the committed captures, with no DCS running.
+
+    The frequencies themselves need DCS (:data:`CAPTURE_LUA`); the beacons are a file of the install. A
+    theatre the install does not have keeps its capture as it is.
+
+    Args:
+        dcs_path: The DCS install.
+        dumps_dir: Directory of ``<Theatre>.json`` captures.
+
+    Returns:
+        Theatre -> (airfields with a TACAN, airfields with an ILS), for each theatre refreshed.
+    """
+    refreshed: dict[str, tuple[int, int]] = {}
+    for theatre, records in load_dumps(dumps_dir).items():
+        text = read_beacons(dcs_path, theatre)
+        if not text:
+            continue
+        tacans, ils = parse_tacans(text), parse_ils(text)
+        write_dump(theatre, records, tacans, dumps_dir, ils)
+        refreshed[theatre] = (len(tacans), len(ils))
+    return refreshed
 
 
 def load_dumps(dumps_dir: Path = DUMPS_DIR) -> dict[str, list[dict[str, Any]]]:

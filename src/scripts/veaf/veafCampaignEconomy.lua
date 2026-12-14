@@ -2100,7 +2100,8 @@ function veafCampaignEconomy.sitacShop()
 end
 
 --- The campaign menu's actions the website may run: the shop function each calls, which answers whether it was done and
---- why not, and what the side is told the user buys.
+--- why not, what the side is told the user buys, and the level it asks, as its radio menu entry does (a known pilot's
+--- when the entry is open to every player).
 local CAMPAIGN_ACTIONS = {
   buy = {
     run = function(request)
@@ -2124,6 +2125,14 @@ local CAMPAIGN_ACTIONS = {
     end,
     label = function()
       return veaf.t("campaign.shop.item.assault")
+    end,
+    -- blue's order only (`veafCampaign.buildAssaultMenu`); open to every player where it is paid, a secured command (a
+    -- senior pilot's) where it is free
+    allowed = function(level)
+      if veafCampaign.playerSide() ~= "blue" then
+        return false
+      end
+      return veafCampaign.isPersistent() or level >= veafSecurity.LEVEL_SENIOR_PILOT
     end,
   },
 }
@@ -2151,6 +2160,9 @@ local function runWebsiteAction(request, level, author)
   local action = request.kind == "campaign" and CAMPAIGN_ACTIONS[request.action]
   if not action then
     return false, "bad_request", nil
+  end
+  if action.allowed and not action.allowed(level) then
+    return false, "level", veaf.t("campaign.website.refused_level")
   end
   -- said before the purchase: the shop tells the side its outcome after it, as for a pilot's
   trigger.action.outTextForCoalition(side, veaf.t("campaign.website.action", author, action.label(request)), 15)

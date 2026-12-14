@@ -580,6 +580,28 @@ function TestWebsiteActions:test_an_unknown_campaign_action_is_refused()
   luaunit.assertEquals(result.reason, "bad_request")
 end
 
+function TestWebsiteActions:test_the_assault_order_asks_the_level_its_radio_entry_asks()
+  local function assault(level)
+    return veafCampaignEconomy.websiteAction({
+      id = "a5",
+      user = "Zip",
+      level = level,
+      kind = "campaign",
+      action = "assault",
+      from = "Kobuleti",
+      to = "Poti",
+    })
+  end
+  -- free outside a persistent campaign: a secured command, a senior pilot's
+  veafCampaign.data.persistent = false
+  luaunit.assertEquals(assault(veafSecurity.LEVEL_KNOWN_PILOT).reason, "level")
+  luaunit.assertNotEquals(assault(veafSecurity.LEVEL_SENIOR_PILOT).reason, "level")
+  -- never for a red players' side: the order is blue's
+  veafCampaign.data.persistent = true
+  veafCampaign.data.player_side = "red"
+  luaunit.assertEquals(assault(veafSecurity.LEVEL_ADMIN).reason, "level")
+end
+
 function TestWebsiteActions:test_each_action_is_traced_told_to_the_side_and_answered_to_the_bot()
   veafCampaignEconomy.websiteAction(marker("_smoke red", veafSecurity.LEVEL_KNOWN_PILOT))
   luaunit.assertTrue(#dcs_mocks.findLog("Zip") > 0)

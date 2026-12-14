@@ -6,7 +6,7 @@ Repository: `VEAF/website-2026`, campaign map (`CampaignMap.vue`, the airfield a
 1. In the controller's view, the « Aérodromes » layer shows only the airfields the selected side holds (the campaign's zones give the owner); the selected side is the view's side (blue for David).
 2. The « Espaces aériens » layer shows only the airspaces that belong to those airfields.
    An airspace has no owner in openAIP: tie an airport airspace (CTR, ATZ, TMA, CTA) to the airfield it serves (name, or the field inside it), and hide it when that field is not held by the side.
-   Open point, to settle with David before coding: what to do with airspaces tied to no campaign airfield (restricted, prohibited and danger areas, an FIR-wide CTA). Recommendation: keep R, P and D for everyone (they are hazards, not ownership) and hide the rest.
+   Airspaces tied to no campaign airfield, decided by David (2026-12-14): restricted, prohibited and danger areas (R, P, D) stay visible to everyone, since they are hazards, not ownership; the others (an FIR-wide CTA, for instance) are hidden.
 3. A field that changes hands updates the layers at the next refresh.
 4. The game master's full view is unchanged (he sees everything); say in the PR what the pilots' view does.
 

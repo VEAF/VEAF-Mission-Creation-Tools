@@ -1,0 +1,41 @@
+# The theatres that get real airspaces, and where they come from (FEAT-SITAC-AIRSPACES).
+#
+# `veaf-build airspaces` fetches openAIP's airspaces for each country below, clips them to the theatre's box
+# (`veaf_libs/data/theatre-bounds.yaml`) and writes `airspaces/airspaces-<Theatre>.json`.
+# The countries are the ones openAIP covers, measured with David's key on 2026-12-14 (the PRD's table):
+# SY, LB, JO, EG, IQ and KW return nothing, so Syria gets hand-drawn zones instead (`airspaces-by-hand.yaml`).
+# The period theatres (GermanyCW, Normandy, TheChannel, MarianaIslandsWWII) are left out on purpose: openAIP's airspaces are today's.
+#
+# `lotatc_mission` is the regular expression LotATC matches against the mission's name, so a controller on one
+# theatre does not get another's zones (LotATC manual, "Draw JSON Format", key `mission`).
+# It lists the words the VEAF missions of that theatre carry in their name (VEAF-Servers' catalogues).
+
+theatres:
+  Caucasus:
+    countries: [GE, RU, AM, AZ]
+    lotatc_mission: "(?i)caucasus"
+  Syria:
+    countries: [TR, CY, IL]
+    lotatc_mission: "(?i)(syria|oronte)"
+  SinaiMap:
+    countries: [IL, SA]
+    lotatc_mission: "(?i)sinai"
+  PersianGulf:
+    countries: [AE, OM, IR, QA, BH]
+    lotatc_mission: "(?i)(persiangulf|persian_gulf)"
+  Afghanistan:
+    countries: [AF, PK]
+    lotatc_mission: "(?i)afghan"
+  Nevada:
+    countries: [US]
+    lotatc_mission: "(?i)(nevada|nttr)"
+  Kola:
+    countries: ["NO", FI, SE, RU]  # "NO" quoted: bare, YAML reads it as false
+    lotatc_mission: "(?i)kola"
+  MarianaIslands:
+    # openAIP files Guam and the Northern Marianas under US, not GU or MP (both empty, measured 2026-12-14).
+    countries: [US]
+    lotatc_mission: "(?i)^(?!.*ww(ii|2)).*mariana"
+  Falklands:
+    countries: [AR, FK, CL]
+    lotatc_mission: "(?i)(falkland|southatlantic|south_atlantic)"

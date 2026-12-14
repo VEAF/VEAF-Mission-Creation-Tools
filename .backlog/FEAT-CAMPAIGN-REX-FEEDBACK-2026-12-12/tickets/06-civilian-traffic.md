@@ -1,6 +1,8 @@
 # 06 — Civilian traffic to blur the search for enemy convoys
 
-Status: ⬜ ready
+Status: 🚫 wontfix
+
+Dropped by David, 2026-12-14: « chuis pas fan ».
 
 Rex, 2026-12-12: « on rajoute deux trois convois de civils histoire de brouiller les pistes quand on cherche les convois rouges (ça peut être valable aussi pour les convois de ravitaillement rouges) ».
 

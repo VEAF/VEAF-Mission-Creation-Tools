@@ -2,6 +2,8 @@
 
 Status: ⬜ ready
 
+Approved by David, 2026-12-14.
+
 Rex, 2026-12-12: « on pourrait forcer le dynamisme un peu plus, pourquoi ne pas avoir des convois bleus qui partent de nos objectifs pour attaquer les bases ennemies, et du coup on doit les supporter », then « on y a accès dans la boutique oui, mais on n'a pas vraiment tendance à s'en servir ».
 
 What exists: the campaign already plans automatic assaults for the sides listed in `attacks`; Oronte's `campaign.yaml` (in `D:\dev\_VEAF\tmp\dynamic-syria`) has `attacks: [red]` (line 111). The players can buy an assault in the shop, and rarely do.

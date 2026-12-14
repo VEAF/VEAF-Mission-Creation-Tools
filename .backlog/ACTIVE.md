@@ -14,11 +14,11 @@ The game master on the SITAC, in one lot (David, 2026-12-13): part A, tasks post
 
 The controller (GCI and air traffic control) on the SITAC, in one lot (David, 2026-12-13): part A, a website role « Contrôleur » with the advanced pilot's picture in real time; part B, a scope like LotATC's without its radar simulation (heading, speed vector, trail, data blocks, BRAA and bullseye, filters, track list, threat circles, fuel and weapons); part C, the contact card (IFF and IDENT, callsign from a VEAF flights list, mission, zones, notes). 21 tickets across VMCT, the bot, the SRS gateway and the website. Parts A and B shipped and deployed on 2026-12-14; part C (tickets 15 to 21) in progress since 2026-12-14: the spike (15) found that the SRS server relays each client's transponder, so the IDENT tickets go on; one PR per repository: #1497 (VMCT, ticket 16), VEAF/VEAF-SRS-Gateway#9 and VEAF/DCSServerBot#24 (17), VEAF/website-2026#294 (18 to 21), open and not merged; the in-game check is to do.
 
-### [FEAT-CAMPAIGN-SITAC-ELEVATION](FEAT-CAMPAIGN-SITAC-ELEVATION/PRD.md) · 🔄
-
-A height with every SITAC coordinate: altitude for aircraft, DCS terrain elevation for ground units, zones, wrecks and markpoints. A markpoint asks a new bot route for DCS's elevation, MGRS and lat/lon, and a click on any point of the map uses the same route (ticket 06 of FEAT-CAMPAIGN-SITAC-UNITS, moved here). Four tickets over VMCT, the bot plugin and the website. Asked by David (2026-12-10). Implementation started on 2026-12-14 (VMCT `feature/FEAT-CAMPAIGN-SITAC-ELEVATION`, the bot and the website).
-
 ## 🧑 Waiting for a human
+
+### [FEAT-CAMPAIGN-SITAC-ELEVATION](FEAT-CAMPAIGN-SITAC-ELEVATION/PRD.md) · 🧑
+
+A height with every SITAC coordinate: altitude for aircraft, DCS terrain elevation for ground units, zones, wrecks and markpoints. A markpoint asks a new bot route for DCS's elevation, MGRS and lat/lon, and a click on any point of the map uses the same route (ticket 06 of FEAT-CAMPAIGN-SITAC-UNITS, moved here). Four tickets over VMCT, the bot plugin and the website. Asked by David (2026-12-10). Shipped 2026-12-14 (VMCT #1496, bot #23, site #293); waiting for the in-game check in the PRD.
 
 ### [FEAT-CAMPAIGN-AIR-ECONOMY](FEAT-CAMPAIGN-AIR-ECONOMY/PRD.md) · 🧑
 

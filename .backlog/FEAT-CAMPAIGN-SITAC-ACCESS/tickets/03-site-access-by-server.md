@@ -1,6 +1,6 @@
 # 03 — The website gives the view, real time and actions by server
 
-Status: ⬜ ready
+Status: 🔄 in progress
 
 Repository: `VEAF/website-2026`, `backend/app/services/campaign_view.py` and the campaign map page.
 

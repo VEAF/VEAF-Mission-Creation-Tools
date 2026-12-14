@@ -1,6 +1,6 @@
 # 01 — The bot says whether a campaign is private, and computes a Discord id's level
 
-Status: ⬜ ready
+Status: 🔄 in progress
 
 Repository: `VEAF/DCSServerBot` (base `veaf-3.0.5`), plugins `campaign` and `veafpilots`.
 

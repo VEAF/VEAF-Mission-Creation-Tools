@@ -172,6 +172,53 @@ In the bot's `config/plugins/campaign.yaml`, block `history`:
 A network share's credential goes into the Windows credential store of the account running the bot (`cmdkey`), never into this file.
 The SRS warning needs the fork's `srsgateway` plugin; without it, the bot warns in game and on Discord only.
 
+## The game master's tasks {#game-master-tasks}
+
+The game master posts their own tasks with an F10 marker that starts with `_task`.
+They come on top of the three tasks the campaign draws by itself, and take none of their places.
+They are marked on the F10 map and on the website's map, like the others, and the pilots see them in the F10 menu « Tâches » (Tasks).
+Only the administrator level may post `_task`.
+The website does it too, with a right click on the map (see [Acting in the mission from the map](site-map.en.md#actions)).
+
+| Marker | What it does |
+|---|---|
+| `_task attack` | attack the zone nearest the marker; also `capture`, `resupply` and `defend` |
+| `_task attack, zone Kutaisi` | the same on the named zone |
+| `_task air` | air superiority |
+| `_task intercept` | intercept the enemy raid under way; refused when no raid is on its way |
+| `_task free, text Escort the convoy` | a free task, at the marker: the text is the order the pilots read |
+| `_task free, group Convoy-1, text Escort it` | a free task on a group; `nearest` takes the group nearest the marker, 10 km at most |
+| `_task list` | the open tasks, with their number |
+| `_task close, id 3, paid` | close task #3 and pay its reward; `cancel` cancels it and pays nothing |
+
+Two options apply to every task:
+
+- `reward 500` replaces the default reward;
+- `minutes 30` limits a defence in time.
+
+`text` comes last: everything after it is the order, commas included.
+
+Each kind goes on a given zone: an attack on an enemy zone, a capture on a neutral zone, a resupply or a defence on a zone of yours.
+A zone that does not suit is refused, with the reason.
+
+| Task | Done when | Default reward |
+|---|---|---|
+| Attack, capture, resupply, air superiority, intercept | as the campaign's tasks (see [Tasks](pilot-guide.en.md#tasks)) | 300, 300, 200, 200, 400 |
+| Defence, with `minutes` | the zone is still yours when the time is up | 300 |
+| Defence, without `minutes` | an enemy attack targeted the zone, then no enemy convoy targets it any more | 300 |
+| Free, on an enemy group | the group is destroyed | 200 |
+| Free, on a friendly group (an escort) | the game master closes it by hand: losing the group pays nothing | 200 |
+| Free, at a point | the game master closes it with `_task close, id <n>, paid` | 200 |
+
+The reward goes to the players' side, like the other tasks' rewards.
+A defence whose zone is lost is withdrawn, with no reward.
+The marker of a task on a group follows the group when it moves more than a kilometre away.
+
+The game master's tasks are restored after a mission restart, except an intercept, which followed a raid lost at the stop.
+A defence resumes with the time it had left.
+A free task whose group no longer exists at the restart becomes a task at a point, at its last position: the game master closes it by hand.
+A defence with no `minutes` forgets at the restart the attack that targeted it, since that attack's convoy does not come back: it waits for the next one, or the game master closes it.
+
 ## Commands reserved to administrators {#reserved}
 
 Some commands would be cheating in a persistent campaign: they are reserved to the administrator level, whatever their level elsewhere.

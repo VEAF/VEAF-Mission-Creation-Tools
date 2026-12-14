@@ -4,10 +4,6 @@
 
 Lots written up and ready to take.
 
-### [FEAT-CAMPAIGN-SITAC-GAME-MASTER](FEAT-CAMPAIGN-SITAC-GAME-MASTER/PRD.md) · ⬜
-
-The game master on the SITAC, in one lot (David, 2026-12-13): part A, tasks posted on the campaign board with a `_task` marker command (the existing kinds, a new `defend` kind, free tasks with his own text); part B, actions in the running mission from the website's map (VEAF marker commands at a map point, the players' campaign menus), at the user's security level. 9 tickets.
-
 ### [FEAT-CAMPAIGN-SITAC-WEAPONS](FEAT-CAMPAIGN-SITAC-WEAPONS/PRD.md) · ⬜
 
 Missiles, bombs and rocket salvos (one icon per salvo) on the game master's real-time SITAC, and their impacts kept on a hideable layer for the running mission. Three tickets over VMCT, the bot plugin and the website; starts once FEAT-CAMPAIGN-SITAC-REALTIME is checked in game. Decided by David (2026-12-10, options a + b).

@@ -4122,24 +4122,30 @@ end
 --- `sendConvoy` directly: the convoy cap (`convoyRoom`) holds back the automatic assaults and counter-attacks
 --- only, never an order the players paid for.
 --- @param parameters table `{ from, to }`
+--- @return boolean whether the convoy left (the website reads it, FEAT-CAMPAIGN-SITAC-GAME-MASTER 06)
+--- @return string|nil why not, as told
 function veafCampaign.orderAssault(parameters)
   local from, to = veafCampaign.zones[parameters[1]], veafCampaign.zones[parameters[2]]
   if not (from and to) or from.entry.owner ~= "blue" or to.entry.owner == "blue" or convoyUnderway("blue", to.name) then
-    trigger.action.outTextForCoalition(coalition.side.BLUE, veaf.t("campaign.assault_refused", parameters[1], parameters[2]), 15)
-    return
+    local told = veaf.t("campaign.assault_refused", tostring(parameters[1]), tostring(parameters[2]))
+    trigger.action.outTextForCoalition(coalition.side.BLUE, told, 15)
+    return false, told
   end
   -- refunded if no convoy leaves
   local economy = assaultEconomy()
   local price = economy and veafCampaignEconomy.price("assault") or 0
   if economy and not economy.charge(price, veaf.t("campaign.shop.item.assault"), "shop assault") then
-    return
+    return false, veaf.t("campaign.shop.too_expensive", veaf.t("campaign.shop.item.assault"), price, economy.credits)
   end
   if not veafCampaign.sendConvoy("blue", from, to, economy and true or nil) then
     if economy then
       economy.credits = economy.credits + price
     end
-    trigger.action.outTextForCoalition(coalition.side.BLUE, veaf.t("campaign.assault_no_reserve"), 15)
+    local told = veaf.t("campaign.assault_no_reserve")
+    trigger.action.outTextForCoalition(coalition.side.BLUE, told, 15)
+    return false, told
   end
+  return true
 end
 
 --- The "Assault" submenu, for blue: one entry per blue zone and neighbour it does not hold. Rebuilt
@@ -5832,6 +5838,8 @@ function veafCampaign.sitacTable(withoutUnits)
     playerStats = veafCampaignEconomy and veafCampaignEconomy.sitacStats and veafCampaignEconomy.sitacStats() or {},
     ejectedPilots = veafCampaign.sitacEjectedPilots(),
     missions = veafCampaignEconomy and veafCampaignEconomy.sitacTasks and veafCampaignEconomy.sitacTasks() or {},
+    -- what the website's campaign panel offers (FEAT-CAMPAIGN-SITAC-GAME-MASTER 08)
+    shop = veafCampaignEconomy and veafCampaignEconomy.sitacShop and veafCampaignEconomy.sitacShop() or nil,
     support = veafCampaign.sitacSupport(),
     bullseye = veafCampaign.sitacBullseye(),
     units = not withoutUnits and veafCampaign.sitacUnits() or nil,

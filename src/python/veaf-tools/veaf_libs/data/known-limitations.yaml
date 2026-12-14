@@ -199,6 +199,20 @@ limitations:
   workaround: |
     None in flight; an escorted convoy rarely meets a second contact after taking its zone.
 
+- id: website-marker-command-done-is-handled-not-done
+  kind: tool
+  area: runtime
+  title: "A marker command sent from the campaign website reads « done » when its handler took it, even if the handler then refused it"
+  symptom: |
+    The website runs a VEAF marker command through `veafCommands.executeAs` (FEAT-CAMPAIGN-SITAC-GAME-MASTER).
+    A handler answers only whether it took the command: many take it, then refuse it themselves (a wrong option,
+    nothing to spawn there) and tell the author in a DCS message. The website then says « fait » while nothing
+    happened. `_task` reports its own verdict (`veafCommands.answerDelegated`), so the game master's tasks are
+    exact; the other handlers do not yet.
+  workaround: |
+    Read the side's messages in DCS for a command with options; the menu's smoke, flare, illumination and
+    shelling entries take no option a handler could refuse.
+
 - id: persistent-campaign-loses-what-is-in-flight
   kind: tool
   area: runtime

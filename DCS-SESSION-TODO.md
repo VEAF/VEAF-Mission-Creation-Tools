@@ -59,6 +59,39 @@ R36 (the C-130 on Ramstein stand #111, 997 m out, reads `EQUIPMENT (AB_Ramstein)
 removed; GermanyCW turned out to have type-100 stands, so M2 was not needed. R4's answer — a C-130 on a
 `100` is moved up to 1 473 m away or seated inside a hangar — is in `known-limitations.yaml`.
 
+### R63. The game master's tasks, and acting in the mission from the website — **no pilot needed**
+
+[`FEAT-CAMPAIGN-SITAC-GAME-MASTER`](.backlog/FEAT-CAMPAIGN-SITAC-GAME-MASTER/PRD.md) 05 and 09. On the mocks only: `_task` posts, closes and restores the game master's tasks; `veafCampaignEconomy.websiteAction` runs a marker command at the role's level and a shop order, and answers the bot. What the mocks cannot show: the F10 marks, DCS's smoke at the website's point, the whole chain site → bot → mission → bot → site.
+
+**Prepare**: a copy of the Campagne mission built from the branch, with the bridge, its `persistent.state` beside it, security **on** (a level refusal must be able to happen); a game master slot. For items 6 to 8: the mission on a DCSServerBot node running the campaign plugin of `feature/campaign-sitac-game-master` (`campaign/action` enabled in `restapi.yaml`), and the website of `feature/campaign-sitac-game-master` pointed at it, with an advanced pilot account and a game master account.
+
+Each item has a deadline in game time; past it, stop, note what the units and `dcs.log` say, and look for the cause in the code.
+
+1. **An attack and a defence from the F10 map.** As game master, place a marker `_task attack` next to an enemy zone, then `_task defend, minutes 5` next to a friendly zone. Deadline: t+1 min.
+   - **« Tâche n°N postée » twice, two new marks on the F10 map, both tasks in F10 → Campagne → Tâches**: tickets 01 and 02 work in DCS.
+   - **« Une tâche attack ne va pas sur … »**: the nearest zone is not the one you meant; add `zone <name>`.
+   - **Nothing at all**: `_task` is not registered; read `dcs.log` for `onTaskMarker`.
+2. **The defence ends.** Wait for the 5 minutes. Deadline: t+6 min.
+   - **« tâche accomplie » and the side's credits up by 300**: the timed defence pays.
+   - **Still open after t+6 min**: note `veafCampaignEconomy.tasks` through the bridge; the defence's `ends` is wrong.
+3. **A free task on a group.** Place `_task free, nearest, text Détruisez ce convoi` within 10 km of an enemy ground group. Through the bridge, destroy the group: `Group.getByName("<name>"):destroy()`. Deadline: 2 min after the destroy (one task beat).
+   - **The task's mark on the group, then « tâche accomplie » and 200 credits**: ticket 03 pays on a real group.
+   - **The mark at the marker instead of the group**: `nearest` found no group; note its distance.
+4. **A free task at a point, closed by hand.** Place `_task free, text Reconnaissance du col`, then `_task list`, then `_task close, id <n>, paid`. Deadline: t+1 min.
+   - **The list gives its number, the close pays 200**: the manual close works.
+5. **A restart keeps the board.** With one defence (`minutes 30`) and one free task on a group open, restart the mission from the bot. Deadline: 2 min after the mission is back.
+   - **Both tasks back on the F10 map, the defence with about the time it had left**: the save holds the game master's tasks.
+   - **The board empty**: the `tasks` key of `persistent.state` is missing; open the file.
+6. **A smoke from the website.** As the advanced pilot, right click on the campaign map near a blue zone → « Fumigène rouge ». Deadline: 15 s after the click.
+   - **A notice « fait » on the website, red smoke at the point in DCS, and « <pseudo> (site) : -smoke, color red » to the blue side**: the whole chain works.
+   - **« La mission n'a pas répondu »**: the bot sent the command and nothing came back; read `dcs.log` for `website action` and the bot's log for `campaignAction`.
+   - **The smoke several kilometres away from the click**: the point's conversion is wrong; note both positions.
+7. **A purchase from the website.** As the advanced pilot, open the « Campagne » panel, buy the cheapest item. Deadline: 15 s after the confirmation.
+   - **The notice, the credits down by its price at the next refresh, and the item in game (a CAP or a drone taking off)**: ticket 08 works.
+8. **A command above the level.** As the advanced pilot, type `-shell` in the menu's field. Deadline: 15 s.
+   - **A refusal on the website (« Refusé… » or « réservée ou coupée »), and no shelling in DCS**: the level holds from the website as in game.
+   - **Shells fall**: the website's level is not applied; the lot reopens.
+
 ### R62. Shipped lots waiting on DCS with no entry here until 2026-12-08 — **no pilot needed**
 
 Found by the backlog reconciliation of 2026-12-08: these lots are 🧑 with their code merged, and their in-game check lived only in their ticket. Each item names the ticket that holds the full procedure.

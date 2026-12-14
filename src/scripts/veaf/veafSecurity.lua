@@ -724,8 +724,16 @@ function veafSecurity.checkPassword_MM(password)
   return veafSecurity.isSecurityDisabled() or veafSecurity._checkPassword(password, veafSecurity.password_MM)
 end
 
+--- The level of a command that no mark carries, by its stand-in mark id, while it runs: set by
+--- `veafCommands.executeAs` for a command the website sends (FEAT-CAMPAIGN-SITAC-GAME-MASTER 06), whose level the
+--- bot computed from the website user's role. The id is negative, so it never names a real mark.
+veafSecurity.delegatedLevels = {}
+
 function veafSecurity.getMarkerSecurityLevel(markId)
   veaf.loggers.get(veafSecurity.Id):trace(string.format("veafSecurity.getMarkerSecurityLevel([%s])", veaf.p(markId)))
+  if markId ~= nil and veafSecurity.delegatedLevels[markId] then
+    return veafSecurity.delegatedLevels[markId]
+  end
   local _author = nil
   for _, panel in pairs(world.getMarkPanels()) do
     veaf.loggers.get(veafSecurity.Id):trace("panel=%s", veaf.lp(panel))

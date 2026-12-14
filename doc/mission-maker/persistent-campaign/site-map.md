@@ -256,7 +256,8 @@ Dans chaque panneau, un clic sur une ligne centre la carte sur l'objet.
 | Bouton | Panneau | Ce qu'il contient |
 |---|---|---|
 | Objectifs | Objectifs | les zones de chaque camp, avec leur garnison en pourcentage et une capture en cours ; chaque colonne se trie |
-| Missions | Missions | les missions proposées : sorte, zone visée, récompense en crédits |
+| Missions | Missions | les missions proposées : sorte, zone visée, récompense en crédits ; pour une tâche du game master, son ordre, et le temps qui reste à une défense |
+| Campagne | Campagne : boutique et ordres | le menu de campagne des joueurs : crédits, boutique, améliorations, ordres d'assaut (pilote avancé et au-dessus, voir plus bas) |
 | Pilotes | Pilotes et classement | les joueurs en vol, le tableau d'honneur, puis le classement de la campagne |
 | Éjectés | Pilotes éjectés | les pilotes qui attendent un sauvetage, leur position, et les crédits que l'éjection leur a coûtés |
 | Ravito | Ravitaillement | les routes, les usines et les livraisons de votre camp (pilote avancé et game master seulement) |
@@ -282,6 +283,40 @@ Les colonnes donnent leurs victoires par catégorie (avions, hélicos, SAM, sol,
 Un clic sur un pilote ouvre sa fiche ; s'il est en vol, la carte se centre sur son avion.
 
 **Le tableau d'honneur** nomme le meilleur pilote de chaque catégorie : meilleur pilote (points), as, chasseur de voilures tournantes, Wild Weasel, tueur de chars, appui rapproché, démolisseur, logisticien, et le survivant (le moins de morts parmi ceux qui ont marqué).
+
+## Agir dans la mission depuis la carte {#actions}
+
+Un pilote avancé, un contrôleur ou un game master agit dans la mission en cours depuis la carte.
+Un visiteur ne voit rien de tout ça.
+
+**Un clic droit sur la carte** (un appui long sur un écran tactile) ouvre « Commandes en ce point » :
+
+| Rôle | Commandes en ce point |
+|---|---|
+| Pilote avancé, contrôleur | fumigènes (rouge, vert, bleu, blanc, orange) ; fusées de signalisation (rouge, verte, blanche, jaune) |
+| Game master | en plus : obus éclairants et tir d'artillerie, après confirmation ; tâches (attaque, prise, ravitaillement ou défense de la zone la plus proche, et tâche libre avec son ordre, voir [Les tâches du game master](admin.md#game-master-tasks)) |
+
+Un champ, en bas du menu, accepte n'importe quelle autre commande de marqueur VEAF.
+Échap ou un clic ailleurs sur la carte ferme le menu.
+
+**Le panneau Campagne** reprend le menu de campagne des joueurs :
+
+- les crédits du camp ;
+- la boutique, avec ses prix, et la destination de chaque achat qui en a une ;
+- les améliorations de zone ;
+- les ordres d'assaut, quand les joueurs volent bleu.
+
+Chaque achat demande une confirmation, avec son prix.
+
+**Ce qui se passe dans la mission.**
+La mission fait la commande comme si un pilote l'avait posée au même endroit, avec le niveau de votre rôle : celui d'un pilote connu pour un pilote avancé ou un contrôleur, celui d'un administrateur pour le game master.
+Les règles sont les mêmes qu'en jeu : une commande au-dessus de ce niveau, ou réservée dans une campagne persistante, est refusée.
+Le camp des joueurs lit dans DCS qui a agi depuis le site : « Zip (site) : Fumigène rouge ».
+Le site dit en bas de l'écran si c'est fait, ou pourquoi c'est refusé, puis relit la carte.
+
+Le serveur doit tourner.
+Chaque utilisateur a droit à 6 actions par minute ; la mission répond en 10 secondes au plus.
+Le détail côté bot est dans le README du plugin `campaign` de DCSServerBot.
 
 ## La langue {#language}
 

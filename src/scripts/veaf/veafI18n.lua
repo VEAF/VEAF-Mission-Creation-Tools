@@ -2318,6 +2318,56 @@ veaf.i18nCatalog = {
   ["campaign.task.air"] = { fr = "Supériorité aérienne%.0s (%d cr.)", en = "Air superiority%.0s (%d cr.)" },
   ["campaign.task.posted"] = { fr = "Nouvelle tâche : %s", en = "New task: %s" },
   ["campaign.task.withdrawn"] = { fr = "Tâche retirée : %s", en = "Task withdrawn: %s" },
+  -- the game master's tasks (FEAT-CAMPAIGN-SITAC-GAME-MASTER 01 to 03)
+  ["campaign.task.defend"] = { fr = "Défendre %s (%d cr.)", en = "Defend %s (%d cr.)" },
+  ["campaign.task.free"] = { fr = "%s (%d cr.)", en = "%s (%d cr.)" },
+  ["campaign.task.cancelled"] = { fr = "Tâche annulée : %s", en = "Task cancelled: %s" },
+  ["campaign.gm_task.posted"] = { fr = "Tâche n°%d postée : %s", en = "Task #%d posted: %s" },
+  ["campaign.gm_task.closed_paid"] = { fr = "Tâche n°%d close, récompense versée", en = "Task #%d closed, reward paid" },
+  ["campaign.gm_task.closed_cancelled"] = { fr = "Tâche n°%d annulée", en = "Task #%d cancelled" },
+  ["campaign.gm_task.no_task"] = { fr = "Aucune tâche ouverte n°%d", en = "No open task #%d" },
+  ["campaign.gm_task.no_zone"] = { fr = "Zone inconnue : %s", en = "Unknown zone: %s" },
+  ["campaign.gm_task.zone_refused"] = {
+    fr = "Une tâche %s ne va pas sur %s (attack : zone ennemie, capture : neutre, resupply et defend : amie)",
+    en = "A %s task does not suit %s (attack: an enemy zone, capture: a neutral one, resupply and defend: ours)",
+  },
+  ["campaign.gm_task.no_group"] = { fr = "Aucun groupe trouvé : %s", en = "No group found: %s" },
+  ["campaign.gm_task.no_text"] = {
+    fr = "Une tâche libre a besoin de son texte, en dernier : _task free, text <votre texte>",
+    en = "A free task needs its text, last: _task free, text <your text>",
+  },
+  ["campaign.gm_task.no_raid"] = { fr = "Aucun raid ennemi en cours à intercepter", en = "No enemy raid under way to intercept" },
+  ["campaign.gm_task.bad_value"] = { fr = "Valeur incorrecte pour %s : %s", en = "Wrong value for %s: %s" },
+  ["campaign.gm_task.over"] = { fr = "La campagne est terminée", en = "The campaign is over" },
+  -- the website's actions (FEAT-CAMPAIGN-SITAC-GAME-MASTER 06)
+  ["campaign.website.action"] = { fr = "%s : %s", en = "%s: %s" },
+  ["campaign.website.refused_level"] = {
+    fr = "Votre rôle sur le site ne donne pas accès à cette commande",
+    en = "Your role on the website does not give this command",
+  },
+  ["campaign.website.refused_policy"] = {
+    fr = "Cette commande est réservée ou coupée dans cette mission",
+    en = "This command is reserved or turned off in this mission",
+  },
+  ["campaign.website.refused_unknown"] = { fr = "Commande inconnue", en = "Unknown command" },
+  ["campaign.website.refused_not_run"] = {
+    fr = "La commande n'a rien fait (paramètres ?)",
+    en = "The command did nothing (its parameters?)",
+  },
+  ["campaign.website.refused_error"] = {
+    fr = "La commande a échoué dans la mission",
+    en = "The command failed in the mission",
+  },
+  ["campaign.gm_task.help"] = {
+    fr = "_task <kind>[, zone <nom>][, reward <crédits>][, minutes <durée>] : attack, capture, resupply, defend, air, intercept\n"
+      .. "_task free[, group <nom> | , nearest][, reward <crédits>], text <votre texte>\n"
+      .. "_task list\n"
+      .. "_task close, id <n>, paid | cancel",
+    en = "_task <kind>[, zone <name>][, reward <credits>][, minutes <duration>]: attack, capture, resupply, defend, air, intercept\n"
+      .. "_task free[, group <name> | , nearest][, reward <credits>], text <your text>\n"
+      .. "_task list\n"
+      .. "_task close, id <n>, paid | cancel",
+  },
   ["menu.campaign.credits"] = { fr = "Crédits", en = "Credits" },
   ["menu.campaign.earnings"] = { fr = "Mes gains", en = "My earnings" },
   ["menu.campaign.earnings_show"] = { fr = "Afficher", en = "Show" },

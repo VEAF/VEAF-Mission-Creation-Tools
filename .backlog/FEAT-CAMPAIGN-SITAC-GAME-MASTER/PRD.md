@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-GAME-MASTER — the game master on the SITAC: tasks on the campaign board, and actions in the running mission
 
-Status: ⬜ ready
+Status: 🔄 in progress
 
 Origin: David, 2026-12-13: « regroupe les fonctionnalités pour contrôler et GCI en un lot et celles pour game master en un autre lot ». This lot merges FEAT-CAMPAIGN-GAME-MASTER-TASKS, FEAT-CAMPAIGN-SITAC-ACTIONS; their tickets are renumbered in that order, and each former PRD is a part below, unchanged but for the numbers.
 

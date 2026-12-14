@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-CONTROLLER — the controller (GCI and air traffic control) on the SITAC: the role, the scope, the contact card
 
-Status: 🔄 in-progress — part A shipped and deployed 2026-12-14 (ticket 01 in #1476, 02 VEAF/DCSServerBot#20, 03 VEAF/website-2026#290), its in-game check by David pending; part B (tickets 04 to 13) shipped and deployed 2026-12-14; part C (tickets 15 to 21) in progress since 2026-12-14, ticket 15 done: SRS publishes the transponder
+Status: 🔄 in-progress — part A shipped and deployed 2026-12-14 (ticket 01 in #1476, 02 VEAF/DCSServerBot#20, 03 VEAF/website-2026#290), its in-game check by David pending; part B (tickets 04 to 13) shipped and deployed 2026-12-14; part C (tickets 15 to 21) in progress since 2026-12-14, ticket 15 done: SRS publishes the transponder; tickets 16 to 21 in #1497, VEAF/VEAF-SRS-Gateway#9, VEAF/DCSServerBot#24 and VEAF/website-2026#294
 
 Origin: David, 2026-12-13: « regroupe les fonctionnalités pour contrôler et GCI en un lot et celles pour game master en un autre lot ». This lot merges FEAT-CAMPAIGN-SITAC-CONTROLLER-ROLE, FEAT-CAMPAIGN-SITAC-RADAR-VECTORS, FEAT-CAMPAIGN-SITAC-CONTROLLER-CARD; their tickets are renumbered in that order, and each former PRD is a part below, unchanged but for the numbers.
 

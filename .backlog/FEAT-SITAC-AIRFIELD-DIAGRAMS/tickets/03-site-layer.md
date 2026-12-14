@@ -1,6 +1,6 @@
 # 03 — The website draws the airfield diagrams
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 Repository: `VEAF/website-2026`, campaign map.
 

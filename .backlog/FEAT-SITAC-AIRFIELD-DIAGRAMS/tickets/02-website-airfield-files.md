@@ -1,6 +1,6 @@
 # 02 — One airfield file per theatre for the website
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 ## What
 

@@ -1,6 +1,6 @@
 # FEAT-SITAC-AIRFIELD-DIAGRAMS — airfield diagrams drawn from DCS data on the SITAC, at their place
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 Origin: David, 2026-12-10: airfield charts (VAC and/or approach) laid over the SITAC base map at the right place, optionally, as SDVFR does.
 

@@ -1,6 +1,6 @@
 # 01 — The airspaces tool: fetch, clip, write
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 Repository: VMCT, `veaf_build` (next to `airfield-diagrams`).
 

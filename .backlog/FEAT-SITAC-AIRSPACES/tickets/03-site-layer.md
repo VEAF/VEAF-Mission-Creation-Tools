@@ -1,6 +1,6 @@
 # 03 — The « Espaces aériens » layer on the SITAC
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 Repository: `VEAF/website-2026`, the campaign map.
 

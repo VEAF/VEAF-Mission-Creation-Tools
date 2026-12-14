@@ -645,6 +645,56 @@ def airfield_diagrams(
     console.print(f"[green]✓ {len(written)} airfield file(s) → {output}[/green]")
 
 
+@app.command(name="airspaces")
+def airspaces(
+    theatre: list[str] = typer.Option([], "--theatre", help="A theatre to write (repeatable; default: every one)."),
+    output: str | None = typer.Option(
+        None, "--output", help="Folder of the airspaces-<Theatre>.json files (default: the committed folder)."
+    ),
+    cache: str | None = typer.Option(
+        None, "--cache", help="Cache of openAIP's raw answers (default: ~/.cache/veaf/openaip, outside the repository)."
+    ),
+    api_key: str | None = typer.Option(
+        None, "--api-key", help="openAIP key (default: OPENAIP_API_KEY, then ~/.openaip-key). Never printed."
+    ),
+    refresh: bool = typer.Option(False, "--refresh", help="Fetch again the countries already cached."),
+    merge: bool = typer.Option(
+        False, "--merge", help="Only put the hand-drawn zones in the existing files: no openAIP call, no key."
+    ),
+    verbose: bool = typer.Option(False, help=VERBOSE_HELP),
+) -> None:
+    """Write one airspace file per theatre: openAIP's zones clipped to the theatre, plus the hand-drawn ones.
+
+    For the website's SITAC layer (FEAT-SITAC-AIRSPACES). See doc/developer/airspaces.md.
+    """
+    logger.set_verbose(verbose)
+    from veaf_build.dcs_data import airspaces as spaces
+
+    folder = Path(output) if output else spaces.DEFAULT_OUTPUT_DIR
+    try:
+        if merge:
+            written = spaces.merge_files(theatre, folder)
+        else:
+            cache_dir = Path(cache) if cache else spaces.DEFAULT_CACHE_DIR
+            written = spaces.build_files(theatre, folder, cache_dir, api_key, refresh)
+    except spaces.AirspacesError as error:
+        console.print(f"[red]✗ {error}[/red]")
+        raise typer.Exit(1) from error
+    for path in written:
+        counts = spaces.count_by_type(path)
+        detail = ", ".join(f"{kind} {count}" for kind, count in counts.items())
+        console.print(f"  {path.name:<34} {sum(counts.values()):5} ({detail})")
+    _, zones = spaces.load_hand_zones()
+    positions = yaml.safe_load((spaces.BOUNDS_FILE.parent / "airdrome-positions.yaml").read_text(encoding="utf-8"))[
+        "theatres"
+    ]
+    for zone, airfield, offset in spaces.hand_zone_offsets(zones, positions):
+        flag = "[yellow]beyond 1 NM[/yellow]" if offset is None or offset > 1 else "ok"
+        shown = "airfield not found" if offset is None else f"{offset:.1f} NM"
+        console.print(f"  hand zone {zone} ↔ {airfield}: {shown} {flag}")
+    console.print(f"[green]✓ {len(written)} airspace file(s) → {folder}[/green]")
+
+
 @app.command(name="terrain-data")
 def terrain_data(
     grid_dir: str | None = typer.Argument(

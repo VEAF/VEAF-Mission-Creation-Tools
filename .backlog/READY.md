@@ -4,10 +4,6 @@
 
 Lots written up and ready to take.
 
-### [FEAT-SITAC-AIRSPACES](FEAT-SITAC-AIRSPACES/PRD.md) · ⬜
-
-Real airspaces (CTR, TMA, restricted zones) on the SITAC and for the VEAF servers' blue LotATC controllers: fetched from openAIP (CC BY-NC 4.0, attributed) on the countries it covers, clipped per theatre and frozen in the repository, plus Syrian CTRs drawn by hand from a source, since openAIP has nothing for Syria, Lebanon and Jordan. Not the period theatres. Five tickets over VMCT, the website and VEAF-Servers (David, 2026-12-14: « a+b »).
-
 ### [FEAT-CAMPAIGN-SITAC-WEAPONS](FEAT-CAMPAIGN-SITAC-WEAPONS/PRD.md) · ⬜
 
 Missiles, bombs and rocket salvos (one icon per salvo) on the game master's real-time SITAC, and their impacts kept on a hideable layer for the running mission. Three tickets over VMCT, the bot plugin and the website; starts once FEAT-CAMPAIGN-SITAC-REALTIME is checked in game. Decided by David (2026-12-10, options a + b).

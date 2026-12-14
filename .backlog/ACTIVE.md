@@ -6,6 +6,10 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
+### [FEAT-SITAC-AIRSPACES](FEAT-SITAC-AIRSPACES/PRD.md) · 🔄
+
+Real airspaces (CTR, TMA, restricted zones) on the SITAC: fetched from openAIP (CC BY-NC 4.0, attributed) on the countries it covers, clipped per theatre and frozen in the repository, plus Syrian CTRs drawn by hand from a source, since openAIP has nothing for Syria, Lebanon and Jordan. Not the period theatres. Tickets over VMCT and the website (David, 2026-12-14: « a+b »); the LotATC ticket 04 is 🚫, David wants the controllers on the SITAC. Implementation started on 2026-12-14: VMCT #1503, VEAF/website-2026#299 (merged), waiting for the checks on the map.
+
 ### [FEAT-CAMPAIGN-SITAC-GAME-MASTER](FEAT-CAMPAIGN-SITAC-GAME-MASTER/PRD.md) · 🔄
 
 The game master on the SITAC, in one lot (David, 2026-12-13): part A, tasks posted on the campaign board with a `_task` marker command (the existing kinds, a new `defend` kind, free tasks with his own text); part B, actions in the running mission from the website's map (VEAF marker commands at a map point, the players' campaign menus), at the user's security level. 9 tickets. Implementation started on 2026-12-14 (VMCT `feature/FEAT-CAMPAIGN-SITAC-GAME-MASTER`, then the bot and the website).

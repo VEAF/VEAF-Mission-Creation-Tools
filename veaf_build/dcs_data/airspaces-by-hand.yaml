@@ -1,0 +1,109 @@
+# Zones drawn by hand, for the countries openAIP leaves empty (FEAT-SITAC-AIRSPACES ticket 02).
+#
+# Nothing here is invented: every zone copies a published AIP, names it (`source`) and the section it is read from
+# (`reference`). An airfield no source covers keeps no zone. Coordinates are written as the AIP prints them
+# (DDMMSS.ssN / DDDMMSS.ssE) and converted by `veaf-build airspaces`; a circle becomes a 48-point polygon.
+# `airfield` is the DCS airfield the zone surrounds: `veaf-build airspaces --merge` reports how far the zone's
+# centre is from it.
+#
+# Read on 2026-12-14. No source was found for the Syrian military fields (Hama, Taftanaz, Abu al-Duhur, Minakh,
+# Kuweires, Jirah), for Palmyra (not open to civil operations), nor for the limits of the Deir ez-Zor and Kamishly
+# control zones (named in ENR 2.1, without lateral limits): they have no zone.
+
+sources:
+  gaca-sy-eaip-2026-10-28:
+    name: "AIP Syrian Arab Republic, GACA, initial edition"
+    date: "2026-10-28"
+    url: "https://eaip.gaca.gov.sy/"
+    licence: "Official AIP, all rights reserved; airspace limits redrawn as facts, credited, the document not copied"
+    attribution: "CTR syriennes : AIP Syrie (GACA), édition du 28/10/2026"
+  dgca-lb-aip-olba-2021:
+    name: "AIP Lebanon, AD 2 OLBA, AIRAC AMDT 1/2021"
+    date: "2021-03-25"
+    url: "https://lb.ivao.aero/wp-content/uploads/2023/12/LB-AD-2.OLBA-en-GB.pdf"
+    licence: "Official AIP of Lebanon's DGCA; airspace limits redrawn as facts, credited, the document not copied"
+    attribution: "CTR de Beyrouth : AIP Liban (DGCA), AIRAC 1/2021"
+
+zones:
+  - theatre: Syria
+    airfield: Aleppo
+    country: SY
+    name: "ALEPPO CTR"
+    type: CTR
+    class: B
+    remarks: "Class A at and above FL150"
+    floor: {value: 0, unit: ft, ref: GND}
+    ceiling: {value: 0, unit: ft, ref: UNL}
+    frequencies: [{mhz: "119.100", name: "ALEPPO TOWER"}]
+    source: gaca-sy-eaip-2026-10-28
+    reference: "ENR 2.1-2, Aleppo Control Zone"
+    polygon_dms:
+      - [362700.78295N, 0370200.39441E]
+      - [362200.23944N, 0373100.05546E]
+      - [360400N, 0373000E]
+      - [355600.90913N, 0372400.96449E]
+      - [360301.17647N, 0365800.59467E]
+
+  - theatre: Syria
+    airfield: Bassel Al-Assad
+    country: SY
+    name: "LATAKIA CTR"
+    type: CTR
+    class: B
+    remarks: "Class A at and above FL150"
+    floor: {value: 0, unit: ft, ref: GND}
+    ceiling: {value: 0, unit: ft, ref: UNL}
+    frequencies: [{mhz: "119.200", name: "LATAKIA TOWER"}]
+    source: gaca-sy-eaip-2026-10-28
+    reference: "ENR 2.1-2, Latakia Control Zone (OSLK AD 2.17)"
+    circle_dms: {lat: 352849.014837N, lon: 0355632.106854E, radius_nm: 15}
+
+  - theatre: Syria
+    airfield: Damascus
+    country: SY
+    name: "DAMASCUS CTA"
+    type: CTA
+    class: B
+    remarks: "Class A at and above FL150; points drawn in the AIP's order"
+    floor: {value: 0, unit: ft, ref: GND}
+    ceiling: {value: 0, unit: ft, ref: UNL}
+    frequencies: [{mhz: "121.300", name: "DAMASCUS CONTROL"}, {mhz: "129.600", name: "DAMASCUS CONTROL (standby)"}]
+    source: gaca-sy-eaip-2026-10-28
+    reference: "ENR 2.1-1, Damascus Control Area"
+    polygon_dms:
+      - [333505.09805N, 0361504.90145E]
+      - [333953.88023N, 0363402.79933E]
+      - [332800.12420N, 0364959.91616E]
+      - [331800.23894N, 0364959.91616E]
+      - [330000.72720N, 0363900.67166E]
+      - [330359.88419N, 0360959.97775E]
+      - [331500.06739N, 0361101.58139E]
+      - [332155.80213N, 0361409.83130E]
+      - [332409.65289N, 0360908.50446E]
+      - [333649.34970N, 0363002.36396E]
+
+  - theatre: Syria
+    airfield: Beirut-Rafic Hariri
+    country: LB
+    name: "BEIRUT CTR"
+    type: CTR
+    class: C
+    floor: {value: 0, unit: ft, ref: GND}
+    ceiling: {value: 4000, unit: ft, ref: MSL}
+    frequencies: [{mhz: "120.300", name: "BEIRUT APPROACH"}]
+    source: dgca-lb-aip-olba-2021
+    reference: "AD 2 OLBA 2.17, Beirut CTR (centred on KAD VOR)"
+    circle_dms: {lat: 334826.699N, lon: 0352909.534E, radius_nm: 20}
+
+  - theatre: Syria
+    airfield: Beirut-Rafic Hariri
+    country: LB
+    name: "BEIRUT ATZ"
+    type: ATZ
+    class: B
+    floor: {value: 0, unit: ft, ref: GND}
+    ceiling: {value: 3000, unit: ft, ref: MSL}
+    frequencies: [{mhz: "118.900", name: "BEIRUT HARIRI TOWER"}]
+    source: dgca-lb-aip-olba-2021
+    reference: "AD 2 OLBA 2.17, Beirut ATZ (centred on KAD VOR)"
+    circle_dms: {lat: 334826.699N, lon: 0352909.534E, radius_nm: 8.5}

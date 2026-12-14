@@ -71,7 +71,7 @@ Si une relecture échoue, la carte reste affichée avec les données précédent
 Le bouton des couches, en haut à droite de la carte, choisit le fond de carte et coche les couches.
 
 - **Fonds de carte** : Satellite, Plan, Relief, et Olympus quand le théâtre en a un.
-- **Couches** : territoire, ligne de front, liaisons, zones, convois, soutien, joueurs, pilotes éjectés, missions, bullseye ; et pour les niveaux qui les voient, unités, pertes et ravitaillement.
+- **Couches** : territoire, ligne de front, liaisons, zones, convois, soutien, joueurs, pilotes éjectés, missions, bullseye ; et pour les niveaux qui les voient, unités, pertes et ravitaillement ; et la couche Espaces aériens, décochée au départ (voir [Les espaces aériens](#airspaces)).
 
 Le navigateur retient le fond de carte et les couches décochées, d'une visite à l'autre.
 
@@ -176,6 +176,23 @@ La carte d'une copie, dans l'historique des sauvegardes, n'a pas de curseur : el
 - **Pilotes éjectés** : un parachute à leur position, avec leur nom et leur altitude.
 - **Missions** : l'icône de la sorte de mission et sa récompense, à côté de la zone visée.
 - **Bullseye** : le bullseye de chaque camp.
+
+### Les espaces aériens {#airspaces}
+
+La couche **Espaces aériens** est décochée au départ ; tout le monde peut la cocher, visiteur compris.
+Elle dessine les espaces aériens réels du théâtre : CTR, TMA, CTA, ATZ, zones réglementées (R), dangereuses (D) et interdites (P), TRA et TSA.
+
+- Les CTR et ATZ ont un trait plein, les TMA et CTA un trait en tirets ; leur couleur dit leur classe (A à G) quand la source la donne.
+- Les zones R, D et P sont teintées : rouge pour R et P, orange pour D.
+- Un clic dans une zone donne toutes les zones superposées en ce point : nom, type, classe, plancher et plafond, fréquences, source.
+
+Les zones viennent d'[openAIP](https://www.openaip.net) (licence CC BY-NC 4.0), sauf en Syrie et au Liban, qu'openAIP ne couvre pas : les CTR d'Alep et de Lattaquié, la CTA de Damas et les zones de Beyrouth y sont recopiées de l'AIP syrien (GACA, 2026) et de l'AIP libanais (2021).
+Les terrains militaires syriens n'ont pas de zone : aucune source publiée n'en donne.
+La source s'affiche en bas à droite de la carte tant que la couche est cochée.
+
+Ces zones sont celles d'aujourd'hui, pas celles de l'époque de la mission.
+La couche ne montre ni les procédures d'approche, ni les points d'entrée VFR, ni les horaires d'activation des zones réglementées.
+Les théâtres d'époque (Allemagne de la guerre froide, Normandie, La Manche, Mariannes 1944) n'ont pas cette couche.
 
 ## Les coordonnées {#coordinates}
 

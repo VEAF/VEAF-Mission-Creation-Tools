@@ -1,6 +1,6 @@
 # FIX-CAMPAIGN-WALLCLOCK-NO-OS — the campaign's real time when DCS sanitizes `os`
 
-Status: 🔄 in-progress
+Status: 🧑 waiting-human
 
 `veafCampaign.wallClock()` reads the real time with `os.time()`.
 On the VEAF production servers, `MissionScripting.lua` sanitizes `os` and leaves `io` and `lfs` open (measured 2026-12-14 on `C:\DCS World OpenBeta Server\Scripts\MissionScripting.lua`).

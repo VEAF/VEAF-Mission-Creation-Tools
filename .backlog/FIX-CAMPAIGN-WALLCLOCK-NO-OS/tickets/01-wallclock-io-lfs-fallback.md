@@ -1,6 +1,6 @@
 # 01 — Real time through `io` + `lfs` when `os` is sanitized
 
-Status: 🔄 in-progress
+Status: 🧑 waiting-human
 
 When `os.time` is unavailable, `veafCampaign.wallClock()` writes a fixed file under `lfs.writedir()` (`Logs\veafCampaign-clock.txt`), closes it and returns `lfs.attributes(path, "modification")`.
 Every step runs under `pcall`; the result is nil only when `io` or `lfs` is missing or a step fails.

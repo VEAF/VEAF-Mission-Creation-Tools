@@ -310,8 +310,9 @@ local function capPrice(side)
   return veafCampaignOps and veafCampaignOps.flightPrice and veafCampaignOps.flightPrice(side, "cap") or 0
 end
 
---- A side's air stock at the start of a campaign: `air.start`, or when it is left out the reserve and two of its CAP
---- (FEAT-CAMPAIGN-AIR-ECONOMY 07: two CAP alone would sit under the reserve and pay nothing).
+--- A side's air stock at the start of a campaign: `air.start`, or when it is left out the reserve and the dearest of
+--- two of its CAP and its SEAD (FEAT-CAMPAIGN-AIR-ECONOMY 07: two CAP alone would sit under the reserve and pay
+--- nothing, and on Oronte a SEAD costs 200 against 120 for two CAP: red could not answer the players' first SAM).
 --- @param side string
 --- @return number points
 function veafCampaignLogistics.airStart(side)
@@ -319,7 +320,11 @@ function veafCampaignLogistics.airStart(side)
   if type(declared) == "number" then
     return declared
   end
-  return veafCampaign.setting("resources", "reserve") + 2 * capPrice(side)
+  local dearest = 2 * capPrice(side)
+  if veafCampaignOps and veafCampaignOps.flightPrice then
+    dearest = math.max(dearest, veafCampaignOps.flightPrice(side, "sead") or 0)
+  end
+  return veafCampaign.setting("resources", "reserve") + dearest
 end
 
 --- The most a side's air stock holds, so that a side does not hoard while nobody plays and loose ten flights when the

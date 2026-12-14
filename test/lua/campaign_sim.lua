@@ -900,7 +900,7 @@ end
 --- `rewards` overrides `economy` settings, `owners` the zones' owners by name, `dynamic` any setting; `fighters` the
 --- enemy fighters red's CAP is sized on (the opposition's level), `airLifetime` how long a flight lives, in seconds
 --- (FEAT-CAMPAIGN-AIR-ECONOMY 07)
---- @return table `{ rows = { hourly }, firstPurchase, purchases, refused, counts, redDry = { sead, raid }, air }`
+--- @return table `{ rows = { hourly }, firstPurchase, purchases, refused, counts, redDry = { sead, raid }, redShort, air }`
 function sim.run(options)
   sim.loadModules()
   local getLevel, lifetime = veafOpposition.getLevel, sim.AIR_LIFETIME
@@ -933,6 +933,8 @@ function sim.play(options)
     serial = 0,
     counts = { groundKills = 0, airKills = 0, buildingKills = 0, deaths = 0, rescues = 0, captures = 0 },
     redDry = {},
+    -- the beats red could not pay each, from its air stock: it refills, so the first one says little
+    redShort = { sead = 0, raid = 0 },
     -- the air economy, beat by beat: beats played, beats red concentrated, beats red flew fewer CAP than it wanted
     air = { beats = 0, concentrated = 0, short = 0, bases = {} },
   }
@@ -1000,8 +1002,9 @@ function sim.play(options)
     end
     for _, kind in ipairs({ "sead", "raid" }) do
       local price = kind == "sead" and veafCampaignOps.flightPrice("red", "sead") or veafCampaignOps.raidPrice("red", true)
-      if not run.redDry[kind] and price > 0 and not veafCampaign.canPay("red", price, nil, "air") then
-        run.redDry[kind] = now / 3600
+      if price > 0 and not veafCampaign.canPay("red", price, nil, "air") then
+        run.redDry[kind] = run.redDry[kind] or now / 3600
+        run.redShort[kind] = run.redShort[kind] + 1
       end
     end
     run.air.beats = run.air.beats + 1

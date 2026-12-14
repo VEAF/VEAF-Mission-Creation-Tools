@@ -4825,6 +4825,14 @@ function TestCampaignAirEconomy:test_each_side_starts_with_a_ground_and_an_air_s
   luaunit.assertEquals(veafCampaignLogistics.stock("blue", "air"), 220)
 end
 
+function TestCampaignAirEconomy:test_the_start_left_out_also_pays_a_sead_dearer_than_two_cap()
+  -- ticket 07: on Oronte the SEAD costs 200 against 120 for two CAP; the start left red unable to answer a SAM
+  local sead = { type = "MiG-29A", count = 6, payload = { pylons = {} } }
+  start({ air = { red = { cap = AIRCRAFT, sead = sead, bomber = BOMBER } } })
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), 100 + 180)
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue", "air"), 220)
+end
+
 function TestCampaignAirEconomy:test_air_start_is_a_setting_per_side()
   start({ air = { start = { red = 500 } } })
   luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), 500)

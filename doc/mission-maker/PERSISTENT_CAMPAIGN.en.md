@@ -1019,7 +1019,7 @@ Taking or destroying the enemy's airbases therefore empties its sky; its factori
   A base taken produces for the taker from the next status line.
 - **The start**: `air.start`, or when it is left out, the reserve plus the dearest of two of the side's CAP and its SEAD.
   On Oronte, red starts with 100 + 200 = 300 points: its SEAD (200) costs more than two CAP (120).
-- **The ceiling**: `air.stock_max`, or when it is left out, the reserve plus the dearest of three CAP and a whole raid (bomber, BARCAP and SEAD), when bombers fly.
+- **The ceiling**: `air.stock_max`, or when it is left out, the reserve plus the dearest of three CAP (or every CAP the side keeps up, when it wants more) and a whole raid (bomber, BARCAP and SEAD), when bombers fly.
   What goes over the ceiling is lost, and counted: a side does not hoard while nobody plays, to release ten flights when the players arrive.
   The session summary writes it on a `lost` line.
 - **An old save**, from before the two stocks, holds one number per side: on loading, `resources.air_share` (40%) of it goes to the air stock, the rest to the ground stock, and `dcs.log` says so.

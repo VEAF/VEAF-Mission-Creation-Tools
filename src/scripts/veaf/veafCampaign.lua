@@ -1086,9 +1086,6 @@ function veafCampaign.composeHelicopterGarrison(name, center, radius, count, sid
   return units
 end
 
---- The size class a draw uses: the zone's own with the side's point defence (`garrison.point_defense`), or the
---- smallest one when the reserve it takes from is empty — a side with nothing left in reserve can only scrape a
---- token garrison together.
 --- The point defence launchers a garrison drawn in a zone gets (`garrison.point_defense`): the side's own, but only
 --- at its priority base while it concentrates its defence (FEAT-CAMPAIGN-AIR-ECONOMY 05).
 --- @param owner string
@@ -1102,6 +1099,9 @@ function veafCampaign.pointDefenseFor(owner, zoneName)
   return veafCampaign.sideSetting("garrison", "point_defense", owner) or 0
 end
 
+--- The size class a draw uses: the zone's own with the side's point defence (`garrison.point_defense`), or the
+--- smallest one when the reserve it takes from is empty — a side with nothing left in reserve can only scrape a
+--- token garrison together.
 local function sizeForDraw(size, reserve, owner, zoneName)
   if reserve and reserveTotal(reserve) == 0 then
     return {

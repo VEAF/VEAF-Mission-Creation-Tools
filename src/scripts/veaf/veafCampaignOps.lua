@@ -1787,7 +1787,8 @@ end
 
 --- How many CAP a side keeps up, for the concentration: the enemy's sized on the players, the players' side's
 --- automatic one; at least one, so that a side short of air does not leave its concentration while nobody flies.
-local function capsToPay(side)
+--- The air ceiling holds them too, or a side could never leave its concentration.
+function veafCampaignOps.capsToPay(side)
   local wanted = side == veafCampaign.playerSide() and veafCampaignOps.wantedFriendlyCaps(side) or veafCampaignOps.wantedCaps()
   return math.max(1, wanted)
 end
@@ -1806,7 +1807,7 @@ function veafCampaignOps.reviewConcentration(side)
     veafCampaignOps.concentration[side] = nil
     return nil
   end
-  local price = capsToPay(side) * veafCampaignOps.flightPrice(side, "cap")
+  local price = veafCampaignOps.capsToPay(side) * veafCampaignOps.flightPrice(side, "cap")
   local stock = veafCampaignLogistics.stock(side, "air")
   local perHour = veafCampaignLogistics.productionPerHour(side, "air")
   local horizon = veafCampaign.sideSetting("air", "concentrate_horizon_minutes", side) * perHour / 60

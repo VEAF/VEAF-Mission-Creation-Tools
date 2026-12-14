@@ -337,7 +337,13 @@ function veafCampaignLogistics.airCeiling(side)
   if type(declared) == "number" then
     return declared
   end
-  local dearest = 3 * capPrice(side)
+  -- three CAP, or every CAP the side keeps up when it wants more: a ceiling under them would keep a side short of
+  -- air concentrated for good, its stock never reaching what its concentration waits for (review of #1492)
+  local caps = 3
+  if veafCampaignOps and veafCampaignOps.capsToPay then
+    caps = math.max(caps, veafCampaignOps.capsToPay(side))
+  end
+  local dearest = caps * capPrice(side)
   if veafCampaign.setting("bombers", "enabled") and veafCampaignOps and veafCampaignOps.raidPrice then
     dearest = math.max(dearest, veafCampaignOps.raidPrice(side, veafCampaignOps.aircraft(side, "sead") ~= nil))
   end

@@ -1019,7 +1019,7 @@ Prendre ou détruire les bases ennemies vide donc son ciel ; ses usines et ses d
   Une base prise produit pour le preneur à partir de la ligne d'état suivante.
 - **Le départ** : `air.start`, ou s'il manque, la réserve plus le plus cher de deux CAP du camp et de sa SEAD.
   Sur Oronte, le rouge part avec 100 + 200 = 300 points : sa SEAD (200) coûte plus que deux CAP (120).
-- **Le plafond** : `air.stock_max`, ou s'il manque, la réserve plus le plus cher de trois CAP et d'un raid complet (bombardier, BARCAP et SEAD), quand les bombardiers volent.
+- **Le plafond** : `air.stock_max`, ou s'il manque, la réserve plus le plus cher de trois CAP (ou de toutes les CAP que le camp entretient, quand il en veut plus) et d'un raid complet (bombardier, BARCAP et SEAD), quand les bombardiers volent.
   Ce qui dépasse le plafond est perdu, et compté : un camp n'amasse pas de points pendant que personne ne joue, pour lâcher dix vols à l'arrivée des joueurs.
   Le bilan de la session l'écrit sur une ligne `lost`.
 - **Une ancienne sauvegarde**, d'avant les deux stocks, n'a qu'un nombre par camp : au chargement, `resources.air_share` (40 %) en part au stock air, le reste au stock sol, et `dcs.log` le dit.

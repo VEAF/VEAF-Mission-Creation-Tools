@@ -16,7 +16,7 @@ Repository: VMCT; the Campagne server (Oronte).
 
 ## Step 1 — the simulation (2026-12-14)
 
-**Source**: the Campagne server's `dcs.log` of 2026-12-13, 15:27–15:31 UTC: red holds 10 zones, 6 of them airbases (Taftanaz, Jisr, Aleppo, Kuweires, Abu al-Duhur, Hama); blue holds 8, 4 airbases; ground stocks 1 064 (blue) and 861 (red), +240/h each; red spent 6 flights (500) and a convoy (34) in 45 min.
+**Source**: the Campagne server's `dcs.log` of 2026-12-13, 15:27–15:31 UTC: red holds 10 zones, 6 of them airbases (Taftanaz, Aleppo, Kuweires, Abu al-Duhur, Bassel Al-Assad, Hama); blue holds 8, 4 airbases; ground stocks 1 064 (blue) and 861 (red), +240/h each; red spent 6 flights (500) and a convoy (34) in 45 min.
 **Command**: `poetry run campaign-sim air 3 3` (3 h of play, 3 seeds, the median run; a flight lives 20 min; the players' fighters stand for the opposition level, one red CAP per fighter).
 
 Red's air economy with the shipped defaults (`per_base_per_hour` 120, `concentrate_horizon_minutes` 15, start and ceiling computed):

@@ -4960,6 +4960,25 @@ function TestCampaignAirEconomy:test_the_ceiling_left_out_holds_three_cap_or_a_r
   luaunit.assertEquals(veafCampaignLogistics.airCeiling("red"), 100 + 180)
 end
 
+function TestCampaignAirEconomy:test_the_ceiling_left_out_holds_every_cap_the_side_keeps_up()
+  -- five players up, one CAP each: a ceiling of three CAP would keep red concentrated for good
+  start({ bombers = { enabled = false }, air = { concentrate_horizon_minutes = 0 } })
+  local wantedCaps = veafCampaignOps.wantedCaps
+  veafCampaignOps.wantedCaps = function()
+    return 5
+  end
+  local ceiling = veafCampaignLogistics.airCeiling("red")
+  veafCampaignLogistics.airStocks.red = 100
+  local concentrated = veafCampaignOps.reviewConcentration("red")
+  veafCampaignLogistics.airStocks.red = 0
+  veafCampaignLogistics.produce(10 * 3600)
+  local left = veafCampaignOps.reviewConcentration("red")
+  veafCampaignOps.wantedCaps = wantedCaps
+  luaunit.assertEquals(ceiling, 100 + 5 * 60)
+  luaunit.assertEquals(concentrated, "Senaki")
+  luaunit.assertNil(left, "the stock reaches its ceiling, which pays the five CAP above the reserve")
+end
+
 function TestCampaignAirEconomy:test_an_old_save_with_one_stock_is_split()
   memoryFileSystem(self)
   start()

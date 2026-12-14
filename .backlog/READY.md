@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14](CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14/PRD.md) · ⬜
+
+Four loose ends the control session found on 2026-12-14, noted by David's request: the runway data DCS mixes up, read by two mission scripts; `ROLE_CAMPAIGN_MAP` still offered (and preselected) in the website's admin lists; a CTLD FOB not registered as a troop zone; `veafTransportMission` troop zones that do not follow a change of side.
+
 ### [FEAT-CAMPAIGN-SITAC-WEAPONS](FEAT-CAMPAIGN-SITAC-WEAPONS/PRD.md) · ⬜
 
 Missiles, bombs and rocket salvos (one icon per salvo) on the game master's real-time SITAC, and their impacts kept on a hideable layer for the running mission. Three tickets over VMCT, the bot plugin and the website; starts once FEAT-CAMPAIGN-SITAC-REALTIME is checked in game. Decided by David (2026-12-10, options a + b).

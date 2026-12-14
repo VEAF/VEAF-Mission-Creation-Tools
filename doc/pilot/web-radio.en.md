@@ -8,7 +8,7 @@ The radio pages of the website are in French only: this page gives each label in
 
 ## What you need {#requirements}
 
-- **An account on the website, signed in.** Without one, the page invites you to sign up.
+- **An account on the website, signed in.** Without one, the page invites you to sign up on the website for the public servers, and to join the VEAF for the private ones.
 - **The right to use this server's radio.** The DCS server decides, as in game:
   - on a **private** server (it has a password), VEAF cadets and members listen and talk;
   - on a **public** server, any signed-in account listens and talks.

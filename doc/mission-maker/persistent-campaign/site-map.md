@@ -287,7 +287,7 @@ Un clic sur un pilote ouvre sa fiche ; s'il est en vol, la carte se centre sur s
 ## Agir dans la mission depuis la carte {#actions}
 
 Un pilote de la campagne, un contrôleur ou un game master agit dans la mission en cours depuis la carte ([qui est pilote](#who)).
-Un visiteur ne voit rien de tout ça : la barre du haut lui dit comment entrer (s'inscrire, ou rejoindre la VEAF pour une campagne privée).
+Un visiteur ne voit rien de tout ça : la barre du haut lui dit comment entrer : « Rejoignez la VEAF » sur une campagne privée, « Inscrivez-vous sur le site » sur une campagne publique.
 
 **Un clic droit sur la carte** (un appui long sur un écran tactile) ouvre « Commandes en ce point » :
 
@@ -346,8 +346,8 @@ Une campagne est **privée** quand son serveur DCS a un mot de passe.
 
 | Qui | Campagne privée | Campagne publique |
 |---|---|---|
-| Visiteur sans compte | Public, et « Inscrivez-vous » | Public, et « Inscrivez-vous » |
-| Compte connecté, ni cadet ni membre | Public, et « rejoignez-nous » | Pilote |
+| Visiteur sans compte | Public, et « Rejoignez la VEAF » | Public, et « Inscrivez-vous sur le site » |
+| Compte connecté, ni cadet ni membre | Public, et « Rejoignez la VEAF » | Pilote |
 | Cadet, membre VEAF | Pilote | Pilote |
 | Contrôleur | Pilote, avec le radar | Pilote, avec le radar |
 | Game master | Game master | Game master |

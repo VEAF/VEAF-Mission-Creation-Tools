@@ -6,7 +6,7 @@ Les pilotes en vol vous entendent sur leur radio SRS, comme n'importe quel autre
 
 ## Ce qu'il faut {#requirements}
 
-- **Un compte sur le site, connecté.** Sans compte, la page vous invite à vous inscrire.
+- **Un compte sur le site, connecté.** Sans compte, la page vous invite à vous inscrire sur le site pour les serveurs publics, et à rejoindre la VEAF pour les serveurs privés.
 - **Le droit d'utiliser la radio de ce serveur.** C'est le serveur DCS qui décide, comme en jeu :
   - sur un serveur **privé** (il a un mot de passe), les cadets et les membres VEAF écoutent et parlent ;
   - sur un serveur **public**, tout compte connecté écoute et parle.

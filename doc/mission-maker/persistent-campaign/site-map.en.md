@@ -287,7 +287,7 @@ A click on a pilot opens his sheet; when he is flying, the map centres on his ai
 ## Acting in the mission from the map {#actions}
 
 A campaign pilot, a controller or a game master acts in the running mission from the map ([who is a pilot](#who)).
-A visitor sees none of it: the top bar tells them the way in (sign up, or join the VEAF for a private campaign).
+A visitor sees none of it: the top bar tells them the way in: « Rejoignez la VEAF » (join the VEAF) on a private campaign, « Inscrivez-vous sur le site » (sign up on the website) on a public one.
 
 **A right click on the map** (a long press on a touch screen) opens « Commandes en ce point » (Commands at this point):
 
@@ -346,8 +346,8 @@ A campaign is **private** when its DCS server has a password.
 
 | Who | Private campaign | Public campaign |
 |---|---|---|
-| Visitor without an account | Public, and « Inscrivez-vous » (sign up) | Public, and « Inscrivez-vous » |
-| Signed-in account, neither cadet nor member | Public, and « rejoignez-nous » (join us) | Pilot |
+| Visitor without an account | Public, and « Rejoignez la VEAF » (join the VEAF) | Public, and « Inscrivez-vous sur le site » (sign up) |
+| Signed-in account, neither cadet nor member | Public, and « Rejoignez la VEAF » | Pilot |
 | Cadet, VEAF member | Pilot | Pilot |
 | Controller | Pilot, with the radar | Pilot, with the radar |
 | Game master | Game master | Game master |

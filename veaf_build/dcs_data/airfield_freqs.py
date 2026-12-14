@@ -163,13 +163,33 @@ def parse_tacans(text: str) -> dict[int, str]:
     return dict(sorted(tacans.items()))
 
 
+def _glideslope_of(localizer: dict[str, Any], candidates: list[tuple[str, list[float]]]) -> list[float] | None:
+    """Picks a localizer's glideslope among those of its airfield on its frequency.
+
+    Args:
+        localizer: The localizer's record, with its ``callsign`` and ``localizer`` position.
+        candidates: ``(callsign, [x, z])`` of the glideslopes of the same airfield and frequency.
+
+    Returns:
+        The glideslope's ``[x, z]``, or ``None`` when there is no candidate.
+    """
+    named = [c for c in candidates if c[0].upper() == localizer["callsign"].upper()]
+    pool = named if len(named) == 1 else (named or candidates)
+    if not pool:
+        return None
+    x, z = localizer["localizer"]
+    return max(pool, key=lambda c: (c[1][0] - x) ** 2 + (c[1][1] - z) ** 2)[1]
+
+
 def parse_ils(text: str) -> dict[int, list[dict[str, Any]]]:
     """Read the airfield ILS of a terrain ``Beacons.lua``: each localizer, with its glideslope.
 
     Same file and same entries as :func:`parse_tacans` (FEAT-SITAC-AIRFIELD-DIAGRAMS): one source for the
     navigation aids. A localizer's ``direction`` is the bearing its beam points to, away from the runway,
     in degrees from the terrain's x axis; the landing course is the opposite. Its glideslope is the entry of
-    the same airfield with the same callsign and frequency, when the terrain has one.
+    the same airfield on the same frequency, when the terrain has one: its callsign often differs (case,
+    or a name of its own), so it only breaks a tie, and between two glideslopes still tied (reciprocal
+    ILS on one frequency) the localizer takes the farther one, at the threshold its beam leads to.
 
     Args:
         text: Raw contents of ``Beacons.lua``.
@@ -179,7 +199,7 @@ def parse_ils(text: str) -> dict[int, list[dict[str, Any]]]:
         file order.
     """
     localizers: dict[int, list[dict[str, Any]]] = {}
-    glideslopes: dict[tuple[int, str, float], list[float]] = {}
+    glideslopes: dict[tuple[int, float], list[tuple[str, list[float]]]] = {}
     for airdrome_id, body in _BEACON_RE.findall(text):
         is_localizer = "BEACON_TYPE_ILS_LOCALIZER" in body
         if not is_localizer and "BEACON_TYPE_ILS_GLIDESLOPE" not in body:
@@ -190,14 +210,15 @@ def parse_ils(text: str) -> dict[int, list[dict[str, Any]]]:
             continue
         mhz = round(float(frequency.group(1)) / 1_000_000, 3)
         point = [round(float(position.group(1)), 1), round(float(position.group(3)), 1)]
-        key = (int(airdrome_id), callsign.group(1) if callsign else "", mhz)
+        name = callsign.group(1) if callsign else ""
+        key = (int(airdrome_id), mhz)
         if not is_localizer:
-            glideslopes.setdefault(key, point)
+            glideslopes.setdefault(key, []).append((name, point))
             continue
         direction = _DIRECTION_RE.search(body)
         localizers.setdefault(int(airdrome_id), []).append(
             {
-                "callsign": key[1],
+                "callsign": name,
                 "freq": mhz,
                 "direction": round(float(direction.group(1)), 2) if direction else None,
                 "localizer": point,
@@ -207,9 +228,9 @@ def parse_ils(text: str) -> dict[int, list[dict[str, Any]]]:
     ils: dict[int, list[dict[str, Any]]] = {}
     for airdrome_id in sorted(localizers):
         for entry in localizers[airdrome_id]:
-            key = entry.pop("_key")
-            if key in glideslopes:
-                entry["glideslope"] = glideslopes[key]
+            glideslope = _glideslope_of(entry, glideslopes.get(entry.pop("_key"), []))
+            if glideslope:
+                entry["glideslope"] = glideslope
             ils.setdefault(airdrome_id, []).append(entry)
     return ils
 

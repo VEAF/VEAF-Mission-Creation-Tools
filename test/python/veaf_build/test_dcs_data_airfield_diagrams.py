@@ -173,3 +173,34 @@ def test_a_spawn_point_on_the_runway_is_not_a_parking_stand() -> None:
     sources = _sources()
     sources.parking["Caucasus"][22].append({"x": -356000.0, "y": 618000.0, "t": "16"})
     assert D.theatre_file("Caucasus", sources)["airfields"][0]["parking"] == [[41.60705, 41.60932, 104]]
+
+
+def _north_south(runway_heading: float, beam: float) -> dict[str, Any]:
+    """Batumi's localizer with its beam on ``beam``, and a runway laid on ``runway_heading`` 1 500 m before it."""
+    landing = math.radians((beam + 180) % 360)
+    centre = (_ILS["localizer"][0] - 1500 * math.cos(landing), _ILS["localizer"][1] - 1500 * math.sin(landing))
+    element = _runway(
+        course=str(-math.radians(runway_heading)), **{"position.x": str(centre[0]), "position.z": str(centre[1])}
+    )
+    sources = _sources([element])
+    sources.ils["Caucasus"][22][0]["direction"] = beam
+    return D.theatre_file("Caucasus", sources)["airfields"][0]
+
+
+@pytest.mark.parametrize(("runway_heading", "beam"), [(179.8, 0.3), (0.2, -0.4), (359.7, 179.9)])
+def test_an_ils_finds_a_north_south_runway_whichever_side_of_north_the_two_headings_fall(
+    runway_heading: float, beam: float
+) -> None:
+    (ils,) = _north_south(runway_heading, beam)["ils"]
+    assert "runway" in ils
+
+
+def test_a_north_south_runway_listed_on_either_side_of_north_is_drawn_once() -> None:
+    twice = [_runway(course=str(-math.radians(179.9))), _runway(index="2", course=str(-math.radians(0.1)))]
+    assert len(_batumi(twice)["runways"]) == 1
+
+
+def test_a_localizer_without_a_course_is_left_out() -> None:
+    sources = _sources()
+    sources.ils["Caucasus"][22][0]["direction"] = None
+    assert "ils" not in D.theatre_file("Caucasus", sources)["airfields"][0]

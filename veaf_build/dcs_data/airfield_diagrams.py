@@ -104,13 +104,32 @@ def load_sources(
 
 
 def _ll(theatre: str, x: float, z: float) -> list[float]:
-    """Return ``[lat, lon]`` of a runtime ``(x, z)``, rounded to about a metre."""
+    """Convert a runtime ``(x, z)`` to latitude and longitude.
+
+    Args:
+        theatre: Runtime theatre name, which picks the projection.
+        x: Runtime x, metres towards grid north.
+        z: Runtime z, metres towards grid east.
+
+    Returns:
+        ``[lat, lon]``, rounded to 5 decimals (about a metre).
+    """
     lat, lon = xy_to_latlon(theatre, x, z)
     return [round(lat, 5), round(lon, 5)]
 
 
 def _bearing(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    """Return the true bearing from one point to another, in degrees."""
+    """Compute the true bearing from one point to another.
+
+    Args:
+        lat1: Latitude of the start, in degrees.
+        lon1: Longitude of the start, in degrees.
+        lat2: Latitude of the end, in degrees.
+        lon2: Longitude of the end, in degrees.
+
+    Returns:
+        The initial great-circle bearing, in degrees from true north, in ``[0, 360)``.
+    """
     p1, p2, dl = math.radians(lat1), math.radians(lat2), math.radians(lon2 - lon1)
     y = math.sin(dl) * math.cos(p2)
     x = math.cos(p1) * math.sin(p2) - math.sin(p1) * math.cos(p2) * math.cos(dl)
@@ -118,19 +137,55 @@ def _bearing(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 
 def _angle_between(a: float, b: float) -> float:
-    """Return the smallest angle between two headings, in degrees."""
+    """Measure the smallest angle between two headings.
+
+    Args:
+        a: A heading, in degrees.
+        b: Another heading, in degrees.
+
+    Returns:
+        The angle between them, in ``[0, 180]`` degrees.
+    """
     d = abs(a - b) % 360
     return min(d, 360 - d)
 
 
+def _axis_angle(a: float, b: float) -> float:
+    """Measure the smallest angle between two axes, a runway's being the same either way along it.
+
+    Args:
+        a: A heading along the first axis, in degrees.
+        b: A heading along the second axis, in degrees.
+
+    Returns:
+        The angle between the axes, in ``[0, 90]`` degrees: 179.5 and 0.3 are 0.8 apart.
+    """
+    d = abs(a - b) % 180
+    return min(d, 180 - d)
+
+
 def _number(heading: float) -> str:
-    """Return the runway number of a heading: ``04``, ``36``."""
+    """Name the runway end an aircraft landing on ``heading`` starts from.
+
+    Args:
+        heading: A course, in degrees.
+
+    Returns:
+        Its runway number on two digits: ``04``, ``36`` (never ``00``).
+    """
     n = round(heading / 10) % 36
     return f"{n or 36:02d}"
 
 
 def _unit(heading: float) -> tuple[float, float]:
-    """Return the ``(x, z)`` unit vector of a grid heading (x north, z east)."""
+    """Give the unit vector of a grid heading.
+
+    Args:
+        heading: A grid heading, in degrees.
+
+    Returns:
+        Its ``(x, z)`` unit vector, x towards grid north and z towards grid east.
+    """
     return math.cos(math.radians(heading)), math.sin(math.radians(heading))
 
 
@@ -147,6 +202,15 @@ class _Runway:
 
 
 def _float(element: dict[str, str], key: str) -> float | None:
+    """Read one number of a captured runway element.
+
+    Args:
+        element: The element, flattened keys to text values.
+        key: The flattened key, such as ``position.x``.
+
+    Returns:
+        The value, or ``None`` when the key is missing or is not a number.
+    """
     try:
         return float(element[key])
     except (KeyError, ValueError):
@@ -158,6 +222,13 @@ def _perimeter_size(element: dict[str, str], heading: float) -> tuple[float, flo
 
     Its points come flattened as ``perimeter.<i>.x`` and ``perimeter.<i>.y`` (or ``.z``): a 2D point of DCS
     carries the east coordinate as ``y``.
+
+    Args:
+        element: The captured element, flattened keys to text values.
+        heading: The runway's grid heading, in degrees.
+
+    Returns:
+        ``(length, width)`` in metres, or ``None`` with fewer than four perimeter points.
     """
     points = []
     for i in range(1, 64):
@@ -181,6 +252,12 @@ def _runway(element: dict[str, str]) -> _Runway | None:
 
     ``course`` is in radians, counted the other way round: the heading is ``-course`` in degrees, as
     ``veafAirbaseRunway:create`` reads it.
+
+    Args:
+        element: The captured element, flattened keys to text values.
+
+    Returns:
+        The runway, or ``None`` when the element has no position or no course.
     """
     x, z, course = _float(element, "position.x"), _float(element, "position.z"), _float(element, "course")
     if x is None or z is None or course is None:
@@ -192,7 +269,16 @@ def _runway(element: dict[str, str]) -> _Runway | None:
 
 
 def _same_runway(a: _Runway, b: _Runway) -> bool:
-    return math.hypot(a.x - b.x, a.z - b.z) < 10 and _angle_between(a.heading % 180, b.heading % 180) < 1
+    """Tell whether two captured elements are one runway, listed twice or once per direction.
+
+    Args:
+        a: A runway.
+        b: Another runway.
+
+    Returns:
+        ``True`` when their centres are within 10 m and their axes within 1 degree.
+    """
+    return math.hypot(a.x - b.x, a.z - b.z) < 10 and _axis_angle(a.heading, b.heading) < 1
 
 
 def _runway_ends(theatre: str, runway: _Runway) -> list[dict[str, Any]]:
@@ -200,6 +286,13 @@ def _runway_ends(theatre: str, runway: _Runway) -> list[dict[str, Any]]:
 
     The end an aircraft landing on ``heading`` starts from carries the number of ``heading``. DCS's ``Name``
     gives that number when it matches one of the two directions; otherwise the true course gives it.
+
+    Args:
+        theatre: Runtime theatre name.
+        runway: The runway.
+
+    Returns:
+        Two ``{number, lat, lon, _xz}`` ends, ``_xz`` being the end in the terrain's metres.
     """
     along = _unit(runway.heading)
     half = runway.length / 2
@@ -227,9 +320,17 @@ def _ils_record(theatre: str, ils: dict[str, Any], runways: list[tuple[_Runway, 
 
     The centreline starts at the threshold of the runway the localizer is aligned with; with no captured runway,
     at the foot of the glideslope on the localizer's axis, a few hundred metres into the runway.
+
+    Args:
+        theatre: Runtime theatre name.
+        ils: One ILS of the frequency captures; its ``direction`` must be set.
+        runways: The airfield's runways, each with its ends.
+
+    Returns:
+        ``{freq, callsign, course}``, plus ``runway`` and ``threshold`` when they are known.
     """
     lx, lz = ils["localizer"]
-    beam = (ils.get("direction") or 0.0) % 360
+    beam = float(ils["direction"]) % 360
     landing = (beam + 180) % 360
     far = _ll(theatre, lx + 1000 * _unit(beam)[0], lz + 1000 * _unit(beam)[1])
     loc = _ll(theatre, lx, lz)
@@ -239,7 +340,7 @@ def _ils_record(theatre: str, ils: dict[str, Any], runways: list[tuple[_Runway, 
         "course": round(_bearing(far[0], far[1], loc[0], loc[1]), 1),
     }
     for runway, ends in runways:
-        if _angle_between(runway.heading % 180, landing % 180) > _ILS_AXIS_TOLERANCE_DEG:
+        if _axis_angle(runway.heading, landing) > _ILS_AXIS_TOLERANCE_DEG:
             continue
         across = _unit(runway.heading + 90)
         if abs((lx - runway.x) * across[0] + (lz - runway.z) * across[1]) > _ILS_OFFSET_TOLERANCE_M:
@@ -308,7 +409,12 @@ def theatre_file(theatre: str, sources: Sources) -> dict[str, Any]:
         if entry.get("tacan"):
             airfield["tacan"] = entry["tacan"]
         if ils_by_id.get(airdrome_id):
-            airfield["ils"] = [_ils_record(theatre, ils, runways) for ils in ils_by_id[airdrome_id]]
+            # a localizer whose course Beacons.lua does not give has no centreline to draw
+            records = [
+                _ils_record(theatre, ils, runways) for ils in ils_by_id[airdrome_id] if ils.get("direction") is not None
+            ]
+            if records:
+                airfield["ils"] = records
         airfields.append(airfield)
     return {"theatre": theatre, "airfields": airfields}
 

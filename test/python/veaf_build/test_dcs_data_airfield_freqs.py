@@ -353,6 +353,39 @@ def test_parse_ils_keeps_a_localizer_without_glideslope() -> None:
     assert ils[25] == [{"callsign": "IKS", "freq": 109.75, "direction": 74.5, "localizer": [-284000.0, 683000.0]}]
 
 
+def _beacon(kind: str, callsign: str, mhz: float, x: float, z: float, beacon_id: str = "airfield7_0") -> str:
+    return (
+        f"\t{{\n\t\tbeaconId = '{beacon_id}';\n\t\ttype = BEACON_TYPE_ILS_{kind};\n\t\tcallsign = '{callsign}';\n"
+        f"\t\tfrequency = {mhz * 1_000_000:.6f};\n\t\tposition = {{ {x}, 0.0, {z} }};\n\t\tdirection = 90.0;\n\t}};\n"
+    )
+
+
+@pytest.mark.parametrize(
+    "glide_callsign",
+    [
+        "ec",  # Falklands writes the glideslope's callsign in lower case
+        "FAD",  # Sinai's Faid: the glideslope has a callsign of its own
+    ],
+)
+def test_parse_ils_pairs_a_glideslope_by_frequency_whatever_its_callsign(glide_callsign: str) -> None:
+    text = _beacon("LOCALIZER", "EC", 110.1, 0.0, 3000.0) + _beacon("GLIDESLOPE", glide_callsign, 110.1, 0.0, 300.0)
+    assert A.parse_ils(text)[7][0]["glideslope"] == [0.0, 300.0]
+
+
+def test_parse_ils_pairs_reciprocal_ils_on_one_frequency_each_with_its_own_glideslope() -> None:
+    # Two localizers of one runway on one frequency, glideslopes named after neither: each localizer's
+    # glideslope is at the far end, by the threshold it serves, while the other one stands next to it.
+    text = (
+        _beacon("LOCALIZER", "IAA", 110.1, 0.0, 3000.0, "airfield7_0")
+        + _beacon("LOCALIZER", "IBB", 110.1, 0.0, -300.0, "airfield7_1")
+        + _beacon("GLIDESLOPE", "GA", 110.1, 0.0, 2700.0, "airfield7_2")
+        + _beacon("GLIDESLOPE", "GB", 110.1, 0.0, 0.0, "airfield7_3")
+    )
+    first, second = A.parse_ils(text)[7]
+    assert first["glideslope"] == [0.0, 0.0]
+    assert second["glideslope"] == [0.0, 2700.0]
+
+
 def test_parse_ils_ignores_every_other_beacon() -> None:
     assert A.parse_ils(_BEACONS) == {}
 

@@ -249,6 +249,13 @@ _SCHEMA: dict[str, Check | dict[str, Check]] = {
     "skynet": {"enabled": _flag},
     # the live feed a game master's "Real-time" switch on the website asks for (FEAT-CAMPAIGN-SITAC-REALTIME)
     "realtime": {"players_seconds": _positive, "ground_seconds": _positive, "batch_units": _positive},
+    # the missiles, bombs and rockets the mission follows for the game master's map (FEAT-CAMPAIGN-SITAC-WEAPONS)
+    "shots": {
+        "poll_seconds": _positive,
+        "salvo_seconds": _positive,
+        "max_in_flight": _positive,
+        "max_impacts": _positive,
+    },
     "debug": _flag,
     "debug_status_seconds": _positive,
 }

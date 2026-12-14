@@ -1,6 +1,6 @@
 # 03 — The website draws weapons in flight and the impacts layer
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 In real time, each weapon is a small icon by category (missile, bomb, rocket salvo) coloured by side, with a trail of its last few positions, gone when it leaves the list.
 An « Impacts » layer, game master only and hideable, draws each impact with a popup: weapon, shooter, time, target hit, salvo count.

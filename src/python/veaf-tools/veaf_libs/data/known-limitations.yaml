@@ -2883,3 +2883,23 @@ limitations:
     (`veafCampaign.GUN_THREAT`), an estimation that is short for a 57 mm or a 100 mm gun.
   workaround: |
     None needed in flight: a site the players come near wakes, and its circle appears with it.
+- id: veaf-servers-sanitize-os
+  kind: dcs
+  area: scripting
+  title: "The VEAF servers sanitize `os` but leave `io` and `lfs` open: `os.time()` is nil in production"
+  measured: "2026-10-03"
+  symptom: |
+    The `MissionScripting.lua` of the VEAF production servers (`C:\DCS World OpenBeta Server\Scripts\MissionScripting.lua`,
+    measured 2026-10-03, read again 2026-12-14) runs `sanitizeModule('os')` and `sanitizeModule('loadlib')`, and leaves
+    `io` and `lfs` open. A mission script sees no `os` at
+    all: `os.time()`, `os.date()`, `os.getenv()` raise or, guarded, return nothing. No error otherwise: a script
+    that tests for `os` and falls back to nil goes silently without. On a mission maker's PC `os` is usually open,
+    so every test passes there.
+  workaround: |
+    Never rely on `os` in a mission script. For the real time, write a small file under `lfs.writedir()` and read
+    `lfs.attributes(path, "modification")` (`veafCampaign.wallClock`, FIX-CAMPAIGN-WALLCLOCK-NO-OS); throttle it,
+    since a burst of events would write one file each.
+  cost: |
+    `veafCampaign.wallClock()` returned nil in production: the SITAC block had no `started`, so the website showed
+    no controller contact card on a campaign (callsign renaming did not work), and the losses on the map's
+    timeline had no time.

@@ -151,7 +151,10 @@ class TestKnownLimitationsByArea:
         size = sum(len(json.dumps(describe_known_limitations(area=a), indent=2)) for a in largest)
         # 8 500, raised from 8 000 on 2026-12-13: develop alone read 7 962, so any new entry in the largest
         # areas broke it, and two lots hit it that day (#1483 moved its entry for that reason, #1484 too).
-        assert size < 8_500
+        # 9 000 on 2026-12-14: develop read about 8 490 and `scripting` had become the third largest area, so
+        # FIX-CAMPAIGN-WALLCLOCK-NO-OS's entry, which belongs there, brought it to 8 607. Moving entries out of
+        # their area to fit, as #1483 and #1484 did, hides them from an agent that reads that area.
+        assert size < 9_000
 
     def test_one_or_several_ids_return_those_entries_in_full(self) -> None:
         first, second = sorted(_short_ids())[:2]

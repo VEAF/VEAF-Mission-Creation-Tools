@@ -8,6 +8,10 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🧑 Waiting for a human
 
+### [FIX-CAMPAIGN-WALLCLOCK-NO-OS](FIX-CAMPAIGN-WALLCLOCK-NO-OS/PRD.md) · 🧑
+
+`veafCampaign.wallClock()` returns nil on the VEAF servers, which sanitize `os`: the SITAC loses `started` (so the website shows no controller contact card) and the times of the losses. Fallback through `io` + `lfs`, the modification time of a file written at most once per mission second (David, 2026-12-14, option a). Code done (VMCT PR), waiting for the check on a VEAF server: the website shows the controller contact card on a campaign player.
+
 ### [FEAT-SITAC-AIRSPACES](FEAT-SITAC-AIRSPACES/PRD.md) · 🧑
 
 Real airspaces (CTR, TMA, restricted zones) on the SITAC: fetched from openAIP (CC BY-NC 4.0, attributed) on the countries it covers, clipped per theatre and frozen in the repository, plus Syrian CTRs drawn by hand from a source, since openAIP has nothing for Syria, Lebanon and Jordan. Not the period theatres. Tickets over VMCT and the website (David, 2026-12-14: « a+b »); the LotATC ticket 04 is 🚫, David wants the controllers on the SITAC. Implementation started on 2026-12-14: VMCT #1503, VEAF/website-2026#299 (merged), waiting for the checks on the map.

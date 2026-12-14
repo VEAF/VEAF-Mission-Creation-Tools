@@ -520,6 +520,163 @@ function TestCampaignLosses:test_the_clock_reads_the_real_time_when_the_environm
   luaunit.assertTrue(now >= before and now <= os.time())
 end
 
+--- A file system that records the files written and gives `mtime` as their modification time (FIX-CAMPAIGN-WALLCLOCK-NO-OS).
+local function clockFileSystem(mtime)
+  local fs = { written = {} }
+  fs.io = {
+    open = function(path, mode)
+      return {
+        write = function(_, text)
+          fs.written[#fs.written + 1] = { path = path, mode = mode, text = text }
+        end,
+        close = function() end,
+      }
+    end,
+  }
+  fs.lfs = {
+    writedir = function()
+      return "C:\\Saved Games\\DCS\\"
+    end,
+    attributes = function(path, what)
+      luaunit.assertEquals(what, "modification")
+      if fs.written[#fs.written] and fs.written[#fs.written].path == path then
+        return mtime
+      end
+      return nil
+    end,
+  }
+  return fs
+end
+
+--- Run `body` with the global `os` taken away, as on a VEAF server (`sanitizeModule('os')`), and give it back after.
+local function withoutOs(body)
+  local savedOs, savedServerConfig = os, SERVER_CONFIG
+  os, SERVER_CONFIG = nil, nil
+  local ok, err = pcall(body)
+  os, SERVER_CONFIG = savedOs, savedServerConfig
+  if not ok then
+    error(err, 0)
+  end
+end
+
+function TestCampaignLosses:test_without_os_the_clock_reads_the_modification_time_of_a_file_it_writes()
+  veafCampaign.wallClock = self.saved.wallClock
+  veafCampaign.fileClock = nil
+  local fs = clockFileSystem(CLOCK)
+  veafCampaign.fileSystem = function()
+    return fs.io, fs.lfs, nil
+  end
+  local now
+  withoutOs(function()
+    now = veafCampaign.wallClock()
+  end)
+  luaunit.assertEquals(now, CLOCK)
+  luaunit.assertEquals(#fs.written, 1)
+  luaunit.assertEquals(fs.written[1].path, "C:\\Saved Games\\DCS\\Logs\\veafCampaign-clock.txt")
+  luaunit.assertEquals(fs.written[1].mode, "w")
+end
+
+function TestCampaignLosses:test_without_os_the_clock_file_is_written_once_per_mission_second()
+  veafCampaign.wallClock = self.saved.wallClock
+  veafCampaign.fileClock = nil
+  local fs = clockFileSystem(CLOCK)
+  veafCampaign.fileSystem = function()
+    return fs.io, fs.lfs, nil
+  end
+  local times = {}
+  withoutOs(function()
+    -- a burst of deaths in the same second: one write
+    for _ = 1, 20 do
+      times[#times + 1] = veafCampaign.wallClock()
+    end
+    timer.setTime(1000.9)
+    times[#times + 1] = veafCampaign.wallClock()
+    luaunit.assertEquals(#fs.written, 1, "a burst within one mission second writes the file once")
+    -- a second later, the file is measured again
+    fs = clockFileSystem(CLOCK + 60)
+    timer.setTime(1001)
+    times[#times + 1] = veafCampaign.wallClock()
+  end)
+  for i = 1, 21 do
+    luaunit.assertEquals(times[i], CLOCK)
+  end
+  luaunit.assertEquals(times[22], CLOCK + 60, "measured again: a pause or a slow server does not shift it")
+  luaunit.assertEquals(#fs.written, 1)
+end
+
+function TestCampaignLosses:test_without_os_io_or_lfs_the_clock_gives_nil()
+  veafCampaign.wallClock = self.saved.wallClock
+  veafCampaign.fileClock = nil
+  local fs = clockFileSystem(CLOCK)
+  local now = {}
+  withoutOs(function()
+    veafCampaign.fileSystem = function()
+      return nil, nil, nil
+    end
+    now.none = veafCampaign.wallClock()
+    veafCampaign.fileSystem = function()
+      return fs.io, nil, nil
+    end
+    now.noLfs = veafCampaign.wallClock()
+    veafCampaign.fileSystem = function()
+      return nil, fs.lfs, nil
+    end
+    now.noIo = veafCampaign.wallClock()
+  end)
+  luaunit.assertNil(now.none)
+  luaunit.assertNil(now.noLfs)
+  luaunit.assertNil(now.noIo)
+  luaunit.assertEquals(#fs.written, 0)
+end
+
+function TestCampaignLosses:test_without_os_a_failing_step_gives_nil()
+  veafCampaign.wallClock = self.saved.wallClock
+  veafCampaign.fileClock = nil
+  local fs = clockFileSystem(CLOCK)
+  local now = {}
+  withoutOs(function()
+    -- the file cannot be opened
+    veafCampaign.fileSystem = function()
+      return {
+        open = function()
+          return nil, "access denied"
+        end,
+      }, fs.lfs, nil
+    end
+    now.cannotOpen = veafCampaign.wallClock()
+    -- writing raises
+    veafCampaign.fileSystem = function()
+      return {
+        open = function()
+          error("disk full")
+        end,
+      }, fs.lfs, nil
+    end
+    now.raises = veafCampaign.wallClock()
+    -- no modification time
+    veafCampaign.fileSystem = function()
+      return fs.io, clockFileSystem(nil).lfs, nil
+    end
+    now.noTime = veafCampaign.wallClock()
+  end)
+  luaunit.assertNil(now.cannotOpen)
+  luaunit.assertNil(now.raises)
+  luaunit.assertNil(now.noTime)
+  luaunit.assertNil(veafCampaign.fileClock, "a failure is not cached: the next call measures again")
+end
+
+function TestCampaignLosses:test_with_os_the_clock_writes_no_file()
+  veafCampaign.wallClock = self.saved.wallClock
+  veafCampaign.fileClock = nil
+  local fs = clockFileSystem(CLOCK)
+  veafCampaign.fileSystem = function()
+    return fs.io, fs.lfs, os
+  end
+  local now = veafCampaign.wallClock()
+  luaunit.assertTrue(now ~= CLOCK and math.abs(now - os.time()) <= 1)
+  luaunit.assertEquals(#fs.written, 0)
+end
+
 function TestCampaignLosses:test_a_wreck_carries_the_terrain_elevation_at_its_place()
   local height = land.getHeight
   -- the northing plus twice the easting: land.getHeight takes the easting as y (FEAT-CAMPAIGN-SITAC-ELEVATION 01)

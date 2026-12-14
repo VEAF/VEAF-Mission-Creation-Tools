@@ -1628,6 +1628,25 @@ every second after each release (`RELEASE_TRACK_SECONDS`), to measure it on the 
 
 *What it cost:* The bomber and its 82 remaining bombs lost; nothing of the garrison hit (17 → 17).
 
+### The VEAF servers sanitize `os` but leave `io` and `lfs` open: `os.time()` is nil in production {#veaf-servers-sanitize-os}
+
+Measured **2026-10-03**.
+
+The `MissionScripting.lua` of the VEAF production servers (`C:\DCS World OpenBeta Server\Scripts\MissionScripting.lua`,
+measured 2026-10-03, read again 2026-12-14) runs `sanitizeModule('os')` and `sanitizeModule('loadlib')`, and leaves
+`io` and `lfs` open. A mission script sees no `os` at
+all: `os.time()`, `os.date()`, `os.getenv()` raise or, guarded, return nothing. No error otherwise: a script
+that tests for `os` and falls back to nil goes silently without. On a mission maker's PC `os` is usually open,
+so every test passes there.
+
+**What to do:** Never rely on `os` in a mission script. For the real time, write a small file under `lfs.writedir()` and read
+`lfs.attributes(path, "modification")` (`veafCampaign.wallClock`, FIX-CAMPAIGN-WALLCLOCK-NO-OS); throttle it,
+since a burst of events would write one file each.
+
+*What it cost:* `veafCampaign.wallClock()` returned nil in production: the SITAC block had no `started`, so the website showed
+no controller contact card on a campaign (callsign renaming did not work), and the losses on the map's
+timeline had no time.
+
 ## Weather and wind {#weather}
 
 ### The Mission Editor's ground wind is the 10 m wind only at the sea shore: inland, DCS flies up to 2.1 times it {#editor-ground-wind-is-not-the-surface-wind}

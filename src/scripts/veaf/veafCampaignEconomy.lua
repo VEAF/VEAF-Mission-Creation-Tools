@@ -106,8 +106,8 @@ veafCampaignEconomy.JTAC_CODE = 1688
 veafCampaignEconomy.credits = 0
 
 --- The task board: `{ id, kind, zone, reward, markId, kills }`; a game master's task carries `by = "gm"`, a `defend`
---- its `ends` (mission time) and `threatened`, a `free` one its `text` and its target, a `group` name or a `point`
---- (`{ x, z }`) (FEAT-CAMPAIGN-SITAC-GAME-MASTER).
+--- its `ends` (mission time) and `threatened` (not saved), a `free` one its `text` and its target, a `group` name
+--- (`friendly` when it is the side's own) or a `point` (`{ x, z }`) (FEAT-CAMPAIGN-SITAC-GAME-MASTER).
 veafCampaignEconomy.tasks = {}
 
 --- The last id a task took: the game master closes a task by it.
@@ -1143,7 +1143,7 @@ function veafCampaignEconomy.buy(parameters)
     return false, told
   end
   local zone = zoneName and veafCampaign.zones[zoneName]
-  if item.zones and not (zone and zoneSuits(item.zones, zone)) then
+  if item.zones and not (zone and zone.placed and zoneSuits(item.zones, zone)) then
     local told = tell("campaign.shop.refused", veaf.t("campaign.shop.item." .. itemId), veaf.t("campaign.shop.refused_zone"))
     logger():info("refused [%s] for [%s]: campaign.shop.refused_zone", itemId, tostring(zoneName))
     return false, told
@@ -1319,7 +1319,12 @@ end
 function veafCampaignEconomy.buyUpgrade(parameters)
   local upgradeId, zoneName = parameters[1], parameters[2]
   local upgrade = upgradeOf(upgradeId)
-  if not upgrade or veafCampaign.over then
+  -- the campaign's era only, as the menu offers (an order from the website names any id)
+  local offered = false
+  for _, available in ipairs(veafCampaignEconomy.availableUpgrades()) do
+    offered = offered or available == upgrade
+  end
+  if not upgrade or not offered or veafCampaign.over then
     return false
   end
   local label = veaf.t("campaign.shop.upgrade." .. upgradeId)
@@ -1652,7 +1657,7 @@ function veafCampaignEconomy.taskState(task)
     return veafCampaignEconomy.defendState(task, zone)
   elseif task.kind == "free" then
     -- a point, or a group the mission cannot judge, waits for the game master to close it
-    return task.group and not livingUnit(task.group) and "done" or nil
+    return task.group and not task.friendly and not livingUnit(task.group) and "done" or nil
   end
   return nil
 end
@@ -1811,7 +1816,8 @@ local TASK_KINDS = { attack = true, capture = true, resupply = true, air = true,
 local function zoneNamed(name)
   local wanted = name:lower()
   for _, zone in ipairs(veafCampaign.zoneList) do
-    if zone.name:lower() == wanted or veafCampaign.zoneTitle(zone.name):lower() == wanted then
+    -- a zone left out of the mission has no place (`getCenter` has no x)
+    if zone.placed and (zone.name:lower() == wanted or veafCampaign.zoneTitle(zone.name):lower() == wanted) then
       return zone
     end
   end
@@ -1822,11 +1828,13 @@ end
 local function zoneNearest(point)
   local best, bestDistance = nil, nil
   for _, zone in ipairs(veafCampaign.zoneList) do
-    local center = zone:getCenter()
-    local dx, dz = center.x - point.x, center.z - point.z
-    local distance = dx * dx + dz * dz
-    if not bestDistance or distance < bestDistance then
-      best, bestDistance = zone, distance
+    if zone.placed then
+      local center = zone:getCenter()
+      local dx, dz = center.x - point.x, center.z - point.z
+      local distance = dx * dx + dz * dz
+      if not bestDistance or distance < bestDistance then
+        best, bestDistance = zone, distance
+      end
     end
   end
   return best
@@ -1922,6 +1930,12 @@ end
 local function taskFrom(kind, options, point)
   local own = veafCampaign.playerSide()
   local task = { kind = kind, by = "gm" }
+  -- a word that takes a value, given alone, is read as `true`
+  for _, key in ipairs({ "zone", "group", "text", "reward", "minutes" }) do
+    if options[key] == true then
+      return nil, veaf.t("campaign.gm_task.bad_value", key, "")
+    end
+  end
   if options.reward then
     task.reward = tonumber(options.reward)
     if not task.reward or task.reward < 0 then
@@ -1944,6 +1958,9 @@ local function taskFrom(kind, options, point)
     if (options.group or options.nearest) and not (task.group and livingUnit(task.group)) then
       return nil, veaf.t("campaign.gm_task.no_group", tostring(options.group or "nearest"))
     end
+    -- the loss of one of the side's own groups (an escort) is no success: the game master closes that task
+    local group = task.group and Group.getByName(task.group)
+    task.friendly = group and group:getCoalition() == playerCoalition() or nil
     return task
   end
   if kind == "air" then
@@ -2421,9 +2438,9 @@ local function savedTasks()
         by = task.by,
         text = task.text,
         group = task.group,
+        friendly = task.friendly,
         point = point and { x = point.x, z = point.z } or nil,
         seconds_left = task.ends and math.max(0, math.floor(task.ends - now)) or nil,
-        threatened = task.threatened,
       })
     end
   end
@@ -2444,9 +2461,10 @@ local function loadTasks(saved)
         by = entry.by,
         text = entry.text,
         group = entry.group,
+        friendly = entry.friendly == true or nil,
         point = type(entry.point) == "table" and entry.point or nil,
         ends = tonumber(entry.seconds_left) and now + tonumber(entry.seconds_left) or nil,
-        threatened = entry.threatened,
+        -- not `threatened`: the assault's convoy is not restored, and a defence read as held would be paid at once
       }
       -- a group the restarted mission has not (a convoy is spawned again under another name) leaves its last place:
       -- judged by the mission it would be "destroyed" and paid at once, so the game master closes it instead

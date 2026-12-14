@@ -154,8 +154,9 @@ local function gmTasks()
 end
 
 --- A ground group of one unit at `point`, alive while `state.alive`.
-local function groundGroup(name, point, state)
+local function groundGroup(name, point, state, side)
   state = state or { alive = true }
+  side = side or coalition.side.RED
   local unit = {
     isExist = function()
       return state.alive
@@ -171,7 +172,13 @@ local function groundGroup(name, point, state)
     end,
   }
   dcs_mocks.addGroup(name, {
-    _coalition = coalition.side.RED,
+    _coalition = side,
+    getCoalition = function()
+      return side
+    end,
+    getName = function()
+      return name
+    end,
     isExist = function()
       return state.alive
     end,
@@ -301,6 +308,30 @@ function TestGameMasterTasks:test_the_board_survives_a_restart()
   end
 end
 
+function TestGameMasterTasks:test_an_option_given_without_its_value_is_refused_not_raised()
+  start()
+  for _, text in ipairs({ "_task attack, zone", "_task free, group, text Go", "_task free, text", "_task defend, zone Kobuleti, minutes" }) do
+    local ok, done, message = pcall(gm, text)
+    luaunit.assertTrue(ok, text .. " raised: " .. tostring(done))
+    luaunit.assertFalse(done, text)
+    luaunit.assertNotNil(message, text)
+  end
+  luaunit.assertEquals(#gmTasks(), 0)
+end
+
+function TestGameMasterTasks:test_a_zone_left_out_of_the_mission_is_never_the_task_s_zone()
+  start()
+  local lost = veafCampaign.zones.Senaki
+  lost.placed = false
+  lost.entry.x, lost.entry.z = nil, nil
+  local ok, raised, told = pcall(gm, "_task attack", 110000)
+  luaunit.assertTrue(ok, tostring(raised))
+  luaunit.assertTrue(raised, tostring(told))
+  luaunit.assertEquals(gmTasks()[1].zone, "Zugdidi")
+  gm("_task attack, zone Senaki")
+  luaunit.assertEquals(#gmTasks(), 1, "a zone with no place is not offered by name either")
+end
+
 function TestGameMasterTasks:test_the_command_is_the_admin_s_a_pilot_is_refused()
   start()
   -- the level the website or a pilot's marker carries: a known pilot is refused, the admin runs it
@@ -348,6 +379,21 @@ function TestGameMasterDefend:test_done_when_the_assault_on_it_is_over()
   luaunit.assertEquals(veafCampaignEconomy.credits, veafCampaignEconomy.REWARDS.defend)
 end
 
+function TestGameMasterDefend:test_an_assault_under_way_at_a_restart_pays_nothing()
+  -- the assault's convoy is not restored: the restarted mission would read the defence as held and pay it
+  start()
+  gm("_task defend, zone Kobuleti")
+  table.insert(veafCampaign.convoys, { side = "red", to = "Kobuleti", ended = false })
+  veafCampaignEconomy.checkTasks()
+  local saved = veafCampaignEconomy.save()
+  veafCampaignEconomy.tasks = {}
+  veafCampaign.convoys = {}
+  veafCampaignEconomy.load(saved)
+  veafCampaignEconomy.checkTasks()
+  luaunit.assertEquals(#gmTasks(), 1)
+  luaunit.assertEquals(veafCampaignEconomy.credits, 0)
+end
+
 function TestGameMasterDefend:test_withdrawn_when_the_zone_falls()
   start()
   gm("_task defend, zone Kobuleti, minutes 30")
@@ -392,6 +438,16 @@ function TestGameMasterFreeTasks:test_a_group_target_closes_and_pays_when_the_gr
   veafCampaignEconomy.checkTasks()
   luaunit.assertEquals(#gmTasks(), 0)
   luaunit.assertEquals(veafCampaignEconomy.credits, 500)
+end
+
+function TestGameMasterFreeTasks:test_a_friendly_group_s_loss_pays_nothing_the_game_master_closes_it()
+  start()
+  local state = groundGroup("Blue supply", { x = 20000, z = 0 }, nil, coalition.side.BLUE)
+  gm("_task free, group Blue supply, text Escort the supply convoy")
+  state.alive = false
+  veafCampaignEconomy.checkTasks()
+  luaunit.assertEquals(#gmTasks(), 1)
+  luaunit.assertEquals(veafCampaignEconomy.credits, 0)
 end
 
 function TestGameMasterFreeTasks:test_the_nearest_group_to_the_marker()
@@ -574,6 +630,42 @@ function TestWebsiteActions:test_a_purchase_is_paid_from_the_side_s_credits()
   })
   luaunit.assertTrue(result.ok)
   luaunit.assertEquals(veafCampaignEconomy.credits, 5)
+end
+
+function TestWebsiteActions:test_an_upgrade_of_another_era_is_refused()
+  local era = veaf.config.era
+  veaf.config.era = veaf.ERA.COLD_WAR
+  veafCampaignEconomy.credits = 100000
+  local result = veafCampaignEconomy.websiteAction({
+    id = "a9",
+    user = "Zip",
+    role = "pilot_advanced",
+    level = veafSecurity.LEVEL_KNOWN_PILOT,
+    kind = "campaign",
+    action = "upgrade",
+    upgrade = "patriot",
+    zone = "Kobuleti",
+  })
+  veaf.config.era = era
+  luaunit.assertFalse(result.ok)
+  luaunit.assertEquals(veafCampaignEconomy.credits, 100000)
+end
+
+function TestWebsiteActions:test_a_purchase_for_a_zone_left_out_of_the_mission_is_refused()
+  veafCampaignEconomy.credits = 100000
+  veafCampaign.zones.Senaki.placed = false
+  local result = veafCampaignEconomy.websiteAction({
+    id = "a10",
+    user = "Zip",
+    role = "pilot_advanced",
+    level = veafSecurity.LEVEL_KNOWN_PILOT,
+    kind = "campaign",
+    action = "buy",
+    item = "intel",
+    target = "Senaki",
+  })
+  luaunit.assertFalse(result.ok)
+  luaunit.assertEquals(veafCampaignEconomy.credits, 100000)
 end
 
 function TestWebsiteActions:test_a_purchase_the_side_cannot_pay_is_refused_and_says_why()

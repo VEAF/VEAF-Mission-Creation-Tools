@@ -206,7 +206,8 @@ Une zone qui ne convient pas est refusée, avec la raison.
 | Attaque, prise, ravitaillement, supériorité aérienne, interception | comme les tâches de la campagne (voir [Les tâches](pilot-guide.md#tasks)) | 300, 300, 200, 200, 400 |
 | Défense, avec `minutes` | la zone est encore à vous à la fin du temps | 300 |
 | Défense, sans `minutes` | une attaque ennemie a visé la zone, puis plus aucun convoi ennemi ne la vise | 300 |
-| Libre, sur un groupe | le groupe est détruit | 200 |
+| Libre, sur un groupe ennemi | le groupe est détruit | 200 |
+| Libre, sur un groupe ami (une escorte) | le game master la clôt lui-même : la perte du groupe ne se paie pas | 200 |
 | Libre, en un point | le game master la clôt avec `_task close, id <n>, paid` | 200 |
 
 La récompense va au camp des joueurs, comme celle des autres tâches.
@@ -216,6 +217,7 @@ Le marqueur d'une tâche sur un groupe suit le groupe quand il s'éloigne de plu
 Les tâches du game master sont reprises après un redémarrage de la mission, sauf une interception, qui suivait un raid perdu à l'arrêt.
 Une défense reprend avec le temps qu'il lui restait.
 Une tâche libre dont le groupe n'existe plus au redémarrage devient une tâche en un point, à sa dernière position : le game master la clôt lui-même.
+Une défense sans `minutes` oublie au redémarrage l'attaque qui la visait, car le convoi de cette attaque ne revient pas : elle attend la suivante, ou le game master la clôt.
 
 ## Les commandes réservées aux administrateurs {#reserved}
 

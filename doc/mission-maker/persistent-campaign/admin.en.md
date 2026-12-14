@@ -206,7 +206,8 @@ A zone that does not suit is refused, with the reason.
 | Attack, capture, resupply, air superiority, intercept | as the campaign's tasks (see [Tasks](pilot-guide.en.md#tasks)) | 300, 300, 200, 200, 400 |
 | Defence, with `minutes` | the zone is still yours when the time is up | 300 |
 | Defence, without `minutes` | an enemy attack targeted the zone, then no enemy convoy targets it any more | 300 |
-| Free, on a group | the group is destroyed | 200 |
+| Free, on an enemy group | the group is destroyed | 200 |
+| Free, on a friendly group (an escort) | the game master closes it by hand: losing the group pays nothing | 200 |
 | Free, at a point | the game master closes it with `_task close, id <n>, paid` | 200 |
 
 The reward goes to the players' side, like the other tasks' rewards.
@@ -216,6 +217,7 @@ The marker of a task on a group follows the group when it moves more than a kilo
 The game master's tasks are restored after a mission restart, except an intercept, which followed a raid lost at the stop.
 A defence resumes with the time it had left.
 A free task whose group no longer exists at the restart becomes a task at a point, at its last position: the game master closes it by hand.
+A defence with no `minutes` forgets at the restart the attack that targeted it, since that attack's convoy does not come back: it waits for the next one, or the game master closes it.
 
 ## Commands reserved to administrators {#reserved}
 

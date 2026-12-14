@@ -286,7 +286,7 @@ function TestCampaignRealtime:test_a_player_carries_position_heading_altitude_an
   luaunit.assertAlmostEquals(player.latitude, 36.5, 1e-9)
   luaunit.assertAlmostEquals(player.longitude, 37, 1e-9)
   luaunit.assertEquals(player.altitude, 3000)
-  luaunit.assertAlmostEquals(player.heading, 90, 1e-9)
+  luaunit.assertAlmostEquals(player.heading, 90, 0.01) -- a true bearing, a great circle's: 0.003 degree off due east
   luaunit.assertAlmostEquals(player.speed, 200, 1e-9)
 end
 

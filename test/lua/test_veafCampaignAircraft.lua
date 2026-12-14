@@ -229,7 +229,7 @@ function TestCampaignAircraft:test_an_enemy_ai_flight_in_the_air_is_listed_with_
   luaunit.assertAlmostEquals(unit.lon, 37, 1e-9)
   luaunit.assertEquals(unit.mgrs, "37S BV 12345 67890")
   luaunit.assertEquals(unit.altitude, 6000)
-  luaunit.assertAlmostEquals(unit.heading, 90, 1e-9)
+  luaunit.assertAlmostEquals(unit.heading, 90, 0.01) -- a true bearing, a great circle's: 0.003 degree off due east
   luaunit.assertAlmostEquals(unit.speed, 250, 1e-9)
   luaunit.assertFalse(unit.detected)
   luaunit.assertNil(unit.zone)
@@ -554,7 +554,7 @@ function TestCampaignAircraft:test_the_live_feed_sends_the_aircraft_with_the_pla
   luaunit.assertEquals(aircraft[1].kind, "aircraft")
   luaunit.assertTrue(aircraft[1].detected)
   luaunit.assertEquals(aircraft[1].altitude, 6000)
-  luaunit.assertAlmostEquals(aircraft[1].heading, 90, 1e-9)
+  luaunit.assertAlmostEquals(aircraft[1].heading, 90, 0.01)
   luaunit.assertAlmostEquals(aircraft[1].speed, 250, 1e-9)
   -- one radar pass for the three sends
   luaunit.assertEquals(#self.asked, 1)

@@ -8,7 +8,7 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ### [FEAT-SITAC-AIRSPACES](FEAT-SITAC-AIRSPACES/PRD.md) · 🔄
 
-Real airspaces (CTR, TMA, restricted zones) on the SITAC and for the VEAF servers' blue LotATC controllers: fetched from openAIP (CC BY-NC 4.0, attributed) on the countries it covers, clipped per theatre and frozen in the repository, plus Syrian CTRs drawn by hand from a source, since openAIP has nothing for Syria, Lebanon and Jordan. Not the period theatres. Five tickets over VMCT, the website and VEAF-Servers (David, 2026-12-14: « a+b »). Implementation started on 2026-12-14 (VMCT `feature/FEAT-SITAC-AIRSPACES`, then the website and VEAF-Servers).
+Real airspaces (CTR, TMA, restricted zones) on the SITAC and for the VEAF servers' blue LotATC controllers: fetched from openAIP (CC BY-NC 4.0, attributed) on the countries it covers, clipped per theatre and frozen in the repository, plus Syrian CTRs drawn by hand from a source, since openAIP has nothing for Syria, Lebanon and Jordan. Not the period theatres. Five tickets over VMCT, the website and VEAF-Servers (David, 2026-12-14: « a+b »). Implementation started on 2026-12-14: VMCT #1503, VEAF/website-2026#299, VEAF/VEAF-Servers#64, waiting for the checks on the map and in LotATC.
 
 ### [FEAT-CAMPAIGN-SITAC-GAME-MASTER](FEAT-CAMPAIGN-SITAC-GAME-MASTER/PRD.md) · 🔄
 

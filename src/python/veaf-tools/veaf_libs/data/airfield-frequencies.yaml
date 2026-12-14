@@ -5,6 +5,144 @@
 # Bands: uhf, vhf (VHF high), fm (VHF low); HF dropped. Names are Airbase:getName().
 
 theatres:
+  Afghanistan:
+    1:
+      name: Herat
+      fm: 38.4
+      vhf: 123.35
+      uhf: 240.3
+      tacan: 54X
+    2:
+      name: Farah
+      fm: 38.85
+      vhf: 118.1
+      uhf: 250.3
+    3:
+      name: Shindand
+      fm: 38.5
+      vhf: 134.75
+      uhf: 265.65
+      tacan: 48X
+    4:
+      name: Maymana Zahiraddin Faryabi
+      fm: 38.65
+      vhf: 118.15
+      uhf: 250.15
+    5:
+      name: Chaghcharan
+      fm: 38.55
+      vhf: 118.0
+      uhf: 250.05
+    6:
+      name: Qala i Naw
+      fm: 38.9
+      vhf: 118.35
+      uhf: 250.35
+    7:
+      name: Kandahar
+      fm: 38.95
+      vhf: 125.5
+      uhf: 360.2
+      tacan: 75X
+    8:
+      name: Bost
+      fm: 39.0
+      vhf: 131.25
+      uhf: 243.0
+    9:
+      name: Tarinkot
+      fm: 39.05
+      vhf: 128.0
+      uhf: 250.4
+    10:
+      name: Camp Bastion
+      fm: 38.7
+      vhf: 123.3
+      uhf: 250.1
+      tacan: 98X
+    11:
+      name: Dwyer
+      fm: 38.45
+      vhf: 121.75
+      uhf: 343.0
+      tacan: 46X
+    12:
+      name: Nimroz
+      fm: 38.6
+      vhf: 118.05
+      uhf: 250.0
+    13:
+      name: Camp Bastion Heliport
+      fm: 39.1
+      vhf: 118.2
+      uhf: 250.2
+    14:
+      name: Shindand Heliport
+      fm: 38.75
+      vhf: 121.5
+      uhf: 344.0
+    15:
+      name: Kandahar Heliport
+      fm: 38.8
+      vhf: 119.5
+      uhf: 300.2
+    16:
+      name: Bagram
+      fm: 39.15
+      vhf: 120.1
+      uhf: 325.75
+      tacan: 74X
+    17:
+      name: Kabul
+      fm: 39.3
+      vhf: 120.6
+      uhf: 284.25
+      tacan: 65X
+    18:
+      name: Bamyan
+      fm: 39.55
+      vhf: 118.55
+      uhf: 250.65
+    19:
+      name: Jalalabad
+      fm: 39.4
+      vhf: 129.7
+      uhf: 231.0
+    20:
+      name: Gardez
+      fm: 39.6
+      vhf: 118.6
+      uhf: 250.7
+    21:
+      name: Ghazni Heliport
+      fm: 39.5
+      vhf: 118.45
+      uhf: 250.55
+    22:
+      name: Sharana
+      fm: 39.25
+      vhf: 118.3
+      uhf: 250.45
+    23:
+      name: FOB Salerno
+      fm: 39.45
+      vhf: 121.5
+      uhf: 243.0
+    24:
+      name: Urgoon Heliport
+      fm: 39.2
+      vhf: 118.25
+      uhf: 250.25
+    25:
+      name: Khost
+      fm: 39.35
+      vhf: 118.4
+      uhf: 250.5
+    37:
+      name: Zaranj
+      fm: 39.75
+      vhf: 118.5
+      uhf: 250.6
   Caucasus:
     12:
       name: Anapa-Vityazevo
@@ -2280,3 +2418,64 @@ theatres:
       fm: 40.35
       vhf: 119.25
       uhf: 251.9
+  TheChannel:
+    1:
+      name: Abbeville Drucat
+      fm: 38.65
+      vhf: 118.25
+      uhf: 250.25
+    2:
+      name: Merville Calonne
+      fm: 38.7
+      vhf: 118.3
+      uhf: 250.3
+    3:
+      name: Saint Omer Longuenesse
+      fm: 38.75
+      vhf: 118.35
+      uhf: 250.35
+    4:
+      name: Dunkirk Mardyck
+      fm: 38.8
+      vhf: 118.4
+      uhf: 250.4
+    5:
+      name: Manston
+      fm: 38.85
+      vhf: 118.45
+      uhf: 250.45
+    6:
+      name: Hawkinge
+      fm: 38.9
+      vhf: 118.5
+      uhf: 250.5
+    7:
+      name: Lympne
+      fm: 38.95
+      vhf: 118.55
+      uhf: 250.55
+    8:
+      name: Detling
+      fm: 39.0
+      vhf: 118.6
+      uhf: 250.6
+    10:
+      name: Eastchurch
+      fm: 38.45
+      vhf: 118.05
+      uhf: 250.05
+    12:
+      name: High Halden
+      fm: 38.5
+      vhf: 118.1
+      uhf: 250.1
+    13:
+      name: Headcorn
+      fm: 38.55
+      vhf: 118.15
+      uhf: 250.15
+    14:
+      name: Biggin Hill
+      fm: 38.6
+      vhf: 118.2
+      uhf: 250.2

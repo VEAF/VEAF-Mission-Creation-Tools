@@ -1,6 +1,6 @@
 # 08 — Track list and selection
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 In `VEAF/website-2026`:
 1. A contacts list in the full-screen page's panels: the aircraft of the live table, sortable by column (name, type, altitude, speed, heading, range from bullseye), searchable; a click selects the contact on the map.

@@ -1,6 +1,6 @@
 # 02 — The data block, configurable globally and per contact
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 In `VEAF/website-2026`, while Radar is on, each aircraft of the live table has a data block beside its icon, a few short lines as on a controller's scope.
 1. Fields: name (callsign, or the player's name), aircraft type, altitude, ground speed, heading (three digits, degrees). Units from the settings panel (feet or metres, knots or km/h).

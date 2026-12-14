@@ -1,6 +1,6 @@
 # 10 — Fuel and weapons of the players' side aircraft
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 1. **VMCT**: the live table's aircraft of the players' side carry `fuel` (fraction of internal fuel, `Unit:getFuel()`) and `weapons` (a short summary from `Unit:getAmmo()`: count per weapon type, guns left out).
 2. **Bot**: both pass to the views that see the players' side aircraft (advanced, controller, game master); never for enemy aircraft.

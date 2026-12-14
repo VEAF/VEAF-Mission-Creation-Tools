@@ -1,6 +1,6 @@
 # 09 — Threat circles
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 1. **VMCT**: each air defence unit sent in the `units` list (and the live ground entries) carries `threat` (m), its engagement range: the range the campaign already computes for a zone's air defence (`[CAMPAIGN AIRDEF] … reach`), per unit or per site from its launcher's weapons. A gun-only unit carries its gun range.
 2. **Bot**: `threat` passes in the views that see the unit.

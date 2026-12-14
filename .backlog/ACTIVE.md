@@ -10,11 +10,11 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 The game master on the SITAC, in one lot (David, 2026-12-13): part A, tasks posted on the campaign board with a `_task` marker command (the existing kinds, a new `defend` kind, free tasks with his own text); part B, actions in the running mission from the website's map (VEAF marker commands at a map point, the players' campaign menus), at the user's security level. 9 tickets. Implementation started on 2026-12-14 (VMCT `feature/FEAT-CAMPAIGN-SITAC-GAME-MASTER`, then the bot and the website).
 
+### [FEAT-CAMPAIGN-SITAC-CONTROLLER](FEAT-CAMPAIGN-SITAC-CONTROLLER/PRD.md) · 🔄
+
+The controller (GCI and air traffic control) on the SITAC, in one lot (David, 2026-12-13): part A, a website role « Contrôleur » with the advanced pilot's picture in real time; part B, a scope like LotATC's without its radar simulation (heading, speed vector, trail, data blocks, BRAA and bullseye, filters, track list, threat circles, fuel and weapons); part C, the contact card (IFF and IDENT, callsign from a VEAF flights list, mission, zones, notes). 21 tickets across VMCT, the bot, the SRS gateway and the website. Part A shipped and deployed on 2026-12-14 (VEAF/DCSServerBot#20, VEAF/website-2026#290); part B (tickets 04 to 13) in progress since 2026-12-14, one PR per repository.
+
 ## 🧑 Waiting for a human
-
-### [FEAT-CAMPAIGN-SITAC-CONTROLLER](FEAT-CAMPAIGN-SITAC-CONTROLLER/PRD.md) · 🧑
-
-The controller (GCI and air traffic control) on the SITAC, in one lot (David, 2026-12-13): part A, a website role « Contrôleur » with the advanced pilot's picture in real time; part B, a scope like LotATC's without its radar simulation (heading, speed vector, trail, data blocks, BRAA and bullseye, filters, track list, threat circles, fuel and weapons); part C, the contact card (IFF and IDENT, callsign from a VEAF flights list, mission, zones, notes). 21 tickets across VMCT, the bot, the SRS gateway and the website. Part A implemented on 2026-12-14, in review (VEAF/DCSServerBot#20, VEAF/website-2026#290).
 
 ### [FEAT-CAMPAIGN-AIR-ECONOMY](FEAT-CAMPAIGN-AIR-ECONOMY/PRD.md) · 🧑
 

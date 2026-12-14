@@ -1,6 +1,6 @@
 # 06 — BRAA and the bullseye readout
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 In `VEAF/website-2026`, while Radar is on:
 1. A BRAA line drawn by a modified right-drag (Ctrl + right-drag, a long press then drag on touch) between two references: a contact, an airfield, the side's bullseye. It shows bearing (magnetic or true, a setting), range, the target's altitude, and the time to intercept when under one hour; it follows both ends at each tick, turns dashed when a contact leaves the feed and goes after a minute. A list of the open BRAA lines, each with delete.

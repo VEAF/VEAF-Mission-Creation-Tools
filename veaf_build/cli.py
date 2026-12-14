@@ -623,6 +623,28 @@ def _capture_each_theatre(
     console.print("[bold green]All maps captured — you can leave the mission and close DCS.[/bold green]")
 
 
+@app.command(name="airfield-diagrams")
+def airfield_diagrams(
+    output: str = typer.Option(
+        "build/airfield-diagrams", "--output", help="Folder the airfields-<Theatre>.json files are written to."
+    ),
+    theatre: list[str] = typer.Option([], "--theatre", help="A theatre to write (repeatable; default: every one)."),
+    verbose: bool = typer.Option(False, help=VERBOSE_HELP),
+) -> None:
+    """Write one airfield file per theatre for the website's SITAC diagrams (FEAT-SITAC-AIRFIELD-DIAGRAMS).
+
+    Runways, parking stands, frequencies, TACAN and ILS, from the data VMCT commits. See
+    doc/developer/airfield-diagrams.md.
+    """
+    logger.set_verbose(verbose)
+    from veaf_build.dcs_data import airfield_diagrams as diagrams
+
+    written = diagrams.write_files(diagrams.load_sources(), Path(output), theatre)
+    for path in written:
+        console.print(f"  {path.name:<36} {path.stat().st_size / 1e3:7.1f} kB")
+    console.print(f"[green]✓ {len(written)} airfield file(s) → {output}[/green]")
+
+
 @app.command(name="terrain-data")
 def terrain_data(
     grid_dir: str | None = typer.Argument(

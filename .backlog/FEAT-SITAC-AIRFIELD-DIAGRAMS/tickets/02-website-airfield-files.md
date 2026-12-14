@@ -13,3 +13,9 @@ Status: 🔄 in-progress
 ## Done when
 
 - The files exist for the VEAF theatres, a test checks their shape, and the command is in the developer doc.
+
+## Progress (2026-12-14)
+
+`veaf-build airfield-diagrams --output <folder>` (`veaf_build/dcs_data/airfield_diagrams.py`) writes `airfields-<Theatre>.json` for the 14 theatres VMCT has the airfields of (1 to 211 kB, Germany CW the largest). Sources, none read twice: `airdrome-positions.yaml` (name, place, elevation), `airfield-frequencies.yaml` (the ATIS's table: bands and TACAN), the frequency captures (ILS), the slimmed parking table (stands, runway spawn points `Term_Type` 16 left out), the runway captures. Positions through `veaf_libs.coordinates`; ILS courses are true (the terrain's grid north is 5.8° off true north at Batumi).
+
+Until the runways are captured, the files carry no `runways` key, and an ILS centreline starts at the foot of its glideslope on the localizer axis. Documented in `doc/developer/airfield-diagrams.md`, with how the website gets the files (committed in `frontend/public/airfields/`, regenerated into the website's copy after a capture).

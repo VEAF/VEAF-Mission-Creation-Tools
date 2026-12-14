@@ -1,6 +1,6 @@
 # 06 — Documentation and the in-game check
 
-Status: 🔄 in progress
+Status: 🧑 waiting-human
 
 Repositories: VMCT (`doc/`, FR and EN), `VEAF/website-2026` (the help pages of the campaign map and of the radio).
 

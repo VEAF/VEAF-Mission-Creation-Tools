@@ -181,8 +181,9 @@ end
 
 --- The session's books, to tune the prices from the log: what each account earned and spent, by kind, from the first
 --- beat a player sits in a slot to the session's summary; nil while closed. By account — `credits`, the players' side's,
---- and each side's resources when they are counted (by the side's name) —: `{ start, earned = { [kind] = { amount,
---- count } }, spent = { … } }`; `order` the accounts, `openedAt` the mission time it opened. Not saved.
+--- and each side's resources when they are counted: its ground stock by the side's name, its air stock as `<side> air`
+--- (FEAT-CAMPAIGN-AIR-ECONOMY) —: `{ start, earned = { [kind] = { amount, count } }, spent = { … }, lost = { … } }`, `lost`
+--- what the air stock's ceiling threw away; `order` the accounts, `openedAt` the mission time it opened. Not saved.
 veafCampaignEconomy.ledger = nil
 
 --- Whether the sides' resources are counted (a persistent campaign's logistics).
@@ -194,6 +195,10 @@ local function balanceOf(account)
   if account == "credits" then
     return veafCampaignEconomy.credits
   end
+  local side = account:match("^(%w+) air$")
+  if side then
+    return veafCampaignLogistics.stock(side, "air")
+  end
   return veafCampaignLogistics.stock(account)
 end
 
@@ -203,19 +208,22 @@ function veafCampaignEconomy.openLedger()
   local accounts = { "credits" }
   if resourcesCounted() then
     local own = veafCampaign.playerSide()
-    table.insert(accounts, veafCampaign.enemyOf(own))
+    local enemy = veafCampaign.enemyOf(own)
+    table.insert(accounts, enemy)
+    table.insert(accounts, enemy .. " air")
     table.insert(accounts, own)
+    table.insert(accounts, own .. " air")
   end
   local ledger = { order = accounts, openedAt = timer.getTime() }
   for _, account in ipairs(accounts) do
-    ledger[account] = { start = balanceOf(account), earned = {}, spent = {} }
+    ledger[account] = { start = balanceOf(account), earned = {}, spent = {}, lost = {} }
   end
   veafCampaignEconomy.ledger = ledger
 end
 
 --- Write a flow in the session's books, when they are open.
---- @param account string "credits", or a side's name for its resources
---- @param direction string "earned" or "spent"
+--- @param account string "credits", a side's name for its ground stock, `<side> air` for its air stock
+--- @param direction string "earned", "spent" or "lost"
 --- @param kind string what for: `capture`, `kill_air`, `shop cap`, `upgrade hawk`, `spawn`, `production`, `flight`…
 --- @param amount number
 --- @param uncounted boolean|nil true for a flow that is not one event: the production, a kill's held share
@@ -262,11 +270,19 @@ local function summarizeLedger(why)
   logger():info("ECONOMY SUMMARY (%s): %d min of play", why, minutes)
   for _, account in ipairs(ledger.order) do
     local books = ledger[account]
-    local label = account == "credits" and (veafCampaign.playerSide() .. " credits") or (account .. " resources")
+    local label = account
+    if account == "credits" then
+      label = veafCampaign.playerSide() .. " credits"
+    elseif not account:match(" air$") then
+      label = account .. " resources"
+    end
     local start, finish = math.floor(books.start + 0.5), math.floor(balanceOf(account) + 0.5)
     logger():info("ECONOMY SUMMARY %s: %d at the start, %d at the end", label, start, finish)
     logger():info("ECONOMY SUMMARY %s earned %d: %s", label, flowText(books.earned))
     logger():info("ECONOMY SUMMARY %s spent %d: %s", label, flowText(books.spent))
+    if next(books.lost) then
+      logger():info("ECONOMY SUMMARY %s lost %d: %s", label, flowText(books.lost))
+    end
   end
 end
 

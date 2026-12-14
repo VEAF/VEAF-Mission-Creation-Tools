@@ -95,8 +95,9 @@ function TestCampaignEconomySim:test_the_simulator_plays_the_real_campaign()
   -- the kills reached the economy through the event handler, and red spent with its own decision code
   luaunit.assertTrue(run.counts.groundKills > 0)
   luaunit.assertTrue(run.ledger.credits.earned.kill_ground ~= nil or run.ledger.credits.earned.kill_sam ~= nil)
-  luaunit.assertNotNil(run.ledger.red.spent.flight)
+  luaunit.assertNotNil(run.ledger["red air"].spent.flight) -- what flies is paid from the air stock
   luaunit.assertNotNil(run.ledger.red.earned.production)
+  luaunit.assertNotNil(run.ledger["red air"].earned.production)
   luaunit.assertEquals(#run.rows, 1)
 end
 

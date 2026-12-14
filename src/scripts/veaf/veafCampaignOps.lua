@@ -292,6 +292,9 @@ veafCampaignOps.flights = {}
 --- What the automatic sorties of each side spent, `{ at, points }`, for their budget per hour (`autoBudgetLeft`).
 veafCampaignOps.autoSpent = {}
 
+--- The base each side concentrates its defence on while it is short of air, by side (FEAT-CAMPAIGN-AIR-ECONOMY 05).
+veafCampaignOps.concentration = {}
+
 --- The bomber raids: `{ name, escort, sead, side, target, purchased, startedAt, hold, done, outcome }`.
 veafCampaignOps.raids = {}
 
@@ -941,8 +944,9 @@ function veafCampaignOps.flightPrice(side, role)
   return aircraft and aircraft.count * veafCampaign.unitPrice(aircraft.type) or 0
 end
 
---- Fly a sortie of the AI if its side can pay it and keep its reserve (ticket 12): `launch` is called only
---- then, and what it sent is paid.
+--- Fly a sortie of the AI if its side can pay it from its air stock and keep its reserve (ticket 12,
+--- FEAT-CAMPAIGN-AIR-ECONOMY: everything the AI flies, aeroplanes and helicopters, is paid from the air stock):
+--- `launch` is called only then, and what it sent is paid.
 --- @param side string
 --- @param price number points
 --- @param what string for the log
@@ -950,9 +954,9 @@ end
 --- @param kind string|nil what for, for the session's books: `flight` when nil, `helicopter`
 --- @return any what `launch` returned, or nil
 function veafCampaignOps.paidSortie(side, price, what, launch, kind)
-  local stock = veafCampaignLogistics and veafCampaignLogistics.active and veafCampaignLogistics.stock(side)
+  local stock = veafCampaignLogistics and veafCampaignLogistics.active and veafCampaignLogistics.stock(side, "air")
   local key = "unpaid " .. side .. " " .. what
-  if not veafCampaign.canPay(side, price) then
+  if not veafCampaign.canPay(side, price, nil, "air") then
     veafCampaignOps.counters.unpaid = veafCampaignOps.counters.unpaid + 1
     -- said once until it is paid: the refusal is re-examined at every beat (2026-11-16, 50 times in 9 min)
     if veafCampaign.toldOnce[key] == nil then
@@ -962,7 +966,7 @@ function veafCampaignOps.paidSortie(side, price, what, launch, kind)
       key,
       "unpaid",
       "DECISION",
-      "%s does not send %s: costs %d, stock %s",
+      "%s does not send %s: costs %d, air stock %s",
       side,
       what,
       price,
@@ -973,10 +977,10 @@ function veafCampaignOps.paidSortie(side, price, what, launch, kind)
   veafCampaign.forgetTold(key)
   local sent = launch()
   if sent then
-    veafCampaign.pay(side, price, "partial", what, kind or "flight")
+    veafCampaign.pay(side, price, "partial", what, kind or "flight", "air")
     veafCampaign.debug(
       "DECISION",
-      "%s sends %s [%s] for %d points (stock was %s)",
+      "%s sends %s [%s] for %d points (air stock was %s)",
       side,
       what,
       tostring(type(sent) == "table" and (sent.name or sent.groupName) or sent),
@@ -1033,7 +1037,7 @@ function veafCampaignOps.followFlights(now)
           and veafCampaignLogistics.active
         then
           refund = flight.price or 0
-          veafCampaignLogistics.credit(flight.side, refund, "refund")
+          veafCampaignLogistics.credit(flight.side, refund, "refund", "air")
         end
         veafCampaignOps.counters.grounded = veafCampaignOps.counters.grounded + 1
         logger():info(
@@ -1137,10 +1141,15 @@ function veafCampaignOps.enemyFighters(side)
 end
 
 --- The front zones a side's CAP may cover, the nearest to the other side's fighters first (helicopters and
---- attack airplanes do not count); in the order of `frontZones` when no fighter is up.
+--- attack airplanes do not count); in the order of `frontZones` when no fighter is up. A side that concentrates its
+--- defence covers its priority base only (FEAT-CAMPAIGN-AIR-ECONOMY 05).
 --- @param side string
 --- @return table zones
 function veafCampaignOps.capZones(side)
+  local base = veafCampaignOps.priorityBase(side)
+  if base and veafCampaign.zones[base] then
+    return { veafCampaign.zones[base] }
+  end
   local front = veafCampaignOps.frontZones(side)
   local fighters = {}
   for _, unit in ipairs(veafCampaignOps.enemyFighters(side)) do
@@ -1717,8 +1726,9 @@ function veafCampaignOps.reviewFriendlyCaps(side)
 end
 
 --- What a side's automatic sorties may still spend this hour, in points (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12, a budget
---- per hour): `resources.auto_share` percent of its stock as it stood before the past hour's sorties, less what they
---- spent. Unbounded when nothing counts the stock.
+--- per hour): `resources.auto_share` percent of its air stock as it stood before the past hour's sorties and of an hour of
+--- its air production, less what they spent. Unbounded when nothing counts the stock. The hour of production counts since
+--- FEAT-CAMPAIGN-AIR-ECONOMY: the air stock stays under its ceiling, and a quarter of it alone did not pay one CAP.
 --- @param side string
 --- @param now number the mission time
 --- @return number points
@@ -1735,7 +1745,107 @@ function veafCampaignOps.autoBudgetLeft(side, now)
   end
   veafCampaignOps.autoSpent[side] = kept
   local share = veafCampaign.setting("resources", "auto_share") / 100
-  return share * (veafCampaignLogistics.stock(side) + spent) - spent
+  local hour = veafCampaignLogistics.productionPerHour(side, "air")
+  return share * (veafCampaignLogistics.stock(side, "air") + spent + hour) - spent
+end
+
+--- The base a side concentrates its defence on, while it does (FEAT-CAMPAIGN-AIR-ECONOMY 05), or nil.
+--- @param side string
+--- @return string|nil the zone's name
+function veafCampaignOps.priorityBase(side)
+  return veafCampaignOps.concentration and veafCampaignOps.concentration[side] or nil
+end
+
+--- How far a zone stands from the front: the distance to the nearest zone the side does not hold.
+local function distanceToFront(side, zone)
+  local best = math.huge
+  for _, other in ipairs(veafCampaign.zoneList) do
+    if other.placed and other.entry.owner ~= side and other.entry.owner ~= "neutral" then
+      best = math.min(best, distance2d(zone:getCenter(), other:getCenter()))
+    end
+  end
+  return best
+end
+
+--- The base a side short of air concentrates on: its airbase with the most air production left, the one nearest the
+--- front on a tie (FEAT-CAMPAIGN-AIR-ECONOMY 05, a rule with no setting, so that a player can read it on the SITAC).
+--- @param side string
+--- @return table|nil the zone
+function veafCampaignOps.choosePriorityBase(side)
+  local best, bestMade, bestDistance
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    if zone.placed and zone.entry.owner == side and zone.entry.airbase then
+      local made = veafCampaignLogistics.zoneProductionPerHour(side, zone, "air")
+      local distance = distanceToFront(side, zone)
+      if not best or made > bestMade or (made == bestMade and distance < bestDistance) then
+        best, bestMade, bestDistance = zone, made, distance
+      end
+    end
+  end
+  return best
+end
+
+--- How many CAP a side keeps up, for the concentration: the enemy's sized on the players, the players' side's
+--- automatic one; at least one, so that a side short of air does not leave its concentration while nobody flies.
+local function capsToPay(side)
+  local wanted = side == veafCampaign.playerSide() and veafCampaignOps.wantedFriendlyCaps(side) or veafCampaignOps.wantedCaps()
+  return math.max(1, wanted)
+end
+
+--- Decide whether a side concentrates its defence (FEAT-CAMPAIGN-AIR-ECONOMY 05): it starts when the CAP it keeps up
+--- cost more than its air stock and `air.concentrate_horizon_minutes` of its air production, and stops when its air
+--- stock alone pays them and keeps its reserve — the gap between the two keeps it from flickering. Its priority base
+--- stays the same while it lasts, unless the side loses it. Said in dcs.log, `[CAMPAIGN DECISION]`, when it changes.
+--- @param side string
+--- @return string|nil the priority base's name while it concentrates
+function veafCampaignOps.reviewConcentration(side)
+  veafCampaignOps.concentration = veafCampaignOps.concentration or {}
+  if not (veafCampaignLogistics and veafCampaignLogistics.active) then
+    veafCampaignOps.concentration[side] = nil
+    return nil
+  end
+  local price = capsToPay(side) * veafCampaignOps.flightPrice(side, "cap")
+  local stock = veafCampaignLogistics.stock(side, "air")
+  local perHour = veafCampaignLogistics.productionPerHour(side, "air")
+  local horizon = veafCampaign.sideSetting("air", "concentrate_horizon_minutes", side) * perHour / 60
+  local current = veafCampaignOps.concentration[side]
+  local held = current and veafCampaign.zones[current] and veafCampaign.zones[current].entry.owner == side
+  local short
+  if current then
+    short = stock < price + veafCampaign.setting("resources", "reserve")
+  else
+    short = price > stock + horizon
+  end
+  local base = nil
+  if short then
+    base = held and current or nil
+    if not base then
+      local chosen = veafCampaignOps.choosePriorityBase(side)
+      base = chosen and chosen.name or nil
+    end
+  end
+  if base ~= current then
+    if base then
+      logger():info(
+        "[CAMPAIGN DECISION] %s concentrates its defence on [%s]: its CAP cost %d, its air stock is %d and it makes %d an hour",
+        side,
+        base,
+        price,
+        math.floor(stock),
+        math.floor(perHour)
+      )
+    else
+      logger():info(
+        "[CAMPAIGN DECISION] %s no longer concentrates its defence%s: its CAP cost %d, its air stock is %d",
+        side,
+        current and (" on [" .. current .. "]") or "",
+        price,
+        math.floor(stock)
+      )
+    end
+  end
+  veafCampaignOps.concentration[side] = base
+  return base
 end
 
 --- Keep a side's CAP up, over the front zone nearest the other side's fighters: the enemy's, sized on the players; the
@@ -2038,7 +2148,7 @@ function veafCampaignOps.launchSweep(side, now)
     return
   end
   veafCampaignOps.nextSweepCheck[side] = now + veafCampaignOps.SWEEP_CHECK_SECONDS
-  if not veafCampaignOps.aircraft(side, "sweep") then
+  if not veafCampaignOps.aircraft(side, "sweep") or veafCampaignOps.priorityBase(side) then
     return
   end
   local roll, chance = math.random(100), veafCampaign.setting("air", "sweep_chance")
@@ -2080,6 +2190,10 @@ function veafCampaignOps.launchStrike(side, now)
     return
   end
   veafCampaignOps.nextStrike[side] = now + veafCampaign.setting("air", "strike_seconds")
+  if veafCampaignOps.priorityBase(side) then
+    veafCampaign.debug("DECISION", "%s sends no strike: its air stock goes to its defence", side)
+    return
+  end
   if veafCampaignOps.flightsUp(side) >= veafCampaign.setting("air", "max_flights") then
     veafCampaign.debug("DECISION", "%s sends no strike: %d flights up, the most it flies", side, veafCampaignOps.flightsUp(side))
     return
@@ -2555,7 +2669,11 @@ function veafCampaignOps.sendRaid(side, target, purchased, alone)
   end
   local defence = not alone and veafCampaignOps.aircraft(side, "sead") and veafCampaignOps.coveringAirDefence(target) or nil
   local price = veafCampaignOps.raidPrice(side, defence ~= nil)
-  if not purchased and not veafCampaign.canPay(side, price) then
+  if not purchased and veafCampaignOps.priorityBase(side) then
+    veafCampaign.debug("DECISION", "%s sends no raid on [%s]: its air stock goes to its defence", side, target.name)
+    return nil
+  end
+  if not purchased and not veafCampaign.canPay(side, price, nil, "air") then
     veafCampaignOps.counters.unpaid = veafCampaignOps.counters.unpaid + 1
     logger():info("%s cannot pay a raid on [%s] (%d points)", side, target.name, price)
     veafCampaign.debug("DECISION", "%s does not send a raid on [%s]: the package costs %d", side, target.name, price)
@@ -2642,7 +2760,7 @@ function veafCampaignOps.sendRaid(side, target, purchased, alone)
     end, nil, now + index * veafCampaignOps.RAID_STAGGER)
   end
   if not purchased then
-    veafCampaign.pay(side, price, "partial", "a raid package", "raid")
+    veafCampaign.pay(side, price, "partial", "a raid package", "raid", "air")
   end
   table.insert(veafCampaignOps.raids, record)
   veafCampaignOps.counters.raids = veafCampaignOps.counters.raids + 1
@@ -3696,14 +3814,18 @@ function veafCampaignOps.beat(now)
   if veafCampaign.over then
     return
   end
-  veafCampaignOps.dispatchHelicopters(now)
   local enemy = veafCampaign.enemyOf(veafCampaign.playerSide())
+  local own = veafCampaign.playerSide()
+  veafCampaignOps.reviewConcentration(enemy)
+  if veafCampaign.sideListed("cap", own) then
+    veafCampaignOps.reviewConcentration(own)
+  end
+  veafCampaignOps.dispatchHelicopters(now)
   veafCampaignOps.maintainCaps(enemy)
   veafCampaignOps.commitCaps(enemy, now)
   veafCampaignOps.launchSweep(enemy, now)
   veafCampaignOps.launchStrike(enemy, now)
   veafCampaignOps.launchRaids(enemy, now)
-  local own = veafCampaign.playerSide()
   if veafCampaign.sideListed("cap", own) then
     veafCampaignOps.maintainCaps(own)
     veafCampaignOps.commitCaps(own, now)
@@ -3736,6 +3858,7 @@ function veafCampaignOps.initialize()
   veafCampaignOps.releaseTracks = {}
   veafCampaignOps.usedNames, veafCampaignOps.nextAirDefenceReport = {}, nil
   veafCampaignOps.capDraws, veafCampaignOps.lastCapRefusal, veafCampaignOps.autoSpent = {}, {}, {}
+  veafCampaignOps.concentration = {}
   veafCampaignOps.nextSweepCheck, veafCampaignOps.sweepReadyAt = {}, {}
   veafCampaignOps.feedSupport()
   veafCampaignOps.deaths, veafCampaignOps.groundedFields = {}, {}

@@ -4,8 +4,9 @@
 --
 -- Features (FEAT-DYNAMIC-CAMPAIGN V1.5, tickets 12 to 16):
 -- ---------
--- * Resources for the AI: one stock of points per side, made by a background production and by the
---   side's factories; everything the AI puts into play is paid from it.
+-- * Resources for the AI: two stocks of points per side (FEAT-CAMPAIGN-AIR-ECONOMY). The ground stock is made by a
+--   background production and by the side's factories, and pays what drives or stands; the air stock is made by the
+--   side's airbases, up to a ceiling, and pays everything the AI flies.
 -- * The supply network: factories feed the side's zones hop by hop along the connections, a segment
 --   touching a depot at half time; a damaged zone is reinforced after its delay, paid from the stock.
 -- * VEAF spawn commands paid: in credits for the players' side, from the resources for the other.
@@ -92,8 +93,17 @@ veafCampaignLogistics.BLAST_CREDIT_SECONDS = 30
 --- A warehouse count this high is DCS's unlimited, never moved nor restored.
 veafCampaignLogistics.UNLIMITED = 1000000
 
---- Each side's stock of resource points.
+--- Each side's ground stock of resource points: what pays what drives or stands (FEAT-CAMPAIGN-AIR-ECONOMY).
 veafCampaignLogistics.stocks = {}
+
+--- Each side's air stock of resource points: made by its airbases, it pays everything the AI flies
+--- (FEAT-CAMPAIGN-AIR-ECONOMY). A point of one stock never pays for the other.
+veafCampaignLogistics.airStocks = {}
+
+--- The VEAF spawn commands that put aircraft into play: before it runs, a person's spawn is let through on the air
+--- stock's balance for these, on the ground stock's for the others; once spawned, it is charged to the stock of what
+--- it made.
+veafCampaignLogistics.AIR_SPAWN_COMMANDS = { cap = true, afac = true, awacs = true, escort = true }
 
 --- The supply network's deliveries on their way: `{ side, zone, at, cost, source }`.
 veafCampaignLogistics.deliveries = {}
@@ -161,86 +171,192 @@ end
 -- Resources (ticket 12)
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
---- A side's stock, in points.
-function veafCampaignLogistics.stock(side)
-  return veafCampaignLogistics.stocks[side] or 0
+--- The table of a pool's stocks, by side.
+--- @param pool string|nil "air", or "ground" when nil
+local function stocksOf(pool)
+  if pool == "air" then
+    return veafCampaignLogistics.airStocks
+  end
+  return veafCampaignLogistics.stocks
 end
 
---- Whether a side can pay `cost`: a sortie keeps `resources.reserve` after paying, an "essential" spending
---- goes down to zero, a "partial" one pays whatever is there, and a "debt" — a person's spawn, charged after
---- the fact (ticket 14) — the whole of it, below zero if need be. A side in debt pays nothing else.
+--- The account a pool's flows are written under in the session's books (`veafCampaignEconomy.book`): the side's name
+--- for its ground stock, `<side> air` for its air stock.
+function veafCampaignLogistics.account(side, pool)
+  if pool == "air" then
+    return side .. " air"
+  end
+  return side
+end
+
+--- A side's stock, in points.
+--- @param side string
+--- @param pool string|nil "air" or "ground"; "ground" when nil
+function veafCampaignLogistics.stock(side, pool)
+  return stocksOf(pool)[side] or 0
+end
+
+--- Whether a side can pay `cost` from one of its stocks: a sortie keeps `resources.reserve` after paying, an
+--- "essential" spending goes down to zero, a "partial" one pays whatever is there, and a "debt" — a person's spawn,
+--- charged after the fact (ticket 14) — the whole of it, below zero if need be. A stock in debt pays nothing else.
 --- @param side string
 --- @param cost number
 --- @param mode string|nil nil, "essential", "partial" or "debt"
-function veafCampaignLogistics.canPay(side, cost, mode)
+--- @param pool string|nil "air" or "ground"; "ground" when nil
+function veafCampaignLogistics.canPay(side, cost, mode, pool)
   if mode == "partial" or mode == "debt" then
     return true
   end
-  local after = veafCampaignLogistics.stock(side) - cost
+  local after = veafCampaignLogistics.stock(side, pool) - cost
   if mode == "essential" then
     return after >= 0
   end
   return after >= veafCampaign.setting("resources", "reserve")
 end
 
---- Pay `cost` from a side's stock, if it can (see `canPay`).
+--- Pay `cost` from one of a side's stocks, if it can (see `canPay`).
 --- @param what string|nil what for, for the log
 --- @param kind string|nil what for, for the session's books (`veafCampaignEconomy.book`), `other` when nil
+--- @param pool string|nil "air" or "ground"; "ground" when nil
 --- @return boolean whether it was paid
-function veafCampaignLogistics.pay(side, cost, mode, what, kind)
-  if not veafCampaignLogistics.canPay(side, cost, mode) then
+function veafCampaignLogistics.pay(side, cost, mode, what, kind, pool)
+  if not veafCampaignLogistics.canPay(side, cost, mode, pool) then
     veafCampaignLogistics.counters.refused[side] = (veafCampaignLogistics.counters.refused[side] or 0) + 1
-    logger():info("%s cannot pay %s (%d points, %d in stock)", side, tostring(what or "a sortie"), cost, veafCampaignLogistics.stock(side))
+    logger():info(
+      "%s cannot pay %s (%d points, %d in its %s stock)",
+      side,
+      tostring(what or "a sortie"),
+      cost,
+      veafCampaignLogistics.stock(side, pool),
+      pool or "ground"
+    )
     return false
   end
   local paid = cost
   if mode ~= "debt" then
-    paid = math.max(0, math.min(cost, veafCampaignLogistics.stock(side)))
+    paid = math.max(0, math.min(cost, veafCampaignLogistics.stock(side, pool)))
   end
-  veafCampaignLogistics.stocks[side] = veafCampaignLogistics.stock(side) - paid
+  stocksOf(pool)[side] = veafCampaignLogistics.stock(side, pool) - paid
   veafCampaignLogistics.counters.spent[side] = (veafCampaignLogistics.counters.spent[side] or 0) + paid
   if veafCampaignEconomy and veafCampaignEconomy.book then
-    veafCampaignEconomy.book(side, "spent", kind or "other", paid)
+    veafCampaignEconomy.book(veafCampaignLogistics.account(side, pool), "spent", kind or "other", paid)
   end
-  logger():debug("%s pays %d for %s, %d left", side, paid, tostring(what or "a sortie"), veafCampaignLogistics.stock(side))
+  logger():debug(
+    "%s pays %d for %s, %d left in its %s stock",
+    side,
+    paid,
+    tostring(what or "a sortie"),
+    veafCampaignLogistics.stock(side, pool),
+    pool or "ground"
+  )
   return true
 end
 
---- Add points to a side's stock: production, or what comes home.
+--- Add points to one of a side's stocks: production, or what comes home.
 --- @param kind string|nil what it is, for the session's books (`veafCampaignEconomy.book`): `refund`; nil books nothing
-function veafCampaignLogistics.credit(side, points, kind)
-  veafCampaignLogistics.stocks[side] = veafCampaignLogistics.stock(side) + points
+--- @param pool string|nil "air" or "ground"; "ground" when nil
+function veafCampaignLogistics.credit(side, points, kind, pool)
+  stocksOf(pool)[side] = veafCampaignLogistics.stock(side, pool) + points
   if kind and veafCampaignEconomy and veafCampaignEconomy.book then
-    veafCampaignEconomy.book(side, "earned", kind, points)
+    veafCampaignEconomy.book(veafCampaignLogistics.account(side, pool), "earned", kind, points)
   end
 end
 
---- What a side makes in an hour: the background production, and each of its factories by the share of its
---- buildings standing.
+--- Whether a zone is an airbase: an airfield zone, which makes its owner's air stock.
+local function isAirbase(zone)
+  return zone.entry.airbase ~= nil
+end
+
+--- What one of a side's zones makes for a pool in an hour: a factory its ground share, an airbase its air share, by
+--- the share of its buildings standing — whole for an airbase that has none.
 --- @param side string
+--- @param zone table
+--- @param pool string|nil "air" or "ground"
 --- @return number points per hour
-function veafCampaignLogistics.productionPerHour(side)
-  local total = veafCampaign.sideSetting("resources", "background_per_hour", side)
-  local perFactory = veafCampaign.setting("factory", "per_hour")
+function veafCampaignLogistics.zoneProductionPerHour(side, zone, pool)
+  local standing, buildings = zone:structuresStanding()
+  if pool == "air" then
+    if not isAirbase(zone) then
+      return 0
+    end
+    local perBase = veafCampaign.sideSetting("air", "per_base_per_hour", side) or 0
+    return buildings > 0 and perBase * standing / buildings or perBase
+  end
+  if zone:isFactory() and buildings > 0 then
+    return veafCampaign.setting("factory", "per_hour") * standing / buildings
+  end
+  return 0
+end
+
+--- What a side makes in an hour for one of its stocks: for the ground stock, the background production and each of
+--- its factories by the share of its buildings standing; for the air stock, `air.per_base_per_hour` for each airbase it
+--- holds, by the share of its buildings standing when it has any (FEAT-CAMPAIGN-AIR-ECONOMY). A captured airbase makes
+--- for its new owner from the capture on.
+--- @param side string
+--- @param pool string|nil "air" or "ground"; "ground" when nil
+--- @return number points per hour
+function veafCampaignLogistics.productionPerHour(side, pool)
+  local total = pool == "air" and 0 or veafCampaign.sideSetting("resources", "background_per_hour", side)
   for _, zone in ipairs(veafCampaign.zoneList) do
-    if zone.placed and zone.entry.owner == side and zone:isFactory() then
-      local standing, buildings = zone:structuresStanding()
-      if buildings > 0 then
-        total = total + perFactory * standing / buildings
-      end
+    if zone.placed and zone.entry.owner == side then
+      total = total + veafCampaignLogistics.zoneProductionPerHour(side, zone, pool)
     end
   end
   return total
 end
 
---- Run the production for `seconds`.
+--- What a side's CAP costs, for the air stock's defaults: nothing when no CAP is declared.
+local function capPrice(side)
+  return veafCampaignOps and veafCampaignOps.flightPrice and veafCampaignOps.flightPrice(side, "cap") or 0
+end
+
+--- A side's air stock at the start of a campaign: `air.start`, or when it is left out the reserve and two of its CAP
+--- (FEAT-CAMPAIGN-AIR-ECONOMY 07: two CAP alone would sit under the reserve and pay nothing).
+--- @param side string
+--- @return number points
+function veafCampaignLogistics.airStart(side)
+  local declared = veafCampaign.sideSetting("air", "start", side)
+  if type(declared) == "number" then
+    return declared
+  end
+  return veafCampaign.setting("resources", "reserve") + 2 * capPrice(side)
+end
+
+--- The most a side's air stock holds, so that a side does not hoard while nobody plays and loose ten flights when the
+--- players arrive: `air.stock_max`, or when it is left out the reserve and the dearest of three CAP and a raid
+--- package with its SEAD (FEAT-CAMPAIGN-AIR-ECONOMY 07: three CAP alone sat under the package, and no raid would ever fly).
+--- @param side string
+--- @return number points
+function veafCampaignLogistics.airCeiling(side)
+  local declared = veafCampaign.sideSetting("air", "stock_max", side)
+  if type(declared) == "number" then
+    return declared
+  end
+  local dearest = 3 * capPrice(side)
+  if veafCampaign.setting("bombers", "enabled") and veafCampaignOps and veafCampaignOps.raidPrice then
+    dearest = math.max(dearest, veafCampaignOps.raidPrice(side, veafCampaignOps.aircraft(side, "sead") ~= nil))
+  end
+  return veafCampaign.setting("resources", "reserve") + dearest
+end
+
+--- Run the production for `seconds`: each side's ground stock and air stock; what the air stock makes above its
+--- ceiling is lost, and counted.
 function veafCampaignLogistics.produce(seconds)
   for _, side in ipairs(SIDE_NAMES) do
     local made = veafCampaignLogistics.productionPerHour(side) * seconds / 3600
     veafCampaignLogistics.credit(side, made)
     veafCampaignLogistics.counters.produced[side] = (veafCampaignLogistics.counters.produced[side] or 0) + made
+    local flown = veafCampaignLogistics.productionPerHour(side, "air") * seconds / 3600
+    local room = math.max(0, veafCampaignLogistics.airCeiling(side) - veafCampaignLogistics.stock(side, "air"))
+    local kept = math.min(flown, room)
+    veafCampaignLogistics.credit(side, kept, nil, "air")
+    if flown > kept then
+      veafCampaignLogistics.counters.airLost[side] = (veafCampaignLogistics.counters.airLost[side] or 0) + flown - kept
+    end
     if veafCampaignEconomy and veafCampaignEconomy.book then
       veafCampaignEconomy.book(side, "earned", "production", made, true)
+      veafCampaignEconomy.book(veafCampaignLogistics.account(side, "air"), "earned", "production", kept, true)
+      veafCampaignEconomy.book(veafCampaignLogistics.account(side, "air"), "lost", "ceiling", flown - kept, true)
     end
   end
 end
@@ -412,6 +528,24 @@ local function departureHeld(route, zone, now)
   return source ~= nil and source.lastLossAt ~= nil and now < source.lastLossAt + route.start
 end
 
+--- The zones in the order a side serves them: its priority base first while it concentrates its defence
+--- (FEAT-CAMPAIGN-AIR-ECONOMY 05), then the campaign's order.
+--- @param side string
+--- @return table zones
+function veafCampaignLogistics.supplyOrder(side)
+  local base = veafCampaignOps and veafCampaignOps.priorityBase and veafCampaignOps.priorityBase(side)
+  if not base then
+    return veafCampaign.zoneList
+  end
+  local ordered = { veafCampaign.zones[base] }
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    if zone.name ~= base then
+      table.insert(ordered, zone)
+    end
+  end
+  return ordered
+end
+
 --- Order the deliveries the side's damaged zones need, paid at the order, on their way for the zone's delay
 --- (a zone no source reaches is not repaired, unless `network.isolated_seconds` is set), `network.max_deliveries` at once. Both sides,
 --- the players' too: many players never fly logistics, and the network keeps their zones alive; those who do
@@ -420,7 +554,7 @@ end
 function veafCampaignLogistics.dispatchDeliveries(now)
   for _, side in ipairs(SIDE_NAMES) do
     local delays = veafCampaignLogistics.supplyDelays(side)
-    for _, zone in ipairs(veafCampaign.zoneList) do
+    for _, zone in ipairs(veafCampaignLogistics.supplyOrder(side)) do
       if veafCampaignLogistics.deliveriesUnderway(side) >= veafCampaign.setting("network", "max_deliveries") then
         break
       end
@@ -837,7 +971,9 @@ function veafCampaignLogistics.networkText(side)
     veaf.t(
       "campaign.network.header",
       math.floor(veafCampaignLogistics.stock(side)),
-      math.floor(veafCampaignLogistics.productionPerHour(side))
+      math.floor(veafCampaignLogistics.productionPerHour(side)),
+      math.floor(veafCampaignLogistics.stock(side, "air")),
+      math.floor(veafCampaignLogistics.productionPerHour(side, "air"))
     ),
   }
   local delays = veafCampaignLogistics.supplyDelays(side)
@@ -1012,6 +1148,8 @@ function veafCampaignLogistics.sitacSupply(side)
   return {
     stock = math.floor(veafCampaignLogistics.stock(side)),
     per_hour = math.floor(veafCampaignLogistics.productionPerHour(side)),
+    air_stock = math.floor(veafCampaignLogistics.stock(side, "air")),
+    air_per_hour = math.floor(veafCampaignLogistics.productionPerHour(side, "air")),
     factories = factories,
     routes = routes,
     deliveries = deliveries,
@@ -1033,18 +1171,38 @@ function veafCampaignLogistics.isPaidSpawn(key)
 end
 
 --- What a paid spawn costs its side: the points of the units it made, in credits for the players' side
---- (`economy.credits_per_point` credits a point), in resource points for the other.
+--- (`economy.credits_per_point` credits a point), in resource points for the other, from its air stock for aircraft
+--- and its ground stock for the rest (FEAT-CAMPAIGN-AIR-ECONOMY).
 --- @param side string
 --- @param points number
+--- @param pool string|nil "air" or "ground"
 --- @return number the cost
 --- @return number what the side has
 --- @return string "credits" or "resources"
-local function spawnBill(side, points)
+local function spawnBill(side, points, pool)
   if side == veafCampaign.playerSide() then
     local credits = veafCampaignEconomy and veafCampaignEconomy.credits or 0
     return points * veafCampaign.setting("economy", "credits_per_point"), credits, "credits"
   end
-  return points, veafCampaignLogistics.stock(side), "resources"
+  return points, veafCampaignLogistics.stock(side, pool), "resources"
+end
+
+--- Whether a DCS type is an aeroplane or a helicopter, as veafUnits knows it.
+local function isAircraftType(typeName)
+  local unit = veafUnits and veafUnits.findDcsUnit and typeName and veafUnits.findDcsUnit(typeName)
+  return unit ~= nil and (unit.category == "Plane" or unit.category == "Helicopter")
+end
+
+--- The stock a spawn of these types is charged to: the air stock when it made an aircraft, the ground one otherwise.
+--- @param types table DCS type names
+--- @return string "air" or "ground"
+function veafCampaignLogistics.spawnPool(types)
+  for _, typeName in ipairs(types) do
+    if isAircraftType(typeName) then
+      return "air"
+    end
+  end
+  return "ground"
 end
 
 --- Whether the side a spawn is for pays for it: a paid command, a side of the campaign, the campaign not over,
@@ -1072,7 +1230,7 @@ function veafCampaignLogistics.spawnGate(key, options, requester)
   if not side then
     return true
   end
-  local _, balance, currency = spawnBill(side, 0)
+  local _, balance, currency = spawnBill(side, 0, veafCampaignLogistics.AIR_SPAWN_COMMANDS[key] and "air" or "ground")
   if balance <= 0 then
     veafCampaignLogistics.counters.spawnsRefused = veafCampaignLogistics.counters.spawnsRefused + 1
     answerRequester(requester, veaf.t("campaign.spawn.refused_" .. currency, key, veaf.t("campaign.side." .. side), math.floor(balance)))
@@ -1112,7 +1270,8 @@ function veafCampaignLogistics.spawnPaid(key, options, groupName, requester)
     return
   end
   local types = spawnedTypes(groupName)
-  local cost, _, currency = spawnBill(side, veafCampaign.unitsPrice(types))
+  local pool = veafCampaignLogistics.spawnPool(types)
+  local cost, _, currency = spawnBill(side, veafCampaign.unitsPrice(types), pool)
   local balance
   if currency == "credits" then
     veafCampaignEconomy.credits = veafCampaignEconomy.credits - cost
@@ -1120,20 +1279,21 @@ function veafCampaignLogistics.spawnPaid(key, options, groupName, requester)
     balance = veafCampaignEconomy.credits
     answerRequester(requester, veaf.t("campaign.spawn.paid_credits", key, #types, cost, balance))
   else
-    veafCampaignLogistics.pay(side, cost, "debt", "spawn " .. key, "spawn")
-    balance = veafCampaignLogistics.stock(side)
+    veafCampaignLogistics.pay(side, cost, "debt", "spawn " .. key, "spawn", pool)
+    balance = veafCampaignLogistics.stock(side, pool)
   end
   if balance < 0 then
     answerRequester(requester, veaf.t("campaign.spawn.in_debt_" .. currency, veaf.t("campaign.side." .. side), math.floor(balance)))
   end
   veafCampaignLogistics.counters.spawnsCharged = veafCampaignLogistics.counters.spawnsCharged + 1
-  table.insert(veafCampaignLogistics.paidSpawns, { name = groupName, side = side })
+  table.insert(veafCampaignLogistics.paidSpawns, { name = groupName, side = side, pool = pool })
   logger():info("spawn [%s] for %s paid %d for %d unit(s), balance %d: group [%s]", key, side, cost, #types, balance, tostring(groupName))
 end
 
---- What the paid spawns still in the world are worth, by side.
+--- What the paid spawns still in the world are worth, by side: `{ [side] = ground points }`, and the aircraft's by side
+--- in the second table.
 function veafCampaignLogistics.paidSurvivors()
-  local worth = {}
+  local worth, airWorth = {}, {}
   for _, spawn in ipairs(veafCampaignLogistics.paidSpawns) do
     local group = Group.getByName(spawn.name)
     if group and group:isExist() then
@@ -1143,10 +1303,11 @@ function veafCampaignLogistics.paidSurvivors()
           table.insert(types, unit:getTypeName())
         end
       end
-      worth[spawn.side] = (worth[spawn.side] or 0) + veafCampaign.unitsPrice(types)
+      local book = spawn.pool == "air" and airWorth or worth
+      book[spawn.side] = (book[spawn.side] or 0) + veafCampaign.unitsPrice(types)
     end
   end
-  return worth
+  return worth, airWorth
 end
 
 --- The policy a persistent campaign sets on the players' markers (`veafCommands.markerPolicy`): "disabled",
@@ -1520,7 +1681,13 @@ function veafCampaignLogistics.buildRadioMenu()
   veafRadio.refreshRadioMenu()
 end
 
---- The campaign's state in one line, for the testing period's log: each side's stock, production, zones,
+--- `, concentrated on [base]` while a side concentrates its defence (FEAT-CAMPAIGN-AIR-ECONOMY 05), else nothing.
+local function priorityText(side)
+  local base = veafCampaignOps and veafCampaignOps.priorityBase and veafCampaignOps.priorityBase(side)
+  return base and (", concentrated on [" .. base .. "]") or ""
+end
+
+--- The campaign's state in one line, for the testing period's log: each side's stocks, production, zones,
 --- deliveries on their way, flights up and raid out, and the players' credits.
 function veafCampaignLogistics.statusText()
   local parts = {}
@@ -1536,11 +1703,14 @@ function veafCampaignLogistics.statusText()
     table.insert(
       parts,
       string.format(
-        "%s: %d zones, stock %d (+%d/h), %d deliveries, %d flights up, raid %s",
+        "%s: %d zones, ground %d (+%d/h), air %d (+%d/h)%s, %d deliveries, %d flights up, raid %s",
         side,
         zones,
         math.floor(veafCampaignLogistics.stock(side)),
         math.floor(veafCampaignLogistics.productionPerHour(side)),
+        math.floor(veafCampaignLogistics.stock(side, "air")),
+        math.floor(veafCampaignLogistics.productionPerHour(side, "air")),
+        priorityText(side),
         veafCampaignLogistics.deliveriesUnderway(side),
         flights,
         raid and ("on " .. raid.target) or "none"
@@ -1573,15 +1743,22 @@ end
 --- What the save keeps: the stocks and the depots' stores, and what is on its way or was bought and still
 --- stands — paid back at the next load, since none of it is restored.
 function veafCampaignLogistics.save()
-  local away = veafCampaignLogistics.paidSurvivors()
+  local away, airAway = veafCampaignLogistics.paidSurvivors()
   for _, delivery in ipairs(veafCampaignLogistics.deliveries) do
     away[delivery.side] = (away[delivery.side] or 0) + delivery.cost
   end
-  local stocks = {}
+  local stocks, airStocks = {}, {}
   for _, side in ipairs(SIDE_NAMES) do
     stocks[side] = math.floor(veafCampaignLogistics.stock(side))
+    airStocks[side] = math.floor(veafCampaignLogistics.stock(side, "air"))
   end
-  return { stocks = stocks, depots = veafCampaignLogistics.depotStores, away = away }
+  return {
+    stocks = stocks,
+    air_stocks = airStocks,
+    depots = veafCampaignLogistics.depotStores,
+    away = away,
+    air_away = airAway,
+  }
 end
 
 --- Take back what the save kept, and add what comes home.
@@ -1589,12 +1766,33 @@ function veafCampaignLogistics.load(saved)
   if type(saved) == "table" then
     for _, side in ipairs(SIDE_NAMES) do
       local stock = type(saved.stocks) == "table" and tonumber(saved.stocks[side])
+      local airStock = type(saved.air_stocks) == "table" and tonumber(saved.air_stocks[side])
+      if stock and not airStock then
+        -- a save of the single stock (before FEAT-CAMPAIGN-AIR-ECONOMY): split by `resources.air_share`
+        airStock = math.floor(stock * veafCampaign.setting("resources", "air_share") + 0.5)
+        logger():info(
+          "%s's single stock of %d points is split on load: %d to its air stock, %d to its ground stock (resources.air_share %s)",
+          side,
+          stock,
+          airStock,
+          stock - airStock,
+          tostring(veafCampaign.setting("resources", "air_share"))
+        )
+        stock = stock - airStock
+      end
       if stock then
         veafCampaignLogistics.stocks[side] = stock
+      end
+      if airStock then
+        veafCampaignLogistics.airStocks[side] = airStock
       end
       local away = type(saved.away) == "table" and tonumber(saved.away[side])
       if away then
         veafCampaignLogistics.credit(side, away)
+      end
+      local airAway = type(saved.air_away) == "table" and tonumber(saved.air_away[side])
+      if airAway then
+        veafCampaignLogistics.credit(side, airAway, nil, "air")
       end
     end
     for name, store in pairs(type(saved.depots) == "table" and saved.depots or {}) do
@@ -1617,8 +1815,12 @@ function veafCampaignLogistics.selfCheck(verdict)
         "campaign.check.resources",
         math.floor(veafCampaignLogistics.stock("blue")),
         math.floor(veafCampaignLogistics.productionPerHour("blue")),
+        math.floor(veafCampaignLogistics.stock("blue", "air")),
+        math.floor(veafCampaignLogistics.productionPerHour("blue", "air")),
         math.floor(veafCampaignLogistics.stock("red")),
         math.floor(veafCampaignLogistics.productionPerHour("red")),
+        math.floor(veafCampaignLogistics.stock("red", "air")),
+        math.floor(veafCampaignLogistics.productionPerHour("red", "air")),
         math.floor(c.spent.blue or 0),
         math.floor(c.spent.red or 0)
       )
@@ -1653,6 +1855,7 @@ function veafCampaignLogistics.initialize()
   logger():info("Initializing module")
   veafCampaignLogistics.active = veafCampaign.setting("resources", "enabled") == true
   veafCampaignLogistics.stocks, veafCampaignLogistics.deliveries, veafCampaignLogistics.depotStores = {}, {}, {}
+  veafCampaignLogistics.airStocks = {}
   veafCampaignLogistics.paidSpawns, veafCampaignLogistics.sappers, veafCampaignLogistics.cargo = {}, {}, {}
   veafCampaignLogistics.delivered, veafCampaignLogistics.retryAt = {}, {}
   veafCampaignLogistics.lastBeat, veafCampaignLogistics.nextStatus = nil, nil
@@ -1660,6 +1863,7 @@ function veafCampaignLogistics.initialize()
     refused = {},
     spent = {},
     produced = {},
+    airLost = {},
     ordered = 0,
     arrived = 0,
     lost = 0,
@@ -1675,6 +1879,7 @@ function veafCampaignLogistics.initialize()
   }
   for _, side in ipairs(SIDE_NAMES) do
     veafCampaignLogistics.stocks[side] = veafCampaign.sideSetting("resources", "start", side)
+    veafCampaignLogistics.airStocks[side] = veafCampaignLogistics.airStart(side)
   end
   veafCampaignLogistics.load(veafCampaign.savedPart("logistics"))
   veafCampaign.saveParts.logistics = { save = veafCampaignLogistics.save }

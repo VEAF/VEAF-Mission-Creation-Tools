@@ -6,13 +6,19 @@
 ---
 --- `calibrate` plays the average team with no purchase on the rewards of before the lot (`sim.OLD_REWARDS`), whose
 --- 2,000 credits an evening the server measured, and on today's.
+---
+---   luae.exe test/lua/campaign_sim_report.lua air [hours] [seeds]
+---
+--- `air` plays red's air economy (FEAT-CAMPAIGN-AIR-ECONOMY 07) on Oronte as it stood on 2026-12-13 (Minakh and Afrin
+--- blue), then with half and five sixths of red's airbases taken, for 1, 3 and 6 enemy fighters.
 
 local _base = debug.getinfo(1, "S").source:match("^@(.+)[\\/]") or "."
 local sim = dofile(_base .. "/campaign_sim.lua")
 
 local args = arg or {}
 local calibrate = args[1] == "calibrate"
-local offset = calibrate and 1 or 0
+local airMode = args[1] == "air"
+local offset = (calibrate or airMode) and 1 or 0
 local hours = tonumber(args[1 + offset]) or 9
 local seeds = tonumber(args[2 + offset]) or 5
 local csvPath = not calibrate and args[3] or nil
@@ -55,6 +61,93 @@ end
 
 local function evenings()
   return hours / sim.EVENING_HOURS
+end
+
+--- The Oronte server's state on 2026-12-13 (`[CAMPAIGN STATUS]`: blue 8 zones, red 10): the fixture's mission 1 with
+--- Minakh and Afrin taken by blue; then red's airbases taken one by one, the front ones first.
+local AIR_SCENARIOS = {
+  { "2026-12-13, red 6 bases", { Minakh = "blue", Afrin = "blue" } },
+  {
+    "red 3 bases (Taftanaz, Aleppo, Kuweires taken)",
+    { Minakh = "blue", Afrin = "blue", Taftanaz = "blue", Aleppo = "blue", Kuweires = "blue" },
+  },
+  {
+    "red 1 base (Hama left)",
+    {
+      Minakh = "blue",
+      Afrin = "blue",
+      Taftanaz = "blue",
+      Aleppo = "blue",
+      Kuweires = "blue",
+      ["Abu al-Duhur"] = "blue",
+      ["Bassel Al-Assad"] = "blue",
+    },
+  },
+}
+
+if airMode then
+  print(string.format("Red's air economy: %d h of play, %d seed(s), the median run; a flight lives 20 min", hours, seeds))
+  for _, scenario in ipairs(AIR_SCENARIOS) do
+    for _, fighters in ipairs({ 1, 3, 6 }) do
+      local runs = {}
+      for seed = 1, seeds do
+        table.insert(
+          runs,
+          sim.run({
+            player = "average",
+            strategy = "never",
+            seed = seed,
+            hours = hours,
+            owners = scenario[2],
+            fighters = fighters,
+            airLifetime = 1200,
+          })
+        )
+      end
+      local function hourly(field)
+        return medianOf(runs, function(run)
+          local total = 0
+          for _, row in ipairs(run.rows) do
+            total = total + row[field]
+          end
+          return total / #run.rows
+        end)
+      end
+      local last = function(field)
+        return medianOf(runs, function(run)
+          return run.rows[#run.rows] and run.rows[#run.rows][field]
+        end)
+      end
+      local short = medianOf(runs, function(run)
+        return 100 * run.air.short / run.air.beats
+      end)
+      local concentrated = medianOf(runs, function(run)
+        return 100 * run.air.concentrated / run.air.beats
+      end)
+      local bases = {}
+      for base in pairs(runs[1].air.bases) do
+        table.insert(bases, base)
+      end
+      print(
+        string.format(
+          "%s, %d fighter(s): makes %d/h, spends %d/h, stock %d at the end, %d lost to the ceiling; short of CAP %d%% of the time, concentrated %d%% from %s%s",
+          scenario[1],
+          fighters,
+          last("redAirPerHour") or 0,
+          hourly("redAirSpent") or 0,
+          last("redAir") or 0,
+          last("redAirLost") or 0,
+          short or 0,
+          concentrated or 0,
+          clock(medianOf(runs, function(run)
+            return run.air.firstConcentrated
+          end)),
+          #bases > 0 and (" on " .. table.concat(bases, ", ")) or ""
+        )
+      )
+    end
+  end
+  return
 end
 
 if calibrate then

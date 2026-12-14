@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [FEAT-SITAC-LIVE-ANY-MISSION](FEAT-SITAC-LIVE-ANY-MISSION/PRD.md) · ⬜
+
+The SITAC's real time (radar, contact cards, transponder, BRAA, radio, actions) on any VEAF server running a VMCT mission, not only the campaign: the live feed moves out of `veafCampaign` into a module every mission loads, the bot serves it per server, the website gets a live map per server. Real time only, no `sitac` block (David, 2026-12-14). Starts by measuring the feed's cost on a full Open Training mission.
+
 ### [FEAT-SITAC-BRAA-ON-SHEET](FEAT-SITAC-BRAA-ON-SHEET/PRD.md) · ⬜
 
 A contact's sheet on the SITAC lists the BRAA lines that touch it, each with a delete button, as the Radar panel's BRAA tab does. Asked by David (2026-12-14).

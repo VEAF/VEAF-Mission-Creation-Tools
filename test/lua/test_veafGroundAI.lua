@@ -1779,6 +1779,7 @@ function TestNoMessageTeachesAnUnknownCommand:_motsClesEnregistres()
     "veafNamedPoints.lua",
     "veafInterpreter.lua",
     "veafOpposition.lua",
+    "veafCampaignEconomy.lua",
   }
   local mots = {}
   for _, nom in ipairs(modules) do

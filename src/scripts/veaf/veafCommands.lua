@@ -283,6 +283,52 @@ function veafCommands.execute(pos, text, coalition, spawnedGroups, route)
   return false
 end
 
+--- The last stand-in mark id `executeAs` gave; each command takes the next negative one.
+veafCommands.delegatedMarkId = 0
+
+--- Run a marker command typed elsewhere than on the F10 map, at a security level given with it (the website's map,
+--- FEAT-CAMPAIGN-SITAC-GAME-MASTER 06): the same handlers, the same mission policy and the same level checks as a
+--- marker a player places, the level standing for the author's. Nothing runs above `level`.
+--- @param pos table vec3 where the command applies
+--- @param text string the marker text
+--- @param side number the coalition the command is typed for
+--- @param level number the author's security level (`veafSecurity.LEVEL_*`)
+--- @param author string|nil who typed it, as a marker's author
+--- @return boolean whether a handler ran it
+--- @return string|nil why not: "policy" (the mission's marker policy), "level" (a handler knows it, the level is too
+--- low), "unknown" (no handler knows the text), "not_run" (the handler declined it), "error"
+function veafCommands.executeAs(pos, text, side, level, author)
+  veafCommands.delegatedMarkId = veafCommands.delegatedMarkId - 1
+  local markId = veafCommands.delegatedMarkId
+  local event = { idx = markId, text = text, coalition = side, pos = pos, author = author }
+  veafSecurity.delegatedLevels[markId] = tonumber(level) or -1
+  local ok, done, why = pcall(function()
+    if not veafCommands.allowedByPolicy(event) then
+      return false, "policy"
+    end
+    local reason = "unknown"
+    for _, entry in ipairs(veafCommands.commandHandlers) do
+      if veafCommands.handlesText(entry, text) then
+        -- a refusal for the level says more than a handler that declined: it is kept
+        if not veafCommands.isAllowed(entry, event, false) then
+          reason = "level"
+        elseif entry.fn(pos, event, false, true, nil, nil) then
+          return true, nil
+        elseif reason == "unknown" then
+          reason = "not_run"
+        end
+      end
+    end
+    return false, reason
+  end)
+  veafSecurity.delegatedLevels[markId] = nil
+  if not ok then
+    veaf.loggers.get(veafCommands.Id):error("executeAs([%s]) raised: %s", tostring(text), veaf.p(done))
+    return false, "error"
+  end
+  return done, why
+end
+
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 -- initialisation
 -------------------------------------------------------------------------------------------------------------------------------------------------------------

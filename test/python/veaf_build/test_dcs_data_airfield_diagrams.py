@@ -119,6 +119,81 @@ def test_a_runway_s_perimeter_wins_over_its_length_and_width() -> None:
     assert (runway["length"], runway["width"]) == (3200, 50)
 
 
+def _on_axis(along: float, across: float = 0.0) -> dict[str, Any]:
+    """A runway spawn point ``along`` metres from the runway's centre, ``across`` metres off its centreline."""
+    side = (-_DIR[1], _DIR[0])
+    x = _CENTRE[0] + along * _DIR[0] + across * side[0]
+    z = _CENTRE[1] + along * _DIR[1] + across * side[1]
+    return {"x": x, "y": z, "t": "16"}
+
+
+def test_the_runway_spawn_points_at_both_ends_give_the_runway_s_length() -> None:
+    """At a field with several runways, element k > 1 carries another runway's length (measured 2026-12-14:
+    Ben Gurion, Cologne, Frankfurt); the spawn points DCS puts at both ends of each runway measure its own."""
+    sources = _sources([_runway()])
+    sources.parking["Caucasus"][22] += [_on_axis(-1500, 3), _on_axis(1500, -3)]
+    (runway,) = D.theatre_file("Caucasus", sources)["airfields"][0]["runways"]
+    assert runway["length"] == 3000
+
+
+def test_a_spawn_point_with_no_partner_at_the_other_end_does_not_count() -> None:
+    """A crossing runway's end can sit on this runway's axis, on one side only."""
+    sources = _sources([_runway()])
+    sources.parking["Caucasus"][22] += [_on_axis(-1500), _on_axis(1500), _on_axis(-2200), _on_axis(900, 200)]
+    (runway,) = D.theatre_file("Caucasus", sources)["airfields"][0]["runways"]
+    assert runway["length"] == 3000
+
+
+def test_an_element_off_its_runway_s_centre_is_moved_between_the_two_spawn_points_of_its_axis() -> None:
+    """Abu Dhabi (Persian Gulf, 2026-12-14): elements 2 and 3 lie on the second runway's axis, 368 m and
+    1 515 m from its centre. Both become that runway, drawn once."""
+    sources = _sources(
+        [
+            _runway(),
+            _runway(
+                index="2",
+                **{"position.x": str(_CENTRE[0] + 1000 * _DIR[0]), "position.z": str(_CENTRE[1] + 1000 * _DIR[1])},
+            ),
+        ]
+    )
+    sources.parking["Caucasus"][22] += [_on_axis(-1700), _on_axis(1300)]
+    (runway,) = D.theatre_file("Caucasus", sources)["airfields"][0]["runways"]
+    assert runway["length"] == 3000
+    middle = [sum(end[k] for end in runway["ends"]) / 2 for k in ("lat", "lon")]
+    centre = D._ll("Caucasus", _CENTRE[0] - 200 * _DIR[0], _CENTRE[1] - 200 * _DIR[1])
+    assert middle == pytest.approx(centre, abs=1e-5)
+
+
+def test_without_spawn_points_at_both_ends_the_captured_length_stays() -> None:
+    sources = _sources([_runway()])
+    sources.parking["Caucasus"][22].append(_on_axis(-1500))
+    (runway,) = D.theatre_file("Caucasus", sources)["airfields"][0]["runways"]
+    assert runway["length"] == 2400
+
+
+def _laid(index: str, heading: float, name: str, offset: float) -> dict[str, str]:
+    """A runway element on ``heading``, its centre ``offset`` metres north of Batumi's runway centre."""
+    return _runway(
+        index=index, Name=name, course=str(-math.radians(heading)), **{"position.x": str(_CENTRE[0] + offset)}
+    )
+
+
+def test_runway_k_takes_its_name_from_element_2k_minus_1() -> None:
+    """Ramat David as DCS lists it (Syria, 2026-12-14): names 33, 15, 11 on runways laid on 327°, 110° and
+    89°. Runway 2 is named by element 3; runway 3 has no name of its own and takes the course's."""
+    elements = [_laid("1", 326.6, "33", 0), _laid("2", 110.3, "15", 3000), _laid("3", 88.7, "11", 6000)]
+    numbers = ["/".join(end["number"] for end in r["ends"]) for r in _batumi(elements)["runways"]]
+    assert numbers[:2] == ["15/33", "11/29"]
+    assert numbers[2] != "11/29"
+
+
+def test_a_parallel_runway_without_a_name_takes_its_neighbour_s() -> None:
+    """Frankfurt (GermanyCW): two parallel runways, one name given for each end of the first."""
+    elements = [_laid("1", 259.2, "25", 0), _laid("2", 259.2, "7", 800)]
+    numbers = ["/".join(end["number"] for end in r["ends"]) for r in _batumi(elements)["runways"]]
+    assert numbers == ["07/25", "07/25"]
+
+
 def test_a_runway_element_listed_twice_is_drawn_once() -> None:
     assert len(_batumi([_runway(), _runway(index="2")])["runways"]) == 1
 

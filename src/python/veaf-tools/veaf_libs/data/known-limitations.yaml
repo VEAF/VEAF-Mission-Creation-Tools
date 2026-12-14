@@ -1293,6 +1293,38 @@ limitations:
     the F-16C, measured 2026-10-08), and a squadron or mod skin installed on a server is legitimate
     and absent from any stock list.
   workaround: Check the livery in the Mission Editor, or copy it from a unit that already shows it.
+- id: getrunways-mixup
+  kind: dcs
+  area: scripting
+  title: "`getRunways()` mixes up names and lengths at multi-runway fields"
+  measured: "2026-12-14"
+  symptom: |
+    At a field with several runways, each element of `getRunways()` has its own `course`, but its `Name`,
+    `length` and `width` are those of runway ceil(k / 2), listed end by end: element 2k - 1 carries runway
+    k's name. Its `position` is usually its runway's centre, and sometimes a point on the runway's axis
+    far from it. No error: every value is plausible. Measured on the runway captures of ten theatres
+    (2026-12-14):
+
+    | field | element | course | `Name` | `length` | the runway, from its spawn points |
+    |---|---|---|---|---|---|
+    | Ramat David (Syria) | 2 | 110° | 15 | 2 320 m | 11/29, 2 296 m |
+    | Ramat David (Syria) | 3 | 89° | 11 | 2 296 m | 09/27, 2 269 m |
+    | Ben Gurion (Syria) | 3 | 262° | 21 | 2 696 m | 08/26, 2 973 m |
+    | Cologne (GermanyCW) | 3 | 148° | 7 | 2 318 m | 14/32, the short parallel, 1 668 m |
+    | Abu Dhabi Intl (Persian Gulf) | 2, 3 | 309°, 129° | 31, 31 | 3 907 m, 3 032 m | the second runway, 368 m and 1 515 m from its centre |
+
+    The runway spawn points (parking `Term_Type` 16) stand at both ends of every runway: at the 308 fields
+    with one runway of nine theatres, they are the captured `length` apart, to the metre.
+  workaround: |
+    Trust the first element and every element's `course`. Name runway k from element 2k - 1, else from its
+    course; measure it, and place it when its position is off, between the two runway spawn points on its
+    axis (`veaf_build/dcs_data/airfield_diagrams.py` does both for the website's airfield diagrams).
+  cost: |
+    Before the fix, the website's diagrams named Ramat David's 09/27 « 11/29 » and drew Ben Gurion's 08/26
+    with 03/21's length. `veafAirbases` corrects the names of a few fields by hand
+    (`_manualRunwayNumberCorrections`); `veafCampaignOps.runwayLength` reads the longest `length`, which can
+    miss a field's longest runway.
+
 - id: airfield-aircraft-ignores-warehouses-yaml
   kind: tool
   area: mcp

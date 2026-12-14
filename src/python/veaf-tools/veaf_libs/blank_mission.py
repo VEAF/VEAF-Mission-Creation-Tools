@@ -34,7 +34,11 @@ _MAP_RESOURCE_PATH = "l10n/DEFAULT/mapResource"
 
 #: Alternate theatre spellings some tooling emits → the canonical `dcs-maps` key (lowercased).
 #: Mirrors ``veaf_libs.coordinates._THEATRE_ALIASES``.
-_THEATRE_ALIASES: dict[str, str] = {"sinai": "sinaimap", "germanycoldwar": "germanycw"}
+_THEATRE_ALIASES: dict[str, str] = {
+    "sinai": "sinaimap",
+    "germanycoldwar": "germanycw",
+    "marianaswwii": "marianaislandswwii",
+}
 
 
 @lru_cache(maxsize=1)

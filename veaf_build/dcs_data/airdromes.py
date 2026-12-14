@@ -48,7 +48,11 @@ DUMPS_DIR = Path(__file__).parent / "airbase_dumps"
 #: They hold beacon labels (not airbase names) and are superseded once the canonical
 #: theatre is captured, so they are dropped to avoid a stale duplicate.
 #: Mirrors ``veaf_libs.blank_mission._THEATRE_ALIASES`` (alias -> canonical).
-LEGACY_THEATRE_ALIASES: dict[str, str] = {"Sinai": "SinaiMap", "GermanyColdWar": "GermanyCW"}
+LEGACY_THEATRE_ALIASES: dict[str, str] = {
+    "Sinai": "SinaiMap",
+    "GermanyColdWar": "GermanyCW",
+    "MarianasWWII": "MarianaIslandsWWII",
+}
 
 
 def names_to_ids(airbases: list[dict[str, Any]]) -> dict[str, int]:

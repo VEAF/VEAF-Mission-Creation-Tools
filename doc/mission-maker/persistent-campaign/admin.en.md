@@ -87,18 +87,24 @@ flowchart LR
 
 ### The three levels and the roles {#roles}
 
-The website derives the level from the user's highest campaign role. With no account or no role, it is the public view.
+The website derives the level from the campaign's DCS server, as in game: a campaign is **private** when its server has a password.
 
-| Level | Website role | What you see |
+| Level | Who | What you see |
 |---|---|---|
-| Visitor | `ROLE_CAMPAIGN_MAP` (or none) | zones, front, territory, links, convoys, credits, players, support, and only the players' side resources |
-| Advanced pilot | `ROLE_CAMPAIGN_ADVANCED` | in addition: the detected units and the players' side supply network |
+| Visitor | everyone; on a private campaign, an account that is neither cadet nor member | zones, front, territory, links, convoys, credits, players, support, and only the players' side resources |
+| Pilot | a cadet or a member on a private campaign, any signed-in account on a public one; the controller (`ROLE_CAMPAIGN_CONTROLLER`) | in addition: the detected units and the players' side supply network, real time, the shop and the marker commands |
 | Game master | `ROLE_CAMPAIGN_GAMEMASTER` | everything, including undetected enemy units and both sides' supply |
+
+A pilot acts in the mission at the level their Discord roles give them in game: the bot reads it in the same table as `veaf-pilots.txt` (`veafpilots` plugin, exceptions included).
+Without a linked Discord account, they act at the base level: the shop and the commands open to all.
+
+`ROLE_CAMPAIGN_ADVANCED` ("advanced pilot") is **obsolete**: it gives nothing any more.
+Remove it from the lines of Administration, Discord roles that still give it.
 
 The filter is double: the bot gives units and supply only to the levels entitled to them, and the website removes again what the user's level does not allow.
 
 **Giving a campaign role.** Either by hand (Administration, Users), or from Discord: in Administration, Discord roles, a line ties a Discord role identifier to a site role.
-One Discord role can have several lines, so give several site roles: the radio role and the campaign advanced pilot role, for instance. Only the exact duplicate is refused.
+One Discord role can have several lines, so give several site roles: the radio role and the campaign controller role, for instance. Only the exact duplicate is refused.
 Roles are set or removed at login, then every hour, from the member's roles on the VEAF Discord. A linked Discord account is required.
 
 The `sitac` block's fields are in [The block for the web map](../PERSISTENT_CAMPAIGN.en.md#sitac), and the pilots' how-to is in [The map on the website](../PERSISTENT_CAMPAIGN.en.md#site-map).

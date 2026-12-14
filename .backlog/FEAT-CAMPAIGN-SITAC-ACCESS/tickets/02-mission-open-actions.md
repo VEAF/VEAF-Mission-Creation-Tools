@@ -1,6 +1,6 @@
 # 02 — The mission takes an open website action at the base level
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 
 Repository: VMCT, `veafCampaignEconomy.websiteAction`.
 

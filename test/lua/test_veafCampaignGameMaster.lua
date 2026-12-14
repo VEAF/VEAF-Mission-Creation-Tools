@@ -553,6 +553,8 @@ function TestWebsiteActions:setUp()
   start()
   veafCommands.registerCommandHandler(handler("_smoke"), 1, "KNOWN_PILOT", "_smoke")
   veafCommands.registerCommandHandler(handler("_destroy"), 1, "ADMIN", "_destroy")
+  veafCommands.registerCommandHandler(handler("_pause"), 1, "SENIOR_PILOT", "_pause")
+  veafCommands.registerCommandHandler(handler("_info"), 1, "OPEN", "_info")
 end
 
 function TestWebsiteActions:tearDown()
@@ -579,6 +581,76 @@ function TestWebsiteActions:test_a_command_above_the_level_is_refused()
   luaunit.assertEquals(result.reason, "level")
   luaunit.assertEquals(#self.ran, 0)
   luaunit.assertTrue(veafCampaignEconomy.websiteAction(marker("_destroy", veafSecurity.LEVEL_ADMIN)).ok)
+end
+
+-- FEAT-CAMPAIGN-SITAC-ACCESS 02: the website's base pilot acts at level 0, what a player with no level runs in game
+function TestWebsiteActions:test_level_0_runs_an_open_marker_command()
+  local result = veafCampaignEconomy.websiteAction(marker("_info", 0))
+  luaunit.assertTrue(result.ok)
+  luaunit.assertEquals(#self.ran, 1)
+end
+
+function TestWebsiteActions:test_level_0_buys_a_shop_item()
+  local price = veafCampaignEconomy.price("intel")
+  veafCampaignEconomy.credits = price
+  local result = veafCampaignEconomy.websiteAction({
+    id = "b1",
+    user = "Cadet",
+    role = "pilot",
+    level = 0,
+    kind = "campaign",
+    action = "buy",
+    item = "intel",
+    target = "Senaki",
+  })
+  luaunit.assertTrue(result.ok)
+  luaunit.assertEquals(veafCampaignEconomy.credits, 0)
+end
+
+function TestWebsiteActions:test_level_0_is_refused_a_secured_marker_command()
+  for _, text in ipairs({ "_smoke red", "_pause", "_destroy" }) do
+    local result = veafCampaignEconomy.websiteAction(marker(text, 0))
+    luaunit.assertFalse(result.ok, text)
+    luaunit.assertEquals(result.reason, "level", text)
+  end
+  luaunit.assertEquals(#self.ran, 0)
+end
+
+function TestWebsiteActions:test_a_senior_pilot_runs_a_senior_command_and_not_an_admin_one()
+  luaunit.assertTrue(veafCampaignEconomy.websiteAction(marker("_pause", veafSecurity.LEVEL_SENIOR_PILOT)).ok)
+  luaunit.assertTrue(veafCampaignEconomy.websiteAction(marker("_smoke red", veafSecurity.LEVEL_SENIOR_PILOT)).ok)
+  luaunit.assertEquals(veafCampaignEconomy.websiteAction(marker("_destroy", veafSecurity.LEVEL_SENIOR_PILOT)).reason, "level")
+end
+
+function TestWebsiteActions:test_the_admin_runs_every_command()
+  for _, text in ipairs({ "_info", "_smoke red", "_pause", "_destroy" }) do
+    luaunit.assertTrue(veafCampaignEconomy.websiteAction(marker(text, veafSecurity.LEVEL_ADMIN)).ok, text)
+  end
+end
+
+function TestWebsiteActions:test_a_negative_level_is_refused_even_an_open_command()
+  local result = veafCampaignEconomy.websiteAction(marker("_info", -1))
+  luaunit.assertFalse(result.ok)
+  luaunit.assertEquals(result.reason, "level")
+  luaunit.assertEquals(#self.ran, 0)
+end
+
+function TestWebsiteActions:test_the_log_line_names_the_user_his_role_and_his_level()
+  local lines = {}
+  local logger = veaf.loggers.get(veafCampaignEconomy.Id)
+  local info = logger.info
+  logger.info = function(_, fmt, ...)
+    table.insert(lines, string.format(fmt, ...))
+  end
+  veafCampaignEconomy.websiteAction(marker("_info", 0))
+  logger.info = info
+  local found = false
+  for _, line in ipairs(lines) do
+    if line:find("website action [_info] by [Zip] (pilot_advanced, level 0): done", 1, true) then
+      found = true
+    end
+  end
+  luaunit.assertTrue(found, table.concat(lines, "\n"))
 end
 
 function TestWebsiteActions:test_a_level_above_the_admin_s_counts_as_the_admin_s_and_no_level_is_refused()

@@ -1,6 +1,6 @@
 # 04 — Real time: one bot read per campaign and view, whatever the viewers
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 
 Repository: `VEAF/website-2026`, `backend/app/services/dcsbot.py` (`get_campaign_live`, `open_campaign_lease`).
 

@@ -1,6 +1,6 @@
 # 05 — The radio follows the server's rule
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 
 Repository: `VEAF/website-2026` (`backend/app/auth/permissions.py`, `services/radio_rules.py`, the radio page); `VEAF/VEAF-SRS-Gateway` only if the gateway itself checks who may speak.
 

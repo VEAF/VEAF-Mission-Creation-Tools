@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-ACCESS — the SITAC and the radio give, server by server, what the mission gives in DCS
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 
 Origin: David, 2026-12-14: « pour les permissions / rôles, on a oublié un aspect : ça dépend du serveur ».
 The aim is that people can do on the website (SITAC, radio) what they can do in the mission in DCS, no more and no less.
@@ -62,3 +62,13 @@ Order: 01 and 02 first (the data and the mission's gate), then 03 and 04, then 0
 
 - Changing the in-game levels or `veafpilots.yaml`: the website reads them, it does not decide them.
 - A public campaign: none exists today (Oronte is private). The rule is built and tested for both, and checked live on Oronte only.
+
+## In-game check (Oronte, private), after the deploy
+
+Shipped 2026-12-14: bot VEAF/DCSServerBot#25, website VEAF/website-2026#296, VMCT #1499. What waits for a human is this check, each step with its game-time deadline; past a deadline, stop and look for the cause in the code.
+
+1. t+2 min: a cadet account sees the `advanced` view in real time and buys a shop item from the map; the purchase is announced in game with their name.
+2. t+4 min: the same cadet is refused a `SENIOR_PILOT` marker command from the map (`_pause` or `-drawSquare`), with the reason `level`.
+3. t+6 min: a member (Membre VEAF, level 10) runs that command from the map.
+4. t+8 min: a logged-in account that is neither cadet nor member sees the `public` view and the « Rejoignez la VEAF » banner, and acts on nothing.
+5. Ten browsers on real time: the bot's log shows one live read a second, not ten.

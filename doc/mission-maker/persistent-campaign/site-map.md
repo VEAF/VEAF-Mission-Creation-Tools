@@ -87,7 +87,7 @@ Son nom commence par son numéro de waypoint, celui du plan de vol des pilotes :
 Une zone sans waypoint garde son nom seul.
 
 Un clic sur son icône ouvre une bulle : sa sorte, son camp, son numéro de waypoint, sa garnison (unités vivantes sur le total), ses bâtiments debout, et une capture en cours avec son chrono.
-En vue pilote avancé, la bulle d'une zone ennemie reconnue dit aussi ce que votre camp en sait, et pour combien de minutes encore.
+En vue pilote, la bulle d'une zone ennemie reconnue dit aussi ce que votre camp en sait, et pour combien de minutes encore.
 « Renseigné » : la garnison est connue, sa composition s'affiche ligne par ligne, mais ses unités ne sont pas sur la carte (renseignement acheté, équipe espion).
 « Détecté » : chaque unité est sur la carte, à sa position (survol bas, drone, JTAC).
 Une unité ennemie qu'un radar de votre camp voit (AWACS, EWR, SAM, navire, avion de l'IA) est aussi détectée, indépendamment du niveau de sa zone.
@@ -126,14 +126,14 @@ En vue game master, le survol d'une zone éveillée dit aussi pourquoi elle est 
 Un convoi est une ligne de sa zone de départ à sa zone d'arrivée, avec une icône de camion.
 Le survol du camion donne son camp, son trajet et son nombre de véhicules.
 
-Quand votre vue contient les véhicules du convoi (pilote avancé, game master), le camion est placé à la hauteur du véhicule de tête : c'est sa vraie progression sur le trajet.
+Quand votre vue contient les véhicules du convoi (pilote, game master), le camion est placé à la hauteur du véhicule de tête : c'est sa vraie progression sur le trajet.
 Sinon (vue publique, convoi ennemi non détecté), le camion est posé aux deux tiers de la ligne, à titre indicatif.
 Un convoi ennemi annoncé est « renseigné » : son infobulle le dit, mais ses véhicules ne sont pas sur la carte.
 Si deux convois du même camp vont vers la même zone et qu'on ne peut pas les distinguer, le survol le signale : « position estimée ».
 
 ### Les unités {#units}
 
-En vue pilote avancé et game master, les unités au sol ont une icône par famille, dans la couleur de leur camp :
+En vue pilote et game master, les unités au sol ont une icône par famille, dans la couleur de leur camp :
 
 | Icône | Famille |
 |---|---|
@@ -150,9 +150,9 @@ Une campagne qui tourne sur une mission plus ancienne peut encore montrer une ic
 
 ### Les pertes {#losses}
 
-En vue pilote avancé et game master, la couche **Pertes** montre les unités détruites : l'icône de leur famille, en gris et à demi transparente, à l'endroit de la carcasse.
+En vue pilote et game master, la couche **Pertes** montre les unités détruites : l'icône de leur famille, en gris et à demi transparente, à l'endroit de la carcasse.
 Les unités vivantes restent dessinées par-dessus.
-Le pilote avancé voit les pertes de son camp et les pertes ennemies que son camp connaît : celles d'une zone **détectée** en ce moment, et celles qu'un joueur de son camp a détruites.
+Le pilote voit les pertes de son camp et les pertes ennemies que son camp connaît : celles d'une zone **détectée** en ce moment, et celles qu'un joueur de son camp a détruites.
 Une carcasse ennemie se montre donc là où l'unité vivante se serait montrée : une zone seulement renseignée n'en montre aucune.
 Le game master les voit toutes ; le visiteur n'en voit aucune.
 
@@ -257,10 +257,10 @@ Dans chaque panneau, un clic sur une ligne centre la carte sur l'objet.
 |---|---|---|
 | Objectifs | Objectifs | les zones de chaque camp, avec leur garnison en pourcentage et une capture en cours ; chaque colonne se trie |
 | Missions | Missions | les missions proposées : sorte, zone visée, récompense en crédits ; pour une tâche du game master, son ordre, et le temps qui reste à une défense |
-| Campagne | Campagne : boutique et ordres | le menu de campagne des joueurs : crédits, boutique, améliorations, ordres d'assaut (pilote avancé et au-dessus, voir plus bas) |
+| Campagne | Campagne : boutique et ordres | le menu de campagne des joueurs : crédits, boutique, améliorations, ordres d'assaut (pilote et au-dessus, voir plus bas) |
 | Pilotes | Pilotes et classement | les joueurs en vol, le tableau d'honneur, puis le classement de la campagne |
 | Éjectés | Pilotes éjectés | les pilotes qui attendent un sauvetage, leur position, et les crédits que l'éjection leur a coûtés |
-| Ravito | Ravitaillement | les routes, les usines et les livraisons de votre camp (pilote avancé et game master seulement) |
+| Ravito | Ravitaillement | les routes, les usines et les livraisons de votre camp (pilote et game master seulement) |
 | Repères | Repères | vos repères (voir plus haut) |
 | Météo | Météo | la météo de la mission, telle que son ATIS la donne au niveau de la mer (voir plus bas) |
 | Tableaux | Tableaux de la campagne | les zones, les joueurs en vol et les missions, sous forme de tableaux triables |
@@ -286,14 +286,14 @@ Un clic sur un pilote ouvre sa fiche ; s'il est en vol, la carte se centre sur s
 
 ## Agir dans la mission depuis la carte {#actions}
 
-Un pilote avancé, un contrôleur ou un game master agit dans la mission en cours depuis la carte.
-Un visiteur ne voit rien de tout ça.
+Un pilote de la campagne, un contrôleur ou un game master agit dans la mission en cours depuis la carte ([qui est pilote](#who)).
+Un visiteur ne voit rien de tout ça : la barre du haut lui dit comment entrer : « Rejoignez la VEAF » sur une campagne privée, « Inscrivez-vous sur le site » sur une campagne publique.
 
 **Un clic droit sur la carte** (un appui long sur un écran tactile) ouvre « Commandes en ce point » :
 
 | Rôle | Commandes en ce point |
 |---|---|
-| Pilote avancé, contrôleur | fumigènes (rouge, vert, bleu, blanc, orange) ; fusées de signalisation (rouge, verte, blanche, jaune) |
+| Pilote, contrôleur | fumigènes (rouge, vert, bleu, blanc, orange) ; fusées de signalisation (rouge, verte, blanche, jaune) |
 | Game master | en plus : obus éclairants et tir d'artillerie, après confirmation ; tâches (attaque, prise, ravitaillement ou défense de la zone la plus proche, et tâche libre avec son ordre, voir [Les tâches du game master](admin.md#game-master-tasks)) |
 
 Un champ, en bas du menu, accepte n'importe quelle autre commande de marqueur VEAF.
@@ -309,7 +309,12 @@ Un champ, en bas du menu, accepte n'importe quelle autre commande de marqueur VE
 Chaque achat demande une confirmation, avec son prix.
 
 **Ce qui se passe dans la mission.**
-La mission fait la commande comme si un pilote l'avait posée au même endroit, avec le niveau de votre rôle : celui d'un pilote connu pour un pilote avancé ou un contrôleur, celui d'un administrateur pour le game master.
+La mission fait la commande comme si un pilote l'avait posée au même endroit, avec votre niveau en jeu :
+
+- un pilote ou un contrôleur a le niveau que ses rôles sur le Discord VEAF lui donnent sur les serveurs, le même que dans DCS (la liste `veaf-pilots.txt`, exceptions comprises) ;
+- sans compte Discord lié au site, il a le niveau de base : la boutique et les commandes ouvertes à tous, comme le fumigène et la fusée de signalisation ;
+- le game master a le niveau d'un administrateur.
+
 Les règles sont les mêmes qu'en jeu : une commande au-dessus de ce niveau, ou réservée dans une campagne persistante, est refusée.
 Le camp des joueurs lit dans DCS qui a agi depuis le site : « Zip (site) : Fumigène rouge ».
 Le site dit en bas de l'écran si c'est fait, ou pourquoi c'est refusé, puis relit la carte.
@@ -326,30 +331,46 @@ Le panneau de la radio reste en français.
 
 ## Ce que chaque profil voit {#profiles}
 
-Votre **rôle sur le site** décide de ce que le serveur vous envoie.
-Un administrateur du site donne ce rôle, à la main ou à partir de vos rôles sur le Discord VEAF.
+Ce que le serveur vous envoie dépend de qui vous êtes ([qui est pilote](#who)).
 
 | Profil | Qui | Ce qu'il voit |
 |---|---|---|
 | Public | tout le monde, même sans compte | les zones, le front, le territoire, les liaisons, les convois, les joueurs en vol, le soutien, les missions, les éjectés, le classement ; les crédits et le stock de votre camp seulement |
-| Pilote avancé | rôle « pilote avancé » de campagne | en plus : les unités de votre camp, les unités ennemies **détectées**, ce que votre camp sait des zones ennemies (renseignée ou détectée, composition), le ravitaillement de votre camp |
-| Game master | rôle « game master » de campagne | tout : les unités ennemies non détectées, le ravitaillement et les ressources de l'ennemi, la raison du réveil des zones, le bouton Temps réel |
+| Pilote | un pilote de la campagne, un contrôleur | en plus : les unités de votre camp, les unités ennemies **détectées**, ce que votre camp sait des zones ennemies (renseignée ou détectée, composition), le ravitaillement de votre camp, le bouton Temps réel |
+| Game master | rôle « game master » de campagne | tout : les unités ennemies non détectées, le ravitaillement et les ressources de l'ennemi, la raison du réveil des zones |
+
+### Qui est pilote {#who}
+
+C'est le serveur DCS de la campagne qui décide, comme en jeu.
+Une campagne est **privée** quand son serveur DCS a un mot de passe.
+
+| Qui | Campagne privée | Campagne publique |
+|---|---|---|
+| Visiteur sans compte | Public, et « Rejoignez la VEAF » | Public, et « Inscrivez-vous sur le site » |
+| Compte connecté, ni cadet ni membre | Public, et « Rejoignez la VEAF » | Pilote |
+| Cadet, membre VEAF | Pilote | Pilote |
+| Contrôleur | Pilote, avec le radar | Pilote, avec le radar |
+| Game master | Game master | Game master |
+
+Un administrateur du site donne les rôles « contrôleur » et « game master », à la main ou à partir de vos rôles sur le Discord VEAF.
+L'ancien rôle « pilote avancé » ne sert plus : être cadet ou membre suffit.
 
 **La page s'ouvre toujours sur le profil Public**, quel que soit votre rôle.
 Pour voir plus, choisissez votre profil dans la liste **Profil** de la barre du haut.
 Cette liste n'apparaît que si votre rôle vous donne plus que la vue publique.
 
-Le profil sert aussi à voir ce que voit un niveau plus bas : un game master peut afficher la vue d'un pilote avancé ou la vue publique.
+Le profil sert aussi à voir ce que voit un niveau plus bas : un game master peut afficher la vue d'un pilote ou la vue publique.
 Un bandeau « Aperçu : profil … » le rappelle tant que le profil choisi est sous votre niveau réel.
 Le profil ne donne jamais plus que votre rôle : il ne fait que filtrer ce que le serveur a envoyé.
 
 Le bouton **Personnalisation**, à droite de la liste des profils, décoche une à une les informations du profil (unités de votre camp, unités ennemies détectées, ravitaillement de votre camp…), pour alléger la carte.
 Ni le profil ni la personnalisation ne sont retenus : ils repartent de zéro à chaque chargement de la page.
 
-## Le temps réel du game master {#realtime}
+## Le temps réel {#realtime}
 
 La carte normale suit la sauvegarde : un avion y avance par bonds d'une minute environ.
-Le game master a un bouton de plus dans la barre du haut : **Temps réel** (une antenne ; le mot ne s'affiche que sur un écran large).
+Les pilotes de la campagne, le contrôleur et le game master ont un bouton de plus dans la barre du haut : **Temps réel** (une antenne ; le mot ne s'affiche que sur un écran large).
+Un pilote n'y voit que ce que sa vue montre : son camp, et les avions ennemis détectés.
 
 Allumé, il demande à la mission d'envoyer :
 
@@ -364,11 +385,11 @@ Rien n'est retenu d'une visite à l'autre.
 Si rien n'arrive de la mission pendant quelques secondes, un bandeau le dit.
 Si le serveur n'est pas lancé, le bouton s'éteint et un bandeau dit pourquoi.
 
-Le détail côté serveur est dans [Le temps réel du game master](../PERSISTENT_CAMPAIGN.md#realtime).
+Le détail côté serveur est dans [Le temps réel](../PERSISTENT_CAMPAIGN.md#realtime).
 
 ## La radio depuis la carte {#radio}
 
-Un membre qui a le droit d'utiliser la radio du site voit un casque dans les outils de la carte.
+Qui a le droit d'écouter la radio du serveur de la campagne voit un casque dans les outils de la carte : la règle est celle de la [radio du site](../../pilot/web-radio.md#requirements).
 Il ouvre la radio en direct sur le serveur SRS de la campagne, sans quitter la carte.
 
 Quand la radio écoute le serveur de la campagne, le pilote qu'elle entend est mis en évidence sur la carte : un halo vert qui pulse autour de son avion, et un micro.

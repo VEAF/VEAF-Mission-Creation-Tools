@@ -20,6 +20,10 @@ The controller (GCI and air traffic control) on the SITAC, in one lot (David, 20
 
 Airfield diagrams on the SITAC, drawn in vector from DCS's own data at their exact place: runways, parking, frequencies, TACAN, ILS with its extended centreline. The capture kit dumps the runways, `veaf-build` writes one file per theatre, the website draws an « Aérodromes » layer. Real charts as images are left for later. Decided by David (2026-12-10, option a). Implementation started on 2026-12-14 (VMCT `feature/FEAT-SITAC-AIRFIELD-DIAGRAMS`, tickets 01 and 02; then the website, ticket 03). Shipped 2026-12-14 (VMCT #1498, site #295); waiting for David's DCS capture of the runways, then the check on veaf.org.
 
+### [FEAT-CAMPAIGN-SITAC-ACCESS](FEAT-CAMPAIGN-SITAC-ACCESS/PRD.md) · 🧑
+
+The SITAC and the radio give, server by server, what the mission gives in DCS: a campaign is private when its DCS server has a password (cadets and members are its base pilots), public otherwise (every logged-in account); the base pilot sees the F10 picture in real time and buys from the shop, the level above comes from the Discord roles by the in-game table (`veafpilots`), the game master does everything; real time costs one bot read per campaign, not per viewer. Six tickets over the bot, VMCT and the website (David, 2026-12-14). Shipped 2026-12-14 (bot #25, site #296, VMCT #1499); waiting for the in-game check in the PRD.
+
 ### [FEAT-CAMPAIGN-SITAC-ELEVATION](FEAT-CAMPAIGN-SITAC-ELEVATION/PRD.md) · 🧑
 
 A height with every SITAC coordinate: altitude for aircraft, DCS terrain elevation for ground units, zones, wrecks and markpoints. A markpoint asks a new bot route for DCS's elevation, MGRS and lat/lon, and a click on any point of the map uses the same route (ticket 06 of FEAT-CAMPAIGN-SITAC-UNITS, moved here). Four tickets over VMCT, the bot plugin and the website. Asked by David (2026-12-10). Shipped 2026-12-14 (VMCT #1496, bot #23, site #293); waiting for the in-game check in the PRD.

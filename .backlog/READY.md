@@ -4,10 +4,6 @@
 
 Lots written up and ready to take.
 
-### [FEAT-CAMPAIGN-SITAC-ACCESS](FEAT-CAMPAIGN-SITAC-ACCESS/PRD.md) · ⬜
-
-The SITAC and the radio give, server by server, what the mission gives in DCS: a campaign is private when its DCS server has a password (cadets and members are its base pilots), public otherwise (every logged-in account); the base pilot sees the F10 picture in real time and buys from the shop, the level above comes from the Discord roles by the in-game table (`veafpilots`), the game master does everything; real time costs one bot read per campaign, not per viewer. Six tickets over the bot, VMCT and the website (David, 2026-12-14).
-
 ### [FEAT-CAMPAIGN-SITAC-WEAPONS](FEAT-CAMPAIGN-SITAC-WEAPONS/PRD.md) · ⬜
 
 Missiles, bombs and rocket salvos (one icon per salvo) on the game master's real-time SITAC, and their impacts kept on a hideable layer for the running mission. Three tickets over VMCT, the bot plugin and the website; starts once FEAT-CAMPAIGN-SITAC-REALTIME is checked in game. Decided by David (2026-12-10, options a + b).

@@ -87,7 +87,7 @@ Its name starts with its waypoint number, the one of the pilots' flight plan: "W
 A zone with no waypoint keeps its name alone.
 
 A click on its icon opens a bubble: its kind, its side, its waypoint number, its garrison (units alive out of the total), its standing buildings, and a capture under way with its timer.
-In the advanced pilot view, the bubble of a reconnoitred enemy zone also says what your side knows of it, and for how many more minutes.
+In the pilot view, the bubble of a reconnoitred enemy zone also says what your side knows of it, and for how many more minutes.
 "Informed": the garrison is known, its composition shows line by line, but its units are not on the map (bought intel, spy team).
 "Detected": each unit is on the map, where it stands (low overflight, drone, JTAC).
 An enemy unit a radar of your side sees (AWACS, EWR, SAM, ship, AI aircraft) is detected too, on its own, whatever its zone's level.
@@ -126,14 +126,14 @@ In the game master view, hovering an awake zone also says why it is awake: a fro
 A convoy is a line from its departure zone to its arrival zone, with a truck icon.
 Hovering the truck gives its side, its route and its number of vehicles.
 
-When your view holds the convoy's vehicles (advanced pilot, game master), the truck sits level with the lead vehicle: its real progress along the route.
+When your view holds the convoy's vehicles (pilot, game master), the truck sits level with the lead vehicle: its real progress along the route.
 Otherwise (public view, undetected enemy convoy), the truck is put two thirds of the way along the line, as a stand-in.
 A reported enemy convoy is "informed": its hover says so, but its vehicles are not on the map.
 When two convoys of the same side head for the same zone and cannot be told apart, the hover says so: "estimated position".
 
 ### Units {#units}
 
-In the advanced pilot and game master views, ground units have one icon per family, in their side's colour:
+In the pilot and game master views, ground units have one icon per family, in their side's colour:
 
 | Icon | Family |
 |---|---|
@@ -150,9 +150,9 @@ A campaign running an older mission may still show a generic icon (truck, shield
 
 ### Losses {#losses}
 
-In the advanced pilot and game master views, the **Pertes** layer shows the destroyed units: the icon of their family, grey and half transparent, where the wreck is.
+In the pilot and game master views, the **Pertes** layer shows the destroyed units: the icon of their family, grey and half transparent, where the wreck is.
 The living units stay drawn above them.
-The advanced pilot sees their side's losses and the enemy losses their side knows of: those of a zone **detected** right now, and those a player of their side destroyed.
+The pilot sees their side's losses and the enemy losses their side knows of: those of a zone **detected** right now, and those a player of their side destroyed.
 So an enemy wreck shows where the living unit would have shown: a zone that is only informed shows none.
 The game master sees them all; the visitor sees none.
 
@@ -257,10 +257,10 @@ In each panel, a click on a line centres the map on the object.
 |---|---|---|
 | Objectives | Objectives | each side's zones, with their garrison as a percentage and a capture under way; every column sorts |
 | Missions | Missions | the missions offered: kind, target zone, reward in credits; for a game master's task, its order, and the time a defence has left |
-| Campagne | Campaign: shop and orders | the players' campaign menu: credits, shop, upgrades, assault orders (advanced pilot and above, see below) |
+| Campagne | Campaign: shop and orders | the players' campaign menu: credits, shop, upgrades, assault orders (pilot and above, see below) |
 | Pilots | Pilots and ranking | the players in flight, the success board, then the campaign ranking |
 | Ejected | Ejected pilots | the pilots waiting for a rescue, their position, and the credits their ejection cost them |
-| Supply | Supply | your side's routes, factories and deliveries (advanced pilot and game master only) |
+| Supply | Supply | your side's routes, factories and deliveries (pilot and game master only) |
 | Marks | Markpoints | your markpoints (see above) |
 | Weather | Weather | the mission's weather, as its ATIS gives it at sea level (see below) |
 | Tables | Campaign tables | the zones, the players in flight and the missions, as sortable tables |
@@ -286,14 +286,14 @@ A click on a pilot opens his sheet; when he is flying, the map centres on his ai
 
 ## Acting in the mission from the map {#actions}
 
-An advanced pilot, a controller or a game master acts in the running mission from the map.
-A visitor sees none of it.
+A campaign pilot, a controller or a game master acts in the running mission from the map ([who is a pilot](#who)).
+A visitor sees none of it: the top bar tells them the way in: « Rejoignez la VEAF » (join the VEAF) on a private campaign, « Inscrivez-vous sur le site » (sign up on the website) on a public one.
 
 **A right click on the map** (a long press on a touch screen) opens « Commandes en ce point » (Commands at this point):
 
 | Role | Commands at the point |
 |---|---|
-| Advanced pilot, controller | smoke (red, green, blue, white, orange); signal flares (red, green, white, yellow) |
+| Pilot, controller | smoke (red, green, blue, white, orange); signal flares (red, green, white, yellow) |
 | Game master | also: illumination shells and artillery shelling, after a confirmation; tasks (attack, capture, resupply or defence of the nearest zone, and a free task with its order, see [The game master's tasks](admin.en.md#game-master-tasks)) |
 
 A field, at the bottom of the menu, takes any other VEAF marker command.
@@ -309,7 +309,12 @@ Escape or a click elsewhere on the map closes the menu.
 Each purchase asks for a confirmation, with its price.
 
 **What happens in the mission.**
-The mission runs the command as if a pilot had placed it at the same point, at your role's level: a known pilot's for an advanced pilot or a controller, an administrator's for the game master.
+The mission runs the command as if a pilot had placed it at the same point, at your level in game:
+
+- a pilot or a controller has the level their roles on the VEAF Discord give them on the servers, the same as in DCS (the `veaf-pilots.txt` list, exceptions included);
+- without a Discord account linked to the website, they have the base level: the shop and the commands open to all, such as smoke and the signal flare;
+- the game master has an administrator's level.
+
 The rules are those of the game: a command above that level, or reserved in a persistent campaign, is refused.
 The players' side reads in DCS who acted from the website: « Zip (site) : Fumigène rouge ».
 The website tells at the bottom of the screen whether it was done, or why it was refused, then reads the map again.
@@ -326,30 +331,46 @@ The radio panel stays in French.
 
 ## What each profile sees {#profiles}
 
-Your **role on the website** decides what the server sends you.
-A site administrator gives that role, by hand or from your roles on the VEAF Discord.
+What the server sends you depends on who you are ([who is a pilot](#who)).
 
 | Profile | Who | What it shows |
 |---|---|---|
 | Public | everyone, even without an account | zones, front, territory, connections, convoys, players in flight, support, missions, ejected pilots, ranking; your side's credits and stock only |
-| Advanced pilot | campaign "advanced pilot" role | also: your side's units, the **detected** enemy units, what your side knows of the enemy zones (informed or detected, composition), your side's supply |
-| Game master | campaign "game master" role | everything: undetected enemy units, the enemy's supply and resources, why zones are awake, the Real time button |
+| Pilot | a campaign pilot, a controller | also: your side's units, the **detected** enemy units, what your side knows of the enemy zones (informed or detected, composition), your side's supply, the Real time button |
+| Game master | campaign "game master" role | everything: undetected enemy units, the enemy's supply and resources, why zones are awake |
+
+### Who is a pilot {#who}
+
+The campaign's DCS server decides, as in game.
+A campaign is **private** when its DCS server has a password.
+
+| Who | Private campaign | Public campaign |
+|---|---|---|
+| Visitor without an account | Public, and « Rejoignez la VEAF » (join the VEAF) | Public, and « Inscrivez-vous sur le site » (sign up) |
+| Signed-in account, neither cadet nor member | Public, and « Rejoignez la VEAF » | Pilot |
+| Cadet, VEAF member | Pilot | Pilot |
+| Controller | Pilot, with the radar | Pilot, with the radar |
+| Game master | Game master | Game master |
+
+A site administrator gives the "controller" and "game master" roles, by hand or from your roles on the VEAF Discord.
+The old "advanced pilot" role is no longer used: being a cadet or a member is enough.
 
 **The page always opens on the Public profile**, whatever your role.
 To see more, pick your profile in the **Profile** list of the top bar.
 That list only shows when your role gives you more than the public view.
 
-The profile also shows what a lower level sees: a game master can display the advanced pilot view or the public view.
+The profile also shows what a lower level sees: a game master can display the pilot view or the public view.
 A "Preview: … profile" banner recalls it as long as the chosen profile is below your real level.
 The profile never gives more than your role: it only filters what the server sent.
 
 The **Customization** button, right of the profile list, unticks the profile's information one by one (your side's units, detected enemy units, your side's supply…), to lighten the map.
 Neither the profile nor the customization is remembered: both start over at each page load.
 
-## The game master's real time {#realtime}
+## Real time {#realtime}
 
 The normal map follows the save: an aircraft moves on it in jumps of about a minute.
-The game master has one more button in the top bar: **Real time** (an antenna; the word only shows on a wide screen).
+The campaign's pilots, the controller and the game master have one more button in the top bar: **Real time** (an antenna; the word only shows on a wide screen).
+A pilot sees only what their view shows: their side, and the detected enemy aircraft.
 
 Switched on, it asks the mission to send:
 
@@ -364,11 +385,11 @@ Nothing is kept from one visit to the next.
 When nothing arrives from the mission for a few seconds, a banner says so.
 When the server is not running, the button goes off and a banner says why.
 
-The server side is in [The game master's real time](../PERSISTENT_CAMPAIGN.en.md#realtime).
+The server side is in [Real time](../PERSISTENT_CAMPAIGN.en.md#realtime).
 
 ## Radio from the map {#radio}
 
-A member allowed to use the site's radio sees a headset among the map tools.
+Whoever may listen to the radio of the campaign's server sees a headset among the map tools: the rule is that of the [website radio](../../pilot/web-radio.en.md#requirements).
 It opens the live radio on the campaign's SRS server, without leaving the map.
 
 While the radio listens to the campaign's server, the pilot it hears is highlighted on the map: a pulsing green halo around his aircraft, and a microphone.

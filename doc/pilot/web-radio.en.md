@@ -8,9 +8,15 @@ The radio pages of the website are in French only: this page gives each label in
 
 ## What you need {#requirements}
 
-- **An account on the website, signed in.**
-- **The radio right.** A site administrator gives it, by hand or from your roles on the VEAF Discord.
-  Without it, the link to the radio does not show, and the page answers « Vous n'avez pas accès à la radio. » (you have no access to the radio).
+- **An account on the website, signed in.** Without one, the page invites you to sign up on the website for the public servers, and to join the VEAF for the private ones.
+- **The right to use this server's radio.** The DCS server decides, as in game:
+  - on a **private** server (it has a password), VEAF cadets and members listen and talk;
+  - on a **public** server, any signed-in account listens and talks.
+
+  A site administrator can open every server to a guest, by hand or from their roles on the VEAF Discord: the "listen" role alone, or "listen and talk".
+  The page lists only the servers you may listen to; when a private server is left out, it invites you to join the VEAF.
+  On a server where you may not talk, the message form does not offer it, and the live radio has no talk button.
+  An administrator can also ban you from the radio: you keep listening, you lose talking.
 - **A recent browser.** The page checks by itself that the browser can play live radio; otherwise it says so and recommends a recent Chrome, Edge or Firefox.
 - **A microphone, to talk only.** Listening needs none.
   The browser asks for the microphone at the first transmission, not at connection.
@@ -152,7 +158,7 @@ As long as the radio listens to the campaign's server, the coordinates panel of 
 The button tunes the radio at once, with no Appliquer, once the added radios have been applied.
 It is refused during a transmission.
 A message says what was done, or why nothing was: for instance, no VHF frequency known for that airfield, or a pilot missing from SRS whose flight channel the mission does not publish.
-The flight UHF of a pilot missing from SRS is only found with the [game master's real time](../mission-maker/persistent-campaign/site-map.en.md#realtime) on: without it, the map does not know his aircraft's name.
+The flight UHF of a pilot missing from SRS is only found with the [campaign map's real time](../mission-maker/persistent-campaign/site-map.en.md#realtime) on: without it, the map does not know his aircraft's name.
 
 ## Limits {#limits}
 

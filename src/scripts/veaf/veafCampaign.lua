@@ -203,25 +203,19 @@ veafCampaign.DYNAMIC_DEFAULTS = {
     -- flies. `per_base_per_hour` each airfield zone a side holds makes, by the share of its buildings standing when it
     -- has any; `start` and `stock_max`, left out, are computed per side (`veafCampaignLogistics.airStart`, `airCeiling`);
     -- a side concentrates its defence on one base when its CAP cost more than its air stock and
-    -- `concentrate_horizon_minutes` of its air production. Each may be given per side, `{ blue = n, red = n }`
+    -- `concentrate_horizon_minutes` of its air production (30 in the PRD, 15 after ticket 07's simulation: at 30, red
+    -- with half its bases against three fighters was short of CAP 95% of the time and never concentrated). Each may be
+    -- given per side, `{ blue = n, red = n }`
     per_base_per_hour = 120,
-    concentrate_horizon_minutes = 30,
+    concentrate_horizon_minutes = 15,
   },
   -- the V1.5 (tickets 11 to 18)
   -- start, background and factory output raised on 2026-11-17: on the first server evening red ran dry after
   -- 1 h 20 (no raid, SEAD or CAP), its two garrisons taken by helicopter having cost it 128 points of 225
   -- `auto_share`: the percentage of its stock a side's automatic sorties of the PRD of FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12
   -- (the friendly CAP) spend in an hour at most (David, 2026-12-13: "que ça ne vide pas les stocks en boucle")
-  -- `air_share`: the share of a save's single stock (before FEAT-CAMPAIGN-AIR-ECONOMY) that goes to the air stock on load
-  resources = {
-    enabled = true,
-    start = 1000,
-    background_per_hour = 60,
-    reserve = 100,
-    auto_share = 25,
-    air_share = 0.4,
-    prices = {},
-  },
+  -- `air_share`: the percentage of a save's single stock (before FEAT-CAMPAIGN-AIR-ECONOMY) that goes to the air stock on load
+  resources = { enabled = true, start = 1000, background_per_hour = 60, reserve = 100, auto_share = 25, air_share = 40, prices = {} },
   -- `rebuild_seconds`: a destroyed building stays destroyed this long, a supply helicopter notwithstanding
   -- (FEAT-CAMPAIGN-SUPPLY-STAGING 03)
   factory = { buildings = 3, per_hour = 180, types = { "Workshop A", "Tech combine", "Tech hangar A" }, rebuild_seconds = 1800 },

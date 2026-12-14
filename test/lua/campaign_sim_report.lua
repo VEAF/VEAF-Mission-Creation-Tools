@@ -64,17 +64,17 @@ local function evenings()
 end
 
 --- The Oronte server's state on 2026-12-13 (`[CAMPAIGN STATUS]`: blue 8 zones, red 10): the fixture's mission 1 with
---- Minakh and Afrin taken by blue; then red's airbases taken one by one, the front ones first.
+--- Minakh (`Menagh` in the fixture) and Afrin taken by blue; then red's airbases taken one by one, the front ones first.
 local AIR_SCENARIOS = {
-  { "2026-12-13, red 6 bases", { Minakh = "blue", Afrin = "blue" } },
+  { "2026-12-13, red 6 bases", { Menagh = "blue", Afrin = "blue" } },
   {
     "red 3 bases (Taftanaz, Aleppo, Kuweires taken)",
-    { Minakh = "blue", Afrin = "blue", Taftanaz = "blue", Aleppo = "blue", Kuweires = "blue" },
+    { Menagh = "blue", Afrin = "blue", Taftanaz = "blue", Aleppo = "blue", Kuweires = "blue" },
   },
   {
     "red 1 base (Hama left)",
     {
-      Minakh = "blue",
+      Menagh = "blue",
       Afrin = "blue",
       Taftanaz = "blue",
       Aleppo = "blue",

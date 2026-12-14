@@ -104,6 +104,7 @@ class TestTheDynamicBlock:
                 "background_per_hour": 10,
                 "reserve": 50,
                 "auto_share": 40,
+                "air_share": 30,
                 "prices": {"T-72B": 7},
             },
             "cap": ["red", "blue"],
@@ -158,6 +159,7 @@ class TestTheDynamicBlock:
             ({"attacks": ["green"]}, "dynamic.attacks"),
             ({"cap": ["green"]}, "dynamic.cap"),
             ({"resources": {"auto_share": 150}}, "dynamic.resources.auto_share"),
+            ({"resources": {"air_share": 150}}, "dynamic.resources.air_share"),
             ({"players_per_convoy": 0}, "dynamic.players_per_convoy"),
             ({"defended_radius": -1}, "dynamic.defended_radius"),
             ({"helicopter": {"red": "MiG-29A"}}, "dynamic.helicopter"),
@@ -289,6 +291,26 @@ class TestTheAircraft:
         campaign, issues = _parse(head={"mode": "persistent"}, dynamic={"air": {"sweep_chance": 101}})
         assert campaign is None
         assert any("dynamic.air.sweep_chance" in m for m in _errors(issues))
+
+    def test_the_air_stock_settings_take_a_number_or_one_per_side(self) -> None:
+        # FEAT-CAMPAIGN-AIR-ECONOMY: the air stock is made by the airbases, and each side may have its own figures
+        settings = {
+            "start": {"blue": 400, "red": 250},
+            "per_base_per_hour": 120,
+            "stock_max": {"red": 300},
+            "concentrate_horizon_minutes": 15,
+        }
+        air = _persistent(dynamic={"air": settings}).dynamic["air"]
+        assert {key: air[key] for key in settings} == settings
+
+    @pytest.mark.parametrize(
+        "setting",
+        ["start", "per_base_per_hour", "stock_max", "concentrate_horizon_minutes"],
+    )
+    def test_a_negative_air_stock_setting_is_refused(self, setting: str) -> None:
+        campaign, issues = _parse(head={"mode": "persistent"}, dynamic={"air": {setting: {"red": -1}}})
+        assert campaign is None
+        assert any(f"dynamic.air.{setting}" in m for m in _errors(issues))
 
 
 class TestTheDataTable:

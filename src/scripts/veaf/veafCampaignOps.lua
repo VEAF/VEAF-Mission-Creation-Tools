@@ -1793,8 +1793,10 @@ local function capsToPay(side)
 end
 
 --- Decide whether a side concentrates its defence (FEAT-CAMPAIGN-AIR-ECONOMY 05): it starts when the CAP it keeps up
---- cost more than its air stock and `air.concentrate_horizon_minutes` of its air production, and stops when its air
---- stock alone pays them and keeps its reserve — the gap between the two keeps it from flickering. Its priority base
+--- cost more than what its air stock can pay — above `resources.reserve`, which a sortie keeps — and
+--- `air.concentrate_horizon_minutes` of its air production, and stops when its air stock alone pays them above the
+--- reserve — the gap between the two keeps it from flickering. The reserve counts since ticket 07's simulation: a sortie
+--- never takes the stock under it, so a rule on the bare stock almost never started. Its priority base
 --- stays the same while it lasts, unless the side loses it. Said in dcs.log, `[CAMPAIGN DECISION]`, when it changes.
 --- @param side string
 --- @return string|nil the priority base's name while it concentrates
@@ -1814,7 +1816,7 @@ function veafCampaignOps.reviewConcentration(side)
   if current then
     short = stock < price + veafCampaign.setting("resources", "reserve")
   else
-    short = price > stock + horizon
+    short = price > stock - veafCampaign.setting("resources", "reserve") + horizon
   end
   local base = nil
   if short then

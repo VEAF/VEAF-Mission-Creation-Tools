@@ -4990,12 +4990,14 @@ end
 -- the concentration
 
 function TestCampaignAirEconomy:test_a_side_short_of_air_concentrates_on_a_base_and_leaves_with_a_margin()
-  -- one CAP wanted (60): concentrates below 60 - 30 min of 120/h = 0, so with a debt; leaves at 60 + the reserve
+  -- one CAP wanted (60), no horizon: concentrates under 60 above the reserve, leaves at 60 above it
   start({ air = { concentrate_horizon_minutes = 0 } })
-  veafCampaignLogistics.airStocks.red = 59
+  veafCampaignLogistics.airStocks.red = 160
+  luaunit.assertNil(veafCampaignOps.reviewConcentration("red"))
+  veafCampaignLogistics.airStocks.red = 159
   luaunit.assertEquals(veafCampaignOps.reviewConcentration("red"), "Senaki")
   luaunit.assertEquals(veafCampaignOps.priorityBase("red"), "Senaki")
-  veafCampaignLogistics.airStocks.red = 100
+  veafCampaignLogistics.airStocks.red = 159
   luaunit.assertEquals(veafCampaignOps.reviewConcentration("red"), "Senaki", "not yet the CAP and its reserve")
   veafCampaignLogistics.airStocks.red = 160
   luaunit.assertNil(veafCampaignOps.reviewConcentration("red"))
@@ -5004,9 +5006,13 @@ end
 
 function TestCampaignAirEconomy:test_the_horizon_counts_the_air_production_to_come()
   start()
-  veafCampaignLogistics.airStocks.red = 0
-  -- 30 min of Senaki's 120/h pay the one CAP wanted
+  -- 30 above the reserve, and 15 min of Senaki's 120/h, pay the one CAP wanted
+  veafCampaignLogistics.airStocks.red = 130
   luaunit.assertNil(veafCampaignOps.reviewConcentration("red"))
+  veafCampaignLogistics.airStocks.red = 129
+  luaunit.assertEquals(veafCampaignOps.reviewConcentration("red"), "Senaki")
+  veafCampaignOps.concentration.red = nil
+  veafCampaignLogistics.airStocks.red = 130
   veafCampaign.zones["Senaki"].entry.owner = "blue"
   luaunit.assertNil(veafCampaignOps.reviewConcentration("red"), "no airbase left: nothing to concentrate on")
 end

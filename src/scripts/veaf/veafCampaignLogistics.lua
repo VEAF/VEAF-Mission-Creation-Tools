@@ -1769,9 +1769,9 @@ function veafCampaignLogistics.load(saved)
       local airStock = type(saved.air_stocks) == "table" and tonumber(saved.air_stocks[side])
       if stock and not airStock then
         -- a save of the single stock (before FEAT-CAMPAIGN-AIR-ECONOMY): split by `resources.air_share`
-        airStock = math.floor(stock * veafCampaign.setting("resources", "air_share") + 0.5)
+        airStock = math.floor(stock * veafCampaign.setting("resources", "air_share") / 100 + 0.5)
         logger():info(
-          "%s's single stock of %d points is split on load: %d to its air stock, %d to its ground stock (resources.air_share %s)",
+          "%s's single stock of %d points is split on load: %d to its air stock, %d to its ground stock (resources.air_share %s%%)",
           side,
           stock,
           airStock,

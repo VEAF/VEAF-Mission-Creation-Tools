@@ -204,6 +204,8 @@ _SCHEMA: dict[str, Check | dict[str, Check]] = {
         "background_per_hour": _natural_or_sides,
         "reserve": _natural,
         "auto_share": _percent,
+        # the percentage of a save's single stock that goes to the air stock on load (FEAT-CAMPAIGN-AIR-ECONOMY)
+        "air_share": _percent,
         "prices": _counts,
     },
     "factory": {"buildings": _positive, "per_hour": _natural, "types": _statics, "rebuild_seconds": _natural},
@@ -260,6 +262,11 @@ _AIR_SETTINGS: dict[str, Check] = {
     "sweep_chance": _percent,
     "sweep_cooldown_seconds": _natural,
     "skill": lambda value: value in SKILLS,
+    # the air stock (FEAT-CAMPAIGN-AIR-ECONOMY): a number for both sides, or one per side
+    "start": _natural_or_sides,
+    "per_base_per_hour": _natural_or_sides,
+    "stock_max": _natural_or_sides,
+    "concentrate_horizon_minutes": _natural_or_sides,
 }
 
 

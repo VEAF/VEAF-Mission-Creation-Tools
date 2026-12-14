@@ -1,6 +1,6 @@
 # 04 — The airspaces in LotATC on the VEAF servers
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 Repositories: VMCT (the export), `VEAF-Servers` (the deployment).
 

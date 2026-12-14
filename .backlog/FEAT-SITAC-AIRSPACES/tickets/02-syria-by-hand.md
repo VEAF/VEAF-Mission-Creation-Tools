@@ -1,6 +1,6 @@
 # 02 — Syrian CTRs drawn by hand from a source
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 Repository: VMCT (data, in the format of ticket 01).
 

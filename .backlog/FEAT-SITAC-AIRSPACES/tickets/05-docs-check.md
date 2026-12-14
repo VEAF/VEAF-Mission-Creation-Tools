@@ -1,6 +1,6 @@
 # 05 — Documentation and the check
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 Repositories: VMCT (`doc/`, FR and EN), `VEAF/website-2026` (the campaign map's help page).
 

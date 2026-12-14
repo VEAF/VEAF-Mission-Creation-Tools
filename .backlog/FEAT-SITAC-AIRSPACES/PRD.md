@@ -1,6 +1,6 @@
 # FEAT-SITAC-AIRSPACES — real airspaces (CTR, TMA, restricted zones) on the SITAC and in LotATC
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 Origin: David, 2026-12-14, after the airfield diagrams (FEAT-SITAC-AIRFIELD-DIAGRAMS): « pour les zones ATC, ça serait pas mal de reprendre les infos réelles (cartes VAC et APPR) », then « comment fait LotATC ? », then « a+b ».
 

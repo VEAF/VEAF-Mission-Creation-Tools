@@ -2215,7 +2215,7 @@ function veafCampaignEconomy.websiteAction(request)
     ok, reason, message = false, "refused", veaf.t("campaign.gm_task.over")
   elseif level < 0 then
     -- no level, or a negative one: acts on nothing, even a command open to all (the bot refuses a visitor first).
-    -- Level 0 is the website's base pilot (FEAT-CAMPAIGN-SITAC-ACCESS): he runs what a player with no level runs in
+    -- Level 0 is the website's base pilot (FEAT-CAMPAIGN-SITAC-ACCESS): it runs what a player with no level runs in
     -- game, the shop and the open marker commands; each secured command checks its own level in `executeAs`.
     ok, reason, message = false, "level", veaf.t("campaign.website.refused_level")
   else

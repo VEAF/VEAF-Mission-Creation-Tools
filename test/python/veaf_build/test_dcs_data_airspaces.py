@@ -1,4 +1,4 @@
-"""Tests for the airspace files of the SITAC and LotATC (FEAT-SITAC-AIRSPACES tickets 01, 02 and 04).
+"""Tests for the airspace files of the SITAC (FEAT-SITAC-AIRSPACES tickets 01 and 02).
 
 The openAIP API is stubbed at the HTTP level: a local server answers what the real one would, so the client's
 paging, headers, errors and retries run for real.
@@ -227,7 +227,7 @@ def test_unclassified_and_missing_class_write_no_class() -> None:
 
 
 def test_an_airspace_filed_under_two_countries_is_written_once() -> None:
-    theatre = A.Theatre("Caucasus", ["GE", "RU"], "(?i)caucasus", BOX)
+    theatre = A.Theatre("Caucasus", ["GE", "RU"], BOX)
     raw = {"GE": [_item("same", 4, INSIDE)], "RU": [_item("same", 4, INSIDE), _item("b", 7, INSIDE)]}
     data = A.theatre_file(theatre, raw, ["2026-12-14", "2026-12-13"])
     assert len(data["airspaces"]) == 2
@@ -329,19 +329,18 @@ def test_a_zone_off_its_airfield_is_measured() -> None:
 
 
 def _theatres() -> dict[str, A.Theatre]:
-    return {"Caucasus": A.Theatre("Caucasus", ["GE"], "(?i)caucasus", BOX)}
+    return {"Caucasus": A.Theatre("Caucasus", ["GE"], BOX)}
 
 
 def test_the_written_files_never_carry_the_key(tmp_path: Path, api: tuple[_Api, str]) -> None:
     state, url = api
     state.pages["GE"] = [[_item("a", 4, INSIDE), _item("b", 10, INSIDE), _item("c", 7, OUTSIDE)]]
-    out, cache, lotatc = tmp_path / "out", tmp_path / "cache", tmp_path / "lotatc"
+    out, cache = tmp_path / "out", tmp_path / "cache"
     hand = _hand(tmp_path, [])
     written = A.build_files([], out, cache, client=_client(url), theatres=_theatres(), hand_file=hand)
-    written += A.write_lotatc_files([], lotatc, out, theatres=_theatres())
     written += A.merge_files([], out, theatres=_theatres(), hand_file=hand)
     files = [p for p in tmp_path.rglob("*") if p.is_file()]
-    assert len(files) >= 3
+    assert len(files) >= 2
     assert all(KEY not in p.read_text(encoding="utf-8") for p in files)
     assert A.count_by_type(written[0]) == {"CTR": 1}
 
@@ -367,59 +366,16 @@ def test_the_theatre_table_gives_every_theatre_a_box_and_leaves_out_the_period_t
         "Caucasus", "Syria", "SinaiMap", "PersianGulf", "Afghanistan", "Nevada", "Kola", "Falklands", "MarianaIslands"
     }  # fmt: skip
     for theatre in theatres.values():
-        assert theatre.countries and re.compile(theatre.lotatc_mission)
+        assert theatre.countries
         min_lat, min_lon, max_lat, max_lon = theatre.box
         assert min_lat < max_lat and min_lon < max_lon
 
 
 def test_a_theatre_without_a_box_is_refused(tmp_path: Path) -> None:
     table = tmp_path / "t.yaml"
-    table.write_text("theatres:\n  Atlantis: {countries: [XX], lotatc_mission: x}\n", encoding="utf-8")
+    table.write_text("theatres:\n  Atlantis: {countries: [XX]}\n", encoding="utf-8")
     with pytest.raises(A.AirspacesError, match="no box"):
         A.load_theatres(table)
-
-
-# ----------------------------------------------------------------------------------------------------- LotATC
-
-
-def test_the_limits_read_as_a_controller_reads_them() -> None:
-    assert A.format_limit({"value": 0, "unit": "ft", "ref": "GND"}) == "GND"
-    assert A.format_limit({"value": 95, "unit": "FL", "ref": "STD"}) == "FL95"
-    assert A.format_limit({"value": 5000, "unit": "ft", "ref": "MSL"}) == "5000 ft MSL"
-    assert A.format_limit({"value": 1500, "unit": "ft", "ref": "GND"}) == "1500 ft AGL"
-    assert A.format_limit({"value": 0, "unit": "ft", "ref": "UNL"}) == "UNL"
-    assert A.format_limit(None) == "?"
-
-
-def test_the_lotatc_file_follows_the_draw_json_format() -> None:
-    theatre = A.Theatre("Caucasus", ["GE"], "(?i)caucasus", BOX)
-    data = A.theatre_file(theatre, {"GE": [_item("a", 4, INSIDE, name="KUTAISI CTR"), _item("b", 1, INSIDE)]}, ["d"])
-    data["airspaces"][1]["ceiling"] = {"value": 0, "unit": "ft", "ref": "UNL"}
-    data["airspaces"][1]["floor"] = {"value": 1000, "unit": "ft", "ref": "GND"}
-    lotatc = A.lotatc_file(data, theatre.lotatc_mission)
-    # the top level of the annex: drawings, enable (a string), format, and the mission filter
-    assert (lotatc["enable"], lotatc["format"], lotatc["mission"]) == ("true", 3, "(?i)caucasus")
-    assert "openAIP (CC BY-NC 4.0)" in lotatc["author"]
-    ctr = next(d for d in lotatc["drawings"] if d["name"] == "KUTAISI CTR")
-    assert ctr["type"] == "polygon" and len(ctr["points"]) >= 3
-    assert set(ctr["points"][0]) == {"latitude", "longitude"}
-    assert re.fullmatch(r"\{[0-9a-f-]{36}\}", ctr["id"])
-    assert re.fullmatch(r"#[0-9a-f]{8}", ctr["color"]) and re.fullmatch(r"#[0-9a-f]{8}", ctr["colorBg"])
-    assert ctr["visible"] is True and ctr["shared"] is False
-    assert (ctr["floorAltitude"], ctr["ceilAltitude"]) == (0, round(9500 * 0.3048))
-    assert "CTR D GND - FL95" in ctr["text"] and "openAIP" in ctr["description"]
-    restricted = next(d for d in lotatc["drawings"] if d["name"] == "ZONE")
-    assert "floorAltitude" not in restricted and "ceilAltitude" not in restricted  # AGL and unlimited
-    assert all(d["type"] != "layer" for d in lotatc["drawings"])  # LotATC 2 drops nested groups
-    assert re.search(lotatc["mission"], "VEAF_OpenTraining_Caucasus_ICAO_UGTB_20261214")
-    assert not re.search(lotatc["mission"], "VEAF_OpenTraining_Syria_ICAO_LTAG_20261214")
-
-
-def test_the_metres_of_a_limit_in_metres() -> None:
-    theatre = A.Theatre("Caucasus", ["GE"], "x", BOX)
-    item = _item("a", 4, INSIDE, upperLimit={"value": 1500, "unit": 0, "referenceDatum": 1})
-    lotatc = A.lotatc_file(A.theatre_file(theatre, {"GE": [item]}, ["d"]), "x")
-    assert lotatc["drawings"][0]["ceilAltitude"] == 1500
 
 
 def test_the_written_json_is_one_airspace_per_line_and_reads_back(tmp_path: Path) -> None:
@@ -442,7 +398,7 @@ def test_the_committed_theatre_files_are_those_of_the_table_and_hold_the_syrian_
 
 def test_norway_unquoted_is_caught(tmp_path: Path) -> None:
     table = tmp_path / "t.yaml"
-    table.write_text("theatres:\n  Kola: {countries: [NO, FI], lotatc_mission: kola}\n", encoding="utf-8")
+    table.write_text("theatres:\n  Kola: {countries: [NO, FI]}\n", encoding="utf-8")
     with pytest.raises(A.AirspacesError, match="not ISO country codes"):
         A.load_theatres(table)
 
@@ -464,18 +420,6 @@ def test_a_dense_outline_is_simplified_and_keeps_its_shape() -> None:
 
 
 # ------------------------------------------------------------------------------------------------- the commands
-
-
-def test_the_lotatc_command_writes_every_theatre(tmp_path: Path) -> None:
-    from typer.testing import CliRunner
-
-    from veaf_build.cli import app
-
-    result = CliRunner().invoke(app, ["airspaces-lotatc", "--output", str(tmp_path), "--theatre", "Syria"])
-    assert result.exit_code == 0, result.output
-    data = json.loads((tmp_path / "VEAF-Airspaces-Syria.json").read_text(encoding="utf-8"))
-    assert re.search(data["mission"], "Campagne_Oronte") and re.search(data["mission"], "VEAF_Foothold_Syria_ICAO_LCRA")
-    assert any(d["name"] == "ALEPPO CTR" for d in data["drawings"])
 
 
 def test_the_merge_command_reports_each_hand_zone_offset(tmp_path: Path) -> None:

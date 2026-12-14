@@ -1,6 +1,8 @@
 # 04 — The airspaces in LotATC on the VEAF servers
 
-Status: 🔄 in-progress
+Status: 🚫 wontfix
+
+Why: David, 2026-12-14: the controllers work on the website's SITAC map, not in LotATC; the LotATC part was never asked for and goes against that vision (it was added to the lot by the session that wrote it). The export was removed from VMCT #1503 before it merged; VEAF/VEAF-Servers#64 was reverted and its 54 files removed from the servers.
 
 Repositories: VMCT (the export), `VEAF-Servers` (the deployment).
 

@@ -1,7 +1,6 @@
 # The real airspaces
 
 The campaign map of the VEAF website has an "Espaces aériens" layer, off by default: the theatre's real CTRs, TMAs, CTAs, ATZs and restricted areas.
-The blue controllers of the VEAF servers get them in LotATC too.
 DCS knows no airspace: they come from openAIP, and for Syria from the AIP, redrawn by hand.
 
 This page says where the zones come from, how the files are produced, and how to add or correct one.
@@ -37,7 +36,7 @@ For the others they are today's too, not those of a mission's period.
 ## Licence and attribution {#licence}
 
 openAIP's data are under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): they may be shared and redrawn, citing openAIP, for no commercial use.
-The website and LotATC show « Espaces aériens : openAIP (CC BY-NC 4.0) ».
+The website shows « Espaces aériens : openAIP (CC BY-NC 4.0) ».
 
 The Syrian and Lebanese AIPs are official publications without a licence ("all rights reserved").
 Their limits, which are facts, are copied and their source is credited; the document itself is neither copied nor republished.
@@ -114,22 +113,3 @@ After a regeneration, copy the changed files into the website's clone and open a
 ```powershell
 Copy-Item "veaf_build\dcs_data\airspaces\airspaces-*.json" "D:\dev\_VEAF\website-2026\frontend\public\airspaces\"
 ```
-
-## LotATC {#lotatc}
-
-LotATC ships no airspace, but loads by itself, when a mission starts, the drawings placed in `Saved Games\<instance>\Mods\services\LotAtc\userdb\drawings\blue\` (or `red`).
-The command writes one LotATC drawing file per theatre, from the committed files, with no key:
-
-```powershell
-poetry run veaf-build airspaces-lotatc --output build\lotatc
-```
-
-Each `VEAF-Airspaces-<Theatre>.json` file follows LotATC's drawing JSON format (the manual's "Draw JSON Format" annex):
-
-- a list of polygons, with no group (a LotATC 2 client drops nested groups);
-- each zone's label gives its type, class, floor and ceiling; its description, its frequencies and its source;
-- the `mission` field is the regular expression the mission's name must match, taken from `airspaces.yaml` (`lotatc_mission`): a controller on Caucasus does not get Syria's zones;
-- the `author` field carries the attribution.
-
-Deploying to the VEAF servers goes through the `VEAF-Servers` repository and its sync: only the blue side gets them.
-Red's controllers are AI or game masters.

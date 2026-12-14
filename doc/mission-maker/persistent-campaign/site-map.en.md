@@ -194,8 +194,6 @@ These are today's zones, not those of the mission's period.
 The layer shows neither approach procedures, nor VFR entry points, nor when a restricted area is active.
 The period theatres (Cold War Germany, Normandy, The Channel, Marianas 1944) have no such layer.
 
-The blue controllers of the VEAF servers have the same zones in LotATC.
-
 ## Coordinates {#coordinates}
 
 **Under the cursor.**

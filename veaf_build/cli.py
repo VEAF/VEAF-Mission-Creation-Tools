@@ -665,7 +665,7 @@ def airspaces(
 ) -> None:
     """Write one airspace file per theatre: openAIP's zones clipped to the theatre, plus the hand-drawn ones.
 
-    For the website's SITAC layer and LotATC (FEAT-SITAC-AIRSPACES). See doc/developer/airspaces.md.
+    For the website's SITAC layer (FEAT-SITAC-AIRSPACES). See doc/developer/airspaces.md.
     """
     logger.set_verbose(verbose)
     from veaf_build.dcs_data import airspaces as spaces
@@ -693,25 +693,6 @@ def airspaces(
         shown = "airfield not found" if offset is None else f"{offset:.1f} NM"
         console.print(f"  hand zone {zone} ↔ {airfield}: {shown} {flag}")
     console.print(f"[green]✓ {len(written)} airspace file(s) → {folder}[/green]")
-
-
-@app.command(name="airspaces-lotatc")
-def airspaces_lotatc(
-    output: str = typer.Option("build/lotatc", "--output", help="Folder the LotATC drawing files are written to."),
-    theatre: list[str] = typer.Option([], "--theatre", help="A theatre to write (repeatable; default: every one)."),
-    verbose: bool = typer.Option(False, help=VERBOSE_HELP),
-) -> None:
-    """Write one LotATC drawing file per theatre from the committed airspace files (FEAT-SITAC-AIRSPACES).
-
-    The files go to Mods/services/LotAtc/userdb/drawings/blue/ on a server; see doc/developer/airspaces.md.
-    """
-    logger.set_verbose(verbose)
-    from veaf_build.dcs_data import airspaces as spaces
-
-    written = spaces.write_lotatc_files(theatre, Path(output))
-    for path in written:
-        console.print(f"  {path.name:<40} {path.stat().st_size / 1e3:7.1f} kB")
-    console.print(f"[green]✓ {len(written)} LotATC file(s) → {output}[/green]")
 
 
 @app.command(name="terrain-data")

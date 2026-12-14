@@ -194,8 +194,6 @@ Ces zones sont celles d'aujourd'hui, pas celles de l'époque de la mission.
 La couche ne montre ni les procédures d'approche, ni les points d'entrée VFR, ni les horaires d'activation des zones réglementées.
 Les théâtres d'époque (Allemagne de la guerre froide, Normandie, La Manche, Mariannes 1944) n'ont pas cette couche.
 
-Les contrôleurs bleus des serveurs VEAF ont les mêmes zones dans LotATC.
-
 ## Les coordonnées {#coordinates}
 
 **Sous la souris.**

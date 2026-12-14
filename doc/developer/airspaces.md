@@ -1,7 +1,6 @@
 # Les espaces aériens réels
 
 La carte de campagne du site VEAF a une couche « Espaces aériens », éteinte par défaut : les CTR, TMA, CTA, ATZ et zones réglementées réelles du théâtre.
-Les contrôleurs bleus des serveurs VEAF les retrouvent dans LotATC.
 DCS ne connaît aucun espace aérien : ils viennent d'openAIP, et pour la Syrie, de l'AIP dessiné à la main.
 
 Cette page dit d'où viennent les zones, comment les fichiers sont produits, et comment les ajouter ou les corriger.
@@ -37,7 +36,7 @@ Pour les autres, ce sont aussi ceux d'aujourd'hui, pas ceux de l'époque d'une m
 ## La licence et l'attribution {#licence}
 
 Les données d'openAIP sont sous licence [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) : on peut les partager et les redessiner, en citant openAIP, sans usage commercial.
-Le site et LotATC affichent « Espaces aériens : openAIP (CC BY-NC 4.0) ».
+Le site affiche « Espaces aériens : openAIP (CC BY-NC 4.0) ».
 
 Les AIP syrien et libanais sont des publications officielles sans licence (« tous droits réservés »).
 On recopie leurs limites, qui sont des faits, et on cite la source ; on ne recopie ni ne republie le document.
@@ -114,22 +113,3 @@ Après une régénération, copier les fichiers changés dans la copie du site e
 ```powershell
 Copy-Item "veaf_build\dcs_data\airspaces\airspaces-*.json" "D:\dev\_VEAF\website-2026\frontend\public\airspaces\"
 ```
-
-## LotATC {#lotatc}
-
-LotATC ne livre aucun espace aérien, mais charge tout seul, au démarrage d'une mission, les dessins posés dans `Saved Games\<instance>\Mods\services\LotAtc\userdb\drawings\blue\` (ou `red`).
-La commande écrit un fichier de dessin LotATC par théâtre, depuis les fichiers commités, sans clé :
-
-```powershell
-poetry run veaf-build airspaces-lotatc --output build\lotatc
-```
-
-Chaque fichier `VEAF-Airspaces-<Théâtre>.json` suit le format JSON de dessin de LotATC (annexe « Draw JSON Format » du manuel) :
-
-- une liste de polygones, sans groupe (un client LotATC 2 perd les groupes imbriqués) ;
-- l'étiquette de chaque zone donne son type, sa classe, son plancher et son plafond ; sa description, ses fréquences et sa source ;
-- le champ `mission` est l'expression régulière que le nom de la mission doit vérifier, prise dans `airspaces.yaml` (`lotatc_mission`) : un contrôleur sur le Caucase ne reçoit pas les zones de la Syrie ;
-- le champ `author` porte l'attribution.
-
-Le déploiement sur les serveurs VEAF passe par le dépôt `VEAF-Servers` et sa synchronisation : seul le camp bleu les reçoit.
-Les contrôleurs rouges sont des IA ou des maîtres du jeu.

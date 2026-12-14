@@ -1,4 +1,4 @@
-"""Real airspaces per theatre, for the website's SITAC and for LotATC (FEAT-SITAC-AIRSPACES).
+"""Real airspaces per theatre, for the website's SITAC (FEAT-SITAC-AIRSPACES).
 
 DCS knows no airspace. This module takes them from two sources and writes one file per theatre:
 
@@ -10,9 +10,8 @@ DCS knows no airspace. This module takes them from two sources and writes one fi
 
 The files are frozen in ``airspaces/airspaces-<Theatre>.json``: the website and the servers never call openAIP,
 and the API key stays on the PC that fetched (``--api-key``, ``OPENAIP_API_KEY`` or ``~/.openaip-key``).
-:func:`lotatc_file` turns a theatre file into a LotATC drawing file (LotATC manual, annex "Draw JSON Format").
 
-Run via ``veaf-build airspaces`` and ``veaf-build airspaces-lotatc``; see ``doc/developer/airspaces.md``.
+Run via ``veaf-build airspaces``; see ``doc/developer/airspaces.md``.
 """
 
 from __future__ import annotations
@@ -22,7 +21,6 @@ import json
 import math
 import os
 import time
-import uuid
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -446,13 +444,11 @@ class Theatre:
     Attributes:
         name: The DCS theatre name.
         countries: The ISO codes openAIP is asked for.
-        lotatc_mission: The regular expression of the LotATC file's ``mission`` key.
         box: The clipping box.
     """
 
     name: str
     countries: list[str]
-    lotatc_mission: str
     box: Box
 
 
@@ -480,9 +476,7 @@ def load_theatres(theatres_file: Path = THEATRES_FILE, bounds_file: Path = BOUND
         b = bounds.get(name.lower())
         if b is None:
             raise AirspacesError(f"{name} has no box in {bounds_file.name}")
-        theatres[name] = Theatre(
-            name, list(countries), entry["lotatc_mission"], (b["min_lat"], b["min_lon"], b["max_lat"], b["max_lon"])
-        )
+        theatres[name] = Theatre(name, list(countries), (b["min_lat"], b["min_lon"], b["max_lat"], b["max_lon"]))
     return theatres
 
 
@@ -626,18 +620,17 @@ def write_json(data: Mapping[str, Any], path: Path) -> Path:
     """Write a compact JSON file (one airspace per line, so a diff stays readable).
 
     Args:
-        data: A theatre file or a LotATC file.
+        data: A theatre file.
         path: Where.
 
     Returns:
         The path.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
-    head = {k: v for k, v in data.items() if k not in ("airspaces", "drawings")}
-    listed = "airspaces" if "airspaces" in data else "drawings"
-    body = ",\n".join(json.dumps(item, ensure_ascii=False, separators=(",", ":")) for item in data[listed])
+    head = {k: v for k, v in data.items() if k != "airspaces"}
+    body = ",\n".join(json.dumps(item, ensure_ascii=False, separators=(",", ":")) for item in data["airspaces"])
     text = json.dumps(head, ensure_ascii=False, separators=(",", ":"))[:-1]
-    text += f',"{listed}":[\n{body}\n]}}\n' if body else f',"{listed}":[]}}\n'
+    text += f',"airspaces":[\n{body}\n]}}\n' if body else ',"airspaces":[]}\n'
     path.write_text(text, encoding="utf-8", newline="\n")
     return path
 
@@ -668,118 +661,6 @@ def hand_zone_offsets(
         offset = None if match is None else distance_nm(centre, (float(match["lat"]), float(match["lon"])))
         out.append((zone["name"], airfield, offset))
     return out
-
-
-# ------------------------------------------------------------------------------------------------------- LotATC
-
-#: Line colour, fill colour (``#AARRGGBB``), brush (1 solid) and line style (1 solid, 2 dash) per type.
-_LOTATC_STYLE: dict[str, tuple[str, str, int]] = {
-    "CTR": ("#ff2f6fff", "#142f6fff", 1),
-    "MCTR": ("#ff2f6fff", "#142f6fff", 2),
-    "ATZ": ("#ff2fb0ff", "#102fb0ff", 1),
-    "MATZ": ("#ff2fb0ff", "#102fb0ff", 2),
-    "TMA": ("#ff9a6fff", "#00000000", 1),
-    "CTA": ("#ff9a6fff", "#00000000", 2),
-    "R": ("#ffff3b30", "#22ff3b30", 1),
-    "P": ("#ffd00000", "#33d00000", 1),
-    "D": ("#ffffa000", "#18ffa000", 2),
-    "TRA": ("#ffb040ff", "#10b040ff", 2),
-    "TSA": ("#ffb040ff", "#10b040ff", 2),
-}
-_FT = 0.3048
-
-
-def format_limit(limit: Mapping[str, Any] | None) -> str:
-    """A vertical limit as a controller reads it: ``GND``, ``FL95``, ``5000 ft MSL``, ``1500 ft AGL``.
-
-    Args:
-        limit: ``{value, unit, ref}``.
-
-    Returns:
-        The text; ``?`` when unknown.
-    """
-    if not limit:
-        return "?"
-    value, unit, ref = limit.get("value", 0), limit.get("unit", "ft"), limit.get("ref", "MSL")
-    if ref == "UNL":
-        return "UNL"
-    if unit == "FL":
-        return f"FL{value}"
-    if ref == "GND" and not value:
-        return "GND"
-    return f"{value} {unit} {'AGL' if ref == 'GND' else ref}"
-
-
-def _metres(limit: Mapping[str, Any] | None) -> float | None:
-    """A limit in metres for LotATC's ``floorAltitude``/``ceilAltitude``; ``None`` when not above sea level."""
-    if not limit:
-        return None
-    value, unit, ref = float(limit.get("value", 0)), limit.get("unit", "ft"), limit.get("ref", "MSL")
-    if ref == "UNL":
-        return None
-    if unit == "FL":
-        return round(value * 100 * _FT)
-    if ref == "GND":
-        return 0 if value == 0 else None
-    return round(value * _FT if unit == "ft" else value)
-
-
-def lotatc_file(theatre_data: Mapping[str, Any], mission: str) -> dict[str, Any]:
-    """A LotATC drawing file for one theatre (annex "Draw JSON Format": ``drawings``, ``enable``, ``mission``).
-
-    The drawings are a flat list of polygons, no group: a LotATC 2 client drops nested groups. Each carries its
-    limits in its label and the source in its description; the file's ``author`` carries the attribution.
-
-    Args:
-        theatre_data: A theatre file.
-        mission: The regular expression the mission's name must match.
-
-    Returns:
-        The file, ready for ``userdb/drawings/blue/``.
-    """
-    sources = theatre_data["sources"]
-    drawings = []
-    for index, zone in enumerate(theatre_data["airspaces"]):
-        color, fill, line = _LOTATC_STYLE.get(zone["type"], ("#ffffffff", "#00000000", 1))
-        limits = f"{format_limit(zone['floor'])} - {format_limit(zone['ceiling'])}"
-        kind = zone["type"] + (f" {zone['class']}" if zone.get("class") else "")
-        freqs = " ".join(f"{f['name']} {f['mhz']}".strip() for f in zone.get("frequencies", []))
-        source = sources.get(zone["source"], {})
-        drawing: dict[str, Any] = {
-            "type": "polygon",
-            "id": "{"
-            + str(uuid.uuid5(uuid.NAMESPACE_URL, f"veaf-airspace/{theatre_data['theatre']}/{index}/{zone['name']}"))
-            + "}",
-            "name": zone["name"],
-            "text": f"{zone['name']}\n{kind} {limits}",
-            "description": f"{kind} {limits} {freqs}".strip()
-            + f" — {source.get('attribution') or source.get('name', '')}",
-            "author": "VEAF",
-            "timestamp": "",
-            "visible": True,
-            "shared": False,
-            "color": color,
-            "colorBg": fill,
-            "brushStyle": 1,
-            "lineStyle": line,
-            "lineWidth": 1,
-            "font": {"color": color, "font": "LotAtc Sans"},
-            "points": [{"latitude": lat, "longitude": lon} for lat, lon in zone["polygon"]],
-        }
-        floor, ceiling = _metres(zone["floor"]), _metres(zone["ceiling"])
-        if floor is not None:
-            drawing["floorAltitude"] = floor
-        if ceiling is not None:
-            drawing["ceilAltitude"] = ceiling
-        drawings.append(drawing)
-    attribution = "; ".join(s.get("attribution") or f"{s.get('name')} ({s.get('date')})" for s in sources.values())
-    return {
-        "author": f"VEAF - {attribution}",
-        "enable": "true",
-        "format": 3,
-        "mission": mission,
-        "drawings": drawings,
-    }
 
 
 # ---------------------------------------------------------------------------------------------- the commands
@@ -861,32 +742,6 @@ def merge_files(
         if path.is_file():
             data = json.loads(path.read_text(encoding="utf-8"))
             written.append(write_json(merge_hand_zones(data, sources, zones), path))
-    return written
-
-
-def write_lotatc_files(
-    names: Iterable[str],
-    output: Path,
-    source_dir: Path = DEFAULT_OUTPUT_DIR,
-    theatres: Mapping[str, Theatre] | None = None,
-) -> list[Path]:
-    """One LotATC drawing file per theatre, from the committed theatre files.
-
-    Args:
-        names: The theatres; every one when empty.
-        output: Where the ``VEAF-Airspaces-<Theatre>.json`` files go (``userdb/drawings/blue/`` on a server).
-        source_dir: The committed theatre files.
-        theatres: The theatre table, for each one's ``lotatc_mission``.
-
-    Returns:
-        The written files.
-    """
-    written = []
-    for theatre in _selected(theatres or load_theatres(), names):
-        data = json.loads((source_dir / f"airspaces-{theatre.name}.json").read_text(encoding="utf-8"))
-        written.append(
-            write_json(lotatc_file(data, theatre.lotatc_mission), output / f"VEAF-Airspaces-{theatre.name}.json")
-        )
     return written
 
 

@@ -609,6 +609,7 @@ def _capture_each_theatre(
             path, records, tacans = session.capture_theatre(
                 lambda code: bridge.run_in("gui", code, timeout=60.0), theatre, install
             )
+            runway_path, runway_count = session.capture_runways(lambda code: bridge.run(code, timeout=60.0), theatre)
         except (TimeoutError, ValueError, RuntimeError) as exc:
             console.print(f"[red]✗ {exc}[/red]")
             console.print("[yellow]The maps captured so far are kept; run the same command again to resume.[/yellow]")
@@ -616,7 +617,8 @@ def _capture_each_theatre(
         sources = {s: sum(1 for r in records if r["source"] == s) for s in ("terrain", "radio", "none")}
         console.print(
             f"[green]✓ {theatre}: {len(records)} airfields (terrain config {sources['terrain']}, "
-            f"Radio.lua {sources['radio']}, none {sources['none']}), {len(tacans)} TACAN → {path.name}[/green]\n"
+            f"Radio.lua {sources['radio']}, none {sources['none']}), {len(tacans)} TACAN → {path.name}; "
+            f"{runway_count} runways → runways/{runway_path.name}[/green]\n"
         )
     console.print("[bold green]All maps captured — you can leave the mission and close DCS.[/bold green]")
 
@@ -690,7 +692,8 @@ def update_dcs_data(
         False,
         "--airfield-freqs",
         help="Regenerate the airfield ATC-frequency table and the default airports-* channel collections "
-        "from the committed captures (with --capture: capture the running theatre first, needs --dcs-path).",
+        "from the committed captures (with --capture: capture the running theatre first, needs --dcs-path; "
+        "with --dcs-path alone: read TACAN and ILS again from the install's Beacons.lua).",
     ),
     cockpit_controls: bool = typer.Option(
         False, "--cockpit-controls", help="Regenerate the cockpit-control indexes (needs --dcs-path)."
@@ -815,6 +818,13 @@ def update_dcs_data(
 
         if capture:
             _capture_airfield_freqs(dcs_path, theatre or [], wait, missions_dir, serve_url, api_key, bridge_lua)
+        elif dcs_path:
+            # no DCS running needed: TACAN and ILS are a file of the install (FEAT-SITAC-AIRFIELD-DIAGRAMS)
+            # `pathlib.Path`: this function imports `Path` again further down, which makes the name local here
+            import pathlib
+
+            for name, (tacans, ils) in airfield_freqs_provider.refresh_beacons(pathlib.Path(dcs_path)).items():
+                console.print(f"[green]✓ {name}: {tacans} TACAN, {ils} airfields with an ILS (Beacons.lua)[/green]")
 
         console.print("[cyan]Generating airfield ATC-frequency table and channel collections from dumps...[/cyan]")
         count = airfield_freqs_provider.generate()

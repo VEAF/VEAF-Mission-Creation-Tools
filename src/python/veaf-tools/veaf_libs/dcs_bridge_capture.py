@@ -198,6 +198,52 @@ return table.concat(out, "\\n")
 """
 
 
+#: Lua run over the bridge for the runways (FEAT-SITAC-AIRFIELD-DIAGRAMS). One line per element of
+#: ``Airbase:getRunways()``: ``<airbase id>\t<key>=<value>|...``, nested tables flattened (``position.x``,
+#: ``perimeter.1.x``), with the element's ``index`` and the perimeter DCS computes for it.
+#:
+#: Every key is dumped, as for the parking: the shipped API schema says that at a field with several runways
+#: element k carries its own position and course but the length, width and name of runway ceil(k / 2). The
+#: perimeter (``Disposition.getRunwayPerimetr``, undocumented, hence the ``pcall``) is a second measure of the
+#: same runway, to check that claim against.
+RUNWAY_CAPTURE_LUA = """
+local out = { tostring(env.mission.theatre) }
+local function flatten(t, prefix, parts, depth)
+  for k, v in pairs(t) do
+    local key = prefix .. tostring(k)
+    if type(v) == "table" then
+      if depth < 3 then
+        flatten(v, key .. ".", parts, depth + 1)
+      end
+    else
+      parts[#parts + 1] = string.format("%s=%s", key, tostring(v))
+    end
+  end
+end
+for _, ab in ipairs(world.getAirbases()) do
+  local ok, desc = pcall(function() return ab:getDesc() end)
+  if ok and desc and desc.category == Airbase.Category.AIRDROME then
+    local gotRunways, runways = pcall(function() return ab:getRunways() end)
+    if gotRunways and type(runways) == "table" then
+      for index, runway in ipairs(runways) do
+        local parts = { "index=" .. index }
+        flatten(runway, "", parts, 1)
+        if Disposition and Disposition.getRunwayPerimetr then
+          local gotPerimeter, perimeter = pcall(Disposition.getRunwayPerimetr, runway)
+          if gotPerimeter and type(perimeter) == "table" then
+            flatten(perimeter, "perimeter.", parts, 2)
+          end
+        end
+        table.sort(parts)
+        out[#out + 1] = string.format("%d\\t%s", ab:getID(), table.concat(parts, "|"))
+      end
+    end
+  end
+end
+return table.concat(out, "\\n")
+"""
+
+
 def resolve_bridge_lua(lua_path: str | None) -> Path:
     """Resolve ``dcs-bridge.lua`` to a local path, downloading it when none is given.
 
@@ -489,6 +535,39 @@ def _parse_parking(result: str) -> tuple[str, dict[int, list[dict[str, str]]]]:
     Raises:
         RuntimeError: If the bridge returned an error or nothing usable.
     """
+    return _parse_rows_by_airbase(result, "parking")
+
+
+def parse_runway_capture(result: str) -> tuple[str, dict[int, list[dict[str, str]]]]:
+    """Parse what :data:`RUNWAY_CAPTURE_LUA` returned into ``(theatre, {airbase id: [runway, ...]})``.
+
+    Values stay strings, as for the parking: the capture records, the website file generator interprets.
+
+    Args:
+        result: The raw snippet output.
+
+    Returns:
+        The theatre and its runway elements, grouped by airbase id.
+
+    Raises:
+        RuntimeError: If the bridge returned an error or nothing usable.
+    """
+    return _parse_rows_by_airbase(result, "runway")
+
+
+def _parse_rows_by_airbase(result: str, what: str) -> tuple[str, dict[int, list[dict[str, str]]]]:
+    """Parse ``<theatre>`` then ``<airbase id>\t<key>=<value>|...`` lines, grouped by airbase id.
+
+    Args:
+        result: The raw snippet output.
+        what: What the rows are, for the error message.
+
+    Returns:
+        The theatre and its rows, grouped by airbase id.
+
+    Raises:
+        RuntimeError: If the bridge returned an error or nothing usable.
+    """
     if not result or result.startswith("Error:"):
         raise RuntimeError(f"bridge exec failed or empty (mission running with the bridge?): {result!r}")
     lines = result.splitlines()
@@ -504,7 +583,7 @@ def _parse_parking(result: str) -> tuple[str, dict[int, list[dict[str, str]]]]:
         if slot:
             slots.setdefault(int(airbase_id), []).append(slot)
     if not theatre:
-        raise RuntimeError(f"unexpected parking capture result (no theatre): {result!r}")
+        raise RuntimeError(f"unexpected {what} capture result (no theatre): {result!r}")
     return theatre, slots
 
 
@@ -528,6 +607,47 @@ def capture_parking(serve_url: str, api_key: str, timeout: float = 60.0) -> tupl
         RuntimeError: If the server is unreachable, returns a non-200, or the snippet errors.
     """
     return _parse_parking(_exec_over_bridge(serve_url, api_key, _PARKING_CAPTURE_LUA, timeout))
+
+
+def capture_runways(serve_url: str, api_key: str, timeout: float = 60.0) -> tuple[str, dict[int, list[dict[str, str]]]]:
+    """Capture every airfield's runways over the bridge (`POST /api/exec`).
+
+    Args:
+        serve_url: Base URL of the ``dcs-serve`` HTTP API.
+        api_key: The superuser Bearer token.
+        timeout: HTTP request timeout, in seconds.
+
+    Returns:
+        ``(theatre, {airbase id: [runway, ...]})``, each runway a mapping of whatever keys the runtime
+        returned, values as strings.
+
+    Raises:
+        RuntimeError: If the server is unreachable, returns a non-200, or the snippet errors.
+    """
+    return parse_runway_capture(_exec_over_bridge(serve_url, api_key, RUNWAY_CAPTURE_LUA, timeout))
+
+
+def write_runway_dump(theatre: str, runways: dict[int, list[dict[str, str]]], out_dir: Path) -> Path:
+    """Write a runway capture as ``<theatre>.json`` (pretty, airbases by id).
+
+    Args:
+        theatre: DCS theatre string (the file stem).
+        runways: The runway elements, grouped by airbase id.
+        out_dir: Directory to write into (created if missing).
+
+    Returns:
+        The path of the written `.json`.
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / f"{theatre}.json"
+    doc = {
+        "theatre": theatre,
+        "runways_by_airbase": {str(airbase_id): runways[airbase_id] for airbase_id in sorted(runways)},
+    }
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(doc, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    return out
 
 
 def write_parking_dump(theatre: str, slots: dict[int, list[dict[str, str]]], out_dir: Path) -> Path:

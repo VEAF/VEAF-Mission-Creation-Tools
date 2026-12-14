@@ -736,6 +736,7 @@ Capture a theatre's airbases from a running bridge mission (via dcs-serve) into 
 | `--serve-url` | `str` | `http://127.0.0.1:8080` | dcs-serve base URL. |
 | `--out-dir` | `str` | `.` | Directory to write <theatre>.json into. |
 | `--parking` | `boolean` | `false` | Also capture every airfield's parking slots into parking/<theatre>.json. |
+| `--runways` | `boolean` | `false` | Also capture every airfield's runways into runways/<theatre>.json (SITAC airfield diagrams). |
 | `--verbose` | `boolean` | `false` | If set, the script will output a lot of debug information. |
 
 ```powershell

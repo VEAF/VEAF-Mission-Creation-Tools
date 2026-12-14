@@ -300,3 +300,89 @@ def test_generate_also_renders_the_lua_table(tmp_path: Path) -> None:
 def test_the_committed_lua_is_the_render_of_the_committed_reference() -> None:
     """The drift guard: veafAirfieldFrequencies.lua is never edited by hand."""
     assert A.DEFAULT_LUA.read_text(encoding="utf-8") == A.render_lua(A.load_reference(A.DEFAULT_OUTPUT))
+
+
+# Batumi's ILS as Caucasus's Beacons.lua declares it, and a localizer with no glideslope.
+_ILS_BEACONS = """\
+\t{
+\t\tdisplay_name = _('Batumi');
+\t\tbeaconId = 'airfield22_0';
+\t\ttype = BEACON_TYPE_ILS_LOCALIZER;
+\t\tcallsign = 'ILU';
+\t\tfrequency = 110300000.000000;
+\t\tposition = { -356584.812500, 10.030140, 618472.437500 };
+\t\tdirection = -54.415131;
+\t\tpositionGeo = { latitude = 41.601731, longitude = 41.612203 };
+\t};
+\t{
+\t\tdisplay_name = _('Batumi');
+\t\tbeaconId = 'airfield22_1';
+\t\ttype = BEACON_TYPE_ILS_GLIDESLOPE;
+\t\tcallsign = 'ILU';
+\t\tfrequency = 110300000.000000;
+\t\tposition = { -355396.812500, 10.044037, 616600.500000 };
+\t\tdirection = -54.415131;
+\t};
+\t{
+\t\tdisplay_name = _('Kutaisi');
+\t\tbeaconId = 'airfield25_1';
+\t\ttype = BEACON_TYPE_ILS_LOCALIZER;
+\t\tcallsign = 'IKS';
+\t\tfrequency = 109750000.000000;
+\t\tposition = { -284000.0, 40.0, 683000.0 };
+\t\tdirection = 74.5;
+\t};
+"""
+
+
+def test_parse_ils_pairs_each_localizer_with_its_glideslope() -> None:
+    ils = A.parse_ils(_ILS_BEACONS + _BEACONS)
+    assert ils[22] == [
+        {
+            "callsign": "ILU",
+            "freq": 110.3,
+            "direction": -54.42,
+            "localizer": [-356584.8, 618472.4],
+            "glideslope": [-355396.8, 616600.5],
+        }
+    ]
+
+
+def test_parse_ils_keeps_a_localizer_without_glideslope() -> None:
+    ils = A.parse_ils(_ILS_BEACONS)
+    assert ils[25] == [{"callsign": "IKS", "freq": 109.75, "direction": 74.5, "localizer": [-284000.0, 683000.0]}]
+
+
+def test_parse_ils_ignores_every_other_beacon() -> None:
+    assert A.parse_ils(_BEACONS) == {}
+
+
+def test_write_dump_folds_ils_in(tmp_path: Path) -> None:
+    records = [{"id": 22, "name": "Batumi", "source": "radio", "freqs": [260.0]}]
+    path = A.write_dump("Caucasus", records, {}, tmp_path, A.parse_ils(_ILS_BEACONS))
+    airdrome = json.loads(path.read_text(encoding="utf-8"))["airdromes"][0]
+    assert airdrome["ils"][0]["callsign"] == "ILU"
+
+
+def test_refresh_beacons_reads_tacan_and_ils_again_into_the_captures(tmp_path: Path) -> None:
+    dumps = tmp_path / "dumps"
+    records = [{"id": 22, "name": "Batumi", "source": "radio", "freqs": [260.0], "tacan": "1X"}]
+    A.write_dump("Caucasus", records, {22: "1X"}, dumps)
+    A.write_dump("Syria", [{"id": 1, "name": "x", "source": "radio", "freqs": [251.0]}], {}, dumps)
+    terrain = tmp_path / "DCS" / "Mods" / "terrains" / "Caucasus"
+    terrain.mkdir(parents=True)
+    (terrain / "Beacons.lua").write_text(_ILS_BEACONS + _BEACONS, encoding="utf-8")
+
+    refreshed = A.refresh_beacons(tmp_path / "DCS", dumps)
+
+    assert refreshed == {"Caucasus": (3, 2)}  # Syria is not installed: left as it was
+    batumi = A.load_dumps(dumps)["Caucasus"][0]
+    assert batumi["tacan"] == "16X"
+    assert batumi["ils"][0]["freq"] == 110.3
+    assert batumi["freqs"] == [260.0]
+
+
+def test_the_ils_does_not_change_the_atis_reference() -> None:
+    """The ATIS tables read the bands and the TACAN; an ILS in the capture adds nothing to them."""
+    record = {"id": 22, "name": "Batumi", "freqs": [260.0], "ils": [{"freq": 110.3}]}
+    assert A.reference_from_dumps({"Caucasus": [record]}, {}) == {"Caucasus": {22: {"name": "Batumi", "uhf": 260.0}}}

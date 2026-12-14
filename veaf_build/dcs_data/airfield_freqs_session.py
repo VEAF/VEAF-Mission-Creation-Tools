@@ -27,13 +27,19 @@ from veaf_libs.blank_mission import (  # type: ignore[import-not-found]
     is_theatre_supported,
 )
 from veaf_libs.dcs_bridge_capture import (  # type: ignore[import-not-found]
+    RUNWAY_CAPTURE_LUA,
     BridgeAuthError,
     BridgeHttpError,
     BridgeLuaError,
     inject_bridge_in_memory,
+    parse_runway_capture,
+    write_runway_dump,
 )
 
 from veaf_build.dcs_data import airfield_freqs as A
+
+#: Where the runway captures go, beside the airbase and parking dumps (FEAT-SITAC-AIRFIELD-DIAGRAMS).
+RUNWAY_DUMPS_DIR = A.AIRBASE_DUMPS_DIR / "runways"
 
 #: Runs in the mission, over the bridge: the theatre of the mission that answers.
 THEATRE_LUA = "return (env.mission and env.mission.theatre) or 'none'"
@@ -69,13 +75,17 @@ def installed_theatres(dcs_path: Path) -> tuple[list[str], list[str]]:
     return supported, [f for f in folders if not is_theatre_supported(f)]
 
 
-def theatres_to_capture(installed: list[str], requested: list[str], dumps_dir: Path = A.DUMPS_DIR) -> list[str]:
+def theatres_to_capture(
+    installed: list[str], requested: list[str], dumps_dir: Path = A.DUMPS_DIR, runway_dumps_dir: Path | None = None
+) -> list[str]:
     """Choose the theatres this session captures.
 
     Args:
         installed: Output of :func:`installed_theatres`.
-        requested: Theatres named by the user; empty means "every installed one not captured yet".
-        dumps_dir: Where the committed captures are.
+        requested: Theatres named by the user; empty means "every installed one whose frequencies or runways
+            are not captured yet".
+        dumps_dir: Where the committed frequency captures are.
+        runway_dumps_dir: Where the committed runway captures are (default :data:`RUNWAY_DUMPS_DIR`).
 
     Returns:
         The theatres, in order.
@@ -89,7 +99,9 @@ def theatres_to_capture(installed: list[str], requested: list[str], dumps_dir: P
         if missing:
             raise ValueError(f"not installed in this DCS: {', '.join(missing)} (installed: {', '.join(installed)})")
         return wanted
-    done = {p.stem for p in dumps_dir.glob("*.json")}
+    runway_dumps_dir = runway_dumps_dir or RUNWAY_DUMPS_DIR
+    # a map is done when it has both its frequencies and its runways (FEAT-SITAC-AIRFIELD-DIAGRAMS)
+    done = {p.stem for p in dumps_dir.glob("*.json")} & {p.stem for p in runway_dumps_dir.glob("*.json")}
     return [t for t in installed if t not in done]
 
 
@@ -188,6 +200,30 @@ def capture_theatre(
     captured, records = A.parse_capture(exec_in_gui(gui_capture_lua()))
     if captured != theatre:
         raise ValueError(f"DCS has {captured} loaded, not {theatre}")
-    beacons = dcs_path / "Mods" / "terrains" / A.terrain_folder(theatre) / "Beacons.lua"
-    tacans = A.parse_tacans(beacons.read_text(encoding="utf-8", errors="ignore")) if beacons.is_file() else {}
-    return A.write_dump(theatre, records, tacans, dumps_dir), records, tacans
+    beacons = A.read_beacons(dcs_path, theatre)
+    tacans = A.parse_tacans(beacons)
+    return A.write_dump(theatre, records, tacans, dumps_dir, A.parse_ils(beacons)), records, tacans
+
+
+def capture_runways(exec_lua: LuaExec, theatre: str, runway_dumps_dir: Path = RUNWAY_DUMPS_DIR) -> tuple[Path, int]:
+    """Capture the loaded theatre's runways in the mission state and write their dump.
+
+    ``Airbase:getRunways()`` lives in the mission scripting state, where the bridge runs: no detour
+    through the GUI state as for the frequencies.
+
+    Args:
+        exec_lua: Runs a chunk in the mission over the bridge.
+        theatre: The theatre expected to be loaded.
+        runway_dumps_dir: Where to write the dump.
+
+    Returns:
+        The dump path and the number of runway elements captured.
+
+    Raises:
+        ValueError: DCS answered for another theatre.
+        RuntimeError: The capture returned nothing usable.
+    """
+    captured, runways = parse_runway_capture(str(exec_lua(RUNWAY_CAPTURE_LUA)))
+    if captured != theatre:
+        raise ValueError(f"DCS has {captured} loaded, not {theatre}")
+    return write_runway_dump(theatre, runways, runway_dumps_dir), sum(len(r) for r in runways.values())

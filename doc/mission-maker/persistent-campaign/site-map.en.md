@@ -256,7 +256,8 @@ In each panel, a click on a line centres the map on the object.
 | Button | Panel | What it holds |
 |---|---|---|
 | Objectives | Objectives | each side's zones, with their garrison as a percentage and a capture under way; every column sorts |
-| Missions | Missions | the missions offered: kind, target zone, reward in credits |
+| Missions | Missions | the missions offered: kind, target zone, reward in credits; for a game master's task, its order, and the time a defence has left |
+| Campagne | Campaign: shop and orders | the players' campaign menu: credits, shop, upgrades, assault orders (advanced pilot and above, see below) |
 | Pilots | Pilots and ranking | the players in flight, the success board, then the campaign ranking |
 | Ejected | Ejected pilots | the pilots waiting for a rescue, their position, and the credits their ejection cost them |
 | Supply | Supply | your side's routes, factories and deliveries (advanced pilot and game master only) |
@@ -282,6 +283,40 @@ The columns give their kills by category (planes, helos, SAM, ground, infantry, 
 A click on a pilot opens his sheet; when he is flying, the map centres on his aircraft.
 
 **The success board** names the best pilot of each category: top pilot (points), ace, rotor hunter, Wild Weasel, tank buster, close air support, demolisher, logistician, and the survivor (fewest deaths among the pilots who scored).
+
+## Acting in the mission from the map {#actions}
+
+An advanced pilot, a controller or a game master acts in the running mission from the map.
+A visitor sees none of it.
+
+**A right click on the map** (a long press on a touch screen) opens « Commandes en ce point » (Commands at this point):
+
+| Role | Commands at the point |
+|---|---|
+| Advanced pilot, controller | smoke (red, green, blue, white, orange); signal flares (red, green, white, yellow) |
+| Game master | also: illumination shells and artillery shelling, after a confirmation; tasks (attack, capture, resupply or defence of the nearest zone, and a free task with its order, see [The game master's tasks](admin.en.md#game-master-tasks)) |
+
+A field, at the bottom of the menu, takes any other VEAF marker command.
+Escape or a click elsewhere on the map closes the menu.
+
+**The Campaign panel** gives the players' campaign menu:
+
+- the side's credits;
+- the shop, with its prices, and the destination of each purchase that has one;
+- the zone upgrades;
+- the assault orders, when the players fly blue.
+
+Each purchase asks for a confirmation, with its price.
+
+**What happens in the mission.**
+The mission runs the command as if a pilot had placed it at the same point, at your role's level: a known pilot's for an advanced pilot or a controller, an administrator's for the game master.
+The rules are those of the game: a command above that level, or reserved in a persistent campaign, is refused.
+The players' side reads in DCS who acted from the website: « Zip (site) : Fumigène rouge ».
+The website tells at the bottom of the screen whether it was done, or why it was refused, then reads the map again.
+
+The server must be running.
+Each user has 6 actions a minute; the mission answers within 10 seconds.
+The bot's side is in the README of DCSServerBot's `campaign` plugin.
 
 ## Language {#language}
 

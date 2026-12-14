@@ -172,6 +172,51 @@ Dans `config/plugins/campaign.yaml` du bot, bloc `history` :
 L'identifiant d'un partage réseau va dans le gestionnaire d'identification Windows du compte qui fait tourner le bot (`cmdkey`), jamais dans ce fichier.
 Le préavis par SRS demande le plugin `srsgateway` du fork ; sans lui, le bot prévient en jeu et sur Discord seulement.
 
+## Les tâches du game master {#game-master-tasks}
+
+Le game master poste ses propres tâches avec un marqueur F10 qui commence par `_task`.
+Elles s'ajoutent aux trois tâches que la campagne tire d'elle-même, sans en prendre la place.
+Elles sont marquées sur la carte F10 et sur la carte du site, comme les autres, et les pilotes les voient dans le menu F10 « Tâches ».
+Seul le niveau administrateur peut poster `_task`.
+Le site le fait aussi, d'un clic droit sur la carte (voir [Agir dans la mission depuis la carte](site-map.md#actions)).
+
+| Marqueur | Ce qu'il fait |
+|---|---|
+| `_task attack` | attaquer la zone la plus proche du marqueur ; aussi `capture`, `resupply` et `defend` |
+| `_task attack, zone Kutaisi` | la même chose sur la zone nommée |
+| `_task air` | supériorité aérienne |
+| `_task intercept` | intercepter le raid ennemi en cours ; refusée quand aucun raid n'est en route |
+| `_task free, text Escortez le convoi` | une tâche libre, à l'endroit du marqueur : le texte est l'ordre que lisent les pilotes |
+| `_task free, group Convoi-1, text Escortez-le` | une tâche libre sur un groupe ; `nearest` prend le groupe le plus proche du marqueur, à 10 km au plus |
+| `_task list` | les tâches ouvertes, avec leur numéro |
+| `_task close, id 3, paid` | clore la tâche n°3 et verser sa récompense ; `cancel` l'annule sans rien verser |
+
+Deux options valent pour toutes les tâches :
+
+- `reward 500` remplace la récompense par défaut ;
+- `minutes 30` limite une défense dans le temps.
+
+`text` vient en dernier : tout ce qui le suit est l'ordre, virgules comprises.
+
+Chaque sorte va sur une zone précise : une attaque sur une zone ennemie, une prise sur une zone neutre, un ravitaillement ou une défense sur une zone à vous.
+Une zone qui ne convient pas est refusée, avec la raison.
+
+| Tâche | Accomplie quand | Récompense par défaut |
+|---|---|---|
+| Attaque, prise, ravitaillement, supériorité aérienne, interception | comme les tâches de la campagne (voir [Les tâches](pilot-guide.md#tasks)) | 300, 300, 200, 200, 400 |
+| Défense, avec `minutes` | la zone est encore à vous à la fin du temps | 300 |
+| Défense, sans `minutes` | une attaque ennemie a visé la zone, puis plus aucun convoi ennemi ne la vise | 300 |
+| Libre, sur un groupe | le groupe est détruit | 200 |
+| Libre, en un point | le game master la clôt avec `_task close, id <n>, paid` | 200 |
+
+La récompense va au camp des joueurs, comme celle des autres tâches.
+Une défense dont la zone est perdue est retirée, sans récompense.
+Le marqueur d'une tâche sur un groupe suit le groupe quand il s'éloigne de plus d'un kilomètre.
+
+Les tâches du game master sont reprises après un redémarrage de la mission, sauf une interception, qui suivait un raid perdu à l'arrêt.
+Une défense reprend avec le temps qu'il lui restait.
+Une tâche libre dont le groupe n'existe plus au redémarrage devient une tâche en un point, à sa dernière position : le game master la clôt lui-même.
+
 ## Les commandes réservées aux administrateurs {#reserved}
 
 Certaines commandes seraient de la triche dans une campagne persistante : elles sont réservées au niveau administrateur, quel que soit leur niveau ailleurs.

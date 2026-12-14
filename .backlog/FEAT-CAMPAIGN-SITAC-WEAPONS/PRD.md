@@ -1,10 +1,11 @@
 # FEAT-CAMPAIGN-SITAC-WEAPONS — missiles, bombs and rockets on the game master's real-time SITAC, and their impacts kept
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 Origin: David, 2026-12-10: « tu crois qu'on pourrait ajouter les missiles et les bombes à la SITAC, en mode "temps réel" ? ».
 
 Depends on [FEAT-CAMPAIGN-SITAC-REALTIME](../FEAT-CAMPAIGN-SITAC-REALTIME/PRD.md): its live feed and its lease carry the weapons. Start once David has checked it in game.
+Precondition met on 2026-12-14: David used the real time and the radar on the Campagne server that evening; the implementation started the same day.
 
 ## How
 

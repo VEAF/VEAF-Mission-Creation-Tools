@@ -482,6 +482,11 @@ sitac = {
       lon = 37.03, mgrs = "37S BV 12345 67890", zone = "Kafr Naya", at = 4810.5, time = 1765648800, by = "Zip",
       detected = true },
   },
+  impacts = {
+    { lat = 36.43, lon = 37.05, mgrs = "37S BV 12345 67890", altitude = 312, elevation = 310, at = 4805.2,
+      time = 1765648795, firedAt = 4771.0, type = "AGM_88", name = "AGM-88C HARM", category = "missile", shooter = "Zip",
+      shooterType = "F-16C_50", side = "blue", count = 1, target = { type = "Kub 1S91 str", side = "red" } },
+  },
 }
 ```
 
@@ -586,6 +591,38 @@ Il est faux dans les autres cas, par exemple une unité ennemie qu'une IA a dét
 
 Qui la voit, selon le filtre du bot : le **game master** (`full`) voit toutes les pertes ; le **pilote** (`advanced`) ne voit que celles qui ont `detected = true` ; la vue **publique** ne porte pas de `losses`.
 
+#### Un impact {#sitac-impacts}
+
+La liste `impacts` donne où ont fini les missiles, les bombes et les salves de roquettes de la mission en cours : la carte du site les dessine sur la couche « Impacts », pour le game master seul.
+Une arme finit quand DCS ne l'a plus : elle a touché quelque chose, elle est arrivée au sol, ou elle s'est détruite en l'air.
+
+| Champ | Type | Unité, valeurs |
+|---|---|---|
+| `lat`, `lon`, `mgrs` | nombre, texte | le lieu : là où l'arme a été vue pour la dernière fois, ou là où elle était quand elle a touché |
+| `altitude` | nombre | mètres au-dessus de la mer ; au-dessus de `elevation` pour une arme qui a fini en l'air |
+| `elevation` | nombre | l'altitude du terrain à cet endroit, en mètres |
+| `at` | nombre | le temps de simulation où la mission a vu l'arme disparaître, en secondes |
+| `time` | nombre | l'heure réelle de l'impact, en secondes depuis 1970 (UTC) ; absent quand l'environnement de script de DCS ne donne pas `os` |
+| `firedAt` | nombre | le temps de simulation du tir, en secondes |
+| `type` | texte | le type DCS de l'arme (`AGM_88`) |
+| `name` | texte | son nom affiché (`AGM-88C HARM`) ; absent quand DCS n'en donne pas |
+| `category` | texte | `missile`, `bomb` ou `rocket` |
+| `shooter` | texte | le nom du joueur qui a tiré, sinon le nom de l'unité |
+| `shooterType` | texte | le type du tireur (`F-16C_50`) |
+| `side` | texte | le camp du tireur, `blue` ou `red` |
+| `count` | nombre | les roquettes d'une salve ; 1 pour toute autre arme |
+| `target` | table | ce que l'arme a touché, quand DCS l'a dit (`S_EVENT_HIT`) : `type`, `side`, et `player` pour l'avion d'un joueur ; absent sinon |
+
+Ce que la mission suit :
+
+- Les missiles, les bombes et les roquettes. Les obus, les rafales de canon et les torpilles n'y sont pas. Les sous-munitions d'une bombe à sous-munitions ne lèvent aucun événement : seul le conteneur apparaît.
+- Les roquettes qu'un même appareil tire à moins de `shots.salvo_seconds` (1 s) d'écart forment une salve : une seule arme, la première roquette, avec leur nombre (`count`). Un panier de 19 roquettes donne un seul impact.
+- La mission regarde les armes en vol toutes les `shots.poll_seconds` (1 s). Une arme qui n'a rien touché finit là où elle a été vue pour la dernière fois, jusqu'à une seconde avant sa fin : un missile rapide peut finir quelques centaines de mètres plus loin.
+- La mission suit au plus `shots.max_in_flight` (100) armes à la fois : au-delà, une nouvelle arme n'est pas suivie. Elle garde au plus `shots.max_impacts` (300) impacts, les plus récents.
+- Les impacts restent jusqu'à la fin de la mission en cours, jamais d'une mission à l'autre, comme les épaves des convois et des avions. Ils sont relevés avec ou sans le [temps réel](#realtime).
+
+Qui la voit, selon le filtre du bot : le **game master** (`full`) seul ; les vues pilote et publique ne portent pas d'`impacts`.
+
 Les cinq listes suivantes reprennent les **noms de champs de la sauvegarde Foothold**, pour que la sitac les affiche comme elle affiche Foothold.
 Elles sont aussi fraîches que la sauvegarde : une toutes les `save_seconds` (60 s) de simulation, et rien pendant une pause du serveur.
 
@@ -648,6 +685,7 @@ Pour suivre les avions au plus près, la mission envoie aussi les positions dire
   Le site lit les positions une fois par seconde pour tous ceux qui regardent la même campagne, et transmet le bail au bot une fois toutes les 20 s : dix navigateurs ouverts font autant de lectures qu'un seul.
 - Pendant le bail, la mission envoie au bot les avions des joueurs toutes les `realtime.players_seconds` (1 s) : position, cap, altitude et vitesse ; les avions IA ennemis partent avec eux, au même rythme, avec leur drapeau `detected`.
 - Elle envoie aussi les unités au sol toutes les `realtime.ground_seconds` (3 s), par lots de `realtime.batch_units` (50) par tick, pour qu'un tick ne parcoure jamais toutes les unités.
+- Les missiles, les bombes et les salves de roquettes en vol partent avec les avions des joueurs, au même rythme (le `weapons` du message, plus bas). Le bot ne les donne qu'au game master.
 - Sans bail, la mission n'envoie rien. Sans DCSServerBot, elle n'envoie rien non plus et ne signale aucune erreur.
 - À chaque capture, la mission lance une sauvegarde puis, une fois le fichier écrit, demande au bot de le relire (`campaignRefresh`) : la zone change de couleur sur la carte sans attendre la lecture suivante. Ce push part avec ou sans bail.
 
@@ -655,7 +693,7 @@ Les messages envoyés au bot, par `dcsbot.sendBotTable` :
 
 | `command` | Contenu |
 |---|---|
-| `campaignLivePlayers` | `time`, `players` : la forme de `players` dans le bloc `sitac` (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`), plus `name` (l'unité), `heading` (degrés depuis le nord vrai) et `speed` (vitesse sol, m/s), `callsign` et `spawnedAt` comme dans le bloc, et `objectId`, l'identifiant d'objet DCS de l'appareil, celui que SRS donne comme `unitId` à ses clients ; un avion du camp des joueurs porte aussi `fuel` (son carburant interne, en fraction d'un plein interne, au-delà de 1 avec des bidons) et `weapons` (une liste de `{ name, count, kind }`, `kind` parmi `missile`, `rocket`, `bomb`, `torpedo`, sans les canons ; une liste vide quand il n'emporte rien), jamais un avion ennemi ; `aircraft` : les avions IA ennemis en vol, chacun [au format d'un avion ennemi](#sitac-aircraft) avec son `name` |
+| `campaignLivePlayers` | `time`, `players` : la forme de `players` dans le bloc `sitac` (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`), plus `name` (l'unité), `heading` (degrés depuis le nord vrai) et `speed` (vitesse sol, m/s), `callsign` et `spawnedAt` comme dans le bloc, et `objectId`, l'identifiant d'objet DCS de l'appareil, celui que SRS donne comme `unitId` à ses clients ; un avion du camp des joueurs porte aussi `fuel` (son carburant interne, en fraction d'un plein interne, au-delà de 1 avec des bidons) et `weapons` (une liste de `{ name, count, kind }`, `kind` parmi `missile`, `rocket`, `bomb`, `torpedo`, sans les canons ; une liste vide quand il n'emporte rien), jamais un avion ennemi ; `aircraft` : les avions IA ennemis en vol, chacun [au format d'un avion ennemi](#sitac-aircraft) avec son `name` ; `weapons` (celui du message, pas celui d'un joueur) : les missiles, les bombes et les salves de roquettes en vol, chacun avec `id` (le même pendant tout son vol), `latitude`, `longitude`, `altitude`, `heading` (degrés depuis le nord vrai), `speed` (m/s), et `type`, `name`, `category`, `shooter`, `shooterType`, `side` et `count` comme dans [un impact](#sitac-impacts) |
 | `campaignLiveUnits` | `time`, `pass` (numéro du passage), `first` (rang de la première unité du lot dans le passage), `count`, `total` (unités du passage), `last` (vrai sur le lot qui finit le passage), `units` : la forme de `units` dans le bloc `sitac`, plus `name` ; aucun avion (ils partent avec `campaignLivePlayers`) |
 | `campaignRefresh` | `time`, `captures` : la liste des `{ zone, side }` que la sauvegarde qui vient d'être écrite contient |
 
@@ -1342,6 +1380,10 @@ garrison_types:
 | `realtime.players_seconds` | 1 | secondes entre deux envois des avions des joueurs au bot, pendant le [temps réel](#realtime) |
 | `realtime.ground_seconds` | 3 | secondes entre deux passages sur les unités au sol, pendant le temps réel |
 | `realtime.batch_units` | 50 | unités au sol envoyées par tick d'un passage |
+| `shots.poll_seconds` | 1 | secondes entre deux regards sur les [armes en vol](#sitac-impacts) |
+| `shots.salvo_seconds` | 1 | secondes : les roquettes qu'un appareil tire à moins de cet écart forment une salve |
+| `shots.max_in_flight` | 100 | armes suivies à la fois ; au-delà, une nouvelle arme n'est pas suivie |
+| `shots.max_impacts` | 300 | impacts gardés pour la mission en cours, les plus récents |
 | `wake_radius` | 60000 | mètres : un joueur ennemi aussi près réveille une zone |
 | `ground_wake_radius` | 10000 | mètres : un groupe au sol ennemi qui n'est pas une garnison, aussi près, réveille une zone ; les véhicules posés dans l'éditeur ne réveillent rien |
 | `reach_wake_margin` | 20000 | mètres : un avion ennemi aussi loin au-delà de la portée de la défense d'une zone la réveille |

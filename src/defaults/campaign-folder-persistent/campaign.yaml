@@ -67,6 +67,12 @@ dynamic:
     players_seconds: 1   # the players' aircraft, every second
     ground_seconds: 3    # the ground units, every 3 seconds...
     batch_units: 50      # ...this many per tick, so a pass over many units spans several ticks
+  # the missiles, bombs and rocket salvos fired: in the real-time feed, and their impacts on the game master's map
+  shots:
+    poll_seconds: 1      # how often the weapons in flight are looked at
+    salvo_seconds: 1     # rockets one aircraft fires this close together are one salvo
+    max_in_flight: 100   # weapons followed at once; a new one beyond this is not followed
+    max_impacts: 300     # impacts kept for the running mission, the latest
   wake_radius: 60000
   ground_wake_radius: 10000
   infantry_radius: 600   # a drawn garrison's infantry holds one position this near the zone's centre (metres)

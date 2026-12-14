@@ -6,10 +6,6 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
-### [FEAT-SITAC-AIRFIELD-DIAGRAMS](FEAT-SITAC-AIRFIELD-DIAGRAMS/PRD.md) · 🔄
-
-Airfield diagrams on the SITAC, drawn in vector from DCS's own data at their exact place: runways, parking, frequencies, TACAN, ILS with its extended centreline. The capture kit dumps the runways, `veaf-build` writes one file per theatre, the website draws an « Aérodromes » layer. Real charts as images are left for later. Decided by David (2026-12-10, option a). Implementation started on 2026-12-14 (VMCT `feature/FEAT-SITAC-AIRFIELD-DIAGRAMS`, tickets 01 and 02; then the website, ticket 03).
-
 ### [FEAT-CAMPAIGN-SITAC-GAME-MASTER](FEAT-CAMPAIGN-SITAC-GAME-MASTER/PRD.md) · 🔄
 
 The game master on the SITAC, in one lot (David, 2026-12-13): part A, tasks posted on the campaign board with a `_task` marker command (the existing kinds, a new `defend` kind, free tasks with his own text); part B, actions in the running mission from the website's map (VEAF marker commands at a map point, the players' campaign menus), at the user's security level. 9 tickets. Implementation started on 2026-12-14 (VMCT `feature/FEAT-CAMPAIGN-SITAC-GAME-MASTER`, then the bot and the website).
@@ -19,6 +15,10 @@ The game master on the SITAC, in one lot (David, 2026-12-13): part A, tasks post
 The controller (GCI and air traffic control) on the SITAC, in one lot (David, 2026-12-13): part A, a website role « Contrôleur » with the advanced pilot's picture in real time; part B, a scope like LotATC's without its radar simulation (heading, speed vector, trail, data blocks, BRAA and bullseye, filters, track list, threat circles, fuel and weapons); part C, the contact card (IFF and IDENT, callsign from a VEAF flights list, mission, zones, notes). 21 tickets across VMCT, the bot, the SRS gateway and the website. Parts A and B shipped and deployed on 2026-12-14; part C (tickets 15 to 21) in progress since 2026-12-14: the spike (15) found that the SRS server relays each client's transponder, so the IDENT tickets go on; one PR per repository: #1497 (VMCT, ticket 16), VEAF/VEAF-SRS-Gateway#9 and VEAF/DCSServerBot#24 (17), VEAF/website-2026#294 (18 to 21), open and not merged; the in-game check is to do.
 
 ## 🧑 Waiting for a human
+
+### [FEAT-SITAC-AIRFIELD-DIAGRAMS](FEAT-SITAC-AIRFIELD-DIAGRAMS/PRD.md) · 🧑
+
+Airfield diagrams on the SITAC, drawn in vector from DCS's own data at their exact place: runways, parking, frequencies, TACAN, ILS with its extended centreline. The capture kit dumps the runways, `veaf-build` writes one file per theatre, the website draws an « Aérodromes » layer. Real charts as images are left for later. Decided by David (2026-12-10, option a). Implementation started on 2026-12-14 (VMCT `feature/FEAT-SITAC-AIRFIELD-DIAGRAMS`, tickets 01 and 02; then the website, ticket 03). Shipped 2026-12-14 (VMCT #1498, site #295); waiting for David's DCS capture of the runways, then the check on veaf.org.
 
 ### [FEAT-CAMPAIGN-SITAC-ELEVATION](FEAT-CAMPAIGN-SITAC-ELEVATION/PRD.md) · 🧑
 

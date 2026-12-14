@@ -1,6 +1,6 @@
 # 03 — The website draws the airfield diagrams
 
-Status: 🔄 in-progress
+Status: 🧑 waiting-human — shipped (site #295); waiting for the check on veaf.org on Syria and Caucasus
 
 Repository: `VEAF/website-2026`, campaign map.
 

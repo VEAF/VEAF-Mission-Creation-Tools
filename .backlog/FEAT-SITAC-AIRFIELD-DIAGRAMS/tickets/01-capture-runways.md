@@ -1,6 +1,6 @@
 # 01 — The map capture dumps the runways
 
-Status: 🔄 in-progress
+Status: 🧑 waiting-human — code shipped (VMCT #1498); waiting for David's capture of the runways in DCS, one map at a time
 
 ## What
 

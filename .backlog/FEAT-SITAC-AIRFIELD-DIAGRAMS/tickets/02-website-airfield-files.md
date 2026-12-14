@@ -1,6 +1,6 @@
 # 02 — One airfield file per theatre for the website
 
-Status: 🔄 in-progress
+Status: 🧑 waiting-human — code shipped (VMCT #1498); the files are regenerated once ticket 01's capture is done
 
 ## What
 

@@ -23,8 +23,11 @@ def _install(tmp_path: Path, *folders: str) -> Path:
 
 
 def test_installed_theatres_use_the_names_missions_use(tmp_path: Path) -> None:
-    install = _install(tmp_path, "Caucasus", "GermanyColdWar", "Sinai", "SomeModMap")
-    assert S.installed_theatres(install) == (["Caucasus", "GermanyCW", "SinaiMap"], ["SomeModMap"])
+    install = _install(tmp_path, "Caucasus", "GermanyColdWar", "MarianasWWII", "Sinai", "SomeModMap")
+    assert S.installed_theatres(install) == (
+        ["Caucasus", "GermanyCW", "MarianaIslandsWWII", "SinaiMap"],
+        ["SomeModMap"],
+    )
 
 
 def test_waiting_stops_at_once_on_refused_credentials() -> None:

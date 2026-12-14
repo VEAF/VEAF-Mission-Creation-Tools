@@ -18,7 +18,7 @@ The controller (GCI and air traffic control) on the SITAC, in one lot (David, 20
 
 ### [FEAT-SITAC-AIRFIELD-DIAGRAMS](FEAT-SITAC-AIRFIELD-DIAGRAMS/PRD.md) · 🧑
 
-Airfield diagrams on the SITAC, drawn in vector from DCS's own data at their exact place: runways, parking, frequencies, TACAN, ILS with its extended centreline. The capture kit dumps the runways, `veaf-build` writes one file per theatre, the website draws an « Aérodromes » layer. Real charts as images are left for later. Decided by David (2026-12-10, option a). Implementation started on 2026-12-14 (VMCT `feature/FEAT-SITAC-AIRFIELD-DIAGRAMS`, tickets 01 and 02; then the website, ticket 03). Shipped 2026-12-14 (VMCT #1498, site #295); waiting for David's DCS capture of the runways, then the check on veaf.org.
+Airfield diagrams on the SITAC, drawn in vector from DCS's own data at their exact place: runways, parking, frequencies, TACAN, ILS with its extended centreline. The capture kit dumps the runways, `veaf-build` writes one file per theatre, the website draws an « Aérodromes » layer. Real charts as images are left for later. Decided by David (2026-12-10, option a). Implementation started on 2026-12-14 (VMCT `feature/FEAT-SITAC-AIRFIELD-DIAGRAMS`, tickets 01 and 02; then the website, ticket 03). Shipped 2026-12-14 (VMCT #1498, site #295); runways of ten theatres captured by David on 2026-12-14; waiting for the check on veaf.org, and the capture of MarianasWWII, Iraq, Kola and Nevada.
 
 ### [FEAT-CAMPAIGN-SITAC-ACCESS](FEAT-CAMPAIGN-SITAC-ACCESS/PRD.md) · 🧑
 

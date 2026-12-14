@@ -135,10 +135,13 @@ def test_a_bad_value_is_refused_before_anything_is_written(folder: Path, kwargs:
 
 def test_a_theatre_with_no_airfield_list_keeps_every_list(tmp_path: Path) -> None:
     """pr-code-review of #1349: on Afghanistan the second radio still names Caucasus airfields; dropping every
-    `airports-*` list left those aliases defined nowhere, and the build stops on an undefined alias."""
-    folder = tmp_path / "afghanistan"
+    `airports-*` list left those aliases defined nowhere, and the build stops on an undefined alias.
+
+    MarianaIslandsWWII here: Afghanistan has its own list since David's capture of 2026-12-14. Move this test to
+    another theatre without a list when MarianaIslandsWWII is captured."""
+    folder = tmp_path / "marianas-wwii"
     result = CliRunner().invoke(
-        app, ["prepare", "--template", "standard", "--theatre", "afghanistan", str(folder), "--force"]
+        app, ["prepare", "--template", "standard", "--theatre", "MarianaIslandsWWII", str(folder), "--force"]
     )
     assert result.exit_code == 0, result.output
     collections = [
@@ -151,8 +154,8 @@ def test_a_theatre_with_no_airfield_list_keeps_every_list(tmp_path: Path) -> Non
     assert [n for n in presets["channels_collection"] if n.startswith("airports-")] == collections
     defined = {alias for collection in presets["channels_collection"].values() for alias in (collection or {})}
     assert set(presets["channel_lists"]["blue"]["primary_2"].values()) <= defined
-    with pytest.raises(ValueError, match="no airfield channel list for Afghanistan"):
-        adapt_scaffold(folder, airfields=["Bagram"])
+    with pytest.raises(ValueError, match="no airfield channel list for MarianaIslandsWWII"):
+        adapt_scaffold(folder, airfields=["Agana"])
 
 
 def test_the_action_is_in_the_catalogue(folder: Path) -> None:

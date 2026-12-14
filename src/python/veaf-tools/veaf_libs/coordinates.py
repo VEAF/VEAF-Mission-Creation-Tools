@@ -27,7 +27,11 @@ _E4 = _E2 * _E2
 _E6 = _E2 * _E2 * _E2
 
 #: Alternate theatre spellings some tooling emits → the canonical `dcs-maps` key (lowercased).
-_THEATRE_ALIASES: dict[str, str] = {"sinai": "sinaimap", "germanycoldwar": "germanycw"}
+_THEATRE_ALIASES: dict[str, str] = {
+    "sinai": "sinaimap",
+    "germanycoldwar": "germanycw",
+    "marianaswwii": "marianaislandswwii",
+}
 
 
 @lru_cache(maxsize=1)

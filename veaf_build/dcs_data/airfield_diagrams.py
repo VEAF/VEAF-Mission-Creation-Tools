@@ -43,8 +43,8 @@ _PARALLEL_TOLERANCE_DEG = 2.0
 
 #: ``Term_Type`` 16 is a spawn point on the runway, not a parking stand (``veaf_libs/dcs_parking.py``).
 _RUNWAY_SPAWN_POINT = "16"
-#: DCS puts one at each end of every runway, on its centreline (measured 2026-12-14 on the ten captured theatres:
-#: at 260 fields with one runway, the two points are the captured length apart, to the metre). A point counts
+#: DCS puts one at each end of every runway, on its centreline (measured 2026-12-14 on nine captured theatres:
+#: at 308 fields with one runway, the two points are the captured length apart, to the metre). A point counts
 #: within this of the centreline, in metres…
 _SPAWN_AXIS_TOLERANCE_M = 30.0
 #: …and pairs with one on the other side of the centre when their distances to it differ by less than this.

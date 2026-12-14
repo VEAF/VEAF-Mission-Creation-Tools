@@ -87,18 +87,24 @@ flowchart LR
 
 ### Les trois niveaux et les rôles {#roles}
 
-Le site déduit le niveau du rôle de campagne le plus haut de l'utilisateur. Sans compte ou sans rôle, c'est la vue publique.
+Le site déduit le niveau du serveur DCS de la campagne, comme en jeu : une campagne est **privée** quand son serveur a un mot de passe.
 
-| Niveau | Rôle du site | Ce qu'on voit |
+| Niveau | Qui | Ce qu'on voit |
 |---|---|---|
-| Visiteur | `ROLE_CAMPAIGN_MAP` (ou aucun) | zones, front, territoire, liaisons, convois, crédits, joueurs, soutien, et les seules ressources du camp des joueurs |
-| Pilote avancé | `ROLE_CAMPAIGN_ADVANCED` | en plus : les unités détectées et le réseau de ravitaillement du camp des joueurs |
+| Visiteur | tout le monde ; sur une campagne privée, un compte qui n'est ni cadet ni membre | zones, front, territoire, liaisons, convois, crédits, joueurs, soutien, et les seules ressources du camp des joueurs |
+| Pilote | un cadet ou un membre sur une campagne privée, tout compte connecté sur une campagne publique ; le contrôleur (`ROLE_CAMPAIGN_CONTROLLER`) | en plus : les unités détectées et le réseau de ravitaillement du camp des joueurs, le temps réel, la boutique et les commandes de marqueur |
 | Maître de jeu | `ROLE_CAMPAIGN_GAMEMASTER` | tout, y compris les unités ennemies non détectées et le ravitaillement des deux camps |
+
+Un pilote agit dans la mission au niveau que ses rôles Discord lui donnent en jeu : le bot le lit dans la même table que `veaf-pilots.txt` (plugin `veafpilots`, exceptions comprises).
+Sans compte Discord lié, il agit au niveau de base : la boutique et les commandes ouvertes à tous.
+
+`ROLE_CAMPAIGN_ADVANCED` (« pilote avancé ») est **obsolète** : il ne donne plus rien.
+Retirez-le des lignes d'Administration, Rôles Discord qui le donnent encore.
 
 Le filtre est double : le bot ne donne les unités et le ravitaillement qu'aux niveaux qui y ont droit, et le site retire à nouveau ce que le niveau de l'utilisateur ne permet pas.
 
 **Donner un rôle de campagne.** Soit à la main (Administration, Utilisateurs), soit depuis Discord : dans Administration, Rôles Discord, une ligne associe un identifiant de rôle Discord à un rôle du site.
-Un même rôle Discord peut avoir plusieurs lignes, donc donner plusieurs rôles du site : le rôle radio et le rôle pilote avancé de campagne, par exemple. Seul le doublon exact est refusé.
+Un même rôle Discord peut avoir plusieurs lignes, donc donner plusieurs rôles du site : le rôle radio et le rôle contrôleur de campagne, par exemple. Seul le doublon exact est refusé.
 Les rôles sont posés ou retirés à la connexion, puis toutes les heures, d'après les rôles du membre sur le Discord de VEAF. Il faut un compte Discord lié.
 
 Le détail des champs du bloc `sitac` est dans [Le bloc pour la carte web](../PERSISTENT_CAMPAIGN.md#sitac), et le mode d'emploi pour les pilotes dans [La carte sur le site](../PERSISTENT_CAMPAIGN.md#site-map).

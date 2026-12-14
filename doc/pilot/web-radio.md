@@ -6,9 +6,15 @@ Les pilotes en vol vous entendent sur leur radio SRS, comme n'importe quel autre
 
 ## Ce qu'il faut {#requirements}
 
-- **Un compte sur le site, connecté.**
-- **Le droit radio.** Un administrateur du site le donne, à la main ou à partir de vos rôles sur le Discord VEAF.
-  Sans ce droit, le lien vers la radio n'apparaît pas, et la page répond « Vous n'avez pas accès à la radio. ».
+- **Un compte sur le site, connecté.** Sans compte, la page vous invite à vous inscrire.
+- **Le droit d'utiliser la radio de ce serveur.** C'est le serveur DCS qui décide, comme en jeu :
+  - sur un serveur **privé** (il a un mot de passe), les cadets et les membres VEAF écoutent et parlent ;
+  - sur un serveur **public**, tout compte connecté écoute et parle.
+
+  Un administrateur du site peut ouvrir tous les serveurs à un invité, à la main ou à partir de ses rôles sur le Discord VEAF : rôle « écouter » seul, ou « écouter et parler ».
+  La page ne liste que les serveurs que vous pouvez écouter ; quand un serveur privé n'y est pas, elle vous invite à rejoindre la VEAF.
+  Sur un serveur où vous n'avez pas le droit de parler, le formulaire de message ne le propose pas, et la radio en direct n'a pas de bouton pour parler.
+  Un administrateur peut aussi vous bannir de la radio : vous gardez l'écoute, vous perdez la parole.
 - **Un navigateur récent.** La page vérifie elle-même que le navigateur sait faire de la radio en direct ; sinon elle le dit et conseille un Chrome, Edge ou Firefox récent.
 - **Un micro, pour parler seulement.** Écouter n'en demande pas.
   Le navigateur demande l'accès au micro à la première émission, pas à la connexion.
@@ -150,7 +156,7 @@ Tant que la radio écoute le serveur de la campagne, le panneau de coordonnées 
 Le bouton règle la radio tout de suite, sans Appliquer, si les radios ajoutées ont déjà été appliquées.
 Pendant une émission, il est refusé.
 Un message dit ce qui a été fait, ou pourquoi rien n'a été fait : par exemple, pas de fréquence VHF connue pour cet aérodrome, ou un pilote absent de SRS dont la mission ne publie pas le canal de patrouille.
-L'UHF de patrouille d'un pilote absent de SRS n'est trouvée qu'avec le [temps réel du game master](../mission-maker/persistent-campaign/site-map.md#realtime) allumé : sans lui, la carte ne connaît pas le nom de son avion.
+L'UHF de patrouille d'un pilote absent de SRS n'est trouvée qu'avec le [temps réel de la carte de campagne](../mission-maker/persistent-campaign/site-map.md#realtime) allumé : sans lui, la carte ne connaît pas le nom de son avion.
 
 ## Les limites {#limits}
 

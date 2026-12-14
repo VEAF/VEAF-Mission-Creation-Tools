@@ -556,9 +556,9 @@ A pass of these radars stands for 10 s (`veafCampaign.DETECTION_SECONDS`) and no
 Without any radar of the players' side alive, every enemy aircraft is `detected = false`.
 A radar switched off sees nothing: a SAM Skynet IADS keeps dark until it is cued, or a SAM in alarm state green, marks no aircraft.
 Even switched on, a SAM radar may report nothing: measured on 2026-12-12, a Patriot search radar alone, then with its command post, reported no fighter 100 km away for 5 min, when an EWR in the same place saw it.
-In a campaign, a blue SAM may therefore add nothing to what the advanced pilot sees; with no blue EWR (Northern Syria), the map shows no enemy aircraft once the AWACS is down.
+In a campaign, a blue SAM may therefore add nothing to what the pilot sees; with no blue EWR (Northern Syria), the map shows no enemy aircraft once the AWACS is down.
 
-Which view sees it, as the bot will filter it: the **game master** (`full`) sees every enemy aircraft; the **advanced pilot** (`advanced`) and the controller see only those with `detected = true`, with their `altitude`, `heading` and `speed`; the **public** view carries no `units`.
+Which view sees it, as the bot will filter it: the **game master** (`full`) sees every enemy aircraft; the **pilot** (`advanced`) and the controller see only those with `detected = true`, with their `altitude`, `heading` and `speed`; the **public** view carries no `units`.
 
 #### A destroyed unit {#sitac-losses}
 
@@ -584,7 +584,7 @@ A convoy or aircraft wreck stays only until the end of the running mission: the 
 For a loss of the enemy side, it is true when its zone is **detected** at the time of the save (a wreck shows where the living unit would have shown: a zone that is only informed shows none), or when a player of the players' side destroyed it: they know what they hit.
 It is false otherwise, for example an enemy unit an AI destroyed in a zone the players do not see.
 
-Which view sees it, as the bot filters it: the **game master** (`full`) sees every loss; the **advanced pilot** (`advanced`) sees only those with `detected = true`; the **public** view carries no `losses`.
+Which view sees it, as the bot filters it: the **game master** (`full`) sees every loss; the **pilot** (`advanced`) sees only those with `detected = true`; the **public** view carries no `losses`.
 
 The next five lists use the **field names of Foothold's save**, so that the sitac shows them as it shows Foothold's.
 They are as fresh as the save: one every `save_seconds` (60 s) of simulation, and none while the server is paused.
@@ -609,13 +609,13 @@ The campaign map is a page of the website: <https://www.veaf.org/campaign>.
 The bot's `campaign` plugin reads `persistent.state` and `persistent.state.b` on the server, keeps the most recent one that is whole, and serves its `sitac` block to the website.
 The website refreshes the map every 30 seconds; it is as fresh as the save (see below).
 
-**Three levels, by website role.**
-The website takes the level from the user's highest campaign role; a visitor with no account, or no role, gets the public view.
+**Three levels, by the campaign's server.**
+The website takes the level from the campaign's DCS server, as in game: a campaign is private when its server has a password ([who is a pilot](persistent-campaign/site-map.en.md#who)).
 
-| Level | Website role | What is shown |
+| Level | Who | What is shown |
 |---|---|---|
-| Visitor | `ROLE_CAMPAIGN_MAP` (or none) | zones, front, territory, links, convoys, credits, players, support (tankers and AWACS, with their racetrack), and only the players' side resources |
-| Advanced pilot | `ROLE_CAMPAIGN_ADVANCED` | also: the detected units (`units` with `detected`), their losses and the detected enemy losses (`losses`), and the supply network (`supply`) of the players' side |
+| Visitor | everyone; on a private campaign, an account neither cadet nor member | zones, front, territory, links, convoys, credits, players, support (tankers and AWACS, with their racetrack), and only the players' side resources |
+| Pilot | a cadet or a member on a private campaign, any signed-in account on a public one, the controller | also: the detected units (`units` with `detected`), their losses and the detected enemy losses (`losses`), and the supply network (`supply`) of the players' side |
 | Game master | `ROLE_CAMPAIGN_GAMEMASTER` | everything: undetected enemy units, every loss, and the resources and supply of both sides |
 
 The filter works twice: the bot gives `units`, `losses` and `supply` only to the levels entitled to them, and the website removes again whatever the user's level does not allow, whatever the bot answered.
@@ -627,24 +627,25 @@ The filter works twice: the bot gives `units`, `losses` and `supply` only to the
 - A button in the top bar enlarges the map in the same tab; the [map page](persistent-campaign/site-map.en.md) describes everything the pilot sees.
 - Base maps are Satellite, Plan, Relief and, depending on the block's theatre, Olympus; the layers (zones, convoys, players, support, and, for the levels that see them, units and supply) can be ticked.
   The browser remembers the base map and the unticked layers from one visit to the next.
-- A **profile** selector (Public, Advanced pilot, Game master) shows what a lower level sees, up to the user's real level.
+- A **profile** selector (Public, Pilot, Game master) shows what a lower level sees, up to the user's real level.
   The page always opens on Public, and the **Personnalisation** menu unticks capability by capability (units, supply, the other side's resources…).
   A profile grants nothing more: it only filters what the server sent.
-- At advanced pilot level, the **Ravitaillement** layer draws each delivery along its `route`, and the panel lists the routes with their delay, and the deliveries with their mode (`convoy`, `staged`, `helicopter`, `timer`), phase, cost and time left: these are the `supply` fields described above, and the rules of the [network](#network) (static convoy visible for `network.staging_seconds`, a factory building rebuilt after at least `factory.rebuild_seconds`, an attacked zone not supplied).
+- At pilot level, the **Ravitaillement** layer draws each delivery along its `route`, and the panel lists the routes with their delay, and the deliveries with their mode (`convoy`, `staged`, `helicopter`, `timer`), phase, cost and time left: these are the `supply` fields described above, and the rules of the [network](#network) (static convoy visible for `network.staging_seconds`, a factory building rebuilt after at least `factory.rebuild_seconds`, an attacked zone not supplied).
 
 **For the website administrator.**
 A campaign role is given by hand (Administration, Users) or from Discord: in Administration, Discord roles, a row maps a Discord role id to a site role. One Discord role can have several rows, so give several site roles; only the exact duplicate is refused.
 The roles are then granted or removed at login and every hour, from the member's roles on the VEAF Discord server; a linked Discord account is required.
 On the server side, the `VEAF-Servers` Caddyfile lets through to the bot, from the website's address only, `/serverapi/campaign/list`, `/serverapi/campaign/sitac` and `/serverapi/campaign/live` as GET, and `/serverapi/campaign/live/lease` as POST.
-The last two serve the [game master's real time](#realtime).
+The last two serve [real time](#realtime).
 
-### The game master's real time {#realtime}
+### Real time {#realtime}
 
 The save is written again only every `save_seconds` (60 s): refreshing the map faster shows nothing new.
 To follow the aircraft closely, the mission also sends positions straight to the bot, but only on demand.
 
 - The bot's `campaign` plugin opens a **lease** by calling `veafCampaign.realtimeLease(seconds)` in the mission: 60 s by default, 300 s at most.
-  The website renews the lease while a game master keeps the "Temps réel" (real-time) switch on; with no renewal, the mission stops by itself when the lease runs out.
+  The website renews the lease while a pilot, a controller or the game master keeps the "Temps réel" (real-time) switch on; with no renewal, the mission stops by itself when the lease runs out.
+  The website reads the positions once a second for everyone watching the same campaign, and forwards the lease to the bot once every 20 s: ten open browsers make as many reads as one.
 - During the lease, the mission sends the bot the players' aircraft every `realtime.players_seconds` (1 s): position, heading, altitude and speed; the enemy AI aircraft go with them, at the same rate, with their `detected` flag.
 - It also sends the ground units every `realtime.ground_seconds` (3 s), in batches of `realtime.batch_units` (50) per tick, so that no tick walks every unit.
 - With no lease, the mission sends nothing. Without DCSServerBot, it sends nothing either and reports no error.

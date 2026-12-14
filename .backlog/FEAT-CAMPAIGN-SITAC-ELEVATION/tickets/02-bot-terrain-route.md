@@ -1,6 +1,6 @@
 # 02 — A bot route answers DCS's elevation and coordinates of a point
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 Repository: `VEAF/DCSServerBot`, campaign plugin.
 

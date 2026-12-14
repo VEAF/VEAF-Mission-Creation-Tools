@@ -1,6 +1,6 @@
 # 04 — Coordinates of any point on click, from DCS
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 Repository: `VEAF/website-2026`, campaign map.
 

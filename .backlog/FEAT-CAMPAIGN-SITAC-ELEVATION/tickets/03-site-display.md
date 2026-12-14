@@ -1,6 +1,6 @@
 # 03 — The website shows a height with every coordinate
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 Repository: `VEAF/website-2026`, campaign map.
 

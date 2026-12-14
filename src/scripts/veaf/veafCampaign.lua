@@ -7990,6 +7990,8 @@ veafCampaign.missionImpacts = {}
 --- The last weapon id handed out, and the poll's loop: nil when nothing flies.
 veafCampaign.weaponSeq = 0
 veafCampaign.weaponLoop = nil
+--- Whether a look at a weapon raised this mission: only the first error is logged.
+veafCampaign.weaponPollFailed = nil
 
 --- What identifies a DCS weapon from one event to the next: its object id, the object itself when DCS gives none.
 local function weaponKey(weapon)
@@ -8050,19 +8052,31 @@ function veafCampaign.recordImpact(tracked)
   end
 end
 
---- Look at every followed weapon: one still there moves to where it is now, one gone becomes an impact.
+--- Look at every followed weapon: one still there moves to where it is now, one gone becomes an impact. A weapon whose
+--- look raises is dropped, the first such error of the mission logged: the others are still followed, and the poll goes on.
 function veafCampaign.pollWeapons()
   local kept = {}
   for _, tracked in ipairs(veafCampaign.weaponsInFlight) do
-    local point = weaponPoint(tracked)
-    if point then
-      -- a weapon still there after its hit keeps the impact where it hit
-      if not tracked.target then
-        tracked.point = point
+    local ok, problem = pcall(function()
+      local point = weaponPoint(tracked)
+      if point then
+        -- a weapon still there after its hit keeps the impact where it hit
+        if not tracked.target then
+          tracked.point = point
+        end
+        table.insert(kept, tracked)
+      else
+        veafCampaign.recordImpact(tracked)
       end
-      table.insert(kept, tracked)
-    else
-      veafCampaign.recordImpact(tracked)
+    end)
+    if not ok then
+      for _, key in ipairs(tracked.keys) do
+        veafCampaign.weaponIndex[key] = nil
+      end
+      if not veafCampaign.weaponPollFailed then
+        veafCampaign.weaponPollFailed = true
+        veaf.loggers.get(veafCampaign.Id):error("following weapon [%s] failed: %s", tostring(tracked.type), tostring(problem))
+      end
     end
   end
   veafCampaign.weaponsInFlight = kept
@@ -8210,7 +8224,7 @@ function veafCampaign.initialize()
   veafCampaign.missionLosses, veafCampaign.lossNames, veafCampaign.lossKillers = {}, {}, {}
   veafCampaign.lossTimes, veafCampaign.convoyVehicleNames = {}, {}
   veafCampaign.weaponsInFlight, veafCampaign.weaponIndex, veafCampaign.missionImpacts = {}, {}, {}
-  veafCampaign.weaponSeq, veafCampaign.weaponLoop = 0, nil
+  veafCampaign.weaponSeq, veafCampaign.weaponLoop, veafCampaign.weaponPollFailed = 0, nil, nil
   veafCampaign.nextAttack, veafCampaign.over, veafCampaign.savedParts = {}, nil, {}
   veafCampaign.failures, veafCampaign.remindedAt = {}, {}
   veafCampaign.beatHooks, veafCampaign.selfChecks = {}, {}

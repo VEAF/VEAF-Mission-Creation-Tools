@@ -292,6 +292,37 @@ function TestCampaignWeapons:test_the_poll_stops_when_nothing_flies()
   luaunit.assertNotNil(next(dcs_mocks.scheduledTasks))
 end
 
+function TestCampaignWeapons:test_a_poll_that_raises_does_not_stop_the_tracking()
+  local first = weapon(7, "AGM_88", Weapon.Category.MISSILE, 50000, 6000, BLUE)
+  local second = weapon(8, "AGM_88", Weapon.Category.MISSILE, 70000, 6000, BLUE)
+  shot(first, self.viper)
+  shot(second, self.viper)
+  local record, errors = veafCampaign.recordImpact, 0
+  local logger = veaf.loggers.get(veafCampaign.Id)
+  local logError = logger.error
+  logger.error = function()
+    errors = errors + 1
+  end
+  veafCampaign.recordImpact = function()
+    error("boom")
+  end
+  first:gone()
+  dcs_mocks.runScheduled(1) -- this poll raises on the first missile
+  veafCampaign.recordImpact = record
+  luaunit.assertEquals(#veafCampaign.weaponsInFlight, 1)
+  luaunit.assertNotNil(next(dcs_mocks.scheduledTasks))
+  -- the next poll still runs: it follows the second missile, then records its impact
+  second.x = 75000
+  dcs_mocks.runScheduled(2)
+  luaunit.assertEquals(veafCampaign.weaponsInFlight[1].point.x, 75000)
+  second:gone()
+  dcs_mocks.runScheduled(3)
+  logger.error = logError
+  luaunit.assertEquals(#veafCampaign.weaponsInFlight, 0)
+  luaunit.assertEquals(#veafCampaign.missionImpacts, 1)
+  luaunit.assertEquals(errors, 1)
+end
+
 -- ---------------------------------------------------------------------------
 -- Impacts
 -- ---------------------------------------------------------------------------

@@ -1427,8 +1427,43 @@ function veafCampaign.unitName(group, unitIndex)
   return string.format("%s #%d", group.name, unitIndex)
 end
 
+--- The last real time read from the clock file, and the mission time it was read at (`wallClock` without `os`).
+veafCampaign.fileClock = nil
+
+--- The real time as the modification time of a file written for it, when `os` is sanitized but `io` and `lfs` are not
+--- (the VEAF servers, FIX-CAMPAIGN-WALLCLOCK-NO-OS). The file is written at most once per mission second: a burst of
+--- deaths reuses the last measurement, which is less than a second old.
+--- @return number|nil
+local function fileWallClock()
+  local now = timer.getTime()
+  local last = veafCampaign.fileClock
+  if last and now >= last.at and now - last.at < 1 then
+    return last.real
+  end
+  local fsIo, fsLfs = veafCampaign.fileSystem()
+  if not (fsIo and fsLfs) then
+    return nil
+  end
+  local ok, real = pcall(function()
+    local path = fsLfs.writedir() .. "Logs\\veafCampaign-clock.txt"
+    local file = fsIo.open(path, "w")
+    if not file then
+      return nil
+    end
+    file:write(tostring(now))
+    file:close()
+    return fsLfs.attributes(path, "modification")
+  end)
+  if ok and type(real) == "number" then
+    veafCampaign.fileClock = { real = real, at = now }
+    return real
+  end
+  return nil
+end
+
 --- The real time, in seconds since 1970 (UTC), for the time of a loss (FEAT-CAMPAIGN-SITAC-LOSSES, the map's timeline):
---- unlike the mission time, it means the same after a restart. Nil when the scripting environment gives no `os`.
+--- unlike the mission time, it means the same after a restart. Read from `os.time`, or from the modification time of a
+--- file when `os` is sanitized; nil when the scripting environment gives neither `os` nor `io` and `lfs`.
 --- @return number|nil
 function veafCampaign.wallClock()
   local l_os = os
@@ -1441,7 +1476,7 @@ function veafCampaign.wallClock()
       return now
     end
   end
-  return nil
+  return fileWallClock()
 end
 
 --- Spawn one group of the zone's recorded garrison, without the units it has lost. A group of that name
@@ -6045,7 +6080,7 @@ function veafCampaign.sitacTable(withoutUnits)
     theatre = env.mission and env.mission.theatre,
     campaign = veafCampaign.data.campaign,
     updated = timer.getTime(),
-    -- the real time this mission run started (`wallClock`), absent without `os`: a new value is a restart
+    -- the real time this mission run started (`wallClock`), absent without `os`, `io` and `lfs`: a new value is a restart
     started = veafCampaign.startedAt,
     -- which side the readers show as the players' (David, 2026-12-06): absent means blue to them
     player_side = veafCampaign.playerSide(),

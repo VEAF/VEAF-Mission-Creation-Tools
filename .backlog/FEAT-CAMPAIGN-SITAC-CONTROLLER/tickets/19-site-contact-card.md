@@ -1,6 +1,6 @@
 # 05 — The contact card, its lifetime and the respawn question
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 Type: feature
 Repository: `VEAF/website-2026`, campaign map and backend.
 

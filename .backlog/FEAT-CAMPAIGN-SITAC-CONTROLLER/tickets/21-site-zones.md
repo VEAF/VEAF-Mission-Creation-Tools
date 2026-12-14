@@ -1,6 +1,6 @@
 # 07 — The « Zones » layer
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 Type: feature
 Repository: `VEAF/website-2026`, campaign map and backend.
 

@@ -434,6 +434,7 @@ La mission ne relit jamais ce bloc : il est recalculé à chaque sauvegarde.
 ```lua
 sitac = {
   theatre = "Syria", campaign = "Bouclier de l'Oronte", updated = 5432.1, -- temps de simulation, en secondes
+  started = 1765648800, -- heure réelle du démarrage de la mission
   player_side = "blue",
   zones = {
     { name = "Minakh", waypoint = 3, kind = "airfield", lat = 36.52, lon = 37.04, owner = "blue",
@@ -453,7 +454,8 @@ sitac = {
   convoys = { { side = "blue", from = "Minakh", to = "Tal Rifaat", units = 4, group = "convoy 1" } },
   sides = { blue = { credits = 1915, resources = 600 }, red = { resources = 250 } },
   players = {
-    { coalition = "blue", unitType = "A-10C_2", playerName = "Zip", latitude = 36.50, longitude = 37.01, altitude = 3048 },
+    { coalition = "blue", unitType = "A-10C_2", playerName = "Zip", latitude = 36.50, longitude = 37.01, altitude = 3048,
+      callsign = "Enfield11", spawnedAt = 1260 },
   },
   playerStats = {
     Zip = { Points = 420, Air = 1, SAM = 2, ["Ground Units"] = 7, Infantry = 3, Helo = 0, Structure = 1, Deaths = 1,
@@ -486,6 +488,7 @@ sitac = {
 - `zones` suit l'ordre de `campaign.yaml` ; `kind` vaut `airfield`, `outpost`, `factory` ou `depot` ; `lat`/`lon` sont le centre de la zone, en degrés décimaux.
 - `garrison` ne donne que des **nombres** d'unités vivantes et totales, jamais leur type : la composition reste cachée tant que la zone n'est pas reconnue, et la carte est publique. Une zone neutre n'en a pas.
 - `capture` n'apparaît que pendant une capture ; `structures`, que pour une usine ou un dépôt qui a des bâtiments.
+- `started` est l'heure réelle (secondes depuis 1970, UTC) à laquelle la mission a démarré : une nouvelle valeur veut dire que la mission a redémarré, et le site efface alors les fiches de contact du contrôleur. Absent quand l'environnement de script n'a pas `os`.
 - Les **minuteurs en cours** donnent l'heure de mission à laquelle ils finissent, en secondes, sur la même horloge que `updated` (un compte à rebours, c'est cette heure moins `updated`, moins le temps écoulé depuis la lecture du bloc) ; chacun est absent quand il ne tourne pas :
   `capture_ends`, la zone prise si le camp qui la tient seul y reste ;
   `rebuilt_at` avec `rebuild_kind` : `depot`, ses bâtiments reconstruits d'eux-mêmes (`network.depot_rebuild_seconds`), ou `factory`, le premier bâtiment détruit qu'une livraison peut reconstruire (`factory.rebuild_seconds`) ;
@@ -584,6 +587,8 @@ Les cinq listes suivantes reprennent les **noms de champs de la sauvegarde Footh
 Elles sont aussi fraîches que la sauvegarde : une toutes les `save_seconds` (60 s) de simulation, et rien pendant une pause du serveur.
 
 - `players` : chaque joueur dans un slot, des deux camps, avec son camp, son appareil et sa position (`altitude` en mètres).
+  `callsign` est l'indicatif de son slot tel que DCS le donne (`Unit.getCallsign`, « Enfield11 »), absent quand DCS n'en donne pas.
+  `spawnedAt` est l'heure de mission, en secondes entières, de sa naissance dans cet appareil : un respawn dans le même slot en donne une nouvelle. La fiche de contact du site appartient à la paire « joueur + spawn ». Quand le script n'a pas vu sa naissance, c'est l'heure à laquelle il l'a vu pour la première fois.
 - `playerStats` : le classement, par nom de pilote. `Points` est le total des crédits qu'il a gagnés ; `Air`, `Helo`, `SAM` (toute la défense sol-air), `Ground Units`, `Infantry` et `Structure` comptent ses destructions ; `Deaths` ses morts, `Warehouse delivery` ses livraisons d'armement.
   Ces chiffres sont gardés dans la sauvegarde et repartent de zéro avec la campagne. Une capture n'est attribuée à aucun pilote : elle n'apparaît pas au classement.
   Un pilote du camp des joueurs y figure dès qu'il prend un slot, à zéro s'il n'a encore rien gagné.
@@ -646,7 +651,7 @@ Les messages envoyés au bot, par `dcsbot.sendBotTable` :
 
 | `command` | Contenu |
 |---|---|
-| `campaignLivePlayers` | `time`, `players` : la forme de `players` dans le bloc `sitac` (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`), plus `name` (l'unité), `heading` (degrés depuis le nord vrai) et `speed` (vitesse sol, m/s) ; un avion du camp des joueurs porte aussi `fuel` (son carburant interne, en fraction d'un plein interne, au-delà de 1 avec des bidons) et `weapons` (une liste de `{ name, count, kind }`, `kind` parmi `missile`, `rocket`, `bomb`, `torpedo`, sans les canons ; une liste vide quand il n'emporte rien), jamais un avion ennemi ; `aircraft` : les avions IA ennemis en vol, chacun [au format d'un avion ennemi](#sitac-aircraft) avec son `name` |
+| `campaignLivePlayers` | `time`, `players` : la forme de `players` dans le bloc `sitac` (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`), plus `name` (l'unité), `heading` (degrés depuis le nord vrai) et `speed` (vitesse sol, m/s), `callsign` et `spawnedAt` comme dans le bloc, et `objectId`, l'identifiant d'objet DCS de l'appareil, celui que SRS donne comme `unitId` à ses clients ; un avion du camp des joueurs porte aussi `fuel` (son carburant interne, en fraction d'un plein interne, au-delà de 1 avec des bidons) et `weapons` (une liste de `{ name, count, kind }`, `kind` parmi `missile`, `rocket`, `bomb`, `torpedo`, sans les canons ; une liste vide quand il n'emporte rien), jamais un avion ennemi ; `aircraft` : les avions IA ennemis en vol, chacun [au format d'un avion ennemi](#sitac-aircraft) avec son `name` |
 | `campaignLiveUnits` | `time`, `pass` (numéro du passage), `first` (rang de la première unité du lot dans le passage), `count`, `total` (unités du passage), `last` (vrai sur le lot qui finit le passage), `units` : la forme de `units` dans le bloc `sitac`, plus `name` ; aucun avion (ils partent avec `campaignLivePlayers`) |
 | `campaignRefresh` | `time`, `captures` : la liste des `{ zone, side }` que la sauvegarde qui vient d'être écrite contient |
 

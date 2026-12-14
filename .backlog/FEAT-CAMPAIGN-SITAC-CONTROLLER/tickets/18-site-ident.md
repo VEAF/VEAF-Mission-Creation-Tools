@@ -1,6 +1,6 @@
 # 04 — The icon lights up on IDENT
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 Type: feature
 Repository: `VEAF/website-2026`, campaign map.
 

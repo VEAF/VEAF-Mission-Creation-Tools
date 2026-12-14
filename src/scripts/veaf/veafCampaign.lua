@@ -5053,8 +5053,73 @@ local function fuelOf(unit)
   return nil
 end
 
---- The players in a slot, both sides, in Foothold's `players` shape (FIX-CAMPAIGN-THIRD-SERVER-FLIGHT 02). As fresh
---- as the state write: the block is written with it.
+--- Each player's spawn, by unit name: `{ player, at, objectId }`, `at` the mission time of his birth in that aircraft.
+--- The contact card of the website belongs to the pair « player + spawn » (FEAT-CAMPAIGN-SITAC-CONTROLLER 16).
+veafCampaign.playerSpawns = {}
+
+--- Seconds within which a second event on the same unit, player and object is the same spawn: a slot raises a birth
+--- and a player-enter event together.
+veafCampaign.SAME_SPAWN_SECONDS = 10
+
+--- The runtime object id of a unit (`id_`): the one SRS reports as the client's `unitId` (`LoGetPlayerPlaneId`), so the
+--- bot can tie an SRS client to its aircraft. Not `Unit.getID`, the mission editor's unit id.
+--- @return number|nil
+local function objectIdOf(unit)
+  return type(unit.id_) == "number" and unit.id_ or nil
+end
+
+--- Note that `player` spawned in `unit` at `now`, unless it is the same spawn as the one known (same player and object,
+--- less than `SAME_SPAWN_SECONDS` ago).
+--- @return table|nil the spawn, `{ player, at, objectId }`
+local function noteSpawn(unit, player, now)
+  local ok, name = pcall(unit.getName, unit)
+  if not ok or not name then
+    return nil
+  end
+  local objectId = objectIdOf(unit)
+  local known = veafCampaign.playerSpawns[name]
+  if known and known.player == player and known.objectId == objectId and now - known.at < veafCampaign.SAME_SPAWN_SECONDS then
+    return known
+  end
+  local spawn = { player = player, at = now, objectId = objectId }
+  veafCampaign.playerSpawns[name] = spawn
+  return spawn
+end
+
+--- A player is born in an aircraft: his spawn time is now, even in the slot he just left with the same unit id.
+--- @param event table the S_EVENT_BIRTH or S_EVENT_PLAYER_ENTER_UNIT as veafEventHandler hands it over
+function veafCampaign.onPlayerSpawn(event)
+  local unit, player = veafCampaign.playerUnitOf(event)
+  if unit then
+    noteSpawn(unit, player, timer.getTime())
+  end
+end
+
+--- The mission time, in whole seconds, `player` spawned in `unit`: his birth event's, or now when no event was seen
+--- for him in that unit (a script loaded after his birth).
+--- @return number|nil
+local function spawnedAtOf(unit, player)
+  local ok, name = pcall(unit.getName, unit)
+  local known = ok and name and veafCampaign.playerSpawns[name]
+  if not (known and known.player == player) then
+    known = noteSpawn(unit, player, timer.getTime())
+  end
+  return known and math.floor(known.at)
+end
+
+--- The callsign of a unit's slot as DCS gives it (`Unit.getCallsign`, « Enfield11 »), nil when it gives none.
+--- @return string|nil
+local function callsignOf(unit)
+  local ok, callsign = pcall(unit.getCallsign, unit)
+  if ok and type(callsign) == "string" and callsign ~= "" then
+    return callsign
+  end
+  return nil
+end
+
+--- The players in a slot, both sides, in Foothold's `players` shape (FIX-CAMPAIGN-THIRD-SERVER-FLIGHT 02), plus the
+--- slot's `callsign` (`callsignOf`) and the `spawnedAt` of the player in it (`spawnedAtOf`). As fresh as the state
+--- write: the block is written with it.
 --- @return table a list
 function veafCampaign.sitacPlayers()
   local players = {}
@@ -5065,7 +5130,9 @@ function veafCampaign.sitacPlayers()
       local okType, typeName = pcall(unit.getTypeName, unit)
       local point = pointOf(unit)
       if okName and name and okType and point then
-        table.insert(players, placed({ coalition = side, unitType = typeName, playerName = name }, point))
+        local entry = placed({ coalition = side, unitType = typeName, playerName = name }, point)
+        entry.callsign, entry.spawnedAt = callsignOf(unit), spawnedAtOf(unit, name)
+        table.insert(players, entry)
       end
     end
   end
@@ -5959,6 +6026,8 @@ function veafCampaign.sitacTable(withoutUnits)
     theatre = env.mission and env.mission.theatre,
     campaign = veafCampaign.data.campaign,
     updated = timer.getTime(),
+    -- the real time this mission run started (`wallClock`), absent without `os`: a new value is a restart
+    started = veafCampaign.startedAt,
     -- which side the readers show as the players' (David, 2026-12-06): absent means blue to them
     player_side = veafCampaign.playerSide(),
     zones = zones,
@@ -6543,7 +6612,8 @@ end
 --- The players' aircraft of both sides, as the live feed sends them every `realtime.players_seconds`: the state
 --- file's `players` shape (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`), plus the
 --- unit's `name`, its `heading` (degrees true, 0 to 360) and its ground `speed` (m/s); a players' side aircraft also its
---- `fuel` (`fuelOf`) and `weapons` (`weaponsOf`, FEAT-CAMPAIGN-SITAC-CONTROLLER 13).
+--- `fuel` (`fuelOf`) and `weapons` (`weaponsOf`, FEAT-CAMPAIGN-SITAC-CONTROLLER 13); and, for the contact card
+--- (FEAT-CAMPAIGN-SITAC-CONTROLLER 16), the slot's `callsign`, the player's `spawnedAt` and the unit's `objectId`.
 --- @return table a list
 function veafCampaign.livePlayers()
   local players = {}
@@ -6559,6 +6629,7 @@ function veafCampaign.livePlayers()
         local heading
         heading, entry.speed = motionOf(unit)
         entry.heading = trueHeadingOf(point, heading)
+        entry.callsign, entry.spawnedAt, entry.objectId = callsignOf(unit), spawnedAtOf(unit, name), objectIdOf(unit)
         -- what LotATC calls datalink data, the players' side only: never what an enemy carries
         if side == veafCampaign.playerSide() then
           entry.fuel, entry.weapons = fuelOf(unit), weaponsOf(unit)
@@ -7852,6 +7923,9 @@ function veafCampaign.initialize()
   veafCampaign.nextAttack, veafCampaign.over, veafCampaign.savedParts = {}, nil, {}
   veafCampaign.failures, veafCampaign.remindedAt = {}, {}
   veafCampaign.beatHooks, veafCampaign.selfChecks = {}, {}
+  -- the real time this mission run started: the website clears its contact cards when it changes
+  -- (FEAT-CAMPAIGN-SITAC-CONTROLLER 16); the spawns of an earlier run are gone with it
+  veafCampaign.startedAt, veafCampaign.playerSpawns = veafCampaign.wallClock(), {}
   veafCampaign.builtGroups = nil -- taken at the first dormancy pass
   -- the save's slots are read again by the reload below; a drain of an earlier run is gone with it
   veafCampaign.drain, veafCampaign.slotRanks, veafCampaign.saveSeq, veafCampaign.saveFailureReported = nil, nil, nil, nil
@@ -7933,6 +8007,7 @@ function veafCampaign.initialize()
   veafEventHandler.addCallback("veafCampaign.onMissionEnd", { "S_EVENT_MISSION_END" }, veafCampaign.onMissionEnd)
   -- both events, as veafWeather.onPlayerEnterUnit explains: a single-player slot raises only the birth
   veafEventHandler.addCallback("veafCampaign.onPlayerBirth", { "S_EVENT_BIRTH", "S_EVENT_PLAYER_ENTER_UNIT" }, veafCampaign.onPlayerBirth)
+  veafEventHandler.addCallback("veafCampaign.onPlayerSpawn", { "S_EVENT_BIRTH", "S_EVENT_PLAYER_ENTER_UNIT" }, veafCampaign.onPlayerSpawn)
   veafCampaign.drawConnections()
   for _, zone in ipairs(veafCampaign.zoneList) do
     if zone.placed then

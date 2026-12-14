@@ -171,6 +171,10 @@ On a server run by DCSServerBot, `veafRadio` sends its SRS messages to the bot (
 
 ## ⏸ Paused
 
+### [FEAT-LIVE-GAME-MASTER](FEAT-LIVE-GAME-MASTER/PRD.md) · ⏸
+
+Claude acting in a running mission while the squadron flies — spawn, destroy, move convoys, text and voice messages — from the conversation, never with raw Lua. Rewritten 2026-12-14 on the bot (the route the website's game master already uses, opened to any mission) and the mission's own SRS voice through the gateway, instead of the `dcs-serve` bridge and an SSH tunnel; paused by David the same day. D1, D4 and D6 as rewritten wait for his confirmation.
+
 ### [FEAT-ASSIST-AUTHORING](FEAT-ASSIST-AUTHORING/PRD.md) · ⏸
 
 Guided checklists written by an instructor (`control: bouton power sur main pwr`) instead of element ids, through a deterministic matcher. Delivered in #651; ticket 05 (another aircraft) paused by David.

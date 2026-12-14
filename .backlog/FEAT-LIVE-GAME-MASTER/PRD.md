@@ -1,88 +1,72 @@
 # FEAT-LIVE-GAME-MASTER — Claude acting in a running mission while the squadron flies
 
-Status: ⬜ ready
+Status: ⏸ paused — rewritten 2026-12-14 on the bot and the SRS gateway; paused by David the same day (« ça reste en pause »).
 
-David, 2026-10-06, while scoping [`FEAT-MULTI-MISSION-CAMPAIGN`](../FEAT-MULTI-MISSION-CAMPAIGN/PRD.md): he would like Claude to intervene **live** during a flight, through the bridge — spawn things, destroy others, move convoys, send radio messages to the players — and said it is probably a lot of its own.
-Written up 2026-10-08.
+David, 2026-10-06, while scoping [`FEAT-MULTI-MISSION-CAMPAIGN`](../FEAT-MULTI-MISSION-CAMPAIGN/PRD.md): he would like Claude to intervene **live** during a flight — spawn things, destroy others, move convoys, send radio messages to the players.
+Written up 2026-10-08 on the `dcs-serve` bridge; rewritten 2026-12-14 (David: « réécris ») because two bricks shipped since then do most of the transport, on the servers the squadron flies on.
 
 ## The need
 
-During a flight, the game master is today a human in the game master slot, typing marker commands on the F10 map.
-The lot lets Claude be that game master from the conversation: David (or whoever runs the session) says "envoie un convoi de ravitaillement vers Senaki" or "les bleus traînent, ajoute une patrouille de MiG-29 au nord de la zone", Claude reads the situation, does it, and the players see the result as if a human game master had done it.
+During a flight, the game master is a human in the game master slot, typing marker commands on the F10 map, or since December a website user acting from the campaign map.
+The lot lets Claude be that game master from the conversation: David (or whoever runs the session) says « envoie un convoi de ravitaillement vers Senaki » or « les bleus traînent, ajoute une patrouille de MiG-29 au nord de la zone »; Claude reads the situation, acts, and says what it did and where.
 
 What it is not: an autonomous director that runs the mission on its own between two messages.
 Claude acts when asked, in the conversation; a loop that watches the mission and decides alone is out of this lot.
 
-## What exists — measured 2026-10-08
+## What changed since the first write-up (read 2026-12-14)
 
-**The bridge already does most of the transport, and more than this PRD's stub assumed.**
-
-- `dcs-serve` (repository `VEAF/VEAF-dcs-bridge`, last commit 2026-07-28) carries **role-bearing tokens** (ADR-0005 there): `observer` < `pilot` < `operator` < `superuser`.
-  `/api/exec` (raw Lua) needs `superuser`; `/api/units` and `/api/mission` need `observer`; `/api/action` runs a registered action after checking its own minimum role.
-- Its action registry already has `spawn`, `smoke`, `remove` and **`run_keyphrase`** (`operator`), which runs a VEAF marker command at a position through `veafCommands.execute`, no map marker needed.
-- The VEAF marker language already covers the verbs David named: `_spawn` (units, groups, convoys), `_destroy`, `_move group` (`SENIOR_PILOT`), plus everything else a game master types on the map.
-- The VEAF campaign module records a loss when a garrison unit dies (`veafCampaign.onUnitDead`, on the death events).
-
-**A defect found while reading, which ticket 01 fixes.**
-The bridge calls `veafCommands.execute(pos, text, coalition, nil, level)`, believing the fourth argument is `bypassSecurity` and the fifth the caller's level.
-Since VMCT's Lot 14 (2026-05-21) the signature is `execute(pos, text, coalition, spawnedGroups, route)`, and the function **always bypasses security** by design.
-So the level the bridge sends lands in `route`, and its docstring's "no security bypass" is false: the only gate is the bridge's own role check.
-Not yet measured in game what a number in `route` does to a ground spawn; the reading of the code says a convoy or a `_move` could take it as a route.
+1. **The bot already runs a marker command in a running mission, at a level.**
+   FEAT-CAMPAIGN-SITAC-GAME-MASTER (December 2026): the website posts `POST /serverapi/campaign/action` to the bot (DCSServerBot fork, `plugins/campaign`); the bot hands the mission a request, and the mission runs it through `veafCommands.executeAs(pos, text, side, level, author)` and answers (`veafCampaignEconomy.websiteAction`).
+   It works on dcs.veaf.org today, through the bot's REST API behind Caddy: no tunnel, no new port.
+   Its limit: it is reached through a campaign key, and its entry lives in the campaign economy module, so it only serves a campaign mission.
+2. **The mission already speaks on SRS.**
+   Since VMCT #1438 (2026-12-07), `veafRadio` sends `srsSay` to the bot (`dcsbot.sendBotTable`); the bot's `srsgateway` plugin finds the SRS port of the server that sent it and posts it to the VEAF SRS gateway (docker2), which speaks it.
+   The first write-up's voice (running `DCS-SR-ExternalAudio.exe` on the SRS host over SSH) has no reason to exist any more.
+3. **The level is carried for real.** `veafCommands.executeAs` checks the caller's level; the defect the first write-up found in the bridge (`veafCommands.execute` called with the level in the `route` slot) does not concern this path.
 
 ## What the lot delivers
 
-1. **The bridge's VEAF path made true** (ticket 01): the call matches the signature, and the level is either carried for real or dropped from the claim.
-2. **Live actions in the VMCT MCP server** (ticket 02), the same server Claude already uses to author the mission, so the vocabulary is the same at both ends:
+1. **One mission entry for a remote command, in any mission running the VEAF scripts** (ticket 01): the campaign's `websiteAction` marker path, moved out of the campaign module, so a campaign and a training mission answer the same way.
+2. **Bot routes for any server, not only a campaign** (ticket 02): run a command, read the situation, send a message, each with its own API key for Claude and a fixed level.
+3. **Live actions in the VMCT MCP server** (ticket 03), the same server Claude already uses to author the mission:
    - `live_situation` — read: players and their slots, groups by coalition near a point or a zone, the combat zones and their state, the campaign zones and their owner when the mission is part of a campaign;
-   - `live_command` — run one VEAF marker command at a position (`_spawn`, `_destroy`, `_move`, `-sa6`, every alias), through the bridge's `run_keyphrase`;
-   - `live_message` — a text message to everyone, one coalition, or one group, for a duration.
-   They hold an **`operator` token, never a `superuser` one**: Claude cannot send raw Lua to a running mission through these actions, by construction rather than by promise.
-3. **A journal of what the game master did** (ticket 03): every live action written to `dcs.log` with one prefix, and readable in game by admins from a radio menu.
-4. **The campaign counts it** (ticket 04): a garrison unit Claude destroys is a loss in the state file, like one the players kill.
-5. **A voice** (ticket 07): a warning to blue players spoken on their SRS frequency, alongside the text.
-6. **Documentation** (ticket 05): a FR/EN page for the person who runs a session — start the bridge, give Claude the key, what it can and cannot do — plus the authoring skill and the known limitations.
-7. **The in-game check** (ticket 06): a new entry in `DCS-SESSION-TODO.md`.
+   - `live_command` — run one VEAF marker command at a position (`_spawn`, `_destroy`, `_move`, `-sa6`, every alias);
+   - `live_message` — a text message to everyone, one coalition, or one group, for a duration, and optionally spoken on SRS.
+   They call the bot, never raw Lua: Claude cannot send code to a running mission through these actions, by construction.
+4. **A journal of what the game master did** (ticket 04): every remote action written to `dcs.log` with one prefix, and readable in game by admins.
+5. **The campaign counts it** (ticket 05): a garrison unit destroyed by a command is a loss in the state file, like one the players kill.
+6. **A voice** (ticket 06): the message spoken through the mission's own `srsSay` path.
+7. **Documentation** (ticket 07) and **the in-game check** (ticket 08).
 
-## Decisions — David, 2026-10-08
+## Decisions
 
 | # | Question | Decision |
 |---|---|---|
-| D1 | Where the live actions live | in the VMCT MCP server, calling the bridge with an `operator` token; the bridge stays the transport |
-| D2 | What Claude does without asking during a flight | **free by default**: the person running the session allows the live actions in Claude Code's permissions, and Claude acts on a request without a further go. A budget only makes sense in a campaign, and there it is the campaign that bounds what can be spawned, for everyone — moved to `FEAT-DYNAMIC-CAMPAIGN` (its item 9) |
-| D3 | What the players see of it | **it depends on the side Claude plays.** Playing red, nothing is shown: the players meet the enemy, not its game master. Playing blue, Claude decides from the situation whether the players concerned need warning — a tasking, a threat popping up near them — and warns them by text and, when SRS is there, by voice (ticket 07). The journal (ticket 03) is for admins in every case |
-| D4 | The reach | v1 local: a mission David hosts or flies himself; dcs.veaf.org later, through an SSH tunnel to a bridge bound to loopback, so no new port opens on the server |
-| D5 | What Claude spawns, in a campaign | out of this lot: what may be spawned in a campaign is the campaign's question, for players and Claude alike (`FEAT-DYNAMIC-CAMPAIGN`, item 9). Here, what Claude spawns is not added to a garrison, and what Claude destroys from one is a loss (ticket 04) |
+| D1 | Where the live actions live | in the VMCT MCP server, **calling the bot's REST API** (rewritten 2026-12-14; it was « calling the bridge with an `operator` token »). The bot is the transport, as for the website. |
+| D2 | What Claude does without asking during a flight | **free by default** (David, 2026-10-08): the person running the session allows the live actions in Claude Code's permissions, and Claude acts on a request without a further go. A budget only makes sense in a campaign, and that is the campaign's question. |
+| D3 | What the players see of it | **it depends on the side Claude plays** (David, 2026-10-08). Playing red, nothing is shown: the players meet the enemy, not its game master. Playing blue, Claude decides from the situation whether the players concerned need warning, and warns them by text and voice. |
+| D4 | The reach | **the servers of dcs.veaf.org first**, through the bot (rewritten 2026-12-14; it was « local first, dcs.veaf.org later through an SSH tunnel »). A mission on David's PC is reached only if a bot runs there; the bridge is not part of this lot. |
+| D5 | What Claude spawns, in a campaign | out of this lot (David, 2026-10-08): what may be spawned in a campaign is the campaign's question, for players and Claude alike. What Claude spawns is not added to a garrison. |
+| D6 | Claude's level | **a fixed level per key, set in the bot's config**: 90 (admin) for the key David gives Claude. Recommendation of 2026-12-14; David confirms it when he takes the lot out of pause. |
 
-D4 in practice: the MCP stays on David's PC while the squadron's DCS and SRS servers run on dcs.veaf.org (David, 2026-10-08).
-So the voice of ticket 07 reaches the server through SSH from the start, and the bridge's own reach to a production instance is the next step after v1, not a remote one.
-
-## Voice through SRS — possible, measured 2026-10-08
-
-VMCT already has the code: `veafRadio._transmitViaSRS` builds the `DCS-SR-ExternalAudio.exe` command line (`-t` text, `-f`, `-m`, `-c`, `-p`, `-n`, shell-safe) and runs it with `os.execute` from inside the mission, reaching `os` directly or through `SERVER_CONFIG.getModule("os")`; `veaf.lua` fills `STTS.DIRECTORY`, `SRS_PORT` and `EXECUTABLE` from `SERVER_CONFIG`.
-Whether that path speaks today, measured on both machines:
-
-| | `os` in the mission | `SERVER_CONFIG.SRS_*` | In-mission voice |
-|---|---|---|---|
-| DAVID-BUREAU | reachable: the customised `MissionScripting.lua` defines `SERVER_CONFIG.getModule`, which returns the saved `os` | not set | mute — `STTS.DIRECTORY` ends up nil |
-| dcs.veaf.org (`C:\DCS World OpenBeta Server`, 22 lines) | sanitised, and no `SERVER_CONFIG` anywhere in the install or `private1_server\Scripts` | not set | mute |
-
-`DCS-SR-ExternalAudio.exe` is installed on DAVID-BUREAU (`C:\Program Files\DCS-SimpleRadio-Standalone\ExternalAudio\`).
-So the voice Claude sends goes **from the tools' side** (ticket 07): the MCP action runs the same executable with the same arguments as `veafRadio`, on the machine that hosts the SRS server, and nothing in DCS changes.
-A voice the mission must produce **alone** — a unit calling for help with nobody in the conversation — needs the in-mission path, hence `SERVER_CONFIG` set on each machine; that is not this lot's need.
+D1, D4 and D6 as rewritten are recommendations: David confirms them when he takes the lot out of pause.
 
 ## Out of scope
 
 - An autonomous director that acts between two messages without being asked.
-- Raw Lua from the conversation into a running mission (`/api/exec`); it stays a `superuser` tool for development, outside this lot's actions.
-- A spawn budget, and what may be spawned in a campaign (D2, D5): `FEAT-DYNAMIC-CAMPAIGN`.
-- The production reach itself (D4), until David decides it: the bridge's key and exposure on a server the squadron flies on are his call.
+- Raw Lua from the conversation into a running mission.
+- A spawn budget, and what may be spawned in a campaign (D2, D5).
+- The `dcs-serve` bridge's own defect (`veafCommands.execute` called with the level in the `route` slot, `VEAF/VEAF-dcs-bridge`, `_veaf_execute_lua`): it belongs to the bridge's backlog, not to this path. Recorded here so it is not lost.
 
 ## Tickets
 
-- [01 — the bridge's VEAF call matches `veafCommands.execute`](tickets/01-bridge-veaf-call-signature.md)
-- [02 — live actions in the MCP server](tickets/02-mcp-live-actions.md)
-- [03 — the game master's journal](tickets/03-game-master-journal.md)
-- [04 — the campaign counts what Claude destroys](tickets/04-campaign-counts-live-destroys.md)
-- [05 — documentation, skill, known limitations](tickets/05-docs-skill-limitations.md)
-- [06 — the in-game check](tickets/06-in-game-check.md)
-- [07 — a voice on SRS](tickets/07-srs-voice.md)
+- [01 — one mission entry for a remote command](tickets/01-mission-remote-entry.md)
+- [02 — bot routes for any server](tickets/02-bot-live-routes.md)
+- [03 — live actions in the MCP server](tickets/03-mcp-live-actions.md)
+- [04 — the game master's journal](tickets/04-game-master-journal.md)
+- [05 — the campaign counts what a command destroys](tickets/05-campaign-counts-destroys.md)
+- [06 — a voice on SRS](tickets/06-srs-voice.md)
+- [07 — documentation, skill, known limitations](tickets/07-docs-skill-limitations.md)
+- [08 — the in-game check](tickets/08-in-game-check.md)
+
+Order: 01 and 02 (the mission and the bot), then 03, then 04 to 06, then 07 and 08. One PR per repository: VMCT, `VEAF/DCSServerBot`.

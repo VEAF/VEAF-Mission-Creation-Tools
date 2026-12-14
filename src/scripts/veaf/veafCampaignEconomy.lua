@@ -2034,6 +2034,8 @@ function veafCampaignEconomy.onTaskMarker(pos, event)
   end
   local ok, message = veafCampaignEconomy.taskCommand(text, pos)
   logger():info("[%s] by [%s]: %s", text, tostring(event.author), ok and "done" or message)
+  -- the website hears a refusal too: this handler answers "handled" either way
+  veafCommands.answerDelegated(event, ok, message)
   veaf.reportToPilot(message, 20, veaf.getRequesterCoalition(event))
   return true
 end
@@ -2150,12 +2152,12 @@ local function runWebsiteAction(request, level, author)
     end
     local pos = coord.LLtoLO(lat, lon, 0)
     pos.y = land.getHeight({ x = pos.x, y = pos.z })
-    local done, why = veafCommands.executeAs(pos, text, side, level, author)
+    local done, why, told = veafCommands.executeAs(pos, text, side, level, author)
     if done then
       trigger.action.outTextForCoalition(side, veaf.t("campaign.website.action", author, text), 15)
-      return true, nil, nil
+      return true, nil, told
     end
-    return false, why, veaf.t("campaign.website.refused_" .. tostring(why))
+    return false, why, told or veaf.t("campaign.website.refused_" .. tostring(why))
   end
   local action = request.kind == "campaign" and CAMPAIGN_ACTIONS[request.action]
   if not action then

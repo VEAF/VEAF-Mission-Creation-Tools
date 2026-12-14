@@ -539,6 +539,26 @@ function TestWebsiteActions:test_an_unknown_command_or_a_missing_point_is_refuse
   luaunit.assertEquals(veafCampaignEconomy.websiteAction(request).reason, "bad_request")
 end
 
+function TestWebsiteActions:test_a_task_the_mission_refuses_is_a_refusal_with_its_reason()
+  -- `_task` answers "handled" even when it refuses (it tells the author itself): the website must still hear the refusal
+  local result = veafCampaignEconomy.websiteAction(marker("_task close, id 99, paid", veafSecurity.LEVEL_ADMIN))
+  luaunit.assertFalse(result.ok)
+  luaunit.assertEquals(result.reason, "refused")
+  luaunit.assertEquals(result.message, veaf.t("campaign.gm_task.no_task", 99))
+end
+
+function TestWebsiteActions:test_a_task_the_mission_posts_answers_with_its_message()
+  local result = veafCampaignEconomy.websiteAction(marker("_task free, text Escort the convoy", veafSecurity.LEVEL_ADMIN))
+  luaunit.assertTrue(result.ok)
+  luaunit.assertStrContains(result.message, "Escort the convoy")
+  luaunit.assertEquals(#veafCampaignEconomy.tasks, 1)
+end
+
+function TestWebsiteActions:test_a_task_marker_placed_in_game_keeps_no_answer_for_the_website()
+  veafCampaignEconomy.onTaskMarker({ x = 0, y = 0, z = 0 }, { idx = 7, text = "_task list", coalition = BLUE })
+  luaunit.assertEquals(veafCommands.delegatedAnswers[7], nil)
+end
+
 function TestWebsiteActions:test_a_purchase_is_paid_from_the_side_s_credits()
   local price = veafCampaignEconomy.price("intel")
   veafCampaignEconomy.credits = price + 5

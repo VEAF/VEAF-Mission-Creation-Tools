@@ -286,6 +286,21 @@ end
 --- The last stand-in mark id `executeAs` gave; each command takes the next negative one.
 veafCommands.delegatedMarkId = 0
 
+--- The verdicts handlers gave on the command `executeAs` runs, by its stand-in mark id (see `answerDelegated`).
+veafCommands.delegatedAnswers = {}
+
+--- A handler's own verdict on a command `executeAs` runs: a handler that answers "handled" whatever happens, and tells
+--- its author a refusal itself (`_task`), records here whether it did the job and what it said, for the website to
+--- hear it. A marker placed on the F10 map (a positive id) records nothing.
+--- @param event table the marker event the handler got
+--- @param ok boolean whether it did the job
+--- @param message string|nil what it told the author
+function veafCommands.answerDelegated(event, ok, message)
+  if event and type(event.idx) == "number" and event.idx < 0 then
+    veafCommands.delegatedAnswers[event.idx] = { ok = ok == true, message = message }
+  end
+end
+
 --- Run a marker command typed elsewhere than on the F10 map, at a security level given with it (the website's map,
 --- FEAT-CAMPAIGN-SITAC-GAME-MASTER 06): the same handlers, the same mission policy and the same level checks as a
 --- marker a player places, the level standing for the author's. Nothing runs above `level`.
@@ -294,9 +309,11 @@ veafCommands.delegatedMarkId = 0
 --- @param side number the coalition the command is typed for
 --- @param level number the author's security level (`veafSecurity.LEVEL_*`)
 --- @param author string|nil who typed it, as a marker's author
---- @return boolean whether a handler ran it
+--- @return boolean whether a handler ran it, and did the job when it says so (`answerDelegated`)
 --- @return string|nil why not: "policy" (the mission's marker policy), "level" (a handler knows it, the level is too
---- low), "unknown" (no handler knows the text), "not_run" (the handler declined it), "error"
+--- low), "unknown" (no handler knows the text), "not_run" (the handler declined it), "refused" (the handler ran and
+--- refused it), "error"
+--- @return string|nil what the handler told the author, when it said (`answerDelegated`)
 function veafCommands.executeAs(pos, text, side, level, author)
   veafCommands.delegatedMarkId = veafCommands.delegatedMarkId - 1
   local markId = veafCommands.delegatedMarkId
@@ -322,11 +339,16 @@ function veafCommands.executeAs(pos, text, side, level, author)
     return false, reason
   end)
   veafSecurity.delegatedLevels[markId] = nil
+  local answer = veafCommands.delegatedAnswers[markId]
+  veafCommands.delegatedAnswers[markId] = nil
   if not ok then
     veaf.loggers.get(veafCommands.Id):error("executeAs([%s]) raised: %s", tostring(text), veaf.p(done))
     return false, "error"
   end
-  return done, why
+  if done and answer and not answer.ok then
+    return false, "refused", answer.message
+  end
+  return done, why, answer and answer.message
 end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------

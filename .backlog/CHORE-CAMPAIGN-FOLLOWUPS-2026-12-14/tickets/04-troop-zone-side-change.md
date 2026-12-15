@@ -1,6 +1,6 @@
 # 04 — Transport troop zones that do not follow a change of side
 
-Status: 🚫 wontfix — the zone follows; the stale menu is ticket 03's CTLD defect
+Status: ✅ done — the zone followed already; the stale menu is fixed with ticket 03 (VEAF/CTLD 2.2.2)
 
 Noted during an earlier campaign session: when an airfield changes hands, its troop pickup zone kept serving the old side.
 The code read on 2026-12-14 says it should follow: `serveLogisticZone` in `veafTransportMission.lua` (around line 885) unregisters the logistic zone on a change of hands, then `registerTroopZone` (around line 866) unregisters and registers the troop zone under the new coalition (FIX-CAMPAIGN-MISSION-1-FINDINGS ticket 05, VMCT #1111).
@@ -25,3 +25,7 @@ The calls `veafTransportMission` makes (covered by `test_veafTransportMission.lu
 
 What does lag is the menu of a helicopter already on the ground at the field: none of these calls publishes `OnTroopZoneUpdated`, so the old side keeps its « Load from » entry (loading is refused: « This pickup zone is not available to your coalition ») and the new side does not get it until it takes off and lands.
 That is ticket 03's CTLD defect; its fix covers this case.
+
+## Fixed (CTLD 2.2.2)
+
+With VEAF/CTLD#375, the six changes of hands of the table above publish 8 `OnTroopZoneUpdated` events (0 before), so a grounded helicopter's troop menu follows the zone.

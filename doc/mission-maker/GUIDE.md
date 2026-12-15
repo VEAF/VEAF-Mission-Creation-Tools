@@ -932,6 +932,13 @@ Deux cas où ce n'est pas ce qui se passe :
     Une configuration qui les règle encore se charge comme avant.
     Le détail : [notes de version de CTLD 2.2.0](https://github.com/VEAF/CTLD/releases/tag/published-v2.2.0).
 
+!!! note "CTLD 2.2.2 : les troupes parachutées changent de nom"
+    Les outils livrent CTLD 2.2.2 depuis la 6.44.0.
+    Les troupes parachutées portent maintenant le nom des troupes posées : le groupe `TroopGrp_<template>-<id>`, chaque unité `<ROLE>-<id>`.
+    Adaptez un script de mission qui cherchait l'ancien nom, `<template>-<id>`.
+    Le menu des troupes d'un hélicoptère posé suit aussi une FOB qui vient d'être construite et un terrain qui change de camp.
+    Le détail : [notes de version de CTLD 2.2.2](https://github.com/VEAF/CTLD/releases/tag/published-v2.2.2).
+
 !!! warning "Missions construites avec veaf-tools 6.14.0 ou antérieur : reconstruisez-les"
     Ces versions n'écrivaient pas la ligne qui démarre CTLD. Dans le jeu, cela se voit ainsi :
     **pas de menu CTLD dans le menu radio**, et le premier `-fob` provoque une erreur de script

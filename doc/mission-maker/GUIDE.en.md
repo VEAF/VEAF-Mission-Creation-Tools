@@ -928,6 +928,13 @@ Two cases where that is not what happens:
     A configuration that still sets them loads as before.
     Details: [CTLD 2.2.0 release notes](https://github.com/VEAF/CTLD/releases/tag/published-v2.2.0).
 
+!!! note "CTLD 2.2.2: parachuted troops are renamed"
+    The tools ship CTLD 2.2.2 since 6.44.0.
+    Parachuted troops now carry the names of landed troops: the group `TroopGrp_<template>-<id>`, each unit `<ROLE>-<id>`.
+    Adapt a mission script that looked for the old name, `<template>-<id>`.
+    The troop menu of a grounded helicopter also follows a FOB just built and an airfield that changes sides.
+    Details: [CTLD 2.2.2 release notes](https://github.com/VEAF/CTLD/releases/tag/published-v2.2.2).
+
 !!! warning "Missions built with veaf-tools 6.14.0 or earlier: rebuild them"
     Those versions did not write the line that starts CTLD. In game this shows up as **no CTLD
     entry in the radio menu**, and the first `-fob` raises a script error in the DCS log

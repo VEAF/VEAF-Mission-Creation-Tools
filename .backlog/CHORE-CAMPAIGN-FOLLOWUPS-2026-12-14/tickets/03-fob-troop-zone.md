@@ -1,6 +1,6 @@
 # 03 — A CTLD FOB not registered as a troop zone
 
-Status: 🧑 waiting-human — the fix belongs in VEAF/CTLD
+Status: ✅ done — fixed in VEAF/CTLD 2.2.2 (VEAF/CTLD#375), vendored
 
 Noted during an earlier campaign session: troops could not be boarded at a FOB built with CTLD.
 The code read on 2026-12-14 says it should work: `CTLDFOBManager` registers a troop zone when a FOB is deployed (`src/scripts/community/CTLD.lua`, around line 20368), behind the setting `troopPickupAtFOB`, `true` by default (line 4688).
@@ -30,3 +30,7 @@ Still the case on `VEAF/CTLD` `develop` (f80e4096, 2026-12-14).
 **Fix, in VEAF/CTLD** (`src/CTLD_zone.lua`): publish `OnTroopZoneUpdated` from `registerFOBAsTroopZone`, `unregisterTroopZone` and `setTroopZoneActive`, as `registerFOBAsLogistic` does for its own event — the last two also close ticket 04's stale menu.
 Then vendor the release into VMCT.
 Recorded meanwhile as known limitation `ctld-troop-menu-stale-on-zone-change`.
+
+## Fixed (CTLD 2.2.2)
+
+VEAF/CTLD#375 makes `registerFOBAsTroopZone`, `unregisterTroopZone` and `setTroopZoneActive` publish `OnTroopZoneUpdated`; CTLD 2.2.2 is vendored. Measured on the built `CTLD.lua` under the Lua mocks: a FOB registration publishes 1 event (0 before).

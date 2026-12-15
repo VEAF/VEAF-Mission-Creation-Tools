@@ -1,6 +1,6 @@
 # 01 — Runway data DCS mixes up, read by two mission scripts
 
-Status: ⬜ ready
+Status: ✅ done
 
 On an airfield with several runways, `Airbase:getRunways()` gives each runway its own heading but the name and the length of another one (measured 2026-12-14 on 10 theatres, known limitation `getrunways-mixup`).
 VMCT #1502 fixed the build-time generator: runway k takes the name of element 2k−1, its length is measured between its two runway spawn points (`Term_Type` 16), its centre is set between them.
@@ -13,7 +13,7 @@ Done when: the ATIS announces the right runway on Ramat David and Ben Gurion wit
 
 ## Done (2026-12-15)
 
-Status: ✅ done (part 1 and part 2 both fixed)
+Part 1 and part 2 both fixed.
 
 **Part 1, the ATIS.** `veafAirbases.ownRunwayNames` applies the generator's rule: element 2k − 1 names runway k, else a parallel runway, else the course numbers it; a name more than 40° off both directions is ignored.
 The hand table `_manualRunwayNumberCorrections` is gone; only Minakh's closed runway is kept, in `_closedRunways` (a closed runway is a fact no rule can derive).

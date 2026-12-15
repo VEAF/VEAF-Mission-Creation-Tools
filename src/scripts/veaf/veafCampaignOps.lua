@@ -486,6 +486,9 @@ end
 --- The fields that kept a flight on the ground, by zone name: the time until which they send no aeroplane.
 veafCampaignOps.groundedFields = {}
 
+--- The longest runway of each airfield measured so far, in metres, by airbase name (`runwayLength`).
+veafCampaignOps.runwayLengths = {}
+
 --- `Term_Type` of a spawn point on a runway, not a parking stand: DCS puts one at each end of every runway.
 local RUNWAY_SPAWN_POINT = 16
 --- A spawn point counts as on a runway's centreline within this, in metres…
@@ -530,9 +533,15 @@ end
 --- some runways' lengths are never given (known limitation `getrunways-mixup`: Ben Gurion's 2973 m runway comes
 --- out as 2696 m). Each runway is measured between the spawn points at its ends, as the build does; failing
 --- them, its own element's length counts.
+--- A runway never changes, and `canTakeOffFrom` runs over every zone: measured once per airfield
+--- (`veafCampaignOps.runwayLengths`, by airbase name), `getParking` is not called again.
 --- @param zone table
 --- @return number|nil
 function veafCampaignOps.runwayLength(zone)
+  local known = zone.entry.airbase and veafCampaignOps.runwayLengths[zone.entry.airbase]
+  if known then
+    return known
+  end
   local airbase = zone.entry.airbase and Airbase.getByName(zone.entry.airbase)
   if not (airbase and airbase.getRunways) then
     return nil
@@ -558,6 +567,7 @@ function veafCampaignOps.runwayLength(zone)
       longest = math.max(longest or 0, length)
     end
   end
+  veafCampaignOps.runwayLengths[zone.entry.airbase] = longest
   return longest
 end
 
@@ -3918,6 +3928,7 @@ function veafCampaignOps.initialize()
   veafCampaignOps.nextSweepCheck, veafCampaignOps.sweepReadyAt = {}, {}
   veafCampaignOps.feedSupport()
   veafCampaignOps.deaths, veafCampaignOps.groundedFields = {}, {}
+  veafCampaignOps.runwayLengths = {}
   veafCampaignOps.counters = {
     helicoptersSent = 0,
     helicoptersLanded = 0,

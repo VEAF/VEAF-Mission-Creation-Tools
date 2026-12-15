@@ -8,6 +8,7 @@
 ---   - getRunwayInService with multiple runways (best headwind wins)
 ---   - Edge cases: crosswind (tie) and calm (both directions equal)
 ---   - veafAirbases.getAtcFrequencies / getMissionChannel (the airfield's tower and the mission's channel)
+---   - veafAirbases.ownRunwayNames       (each runway named on its own data at multi-runway fields)
 
 local _base = debug.getinfo(1, "S").source:match("^@(.+)[\\/]") or "."
 luaunit = dofile(_base .. "/luaunit.lua")

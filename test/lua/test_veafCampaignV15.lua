@@ -570,6 +570,7 @@ end
 
 --- Airbases as DCS gives them, with runways of `length` metres and no free stand: a flight starts on the runway.
 local function airfieldsWithRunway(length)
+  veafCampaignOps.runwayLengths = {} -- measured once per airfield: other runways, another measurement
   Airbase.getByName = function(name)
     return {
       getID = function()
@@ -626,17 +627,22 @@ function TestCampaignResources:test_the_longest_runway_is_measured_between_its_s
     table.insert(parking, { Term_Type = 16, vTerminalPos = { x = spawn[1], y = 26, z = spawn[2] } })
   end
   table.insert(parking, { Term_Type = 72, vTerminalPos = { x = -331000, y = 26, z = -106000 } })
+  local parkingCalls = 0
   Airbase.getByName = function()
     return {
       getRunways = function()
         return runways
       end,
       getParking = function()
+        parkingCalls = parkingCalls + 1
         return parking
       end,
     }
   end
   luaunit.assertAlmostEquals(veafCampaignOps.runwayLength(senaki), 2973, 2)
+  luaunit.assertAlmostEquals(veafCampaignOps.runwayLength(senaki), 2973, 2)
+  luaunit.assertEquals(parkingCalls, 1, "a runway never changes: measured once")
+  veafCampaignOps.runwayLengths = {}
   parking = {}
   luaunit.assertAlmostEquals(veafCampaignOps.runwayLength(senaki), 2696, 1, "no spawn point: each runway's own element")
 end

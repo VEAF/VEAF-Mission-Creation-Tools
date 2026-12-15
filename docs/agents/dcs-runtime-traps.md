@@ -1116,6 +1116,29 @@ ejected pilots anywhere.
 *What it cost:* The Fat Cow FARP refused service on the campaign server on 2026-12-06 (FIX-FATCOW-FARP-NO-SERVICE);
 the lot was first closed on a wrong cause, the Ka-50 radio selector.
 
+### An AWACS whose first waypoint has no « EPLRS » action sends no track to the F-16C and F/A-18C datalinks {#awacs-without-eplrs-sends-no-datalink-track}
+
+Measured **2026-12-15**.
+
+Measured by David on DCS 2.9.33.31054 (FEAT-AWACS-EPLRS-IN-EDITOR): two E-3A placed in the Mission Editor on the
+same race-track, activated one after the other, a red An-26B behind the players and out of their radar.
+
+| AWACS active | F-16C, HSD (`A SURV` on) | F/A-18C, SA page (`SURV` boxed) |
+|---|---|---|
+| without « EPLRS » | no contact, about 2 min | no contact, about 40 s |
+| with « EPLRS » on | contacts | contacts within 3 s |
+
+Nothing says it: the AWACS flies, talks on the radio and answers « Picture »; only its datalink stays silent.
+The Mission Editor adds the action by itself to every new plane group (`me_action_db.lua`,
+`autoActions.plane.Default`), so a group lacks it when the mission maker deleted it or a tool wrote the
+group without it. A group written by the MCP actions `add_air_group` and `edit_route` has no « EPLRS »
+unless `edit_route` adds an `eplrs` action. An AWACS spawned by VEAF (`-awacs`, the campaign's `awacs` air
+command) gets it from `veafAircraftSpawn.lua`.
+
+**What to do:** Put an « EPLRS » action set on at the AWACS's first waypoint: in the Mission Editor, advanced actions, « Perform
+command » > « EPLRS »; through the MCP, an `eplrs` action at the first point with `edit_route`.
+`veaf-tools mission build` and `mission validate` warn on any AWACS group without it.
+
 ## Radio and frequencies {#radio}
 
 ### The text of `Radio.lua` is not the airfield frequencies DCS uses — DCS completes the missing bands {#radio-lua-is-not-what-the-f10-view-shows}

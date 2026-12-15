@@ -1573,6 +1573,19 @@ class MissionBuilderWorker(BaseWorker):
             else:
                 logger.info(t("builder.aircraft_route_engages_air", group=group, section=section))
 
+    def report_awacs_without_eplrs(self) -> None:
+        """Warn on each AWACS group whose first waypoint does not turn the datalink (EPLRS) on.
+
+        Without it, the AWACS sends no surveillance track to the F-16C and F/A-18C datalinks (measured on
+        DCS 2.9.33, FEAT-AWACS-EPLRS-IN-EDITOR). Non-blocking. See :mod:`mission_builder.awacs_eplrs`.
+        """
+        if not self.dcs_mission or not self.dcs_mission.mission_content:
+            return
+        from mission_builder.awacs_eplrs import find_awacs_without_eplrs
+
+        for group in find_awacs_without_eplrs(self.dcs_mission.mission_content):
+            logger.warning(t("builder.awacs_without_eplrs", group=group))
+
     def _read_source_mission_table(self) -> dict | None:
         """The DCS ``mission`` table of ``src/mission/``, or ``None`` when it cannot be read."""
         mission_file = self.mission_folder / "src" / "mission" / "mission"
@@ -2971,6 +2984,9 @@ class MissionBuilderWorker(BaseWorker):
 
         # What a QRA or an air wave will do with each aircraft group it deploys (non-blocking).
         self.report_deployed_aircraft_routes()
+
+        # An AWACS whose datalink is off sends nothing to the F-16 and F/A-18 (non-blocking).
+        self.report_awacs_without_eplrs()
 
         # End-of-build summary of missing Mission-Editor references (non-blocking).
         self.report_reference_issues()

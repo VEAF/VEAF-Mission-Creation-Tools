@@ -1333,6 +1333,7 @@ limitations:
   kind: tool
   area: runtime
   title: "CTLD's troop menu does not see a troop zone appear, go dark or change sides under a helicopter already on the ground"
+  fixed_in: "6.44.0"
   symptom: |
     CTLD 2.2.1 rebuilds a grounded player's troop menu on `OnTroopZoneUpdated`, but
     `registerFOBAsTroopZone`, `unregisterTroopZone` and `setTroopZoneActive` publish no such event.
@@ -1343,7 +1344,7 @@ limitations:
     Lua mocks, the troop zone follows every change of hands `veafTransportMission` makes.
   workaround: |
     Take off and land again: the landing rebuilds the menu from the zones as they stand.
-    The fix belongs in VEAF/CTLD (publish `OnTroopZoneUpdated` from those three functions).
+    Fixed in VEAF/CTLD 2.2.2 (VEAF/CTLD#375): those three functions publish `OnTroopZoneUpdated`.
   cost: |
     Reported twice in campaign sessions as « troops cannot be boarded at a FOB » and « the troop zone
     keeps serving the old side » (CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14 tickets 03 and 04).

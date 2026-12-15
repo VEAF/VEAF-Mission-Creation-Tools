@@ -789,7 +789,9 @@ local function sendGroundBatch(pass)
   return pass.next > #pass.refs
 end
 
---- The players' message: the players, the AI aircraft and the weapons in flight, and the mission run's start.
+--- The players' message: the players, the AI aircraft and the weapons in flight, the mission run's start, and the
+--- players' side when a campaign says it (`side`; absent when both sides play): the bot cuts a controller's view for
+--- it, so a campaign's map asked by server shows the same as by its key.
 --- @return table
 local function playersMessage(now)
   local provider = veafLive.activeProvider()
@@ -798,6 +800,7 @@ local function playersMessage(now)
     command = "campaignLivePlayers",
     time = now,
     started = veafLive.started(),
+    side = own,
     players = veafLive.livePlayers(own),
     aircraft = provider and provider.aircraft and provider.aircraft() or (provider == nil and veafLive.liveAircraft() or {}),
     weapons = provider and provider.weapons and provider.weapons() or {},

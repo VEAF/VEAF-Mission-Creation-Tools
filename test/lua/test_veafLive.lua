@@ -209,6 +209,7 @@ function TestLive:test_with_no_campaign_every_players_fuel_and_weapons_are_sent(
   luaunit.assertEquals({ blue.coalition, blue.playerName, blue.name, blue.fuel, blue.objectId }, { "blue", "Zip", "Viper-1", 0.5, 7 })
   luaunit.assertEquals({ red.coalition, red.playerName, red.fuel }, { "red", "Bob", 0.25 })
   luaunit.assertEquals(red.weapons, {})
+  luaunit.assertNil(message.side) -- no side plays: the website asks for one
 end
 
 function TestLive:test_the_ai_aircraft_in_flight_of_both_sides_are_sent()
@@ -350,6 +351,7 @@ function TestLive:test_an_active_provider_gives_the_rates_the_side_and_the_groun
   local players = self:sentOf("campaignLivePlayers")[1]
   luaunit.assertNil(players.players[1].fuel) -- the enemy's datalink is not sent
   luaunit.assertEquals(players.started, 1234)
+  luaunit.assertEquals(players.side, "blue") -- the bot cuts a controller's view for it, whatever the website asks
   luaunit.assertEquals(players.aircraft, {})
   dcs_mocks.runScheduled(1)
   luaunit.assertEquals(self:unitNames(), { "a", "b" })

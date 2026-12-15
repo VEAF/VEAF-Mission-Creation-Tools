@@ -1,11 +1,26 @@
-# La carte de campagne sur veaf.org
+# La carte sur veaf.org (SITAC)
 
-La carte de campagne montre une campagne persistante en cours, sur le site VEAF.
-On la consulte avant de décoller, pendant un vol depuis un second écran, ou pour suivre la campagne sans voler.
-Cette page la décrit du point de vue du pilote.
+Le site VEAF montre sur une carte ce qui se passe sur un serveur DCS de la VEAF.
+On l'appelle aussi la SITAC.
+On la consulte avant de décoller, pendant un vol depuis un second écran, ou pour suivre la mission sans voler.
+
+La carte existe sous deux formes :
+
+| Carte | Quelle mission | Ce qu'elle montre |
+|---|---|---|
+| **Carte de campagne** | une campagne persistante | les zones, le front, les convois, l'économie, lus dans la sauvegarde ; et le temps réel, si vous l'allumez |
+| **Carte temps réel d'un serveur** | toute mission construite avec VMCT, campagne ou pas | ce qui vole, roule et navigue en ce moment ([voir plus bas](#server-map)) |
+
+Les outils, les réglages et la barre du haut sont les mêmes.
+Quand une fonction n'existe que sur l'une des deux, cette page le dit.
+
+Cette page décrit la carte du point de vue du pilote.
+Les contrôleurs et les game masters ont leur propre mode d'emploi : [La carte pour les contrôleurs et les game masters](../../pilot/map-controller.md).
 La mise en place côté serveur est dans [La carte sur le site](../PERSISTENT_CAMPAIGN.md#site-map).
 
 ## Ouvrir la carte {#open}
+
+**La carte d'une campagne :**
 
 1. Allez sur <https://www.veaf.org/campaign>.
    La page **Campagnes dynamiques** liste les campagnes en cours, avec leur serveur, leur théâtre et l'heure de la dernière sauvegarde.
@@ -13,8 +28,48 @@ La mise en place côté serveur est dans [La carte sur le site](../PERSISTENT_CA
 
 Sur la page des serveurs du site, l'icône de carte à côté d'un serveur, quand il en a une, mène aussi à la carte de sa campagne.
 
-Pas besoin de compte pour voir la carte : un visiteur a la vue publique.
-Un compte avec un rôle de campagne voit davantage (voir [Ce que chaque profil voit](#profiles)).
+**La carte temps réel d'un serveur :**
+
+1. Connectez-vous au site.
+2. Ouvrez la page des serveurs : <https://www.veaf.org/servers>.
+3. Cliquez sur la parabole à côté du nom du serveur (au survol : « Carte temps réel »).
+   Elle n'apparaît que si le serveur est lancé ou en pause.
+
+Pas besoin de compte pour ouvrir une carte : un visiteur a la vue publique.
+Un compte connecté voit souvent davantage : cela dépend du serveur et de vos rôles (voir [Ce que chaque profil voit](#profiles)).
+
+## La carte temps réel d'un serveur {#server-map}
+
+Une Open Training, une opération, une mission d'entraînement : toute mission construite avec VMCT a cette carte.
+Elle montre le direct, et rien d'autre : pas de zones, pas de front, pas de convois, pas d'économie.
+
+**Ce que vous y voyez**, si vous êtes [pilote sur ce serveur](#who) :
+
+- tous les pilotes humains en vol, des deux camps ;
+- les avions IA, les unités au sol et les navires de votre camp ;
+- les unités ennemies que les radars de votre camp détectent ;
+- les aérodromes que tient votre camp (voir [Les aérodromes](#airfields)) ;
+- les notes tactiques de vos contrôleurs.
+
+Un visiteur n'y voit ni avion ni unité.
+
+**Ce qui change par rapport à une carte de campagne :**
+
+- Le temps réel s'allume tout seul.
+- La carte s'ouvre sur votre niveau réel, et non sur le profil Public.
+- La carte est celle du camp bleu.
+  Seuls un contrôleur et un game master peuvent [passer côté rouge](../../pilot/map-controller.md#side).
+- La colonne de droite n'a que les panneaux **Pilotes**, **Notes**, **Repères**, et **Radar** quand le radar est allumé.
+
+Le carburant et l'armement d'un pilote ennemi ne s'affichent jamais, sauf pour un game master.
+
+**Les notes tactiques.**
+Un contrôleur peut poser une note sur la carte : un objectif à attaquer, une position à défendre, un simple texte.
+La couche **Notes tactiques** les montre, et le panneau **Notes** en donne la liste.
+Un clic sur une note de la liste centre la carte dessus.
+Les pilotes lisent les notes ; [les contrôleurs et les game masters les écrivent](../../pilot/map-controller.md#notes).
+
+Si la carte reste vide et qu'un bandeau dit « Temps réel : cette mission n'envoie rien. », les scripts VEAF de la mission sont trop anciens.
 
 ## Deux tailles, une seule carte {#sizes}
 
@@ -33,15 +88,23 @@ De gauche à droite :
 - la flèche de retour vers la liste des campagnes ;
 - le nom de la campagne, son théâtre et son serveur ;
 - l'œil : votre niveau de vue. Passez la souris dessus pour lire ce qu'il vous montre ;
-- les crédits et les deux stocks de votre camp, sol et air (et ceux de l'ennemi en vue game master) ;
+- sur une campagne, les crédits et les deux stocks de votre camp, sol et air (et ceux de l'ennemi en vue game master) ;
 - les outils de la carte : règle, repère, réglages, et la radio si vous y avez droit ;
-- le bouton **Temps réel**, pour le game master seulement ;
+- le bouton **Temps réel** (une antenne), pour les pilotes, les contrôleurs et les game masters (voir [Le temps réel](#realtime)) ;
+- le bouton **Radar** (une parabole), tant que le temps réel est allumé (voir [Le radar](#radar)) ;
+- sur une campagne, l'historique des sauvegardes, pour le game master et les administrateurs ;
 - la fraîcheur des données ;
 - la langue ;
+- le camp, bleu ou rouge, sur la carte d'un serveur, pour les contrôleurs et les game masters ;
 - le profil, si votre compte en propose plusieurs ;
 - le bouton d'agrandissement.
 
+La plupart des boutons n'ont qu'une icône : passez la souris dessus pour lire leur nom.
+
 ## La fraîcheur des données {#freshness}
+
+Cette partie concerne la carte d'une campagne.
+Sur la carte temps réel d'un serveur, il n'y a pas de sauvegarde à dater : ce sont les bandeaux du [temps réel](#realtime) qui comptent.
 
 La carte montre l'état de la **dernière sauvegarde** de la campagne.
 La mission sauvegarde environ une fois par minute.
@@ -71,14 +134,38 @@ Si une relecture échoue, la carte reste affichée avec les données précédent
 Le bouton des couches, en haut à droite de la carte, choisit le fond de carte et coche les couches.
 
 - **Fonds de carte** : Satellite, Plan, Relief, et Olympus quand le théâtre en a un.
-- **Couches** : territoire, ligne de front, liaisons, zones, convois, soutien, joueurs, pilotes éjectés, missions, bullseye ; et pour les niveaux qui les voient, unités, pertes et ravitaillement ; et la couche Espaces aériens, décochée au départ (voir [Les espaces aériens](#airspaces)).
+  Sur Olympus et Relief, la carte charge d'avance les images autour de ce que vous regardez.
+- **Couches** : la liste ne propose que les couches qui ont quelque chose à montrer.
+  Elle change donc selon la carte, la mission et votre profil.
 
-Le navigateur retient le fond de carte et les couches décochées, d'une visite à l'autre.
+Les couches possibles :
+
+| Couches | Où les lire |
+|---|---|
+| Territoire, Ligne de front, Liaisons, Zones | [Les zones](#zones) |
+| Convois, Ravitaillement | [Les convois](#convoys), et le panneau Ravitaillement |
+| Unités, Avions ennemis, Menaces | [Les unités](#units), [Les menaces](#threats) |
+| Pertes | [Les pertes](#losses) |
+| Impacts, Armes en vol | pour le game master (voir [Les armes en vol et les impacts](../../pilot/map-controller.md#weapons)) |
+| Soutien, Joueurs, Pilotes éjectés, Missions, Bullseye | [Le soutien, les joueurs, les éjectés](#support-players) |
+| Zones de contrôle, Notes tactiques | tracées par les contrôleurs (voir [Les zones de contrôle](../../pilot/map-controller.md#control-zones) et [Les notes tactiques](../../pilot/map-controller.md#notes)) |
+| Aérodromes | [Les aérodromes](#airfields) |
+| Espaces aériens | [Les espaces aériens](#airspaces) |
+
+Le navigateur retient le fond de carte et les couches cochées ou décochées, d'une visite à l'autre.
 
 Le zoom règle ce que disent les marqueurs.
 De loin, on ne voit que les icônes.
 Plus près, les noms apparaissent.
 Tout près, un avion de joueur affiche aussi son type.
+
+### L'opacité d'une couche {#opacity}
+
+Chaque couche a un curseur au bout de sa ligne, de 10 à 200 %.
+Baissez-le pour qu'une couche gêne moins la lecture.
+Montez-le au-dessus de 100 % pour la rendre plus dense.
+Le navigateur retient ce réglage.
+Les fonds de carte n'ont pas de curseur.
 
 ### Les zones {#zones}
 
@@ -154,6 +241,15 @@ De même pour une perte, pour la composition d'une zone renseignée, et pour le 
 Un clic ouvre le panneau de coordonnées : camp, famille, zone la plus proche, et « Non détecté » pour une unité ennemie que votre camp n'a pas repérée (vue game master).
 Une campagne qui tourne sur une mission plus ancienne peut encore montrer une icône générique (camion, bouclier) pour certaines unités.
 
+### Les menaces {#threats}
+
+La couche **Menaces** trace un cercle autour de chaque site de défense aérienne : c'est la portée de son arme la plus longue.
+Le cercle a la couleur du camp du site.
+Un site ennemi n'a de cercle que si votre vue montre le site : pour un pilote, il faut que votre camp l'ait détecté.
+
+!!! warning "Pas de cercle ne veut pas dire pas de menace"
+    La carte ne trace que les sites que votre camp connaît.
+
 ### Les pertes {#losses}
 
 En vue pilote et game master, la couche **Pertes** montre les unités détruites : l'icône de leur famille, en gris et à demi transparente, à l'endroit de la carcasse.
@@ -183,6 +279,31 @@ La carte d'une copie, dans l'historique des sauvegardes, n'a pas de curseur : el
 - **Missions** : l'icône de la sorte de mission et sa récompense, à côté de la zone visée.
 - **Bullseye** : le bullseye de chaque camp.
 
+### Les aérodromes {#airfields}
+
+La couche **Aérodromes** dessine les terrains du théâtre, avec leurs pistes.
+Tout le monde peut la cocher, visiteur compris.
+Elle est décochée au départ sur une campagne, et cochée au départ sur la carte d'un serveur.
+
+Ce que vous voyez dépend du zoom :
+
+- de loin, seulement le nom des terrains ;
+- plus près (zoom 10), les pistes avec leurs numéros, et l'axe de chaque ILS en cyan, long de 10 NM avec un trait tous les 2 NM ;
+- tout près (zoom 13), les places de parking, en points jaunes.
+
+Un clic sur une piste ou sur le nom du terrain ouvre sa fiche : altitude, longueur et largeur des pistes, fréquences, TACAN, ILS.
+Les axes d'ILS de la fiche sont en degrés **vrais**.
+Quand le terrain est une zone de la campagne, ces lignes sont dans la bulle de la zone.
+
+**Sur la carte d'un serveur**, la couleur dit quel camp tient le terrain : bleu ou rouge.
+Le gris veut dire « Neutre, ou camp pas encore connu ».
+Une légende le rappelle en bas à gauche.
+
+- Un pilote et un contrôleur ne voient que les terrains de leur camp.
+- Le game master les voit tous.
+  Pour ne pas encombrer sa carte, un terrain neutre sans piste dessinée n'apparaît qu'à partir du zoom 10.
+- Tant que la mission n'a pas dit qui tient quoi, tous les terrains sont gris, pour tout le monde.
+
 ### Les espaces aériens {#airspaces}
 
 La couche **Espaces aériens** est décochée au départ ; tout le monde peut la cocher, visiteur compris.
@@ -200,6 +321,8 @@ Elle dessine les espaces aériens réels du théâtre : CTR, TMA, CTA, ATZ, zone
 
 - Le bleu et le rouge restent réservés aux deux camps : aucun espace aérien ne les prend.
 - Une légende s'affiche en bas à gauche tant que la couche est cochée ; un clic sur son titre la replie.
+- Sur la carte d'un serveur, un pilote et un contrôleur ne voient que les espaces des terrains de leur camp.
+  Les zones R, D et P restent visibles pour tous.
 - Un clic dans une zone donne toutes les zones superposées en ce point : nom, type, classe, plancher et plafond, fréquences, source.
 
 Les zones viennent d'[openAIP](https://www.openaip.net) (licence CC BY-NC 4.0), sauf en Syrie et au Liban, qu'openAIP ne couvre pas : les CTR d'Alep et de Lattaquié, la CTA de Damas et les zones de Beyrouth y sont recopiées de l'AIP syrien (GACA, 2026) et de l'AIP libanais (2021).
@@ -221,9 +344,16 @@ Il donne :
 
 - ses coordonnées, dans le format choisi dans les réglages ;
 - son MGRS, quand la sauvegarde le contient (zones et unités) : c'est la chaîne que DCS a écrite, sans conversion ;
+- son altitude pour un avion, ou l'élévation du terrain pour le reste, en pieds et en mètres ;
 - le bouton **Radio**, dans certains cas (voir [La radio sur le site](../../pilot/web-radio.md#map-radio)).
 
 Un clic sur une ligne copie sa valeur dans le presse-papiers.
+
+**D'un point quelconque.**
+Pour un pilote, un contrôleur ou un game master, un clic sur un endroit vide de la carte ouvre « Point de la carte ».
+Le site demande alors à DCS les coordonnées exactes du point, son MGRS et l'élévation du terrain.
+Si le serveur ne répond pas, la carte affiche les coordonnées calculées par le site, et le dit.
+Le clic d'un visiteur n'ouvre rien.
 
 **Le format.**
 Trois formats au choix, dans les réglages :
@@ -265,9 +395,9 @@ Un repère est un point à vous, posé sur la carte.
 2. Cliquez sur la carte : le repère est posé, et le panneau **Repères** s'ouvre.
 
 Dans le panneau, chaque repère a son nom (modifiable), ses coordonnées, un bouton pour centrer la carte dessus et un bouton pour le supprimer.
-**Tout supprimer** efface tous les repères de la campagne.
+**Tout supprimer** efface tous les repères de la campagne, ou du serveur.
 
-Vos repères restent dans **ce navigateur**, pour cette campagne.
+Vos repères restent dans **ce navigateur**, pour cette campagne ou ce serveur.
 Personne d'autre ne les voit, et ils ne passent pas d'un ordinateur à l'autre.
 
 ### Les réglages {#settings}
@@ -278,7 +408,9 @@ La roue dentée ouvre les réglages :
 - **Vitesse de croisière de la règle** : en nœuds, 250 par défaut ;
 - **Distances** : l'unité qui vient en premier, nautiques (par défaut) ou kilomètres. Elle choisit aussi l'unité de vitesse du vent qui vient en premier : les nœuds avec les nautiques, les m/s avec les kilomètres.
 
-Le navigateur retient ces réglages, pour toutes les campagnes.
+Quand le temps réel est allumé, une section **Radar** s'y ajoute (voir [Régler le radar](../../pilot/map-controller.md#radar-settings)).
+
+Le navigateur retient ces réglages, pour toutes les cartes.
 
 ## Les panneaux {#panels}
 
@@ -297,6 +429,10 @@ Dans chaque panneau, un clic sur une ligne centre la carte sur l'objet.
 | Repères | Repères | vos repères (voir plus haut) |
 | Météo | Météo | la météo de la mission, telle que son ATIS la donne au niveau de la mer (voir plus bas) |
 | Tableaux | Tableaux de la campagne | les zones, les joueurs en vol et les missions, sous forme de tableaux triables |
+| Notes | Notes tactiques | les notes des contrôleurs, sur la carte d'un serveur seulement (voir [La carte temps réel d'un serveur](#server-map)) |
+| Radar | Radar | la liste des contacts, les filtres et les lignes BRAA, tant que le radar est allumé (voir [Le radar](#radar)) |
+
+Sur la carte d'un serveur, il ne reste que Pilotes, Notes, Repères et Radar.
 
 **Le panneau Météo** est ouvert à tous les profils.
 Il donne ce que l'ATIS de la mission dirait en un point au niveau de la mer :
@@ -319,20 +455,22 @@ Un clic sur un pilote ouvre sa fiche ; s'il est en vol, la carte se centre sur s
 
 ## Agir dans la mission depuis la carte {#actions}
 
-Un pilote de la campagne, un contrôleur ou un game master agit dans la mission en cours depuis la carte ([qui est pilote](#who)).
-Un visiteur ne voit rien de tout ça : la barre du haut lui dit comment entrer : « Rejoignez la VEAF » sur une campagne privée, « Inscrivez-vous sur le site » sur une campagne publique.
+Un pilote, un contrôleur ou un game master agit dans la mission en cours depuis la carte ([qui est pilote](#who)).
+C'est vrai sur une campagne comme sur la carte d'un serveur.
+Un visiteur ne voit rien de tout ça : la barre du haut lui dit comment entrer : « Rejoignez la VEAF » sur un serveur privé, « Inscrivez-vous sur le site » sur un serveur public.
 
 **Un clic droit sur la carte** (un appui long sur un écran tactile) ouvre « Commandes en ce point » :
 
 | Rôle | Commandes en ce point |
 |---|---|
 | Pilote, contrôleur | fumigènes (rouge, vert, bleu, blanc, orange) ; fusées de signalisation (rouge, verte, blanche, jaune) |
-| Game master | en plus : obus éclairants et tir d'artillerie, après confirmation ; tâches (attaque, prise, ravitaillement ou défense de la zone la plus proche, et tâche libre avec son ordre, voir [Les tâches du game master](admin.md#game-master-tasks)) |
+| Contrôleur, game master | en plus, sur la carte d'un serveur : notes tactiques (voir [Les notes tactiques](../../pilot/map-controller.md#notes)) |
+| Game master | en plus : obus éclairants et tir d'artillerie, après confirmation ; sur une campagne, tâches (attaque, prise, ravitaillement ou défense de la zone la plus proche, et tâche libre avec son ordre, voir [Les tâches du game master](admin.md#game-master-tasks)) |
 
 Un champ, en bas du menu, accepte n'importe quelle autre commande de marqueur VEAF.
 Échap ou un clic ailleurs sur la carte ferme le menu.
 
-**Le panneau Campagne** reprend le menu de campagne des joueurs :
+**Le panneau Campagne**, sur une campagne seulement, reprend le menu de campagne des joueurs :
 
 - les crédits du camp ;
 - la boutique, avec ses prix, et la destination de chaque achat qui en a une ;
@@ -368,29 +506,35 @@ Le panneau de la radio reste en français.
 
 Ce que le serveur vous envoie dépend de qui vous êtes ([qui est pilote](#who)).
 
+Sur une campagne :
+
 | Profil | Qui | Ce qu'il voit |
 |---|---|---|
 | Public | tout le monde, même sans compte | les zones, le front, le territoire, les liaisons, les convois, les joueurs en vol, le soutien, les missions, les éjectés, le classement ; les crédits et le stock de votre camp seulement |
-| Pilote | un pilote de la campagne, un contrôleur | en plus : les unités de votre camp, les unités ennemies **détectées**, ce que votre camp sait des zones ennemies (renseignée ou détectée, composition), le ravitaillement de votre camp, le bouton Temps réel |
-| Game master | rôle « game master » de campagne | tout : les unités ennemies non détectées, le ravitaillement et les ressources de l'ennemi, la raison du réveil des zones |
+| Pilote | un pilote de la campagne, un contrôleur | en plus : les unités de votre camp, les unités ennemies **détectées**, ce que votre camp sait des zones ennemies (renseignée ou détectée, composition), le ravitaillement de votre camp, le temps réel et le radar |
+| Maître de jeu | rôle « game master » de campagne | tout : les unités ennemies non détectées, le ravitaillement et les ressources de l'ennemi, la raison du réveil des zones, les armes en vol et les impacts |
+
+Sur la carte d'un serveur, les mêmes profils s'appliquent à ce que cette carte montre (voir [La carte temps réel d'un serveur](#server-map)).
 
 ### Qui est pilote {#who}
 
-C'est le serveur DCS de la campagne qui décide, comme en jeu.
-Une campagne est **privée** quand son serveur DCS a un mot de passe.
+C'est le serveur DCS qui décide, comme en jeu.
+Un serveur est **privé** quand il a un mot de passe ; sa campagne et sa carte temps réel le sont alors aussi.
 
-| Qui | Campagne privée | Campagne publique |
+| Qui | Serveur privé | Serveur public |
 |---|---|---|
 | Visiteur sans compte | Public, et « Rejoignez la VEAF » | Public, et « Inscrivez-vous sur le site » |
 | Compte connecté, ni cadet ni membre | Public, et « Rejoignez la VEAF » | Pilote |
 | Cadet, membre VEAF | Pilote | Pilote |
-| Contrôleur | Pilote, avec le radar | Pilote, avec le radar |
-| Game master | Game master | Game master |
+| Contrôleur | Pilote, avec les outils de contrôle | Pilote, avec les outils de contrôle |
+| Game master | Maître de jeu | Maître de jeu |
 
 Un administrateur du site donne les rôles « contrôleur » et « game master », à la main ou à partir de vos rôles sur le Discord VEAF.
+Les outils de contrôle sont les fiches de contact, les zones de contrôle, et, sur la carte d'un serveur, le choix du camp et les notes tactiques.
 L'ancien rôle « pilote avancé » ne sert plus : être cadet ou membre suffit.
 
-**La page s'ouvre toujours sur le profil Public**, quel que soit votre rôle.
+**La carte d'une campagne s'ouvre toujours sur le profil Public**, quel que soit votre rôle.
+La carte d'un serveur s'ouvre sur votre niveau réel.
 Pour voir plus, choisissez votre profil dans la liste **Profil** de la barre du haut.
 Cette liste n'apparaît que si votre rôle vous donne plus que la vue publique.
 
@@ -401,19 +545,23 @@ Le profil ne donne jamais plus que votre rôle : il ne fait que filtrer ce que l
 Le bouton **Personnalisation**, à droite de la liste des profils, décoche une à une les informations du profil (unités de votre camp, unités ennemies détectées, ravitaillement de votre camp…), pour alléger la carte.
 Ni le profil ni la personnalisation ne sont retenus : ils repartent de zéro à chaque chargement de la page.
 
+**Pour un game master, sur la carte d'un serveur**, la case « Unités ennemies non détectées » est décochée au départ.
+Il voit donc d'abord la même chose que le camp choisi ; il coche la case pour tout voir.
+
 ## Le temps réel {#realtime}
 
-La carte normale suit la sauvegarde : un avion y avance par bonds d'une minute environ.
-Les pilotes de la campagne, le contrôleur et le game master ont un bouton de plus dans la barre du haut : **Temps réel** (une antenne ; le mot ne s'affiche que sur un écran large).
-Un pilote n'y voit que ce que sa vue montre : son camp, et les avions ennemis détectés.
+La carte d'une campagne suit la sauvegarde : un avion y avance par bonds d'une minute environ.
+Les pilotes, les contrôleurs et les game masters ont un bouton de plus dans la barre du haut : **Temps réel** (une antenne).
+Sur la carte d'un serveur, il est déjà allumé quand la page s'ouvre.
+Un pilote ne voit que ce que sa vue montre : son camp, les pilotes humains des deux camps et les unités ennemies détectées.
 
 Allumé, il demande à la mission d'envoyer :
 
-- les avions des joueurs, chaque seconde ;
-- les unités au sol, toutes les 3 secondes.
+- les avions des joueurs et ceux de l'IA, chaque seconde ;
+- les unités au sol et les navires, toutes les 3 secondes.
 
 L'antenne passe au rouge quand les positions arrivent.
-Une zone prise change aussi de couleur sans attendre la relecture suivante.
+Sur une campagne, une zone prise change aussi de couleur sans attendre la relecture suivante.
 
 Le temps réel s'arrête de lui-même quand on l'éteint, quand on quitte la page, ou quand l'onglet n'est plus visible.
 Rien n'est retenu d'une visite à l'autre.
@@ -422,12 +570,33 @@ Si le serveur n'est pas lancé, le bouton s'éteint et un bandeau dit pourquoi.
 
 Le détail côté serveur est dans [Le temps réel](../PERSISTENT_CAMPAIGN.md#realtime).
 
+## Le radar {#radar}
+
+Le radar transforme la carte en écran de contrôleur.
+Il est ouvert à tous ceux qui ont le temps réel, pilotes compris, et ne montre rien de plus que ce que votre vue contient.
+
+1. Allumez le temps réel, s'il ne l'est pas.
+2. Cliquez sur la parabole, juste à droite de l'antenne.
+
+Chaque avion prend alors son cap, un vecteur vitesse, une traînée et une étiquette.
+Un clic sur un avion ouvre sa fiche.
+Une ligne BRAA donne le relèvement et la distance d'un avion à un autre.
+Le panneau **Radar** donne la liste des contacts et les filtres.
+
+Le mode d'emploi complet est dans [Lire le radar](../../pilot/map-controller.md#radar) et [Mesurer un BRAA](../../pilot/map-controller.md#braa).
+
+**Ce que le contrôleur change sur votre carte :**
+
+- l'indicatif qu'il vous donne remplace votre nom DCS ;
+- ses zones de contrôle s'affichent en violet ;
+- votre icône clignote en jaune quand vous appuyez sur IDENT.
+
 ## La radio depuis la carte {#radio}
 
-Qui a le droit d'écouter la radio du serveur de la campagne voit un casque dans les outils de la carte : la règle est celle de la [radio du site](../../pilot/web-radio.md#requirements).
-Il ouvre la radio en direct sur le serveur SRS de la campagne, sans quitter la carte.
+Qui a le droit d'écouter la radio du serveur voit un casque dans les outils de la carte : la règle est celle de la [radio du site](../../pilot/web-radio.md#requirements).
+Il ouvre la radio en direct sur le serveur SRS de la mission, sans quitter la carte.
 
-Quand la radio écoute le serveur de la campagne, le pilote qu'elle entend est mis en évidence sur la carte : un halo vert qui pulse autour de son avion, et un micro.
+Quand la radio écoute le serveur de la carte, le pilote qu'elle entend est mis en évidence sur la carte : un halo vert qui pulse autour de son avion, et un micro.
 Le halo est rouge quand il parle sur la garde.
 Seules les fréquences réglées dans la page sont entendues : un pilote qui parle sur une autre fréquence n'a pas de halo.
 La carte rapproche le nom affiché par SRS du nom du pilote dans DCS ; un pilote qui a changé son nom dans SRS n'est pas reconnu.

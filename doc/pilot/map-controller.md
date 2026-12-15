@@ -1,0 +1,372 @@
+# La carte pour les contrôleurs et les game masters
+
+Cette page apprend à contrôler une mission depuis la carte du site VEAF : guider des avions, suivre les contacts, tracer des zones, laisser des consignes aux pilotes.
+Elle s'adresse à un contrôleur ou à un game master qui n'a jamais ouvert cette carte.
+
+Tout se fait dans le navigateur, sur la carte du site.
+DCS n'a pas besoin de tourner sur votre ordinateur, et LotATC ne sert pas.
+
+Ce que la carte affiche pour tout le monde (couches, coordonnées, règle, repères) est décrit dans [La carte sur veaf.org](../mission-maker/persistent-campaign/site-map.md).
+
+## Ce qu'il faut {#requirements}
+
+- **Un compte sur le site**, avec le rôle « contrôleur » ou « game master ».
+  Un administrateur du site le donne, à la main ou à partir de vos rôles sur le Discord VEAF.
+- **Un serveur DCS lancé**, avec une mission construite avec VMCT.
+- **Une souris.**
+  Un écran tactile marche aussi : l'appui long remplace le clic droit.
+- **Pour parler aux pilotes, un micro** (voir [La radio](#radio)).
+
+Ce que chacun peut faire :
+
+| Fonction | Pilote | Contrôleur | Game master |
+|---|---|---|---|
+| Temps réel, radar, lignes BRAA | oui | oui | oui |
+| Fumigènes, fusées de signalisation, commande VEAF | oui | oui | oui |
+| Choisir le camp, sur la carte d'un serveur | non | oui | oui |
+| Fiches de contact, zones de contrôle | non | oui | oui |
+| Notes tactiques, sur la carte d'un serveur | lecture | oui | oui |
+| Obus éclairants, tir d'artillerie | non | non | oui |
+| Tâches, sur une campagne | non | non | oui |
+| Ennemis non détectés | non | non | oui |
+
+## Premiers pas {#first-steps}
+
+### Sur un serveur {#open-server}
+
+1. Connectez-vous au site.
+2. Ouvrez la page des serveurs : <https://www.veaf.org/servers>.
+3. Cliquez sur la parabole à côté du serveur (au survol : « Carte temps réel »).
+   La carte s'ouvre, centrée sur les aérodromes du théâtre.
+4. Regardez l'antenne, dans la barre du haut : elle est rouge quand la mission envoie ses positions.
+5. Choisissez votre camp (voir [Choisir son camp](#side)).
+6. Cliquez sur la parabole de la barre du haut, juste à droite de l'antenne : le radar s'allume.
+   Le navigateur le retient pour la prochaine fois.
+
+### Sur une campagne {#open-campaign}
+
+1. Connectez-vous au site.
+2. Ouvrez <https://www.veaf.org/campaign>, puis cliquez sur la campagne.
+   La carte s'ouvre sur le profil Public.
+3. Dans la liste **Profil** de la barre du haut, choisissez **Pilote** si vous êtes contrôleur, **Maître de jeu** si vous êtes game master.
+4. Cliquez sur l'antenne : le temps réel s'allume, et l'antenne passe au rouge.
+5. Cliquez sur la parabole, juste à droite : le radar s'allume.
+
+!!! tip "Donnez de la place à la carte"
+    Le dernier bouton de la barre du haut agrandit la carte à toute la fenêtre.
+
+!!! warning "Gardez l'onglet visible"
+    Le temps réel s'arrête quand l'onglet est caché.
+    Pour garder la carte sous les yeux pendant que vous faites autre chose, mettez-la dans sa propre fenêtre.
+
+## Choisir son camp {#side}
+
+Sur la carte d'un serveur, la liste **Camp**, dans la barre du haut, propose **Bleu** et **Rouge**.
+Elle est sur Bleu à chaque ouverture.
+
+Le camp choisi décide de tout ce que vous voyez :
+
+- les avions, les unités et les navires de ce camp ;
+- les ennemis que ses radars détectent ;
+- ses aérodromes ;
+- ses zones de contrôle et ses notes tactiques.
+
+Il décide aussi de ce que vous faites : vos commandes sont exécutées pour ce camp.
+
+Changer de camp ferme les fiches ouvertes et efface vos lignes BRAA.
+
+Les pilotes humains des deux camps s'affichent toujours.
+Un contrôleur ne voit jamais le carburant, l'armement ni le transpondeur d'un pilote ennemi.
+
+Sur la carte d'une campagne, il n'y a pas de choix : c'est le camp des joueurs.
+Si une campagne tourne sur le serveur que vous avez ouvert, la carte passe d'elle-même sur ce camp, et un message le dit.
+
+## Lire le radar {#radar}
+
+Le radar dessine chaque avion et chaque hélicoptère du temps réel :
+
+- l'**icône** est tournée dans le sens du cap, dans la couleur du camp ;
+- le **vecteur vitesse**, devant l'icône, montre où l'avion sera dans 60 secondes s'il garde son cap et sa vitesse ;
+- la **traînée**, derrière l'icône, montre les 60 dernières secondes ;
+- l'**étiquette** donne le nom et l'altitude.
+
+Passez la souris sur l'avion : l'étiquette donne aussi la vitesse sol, le cap, le transpondeur, le carburant et l'armement.
+Deux lignes passent au rouge : le carburant sous 20 %, et « Winchester : plus de missile ».
+
+Si deux étiquettes se gênent, faites-en glisser une avec la souris.
+
+Un avion ennemi piloté par l'IA porte le nom de son type, jamais celui de son groupe.
+
+### La fiche d'un contact {#contact-sheet}
+
+Cliquez sur un avion : sa fiche s'ouvre en haut à gauche de la carte.
+
+Elle donne son nom, son type, son camp, son altitude, sa vitesse, son cap, puis son carburant et son armement quand votre vue les contient.
+Sur une campagne, elle donne aussi sa position par rapport au bullseye de votre camp.
+
+| Bouton | Effet |
+|---|---|
+| **Suivre** | la carte reste centrée sur l'avion. Déplacer la carte à la main arrête le suivi |
+| **Cercles de distance** | trois cercles autour de l'avion, à 5, 10 et 20 NM |
+| **Radio : suivre ce pilote** | règle votre radio sur les fréquences du pilote, si la radio est connectée à ce serveur |
+| **Étiquette** | le réglage de tous les avions, une étiquette masquée, ou une étiquette à part pour cet avion |
+| la punaise | épingle la fiche : elle reste ouverte quand vous cliquez sur un autre avion |
+
+Pour un pilote de votre camp, la fiche contient aussi sa [fiche de contact](#contact-cards).
+
+### La liste et les filtres {#filters}
+
+Le bouton **Radar** de la colonne de droite ouvre un panneau à trois onglets.
+
+- **Contacts** : la liste des avions.
+  Cherchez un nom ou un type, triez en cliquant sur le titre d'une colonne.
+  Un clic sur une ligne centre la carte sur l'avion et ouvre sa fiche.
+- **Filtres** : l'altitude, la vitesse sol, le type de contact (avions, hélicoptères, unités au sol) et le camp.
+  Ce qui est hors du filtre est **Estompé**, ou **Masqué** si vous le choisissez.
+  **Tout afficher** enlève les filtres.
+- **BRAA** : la liste de vos lignes (voir [Mesurer un BRAA](#braa)).
+
+!!! warning "Un filtre oublié cache des contacts"
+    Avec **Masqué**, un avion hors du filtre disparaît de la carte.
+    S'il vous manque un contact, cliquez d'abord sur **Tout afficher**.
+
+### Les portées des défenses {#threat-circles}
+
+La couche **Menaces** trace la portée de chaque site de défense aérienne que votre vue montre.
+Elle marche avec ou sans le radar (voir [Les menaces](../mission-maker/persistent-campaign/site-map.md#threats)).
+
+### Régler le radar {#radar-settings}
+
+Ouvrez la roue dentée de la barre du haut.
+La section **Radar** s'y trouve tant que le temps réel est allumé.
+
+| Réglage | Au départ | Choix |
+|---|---|---|
+| Vecteur vitesse | 60 s | 30, 60 ou 120 s |
+| Repères de minute sur le vecteur | coché | visibles avec un vecteur de 120 s |
+| Traînée | 60 s | aucune, 30, 60, 120, 180 ou 300 s |
+| Un point toutes les | 5 s | 1, 2, 5 ou 10 s |
+| Carburant bas sous | 20 % | le seuil de la ligne rouge |
+| Relèvements magnétiques (BRAA, bullseye) | coché | décoché : relèvements vrais |
+| Étiquette au repos | nom, altitude | les lignes de l'étiquette |
+| Étiquette au survol | nom, altitude, vitesse sol, cap, transpondeur, carburant, armement | les lignes de l'étiquette sous la souris |
+
+Le navigateur retient ces réglages.
+
+## Mesurer un BRAA {#braa}
+
+Une ligne BRAA donne le relèvement et la distance d'un point à un autre, et elle suit les deux avions.
+
+1. Placez la souris sur l'avion de départ, celui que vous guidez.
+2. Maintenez la touche **Ctrl** et le **bouton droit** de la souris.
+3. Glissez jusqu'à l'avion visé, puis relâchez.
+
+Sur un écran tactile : gardez le doigt appuyé sur le premier avion, puis glissez jusqu'au second.
+
+La ligne affiche le relèvement, la distance, l'altitude de l'avion visé et, si les deux avions se rapprochent, le temps : « interception en 3:20 ».
+
+**D'où à où ?**
+
+- Sur la carte d'un serveur : d'un avion à un autre.
+- Sur une campagne : aussi depuis ou vers un aérodrome de la campagne, ou le bullseye de votre camp.
+
+!!! warning "Magnétique ou vrai : lisez la lettre après le relèvement"
+    **M** veut dire magnétique, **V** veut dire vrai.
+    Sur une campagne, les relèvements sont magnétiques au départ.
+    Sur la carte d'un serveur, ils sont toujours **vrais** : la carte n'y connaît pas la déclinaison.
+    Appliquez la déclinaison du théâtre avant de donner un cap à un pilote.
+
+Si l'un des avions disparaît, la ligne passe en pointillés avec « contact perdu », puis s'efface au bout d'une minute.
+Pour effacer une ligne vous-même, utilisez la fiche de l'avion ou l'onglet **BRAA** du panneau Radar.
+
+**Le bullseye sous la souris.**
+Sur une campagne, quand le radar est allumé, la barre du bas donne aussi la position de la souris depuis le bullseye de votre camp : « B 037/42 NM ».
+
+## Remplir une fiche de contact {#contact-cards}
+
+La fiche de contact garde ce que vous savez d'un pilote de votre camp : son indicatif, sa mission, sa zone.
+Les autres contrôleurs la lisent aussi, donc vous pouvez vous relayer.
+
+1. Cliquez sur l'avion du pilote.
+   La **Fiche de contact** est en bas de sa fiche.
+2. Choisissez l'**Indicatif** : un vol VEAF avec son numéro, ou **Saisie libre**.
+   L'indicatif du slot est proposé au départ.
+3. Choisissez ou tapez la **Mission** : CAP, SEAD, CAS…
+4. Tapez la **Zone** où il travaille.
+   Le champ propose les noms de vos [zones de contrôle](#control-zones).
+5. Vérifiez la **Distance de compte rendu** et le format des **Coordonnées** : ils sont déjà remplis selon l'appareil.
+6. Cliquez sur **Enregistrer**.
+
+Ce qui se passe ensuite :
+
+- L'indicatif remplace le nom DCS du pilote, pour tous ceux qui voient l'avion.
+- La mission, la zone et la distance ne sont lues que par les contrôleurs et les game masters.
+- **Mes notes** n'est lu que par vous.
+- La position du pilote s'affiche sur la fiche dans le format choisi, prête à lire à la radio.
+
+**Le cercle de compte rendu** trace autour de l'avion un cercle jaune en pointillés, à la distance de compte rendu.
+Cocher la case enregistre la fiche tout de suite.
+
+Les valeurs proposées au départ :
+
+| Appareil | Distance | Coordonnées |
+|---|---|---|
+| A-10, AV-8B | 10 NM | MGRS |
+| AH-64, Ka-50, Mi-24, UH-1H, Gazelle | 5 NM | MGRS |
+| F-14, F-15, F-16, F/A-18, M-2000 | 20 NM | degrés, minutes décimales |
+| les autres | 20 NM | degrés, minutes, secondes |
+
+**Quand un pilote respawn**, sa fiche pose la question : « Reprendre sa fiche » ou « Repartir de zéro ».
+La première réponse vaut pour tous les contrôleurs.
+Pour vos notes personnelles, seule votre réponse compte.
+
+**Quand un pilote part**, sa fiche reste dans la liste **Pilotes partis**.
+Toutes les fiches s'effacent au redémarrage de la mission.
+
+## Identifier un pilote : mode 3 et IDENT {#ident}
+
+Le site lit le transponder de chaque pilote dans SRS.
+
+1. Demandez au pilote d'afficher un code en mode 3, par exemple 4201.
+2. Passez la souris sur son avion : l'étiquette affiche « M3 4201 ».
+3. Demandez-lui d'appuyer sur IDENT.
+   Son icône clignote en jaune pendant au moins 5 secondes, et sa fiche affiche « IDENT ».
+
+Si la fiche dit « Transpondeur : éteint ou inconnu », le pilote n'est pas dans SRS, ou son transponder est éteint.
+
+## Tracer une zone de contrôle {#control-zones}
+
+Une zone de contrôle est un cercle ou un polygone que vous dessinez : une zone de CAP, un secteur d'attente, un couloir.
+Le radar n'a pas besoin d'être allumé.
+
+L'outil **Zones de contrôle** est en bas au milieu de la carte.
+
+**Un cercle :**
+
+1. Cliquez sur **Cercle**.
+2. Cliquez sur le centre, puis sur un point du bord.
+3. Donnez un nom à la zone.
+4. Cliquez sur **Terminer**.
+
+**Un polygone :**
+
+1. Cliquez sur **Polygone**.
+2. Cliquez sur chaque sommet, trois au moins.
+3. Donnez un nom à la zone.
+4. Cliquez sur **Terminer**.
+
+La zone s'affiche en violet, en pointillés, avec son nom.
+Les pilotes la voient aussi ; les visiteurs, non.
+
+**Modifier une zone.**
+Cliquez dessus : la bulle dit qui l'a tracée, et propose **Renommer**, **Déplacer** et **Supprimer**.
+Pour la déplacer, cliquez ensuite sur son nouveau centre.
+
+Une page déjà ouverte ne relit pas les zones toute seule : demandez aux autres de recharger la page s'ils ne voient pas la vôtre.
+
+## Parler aux pilotes {#radio}
+
+1. Cliquez sur le casque, dans les outils de la barre du haut.
+2. Cliquez sur **Se connecter**.
+3. Réglez une radio, puis cliquez sur **Appliquer**.
+4. Maintenez la barre d'espace pour parler.
+
+Le pilote que vous entendez s'entoure d'un halo vert sur la carte.
+Le casque n'apparaît que si vous avez le droit d'utiliser la radio de ce serveur.
+
+Les réglages, les touches et les limites sont dans [La radio sur le site VEAF](web-radio.md).
+
+## Donner une commande sur la carte {#commands}
+
+1. Faites un clic droit à l'endroit voulu (un appui long sur un écran tactile).
+   Le menu « Commandes en ce point » s'ouvre.
+2. Choisissez la commande : un fumigène ou une fusée de signalisation, avec sa couleur.
+3. Lisez la réponse dans le menu : « Fait », ou la raison du refus.
+
+Le champ **Commande VEAF**, en bas du menu, accepte une commande de marqueur, comme sur la carte F10.
+
+Le menu ne s'ouvre pas tant que la règle ou l'outil de repère est actif : appuyez d'abord sur Échap.
+
+Les droits, les limites et ce que les pilotes lisent dans DCS sont dans [Agir dans la mission depuis la carte](../mission-maker/persistent-campaign/site-map.md#actions).
+
+## Laisser une note tactique {#notes}
+
+Une note tactique est une consigne posée sur la carte pour les pilotes de votre camp.
+Elle existe sur la carte d'un serveur ; sur une campagne, les [tâches du game master](../mission-maker/persistent-campaign/admin.md#game-master-tasks) la remplacent.
+
+1. Faites un clic droit à l'endroit voulu.
+2. Sous **Notes tactiques**, choisissez la sorte : **Attaquer**, **Capturer**, **Ravitailler**, **Défendre** ou **Note libre**.
+3. Écrivez le texte, en 200 caractères au plus.
+4. Cliquez sur **Enregistrer**.
+5. Lisez la réponse : elle dit si la note est aussi sur la carte F10.
+
+Les pilotes de votre camp lisent la note sur le site et sur la carte F10.
+L'IA n'en fait rien : une note « Attaquer » n'envoie personne.
+
+**Si la réponse dit que la note n'est que sur le site**, la mission ne peut pas l'afficher : le serveur est arrêté ou doit être relancé, la mission est trop ancienne, ou une campagne tourne.
+
+**Modifier ou supprimer une note.**
+Ouvrez le panneau **Notes**, à droite : le crayon modifie, la corbeille supprime.
+Tout contrôleur du camp et tout game master peut le faire, même sur la note d'un autre.
+Celui qui modifie une note en devient l'auteur affiché.
+
+À savoir :
+
+- Une note reste après un redémarrage de la mission, jusqu'à ce que quelqu'un la supprime.
+- Une note appartient à un serveur et à un théâtre.
+  Si le serveur charge une mission sur une autre carte, la note ne s'affiche plus ; elle revient avec son théâtre.
+- Un camp a 50 notes au plus par serveur et par théâtre.
+- Les autres pages ouvertes reçoivent une nouvelle note en une dizaine de secondes.
+
+## En plus pour le game master {#game-master}
+
+### Voir ce que personne n'a détecté {#undetected}
+
+Sur la carte d'un serveur, vous voyez d'abord la même chose que le camp choisi.
+
+1. Cliquez sur **Personnalisation**, à droite de la liste des profils.
+2. Cochez **Unités ennemies non détectées**.
+
+Un avion qu'aucun radar ne voit s'affiche alors estompé, et sa fiche dit « Non détecté ».
+La case se décoche à chaque visite, et chaque fois que vous choisissez un profil.
+
+Sur une campagne, le profil **Maître de jeu** montre tout dès le départ.
+
+Vous lisez aussi le nom du groupe d'un ennemi, dans la fiche ou le panneau qu'un clic ouvre.
+
+### Voir ce que voient les autres {#preview}
+
+Choisissez **Pilote** ou **Public** dans la liste **Profil** : la carte montre ce que voit ce niveau.
+Un bandeau « Aperçu : profil … » vous le rappelle.
+
+### Tirer et donner des tâches {#fires-and-tasks}
+
+Le menu du clic droit a des entrées de plus :
+
+- **Tirs** : **Obus éclairants** et **Tir d'artillerie**, après confirmation ;
+- **Tâches**, sur une campagne seulement : attaque, capture, ravitaillement ou défense de la zone la plus proche, et tâche libre (voir [Les tâches du game master](../mission-maker/persistent-campaign/admin.md#game-master-tasks)).
+
+### Les armes en vol et les impacts {#weapons}
+
+Sur une campagne, avec le profil **Maître de jeu**, deux couches de plus montrent les tirs :
+
+- **Armes en vol** : chaque missile, bombe ou salve de roquettes, dans la couleur du tireur, avec une courte traînée.
+  Le temps réel doit être allumé.
+- **Impacts** : le point de chute de chaque arme, dans la couleur du tireur.
+  Cette couche vient de la sauvegarde, donc elle a environ une minute de retard.
+
+Un clic donne le camp, la sorte d'arme et le tireur ; pour un impact, ce qui a été touché et depuis quand.
+Les pilotes et les contrôleurs n'ont pas ces couches : un tir visible trahirait un tireur que personne n'a détecté.
+
+## Quand quelque chose manque {#trouble}
+
+| Ce que vous voyez | Pourquoi | Que faire |
+|---|---|---|
+| Pas de parabole à côté du serveur | le serveur n'est ni lancé ni en pause | attendez qu'il soit lancé |
+| Pas d'antenne dans la barre du haut | votre compte n'a que la vue publique | connectez-vous, ou vérifiez votre rôle auprès d'un administrateur |
+| Pas de liste **Camp** | vous n'êtes ni contrôleur ni game master, ou c'est la carte d'une campagne | demandez le rôle à un administrateur |
+| Pas de bouton Radar | le temps réel est éteint | cliquez sur l'antenne |
+| « Temps réel : cette mission n'envoie rien. » | les scripts VEAF de la mission sont sans doute trop anciens | prévenez l'auteur de la mission |
+| « Temps réel : rien reçu de la mission depuis quelques secondes. » | la mission n'envoie plus rien | attendez ; vérifiez que le serveur n'est pas en pause |
+| Pas de fiche de contact pour un avion | c'est un avion de l'IA, ou un pilote de l'autre camp | vérifiez le camp choisi |
+| « Cette mission ne dit pas quand elle a démarré… » | la mission est trop ancienne pour les fiches de contact | prévenez l'auteur de la mission |

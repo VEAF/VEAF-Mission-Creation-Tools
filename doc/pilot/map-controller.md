@@ -225,14 +225,14 @@ Toutes les fiches de contact s'effacent au redémarrage de la mission.
 
 ## Identifier un pilote : mode 3 et IDENT {#ident}
 
-Le site lit le transponder de chaque pilote dans SRS.
+Le site lit le transpondeur de chaque pilote dans SRS.
 
 1. Demandez au pilote d'afficher un code en mode 3, par exemple 4201.
 2. Passez la souris sur son avion : l'étiquette affiche « M3 4201 ».
 3. Demandez-lui d'appuyer sur IDENT.
    Son icône clignote en jaune pendant au moins 5 secondes, et sa fiche de contact affiche « IDENT ».
 
-Si la fiche de contact dit « Transpondeur : éteint ou inconnu », le pilote n'est pas dans SRS, ou son transponder est éteint.
+Si la fiche de contact dit « Transpondeur : éteint ou inconnu », le pilote n'est pas dans SRS, ou son transpondeur est éteint.
 
 ## Tracer une zone de contrôle {#control-zones}
 

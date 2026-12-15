@@ -1,6 +1,6 @@
 # 01 — Filter airfields and airspaces by the selected side
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 Repository: `VEAF/website-2026`, campaign map (`CampaignMap.vue`, the airfield and airspace layers).
 
 1. In the controller's view, the « Aérodromes » layer shows only the airfields the selected side holds (the campaign's zones give the owner); the selected side is the view's side (blue for David).

@@ -1,6 +1,6 @@
 # FEAT-WEB-RADIO-PTT-PER-RADIO — one push-to-talk key per radio in the web radio
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 
 David, 2026-12-14: « permettre de paramétrer une touche pour chaque radio, indépendamment ».
 

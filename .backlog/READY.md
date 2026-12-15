@@ -8,10 +8,6 @@ Lots written up and ready to take.
 
 The SITAC's real time (radar, contact cards, transponder, BRAA, radio, actions) on any VEAF server running a VMCT mission, not only the campaign: the live feed moves out of `veafCampaign` into a module every mission loads, the bot serves it per server, the website gets a live map per server. Real time only, no `sitac` block (David, 2026-12-14). Starts by measuring the feed's cost on a full Open Training mission.
 
-### [FEAT-SITAC-BRAA-ON-SHEET](FEAT-SITAC-BRAA-ON-SHEET/PRD.md) · ⬜
-
-A contact's sheet on the SITAC lists the BRAA lines that touch it, each with a delete button, as the Radar panel's BRAA tab does. Asked by David (2026-12-14).
-
 ### [FEAT-SITAC-NATO-NAMES](FEAT-SITAC-NATO-NAMES/PRD.md) · ⬜
 
 A table from DCS air defence types to their NATO names (« SA-11 Gadfly »), shown on the SITAC before the DCS type. Asked by David (2026-12-14).
@@ -19,14 +15,6 @@ A table from DCS air defence types to their NATO names (« SA-11 Gadfly »), sho
 ### [FEAT-AWACS-EPLRS-IN-EDITOR](FEAT-AWACS-EPLRS-IN-EDITOR/PRD.md) · ⬜
 
 An AWACS placed by hand in the Mission Editor may lack « EPLRS(on) », which David believes the F-16 and F/A-18 datalinks need. Measure it in game first; if confirmed, a known limitation and a warning from `mission build`. Spawned AWACS already have it. Asked by David (2026-12-14).
-
-### [FEAT-SITAC-ATC-OWN-SIDE](FEAT-SITAC-ATC-OWN-SIDE/PRD.md) · ⬜
-
-The controller's view of the SITAC shows only the selected side's airfields and their control zones (CTR, TMA…), not the enemy's. R, P and D areas stay visible to everyone (David, 2026-12-14). Asked by David (2026-12-14).
-
-### [FEAT-WEB-RADIO-PTT-PER-RADIO](FEAT-WEB-RADIO-PTT-PER-RADIO/PRD.md) · ⬜
-
-One push-to-talk key per radio in the website's live radio, set independently, instead of a single key on the selected radio. Asked by David (2026-12-14).
 
 ### [CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14](CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14/PRD.md) · ⬜
 

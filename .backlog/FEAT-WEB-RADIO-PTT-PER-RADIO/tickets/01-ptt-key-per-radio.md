@@ -1,6 +1,6 @@
 # 01 — A push-to-talk key per radio
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 Repository: `VEAF/website-2026`, live radio (`frontend/src/composables/useLiveRadio.ts`, `useRadioHotkeys.ts`, `RadioTool.vue`).
 
 1. Each radio of the web client gets its own push-to-talk key, set like today's key (capture the next key pressed); none by default except the current global key, which keeps working on the selected radio.

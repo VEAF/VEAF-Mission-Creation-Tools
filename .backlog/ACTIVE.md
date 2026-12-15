@@ -12,6 +12,18 @@ Missiles, bombs and rocket salvos (one icon per salvo) on the game master's real
 
 ## 🧑 Waiting for a human
 
+### [FEAT-SITAC-ATC-OWN-SIDE](FEAT-SITAC-ATC-OWN-SIDE/PRD.md) · 🧑
+
+The controller's view of the SITAC shows only the selected side's airfields and their control zones (CTR, TMA…), not the enemy's. R, P and D areas stay visible to everyone (David, 2026-12-14). Asked by David (2026-12-14). Implementation: VEAF/website-2026#304, doc VMCT #1507, waiting for the review and the check on veaf.org.
+
+### [FEAT-SITAC-BRAA-ON-SHEET](FEAT-SITAC-BRAA-ON-SHEET/PRD.md) · 🧑
+
+A contact's sheet on the SITAC lists the BRAA lines that touch it, each with a delete button, as the Radar panel's BRAA tab does. Asked by David (2026-12-14). Implementation: VEAF/website-2026#304, doc VMCT #1507, waiting for the review and the check on veaf.org.
+
+### [FEAT-WEB-RADIO-PTT-PER-RADIO](FEAT-WEB-RADIO-PTT-PER-RADIO/PRD.md) · 🧑
+
+One push-to-talk key per radio in the website's live radio, set independently, instead of a single key on the selected radio. Asked by David (2026-12-14). Implementation: VEAF/website-2026#304, doc VMCT #1507, waiting for the review and the check on veaf.org.
+
 ### [FIX-CAMPAIGN-WALLCLOCK-NO-OS](FIX-CAMPAIGN-WALLCLOCK-NO-OS/PRD.md) · 🧑
 
 `veafCampaign.wallClock()` returns nil on the VEAF servers, which sanitize `os`: the SITAC loses `started` (so the website shows no controller contact card) and the times of the losses. Fallback through `io` + `lfs`, the modification time of a file written at most once per mission second (David, 2026-12-14, option a). Code done (VMCT PR), waiting for the check on a VEAF server: the website shows the controller contact card on a campaign player.

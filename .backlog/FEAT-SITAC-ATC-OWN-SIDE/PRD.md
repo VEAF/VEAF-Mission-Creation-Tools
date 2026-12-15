@@ -1,6 +1,6 @@
 # FEAT-SITAC-ATC-OWN-SIDE — the controller's view shows the selected side's airfields and airspaces only
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 
 David, 2026-12-14: « la vue contrôle (ATC) ne doit montrer les aéroports et zones de contrôle (CTR, etc.) que pour le camp sélectionné (bleu, dans mon cas) ».
 

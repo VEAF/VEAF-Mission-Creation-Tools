@@ -1,6 +1,6 @@
 # 01 — Measure the live feed's cost on a full server
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 Repository: VMCT (measurement only, no code shipped).
 

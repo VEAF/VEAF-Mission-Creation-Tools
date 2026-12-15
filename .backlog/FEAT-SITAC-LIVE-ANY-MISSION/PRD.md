@@ -1,6 +1,6 @@
 # FEAT-SITAC-LIVE-ANY-MISSION — the SITAC's real time in every VMCT mission, not only the campaign
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 David, 2026-12-14: « qu'est-ce qu'on doit faire pour avoir les fonctionnalités de la SITAC (contrôle, suivi, infos, actions) dans des missions VMCT "classiques" (hors campagne) ? », then « pour les missions VMCT classiques, seul le temps réel est intéressant ; on peut donc laisser de côté le bloc "sitac" du fichier de sauvegarde ».
 

@@ -8,3 +8,22 @@ Repository: VMCT (build tools; a known limitation).
 3. If it is not needed: close as 🚫 with the measurement.
 
 Done when: the measurement is written, and, if needed, the warning exists with its test.
+
+## Sources (2026-12-15)
+
+- ED beta tester Grimes, 2019-03-02, on the ED forum thread [AWACS not contributing to datalink](https://forum.dcs.world/topic/199692-fixed-internally-awacs-not-contributing-to-datalink/): datalink for AI is tied to the « EPLRS » task; old missions with an AWACS must add it. The same thread shows a mission with EPLRS on that still failed, because of two tankers on TACAN 1Y and 2Y (a DCS bug at the time): EPLRS is necessary, not always sufficient.
+- DCS 2.9.33.31054 Mission Editor code, `MissionEditor/modules/me_action_db.lua` (`autoActions.plane.Default`): the editor adds `EPLRS` on the first waypoint of **every new plane group** whose type declares EPLRS, an AWACS included. `me_mission.lua` `addEPLRS()` adds it to every group of a mission older than version 4 on load. So a hand-placed AWACS has EPLRS unless the mission maker deletes the action, or the group was written by a tool that does not add it.
+- F-16C Early Access Guide (DCS 2.9, TNDL chapter): Air Surveillance tracks come from C2 platforms (E-3A, E-2D) on the Mission channel; HSD control page 2, `A SURV` toggles them. F/A-18C Early Access Guide: SA page, `SENSR` sub-level, `SURV` boxed shows AWACS tracks; the AWACS itself shows as a PPLI circle with a dot.
+- Neither manual mentions EPLRS. No ED statement newer than 2019 was found; the forum refuses automated fetches, so only that thread was read in full.
+
+Reading: the belief matches ED's own statement, but it is seven years old. The in-game measurement stays to be done.
+
+## Measurement protocol
+
+Test mission `D:\dev\_VEAF\tmp\eplrs-awacs-test\EPLRS-TEST-AWACS.miz` (copied to `Saved Games\DCS\Missions`), generator `make_eplrs_test.py` beside it.
+Caucasus, base mission saved by the DCS 2.9 Mission Editor.
+Two E-3A placed in the mission, both late-activated, same race-track 30 km south-east of Kutaisi: « AWACS SANS EPLRS » (Overlord, actions SetUnlimitedFuel, AWACS, Orbit) and « AWACS AVEC EPLRS » (Magic, same plus EPLRS on).
+One red An-26B orbiting 70 km east-north-east of the players, behind them and out of their radar.
+Client « TEST F-16C » and « TEST FA-18C », airborne, heading west; a game master slot.
+F10 > Other > TEST EPLRS activates one AWACS and removes the other, and logs `EPLRS-TEST` in dcs.log.
+Only one AWACS is ever active: the F-16 HSD does not say which AWACS a track came from.

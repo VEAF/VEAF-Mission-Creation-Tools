@@ -22,7 +22,7 @@ Reproduced, not in game (no DCS running on the local machine), but on the vendor
 The zone is registered and boardable; what is missing is the menu.
 CTLD builds a grounded player's « Embark / Extract Troops » entries from the zones that exist when the menu is built, and rebuilds it on `OnTroopZoneUpdated` (`CTLDPlayerManager`, the `refreshOnGroundPlayers` subscriber).
 `registerFOBAsLogistic` publishes `OnLogisticZoneUpdated`; `registerFOBAsTroopZone` publishes nothing, and the `OnFOBDeployed` subscriber refreshes the equipment and JTAC sections only.
-So the pilot who builds the FOB and stays landed in it gets no « Load from » entry until he takes off and lands again.
+So the pilot who builds the FOB and stays landed in it gets no « Load from » entry until they take off and land again.
 
 Not a VEAF override: `troopPickupAtFOB` and `fobTroopPickupRadius` are read nowhere in `src/scripts/veaf/`.
 Still the case on `VEAF/CTLD` `develop` (f80e4096, 2026-12-14).

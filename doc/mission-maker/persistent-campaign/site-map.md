@@ -147,7 +147,7 @@ En vue pilote et game master, les unités au sol ont une icône par famille, dan
 Le survol donne la famille, le type et le groupe.
 Une défense aérienne est nommée comme à la radio : son nom OTAN (« SA-11 Gadfly »), ou le nom usuel de son système (« Hawk »).
 Suivent, en plus petit, son rôle, le nom OTAN de son radar et son type DCS : « lanceur · Fire Dome · SA-11 Buk LN 9A310M1 ».
-De même pour une perte, et pour le tireur ou la cible d'une arme ([d'où viennent ces noms](../../developer/nato-names.md)).
+De même pour une perte, pour la composition d'une zone renseignée, et pour le tireur ou la cible d'une arme ([d'où viennent ces noms](../../developer/nato-names.md)).
 Un clic ouvre le panneau de coordonnées : camp, famille, zone la plus proche, et « Non détecté » pour une unité ennemie que votre camp n'a pas repérée (vue game master).
 Une campagne qui tourne sur une mission plus ancienne peut encore montrer une icône générique (camion, bouclier) pour certaines unités.
 

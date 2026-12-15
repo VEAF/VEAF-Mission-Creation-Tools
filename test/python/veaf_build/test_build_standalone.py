@@ -337,6 +337,7 @@ def test_pyinstaller_command_passes_collect_data(tmp_path: Path, monkeypatch: py
 _NOT_SHIPPED_DATA = {
     "veaf_libs/data/dcs-schema",  # the DCS API schema, read by the DCS mocks' audit
     "presets_injector/data/dcs-radio-specs-overrides.yaml",  # merged into the specs by veaf-build
+    "veaf_libs/data/dcsUnits-nato-names.yaml",  # written to the website's file by veaf-build nato-names
 }
 
 

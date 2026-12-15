@@ -633,6 +633,11 @@ or a `.miz` (transient).
   invented number.
 - An uncaptured theatre, an unknown airfield, or too few free stands are refused naming the cause.
   Assigns the country to its side in `coalitions`.
+- **An AWACS has its datalink on.** With `task: "AWACS"`, the first point gets the `EPLRS` action set
+  on, first, naming the group's `groupId`, as the Mission Editor does for every new plane. Without it,
+  the AWACS sends no track to the F-16C and F/A-18C datalinks (measured on DCS 2.9.33,
+  FEAT-AWACS-EPLRS-IN-EDITOR lot). The composites that place an AWACS (the carrier group) follow the
+  same rule. To turn it off, an `eplrs` action with `value: false` through `edit_route`.
 
 ### `remove_group` (FIX-MCP-AUTHORING-GAPS lot, ticket 02)
 

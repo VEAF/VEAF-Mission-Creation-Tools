@@ -1131,9 +1131,10 @@ same race-track, activated one after the other, a red An-26B behind the players 
 Nothing says it: the AWACS flies, talks on the radio and answers « Picture »; only its datalink stays silent.
 The Mission Editor adds the action by itself to every new plane group (`me_action_db.lua`,
 `autoActions.plane.Default`), so a group lacks it when the mission maker deleted it or a tool wrote the
-group without it. A group written by the MCP actions `add_air_group` and `edit_route` has no « EPLRS »
-unless `edit_route` adds an `eplrs` action. An AWACS spawned by VEAF (`-awacs`, the campaign's `awacs` air
-command) gets it from `veafAircraftSpawn.lua`.
+group without it. Up to 6.43, the MCP action `add_air_group` wrote an AWACS without it (the Syria
+dynamic campaign's « AWACS Magic »); it now adds it for `task: "AWACS"`, and so do the composites that
+place one. A group written by hand, by another tool, or edited with `edit_route` can still lack it.
+An AWACS spawned by VEAF (`-awacs`, the campaign's `awacs` air command) gets it from `veafAircraftSpawn.lua`.
 
 **What to do:** Put an « EPLRS » action set on at the AWACS's first waypoint: in the Mission Editor, advanced actions, « Perform
 Command » > « EPLRS » (French editor: « Effectuer la commande » > « EPLRS activé/désactivé »); through the MCP, an `eplrs` action at the first point with `edit_route`.

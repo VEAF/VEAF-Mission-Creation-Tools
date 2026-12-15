@@ -126,7 +126,7 @@ The F-16C shows nothing on its HSD, the F/A-18C nothing on its SA page.
 Measured on 2026-12-15 on DCS 2.9.33: without « EPLRS », no contact in two minutes; with it, the contacts arrive within 3 seconds.
 
 **Where it comes from.** The Mission Editor adds this action by itself to every new plane group.
-An AWACS lacks it when someone deleted it, or when a tool wrote the group without it: a script, a generator, or the AI assistant's actions (`add_air_group`, then `edit_route` with no `eplrs` action).
+An AWACS lacks it when someone deleted it, or when a tool wrote the group without it: a script, a generator, or the AI assistant up to 6.43 (its `add_air_group` action did not add it).
 An AWACS that VEAF spawns (`-awacs`, the campaign's `awacs` command) already has it.
 
 **The way out.** In the editor, select the group, open the advanced actions of its first waypoint, and add « Perform Command » > « EPLRS », box ticked: the action list then shows « EPLRS(on) ».

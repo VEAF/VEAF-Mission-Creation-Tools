@@ -132,7 +132,7 @@ Le F-16C n'affiche rien sur son HSD, le F/A-18C rien sur sa page SA.
 Mesuré le 2026-12-15 sur DCS 2.9.33 : sans « EPLRS », aucun contact en deux minutes ; avec, les contacts arrivent en 3 secondes.
 
 **D'où ça vient.** L'éditeur de mission ajoute cette action tout seul à chaque nouveau groupe d'avions.
-Un AWACS en manque quand quelqu'un l'a supprimée, ou quand un outil a écrit le groupe sans elle : un script, un générateur, ou les actions de l'assistant IA (`add_air_group`, puis `edit_route` sans action `eplrs`).
+Un AWACS en manque quand quelqu'un l'a supprimée, ou quand un outil a écrit le groupe sans elle : un script, un générateur, ou l'assistant IA jusqu'à la 6.43 (son action `add_air_group` ne l'ajoutait pas).
 Un AWACS que VEAF fait apparaître (`-awacs`, la commande `awacs` de la campagne) l'a déjà.
 
 **L'issue.** Dans l'éditeur, sélectionnez le groupe, ouvrez les actions avancées de son premier waypoint, et ajoutez « Effectuer la commande » > « EPLRS activé/désactivé », case cochée : la liste des actions affiche alors « EPLRS(on) ».

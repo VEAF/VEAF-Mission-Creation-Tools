@@ -45,4 +45,4 @@ Conclusion: in DCS 2.9.33 an AWACS placed in the Mission Editor sends no surveil
 - Known limitation `awacs-without-eplrs-sends-no-datalink-track`; message explained in `doc/mission-maker/build-messages/routes-and-tables.md` (FR + EN).
 - Checked on real sources (2026-12-15): flags « AWACS SANS EPLRS » and not « AWACS AVEC EPLRS » in the test mission; on D:\dev\_VEAF, no Open Training v6 and not the demo; `AWACS_RED` in Foothold Caucasus and Kola, `Red EWR Awacs` in Foothold Kola, and the blue « AWACS Magic » of the Syria dynamic campaign (`tmp/dynamic-syria`), written through the MCP `add_air_group` + `edit_route`, which add no EPLRS.
 
-Open, for David: should the tools add the action themselves (the MCP `add_air_group` for an AWACS, as the Mission Editor does)? Not done without his yes.
+Decided by David (2026-12-15, « oui, ajoute-le »): the tools add it themselves. The MCP `add_air_group` (`turn_awacs_datalink_on`) and `insert_air_group_into_content` (composites, carrier group) put « EPLRS » on first at an AWACS flight's first point, naming its group id. The build does not patch an existing mission: it warns.

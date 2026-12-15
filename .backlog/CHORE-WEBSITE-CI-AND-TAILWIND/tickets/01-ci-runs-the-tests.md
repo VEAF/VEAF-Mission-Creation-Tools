@@ -1,6 +1,6 @@
 # 01 — The website's CI runs the tests, ruff and the linter
 
-Status: ⬜ ready
+Status: ✅ done
 Repository: `VEAF/website-2026`.
 
 1. A CI job on every pull request: backend `ruff check` and `pytest`, frontend `vitest run` and `npm run lint`, besides the Docker builds.

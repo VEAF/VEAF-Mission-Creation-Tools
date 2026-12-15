@@ -1,6 +1,6 @@
 # CHORE-WEBSITE-CI-AND-TAILWIND — the website's CI runs no test, and tailwind 4 waits
 
-Status: 🔄 in-progress
+Status: 🧑 waiting-human
 
 Found on 2026-12-15 while folding 34 Dependabot PRs into `VEAF/website-2026` #305 (merged and deployed the same day).
 

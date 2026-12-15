@@ -1,6 +1,6 @@
 # 02 — tailwindcss 4
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 Repository: `VEAF/website-2026`, after ticket 01 (so the move is tested).
 
 1. Move to tailwindcss 4 with its official upgrade tool: config in CSS, `@tailwindcss/postcss`, the `veaf-*` palette and the `.btn-*`, `.input`, `.card` components of `src/assets/css/main.css`.

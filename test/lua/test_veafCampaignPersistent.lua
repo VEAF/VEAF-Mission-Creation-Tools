@@ -16,6 +16,7 @@ dofile(src .. "/veafUnits.lua")
 dofile(src .. "/veafCasMission.lua")
 dofile(src .. "/veafEventHandler.lua")
 dofile(src .. "/veafRadio.lua")
+dofile(src .. "/veafLive.lua")
 dofile(src .. "/veafCampaign.lua")
 dofile(src .. "/veafOpposition.lua")
 

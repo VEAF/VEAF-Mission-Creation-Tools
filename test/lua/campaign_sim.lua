@@ -100,7 +100,7 @@ function sim.loadModules()
   -- the groups a garrison or an upgrade names, as the build writes them for a mission (`campaign-sim fixtures`)
   dofile(_base .. "/fixtures/veaf-spawn-data.lua")
   veafAircraftSpawn = veafAircraftSpawn or { roles = {} }
-  for _, name in ipairs({ "veafCampaign", "veafCampaignOps", "veafCampaignEconomy", "veafCampaignLogistics" }) do
+  for _, name in ipairs({ "veafLive", "veafCampaign", "veafCampaignOps", "veafCampaignEconomy", "veafCampaignLogistics" }) do
     dofile(src .. "/" .. name .. ".lua")
   end
   loaded = true

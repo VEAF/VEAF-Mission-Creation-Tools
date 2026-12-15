@@ -69,7 +69,7 @@ def test_its_first_mission_is_laid_down_and_starts(tmp_path: Path) -> None:
         f"""
 dofile("{mocks}/dcs_mocks.lua")
 for _, m in ipairs({{"veaf","veafI18n","veafScheduler","veafMath","veafGeo","veafMissionDb","veafDcsSpawner",
-  "dcsUnits","veafUnits","veafCasMission","veafEventHandler","veafCampaign"}}) do dofile("{src}/" .. m .. ".lua") end
+  "dcsUnits","veafUnits","veafCasMission","veafEventHandler","veafLive","veafCampaign"}}) do dofile("{src}/" .. m .. ".lua") end
 Airbase.getByName = function(name) return {{ getPoint = function() return {{ x = 1, y = 0, z = 2 }} end }} end
 {data_line.strip()}
 assert(veafCampaign.initialize())
@@ -129,7 +129,7 @@ dofile("{mocks}/dcs_mocks.lua")
 for _, m in ipairs({{"veaf","veafI18n","veafScheduler","veafMath","veafGeo","veafMissionDb","veafDcsSpawner",
   "dcsUnits","veafUnits","veafCasMission","veafEventHandler","veafRadio","veafNamedPoints"}}) do dofile("{src}/" .. m .. ".lua") end
 veafAircraftSpawn = {{ roles = {{}} }}
-for _, m in ipairs({{"veafCampaign","veafCampaignOps","veafCampaignEconomy","veafCampaignLogistics"}}) do dofile("{src}/" .. m .. ".lua") end
+for _, m in ipairs({{"veafLive","veafCampaign","veafCampaignOps","veafCampaignEconomy","veafCampaignLogistics"}}) do dofile("{src}/" .. m .. ".lua") end
 Airbase.getByName = function(name) return {{ getPoint = function() return {{ x = 1, y = 0, z = 2 }} end, getID = function() return 1 end }} end
 {data_line.strip()}
 assert(veafCampaign.initialize())

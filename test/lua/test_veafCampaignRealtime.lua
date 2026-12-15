@@ -17,6 +17,7 @@ dofile(src .. "/veafUnits.lua")
 dofile(src .. "/veafCasMission.lua")
 dofile(src .. "/veafEventHandler.lua")
 dofile(src .. "/veafRadio.lua")
+dofile(src .. "/veafLive.lua")
 dofile(src .. "/veafCampaign.lua")
 
 -- ---------------------------------------------------------------------------
@@ -418,7 +419,7 @@ function TestCampaignRealtime:test_a_capture_during_an_older_save_waits_for_the_
 end
 
 function TestCampaignRealtime:test_a_capture_pushes_without_a_lease()
-  luaunit.assertNil(veafCampaign.realtimeLeaseUntil)
+  luaunit.assertNil(veafLive.leaseUntil)
   veafCampaign.zones["Tal Rifaat"]:capturedBy("red")
   dcs_mocks.runScheduled(5)
   luaunit.assertEquals(#self:sentOf("campaignRefresh"), 1)

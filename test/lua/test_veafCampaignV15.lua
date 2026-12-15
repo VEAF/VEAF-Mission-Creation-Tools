@@ -19,6 +19,7 @@ dofile(src .. "/veafEventHandler.lua")
 dofile(src .. "/veafRadio.lua")
 dofile(src .. "/veafNamedPoints.lua")
 veafAircraftSpawn = { roles = {} }
+dofile(src .. "/veafLive.lua")
 dofile(src .. "/veafCampaign.lua")
 dofile(src .. "/veafCampaignOps.lua")
 dofile(src .. "/veafCampaignEconomy.lua")

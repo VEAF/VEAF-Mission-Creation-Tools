@@ -1204,11 +1204,8 @@ end
 --- The suffix of the group a garrison's SAM of separate pieces stands in (FEAT-CAMPAIGN-SKYNET 02).
 veafCampaign.SAM_GROUP_SUFFIX = " SAM"
 
---- The DCS attributes of a unit type, or an empty table.
-local function attributesOf(typeName)
-  local unit = dcsUnits and dcsUnits.DcsUnitsDatabase and dcsUnits.DcsUnitsDatabase[typeName]
-  return unit and unit.attribute or {}
-end
+--- The DCS attributes of a unit type, or an empty table (`veafLive.attributesOf`).
+local attributesOf = veafLive.attributesOf
 
 --- Whether a unit type is a missile launcher that cannot track alone: it fires on a radar of another vehicle (a Hawk
 --- launcher, a Kub's, a NASAMS's).
@@ -1232,47 +1229,8 @@ function veafCampaign.isSamPiece(typeName)
   return (attributes["SAM SR"] or attributes["SAM TR"]) and not (attributes["AA_missile"] or attributes["AA_flak"]) or false
 end
 
---- The family of each unit type already read, by type name (`unitRole`).
-local unitRoles = {}
-
---- A unit type's family on the web map, read from its DCS attributes (FEAT-CAMPAIGN-SITAC-UNIT-ICONS 01): `sam`, `aaa`,
---- `heavy_armor`, `light_vehicle`, `infantry` or `other`. Missiles win over guns (a Tunguska is a `sam`, a Gepard an
---- `aaa`); a SAM's radar or command post is a `sam`, and so is a MANPADS soldier: the map shows the threat. An IFV, an
---- APC, an armed or unarmed vehicle is a `light_vehicle`; artillery, an early-warning radar, a train, a type the
---- database does not know are `other`. Read once per type: the live feed asks for every unit of a batch each tick.
---- @param typeName string|nil
---- @return string
-function veafCampaign.unitRole(typeName)
-  if typeName == nil then
-    return "other"
-  end
-  local role = unitRoles[typeName]
-  if role then
-    return role
-  end
-  local a = attributesOf(typeName)
-  if a["AA_missile"] then
-    role = "sam"
-  elseif a["AA_flak"] then
-    role = "aaa"
-  elseif a["SAM related"] or a["SAM elements"] or a["SAM SR"] or a["SAM TR"] or a["SAM CC"] or a["SAM LL"] then
-    role = "sam"
-  elseif a["AAA"] then
-    role = "aaa"
-  elseif a["Infantry"] then
-    role = "infantry"
-  elseif a["Tanks"] then
-    role = "heavy_armor"
-  elseif a["Artillery"] or a["Indirect fire"] then
-    role = "other"
-  elseif a["IFV"] or a["APC"] or a["Armed vehicles"] or a["Unarmed vehicles"] or a["Trucks"] or a["Cars"] then
-    role = "light_vehicle"
-  else
-    role = "other"
-  end
-  unitRoles[typeName] = role
-  return role
-end
+--- A unit type's family on the web map (`veafLive.unitRole`, FEAT-CAMPAIGN-SITAC-UNIT-ICONS 01).
+veafCampaign.unitRole = veafLive.unitRole
 
 --- Move the SAM of separate pieces out of the garrison's main group into a group of its own, `<zone> SAM`: under Skynet
 --- a group goes dark whole, and the short-range weapons beside the SAM must stay with DCS's AI (FEAT-CAMPAIGN-SKYNET 02).
@@ -4941,228 +4899,24 @@ function VeafCampaignZone:readWarehouse()
   return nil
 end
 
---- A DCS object's point, or nil when it cannot be read (gone, or not a unit).
-local function pointOf(object)
-  if not (object and object.getPoint) then
-    return nil
-  end
-  local ok, point = pcall(object.getPoint, object)
-  return ok and type(point) == "table" and point or nil
-end
-
---- The terrain elevation at a point of the map, in whole metres above sea level (FEAT-CAMPAIGN-SITAC-ELEVATION 01): what
---- the F10 map gives under the cursor. `land.getHeight` takes a vec2, whose `y` is the easting (docs/agents/dcs-coordinates.md).
---- @param x number the northing
---- @param z number the easting
---- @return number
-local function elevationAt(x, z)
-  return math.floor(land.getHeight({ x = x, y = z }) + 0.5)
-end
-
---- A position in the sitac's Foothold shape: `latitude`, `longitude`, `altitude` (metres above sea level).
-local function placed(entry, point)
-  local latitude, longitude = coord.LOtoLL(point)
-  entry.latitude, entry.longitude, entry.altitude = latitude, longitude, point.y
-  return entry
-end
-
---- The true heading, in degrees from the true north (0 to 360), of a direction `{ x, z }` on the map at `point`: the
---- bearing from the point to another one a kilometre along it, both converted to lat/lon. The map's own north (`x`) is
---- off the true north by the projection's grid convergence, a degree or two over a theatre: a web map draws on true
---- bearings (FEAT-CAMPAIGN-SITAC-CONTROLLER 06). Nil for a direction of no length.
---- @param point table a point with `x` and `z`
---- @param x number the direction's northing component, on the map
---- @param z number its easting component
---- @return number|nil
-local function trueHeading(point, x, z)
-  local length = math.sqrt(x * x + z * z)
-  if length == 0 then
-    return nil
-  end
-  local lat1, lon1 = coord.LOtoLL({ x = point.x, y = 0, z = point.z })
-  local lat2, lon2 = coord.LOtoLL({ x = point.x + x / length * 1000, y = 0, z = point.z + z / length * 1000 })
-  local phi1, phi2 = math.rad(lat1), math.rad(lat2)
-  local dLon = math.rad(lon2 - lon1)
-  local y = math.sin(dLon) * math.cos(phi2)
-  local east = math.cos(phi1) * math.sin(phi2) - math.sin(phi1) * math.cos(phi2) * math.cos(dLon)
-  return math.deg(math.atan2(y, east)) % 360
-end
-
---- A heading in degrees from the map's north, as a true heading at `point` (`trueHeading`); nil for a nil heading.
---- @param point table a point with `x` and `z`
---- @param mapHeading number|nil degrees from the map's north
---- @return number|nil
-local function trueHeadingOf(point, mapHeading)
-  if mapHeading == nil then
-    return nil
-  end
-  local radians = math.rad(mapHeading)
-  return trueHeading(point, math.cos(radians), math.sin(radians))
-end
-
---- Where a unit points and how fast it goes: its `heading` in degrees from the map's north (0 to 360; `trueHeadingOf`
---- turns it into a true one, a coordinate conversion the incremental save's snapshot must not make) and its ground
---- `speed` in m/s (the vertical part left out, as a controller's scope reads it), each nil when DCS cannot give it.
---- Shared by the players' aircraft of the live feed, the enemy aircraft and the ground units.
---- @param unit table a DCS unit
---- @return number|nil heading
---- @return number|nil speed
-local function motionOf(unit)
-  local heading, speed
-  local okPosition, position = pcall(unit.getPosition, unit)
-  if okPosition and type(position) == "table" and position.x then
-    heading = math.deg(math.atan2(position.x.z, position.x.x)) % 360
-  end
-  local okVelocity, velocity = pcall(unit.getVelocity, unit)
-  if okVelocity and type(velocity) == "table" and velocity.x then
-    speed = math.sqrt(velocity.x ^ 2 + velocity.z ^ 2)
-  end
-  return heading, speed
-end
-
---- How far a gun-only air defence unit reaches, in metres (FEAT-CAMPAIGN-SITAC-CONTROLLER 12): an estimation, not a
---- measure. DCS gives a shell no range (the `desc` of a shell in `getAmmo` has none), so every gun gets the same figure,
---- that of a light anti-aircraft gun (ZSU-23-4, ZU-23).
-veafCampaign.GUN_THREAT = 3000
-
---- The longest missile range of each air defence type measured so far, in metres, by type name: read once on a live
---- unit of the type (`getAmmo`, `rangeMaxAltMax`). A type no unit of was ever read awake has none.
-veafCampaign.missileReach = {}
-
---- An air defence unit's engagement range on the web map, in metres (FEAT-CAMPAIGN-SITAC-CONTROLLER 12): its type's
---- longest missile range (`missileReach`, measured on `unit` when the type has none yet), else `GUN_THREAT` for a gun;
---- nil for a unit that is no air defence (`unitRole` other than `sam` or `aaa`), and for a radar, a command post or a
---- launcher whose type was never read awake.
---- @param typeName string|nil
---- @param unit table|nil the live DCS unit, when there is one
---- @return number|nil
-function veafCampaign.unitThreat(typeName, unit)
-  local role = veafCampaign.unitRole(typeName)
-  if role ~= "sam" and role ~= "aaa" then
-    return nil
-  end
-  if veafCampaign.missileReach[typeName] == nil and unit and unit.getAmmo then
-    local ok, ammo = pcall(unit.getAmmo, unit)
-    for _, item in ipairs(ok and type(ammo) == "table" and ammo or {}) do
-      local desc = item.desc
-      if desc and desc.category == Weapon.Category.MISSILE and type(desc.rangeMaxAltMax) == "number" and desc.rangeMaxAltMax > 0 then
-        veafCampaign.missileReach[typeName] = math.max(veafCampaign.missileReach[typeName] or 0, desc.rangeMaxAltMax)
-      end
-    end
-  end
-  return veafCampaign.missileReach[typeName] or (role == "aaa" and veafCampaign.GUN_THREAT or nil)
-end
-
---- What DCS calls each weapon category, as the live feed names it (`weaponsOf`); shells are left out.
-local WEAPON_KINDS = { [1] = "missile", [2] = "rocket", [3] = "bomb", [4] = "torpedo" }
-
---- A short summary of what a unit carries (FEAT-CAMPAIGN-SITAC-CONTROLLER 13): from `getAmmo`, one entry per weapon,
---- `{ name, count, kind }`, `kind` one of `WEAPON_KINDS`, sorted by name; guns and their shells left out. An empty list
---- for a unit that carries nothing (DCS's `getAmmo` then gives nil); nil when it cannot be read.
---- @param unit table a DCS unit
---- @return table|nil
-local function weaponsOf(unit)
-  local ok, ammo = pcall(unit.getAmmo, unit)
-  if not ok then
-    return nil
-  end
-  local byName, weapons = {}, {}
-  for _, item in ipairs(type(ammo) == "table" and ammo or {}) do
-    local desc = item.desc or {}
-    local kind = WEAPON_KINDS[desc.category]
-    local name = desc.displayName or desc.typeName
-    if kind and name and (item.count or 0) > 0 then
-      local entry = byName[name]
-      if entry then
-        entry.count = entry.count + item.count
-      else
-        entry = { name = name, count = item.count, kind = kind }
-        byName[name] = entry
-        table.insert(weapons, entry)
-      end
-    end
-  end
-  table.sort(weapons, function(a, b)
-    return a.name < b.name
-  end)
-  return weapons
-end
-
---- A unit's internal fuel, a fraction of a full internal tank (`Unit:getFuel`, above 1 with external tanks), to the
---- thousandth; nil when it cannot be read.
---- @param unit table a DCS unit
---- @return number|nil
-local function fuelOf(unit)
-  local ok, fuel = pcall(unit.getFuel, unit)
-  if ok and type(fuel) == "number" then
-    return math.floor(fuel * 1000 + 0.5) / 1000
-  end
-  return nil
-end
-
---- Each player's spawn, by unit name: `{ player, at, objectId }`, `at` the mission time of his birth in that aircraft.
---- The contact card of the website belongs to the pair « player + spawn » (FEAT-CAMPAIGN-SITAC-CONTROLLER 16).
-veafCampaign.playerSpawns = {}
-
---- Seconds within which a second event on the same unit, player and object is the same spawn: a slot raises a birth
---- and a player-enter event together.
-veafCampaign.SAME_SPAWN_SECONDS = 10
-
---- The runtime object id of a unit (`id_`): the one SRS reports as the client's `unitId` (`LoGetPlayerPlaneId`), so the
---- bot can tie an SRS client to its aircraft. Not `Unit.getID`, the mission editor's unit id.
---- @return number|nil
-local function objectIdOf(unit)
-  return type(unit.id_) == "number" and unit.id_ or nil
-end
-
---- Note that `player` spawned in `unit` at `now`, unless it is the same spawn as the one known (same player and object,
---- less than `SAME_SPAWN_SECONDS` ago).
---- @return table|nil the spawn, `{ player, at, objectId }`
-local function noteSpawn(unit, player, now)
-  local ok, name = pcall(unit.getName, unit)
-  if not ok or not name then
-    return nil
-  end
-  local objectId = objectIdOf(unit)
-  local known = veafCampaign.playerSpawns[name]
-  if known and known.player == player and known.objectId == objectId and now - known.at < veafCampaign.SAME_SPAWN_SECONDS then
-    return known
-  end
-  local spawn = { player = player, at = now, objectId = objectId }
-  veafCampaign.playerSpawns[name] = spawn
-  return spawn
-end
+-- The live feed's readings of a unit, shared with the live feed of any mission (FEAT-SITAC-LIVE-ANY-MISSION 02):
+-- see veafLive.lua.
+local pointOf, elevationAt, placed = veafLive.pointOf, veafLive.elevationAt, veafLive.placed
+local trueHeadingOf, motionOf = veafLive.trueHeadingOf, veafLive.motionOf
+local weaponsOf, fuelOf, objectIdOf = veafLive.weaponsOf, veafLive.fuelOf, veafLive.objectIdOf
+veafCampaign.GUN_THREAT = veafLive.GUN_THREAT
+veafCampaign.unitThreat = veafLive.unitThreat
 
 --- A player is born in an aircraft: his spawn time is now, even in the slot he just left with the same unit id.
 --- @param event table the S_EVENT_BIRTH or S_EVENT_PLAYER_ENTER_UNIT as veafEventHandler hands it over
 function veafCampaign.onPlayerSpawn(event)
   local unit, player = veafCampaign.playerUnitOf(event)
   if unit then
-    noteSpawn(unit, player, timer.getTime())
+    veafLive.noteSpawn(unit, player, timer.getTime())
   end
 end
 
---- The mission time, in whole seconds, `player` spawned in `unit`: his birth event's, or now when no event was seen
---- for him in that unit (a script loaded after his birth).
---- @return number|nil
-local function spawnedAtOf(unit, player)
-  local ok, name = pcall(unit.getName, unit)
-  local known = ok and name and veafCampaign.playerSpawns[name]
-  if not (known and known.player == player) then
-    known = noteSpawn(unit, player, timer.getTime())
-  end
-  return known and math.floor(known.at)
-end
-
---- The callsign of a unit's slot as DCS gives it (`Unit.getCallsign`, « Enfield11 »), nil when it gives none.
---- @return string|nil
-local function callsignOf(unit)
-  local ok, callsign = pcall(unit.getCallsign, unit)
-  if ok and type(callsign) == "string" and callsign ~= "" then
-    return callsign
-  end
-  return nil
-end
+local spawnedAtOf, callsignOf = veafLive.spawnedAtOf, veafLive.callsignOf
 
 --- The players in a slot, both sides, in Foothold's `players` shape (FIX-CAMPAIGN-THIRD-SERVER-FLIGHT 02), plus the
 --- slot's `callsign` (`callsignOf`) and the `spawnedAt` of the player in it (`spawnedAtOf`). As fresh as the state
@@ -5383,53 +5137,10 @@ function veafCampaign.sitacSupport()
   return list
 end
 
---- The MGRS string DCS computes for a point, to 1 m: grid zone, 100 km square, easting and northing, 5 + 5 digits.
---- @param lat number
---- @param lon number
---- @return string for example `37S BV 12345 67890`
-local function mgrsOf(lat, lon)
-  return veafGeo.toStringMGRS(coord.LLtoMGRS(lat, lon), 5)
-end
+local mgrsOf = veafLive.mgrsOf
 
---- The family of each aircraft type already read, by type name (`aircraftRole`).
-local aircraftRoles = {}
-
---- An aircraft type's family on the web map, read from its DCS attributes (FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT 01):
---- `awacs`, `tanker`, `uav`, `helicopter`, `bomber`, `attack`, `fighter`, `transport` or `other`, first match in this
---- order (an MQ-9 is a `uav` though DCS also lists it a battle plane; a Tu-22M3 a `bomber`). Read once per type.
---- @param typeName string|nil
---- @return string
-function veafCampaign.aircraftRole(typeName)
-  if typeName == nil then
-    return "other"
-  end
-  local role = aircraftRoles[typeName]
-  if role then
-    return role
-  end
-  local a = attributesOf(typeName)
-  if a["AWACS"] then
-    role = "awacs"
-  elseif a["Tankers"] then
-    role = "tanker"
-  elseif a["UAVs"] then
-    role = "uav"
-  elseif a["Helicopters"] then
-    role = "helicopter"
-  elseif a["Bombers"] or a["Strategic bombers"] then
-    role = "bomber"
-  elseif a["Battleplanes"] then
-    role = "attack"
-  elseif a["Fighters"] or a["Interceptors"] or a["Multirole fighters"] then
-    role = "fighter"
-  elseif a["Transports"] then
-    role = "transport"
-  else
-    role = "other"
-  end
-  aircraftRoles[typeName] = role
-  return role
-end
+--- An aircraft type's family on the web map (`veafLive.aircraftRole`, FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT 01).
+veafCampaign.aircraftRole = veafLive.aircraftRole
 
 --- A sitac unit, converted from what `sitacUnitRecords` read: its side, kind (`garrison`, `convoy` or `aircraft`), type, family
 --- (`role`, FEAT-CAMPAIGN-SITAC-UNIT-ICONS 01), group,
@@ -5500,67 +5211,8 @@ veafCampaign.DETECTION_SECONDS = 10
 --- `groups` how many groups were asked; nil before the first one.
 veafCampaign.radarDetection = nil
 
---- The attributes that tell a radar when DCS cannot say whether a type carries one (`Unit:hasSensors` missing).
-veafCampaign.RADAR_ATTRIBUTES = { "AWACS", "EWR", "SAM SR", "SAM TR" }
-
---- Whether each unit type already read carries a radar, by type name (`carriesRadar`).
-local radarTypes = {}
-
---- Whether a unit's type carries a radar: what DCS says of its sensors (`Unit:hasSensors(Unit.SensorType.RADAR)`), which
---- covers an AWACS, an EWR, a SAM's search and tracking radars, a warship and a fighter alike; failing that, its DCS
---- attributes (`RADAR_ATTRIBUTES`). Never a list of types. Read once per type.
---- @param unit table a DCS unit
---- @param typeName string its type
---- @return boolean
-local function carriesRadar(unit, typeName)
-  local known = radarTypes[typeName]
-  if known == nil then
-    local sensor = Unit.SensorType and Unit.SensorType.RADAR
-    local ok, value = false, nil
-    if sensor and unit.hasSensors then
-      ok, value = pcall(unit.hasSensors, unit, sensor)
-    end
-    if ok and value ~= nil then
-      known = value == true
-    else
-      known = false
-      for _, attribute in ipairs(veafCampaign.RADAR_ATTRIBUTES) do
-        local okAttribute, has = pcall(unit.hasAttribute, unit, attribute)
-        if okAttribute and has == true then
-          known = true
-          break
-        end
-      end
-    end
-    radarTypes[typeName] = known
-  end
-  return known
-end
-
---- Whether a group holds a radar that works now: a unit with a radar that exists and is active (a late-activated group
---- answers `isExist`, only `isActive` tells; `docs/agents/dcs-runtime-traps.md`), flown by the AI, and in the air for an
---- aircraft. A human pilot's radar does not count: DCS gives no access to what it sees.
---- @param group table a DCS group
---- @param airborne boolean true for an aircraft group
---- @return boolean
-local function hasWorkingRadar(group, airborne)
-  local okUnits, units = pcall(group.getUnits, group)
-  for _, unit in ipairs(okUnits and type(units) == "table" and units or {}) do
-    local okType, typeName = pcall(unit.getTypeName, unit)
-    if okType and typeName and carriesRadar(unit, typeName) then
-      local okAlive, alive = pcall(veaf.isUnitAlive, unit)
-      local okAir, inAir, okPlayer, player = true, true, true, nil
-      if airborne then
-        okAir, inAir = pcall(unit.inAir, unit)
-        okPlayer, player = pcall(unit.getPlayerName, unit)
-      end
-      if okAlive and alive and okAir and inAir and okPlayer and player == nil then
-        return true
-      end
-    end
-  end
-  return false
-end
+--- Whether a group holds a radar that works now (`veafLive.hasWorkingRadar`).
+local hasWorkingRadar = veafLive.hasWorkingRadar
 
 --- The names of the units the players' side radars see now (FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT 02, David, 2026-12-12:
 --- every radar of the side, not only AWACS and EWR): `Controller:getDetectedTargets(RADAR, DLINK)` (radar and datalink) on the controller of
@@ -5576,37 +5228,7 @@ function veafCampaign.radarDetectedNames()
   if last and now >= last.at and now - last.at < veafCampaign.DETECTION_SECONDS then
     return last.names
   end
-  local names, asked = {}, 0
-  local detection = Controller and Controller.Detection or {}
-  local own = veafCampaign.SIDES[veafCampaign.playerSide()]
-  if detection.RADAR and own then
-    local categories = {
-      { Group.Category.AIRPLANE, true },
-      { Group.Category.HELICOPTER, true },
-      { Group.Category.GROUND, false },
-      { Group.Category.SHIP, false },
-    }
-    for _, category in ipairs(categories) do
-      local okGroups, groups = pcall(coalition.getGroups, own, category[1])
-      for _, group in ipairs(okGroups and type(groups) == "table" and groups or {}) do
-        if hasWorkingRadar(group, category[2]) then
-          asked = asked + 1
-          local okTargets, targets = pcall(function()
-            return group:getController():getDetectedTargets(detection.RADAR, detection.DLINK)
-          end)
-          for _, target in ipairs(okTargets and type(targets) == "table" and targets or {}) do
-            local object = type(target) == "table" and target.object
-            if object then
-              local okName, name = pcall(object.getName, object)
-              if okName and name then
-                names[name] = true
-              end
-            end
-          end
-        end
-      end
-    end
-  end
+  local names, asked = veafLive.radarScan(veafCampaign.playerSide())
   veafCampaign.radarDetection = { at = now, names = names, groups = asked }
   return names
 end
@@ -6634,69 +6256,28 @@ end
 -- The live feed to DCSServerBot (FEAT-CAMPAIGN-SITAC-REALTIME 01)
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
---- Seconds a lease runs when the bot does not say, and the most it may ask. The website renews it every 30 s while
---- a game master has its "Real-time" switch on; a page closed or hidden costs the server nothing after this.
-veafCampaign.REALTIME_LEASE_SECONDS = 60
-veafCampaign.REALTIME_MAX_LEASE_SECONDS = 300
+-- The lease, the loop and the sending are veafLive's, the live feed of any mission (FEAT-SITAC-LIVE-ANY-MISSION 02); the
+-- campaign hands it its own readings (`veafLive.setProvider`, at the end of this section).
 
---- Seconds between two batches of a ground pass: 600 units at 50 a batch go out in 1.2 s.
-veafCampaign.REALTIME_BATCH_SECONDS = 0.1
-
---- Mission time the lease runs until; nil when none was opened or it ran out.
-veafCampaign.realtimeLeaseUntil = nil
-
---- The live feed's loop: nil when it does not run; else `{ nextPlayers, nextGround, pass, passes }`, `pass` being the
---- ground pass under way, `{ number, refs, next }`.
-veafCampaign.realtimeLoop = nil
+--- Seconds a lease runs when the bot does not say, and the most it may ask (`veafLive.LEASE_SECONDS`).
+veafCampaign.REALTIME_LEASE_SECONDS = veafLive.LEASE_SECONDS
+veafCampaign.REALTIME_MAX_LEASE_SECONDS = veafLive.MAX_LEASE_SECONDS
 
 --- The captures no save has held yet, `{ zone, side }`, waiting for the push of `campaignRefresh`.
 veafCampaign.pendingCaptures = {}
 
---- Hand a table to DCSServerBot, when it runs the server (`dcsbot.sendBotTable`, defined in the mission by the bot's
---- `Scripts/net/DCSServerBot/DCSServerBot.lua`; its plugins' listeners take it by its `command`).
+--- Hand a table to DCSServerBot, when it runs the server (`veafLive.sendToBot`).
 --- @param message table
 --- @return boolean true when it was handed over
 function veafCampaign.sendToBot(message)
-  if not (dcsbot and dcsbot.sendBotTable) then
-    return false
-  end
-  local ok, problem = pcall(dcsbot.sendBotTable, message)
-  if not ok then
-    veaf.loggers.get(veafCampaign.Id):error("cannot send [%s] to DCSServerBot: %s", tostring(message.command), tostring(problem))
-  end
-  return ok
+  return veafLive.sendToBot(message)
 end
 
---- The players' aircraft of both sides, as the live feed sends them every `realtime.players_seconds`: the state
---- file's `players` shape (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`), plus the
---- unit's `name`, its `heading` (degrees true, 0 to 360) and its ground `speed` (m/s); a players' side aircraft also its
---- `fuel` (`fuelOf`) and `weapons` (`weaponsOf`, FEAT-CAMPAIGN-SITAC-CONTROLLER 13); and, for the contact card
---- (FEAT-CAMPAIGN-SITAC-CONTROLLER 16), the slot's `callsign`, the player's `spawnedAt` and the unit's `objectId`.
+--- The players' aircraft of both sides, as the live feed sends them every `realtime.players_seconds`
+--- (`veafLive.livePlayers`): the players' side's with their fuel and weapons (FEAT-CAMPAIGN-SITAC-CONTROLLER 13).
 --- @return table a list
 function veafCampaign.livePlayers()
-  local players = {}
-  for _, side in ipairs({ "blue", "red" }) do
-    local ok, units = pcall(coalition.getPlayers, veafCampaign.SIDES[side])
-    for _, unit in ipairs(ok and type(units) == "table" and units or {}) do
-      local okName, name = pcall(unit.getPlayerName, unit)
-      local okType, typeName = pcall(unit.getTypeName, unit)
-      local okUnit, unitName = pcall(unit.getName, unit)
-      local point = pointOf(unit)
-      if okName and name and okType and point then
-        local entry = placed({ coalition = side, unitType = typeName, playerName = name, name = okUnit and unitName or nil }, point)
-        local heading
-        heading, entry.speed = motionOf(unit)
-        entry.heading = trueHeadingOf(point, heading)
-        entry.callsign, entry.spawnedAt, entry.objectId = callsignOf(unit), spawnedAtOf(unit, name), objectIdOf(unit)
-        -- what LotATC calls datalink data, the players' side only: never what an enemy carries
-        if side == veafCampaign.playerSide() then
-          entry.fuel, entry.weapons = fuelOf(unit), weaponsOf(unit)
-        end
-        table.insert(players, entry)
-      end
-    end
-  end
-  return players
+  return veafLive.livePlayers(veafCampaign.playerSide())
 end
 
 --- The enemy side's AI aircraft in flight, as the live feed sends them with the players' aircraft, at their rate
@@ -6717,19 +6298,17 @@ function veafCampaign.liveAircraft()
   return aircraft
 end
 
---- Send the next batch of a ground pass: up to `realtime.batch_units` of its units, read now, in the state file's
---- `units` shape (`sitacUnitOf`) plus their `name`. `first` is the rank of the batch's first unit in the pass, `total`
---- the units of the pass, `last` true on the batch that ends it; a unit that died since the pass began is left out,
---- and `count` says how many were sent.
---- @param pass table `{ number, refs, next }`
---- @return boolean true when the pass is over
-local function sendGroundBatch(pass)
-  local budget = veafCampaign.setting("realtime", "batch_units")
-  local first = pass.next
+--- The units of a ground pass from `first` to `last`, read now, in the state file's `units` shape (`sitacUnitOf`) plus
+--- their `name`; a unit that died since the pass began is left out. A convoy's route rides on its first vehicle alive in
+--- the batch.
+--- @param refs table `sitacUnitRefs(true)`
+--- @param first number
+--- @param last number
+--- @return table a list
+function veafCampaign.liveGroundUnits(refs, first, last)
   local units, route = {}, nil
-  while pass.next <= #pass.refs and pass.next < first + budget do
-    local ref = pass.refs[pass.next]
-    pass.next = pass.next + 1
+  for index = first, last do
+    local ref = refs[index]
     if ref.first then
       route = ref.route
     end
@@ -6743,69 +6322,50 @@ local function sendGroundBatch(pass)
       table.insert(units, unit)
     end
   end
-  veafCampaign.sendToBot({
-    command = "campaignLiveUnits",
-    time = timer.getTime(),
-    pass = pass.number,
-    first = first,
-    count = #units,
-    total = #pass.refs,
-    last = pass.next > #pass.refs,
-    units = units,
-  })
-  return pass.next > #pass.refs
+  return units
 end
 
---- One tick of the live feed: the players when due, a pass started when due, a batch of the pass under way; then
---- the next tick, or the end of the loop once the lease ran out.
-local function realtimeTick(loop)
-  if veafCampaign.realtimeLoop ~= loop then
-    return
-  end
-  local now = timer.getTime()
-  if not veafCampaign.realtimeLeaseUntil or now >= veafCampaign.realtimeLeaseUntil then
-    veafCampaign.realtimeLoop, veafCampaign.realtimeLeaseUntil = nil, nil
-    return
-  end
-  if now >= loop.nextPlayers then
-    loop.nextPlayers = now + veafCampaign.setting("realtime", "players_seconds")
-    veafCampaign.sendToBot({
-      command = "campaignLivePlayers",
-      time = now,
-      players = veafCampaign.livePlayers(),
-      aircraft = veafCampaign.liveAircraft(),
-      weapons = veafCampaign.liveWeapons(),
-    })
-  end
-  if not loop.pass and now >= loop.nextGround then
-    loop.nextGround = now + veafCampaign.setting("realtime", "ground_seconds")
-    loop.passes = loop.passes + 1
-    loop.pass = { number = loop.passes, refs = veafCampaign.sitacUnitRefs(true), next = 1 }
-  end
-  if loop.pass and sendGroundBatch(loop.pass) then
-    loop.pass = nil
-  end
-  local wake = loop.pass and now + veafCampaign.REALTIME_BATCH_SECONDS or math.min(loop.nextPlayers, loop.nextGround)
-  veafScheduler.scheduleFunction(realtimeTick, { loop }, math.max(wake, now + veafCampaign.REALTIME_BATCH_SECONDS))
-end
-
---- Open or renew the live feed's lease: the mission sends the players' aircraft and the ground units to the bot until
---- it runs out. Called by DCSServerBot's campaign plugin, in the mission environment, while a game master's map has its
---- "Real-time" switch on.
+--- Open or renew the live feed's lease (`veafLive.lease`). Kept for the bots that call it by this name.
 --- @param seconds number|nil how long, `REALTIME_LEASE_SECONDS` by default, `REALTIME_MAX_LEASE_SECONDS` at most
 --- @return number the mission time the lease runs until
 function veafCampaign.realtimeLease(seconds)
-  seconds = tonumber(seconds) or veafCampaign.REALTIME_LEASE_SECONDS
-  seconds = math.max(1, math.min(seconds, veafCampaign.REALTIME_MAX_LEASE_SECONDS))
-  local now = timer.getTime()
-  veafCampaign.realtimeLeaseUntil = now + seconds
-  if not veafCampaign.realtimeLoop then
-    local loop = { nextPlayers = now, nextGround = now, passes = 0 }
-    veafCampaign.realtimeLoop = loop
-    realtimeTick(loop)
-  end
-  return veafCampaign.realtimeLeaseUntil
+  return veafLive.lease(seconds)
 end
+
+-- What the campaign hands the live feed while it runs: its rates, its players' side, its enemy aircraft and weapons, the
+-- garrisons and convoys of its zones, its run's start and its website actions (the shop, the assault order).
+veafLive.setProvider({
+  active = function()
+    return veafCampaign.data ~= nil
+  end,
+  setting = function(name)
+    return veafCampaign.setting("realtime", name)
+  end,
+  ownSide = function()
+    return veafCampaign.playerSide()
+  end,
+  aircraft = function()
+    return veafCampaign.liveAircraft()
+  end,
+  weapons = function()
+    return veafCampaign.liveWeapons()
+  end,
+  groundRefs = function()
+    return veafCampaign.sitacUnitRefs(true)
+  end,
+  groundUnits = function(refs, first, last)
+    return veafCampaign.liveGroundUnits(refs, first, last)
+  end,
+  started = function()
+    return veafCampaign.startedAt
+  end,
+  websiteAction = function(request)
+    if veafCampaignEconomy and veafCampaignEconomy.websiteAction then
+      return veafCampaignEconomy.websiteAction(request)
+    end
+    return nil
+  end,
+})
 
 --- A zone changed hands: once a save holds it, the bot is asked to read the state again (`campaignRefresh`), so that
 --- a web map shows it at once rather than at the next read. A save starts now unless one is being written; that one's
@@ -8230,11 +7790,12 @@ function veafCampaign.initialize()
   veafCampaign.beatHooks, veafCampaign.selfChecks = {}, {}
   -- the real time this mission run started: the website clears its contact cards when it changes
   -- (FEAT-CAMPAIGN-SITAC-CONTROLLER 16); the spawns of an earlier run are gone with it
-  veafCampaign.startedAt, veafCampaign.playerSpawns = veafCampaign.wallClock(), {}
+  veafCampaign.startedAt = veafCampaign.wallClock()
   veafCampaign.builtGroups = nil -- taken at the first dormancy pass
   -- the save's slots are read again by the reload below; a drain of an earlier run is gone with it
   veafCampaign.drain, veafCampaign.slotRanks, veafCampaign.saveSeq, veafCampaign.saveFailureReported = nil, nil, nil, nil
-  veafCampaign.realtimeLoop, veafCampaign.realtimeLeaseUntil, veafCampaign.pendingCaptures = nil, nil, {}
+  veafCampaign.pendingCaptures = {}
+  veafLive.reset()
   veafCampaign.sceneryDrain, veafCampaign.sceneryRanks, veafCampaign.scenerySeq = nil, nil, nil
   veafCampaign.sceneryDirty, veafCampaign.sceneryFailureReported, veafCampaign.sceneryCovered = nil, nil, nil
   veafCampaign.counters = {

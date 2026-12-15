@@ -17,6 +17,7 @@ dofile(src .. "/veafUnits.lua")
 dofile(src .. "/veafCasMission.lua")
 dofile(src .. "/veafEventHandler.lua")
 dofile(src .. "/veafRadio.lua")
+dofile(src .. "/veafLive.lua")
 dofile(src .. "/veafCampaign.lua")
 
 -- ---------------------------------------------------------------------------
@@ -150,7 +151,7 @@ function TestCampaignScope:setUp()
   end
   veafCampaign.listeners = {}
   veafCampaign.saveParts = {}
-  veafCampaign.missileReach = {}
+  veafLive.missileReach = {}
   veafCampaign.data = persistentData()
   veafCampaign.initialize()
   -- every zone awake: a garrison unit is read where it stands in the world when it is there
@@ -173,9 +174,9 @@ function TestCampaignScope:tearDown()
   veafCampaign.listeners = {}
   veafCampaign.saveParts = {}
   veafCampaign.convoys = {}
-  veafCampaign.missileReach = {}
-  veafCampaign.realtimeLoop, veafCampaign.realtimeLeaseUntil = nil, nil
-  veafCampaign.playerSpawns = {}
+  veafLive.missileReach = {}
+  veafLive.loop, veafLive.leaseUntil = nil, nil
+  veafLive.playerSpawns = {}
   dcs_mocks.currentTime = 0
   dcsbot = nil
 end
@@ -473,7 +474,7 @@ end
 
 function TestCampaignScope:test_an_ai_birth_records_nothing()
   veafCampaign.onPlayerSpawn(birthOf(unitOf({ name = "Bandit-1", type = "Su-27" })))
-  luaunit.assertNil(veafCampaign.playerSpawns["Bandit-1"])
+  luaunit.assertNil(veafLive.playerSpawns["Bandit-1"])
 end
 
 function TestCampaignScope:test_the_spawn_callback_is_registered_on_both_events()

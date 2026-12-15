@@ -29,9 +29,9 @@ The radio pages of the website are in French only: this page gives each label in
 The radio has two entrances, which share the same connection:
 
 - **the Message radio page** (<https://www.veaf.org/radio>), from the site menu, or from the antenna icon next to a server on the servers page;
-- **the headset of the campaign map**, among the tools of the top bar (see [Radio from the campaign map](#map-radio)).
+- **the headset of the website map**, a campaign's or a server's, among the tools of the top bar (see [Radio from the map](#map-radio)).
 
-The connection stays open when you go from the radio page to the campaign map, and back.
+The connection stays open when you go from the radio page to the map, and back.
 It closes as soon as you go to another page of the site.
 
 ## Connecting and listening {#listen}
@@ -140,9 +140,9 @@ Every message is logged with its author.
 The number of messages per minute is limited the same way; beyond it, the page shows « Trop de messages, réessayez dans une minute. » (too many messages, try again in a minute).
 The « Émettre aussi sur la garde » (also transmit on the guard) option is kept for administrators.
 
-## Radio from the campaign map {#map-radio}
+## Radio from the map {#map-radio}
 
-On the [campaign map](../mission-maker/persistent-campaign/site-map.en.md), the headset among the tools opens the radio of the **campaign's server**.
+On the [website map](../mission-maker/persistent-campaign/site-map.en.md), the headset among the tools opens the radio of the **map's server**, whether it runs a campaign or another mission.
 
 1. Click the headset.
 2. Click **Se connecter**.
@@ -150,14 +150,15 @@ On the [campaign map](../mission-maker/persistent-campaign/site-map.en.md), the 
 
 The panel closes and opens again without cutting the radio.
 A dot on the headset shows the state: green when the radio is connected, red while you transmit.
-When the radio already listens to another server (picked on the radio page), the panel offers to switch to the campaign's.
+When the radio already listens to another server (picked on the radio page), the panel offers to switch to the map's.
 
 **The pilot who talks.**
-As long as the radio listens to the campaign's server, the pilot it hears gets a green halo and a microphone on the map, red on the guard.
+As long as the radio listens to the map's server, the pilot it hears gets a green halo and a microphone on the map, red on the guard.
 Only the tuned frequencies are heard; the SRS name must be the pilot's name in DCS.
 
 **The Radio button of a map object.**
-As long as the radio listens to the campaign's server, the coordinates panel of some objects offers a **Radio** button:
+As long as the radio listens to the map's server, the coordinates panel of some objects offers a **Radio** button.
+On a server's live map, only the players' aircraft have one.
 
 | Object clicked | Button | What it does |
 |---|---|---|
@@ -168,7 +169,7 @@ As long as the radio listens to the campaign's server, the coordinates panel of 
 The button tunes the radio at once, with no Appliquer, once the added radios have been applied.
 It is refused during a transmission.
 A message says what was done, or why nothing was: for instance, no VHF frequency known for that airfield, or a pilot missing from SRS whose flight channel the mission does not publish.
-The flight UHF of a pilot missing from SRS is only found with the [campaign map's real time](../mission-maker/persistent-campaign/site-map.en.md#realtime) on: without it, the map does not know his aircraft's name.
+The flight UHF of a pilot missing from SRS is only found with the [map's real time](../mission-maker/persistent-campaign/site-map.en.md#realtime) on: without it, the map does not know his aircraft's name.
 
 ## Limits {#limits}
 
@@ -176,7 +177,7 @@ The flight UHF of a pilot missing from SRS is only found with the [campaign map'
 - **Limited seats.** The number of listeners is capped, per server and in total; beyond it, the page answers « Trop d'auditeurs sur la radio en direct : réessayez plus tard. » (too many listeners on the live radio: try again later).
 - **Ten radios at most.**
 - **A session lasts 2 hours at most**; the page then reconnects by itself.
-- **No listening outside the radio pages**: moving to another page of the site cuts the radio, except between the Message radio page and the campaign map.
-- **The radio page is in French only**, even when the campaign map is in English.
+- **No listening outside the radio pages**: moving to another page of the site cuts the radio, except between the Message radio page and the map.
+- **The radio page is in French only**, even when the map is in English.
 - **A radio ban** cuts the current session at once.
   A removed role only takes effect at the next reconnection, 2 hours later at most.

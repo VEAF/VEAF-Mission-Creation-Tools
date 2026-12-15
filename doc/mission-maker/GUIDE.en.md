@@ -43,22 +43,18 @@ A VEAF mission is a standard DCS `.miz` file that loads the VEAF Lua framework a
 ### The live map on the VEAF website {#live-map}
 
 Every mission built with VMCT has its live map on the VEAF website, campaign or not: an Open Training, an operation, a training mission.
-There is nothing to configure.
 
-- On the website's servers page, a satellite dish shows beside each running server: it opens the map of its mission.
-- The map shows the players' aircraft every second, and the AI aircraft, the ground units and the ships every 3 s.
-- Controllers get the radar, the contact cards, the transponder, the BRAA lines, the radio and the actions, as on a campaign map.
-  They work on the website, never in LotATC.
-- The controller and the game master pick their side, blue or red, in the top bar; pilots stay on blue.
-  The controller sees that side's aircraft and what its radars detect.
-  An enemy AI aircraft or ground unit these radars do not see never reaches the browser.
-  Human pilots of both sides always show, without the enemy pilots' fuel and weapons.
-- An enemy is named by its type, never by its group: a group called "SA-6 north" would tell too much.
-  Only the game master reads the group's name, in the sheet a click opens.
-- The airfields show in the colour of the side that holds them; below the "Maître de jeu" (Game master) profile, only your side's are visible.
-- Access follows the server's password: a private server is for cadets and members, a public one for any logged-in account.
+**To use it:**
 
-What it costs the mission:
+- a pilot: [A server's live map](persistent-campaign/site-map.en.md#server-map) says how to open it and what it shows;
+- a controller or a game master: [The map for controllers and game masters](../pilot/map-controller.en.md) explains everything step by step.
+
+**The mission maker has nothing to configure.**
+A mission built with too old a version of VMCT sends nothing: the map says so in a banner, and rebuilding the mission is enough.
+
+Your group names tell the other side nothing: an enemy is named by its type, and only the game master reads its group's name.
+
+What the map costs the mission:
 
 - With nobody watching the map, nothing: the mission sends nothing until the website asks for the live feed.
 - While someone watches, the mission reads the players every second, and the ground units in batches of 50 every tenth of a second.
@@ -66,18 +62,16 @@ What it costs the mission:
 - The mission stops by itself a minute after the last tab is closed.
 
 A [persistent campaign](PERSISTENT_CAMPAIGN.en.md#realtime) shows more: the zones, the front line, the convoys, the economy and the save history.
-Outside a campaign, the map shows the live feed alone.
 
 #### Tactical notes {#tactical-notes}
 
-Outside a campaign, they take the place of the campaign's tasks.
+Outside a campaign, a controller or a game master can leave notes on the map for the pilots of their side.
+The how-to is in [Leaving a tactical note](../pilot/map-controller.en.md#notes).
 
-- A controller or a game master right-clicks the map, picks a type (attack, capture, resupply, defend or free note) and writes a text.
-- The players of the same side read the note on the website and on the F10 map. The AI does nothing with it.
-- Any controller of the side can change or delete it, in the **Notes** panel.
-- The note outlives a restart of the mission, until somebody deletes it. The mission draws it again on the F10 map when it loads.
-- A note belongs to a server and a theatre: when the server loads a mission on another map, the note does not show. It comes back with its theatre.
-- A side keeps 50 notes at most.
+On the mission's side:
+
+- The mission draws the notes on the side's F10 map, read-only, and draws them again when it loads.
+- The AI does nothing with them.
 - While a campaign runs on the server, the notes are not drawn: the campaign has its own tasks.
 
 ---

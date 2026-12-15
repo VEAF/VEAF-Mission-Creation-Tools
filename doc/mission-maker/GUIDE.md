@@ -42,22 +42,18 @@ Une mission VEAF est un fichier DCS `.miz` standard qui charge le framework Lua 
 ### La carte temps réel sur le site VEAF {#live-map}
 
 Toute mission construite avec VMCT a sa carte temps réel sur le site VEAF, campagne ou pas : une Open Training, une opération, une mission d'entraînement.
-Vous n'avez rien à configurer.
 
-- Sur la page des serveurs du site, une parabole s'affiche à côté de chaque serveur lancé : elle ouvre la carte de sa mission.
-- La carte montre les avions des joueurs chaque seconde, et les avions IA, les unités au sol et les navires toutes les 3 s.
-- Les contrôleurs y ont le radar, les fiches de contact, le transpondeur, les lignes BRAA, la radio et les actions, comme sur une carte de campagne.
-  Ils travaillent sur le site, jamais dans LotATC.
-- Le contrôleur et le game master choisissent leur camp, bleu ou rouge, dans la barre du haut ; les pilotes restent côté bleu.
-  Le contrôleur voit les avions de ce camp et ce que ses radars détectent.
-  Un avion IA ou une unité au sol ennemis que ces radars ne voient pas n'arrivent jamais dans son navigateur.
-  Les pilotes humains des deux camps, eux, s'affichent toujours, sans le carburant ni l'armement des pilotes ennemis.
-- Un ennemi est nommé par son type, jamais par son groupe : un groupe « SA-6 nord » en dirait trop.
-  Seul le game master lit le nom du groupe, dans la fiche qu'un clic ouvre.
-- Les aérodromes s'affichent dans la couleur du camp qui les tient ; au-dessous du profil « Maître de jeu », seuls ceux de votre camp sont visibles.
-- L'accès suit le mot de passe du serveur : un serveur privé est réservé aux cadets et aux membres, un serveur public est ouvert à tout compte connecté.
+**Pour s'en servir :**
 
-Ce que ça coûte à la mission :
+- pilote : [La carte temps réel d'un serveur](persistent-campaign/site-map.md#server-map) dit comment l'ouvrir et ce qu'on y voit ;
+- contrôleur ou game master : [La carte pour les contrôleurs et les game masters](../pilot/map-controller.md) explique tout pas à pas.
+
+**Pour le mission maker, il n'y a rien à configurer.**
+Une mission construite avec une version de VMCT trop ancienne n'envoie rien : la carte le dit dans un bandeau, et il suffit de reconstruire la mission.
+
+Vos noms de groupes ne renseignent pas l'adversaire : un ennemi est nommé par son type, et seul le game master lit le nom de son groupe.
+
+Ce que la carte coûte à la mission :
 
 - Sans personne devant la carte, rien : la mission n'envoie rien tant que le site ne demande pas le temps réel.
 - Quand quelqu'un regarde, la mission lit les joueurs chaque seconde, et les unités au sol par lots de 50 tous les dixièmes de seconde.
@@ -65,18 +61,16 @@ Ce que ça coûte à la mission :
 - La mission s'arrête d'elle-même une minute après la fermeture du dernier onglet.
 
 Une [campagne persistante](PERSISTENT_CAMPAIGN.md#realtime) en montre plus : les zones, la ligne de front, les convois, l'économie et l'historique des sauvegardes.
-Hors campagne, la carte ne montre que le temps réel.
 
 #### Les notes tactiques {#tactical-notes}
 
-Hors campagne, elles remplacent les tâches de campagne.
+Hors campagne, un contrôleur ou un game master peut laisser des notes sur la carte pour les pilotes de son camp.
+Le mode d'emploi est dans [Laisser une note tactique](../pilot/map-controller.md#notes).
 
-- Un contrôleur ou un game master fait un clic droit sur la carte, choisit un type (attaquer, capturer, ravitailler, défendre ou note libre) et écrit un texte.
-- Les joueurs du même camp lisent la note sur le site et sur la carte F10. L'IA n'en fait rien.
-- N'importe quel contrôleur du camp peut la modifier ou la supprimer, dans le panneau **Notes**.
-- La note reste après un redémarrage de la mission, jusqu'à ce que quelqu'un la supprime. La mission la redessine sur la carte F10 à son chargement.
-- Une note appartient à un serveur et à un théâtre : si le serveur charge une mission sur une autre carte, elle ne s'affiche pas. Elle revient avec son théâtre.
-- Un camp garde 50 notes au plus.
+Côté mission :
+
+- La mission dessine les notes sur la carte F10 du camp, en lecture seule, et les redessine à son chargement.
+- L'IA n'en fait rien.
 - Quand une campagne tourne sur le serveur, les notes ne sont pas dessinées : la campagne a ses propres tâches.
 
 ---

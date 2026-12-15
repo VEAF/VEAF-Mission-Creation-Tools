@@ -34,7 +34,9 @@ UNORDERED_BY_DESIGN: frozenset[str] = frozenset({"COMMANDS", "MISSIONDB"})
 
 #: Modules in neither mechanism: libraries that publish onto ``veaf.*`` when their file loads.
 #: Their ``initialize()``, where they have one, logs a line and does nothing else.
-LIBRARY_MODULES: frozenset[str] = frozenset({"AIRSPAWN", "GEO", "I18N", "MATH", "REACTIVEZONE", "SCHEDULER", "SPAWNER"})
+LIBRARY_MODULES: frozenset[str] = frozenset(
+    {"AIRSPAWN", "GEO", "I18N", "LIVE", "MATH", "REACTIVEZONE", "SCHEDULER", "SPAWNER"}
+)
 
 #: Modules the generator starts from a root block of their own in mission.yaml, not from ``modules:``.
 #: ``veafOpposition`` is configured by the ``opposition:`` block before the module block and

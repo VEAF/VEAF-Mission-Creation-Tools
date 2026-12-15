@@ -1,6 +1,6 @@
 # 05 — Website actions outside a campaign
 
-Status: ⬜ ready
+Status: ✅ done (2026-12-15)
 
 Repositories: VMCT, the bot.
 

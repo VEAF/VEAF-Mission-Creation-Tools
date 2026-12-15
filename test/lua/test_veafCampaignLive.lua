@@ -19,6 +19,7 @@ dofile(src .. "/veafRadio.lua")
 dofile(src .. "/veafNamedPoints.lua")
 -- the aircraft roles the sorties use are veafAircraftSpawn's; the module registers its own into the table
 veafAircraftSpawn = { roles = {} }
+dofile(src .. "/veafLive.lua")
 dofile(src .. "/veafCampaign.lua")
 dofile(src .. "/veafCampaignOps.lua")
 dofile(src .. "/veafCampaignEconomy.lua")

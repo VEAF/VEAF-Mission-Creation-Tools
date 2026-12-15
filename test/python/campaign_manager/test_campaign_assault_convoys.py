@@ -105,7 +105,7 @@ class TestTheStateFile:
         chunk = f"""
 dofile("{mocks}/dcs_mocks.lua")
 for _, m in ipairs({{"veaf","veafI18n","veafScheduler","veafMath","veafGeo","veafMissionDb","veafDcsSpawner",
-  "dcsUnits","veafUnits","veafCasMission","veafEventHandler","veafCampaign"}}) do dofile("{src}/" .. m .. ".lua") end
+  "dcsUnits","veafUnits","veafCasMission","veafEventHandler","veafLive","veafCampaign"}}) do dofile("{src}/" .. m .. ".lua") end
 veafCampaign.data = {{ format_version = 1, campaign = "Caucasus Front", mission = 1, assault_convoys = false,
   sides = {{ blue = {{ reserve = {{}} }}, red = {{ reserve = {{}} }} }},
   zones = {{ {{ name = "Poti", x = 0, z = 0, owner = "neutral" }} }} }}

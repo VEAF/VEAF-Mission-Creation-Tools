@@ -1,6 +1,6 @@
 # 04 — A live map per server on the website
 
-Status: ⬜ ready
+Status: ✅ done (2026-12-15)
 
 Repository: `VEAF/website-2026`.
 

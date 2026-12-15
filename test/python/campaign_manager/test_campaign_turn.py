@@ -65,7 +65,7 @@ def _lua_state_file(tmp_path: Path, data: str) -> Path:
     chunk = f"""
 dofile("{mocks}/dcs_mocks.lua")
 for _, m in ipairs({{"veaf","veafI18n","veafScheduler","veafMath","veafGeo","veafMissionDb","veafDcsSpawner",
-  "dcsUnits","veafUnits","veafCasMission","veafEventHandler","veafCampaign"}}) do dofile("{src}/" .. m .. ".lua") end
+  "dcsUnits","veafUnits","veafCasMission","veafEventHandler","veafLive","veafCampaign"}}) do dofile("{src}/" .. m .. ".lua") end
 veafCampaign.data = {data}
 veafCampaign.initialize()
 local f = assert(io.open("{target}", "w"))

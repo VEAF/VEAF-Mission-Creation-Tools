@@ -2163,18 +2163,7 @@ local CAMPAIGN_ACTIONS = {
 local function runWebsiteAction(request, level, author)
   local side = playerCoalition()
   if request.kind == "marker" then
-    local lat, lon, text = tonumber(request.lat), tonumber(request.lon), request.text
-    if not (lat and lon and type(text) == "string" and text ~= "") then
-      return false, "bad_request", nil
-    end
-    local pos = coord.LLtoLO(lat, lon, 0)
-    pos.y = land.getHeight({ x = pos.x, y = pos.z })
-    local done, why, told = veafCommands.executeAs(pos, text, side, level, author)
-    if done then
-      trigger.action.outTextForCoalition(side, veaf.t("campaign.website.action", author, text), 15)
-      return true, nil, told
-    end
-    return false, why, told or veaf.t("campaign.website.refused_" .. tostring(why))
+    return veafLive.runMarkerCommand(request, level, author, side)
   end
   local action = request.kind == "campaign" and CAMPAIGN_ACTIONS[request.action]
   if not action then

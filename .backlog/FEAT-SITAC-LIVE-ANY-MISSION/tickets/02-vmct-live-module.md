@@ -1,6 +1,6 @@
 # 02 — A live-feed module every VMCT mission loads
 
-Status: ⬜ ready
+Status: ✅ done (2026-12-15)
 
 Repository: VMCT.
 

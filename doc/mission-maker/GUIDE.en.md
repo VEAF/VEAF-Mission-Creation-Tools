@@ -50,7 +50,8 @@ There is nothing to configure.
 - Controllers get the radar, the contact cards, the transponder, the BRAA lines, the radio and the actions, as on a campaign map.
   They work on the website, never in LotATC.
 - The controller sees the blue side: its aircraft and what its radars detect.
-  An enemy the blue radars do not see never reaches the browser.
+  An enemy AI aircraft or ground unit the blue radars do not see never reaches the browser.
+  Human pilots of both sides always show, without the red pilots' fuel and weapons.
 - Access follows the server's password: a private server is for cadets and members, a public one for any logged-in account.
 
 What it costs the mission:

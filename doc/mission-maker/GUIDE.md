@@ -49,7 +49,8 @@ Vous n'avez rien à configurer.
 - Les contrôleurs y ont le radar, les fiches de contact, le transpondeur, les lignes BRAA, la radio et les actions, comme sur une carte de campagne.
   Ils travaillent sur le site, jamais dans LotATC.
 - Le contrôleur voit le camp bleu : ses avions et ce que ses radars détectent.
-  Un ennemi que les radars bleus ne voient pas n'arrive jamais dans son navigateur.
+  Un avion IA ou une unité au sol ennemis que les radars bleus ne voient pas n'arrivent jamais dans son navigateur.
+  Les pilotes humains des deux camps, eux, s'affichent toujours, sans le carburant ni l'armement des pilotes rouges.
 - L'accès suit le mot de passe du serveur : un serveur privé est réservé aux cadets et aux membres, un serveur public est ouvert à tout compte connecté.
 
 Ce que ça coûte à la mission :

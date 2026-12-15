@@ -212,6 +212,23 @@ function TestLive:test_with_no_campaign_every_players_fuel_and_weapons_are_sent(
   luaunit.assertNil(message.side) -- no side plays: the website asks for one
 end
 
+function TestLive:test_a_respawn_in_the_same_slot_is_a_new_spawn_with_no_campaign_to_see_its_birth()
+  -- GIVEN Zip in Viper-1, no birth event seen (outside a campaign nothing listens for one)
+  local slot = self.players[coalition.side.BLUE]
+  table.insert(slot, unitOf({ name = "Viper-1", type = "F-16C_50", player = "Zip", objectId = 7 }))
+  dcs_mocks.advanceTime(100)
+  veafLive.lease(600)
+  luaunit.assertEquals(self:sentOf("campaignLivePlayers")[1].players[1].spawnedAt, 100)
+
+  -- WHEN he crashes and takes the same slot again: a new DCS object
+  slot[1] = unitOf({ name = "Viper-1", type = "F-16C_50", player = "Zip", objectId = 8 })
+  dcs_mocks.runScheduled(200)
+
+  -- THEN the contact card's spawn is the new one
+  local sent = self:sentOf("campaignLivePlayers")
+  luaunit.assertTrue(sent[#sent].players[1].spawnedAt > 100)
+end
+
 function TestLive:test_the_ai_aircraft_in_flight_of_both_sides_are_sent()
   self:addGroup(coalition.side.RED, Group.Category.AIRPLANE, "Bandits", {
     unitOf({ name = "Bandit-1", type = "MiG-29A", inAir = true, y = 7000 }),

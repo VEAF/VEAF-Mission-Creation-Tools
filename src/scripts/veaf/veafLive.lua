@@ -275,12 +275,14 @@ local function noteSpawn(unit, player, now)
 end
 
 --- The mission time, in whole seconds, `player` spawned in `unit`: his birth event's, or now when no event was seen
---- for him in that unit (a script loaded after his birth).
+--- for him in that unit (a script loaded after his birth, or a mission with no campaign to listen for births). A new
+--- DCS object in the same slot is a respawn, seen or not.
 --- @return number|nil
 local function spawnedAtOf(unit, player)
   local ok, name = pcall(unit.getName, unit)
   local known = ok and name and veafLive.playerSpawns[name]
-  if not (known and known.player == player) then
+  local objectId = objectIdOf(unit)
+  if not (known and known.player == player and (objectId == nil or known.objectId == objectId)) then
     known = noteSpawn(unit, player, timer.getTime())
   end
   return known and math.floor(known.at)

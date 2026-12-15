@@ -486,7 +486,50 @@ end
 --- The fields that kept a flight on the ground, by zone name: the time until which they send no aeroplane.
 veafCampaignOps.groundedFields = {}
 
---- The longest runway of a zone's airfield, in metres, as DCS gives it (`Airbase:getRunways`); nil when unknown.
+--- `Term_Type` of a spawn point on a runway, not a parking stand: DCS puts one at each end of every runway.
+local RUNWAY_SPAWN_POINT = 16
+--- A spawn point counts as on a runway's centreline within this, in metres…
+local SPAWN_AXIS_TOLERANCE = 30
+--- …and pairs with one on the other side of the runway's centre when their distances to it differ by less than this.
+local SPAWN_PAIR_TOLERANCE = 15
+
+--- A runway's length measured between the spawn points DCS puts at both of its ends, as the build's airfield
+--- diagrams measure it (`veaf_build/dcs_data/airfield_diagrams.py`, `_fit_to_spawn_points`).
+--- @param runway table a `getRunways()` element: its course and position are its own
+--- @param spawns table the field's runway spawn points, `{x, z}`
+--- @return number|nil metres; nil when its ends are not found
+local function spawnPointLength(runway, spawns)
+  if not (runway.course and runway.position) then
+    return nil
+  end
+  local heading = -runway.course
+  local alongX, alongZ = math.cos(heading), math.sin(heading)
+  local offsets = {}
+  for _, spawn in ipairs(spawns) do
+    local dx, dz = spawn.x - runway.position.x, spawn.z - runway.position.z
+    if math.abs(-dx * alongZ + dz * alongX) <= SPAWN_AXIS_TOLERANCE then
+      table.insert(offsets, dx * alongX + dz * alongZ)
+    end
+  end
+  local length = nil
+  for _, a in ipairs(offsets) do
+    for _, b in ipairs(offsets) do
+      if a > 0 and b < 0 and math.abs(a + b) <= SPAWN_PAIR_TOLERANCE then
+        length = math.max(length or 0, a - b)
+      end
+    end
+  end
+  if not length and #offsets == 2 then
+    length = math.abs(offsets[1] - offsets[2])
+  end
+  return length
+end
+
+--- The longest runway of a zone's airfield, in metres; nil when unknown.
+--- At a field with several runways, `Airbase:getRunways()` gives element k the length of runway ceil(k / 2), so
+--- some runways' lengths are never given (known limitation `getrunways-mixup`: Ben Gurion's 2973 m runway comes
+--- out as 2696 m). Each runway is measured between the spawn points at its ends, as the build does; failing
+--- them, its own element's length counts.
 --- @param zone table
 --- @return number|nil
 function veafCampaignOps.runwayLength(zone)
@@ -498,9 +541,19 @@ function veafCampaignOps.runwayLength(zone)
   if not ok or type(runways) ~= "table" then
     return nil
   end
+  local spawns = {}
+  local okParking, parking = pcall(function()
+    return airbase.getParking and airbase:getParking()
+  end)
+  for _, stand in ipairs(okParking and type(parking) == "table" and parking or {}) do
+    if stand.Term_Type == RUNWAY_SPAWN_POINT and stand.vTerminalPos then
+      table.insert(spawns, { x = stand.vTerminalPos.x, z = stand.vTerminalPos.z })
+    end
+  end
   local longest = nil
-  for _, runway in pairs(runways) do
-    local length = type(runway) == "table" and tonumber(runway.length)
+  for k, runway in ipairs(runways) do
+    local own = runways[2 * k - 1]
+    local length = type(runway) == "table" and spawnPointLength(runway, spawns) or type(own) == "table" and tonumber(own.length)
     if length then
       longest = math.max(longest or 0, length)
     end

@@ -1,6 +1,6 @@
 # CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14 — what the control session left open on 2026-12-14
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 Four loose ends found while shipping the SITAC airfield diagrams, airspaces and access lots on 2026-12-14, noted at David's request (« notons tout ça »).
 None is a feature; they are kept in one lot so none is forgotten, and can ship as one PR per repository.

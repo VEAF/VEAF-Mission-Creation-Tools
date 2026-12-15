@@ -20,10 +20,6 @@ Twelve code defects the 6.43.0 doc review found, where the doc now describes the
 
 The SITAC's real time (radar, contact cards, transponder, BRAA, radio, actions) on any VEAF server running a VMCT mission, not only the campaign: the live feed moves out of `veafCampaign` into a module every mission loads, the bot serves it per server, the website gets a live map per server. Real time only, no `sitac` block (David, 2026-12-14). Starts by measuring the feed's cost on a full Open Training mission.
 
-### [CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14](CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14/PRD.md) · ⬜
-
-Four loose ends the control session found on 2026-12-14, noted by David's request: the runway data DCS mixes up, read by two mission scripts; `ROLE_CAMPAIGN_MAP` still offered (and preselected) in the website's admin lists; a CTLD FOB not registered as a troop zone; `veafTransportMission` troop zones that do not follow a change of side.
-
 ### [DOC-SCREENSHOTS-SITAC-RADIO](DOC-SCREENSHOTS-SITAC-RADIO/PRD.md) · ⬜
 
 Add screenshots to the two pilot pages written for 6.43.0, the campaign map on veaf.org and the SRS radio in the browser, which are text only. Start from the screenshots David takes for the Discord announcement. Asked by David (2026-12-08).

@@ -1318,12 +1318,16 @@ limitations:
   workaround: |
     Trust the first element and every element's `course`. Name runway k from element 2k - 1, else from its
     course; measure it, and place it when its position is off, between the two runway spawn points on its
-    axis (`veaf_build/dcs_data/airfield_diagrams.py` does both for the website's airfield diagrams).
+    axis (`veaf_build/dcs_data/airfield_diagrams.py` does both for the website's airfield diagrams; in the
+    mission, `veafAirbases.ownRunwayNames` names the runways the ATIS announces, and
+    `veafCampaignOps.runwayLength` measures them between their spawn points).
   cost: |
     Before the fix, the website's diagrams named Ramat David's 09/27 « 11/29 » and drew Ben Gurion's 08/26
-    with 03/21's length. `veafAirbases` corrects the names of a few fields by hand
-    (`_manualRunwayNumberCorrections`); `veafCampaignOps.runwayLength` reads the longest `length`, which can
-    miss a field's longest runway.
+    with 03/21's length. Until CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14, `veafAirbases` corrected the names of
+    14 fields by hand, keyed on courses DCS no longer gives, and numbered a runway wrong at 66 fields of
+    the ten captured theatres; `veafCampaignOps.runwayLength` read the longest `length`, short at 45
+    fields (Ben Gurion 2 696 m for 2 973 m), 9 of them in Normandy under the 1 500 m below which no
+    campaign aeroplane takes off.
 
 - id: airfield-aircraft-ignores-warehouses-yaml
   kind: tool

@@ -262,12 +262,12 @@ local function makeDcsRunway(numberStr, courseDeg)
 end
 
 function TestVeafAirbaseRunwayCreate:test_create_nil_dcsAirbase_returns_nil()
-  local rwy = veafAirbaseRunway:create(nil, makeDcsRunway("9", 90), 1)
+  local rwy = veafAirbaseRunway:create(nil, makeDcsRunway("9", 90), "9")
   luaunit.assertNil(rwy)
 end
 
 function TestVeafAirbaseRunwayCreate:test_create_nil_dcsRunway_returns_nil()
-  local rwy = veafAirbaseRunway:create(makeDcsAirbase("TestAB"), nil, 1)
+  local rwy = veafAirbaseRunway:create(makeDcsAirbase("TestAB"), nil, "9")
   luaunit.assertNil(rwy)
 end
 
@@ -275,7 +275,7 @@ function TestVeafAirbaseRunwayCreate:test_create_rwy09_27_east_west()
   -- Runway 9 (heading 90°) / 27 (heading 270°)
   local dcsAb = makeDcsAirbase("TestAB")
   local dcsRwy = makeDcsRunway("9", 90)
-  local rwy = veafAirbaseRunway:create(dcsAb, dcsRwy, 1)
+  local rwy = veafAirbaseRunway:create(dcsAb, dcsRwy, dcsRwy.Name)
   luaunit.assertNotNil(rwy)
   -- result ordered by ascending runway number
   luaunit.assertEquals(rwy[1].Number, 9)
@@ -285,7 +285,7 @@ end
 function TestVeafAirbaseRunwayCreate:test_create_rwy14_32()
   local dcsAb = makeDcsAirbase("TestAB")
   local dcsRwy = makeDcsRunway("14", 140)
-  local rwy = veafAirbaseRunway:create(dcsAb, dcsRwy, 1)
+  local rwy = veafAirbaseRunway:create(dcsAb, dcsRwy, dcsRwy.Name)
   luaunit.assertNotNil(rwy)
   luaunit.assertEquals(rwy[1].Number, 14)
   luaunit.assertEquals(rwy[2].Number, 32)
@@ -294,26 +294,118 @@ end
 function TestVeafAirbaseRunwayCreate:test_create_sets_heading_fields()
   local dcsAb = makeDcsAirbase("TestAB")
   local dcsRwy = makeDcsRunway("9", 90)
-  local rwy = veafAirbaseRunway:create(dcsAb, dcsRwy, 1)
+  local rwy = veafAirbaseRunway:create(dcsAb, dcsRwy, dcsRwy.Name)
   luaunit.assertNotNil(rwy[1].Heading)
   luaunit.assertNotNil(rwy[2].Heading)
 end
 
-function TestVeafAirbaseRunwayCreate:test_create_iReportOrder_2_unknown_airbase_no_crash()
-  -- iReportOrder > 1 but airbase not in manual corrections → no crash, returns runway
-  local dcsAb = makeDcsAirbase("UnknownAirbase")
-  local dcsRwy = makeDcsRunway("9", 90)
-  local rwy = veafAirbaseRunway:create(dcsAb, dcsRwy, 2)
-  luaunit.assertNotNil(rwy)
+function TestVeafAirbaseRunwayCreate:test_create_without_a_name_numbers_from_the_heading()
+  local rwy = veafAirbaseRunway:create(makeDcsAirbase("TestAB"), makeDcsRunway(nil, 88), nil)
+  luaunit.assertEquals(rwy[1].Number, 9)
+  luaunit.assertEquals(rwy[2].Number, 27)
+end
+
+function TestVeafAirbaseRunwayCreate:test_create_a_name_of_the_opposite_end_numbers_that_end()
+  -- landed on 262°, named 8: the 08 end is landed on 082°
+  local rwy = veafAirbaseRunway:create(makeDcsAirbase("TestAB"), makeDcsRunway("8", 262), "8")
+  luaunit.assertEquals(rwy[1], { Number = 8, Heading = 82 })
+  luaunit.assertEquals(rwy[2], { Number = 26, Heading = 262 })
+end
+
+function TestVeafAirbaseRunwayCreate:test_create_another_runways_name_is_ignored()
+  -- a name 90° off both directions is not this runway's: the heading numbers it
+  local rwy = veafAirbaseRunway:create(makeDcsAirbase("TestAB"), makeDcsRunway("33", 76), "33")
+  luaunit.assertEquals(rwy[1].Number, 8)
+  luaunit.assertEquals(rwy[2].Number, 26)
 end
 
 function TestVeafAirbaseRunwayCreate:test_create_result_has_metatable()
   local dcsAb = makeDcsAirbase("TestAB")
   local dcsRwy = makeDcsRunway("9", 90)
-  local rwy = veafAirbaseRunway:create(dcsAb, dcsRwy, 1)
+  local rwy = veafAirbaseRunway:create(dcsAb, dcsRwy, dcsRwy.Name)
   luaunit.assertNotNil(rwy)
   -- toString() works because metatable is set
   luaunit.assertIsString(rwy:toString())
+end
+
+-- ============================================================================
+-- TestVeafAirbaseOwnRunways — getRunways() as DCS gives it at multi-runway fields
+-- ============================================================================
+-- Element k of getRunways() carries its own course but the name of runway ceil(k / 2) (known limitation
+-- getrunways-mixup). The elements below are DCS's, captured on Syria on 2026-12-14
+-- (veaf_build/dcs_data/airbase_dumps/runways/Syria.json); the expected runways are the fields' published ones.
+TestVeafAirbaseOwnRunways = {}
+
+--- A DCS airdrome answering the given getRunways() list.
+local function makeDcsAirdrome(name, runways)
+  return {
+    getName = function()
+      return name
+    end,
+    getCategoryEx = function()
+      return Airbase.Category.AIRDROME
+    end,
+    getTypeName = function()
+      return name
+    end,
+    getRunways = function()
+      return runways
+    end,
+  }
+end
+
+--- The runways veafAirbase:create builds, as "09/27" strings in DCS's order.
+local function runwaysOf(name, elements)
+  local runways = {}
+  for _, element in ipairs(elements) do
+    table.insert(runways, { Name = element[1], course = element[2] })
+  end
+  local names = {}
+  for _, runway in ipairs(veafAirbase:create(makeDcsAirdrome(name, runways)).Runways) do
+    table.insert(names, string.format("%02d/%02d", runway[1].Number, runway[2].Number))
+  end
+  return names
+end
+
+function TestVeafAirbaseOwnRunways:test_ramat_david()
+  local elements = { { "33", 0.58273905515671 }, { "15", -1.9251000881195 }, { "11", -1.5477079153061 } }
+  luaunit.assertEquals(runwaysOf("Ramat David", elements), { "15/33", "11/29", "09/27" })
+end
+
+function TestVeafAirbaseOwnRunways:test_ben_gurion()
+  local elements = { { "12", -2.1608216762543 }, { "30", 2.6016709804535 }, { "21", 1.7093578577042 } }
+  luaunit.assertEquals(runwaysOf("Ben Gurion", elements), { "12/30", "03/21", "08/26" })
+end
+
+function TestVeafAirbaseOwnRunways:test_beirut()
+  local elements = { { "34", 0.19391629099846 }, { "16", -3.1218852996826 }, { "17", 2.5335834026337 } }
+  luaunit.assertEquals(runwaysOf("Beirut-Rafic Hariri", elements), { "16/34", "17/35", "03/21" })
+end
+
+function TestVeafAirbaseOwnRunways:test_tel_nof_takes_a_parallel_runways_name()
+  -- runway 3 has no element 5: it lies parallel to runway 1, whose name it takes
+  local elements = { { "33", 0.47295969724655 }, { "15", 3.0572047233582 }, { "18", 0.47299036383629 } }
+  luaunit.assertEquals(runwaysOf("Tel Nof", elements), { "15/33", "18/36", "15/33" })
+end
+
+function TestVeafAirbaseOwnRunways:test_minakh_closed_runway_is_left_out()
+  local elements = { { "10", -1.7755016088486 }, { "28", -0.73824679851532 } }
+  luaunit.assertEquals(runwaysOf("Minakh", elements), { "10/28" })
+end
+
+function TestVeafAirbaseOwnRunways:test_ramat_david_atis_announces_its_own_runway()
+  -- wind from 270°: runway 27 of 09/27, which DCS names 11
+  local elements = { { "33", 0.58273905515671 }, { "15", -1.9251000881195 }, { "11", -1.5477079153061 } }
+  local runways = {}
+  for _, element in ipairs(elements) do
+    table.insert(runways, { Name = element[1], course = element[2] })
+  end
+  local airbase = veafAirbase:create(makeDcsAirdrome("Ramat David", runways))
+  luaunit.assertEquals(airbase:getRunwayInServiceString(270), "27")
+end
+
+function TestVeafAirbaseOwnRunways:test_own_names_of_a_single_runway()
+  luaunit.assertEquals(veafAirbases.ownRunwayNames({ { Name = "09", course = -math.rad(90) } }), { "09" })
 end
 
 -- ============================================================================

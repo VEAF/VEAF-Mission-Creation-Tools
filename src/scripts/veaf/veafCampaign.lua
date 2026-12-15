@@ -4903,7 +4903,6 @@ end
 -- see veafLive.lua.
 local pointOf, elevationAt, placed = veafLive.pointOf, veafLive.elevationAt, veafLive.placed
 local trueHeadingOf, motionOf = veafLive.trueHeadingOf, veafLive.motionOf
-local weaponsOf, fuelOf, objectIdOf = veafLive.weaponsOf, veafLive.fuelOf, veafLive.objectIdOf
 veafCampaign.GUN_THREAT = veafLive.GUN_THREAT
 veafCampaign.unitThreat = veafLive.unitThreat
 
@@ -5211,16 +5210,9 @@ veafCampaign.DETECTION_SECONDS = 10
 --- `groups` how many groups were asked; nil before the first one.
 veafCampaign.radarDetection = nil
 
---- Whether a group holds a radar that works now (`veafLive.hasWorkingRadar`).
-local hasWorkingRadar = veafLive.hasWorkingRadar
-
 --- The names of the units the players' side radars see now (FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT 02, David, 2026-12-12:
---- every radar of the side, not only AWACS and EWR): `Controller:getDetectedTargets(RADAR, DLINK)` (radar and datalink) on the controller of
---- each group of the side, aircraft, helicopters, ground and ships, holding a working radar (`hasWorkingRadar`), each group
---- asked once. Ground units and ships have no controller of their own in DCS, only their group. Visual and optical
---- detection do not count: they are not on a controller's screen. The entries are objects of any category (a missile, a
---- static): each is read under `pcall`, as `veafSpawnAircraft` learned (2026-09-01, "Static doesn't exist"). A pass stands
---- for `DETECTION_SECONDS`; nothing sticks: an aircraft no radar sees any more is out of the next pass.
+--- every radar of the side, not only AWACS and EWR), read by `veafLive.radarScan`. A pass stands for
+--- `DETECTION_SECONDS`; nothing sticks: an aircraft no radar sees any more is out of the next pass.
 --- @return table the set of unit names
 function veafCampaign.radarDetectedNames()
   local now = timer.getTime()

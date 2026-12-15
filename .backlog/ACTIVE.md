@@ -10,6 +10,10 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 The website's CI builds the images and runs no test, no ruff, no linter; 4 ruff errors sit on `main`, eslint is not installed; and tailwind 4 was held back from the Dependabot batch (#305). Found on 2026-12-15; implementation started the same day. VEAF/website-2026#306 merged and deployed on 2026-12-15: the CI runs ruff, pytest, eslint, vue-tsc and vitest, the four checks are required on `main`, and tailwind 4 showed no visible change on 30 pages and the campaign map. Waiting for David's look at hover states and phone widths, which the bench did not measure.
 
+### [CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14](CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14/PRD.md) · 🔄
+
+Four loose ends the control session found on 2026-12-14, noted by David's request: the runway data DCS mixes up, read by two mission scripts; `ROLE_CAMPAIGN_MAP` still offered (and preselected) in the website's admin lists; a CTLD FOB not registered as a troop zone; `veafTransportMission` troop zones that do not follow a change of side. Implementation started on 2026-12-15.
+
 ### [FEAT-SITAC-NATO-NAMES](FEAT-SITAC-NATO-NAMES/PRD.md) · 🧑
 
 A table from DCS air defence types to their NATO names (« SA-11 Gadfly »), shown on the SITAC before the DCS type. Asked by David (2026-12-14); VMCT #1508 and VEAF/website-2026#303 merged and deployed on 2026-12-15. Waiting for David's check on the live SITAC.

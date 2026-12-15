@@ -29,24 +29,15 @@ veafAirbases.MissionChannels = {}
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 -- Local constants
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
-local _manualRunwayNumberCorrections = {
-  -- Syria --
-  ["Beirut-Rafic Hariri"] = { [34] = 3, [168] = 16 }, -- Correct RWYs: 17/35, 03/21, 16/34 ; API gives: RWY17 for 178° (ok), RWY35 for 034°, RWY03 for 168°
-  ["Khalkhalah"] = { [151] = 15, [76] = 7 }, -- Correct RWYs: 15/33, 07/25 ; API gives: RWY03 for 151°, RWY03 for 076° ; note: runways have no painted numbers, 15/33 in DCS F10 airport window
-  ["Minakh"] = { [42] = -1 }, -- Correct RWY: 10/28 ; API gives: RWY10 for 101° (ok), RWY28 for 042° ; note: runway oriented to 042° is closed
-  ["Ramat David"] = { [110] = 11, [88] = 9 }, -- Correct RWYs: 15/33, 11/29, 09/27 ; API gives: RWY15 for 146° (ok), RWY33 for 110°, RWY11 for 088°
-  ["Nicosia"] = { [91] = 9 }, -- Correct RWYs: 14/32, 09/27 ; API gives: RWY32 for 328° (ok), RWY14 for 091°
-  ["H3"] = { [64] = 6 }, -- Correct RWYs: 11/29, 06/24 ; API gives: RWY11 for 111° (ok), RWY29 for 064°
-  ["Muwaffaq Salti"] = { [312] = 31 }, -- Correct RWYs: 08/26, 13/31 ; API gives: RWY26 for 261° (ok), RWY08 for 312°
-  ["Tel Nof"] = { [184] = 18, [332] = 33 }, -- Correct RWYs: 15/33(2), 18/36 ; API gives: RWY33 for 332° (ok), RWY15 for 184°, RWY18 for 332°
-  ["Ben Gurion"] = { [210] = 21, [262] = 26 }, -- Correct RWYs: 12/30, 03/21, 08/26 ; API gives: RWY12 for 123° (ok), RWY30 for 210°, RWY21 for 262°
-  ["Hatzor"] = { [113] = 11 }, -- Correct RWYs: 05/23, 11/29(2) ; API gives: RWY23 for 236° (ok), RWY05 for 113°, RWY11 for 293° (ok)
-  -- Nevada --
-  ["Creech"] = { [145] = 13 }, -- Correct RWYs: 08/26, 13/31 ; API gives: RWY08 for 091° (ok), RWY26 for 145°
-  ["Boulder City"] = { [278] = 27 }, -- Correct RWYs: 15/33, 09/27 ; API gives: RWY33 for 344° (ok), RWY15 for 278°
-  ["North Las Vegas"] = { [313] = 30 }, -- Correct RWYs: 07/25, 12/30(2) ; API gives: RWY25 for 267° (ok), RWY07 for 313°, RWY30 for 133° (ok)
-  ["Tonopah"] = { [345] = 33 }, -- Correct RWYs: 11/29, 15/33 ; API gives: RWY29 for 305° (ok), RWY11 for 345°
+--- Runways DCS lists but that are closed, by airfield name: the runway numbers that must never be announced.
+local _closedRunways = {
+  ["Minakh"] = { [4] = true, [22] = true }, -- Syria: the runway laid on 042° is closed
 }
+
+--- A runway name further than this, in degrees, from both of its runway's directions is another runway's.
+local _NAME_TOLERANCE_DEG = 40
+--- Two runways whose axes are within this, in degrees, are parallel: one's name numbers the other.
+local _PARALLEL_TOLERANCE_DEG = 2
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 ---  Static methods
@@ -272,9 +263,10 @@ function veafAirbase:create(dcsAirbase)
 
   local veafRunways = {}
   if iCategory == Airbase.Category.AIRDROME then
-    local dcsRunways = dcsAirbase:getRunways()
-    for iRunwayReportOrder, dcsRunway in pairs(dcsRunways) do
-      local veafRunway = veafAirbaseRunway:create(dcsAirbase, dcsRunway, iRunwayReportOrder)
+    local dcsRunways = dcsAirbase:getRunways() or {}
+    local ownNames = veafAirbases.ownRunwayNames(dcsRunways)
+    for iRunway, dcsRunway in ipairs(dcsRunways) do
+      local veafRunway = veafAirbaseRunway:create(dcsAirbase, dcsRunway, ownNames[iRunway])
       if veafRunway then
         table.insert(veafRunways, veafRunway)
       end
@@ -361,18 +353,66 @@ veafAirbaseRunway = {}
 veafAirbaseRunway.__index = veafAirbaseRunway
 
 ---------------------------------------------------------------------------------------------------
----  CTOR
-function veafAirbaseRunway:create(dcsAirbase, dcsRunway, iReportOrder)
-  if dcsAirbase == nil or dcsRunway == nil then
-    return nil
-  end
+---  Static methods
 
-  local function _normalizeHeading(nHeading)
-    nHeading = nHeading % 360
-    if nHeading == 0 then
-      nHeading = 360
+--- The heading of a `getRunways` element, in degrees: DCS gives its course in radians, counted the other way round.
+--- @param dcsRunway table
+--- @return number
+local function _runwayHeading(dcsRunway)
+  return math.deg(-dcsRunway.course) % 360
+end
+
+--- The angle between two axes, in degrees, whatever their directions (0 to 90).
+local function _axisAngle(nHeading1, nHeading2)
+  local nAngle = math.abs(nHeading1 - nHeading2) % 180
+  return math.min(nAngle, 180 - nAngle)
+end
+
+--- The angle between two directions, in degrees (0 to 180).
+local function _angle(nHeading1, nHeading2)
+  local nAngle = math.abs(nHeading1 - nHeading2) % 360
+  return math.min(nAngle, 360 - nAngle)
+end
+
+--- Give each element of `Airbase:getRunways()` the name of its own runway, as the build's airfield diagrams do.
+--- At a field with several runways, element k carries the name of runway ceil(k / 2), end by end (known
+--- limitation `getrunways-mixup`, measured 2026-12-14 on ten theatres): element 2k - 1 names runway k. A runway
+--- whose element 2k - 1 does not exist takes a parallel runway's name, or none, its course then numbering it.
+--- @param dcsRunways table the airfield's `getRunways()` list, in DCS's order
+--- @return table one name per element, nil when it has none of its own
+function veafAirbases.ownRunwayNames(dcsRunways)
+  local names = {}
+  for k = 1, #dcsRunways do
+    local element = dcsRunways[2 * k - 1]
+    names[k] = element and element.Name or nil
+  end
+  for i = 1, #dcsRunways do
+    if not names[i] and dcsRunways[i].course then
+      for j = 1, #dcsRunways do
+        local other = dcsRunways[j]
+        if names[j] and other.course and _axisAngle(_runwayHeading(dcsRunways[i]), _runwayHeading(other)) <= _PARALLEL_TOLERANCE_DEG then
+          names[i] = names[j]
+          break
+        end
+      end
     end
-    return nHeading
+  end
+  return names
+end
+
+---------------------------------------------------------------------------------------------------
+---  CTOR
+
+--- Build a runway from one `getRunways()` element and the name of its own runway.
+--- The end an aircraft landing on the element's heading starts from takes the name's number when the name
+--- matches one of the runway's two directions; otherwise the heading numbers it.
+--- @param dcsAirbase table
+--- @param dcsRunway table the `getRunways()` element: its course is its own
+--- @param sOwnName string|nil its runway's name (`veafAirbases.ownRunwayNames`)
+--- @return table|nil the runway's two ends, lowest number first; nil for a closed runway
+function veafAirbaseRunway:create(dcsAirbase, dcsRunway, sOwnName)
+  if dcsAirbase == nil or dcsRunway == nil or dcsRunway.course == nil then
+    return nil
   end
 
   local function _normalizeNumber(iNumber)
@@ -383,89 +423,41 @@ function veafAirbaseRunway:create(dcsAirbase, dcsRunway, iReportOrder)
     return iNumber
   end
 
-  local function _numberFromHeading(nHeading)
-    return veaf.round(nHeading / 10)
+  local function _normalizeHeading(nHeading)
+    nHeading = nHeading % 360
+    if nHeading == 0 then
+      nHeading = 360
+    end
+    return nHeading
   end
 
-  local function _numbersOffest(iOffset1, iOffest2)
-    -- Calculate the absolute difference between angles
-    local iOffset = math.abs(iOffset1 - iOffest2)
-    local iOffsetOpposite = math.abs(36 - iOffset)
-    return math.min(iOffset, iOffsetOpposite)
-  end
+  local nHeading = _normalizeHeading(_runwayHeading(dcsRunway))
+  local nOppositeHeading = _normalizeHeading(nHeading + 180)
 
-  local sAirbaseName = dcsAirbase:getName()
-  local iDcsNumber = tonumber(dcsRunway.Name)
-  local nDcsHeading = _normalizeHeading(math.deg(-dcsRunway.course))
-
-  -- correction for special misreported runways
-  -- first reported runway is assumed always ok
-  -- and we need to assume that since sometimes it has the same reported heading as another incorrect one (Tel Nof in Syria for ex)
-  if iReportOrder and iReportOrder > 1 then
-    local manualAirbaseCorrections = _manualRunwayNumberCorrections[sAirbaseName]
-    if manualAirbaseCorrections then
-      local iCorrectedNumber = manualAirbaseCorrections[math.floor(nDcsHeading)]
-      if iCorrectedNumber and iCorrectedNumber > 0 then
-        iDcsNumber = iCorrectedNumber
-      elseif iCorrectedNumber and iCorrectedNumber <= 0 then
-        return nil -- for closed runways
-      end
+  -- the end landed on `nHeading` first
+  local iNumber = _normalizeNumber(veaf.round(nHeading / 10))
+  local iNamed = tonumber(sOwnName)
+  if iNamed then
+    if _angle(iNamed * 10, nHeading) <= _NAME_TOLERANCE_DEG then
+      iNumber = _normalizeNumber(iNamed)
+    elseif _angle(iNamed * 10, nOppositeHeading) <= _NAME_TOLERANCE_DEG then
+      iNumber = _normalizeNumber(iNamed + 18)
     end
   end
+  local iOppositeNumber = _normalizeNumber(iNumber + 18)
 
-  --[[
-    if (sAirbaseName == "Pahute Mesa") then
-        veaf.loggers.get(veafAirbases.Id):trace("=======")
-        veaf.loggers.get(veafAirbases.Id):trace(string.format("%d, %.2f", iDcsNumber, nDcsHeading))
-        veaf.loggers.get(veafAirbases.Id):trace(veaf.lp(dcsRunway))
-    end
-    ]]
-
-  if iDcsNumber == nil then
-    iDcsNumber = _numberFromHeading(nDcsHeading - veaf.getMagneticDeclination())
+  local closed = _closedRunways[dcsAirbase:getName()]
+  if closed and (closed[iNumber] or closed[iOppositeNumber]) then
+    return nil
   end
 
-  -- Calculate standard runway number (first two digits of heading)
-  local iNumberFromHeading = _numberFromHeading(nDcsHeading)
-
-  -- Calculate the opposite heading
-  local nOppositeHeading = _normalizeHeading(nDcsHeading + 180)
-  local iOppositeNumberFromHeading = _numberFromHeading(nOppositeHeading)
-
-  local iPrimaryNumber = iDcsNumber
-  local iSecondaryNumber = _normalizeNumber(iDcsNumber + 18)
-  local nPrimaryHeading, nSecondaryHeading
-
-  local iFlipThreshold = 4
-  if
-    _numbersOffest(iDcsNumber, iOppositeNumberFromHeading) <= iFlipThreshold
-    or _numbersOffest(iDcsNumber, iNumberFromHeading) > iFlipThreshold
-  then
-    -- If DCS number if close to computed opposite heading, or far from the DCS heading, flip the heading
-    nPrimaryHeading = nOppositeHeading
-    nSecondaryHeading = nDcsHeading
-  else
-    nPrimaryHeading = nDcsHeading
-    nSecondaryHeading = nOppositeHeading
+  local end1 = { Number = iNumber, Heading = nHeading }
+  local end2 = { Number = iOppositeNumber, Heading = nOppositeHeading }
+  if iNumber > iOppositeNumber then
+    end1, end2 = end2, end1
   end
 
-  -- order the runway in ascending numbers
-  local iNumber1 = iPrimaryNumber
-  local nHeading1 = nPrimaryHeading
-  local iNumber2 = iSecondaryNumber
-  local nHeading2 = nSecondaryHeading
-
-  if iPrimaryNumber > iSecondaryNumber then
-    iNumber1 = iSecondaryNumber
-    nHeading1 = nSecondaryHeading
-    iNumber2 = iPrimaryNumber
-    nHeading2 = nPrimaryHeading
-  end
-
-  local this = {
-    [1] = { Number = iNumber1, Heading = nHeading1 },
-    [2] = { Number = iNumber2, Heading = nHeading2 },
-  }
+  local this = { [1] = end1, [2] = end2 }
 
   setmetatable(this, veafAirbaseRunway)
 

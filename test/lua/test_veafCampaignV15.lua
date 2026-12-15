@@ -570,6 +570,7 @@ end
 
 --- Airbases as DCS gives them, with runways of `length` metres and no free stand: a flight starts on the runway.
 local function airfieldsWithRunway(length)
+  veafCampaignOps.runwayLengths = {} -- measured once per airfield: other runways, another measurement
   Airbase.getByName = function(name)
     return {
       getID = function()
@@ -597,6 +598,53 @@ function TestCampaignResources:test_no_aeroplane_leaves_a_field_whose_runway_is_
   luaunit.assertTrue(allowed)
   airfieldsWithRunway(1000)
   luaunit.assertFalse(veafCampaignOps.canTakeOffFrom("red", senaki))
+end
+
+-- CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14 01: at a field with several runways, getRunways() gives element k the length
+-- of runway ceil(k / 2), so the longest runway's may never be given. Ben Gurion (Syria) as DCS gives it, captured
+-- 2026-12-14: its elements say 2588, 2588 and 2696 m; the spawn points at the ends of its 08/26 are 2973 m apart.
+function TestCampaignResources:test_the_longest_runway_is_measured_between_its_spawn_points()
+  start()
+  local senaki = veafCampaign.zones["Senaki"]
+  local function element(course, length, x, z)
+    return { course = course, length = length, position = { x = x, y = 26, z = z } }
+  end
+  local runways = {
+    element(-2.1608216762543, 2588.0436399044, -331339.375, -106248.296875),
+    element(2.6016709804535, 2588.0436399044, -331262.1875, -105231.921875),
+    element(1.7093578577042, 2696.3460020007, -330234.09375, -106307.4921875),
+  }
+  local spawns = {
+    { -332418.59375, -105924.96875 },
+    { -330439.40625, -107779.734375 },
+    { -332059.34375, -105173.0625 },
+    { -330028.78125, -104835.25 },
+    { -330105.8125, -104538.8671875 },
+    { -330619.40625, -107323.53125 },
+  }
+  local parking = {}
+  for _, spawn in ipairs(spawns) do
+    table.insert(parking, { Term_Type = 16, vTerminalPos = { x = spawn[1], y = 26, z = spawn[2] } })
+  end
+  table.insert(parking, { Term_Type = 72, vTerminalPos = { x = -331000, y = 26, z = -106000 } })
+  local parkingCalls = 0
+  Airbase.getByName = function()
+    return {
+      getRunways = function()
+        return runways
+      end,
+      getParking = function()
+        parkingCalls = parkingCalls + 1
+        return parking
+      end,
+    }
+  end
+  luaunit.assertAlmostEquals(veafCampaignOps.runwayLength(senaki), 2973, 2)
+  luaunit.assertAlmostEquals(veafCampaignOps.runwayLength(senaki), 2973, 2)
+  luaunit.assertEquals(parkingCalls, 1, "a runway never changes: measured once")
+  veafCampaignOps.runwayLengths = {}
+  parking = {}
+  luaunit.assertAlmostEquals(veafCampaignOps.runwayLength(senaki), 2696, 1, "no spawn point: each runway's own element")
 end
 
 -- FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 02: MiG-29 spawned under Rex's nose, over the field he was attacking

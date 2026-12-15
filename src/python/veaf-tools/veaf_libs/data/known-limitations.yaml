@@ -1318,12 +1318,35 @@ limitations:
   workaround: |
     Trust the first element and every element's `course`. Name runway k from element 2k - 1, else from its
     course; measure it, and place it when its position is off, between the two runway spawn points on its
-    axis (`veaf_build/dcs_data/airfield_diagrams.py` does both for the website's airfield diagrams).
+    axis (`veaf_build/dcs_data/airfield_diagrams.py` does both for the website's airfield diagrams; in the
+    mission, `veafAirbases.ownRunwayNames` names the runways the ATIS announces, and
+    `veafCampaignOps.runwayLength` measures them between their spawn points).
   cost: |
     Before the fix, the website's diagrams named Ramat David's 09/27 « 11/29 » and drew Ben Gurion's 08/26
-    with 03/21's length. `veafAirbases` corrects the names of a few fields by hand
-    (`_manualRunwayNumberCorrections`); `veafCampaignOps.runwayLength` reads the longest `length`, which can
-    miss a field's longest runway.
+    with 03/21's length. Until CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14, `veafAirbases` corrected the names of
+    14 fields by hand, keyed on courses DCS no longer gives, and numbered a runway wrong at 66 fields of
+    the ten captured theatres; `veafCampaignOps.runwayLength` read the longest `length`, short at 45
+    fields (Ben Gurion 2 696 m for 2 973 m), 9 of them in Normandy under the 1 500 m below which no
+    campaign aeroplane takes off.
+
+- id: ctld-troop-menu-stale-on-zone-change
+  kind: tool
+  area: runtime
+  title: "CTLD's troop menu does not see a troop zone appear, go dark or change sides under a helicopter already on the ground"
+  symptom: |
+    CTLD 2.2.1 rebuilds a grounded player's troop menu on `OnTroopZoneUpdated`, but
+    `registerFOBAsTroopZone`, `unregisterTroopZone` and `setTroopZoneActive` publish no such event.
+    The pilot who builds a FOB and stays landed in it gets no « Load from » entry for it; when an
+    airfield changes hands, a helicopter of the old side already on it keeps the entry (loading is then
+    refused: « This pickup zone is not available to your coalition »), and one of the new side does not
+    get it. The zones themselves are right: measured 2026-12-15 on the vendored `CTLD.lua` under the
+    Lua mocks, the troop zone follows every change of hands `veafTransportMission` makes.
+  workaround: |
+    Take off and land again: the landing rebuilds the menu from the zones as they stand.
+    The fix belongs in VEAF/CTLD (publish `OnTroopZoneUpdated` from those three functions).
+  cost: |
+    Reported twice in campaign sessions as « troops cannot be boarded at a FOB » and « the troop zone
+    keeps serving the old side » (CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14 tickets 03 and 04).
 
 - id: airfield-aircraft-ignores-warehouses-yaml
   kind: tool

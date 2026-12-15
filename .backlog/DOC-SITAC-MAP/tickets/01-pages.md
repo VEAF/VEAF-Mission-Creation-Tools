@@ -1,6 +1,6 @@
 # 01 — the pages, French and English
 
-Status: 🧑 waiting-human
+Status: ✅ done
 
 - Complete `site-map` for a campaign and for any other server, and settle who has real time.
 - Write `pilot/map-controller`: opening the map, side, radar, BRAA, contact cards, IDENT, control zones, radio, commands, tactical notes, what the game master has more.

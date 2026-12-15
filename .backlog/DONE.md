@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [DOC-SITAC-MAP](DOC-SITAC-MAP/PRD.md) · ✅
+
+The map of veaf.org (SITAC) documented as it is today: `site-map` covers a campaign's map and the live map of any server for the pilot, a new page `pilot/map-controller` teaches controllers and game masters step by step, and the mission maker's `GUIDE` keeps only its own facts. Merged on 2026-12-15 (VMCT #1515).
+
 ### [CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14](CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14/PRD.md) · ✅
 
 Four loose ends of the campaign found on 2026-12-14. The ATIS names each runway of a multi-runway field on its own data and the campaign measures every runway between its spawn points (VMCT #1511); `ROLE_CAMPAIGN_MAP` is marked obsolete in the website admin (VEAF/website-2026#307); the CTLD troop menu follows a new FOB and an airfield that changes sides (VEAF/CTLD#375, released in CTLD 2.2.2 and vendored). Closed 2026-12-15.

@@ -1,6 +1,6 @@
 # DOC-SITAC-MAP — the map of veaf.org, documented for pilots and for controllers
 
-Status: 🧑 waiting-human — written on 2026-12-15, waits for David's go to merge
+Status: ✅ done — merged on 2026-12-15 ([VMCT 1515](https://github.com/VEAF/VEAF-Mission-Creation-Tools/pull/1515))
 
 Origin: David, 2026-12-15, before announcing the map on Discord to the pilots, then to the controllers and game masters.
 
@@ -27,7 +27,7 @@ Out of scope: screenshots, in [DOC-SCREENSHOTS-SITAC-RADIO](../DOC-SCREENSHOTS-S
 
 | # | Ticket | Status |
 |---|--------|--------|
-| 01 | [The pages, French and English](tickets/01-pages.md) | 🧑 |
+| 01 | [The pages, French and English](tickets/01-pages.md) | ✅ |
 
 ## Definition of Done
 

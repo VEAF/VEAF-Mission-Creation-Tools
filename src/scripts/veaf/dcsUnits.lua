@@ -18,7 +18,7 @@ dcsUnits = {}
 dcsUnits.Id = "DCSUNITS"
 
 --- Version (provenance: the datamine ref the data was generated from).
-dcsUnits.Version = "datamine-c2e958cb"
+dcsUnits.Version = "datamine-583a4df0"
 
 dcsUnits.logger = veaf.loggers.new(dcsUnits.Id, dcsUnits.LogLevel)
 
@@ -3553,6 +3553,22 @@ dcsUnits.DcsUnitsDatabase = {
       ["Refuelable"] = true,
     },
   },
+  ["F-104G"] = {
+    type = "F-104G",
+    name = "F-104G",
+    kind = "air",
+    category = "Plane",
+    description = "F-104G",
+    attribute = {
+      ["Air"] = true,
+      ["All"] = true,
+      ["Battle airplanes"] = true,
+      ["Multirole fighters"] = true,
+      ["NonAndLightArmoredUnits"] = true,
+      ["NonArmoredUnits"] = true,
+      ["Planes"] = true,
+    },
+  },
   ["F-117A"] = {
     type = "F-117A",
     name = "F-117A",
@@ -3973,6 +3989,14 @@ dcsUnits.DcsUnitsDatabase = {
       ["Planes"] = true,
       ["Refuelable"] = true,
     },
+  },
+  ["F104 ZELL Platform"] = {
+    type = "F104 ZELL Platform",
+    name = "F104 ZELL Platform",
+    kind = "static",
+    category = "Heliport",
+    description = "F104 ZELL Platform",
+    attribute = {},
   },
   ["F4U-1D"] = {
     type = "F4U-1D",

@@ -6,7 +6,7 @@ target aircraft's radio hardware.
 
 <!-- BEGIN generated: source note -->
 > **Source**: [dcs-lua-datamine](https://github.com/Quaggles/dcs-lua-datamine)  
-> Source ref: `c2e958cb9f66e81831974a4238568627dd206526`  
+> Source ref: `583a4df0a806220679a60a4d2b669e9f805cc8ee`  
 > Re-generate with `veaf-build update-dcs-data --radio` after a pin bump.
 <!-- END generated: source note -->
 
@@ -193,6 +193,8 @@ An aircraft with no `human_radio` block enforces no bound: the promotion happens
 | **Christen Eagle II** | `Christen Eagle II` | KY 197A | 118.000 | 140.000 | AM / FM |
 |  |  |  | 220.000 | 390.000 | AM / FM |
 | **F-100D** | `F-100D` | AN/ARC-34 | 225.000 | 399.900 | AM / FM |
+| **F-104G** | `F-104G` | ARC-552 | 225.000 | 399.950 | AM / FM |
+|  |  | TR-3 | 242.000 | 244.000 | AM / FM |
 | **F-14A Late** | `F-14A-135-GR` | UHF AN/ARC-159 | 225.000 | 399.975 | AM / FM |
 |  |  | VHF/UHF AN/ARC-182 | 30.000 | 87.975 | AM / FM |
 |  |  |  | 108.000 | 173.975 | AM / FM |

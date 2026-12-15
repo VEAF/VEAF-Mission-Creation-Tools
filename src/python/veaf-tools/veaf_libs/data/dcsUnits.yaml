@@ -1,7 +1,7 @@
 # DCS units database (type, kind, category, attributes, fuel, countermeasures, decks, shapes,
 # weapon and detection ranges).
 # Generated from https://github.com/Quaggles/dcs-lua-datamine
-# Source ref: c2e958cb9f66e81831974a4238568627dd206526
+# Source ref: 583a4df0a806220679a60a4d2b669e9f805cc8ee
 # Canonical source for src/scripts/veaf/dcsUnits.lua (rendered by veaf-build).
 # Re-run `veaf-build update-dcs-data --units` to regenerate after a pin bump.
 # DO NOT EDIT BY HAND — CI fails if this file drifts from the generator output.
@@ -3230,6 +3230,22 @@ units:
   - Planes
   - Battle airplanes
   fuel_capacity: 3505.4
+- type: F-104G
+  name: F-104G
+  kind: air
+  category: Plane
+  description: F-104G
+  attributes:
+  - Multirole fighters
+  - All
+  - NonAndLightArmoredUnits
+  - NonArmoredUnits
+  - Air
+  - Planes
+  - Battle airplanes
+  fuel_capacity: 2709
+  chaff: 0
+  flare: 0
 - type: F-117A
   name: F-117A
   kind: air
@@ -3677,6 +3693,13 @@ units:
   - AircraftCarrier With Catapult
   landing_categories:
   - AircraftCarrier With Arresting Gear
+- type: F104 ZELL Platform
+  name: F104 ZELL Platform
+  kind: static
+  category: Heliport
+  description: F104 ZELL Platform
+  attributes: []
+  shape_name: F-104G_ZELL_PLATFORM
 - type: F4U-1D
   name: F4U-1D
   kind: air

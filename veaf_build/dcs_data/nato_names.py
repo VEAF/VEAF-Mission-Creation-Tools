@@ -157,7 +157,10 @@ def write_file(table: dict[str, Any], output: Path) -> Path:
     """
     output.mkdir(parents=True, exist_ok=True)
     units = to_website(table)["units"]
-    lines = [f"  {json.dumps(unit_type, ensure_ascii=False)}: {json.dumps(shown, ensure_ascii=False)}" for unit_type, shown in units.items()]
+    lines = [
+        f"  {json.dumps(unit_type, ensure_ascii=False)}: {json.dumps(shown, ensure_ascii=False)}"
+        for unit_type, shown in units.items()
+    ]
     path = output / OUTPUT_NAME
     path.write_text('{"units": {\n' + ",\n".join(lines) + "\n}}\n", encoding="utf-8", newline="\n")
     return path

@@ -145,6 +145,9 @@ In the pilot and game master views, ground units have one icon per family, in th
 | target | other |
 
 Hovering gives the family, the type and the group.
+An air defence unit is named as on the radio: its NATO name (« SA-11 Gadfly »), or its system's usual name (« Hawk »).
+After it, smaller, come its role, its radar's NATO name and its DCS type: « launcher · Fire Dome · SA-11 Buk LN 9A310M1 ».
+The same goes for a loss, and for a weapon's shooter or target ([where these names come from](../../developer/nato-names.en.md)).
 A click opens the coordinates panel: side, family, nearest zone, and "Not detected" for an enemy unit your side has not spotted (game master view).
 A campaign running an older mission may still show a generic icon (truck, shield) for some units.
 

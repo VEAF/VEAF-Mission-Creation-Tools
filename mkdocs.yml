@@ -116,6 +116,7 @@ plugins:
             Capture a map's airbases: Récupérer les aérodromes d'une carte
             SITAC airfield diagrams: Les diagrammes d'aérodromes de la SITAC
             Real airspaces: Les espaces aériens réels
+            NATO names of the air defences: Les noms OTAN des défenses aériennes
             Publish the terrain data: Publier les données de terrain
             References: Références
             CLI Reference: Référence CLI
@@ -243,6 +244,7 @@ nav:
     - Capture a map's airbases: developer/capture-airbases.md
     - SITAC airfield diagrams: developer/airfield-diagrams.md
     - Real airspaces: developer/airspaces.md
+    - NATO names of the air defences: developer/nato-names.md
     - Publish the terrain data: developer/terrain-data.md
     - Mission editing MCP: developer/mission-editing-mcp.md
     - Radio preset projection: developer/radio-preset-projection.md

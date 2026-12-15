@@ -647,9 +647,7 @@ def airfield_diagrams(
 
 @app.command(name="nato-names")
 def nato_names(
-    output: str = typer.Option(
-        "build/nato-names", "--output", help="Folder the nato-names.json file is written to."
-    ),
+    output: str = typer.Option("build/nato-names", "--output", help="Folder the nato-names.json file is written to."),
     verbose: bool = typer.Option(False, help=VERBOSE_HELP),
 ) -> None:
     """Check the NATO names of the air defence types and write the website's file (FEAT-SITAC-NATO-NAMES).

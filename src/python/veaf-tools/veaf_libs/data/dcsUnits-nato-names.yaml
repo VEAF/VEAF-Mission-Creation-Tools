@@ -1,0 +1,702 @@
+# NATO names of the DCS air defence types (FEAT-SITAC-NATO-NAMES).
+#
+# One entry per air defence type of dcsUnits.yaml (category "Air Defence" or attribute "Air Defence"),
+# the database dcsUnits.lua is rendered from. The website's SITAC shows `name` first and the DCS type
+# after it, smaller: a controller says « SA-11 Gadfly », not « SA-11 Buk LN 9A310M1 ».
+# `veaf-build nato-names` checks the table against dcsUnits.yaml and writes the website's file;
+# doc/developer/nato-names.md says how to add an entry.
+#
+# Fields:
+#   type    the DCS unit type, as in dcsUnits.yaml.
+#   name    what is said on the radio: the NATO number and reporting name (« SA-11 Gadfly »), or the
+#           system's usual name when it has none (western systems, guns, generators: « Hawk », « Bofors 40mm »).
+#   nato    true when `name` or `radar` is a NATO designation or reporting name.
+#   role    the unit's job in its site, when it helps: search-radar, track-radar, search-track-radar,
+#           early-warning, launcher, command-post, gun, manpads, rangefinder, searchlight, generator.
+#           Absent for a self-contained system (Tor, Tunguska, Gepard...).
+#   radar   the NATO name of the unit's own radar, when DCS gives one (« Snow Drift », « Flap Lid-A »).
+#   source  a key of `sources` below.
+#   quote   the exact text of the source that carries the name — no name comes from memory:
+#           every word of `name` and `radar` appears in one of the quotes (checked by the tests).
+
+sources:
+  dcs:
+    name: DCS World unit database, DisplayName of the unit type
+    ref: Quaggles/dcs-lua-datamine at the pinned DATAMINE_REF (veaf_build/dcs_data/datamine.py), _G/db/Units/*/<type>.lua
+    note: The same names head the units' DCS encyclopedia articles (MissionEditor/data/scripts/Enc/SAM/*.txt).
+  f14-rwr:
+    name: Heatblur F-14 radar warning receiver script, shipped with DCS World
+    ref: Mods/aircraft/F14/Cockpit/Scripts/RWR/rwr.lua (DCS install, read 2026-12-15; whitespace collapsed)
+    note: DCS names the two early-warning radars by their Soviet designation only; the RWR script gives their NATO names.
+
+units:
+- type: "1L13 EWR"
+  name: "Box Spring"
+  nato: true
+  role: early-warning
+  source: f14-rwr
+  quote: ["OverrideRadar(\"1L13 EWR\", { -- Box Spring"]
+- type: "2S6 Tunguska"
+  name: "SA-19 Grison"
+  nato: true
+  source: dcs
+  quote: ["SAM SA-19 Tunguska \"Grison\""]
+- type: "55G6 EWR"
+  name: "Tall Rack"
+  nato: true
+  role: early-warning
+  source: f14-rwr
+  quote: ["OverrideRadar(\"55G6 EWR\", { -- Tall Rack"]
+- type: "5p73 s-125 ln"
+  name: "SA-3 Goa"
+  nato: true
+  role: launcher
+  source: dcs
+  quote: ["SAM SA-3 S-125 \"Goa\" LN"]
+- type: "Allies_Director"
+  name: "Allies Rangefinder (DRT)"
+  nato: false
+  role: rangefinder
+  source: dcs
+  quote: ["Allies Rangefinder (DRT)"]
+- type: "bofors40"
+  name: "Bofors 40mm"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA Bofors 40mm"]
+- type: "CHAP_IRISTSLM_CP"
+  name: "IRIS-T SLM"
+  nato: false
+  role: command-post
+  source: dcs
+  quote: ["SAM IRIS-T SLM C2 [CH]"]
+- type: "CHAP_IRISTSLM_LN"
+  name: "IRIS-T SLM"
+  nato: false
+  role: launcher
+  source: dcs
+  quote: ["SAM IRIS-T SLM LN [CH]"]
+- type: "CHAP_IRISTSLM_STR"
+  name: "IRIS-T SLM"
+  nato: false
+  role: search-track-radar
+  source: dcs
+  quote: ["SAM IRIS-T SLM STR [CH]"]
+- type: "CHAP_PantsirS1"
+  name: "SA-22 Greyhound"
+  nato: true
+  source: dcs
+  quote: ["SAM SA-22 Pantsir-S1 \"Greyhound\" [CH]"]
+- type: "CHAP_PGZ09"
+  name: "PGZ-09"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["SPAAG PGZ-09 [CH]"]
+- type: "CHAP_TorM2"
+  name: "SA-15 Gauntlet"
+  nato: true
+  source: dcs
+  quote: ["SAM SA-15 Tor M2 \"Gauntlet\" [CH]"]
+- type: "CHAP_Ural4320_ZU232"
+  name: "ZU-23-2 on Ural 4320"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA ZU-23-2 on Ural 4320 [CH]"]
+- type: "Dog Ear radar"
+  name: "Dog Ear"
+  nato: true
+  role: search-radar
+  source: dcs
+  quote: ["MCC-SR Sborka \"Dog Ear\" SR"]
+- type: "flak18"
+  name: "8,8cm Flak 18"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA 8,8cm Flak 18"]
+- type: "flak30"
+  name: "Flak 38 20mm"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA Flak 38 20mm"]
+- type: "flak36"
+  name: "8,8cm Flak 36"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA 8,8cm Flak 36"]
+- type: "flak37"
+  name: "8,8cm Flak 37"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA 8,8cm Flak 37"]
+- type: "flak38"
+  name: "Flak-Vierling 38 Quad 20mm"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA Flak-Vierling 38 Quad 20mm"]
+- type: "flak41"
+  name: "8,8cm Flak 41"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA 8,8cm Flak 41"]
+- type: "Flakscheinwerfer_37"
+  name: "Flakscheinwerfer 37"
+  nato: false
+  role: searchlight
+  source: dcs
+  quote: ["SL Flakscheinwerfer 37"]
+- type: "FPS-117"
+  name: "AN/FPS-117"
+  nato: false
+  role: early-warning
+  source: dcs
+  quote: ["EWR AN/FPS-117 Radar"]
+- type: "FPS-117 Dome"
+  name: "AN/FPS-117 (domed)"
+  nato: false
+  role: early-warning
+  source: dcs
+  quote: ["EWR AN/FPS-117 Radar (domed)"]
+- type: "FPS-117 ECS"
+  name: "AN/FPS-117 ECS"
+  nato: false
+  role: command-post
+  source: dcs
+  quote: ["EWR AN/FPS-117 ECS"]
+- type: "FuMG-401"
+  name: "FuMG-401 Freya LZ"
+  nato: false
+  role: early-warning
+  source: dcs
+  quote: ["EWR FuMG-401 Freya LZ"]
+- type: "FuSe-65"
+  name: "FuSe-65 Würzburg-Riese"
+  nato: false
+  role: early-warning
+  source: dcs
+  quote: ["EWR FuSe-65 Würzburg-Riese"]
+- type: "generator_5i57"
+  name: "Diesel Power Station 5I57A"
+  nato: false
+  role: generator
+  source: dcs
+  quote: ["Diesel Power Station 5I57A"]
+- type: "Gepard"
+  name: "Gepard"
+  nato: false
+  source: dcs
+  quote: ["SPAAA Gepard"]
+- type: "Hawk cwar"
+  name: "Hawk"
+  nato: false
+  role: search-radar
+  source: dcs
+  quote: ["SAM Hawk CWAR AN/MPQ-55"]
+- type: "Hawk ln"
+  name: "Hawk"
+  nato: false
+  role: launcher
+  source: dcs
+  quote: ["SAM Hawk LN M192"]
+- type: "Hawk pcp"
+  name: "Hawk"
+  nato: false
+  role: command-post
+  source: dcs
+  quote: ["SAM Hawk Platoon Command Post (PCP)"]
+- type: "Hawk sr"
+  name: "Hawk"
+  nato: false
+  role: search-radar
+  source: dcs
+  quote: ["SAM Hawk SR (AN/MPQ-50)"]
+- type: "Hawk tr"
+  name: "Hawk"
+  nato: false
+  role: track-radar
+  source: dcs
+  quote: ["SAM Hawk TR (AN/MPQ-46)"]
+- type: "HEMTT_C-RAM_Phalanx"
+  name: "C-RAM"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["LPWS C-RAM"]
+- type: "HL_ZU-23"
+  name: "HL with ZU-23"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["SPAAA HL with ZU-23"]
+- type: "HQ-7_LN_P"
+  name: "HQ-7"
+  nato: false
+  role: launcher
+  source: dcs
+  quote: ["HQ-7 SHORAD TELAR (Player)"]
+- type: "HQ-7_LN_SP"
+  name: "HQ-7B"
+  nato: false
+  role: launcher
+  source: dcs
+  quote: ["HQ-7B SHORAD TELAR"]
+- type: "HQ-7_STR_SP"
+  name: "HQ-7B"
+  nato: false
+  role: search-radar
+  source: dcs
+  quote: ["HQ-7B SHORAD SR"]
+- type: "Igla manpad INS"
+  name: "SA-18 Grouse"
+  nato: true
+  role: manpads
+  source: dcs
+  quote: ["MANPADS SA-18 Igla \"Grouse\" Ins"]
+- type: "KDO_Mod40"
+  name: "Kdo.G.40"
+  nato: false
+  source: dcs
+  quote: ["AAA Kdo.G.40"]
+- type: "KS-19"
+  name: "KS-19 100mm"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA KS-19 100mm"]
+- type: "Kub 1S91 str"
+  name: "SA-6 Gainful"
+  nato: true
+  role: search-track-radar
+  radar: "Straight Flush"
+  source: dcs
+  quote: ["SAM SA-6 Kub \"Straight Flush\" STR", "SAM SA-6 Kub \"Gainful\" TEL"]
+- type: "Kub 2P25 ln"
+  name: "SA-6 Gainful"
+  nato: true
+  role: launcher
+  source: dcs
+  quote: ["SAM SA-6 Kub \"Gainful\" TEL"]
+- type: "M1097 Avenger"
+  name: "Avenger"
+  nato: false
+  source: dcs
+  quote: ["SAM Avenger (Stinger)"]
+- type: "M1_37mm"
+  name: "M1 37mm"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA M1 37mm"]
+- type: "M45_Quadmount"
+  name: "M45 Quadmount HB 12.7mm"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA M45 Quadmount HB 12.7mm"]
+- type: "M48 Chaparral"
+  name: "Chaparral"
+  nato: false
+  source: dcs
+  quote: ["SAM Chaparral M48"]
+- type: "M6 Linebacker"
+  name: "Linebacker"
+  nato: false
+  source: dcs
+  quote: ["SAM Linebacker - Bradley M6"]
+- type: "Maschinensatz_33"
+  name: "Maschinensatz 33"
+  nato: false
+  role: generator
+  source: dcs
+  quote: ["Maschinensatz 33 Gen"]
+- type: "NASAMS_Command_Post"
+  name: "NASAMS"
+  nato: false
+  role: command-post
+  source: dcs
+  quote: ["SAM NASAMS C2"]
+- type: "NASAMS_LN_B"
+  name: "NASAMS"
+  nato: false
+  role: launcher
+  source: dcs
+  quote: ["SAM NASAMS LN AIM-120B"]
+- type: "NASAMS_LN_C"
+  name: "NASAMS"
+  nato: false
+  role: launcher
+  source: dcs
+  quote: ["SAM NASAMS LN AIM-120C"]
+- type: "NASAMS_Radar_MPQ64F1"
+  name: "NASAMS"
+  nato: false
+  role: search-radar
+  source: dcs
+  quote: ["SAM NASAMS SR MPQ64F1"]
+- type: "Osa 9A33 ln"
+  name: "SA-8 Gecko"
+  nato: true
+  source: dcs
+  quote: ["SAM SA-8 Osa \"Gecko\" TEL"]
+- type: "p-19 s-125 sr"
+  name: "Flat Face"
+  nato: true
+  role: search-radar
+  source: dcs
+  quote: ["SAM SA-2/3/5 P19 \"Flat Face\" SR"]
+- type: "P14_SR"
+  name: "SA-5 Gammon"
+  nato: true
+  role: search-radar
+  radar: "Tall King"
+  source: dcs
+  quote: ["SAM SA-5 S-200 P-14 'Tall king' SR", "SAM SA-5 S-200 \"Gammon\" LN"]
+- type: "Patriot AMG"
+  name: "Patriot"
+  nato: false
+  source: dcs
+  quote: ["SAM Patriot CR (AMG AN/MRC-137)"]
+- type: "Patriot cp"
+  name: "Patriot"
+  nato: false
+  role: command-post
+  source: dcs
+  quote: ["SAM Patriot C2 ICC"]
+- type: "Patriot ECS"
+  name: "Patriot"
+  nato: false
+  role: command-post
+  source: dcs
+  quote: ["SAM Patriot ECS"]
+- type: "Patriot EPP"
+  name: "Patriot"
+  nato: false
+  source: dcs
+  quote: ["SAM Patriot EPP-III"]
+- type: "Patriot ln"
+  name: "Patriot"
+  nato: false
+  role: launcher
+  source: dcs
+  quote: ["SAM Patriot LN"]
+- type: "Patriot str"
+  name: "Patriot"
+  nato: false
+  role: search-track-radar
+  source: dcs
+  quote: ["SAM Patriot STR"]
+- type: "QF_37_AA"
+  name: "QF 3.7\""
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA QF 3.7\""]
+- type: "rapier_fsa_blindfire_radar"
+  name: "Rapier"
+  nato: false
+  role: track-radar
+  source: dcs
+  quote: ["SAM Rapier Blindfire TR"]
+- type: "rapier_fsa_launcher"
+  name: "Rapier"
+  nato: false
+  role: launcher
+  source: dcs
+  quote: ["SAM Rapier LN"]
+- type: "rapier_fsa_optical_tracker_unit"
+  name: "Rapier"
+  nato: false
+  source: dcs
+  quote: ["SAM Rapier Tracker"]
+- type: "RD_75"
+  name: "SA-2 Guideline"
+  nato: true
+  role: rangefinder
+  source: dcs
+  quote: ["SAM SA-2 S-75 RD-75 Amazonka RF", "SAM SA-2 S-75 \"Guideline\" LN"]
+- type: "RLS_19J6"
+  name: "SA-5 Gammon"
+  nato: true
+  role: search-radar
+  radar: "Tin Shield"
+  source: dcs
+  quote: ["SAM SA-5 S-200 ST-68U \"Tin Shield\" SR", "SAM SA-5 S-200 \"Gammon\" LN"]
+- type: "Roland ADS"
+  name: "Roland"
+  nato: false
+  source: dcs
+  quote: ["SAM Roland ADS"]
+- type: "Roland Radar"
+  name: "Roland"
+  nato: false
+  role: search-radar
+  source: dcs
+  quote: ["SAM Roland EWR"]
+- type: "RPC_5N62V"
+  name: "SA-5 Gammon"
+  nato: true
+  role: track-radar
+  radar: "Square Pair"
+  source: dcs
+  quote: ["SAM SA-5 S-200 \"Square Pair\" TR", "SAM SA-5 S-200 \"Gammon\" LN"]
+- type: "S-200_Launcher"
+  name: "SA-5 Gammon"
+  nato: true
+  role: launcher
+  source: dcs
+  quote: ["SAM SA-5 S-200 \"Gammon\" LN"]
+- type: "S-300PS 40B6M tr"
+  name: "SA-10 Grumble"
+  nato: true
+  role: track-radar
+  radar: "Flap Lid-A"
+  source: dcs
+  quote: ["SAM SA-10 S-300 \"Grumble\" Flap Lid-A TR"]
+- type: "S-300PS 40B6MD sr"
+  name: "SA-10 Grumble"
+  nato: true
+  role: search-radar
+  radar: "Clam Shell"
+  source: dcs
+  quote: ["SAM SA-10 S-300 \"Grumble\" Clam Shell SR"]
+- type: "S-300PS 40B6MD sr_19J6"
+  name: "SA-10 Grumble"
+  nato: true
+  role: search-radar
+  radar: "Tin Shield"
+  source: dcs
+  quote: ["SAM SA-10 S-300 \"Grumble\" Tin Shield SR"]
+- type: "S-300PS 54K6 cp"
+  name: "SA-10 Grumble"
+  nato: true
+  role: command-post
+  source: dcs
+  quote: ["SAM SA-10 S-300 \"Grumble\" C2"]
+- type: "S-300PS 5H63C 30H6_tr"
+  name: "SA-10 Grumble"
+  nato: true
+  role: track-radar
+  radar: "Flap Lid-B"
+  source: dcs
+  quote: ["SAM SA-10 S-300 \"Grumble\" Flap Lid-B TR"]
+- type: "S-300PS 5P85C ln"
+  name: "SA-10 Grumble"
+  nato: true
+  role: launcher
+  source: dcs
+  quote: ["SAM SA-10 S-300 \"Grumble\" TEL C"]
+- type: "S-300PS 5P85D ln"
+  name: "SA-10 Grumble"
+  nato: true
+  role: launcher
+  source: dcs
+  quote: ["SAM SA-10 S-300 \"Grumble\" TEL D"]
+- type: "S-300PS 64H6E sr"
+  name: "SA-10 Grumble"
+  nato: true
+  role: search-radar
+  radar: "Big Bird"
+  source: dcs
+  quote: ["SAM SA-10 S-300 \"Grumble\" Big Bird SR"]
+- type: "S-60_Type59_Artillery"
+  name: "S-60 57mm"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA S-60 57mm"]
+- type: "S_75M_Volhov"
+  name: "SA-2 Guideline"
+  nato: true
+  role: launcher
+  source: dcs
+  quote: ["SAM SA-2 S-75 \"Guideline\" LN"]
+- type: "SA-11 Buk CC 9S470M1"
+  name: "SA-11 Gadfly"
+  nato: true
+  role: command-post
+  source: dcs
+  quote: ["SAM SA-11 Buk \"Gadfly\" C2"]
+- type: "SA-11 Buk LN 9A310M1"
+  name: "SA-11 Gadfly"
+  nato: true
+  role: launcher
+  radar: "Fire Dome"
+  source: dcs
+  quote: ["SAM SA-11 Buk \"Gadfly\" Fire Dome TEL"]
+- type: "SA-11 Buk SR 9S18M1"
+  name: "SA-11 Gadfly"
+  nato: true
+  role: search-radar
+  radar: "Snow Drift"
+  source: dcs
+  quote: ["SAM SA-11 Buk \"Gadfly\" Snow Drift SR"]
+- type: "SA-18 Igla comm"
+  name: "SA-18 Grouse"
+  nato: true
+  role: command-post
+  source: dcs
+  quote: ["MANPADS SA-18 Igla \"Grouse\" C2"]
+- type: "SA-18 Igla manpad"
+  name: "SA-18 Grouse"
+  nato: true
+  role: manpads
+  source: dcs
+  quote: ["MANPADS SA-18 Igla \"Grouse\""]
+- type: "SA-18 Igla-S comm"
+  name: "SA-18 Grouse"
+  nato: true
+  role: command-post
+  source: dcs
+  quote: ["MANPADS SA-18 Igla-S \"Grouse\" C2"]
+- type: "SA-18 Igla-S manpad"
+  name: "SA-18 Grouse"
+  nato: true
+  role: manpads
+  source: dcs
+  quote: ["MANPADS SA-18 Igla-S \"Grouse\""]
+- type: "snr s-125 tr"
+  name: "SA-3 Goa"
+  nato: true
+  role: track-radar
+  radar: "Low Blow"
+  source: dcs
+  quote: ["SAM SA-3 S-125 \"Low Blow\" TR", "SAM SA-3 S-125 \"Goa\" LN"]
+- type: "SNR_75V"
+  name: "SA-2 Guideline"
+  nato: true
+  role: track-radar
+  radar: "Fan Song"
+  source: dcs
+  quote: ["SAM SA-2 S-75 \"Fan Song\" TR", "SAM SA-2 S-75 \"Guideline\" LN"]
+- type: "Soldier stinger"
+  name: "Stinger"
+  nato: false
+  role: manpads
+  source: dcs
+  quote: ["MANPADS Stinger"]
+- type: "SON_9"
+  name: "Fire Can"
+  nato: true
+  role: track-radar
+  source: dcs
+  quote: ["AAA Fire Can SON-9"]
+- type: "Stinger comm"
+  name: "Stinger"
+  nato: false
+  role: command-post
+  source: dcs
+  quote: ["MANPADS Stinger C2"]
+- type: "Stinger comm dsr"
+  name: "Stinger"
+  nato: false
+  role: command-post
+  source: dcs
+  quote: ["MANPADS Stinger C2 Desert"]
+- type: "Strela-1 9P31"
+  name: "SA-9 Gaskin"
+  nato: true
+  source: dcs
+  quote: ["SAM SA-9 Strela 1 \"Gaskin\" TEL"]
+- type: "Strela-10M3"
+  name: "SA-13 Gopher"
+  nato: true
+  source: dcs
+  quote: ["SAM SA-13 Strela 10M3 \"Gopher\" TEL"]
+- type: "Tor 9A331"
+  name: "SA-15 Gauntlet"
+  nato: true
+  source: dcs
+  quote: ["SAM SA-15 Tor \"Gauntlet\""]
+- type: "tt_ZU-23"
+  name: "LC with ZU-23"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["SPAAA LC with ZU-23"]
+- type: "Type_3_80mm_AA"
+  name: "80mm Type 3 Flak"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA 80mm Type 3 Flak"]
+- type: "Type_88_75mm_AA"
+  name: "75mm Type 88 Flak"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA 75mm Type 88 Flak"]
+- type: "Type_94_25mm_AA_Truck"
+  name: "25mm x 2 Type 94 Truck"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA 25mm x 2 Type 94 Truck"]
+- type: "Type_96_25mm_AA"
+  name: "25mm x 2 Type 96"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA 25mm x 2 Type 96"]
+- type: "Ural-375 ZU-23"
+  name: "ZU-23 on Ural-4320"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA ZU-23 on Ural-4320"]
+- type: "Ural-375 ZU-23 Insurgent"
+  name: "ZU-23 on Ural-4320 Insurgent"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA ZU-23 on Ural-4320 Insurgent"]
+- type: "Vulcan"
+  name: "Vulcan M163"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["SPAAA Vulcan M163"]
+- type: "ZSU-23-4 Shilka"
+  name: "ZSU-23-4 Shilka"
+  nato: true
+  role: gun
+  radar: "Gun Dish"
+  source: dcs
+  quote: ["SPAAA ZSU-23-4 Shilka \"Gun Dish\""]
+- type: "ZSU_57_2"
+  name: "ZSU-57-2"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["SPAAA ZSU-57-2"]
+- type: "ZU-23 Closed Insurgent"
+  name: "ZU-23 Insurgent Closed Emplacement"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA ZU-23 Insurgent Closed Emplacement"]
+- type: "ZU-23 Emplacement"
+  name: "ZU-23 Emplacement"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA ZU-23 Emplacement"]
+- type: "ZU-23 Emplacement Closed"
+  name: "ZU-23 Closed Emplacement"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA ZU-23 Closed Emplacement"]
+- type: "ZU-23 Insurgent"
+  name: "ZU-23 Insurgent Emplacement"
+  nato: false
+  role: gun
+  source: dcs
+  quote: ["AAA ZU-23 Insurgent Emplacement"]

@@ -645,6 +645,31 @@ def airfield_diagrams(
     console.print(f"[green]✓ {len(written)} airfield file(s) → {output}[/green]")
 
 
+@app.command(name="nato-names")
+def nato_names(
+    output: str = typer.Option(
+        "build/nato-names", "--output", help="Folder the nato-names.json file is written to."
+    ),
+    verbose: bool = typer.Option(False, help=VERBOSE_HELP),
+) -> None:
+    """Check the NATO names of the air defence types and write the website's file (FEAT-SITAC-NATO-NAMES).
+
+    The table is veaf_libs/data/dcsUnits-nato-names.yaml. See doc/developer/nato-names.md.
+    """
+    logger.set_verbose(verbose)
+    from veaf_build.dcs_data import nato_names as names
+
+    table = names.load_table()
+    errors = names.check(table, names.air_defence_types())
+    if errors:
+        for error in errors:
+            console.print(f"[red]✗ {error}[/red]")
+        raise typer.Exit(1)
+    path = names.write_file(table, Path(output))
+    named = sum(1 for entry in table["units"] if entry["nato"])
+    console.print(f"[green]✓ {len(table['units'])} types, {named} with a NATO name → {path}[/green]")
+
+
 @app.command(name="airspaces")
 def airspaces(
     theatre: list[str] = typer.Option([], "--theatre", help="A theatre to write (repeatable; default: every one)."),

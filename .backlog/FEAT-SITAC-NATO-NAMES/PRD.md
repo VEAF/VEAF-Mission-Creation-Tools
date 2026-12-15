@@ -1,6 +1,6 @@
 # FEAT-SITAC-NATO-NAMES — NATO names for the air defences on the SITAC
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 David, 2026-12-14: « il faudrait une table de correspondance pour avoir la dénomination OTAN des SAM ».
 

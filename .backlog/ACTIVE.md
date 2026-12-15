@@ -6,6 +6,10 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
+### [CHORE-WEBSITE-CI-AND-TAILWIND](CHORE-WEBSITE-CI-AND-TAILWIND/PRD.md) · 🔄
+
+The website's CI builds the images and runs no test, no ruff, no linter; 4 ruff errors sit on `main`, eslint is not installed; and tailwind 4 was held back from the Dependabot batch (#305). Found on 2026-12-15; implementation started the same day.
+
 ### [FEAT-SITAC-NATO-NAMES](FEAT-SITAC-NATO-NAMES/PRD.md) · 🧑
 
 A table from DCS air defence types to their NATO names (« SA-11 Gadfly »), shown on the SITAC before the DCS type. Asked by David (2026-12-14); VMCT #1508 and VEAF/website-2026#303 merged and deployed on 2026-12-15. Waiting for David's check on the live SITAC.

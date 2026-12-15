@@ -4,9 +4,9 @@
 
 Lots written up and ready to take.
 
-### [CHORE-WEBSITE-CI-AND-TAILWIND](CHORE-WEBSITE-CI-AND-TAILWIND/PRD.md) · ⬜
+### [CHORE-BUMP-AIEN-1-5](CHORE-BUMP-AIEN-1-5/PRD.md) · ⬜
 
-The website's CI builds the images and runs no test, no ruff, no linter; 4 ruff errors sit on `main`, eslint is not installed; and tailwind 4 was held back from the Dependabot batch (#305). Found on 2026-12-15.
+Issue #1442: bump AIEN from 1.4.0191 to 1.5.0.0201 (on in seven Open Training missions), and drop the `hercules` entry of `vendored.yaml`, which watches a `Hercules_Cargo.lua` VMCT no longer ships. Decided by David (2026-12-15).
 
 ### [FIX-DOC-REVIEW-CODE-DEFECTS](FIX-DOC-REVIEW-CODE-DEFECTS/PRD.md) · ⬜
 

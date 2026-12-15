@@ -6,9 +6,9 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
-### [FEAT-SITAC-LIVE-FEEDBACK](FEAT-SITAC-LIVE-FEEDBACK/PRD.md) · 🔄
+### [FEAT-SITAC-LIVE-FEEDBACK](FEAT-SITAC-LIVE-FEEDBACK/PRD.md) · 🧑
 
-David's first evening on the live map of the Open Training Syria (2026-12-15): the side and the profile to choose, enemies named by their type only, the airfields shown in their side's colour, airspaces in green, orange and white, commands that say what they did, and tactical notes in place of the tasks outside a campaign. Written in the three repositories on 2026-12-15; then waits for the deployment and David's check in game.
+David's first evening on the live map of the Open Training Syria (2026-12-15): the side and the profile to choose, enemies named by their type only, the airfields shown in their side's colour, airspaces in green, orange and white, commands that say what they did, and tactical notes in place of the tasks outside a campaign. Written and reviewed in the three repositories on 2026-12-15; waits for the deployment and David's check in game.
 
 ### [FEAT-SITAC-LIVE-ANY-MISSION](FEAT-SITAC-LIVE-ANY-MISSION/PRD.md) · 🔄
 

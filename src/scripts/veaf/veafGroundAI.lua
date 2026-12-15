@@ -444,6 +444,8 @@ ArtilleryUnitHandler.OrderSpec = {
       apply = function(options, value)
         if veaf.computeLLFromString(value) then -- check target string validity
           options.target = value
+        else
+          return false
         end
       end,
     },
@@ -453,12 +455,14 @@ ArtilleryUnitHandler.OrderSpec = {
       keys = { "shells" },
       apply = function(options, value)
         options.shells = veaf.getRandomizableNumeric(value)
+        return options.shells ~= nil
       end,
     },
     {
       keys = { "radius" },
       apply = function(options, value)
         options.radius = veaf.getRandomizableNumeric(value)
+        return options.radius ~= nil
       end,
     },
     -- The correction, as the artillery convention writes it: three digits of true bearing followed by
@@ -469,6 +473,7 @@ ArtilleryUnitHandler.OrderSpec = {
       keys = { "correction" },
       apply = function(options, value)
         options.correction = ArtilleryUnitHandler.parseCorrection(value)
+        return options.correction ~= nil
       end,
     },
   },
@@ -3155,7 +3160,10 @@ veafGroundAI.MarkerSpec = {
         options.orderVerb = ArtilleryUnitHandler.VERB_FIRE_FORAIM
         -- Validee a la lecture, comme `target` : une chaine que le lecteur de coordonnees ne sait pas
         -- lire ne doit jamais atteindre un canon. Une valeur absente reste absente.
-        if value and value ~= "" and veaf.computeLLFromString(value) then
+        if value and value ~= "" then
+          if not veaf.computeLLFromString(value) then
+            return false
+          end
           options.target = value
         end
       end,
@@ -3167,7 +3175,10 @@ veafGroundAI.MarkerSpec = {
         options.orderVerb = ArtilleryUnitHandler.VERB_FIRE_FOREFFECT
         -- `fire` sans cible retire au dernier point vise : l'absence de valeur est un cas normal ici,
         -- pas une erreur.
-        if value and value ~= "" and veaf.computeLLFromString(value) then
+        if value and value ~= "" then
+          if not veaf.computeLLFromString(value) then
+            return false
+          end
           options.target = value
         end
       end,
@@ -3179,6 +3190,7 @@ veafGroundAI.MarkerSpec = {
         options.verb = veafGroundAI.VERB_ORDER
         options.orderVerb = ArtilleryUnitHandler.VERB_CORRECT
         options.correction = ArtilleryUnitHandler.parseCorrection(value)
+        return options.correction ~= nil
       end,
     },
 
@@ -3186,7 +3198,10 @@ veafGroundAI.MarkerSpec = {
     {
       keys = { "target" },
       apply = function(options, value)
-        if value and value ~= "" and veaf.computeLLFromString(value) then
+        if value and value ~= "" then
+          if not veaf.computeLLFromString(value) then
+            return false
+          end
           options.target = value
         end
       end,
@@ -3195,12 +3210,14 @@ veafGroundAI.MarkerSpec = {
       keys = { "shells" },
       apply = function(options, value)
         options.shells = veaf.getRandomizableNumeric(value)
+        return options.shells ~= nil
       end,
     },
     {
       keys = { "radius" },
       apply = function(options, value)
         options.radius = veaf.getRandomizableNumeric(value)
+        return options.radius ~= nil
       end,
     },
   },

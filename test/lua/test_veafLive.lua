@@ -595,6 +595,28 @@ end
 function TestLive:test_the_notes_of_another_map_are_not_drawn()
   self:setNotes({ noteOf("1") }, "Nowhere")
   luaunit.assertEquals(#self.marks, 0)
+  -- nor do they erase this map's, nor stop the mission from asking for them
+  self:setNotes({ noteOf("2") })
+  luaunit.assertFalse(self:setNotes({ noteOf("1") }, "Nowhere"))
+  luaunit.assertEquals({ #self.marks, #self.removed }, { 1, 0 })
+end
+
+function TestLive:test_a_set_is_answered_by_what_became_of_it()
+  local theatre = env.mission.theatre
+  local function answerTo(changes)
+    local request = { id = "n1", theatre = theatre, first = true, last = true, notes = { noteOf("1") } }
+    for field, value in pairs(changes) do
+      request[field] = value
+    end
+    veafLive.setNotes(request)
+    local answers = self:sentOf("campaignActionResult")
+    return answers[#answers]
+  end
+  luaunit.assertNil(answerTo({ last = false }))
+  luaunit.assertEquals({ answerTo({}).id, answerTo({}).ok }, { "n1", true })
+  luaunit.assertFalse(answerTo({ theatre = "Nowhere" }).ok)
+  veafLive.setProvider({})
+  luaunit.assertFalse(answerTo({}).ok)
 end
 
 function TestLive:test_a_campaign_draws_no_note()

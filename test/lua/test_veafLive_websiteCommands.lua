@@ -23,6 +23,7 @@ for _, module in ipairs({
   "veafMove",
   "veafShortcuts",
   "veafLive",
+  "veafGroundAI",
 }) do
   dofile(src .. "/" .. module .. ".lua")
 end
@@ -117,6 +118,24 @@ function TestWebsiteCommands:test_an_unreadable_value_is_refused_with_its_name()
     luaunit.assertStrContains(answer.message, parameter)
   end
   luaunit.assertEquals(#self.explosions, 0)
+end
+
+function TestWebsiteCommands:test_an_order_to_the_artillery_with_an_unreadable_value_is_refused()
+  for _, order in ipairs({ "fire nowhere", "aim nowhere", "fire, target nowhere", "correct 12", "fire, shells many", "fire, radius wide" }) do
+    veaf.commandJournal = { text = "_gc arty-1, " .. order, told = {} }
+    local options = veafGroundAI.markTextAnalysis(nil, nil, veaf.commandJournal.text)
+    local refused = veaf.commandJournal.refused
+    veaf.commandJournal = nil
+    luaunit.assertNil(options, order)
+    luaunit.assertStrContains(refused, veaf.trim(order:match("[^,]+$")))
+    -- on the F10 map, the order is read as it always was
+    luaunit.assertNotNil(veafGroundAI.markTextAnalysis(nil, nil, "_gc arty-1, " .. order), order)
+  end
+end
+
+function TestWebsiteCommands:test_a_smoke_of_no_known_colour_is_refused()
+  luaunit.assertStrContains(self:ask("_spawn smoke, color mauve").message, "color mauve")
+  luaunit.assertTrue(self:ask("_spawn smoke, color green").ok)
 end
 
 function TestWebsiteCommands:test_an_option_with_no_value_keeps_its_default()

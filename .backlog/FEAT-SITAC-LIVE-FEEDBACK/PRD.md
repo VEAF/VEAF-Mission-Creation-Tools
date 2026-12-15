@@ -1,6 +1,8 @@
 # FEAT-SITAC-LIVE-FEEDBACK — the live map of a server, after its first evening
 
-Status: 🔄 in-progress
+Status: 🧑 waiting-human — the deployment, then David's check in game
+
+Pull requests: [VMCT 1514](https://github.com/VEAF/VEAF-Mission-Creation-Tools/pull/1514), [bot 28](https://github.com/VEAF/DCSServerBot/pull/28), [website 309](https://github.com/VEAF/website-2026/pull/309).
 
 David, 2026-12-15, on the live map of the Open Training Syria (Public 2), the day FEAT-SITAC-LIVE-ANY-MISSION was deployed.
 

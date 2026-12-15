@@ -160,6 +160,8 @@ veafSpawn.ParameterRules = {
         options.smokeColor = trigger.smokeColor.Blue
       elseif val:lower() == "white" then
         options.smokeColor = trigger.smokeColor.White
+      elseif options.smoke then
+        return false
       end
     end,
   },

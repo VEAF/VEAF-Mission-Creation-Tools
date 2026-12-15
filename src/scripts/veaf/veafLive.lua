@@ -957,17 +957,30 @@ end
 
 --- The whole set of the notes of this server, from the bot: those not drawn yet are, those changed are drawn again, and
 --- those missing from the set are erased. The bot sends it when the mission asks, and each time the website changes it,
---- in one message or more. Notes of another map, and every note while a campaign runs (it has its own tasks), are left out.
---- @param request table `{ theatre, first, last, notes = { { id, side, kind, text, author, lat, lon } } }`
+--- in one message or more. A set of another map changes nothing here; while a campaign runs (it has its own tasks), every
+--- note is left out. The last message of a set is answered (`campaignActionResult`) when it carries an `id`: the website
+--- then says the note is on the F10 map only when it is.
+--- @param request table `{ id, theatre, first, last, notes = { { id, side, kind, text, author, lat, lon } } }`
 --- @return boolean true when the set is whole and drawn
 function veafLive.setNotes(request)
   if type(request) ~= "table" then
     return false
   end
+  local drawn = request.theatre == env.mission.theatre and veafLive.takeNotes(request)
+  if request.last and request.id then
+    veafLive.sendToBot({ command = "campaignActionResult", id = request.id, ok = drawn })
+  end
+  return drawn
+end
+
+--- Take a message of this map's notes, and draw the set once whole: see `setNotes`.
+--- @param request table
+--- @return boolean true when the set is whole and drawn
+function veafLive.takeNotes(request)
   if request.first then
     incomingNotes = {}
   end
-  local ours = request.theatre == env.mission.theatre and veafLive.activeProvider() == nil
+  local ours = veafLive.activeProvider() == nil
   for _, note in ipairs(ours and type(request.notes) == "table" and request.notes or {}) do
     if type(note) == "table" and note.id then
       table.insert(incomingNotes, note)
@@ -992,7 +1005,7 @@ function veafLive.setNotes(request)
       veafLive.notes[id] = nil
     end
   end
-  return true
+  return ours
 end
 
 --- Ask the bot for this server's notes (`campaignMissionStarted`), again until it answers or `NOTES_ASKS` is reached.

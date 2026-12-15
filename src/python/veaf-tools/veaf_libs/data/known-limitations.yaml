@@ -2883,6 +2883,19 @@ limitations:
     (`veafCampaign.GUN_THREAT`), an estimation that is short for a 57 mm or a 100 mm gun.
   workaround: |
     None needed in flight: a site the players come near wakes, and its circle appears with it.
+- id: dcs-units-name-misses-single-quoted-display-names
+  kind: tool
+  area: pipeline
+  title: "`dcsUnits.yaml` gives 37 unit types a stale name: the generator does not read a DCS `DisplayName` written between single quotes"
+  symptom: |
+    `veaf-build update-dcs-data --units` reads a type's `DisplayName` with a pattern that only matches double quotes.
+    DCS writes the names that hold a double quote between single quotes (`DisplayName = 'SAM SA-11 Buk "Gadfly" Fire Dome TEL'`):
+    for those 37 types at the pinned datamine ref, the generator falls back on `Name` or the type, and `dcsUnits.yaml`,
+    `dcsUnits.lua` and the MCP `list_unit_types` carry an older name (« SA-11 Buk LN 9A310M1 », « Kub 1S91 str »).
+    Found by FEAT-SITAC-NATO-NAMES (2026-12-15), which quotes the right names from the datamine itself.
+  workaround: |
+    Use the type, not the name: the type is right. For the NATO name of an air defence type, read
+    `veaf_libs/data/dcsUnits-nato-names.yaml`.
 - id: veaf-servers-sanitize-os
   kind: dcs
   area: scripting

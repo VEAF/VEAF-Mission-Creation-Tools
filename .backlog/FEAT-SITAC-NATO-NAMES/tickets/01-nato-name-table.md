@@ -1,6 +1,6 @@
 # 01 — A table from DCS type to NATO name
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 Repositories: VMCT (the table, from `dcsUnits.lua`), `VEAF/website-2026` (where it shows).
 
 1. A table from each DCS air defence type (launchers, radars, command posts, AAA) to its NATO reporting name and number (« SA-11 Gadfly », « SA-6 Gainful », « ZSU-23-4 Shilka »), with the unit's role (search radar, track radar, launcher) where it helps. Source every entry (DCS encyclopedia or a cited reference), no name from memory. One home only: generated or checked in VMCT next to `dcsUnits.lua`, shipped to the website as a data file, as the airfield and airspace files are.

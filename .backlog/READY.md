@@ -8,10 +8,6 @@ Lots written up and ready to take.
 
 The SITAC's real time (radar, contact cards, transponder, BRAA, radio, actions) on any VEAF server running a VMCT mission, not only the campaign: the live feed moves out of `veafCampaign` into a module every mission loads, the bot serves it per server, the website gets a live map per server. Real time only, no `sitac` block (David, 2026-12-14). Starts by measuring the feed's cost on a full Open Training mission.
 
-### [FEAT-SITAC-NATO-NAMES](FEAT-SITAC-NATO-NAMES/PRD.md) · ⬜
-
-A table from DCS air defence types to their NATO names (« SA-11 Gadfly »), shown on the SITAC before the DCS type. Asked by David (2026-12-14).
-
 ### [FEAT-AWACS-EPLRS-IN-EDITOR](FEAT-AWACS-EPLRS-IN-EDITOR/PRD.md) · ⬜
 
 An AWACS placed by hand in the Mission Editor may lack « EPLRS(on) », which David believes the F-16 and F/A-18 datalinks need. Measure it in game first; if confirmed, a known limitation and a warning from `mission build`. Spawned AWACS already have it. Asked by David (2026-12-14).

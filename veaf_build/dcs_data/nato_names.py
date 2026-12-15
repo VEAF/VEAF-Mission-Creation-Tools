@@ -75,7 +75,15 @@ def air_defence_types(path: Path = DEFAULT_UNITS) -> list[str]:
 
 
 def _entry_errors(entry: dict[str, Any], sources: dict[str, Any]) -> list[str]:
-    """The faults of one entry of the table."""
+    """The faults of one entry of the table.
+
+    Args:
+        entry: One item of the table's ``units`` list.
+        sources: The table's ``sources``, by key.
+
+    Returns:
+        One line per fault, empty when the entry is sound.
+    """
     unit_type = entry.get("type")
     errors = [f"{unit_type}: unknown field {field!r}" for field in sorted(set(entry) - _FIELDS)]
     if not isinstance(entry.get("name"), str) or not entry["name"].strip():

@@ -149,7 +149,8 @@ luaunit.assertIsTrue(ok, err)
 | `test_veafCacheManager.lua` | Cache get/set/invalidate |
 | `test_veafScheduler.lua` | Native-timer scheduler: repetition, stop time, a failing task |
 | `test_skynetIadsUtils.lua` | Vendored Skynet's own scheduler: an overdue first run is armed for the next tick, and repetition, stop time and cancellation are unchanged |
-| `test_veafLive.lua` | Live feed of a mission with no campaign: lease, players, AI aircraft, ground passes in batches, website action |
+| `test_veafLive.lua` | Live feed of a mission with no campaign: lease, players, AI aircraft, ground passes in batches, website action, airfields' sides, tactical notes drawn again at load |
+| `test_veafLive_websiteCommands.lua` | Website commands in a mission with no campaign, through the real interpreter: every request answered, an unreadable parameter refused |
 | `test_veafMath.lua` | Unit conversions, vectors, coordinate shapes, deep copy |
 | `test_veafGeo.lua` | Coordinate text output, zones, average positions, polygons |
 | `test_veafGeo_ported.lua` | Geometry ported off MiST: random point in a circle, units in a circular zone, heading, zone drawing |

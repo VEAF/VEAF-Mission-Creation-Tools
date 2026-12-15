@@ -48,9 +48,13 @@ Vous n'avez rien à configurer.
 - La carte montre les avions des joueurs chaque seconde, et les avions IA, les unités au sol et les navires toutes les 3 s.
 - Les contrôleurs y ont le radar, les fiches de contact, le transpondeur, les lignes BRAA, la radio et les actions, comme sur une carte de campagne.
   Ils travaillent sur le site, jamais dans LotATC.
-- Le contrôleur voit le camp bleu : ses avions et ce que ses radars détectent.
-  Un avion IA ou une unité au sol ennemis que les radars bleus ne voient pas n'arrivent jamais dans son navigateur.
-  Les pilotes humains des deux camps, eux, s'affichent toujours, sans le carburant ni l'armement des pilotes rouges.
+- Le contrôleur et le game master choisissent leur camp, bleu ou rouge, dans la barre du haut ; les pilotes restent côté bleu.
+  Le contrôleur voit les avions de ce camp et ce que ses radars détectent.
+  Un avion IA ou une unité au sol ennemis que ces radars ne voient pas n'arrivent jamais dans son navigateur.
+  Les pilotes humains des deux camps, eux, s'affichent toujours, sans le carburant ni l'armement des pilotes ennemis.
+- Un ennemi est nommé par son type, jamais par son groupe : un groupe « SA-6 nord » en dirait trop.
+  Seul le game master lit le nom du groupe, dans la fiche qu'un clic ouvre.
+- Les aérodromes s'affichent dans la couleur du camp qui les tient ; au-dessous du profil « Maître de jeu », seuls ceux de votre camp sont visibles.
 - L'accès suit le mot de passe du serveur : un serveur privé est réservé aux cadets et aux membres, un serveur public est ouvert à tout compte connecté.
 
 Ce que ça coûte à la mission :
@@ -62,6 +66,18 @@ Ce que ça coûte à la mission :
 
 Une [campagne persistante](PERSISTENT_CAMPAIGN.md#realtime) en montre plus : les zones, la ligne de front, les convois, l'économie et l'historique des sauvegardes.
 Hors campagne, la carte ne montre que le temps réel.
+
+#### Les notes tactiques {#tactical-notes}
+
+Hors campagne, elles remplacent les tâches de campagne.
+
+- Un contrôleur ou un game master fait un clic droit sur la carte, choisit un type (attaquer, capturer, ravitailler, défendre ou note libre) et écrit un texte.
+- Les joueurs du même camp lisent la note sur le site et sur la carte F10. L'IA n'en fait rien.
+- N'importe quel contrôleur du camp peut la modifier ou la supprimer, dans le panneau **Notes**.
+- La note reste après un redémarrage de la mission, jusqu'à ce que quelqu'un la supprime. La mission la redessine sur la carte F10 à son chargement.
+- Une note appartient à un serveur et à un théâtre : si le serveur charge une mission sur une autre carte, elle ne s'affiche pas. Elle revient avec son théâtre.
+- Un camp garde 50 notes au plus.
+- Quand une campagne tourne sur le serveur, les notes ne sont pas dessinées : la campagne a ses propres tâches.
 
 ---
 

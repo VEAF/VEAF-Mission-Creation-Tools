@@ -113,7 +113,7 @@ the same values positionally, from `_MODULE_INIT_PARAMS` and its per-module bran
 - **`CAMPAIGNOPS`, `CAMPAIGNECO` and `CAMPAIGNOBJ` are in neither list, and are not libraries.** `veafCampaign.initialize()` starts them in a persistent campaign (FEAT-DYNAMIC-CAMPAIGN), so the mission's configuration only ever names `CAMPAIGN`. The test declares them in `STARTED_BY_A_MODULE`.
 - **`AIRSPAWN`, `GEO`, `I18N`, `LIVE`, `MATH`, `REACTIVEZONE`, `SCHEDULER`, `SPAWNER` are in neither list.** They are libraries: they
   publish their functions when their file loads — onto `veaf.*`, or on their own table for
-  `veafAircraftSpawn` and `veafReactiveZone`. `veafI18n`, `veafLive`, `veafAircraftSpawn` and `veafReactiveZone` have no `initialize()` (`veafLive` starts its loop when the bot opens a lease); the other four have
+  `veafAircraftSpawn` and `veafReactiveZone`. `veafI18n`, `veafLive`, `veafAircraftSpawn` and `veafReactiveZone` have no `initialize()` (`veafLive` starts its loop when the bot opens a lease, and asks the bot for the website's tactical notes by itself, 5 s after its file loads); the other four have
   one that logs a line and does nothing else.
 - **`EVENTS` and `MISSIONDB` initialise themselves at load.** Both are read from the top level of
   other modules' files, so waiting for an init pass would be too late. Both are then initialised a

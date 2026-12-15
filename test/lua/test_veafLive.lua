@@ -118,10 +118,22 @@ function TestLive:setUp()
   veafLive.setProvider(nil)
   veafLive.reset()
   veafLive.radarDetection = {}
+  veafLive.notes = {}
   dcs_mocks.scheduledTasks = {}
+  self.marks, self.removed = {}, {}
+  local marks, removed = self.marks, self.removed
+  self.savedMap = { getAirbases = world.getAirbases, mark = trigger.action.markToCoalition, remove = trigger.action.removeMark }
+  trigger.action.markToCoalition = function(id, text, pos, side, readOnly)
+    table.insert(marks, { id = id, text = text, pos = pos, side = side, readOnly = readOnly })
+  end
+  trigger.action.removeMark = function(id)
+    table.insert(removed, id)
+  end
 end
 
 function TestLive:tearDown()
+  world.getAirbases = self.savedMap.getAirbases
+  trigger.action.markToCoalition, trigger.action.removeMark = self.savedMap.mark, self.savedMap.remove
   coalition.getPlayers = self.saved.getPlayers
   coalition.getGroups = self.saved.getGroups
   coord.LOtoLL, coord.LLtoLO = self.saved.LOtoLL, self.saved.LLtoLO
@@ -454,6 +466,141 @@ function TestLive:test_a_campaign_answers_its_own_actions()
     end,
   })
   luaunit.assertEquals(veafLive.websiteAction({ id = "a5", kind = "campaign" }).reason, "campaign")
+end
+
+-- ---------------------------------------------------------------------------
+-- The airfields' sides (FEAT-SITAC-LIVE-FEEDBACK)
+-- ---------------------------------------------------------------------------
+
+local function airbaseOf(options)
+  return {
+    getDesc = function()
+      return { category = options.category or Airbase.Category.AIRDROME }
+    end,
+    getID = function()
+      return options.id
+    end,
+    getName = function()
+      return options.name
+    end,
+    getCoalition = function()
+      return options.side
+    end,
+  }
+end
+
+function TestLive:test_the_airfields_sides_are_sent_at_the_lease_and_at_each_capture()
+  local incirlik = { id = 16, name = "Incirlik", side = coalition.side.BLUE }
+  local farp = { id = 900, name = "FARP", side = coalition.side.RED, category = Airbase.Category.HELIPAD }
+  world.getAirbases = function()
+    return { airbaseOf(incirlik), airbaseOf({ id = 21, name = "Hatay", side = coalition.side.NEUTRAL }), airbaseOf(farp) }
+  end
+  veafLive.lease(100)
+  dcs_mocks.runScheduled(30)
+  local sent = self:sentOf("campaignLiveAirfields")
+  luaunit.assertEquals(#sent, 1)
+  luaunit.assertEquals(sent[1].airfields, { { id = 16, name = "Incirlik", side = "blue" }, { id = 21, name = "Hatay", side = "neutral" } })
+  incirlik.side = coalition.side.RED
+  dcs_mocks.runScheduled(60)
+  sent = self:sentOf("campaignLiveAirfields")
+  luaunit.assertEquals({ #sent, sent[2].airfields[1].side }, { 2, "red" })
+end
+
+function TestLive:test_a_renewed_lease_sends_the_airfields_again()
+  world.getAirbases = function()
+    return { airbaseOf({ id = 16, name = "Incirlik", side = coalition.side.BLUE }) }
+  end
+  veafLive.lease(100)
+  dcs_mocks.runScheduled(20)
+  veafLive.lease(100)
+  dcs_mocks.runScheduled(40)
+  luaunit.assertEquals(#self:sentOf("campaignLiveAirfields"), 2)
+end
+
+-- ---------------------------------------------------------------------------
+-- The tactical notes (FEAT-SITAC-LIVE-FEEDBACK)
+-- ---------------------------------------------------------------------------
+
+local function noteOf(id, changes)
+  local note = { id = id, side = "blue", kind = "attack", text = "SA-6 to the north", author = "Zip", lat = 36, lon = 37 }
+  for field, value in pairs(changes or {}) do
+    note[field] = value
+  end
+  return note
+end
+
+function TestLive:setNotes(notes, theatre)
+  return veafLive.setNotes({ theatre = theatre or env.mission.theatre, first = true, last = true, notes = notes })
+end
+
+function TestLive:test_a_mission_that_loads_asks_for_its_notes_and_draws_them()
+  coord.LLtoLO = function(lat, lon)
+    return { x = lat, y = 0, z = lon }
+  end
+  veafLive.startNotes()
+  dcs_mocks.runScheduled(veafLive.NOTES_FIRST_ASK_SECONDS + 1)
+  local asks = self:sentOf("campaignMissionStarted")
+  luaunit.assertEquals({ #asks, asks[1].theatre }, { 1, env.mission.theatre })
+  luaunit.assertTrue(self:setNotes({ noteOf("7"), noteOf("8", { side = "red", kind = "free" }) }))
+  luaunit.assertEquals(#self.marks, 2)
+  local mark = self.marks[1]
+  luaunit.assertEquals({ mark.side, mark.readOnly, mark.pos.x, mark.pos.z }, { coalition.side.BLUE, true, 36, 37 })
+  luaunit.assertStrContains(mark.text, "SA-6 to the north (Zip)")
+  luaunit.assertEquals(mark.text:sub(1, 1), "[")
+  luaunit.assertEquals(self.marks[2].side, coalition.side.RED)
+  -- answered: it does not ask again
+  dcs_mocks.runScheduled(10 * veafLive.NOTES_ASK_SECONDS)
+  luaunit.assertEquals(#self:sentOf("campaignMissionStarted"), 1)
+  -- the mission is loaded again: nothing is drawn any more, it asks, and the same notes come back
+  veafLive.startNotes()
+  dcs_mocks.runScheduled(timer.getTime() + veafLive.NOTES_FIRST_ASK_SECONDS + 1)
+  luaunit.assertEquals(#self:sentOf("campaignMissionStarted"), 2)
+  self:setNotes({ noteOf("7"), noteOf("8", { side = "red", kind = "free" }) })
+  luaunit.assertEquals(#self.marks, 4)
+end
+
+function TestLive:test_the_scripts_ask_for_the_notes_by_themselves()
+  dcs_mocks.scheduledTasks = {}
+  dofile(src .. "/veafLive.lua")
+  dcs_mocks.runScheduled(veafLive.NOTES_FIRST_ASK_SECONDS + 1)
+  luaunit.assertEquals(#self:sentOf("campaignMissionStarted"), 1)
+end
+
+function TestLive:test_a_bot_that_never_answers_is_asked_a_bounded_number_of_times()
+  veafLive.startNotes()
+  dcs_mocks.runScheduled(100 * veafLive.NOTES_ASK_SECONDS)
+  luaunit.assertEquals(#self:sentOf("campaignMissionStarted"), veafLive.NOTES_ASKS)
+end
+
+function TestLive:test_a_new_set_draws_only_what_changed_and_erases_what_is_gone()
+  self:setNotes({ noteOf("1"), noteOf("2"), noteOf("3") })
+  local first = { self.marks[1].id, self.marks[2].id, self.marks[3].id }
+  self:setNotes({ noteOf("1"), noteOf("2", { text = "moved" }) })
+  luaunit.assertEquals(#self.marks, 4)
+  luaunit.assertStrContains(self.marks[4].text, "moved")
+  table.sort(self.removed)
+  luaunit.assertEquals(self.removed, { first[2], first[3] })
+  self:setNotes({})
+  luaunit.assertEquals(#self.removed, 4)
+end
+
+function TestLive:test_a_set_in_two_messages_waits_for_the_last()
+  local theatre = env.mission.theatre
+  luaunit.assertFalse(veafLive.setNotes({ theatre = theatre, first = true, last = false, notes = { noteOf("1") } }))
+  luaunit.assertEquals(#self.marks, 0)
+  luaunit.assertTrue(veafLive.setNotes({ theatre = theatre, first = false, last = true, notes = { noteOf("2") } }))
+  luaunit.assertEquals(#self.marks, 2)
+end
+
+function TestLive:test_the_notes_of_another_map_are_not_drawn()
+  self:setNotes({ noteOf("1") }, "Nowhere")
+  luaunit.assertEquals(#self.marks, 0)
+end
+
+function TestLive:test_a_campaign_draws_no_note()
+  veafLive.setProvider({})
+  self:setNotes({ noteOf("1") })
+  luaunit.assertEquals(#self.marks, 0)
 end
 
 os.exit(luaunit.LuaUnit.run())

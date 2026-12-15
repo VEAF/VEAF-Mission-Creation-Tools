@@ -45,6 +45,10 @@ veaf.i18nCatalog = {
     fr = "VEAF %s : paramètre(s) inconnu(s), commande abandonnée : %s",
     en = "VEAF %s: unknown parameter(s), command aborted: %s",
   },
+  ["marker.unreadable_values"] = {
+    fr = "Valeur illisible, commande abandonnée : %s",
+    en = "Unreadable value, command aborted: %s",
+  },
   ["marker.did_you_mean"] = {
     fr = " (vouliez-vous dire « %s » ?)",
     en = " (did you mean '%s'?)",
@@ -2354,6 +2358,11 @@ veaf.i18nCatalog = {
     fr = "La commande n'a rien fait (paramètres ?)",
     en = "The command did nothing (its parameters?)",
   },
+  ["live.note.attack"] = { fr = "Attaque", en = "Attack" },
+  ["live.note.capture"] = { fr = "Capture", en = "Capture" },
+  ["live.note.resupply"] = { fr = "Ravitaillement", en = "Resupply" },
+  ["live.note.defend"] = { fr = "Défense", en = "Defend" },
+  ["live.note.free"] = { fr = "Note", en = "Note" },
   ["campaign.website.refused_error"] = {
     fr = "La commande a échoué dans la mission",
     en = "The command failed in the mission",

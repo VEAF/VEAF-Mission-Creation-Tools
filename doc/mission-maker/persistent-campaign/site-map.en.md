@@ -144,7 +144,10 @@ In the pilot and game master views, ground units have one icon per family, in th
 | soldier | infantry |
 | target | other |
 
-Hovering gives the family, the type and the group.
+Hovering gives the family and the type, and the group for your side's units.
+An enemy unit's group is never written on the map: its name would tell too much.
+Only the game master reads it, in the panel a click opens, with the « Maître de jeu » (Game master) profile.
+The same goes for an enemy aircraft, on the map and on the radar.
 An air defence unit is named as on the radio: its NATO name (« SA-11 Gadfly »), or its system's usual name (« Hawk »).
 After it, smaller, come its role, its radar's NATO name and its DCS type: « launcher · Fire Dome · SA-11 Buk LN 9A310M1 ».
 The same goes for a loss, for the composition of a known zone, and for a weapon's shooter or target ([where these names come from](../../developer/nato-names.en.md)).
@@ -185,8 +188,18 @@ The map of a copy, in the save history, has no slider: it shows all the copy's l
 The **Espaces aériens** layer is off at first; anyone can switch it on, visitors included.
 It draws the theatre's real airspaces: CTRs, TMAs, CTAs, ATZs, restricted (R), danger (D) and prohibited (P) areas, TRAs and TSAs.
 
-- CTRs and ATZs have a solid line, TMAs and CTAs a dashed one; their colour gives their class (A to G) when the source gives it.
-- R, D and P areas are tinted: red for R and P, orange for D.
+| Zone | Drawing |
+|---|---|
+| CTR | green, solid line |
+| ATZ | green, dotted line |
+| TMA, CTA | green, long dashes, no fill |
+| P (prohibited) | orange, thick line, cross hatching |
+| R (restricted) | orange, solid line, single hatching |
+| D (danger) | orange, dashes, light fill |
+| TRA, TSA and the others | white, dashes, no fill |
+
+- Blue and red stay for the two sides: no airspace takes them.
+- A legend shows at the bottom left while the layer is on; a click on its title folds it.
 - A click in a zone gives every zone stacked at that point: name, type, class, floor and ceiling, frequencies, source.
 
 The zones come from [openAIP](https://www.openaip.net) (CC BY-NC 4.0 licence), except in Syria and Lebanon, which openAIP does not cover: the Aleppo and Latakia CTRs, the Damascus CTA and the Beirut zones are copied there from the Syrian AIP (GACA, 2026) and the Lebanese AIP (2021).
@@ -337,7 +350,9 @@ The mission runs the command as if a pilot had placed it at the same point, at y
 
 The rules are those of the game: a command above that level, or reserved in a persistent campaign, is refused.
 The players' side reads in DCS who acted from the website: « Zip (site) : Fumigène rouge ».
-The website tells at the bottom of the screen whether it was done, or why it was refused, then reads the map again.
+The menu shows « Envoi en cours… » (Sending), then says whether it is done, or why it is refused; the map is then read again.
+For a purchase of the Campagne panel, or when you closed the menu, the answer shows at the bottom of the screen.
+"This server must be restarted" means that DCS still runs an older version of the bot's plugin.
 
 The server must be running.
 Each user has 6 actions a minute; the mission answers within 10 seconds.

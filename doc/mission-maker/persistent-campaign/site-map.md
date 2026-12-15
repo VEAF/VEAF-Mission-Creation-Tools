@@ -144,7 +144,10 @@ En vue pilote et game master, les unités au sol ont une icône par famille, dan
 | fantassin | infanterie |
 | cible | autre |
 
-Le survol donne la famille, le type et le groupe.
+Le survol donne la famille et le type, et le groupe pour les unités de votre camp.
+Le groupe d'une unité ennemie n'est jamais écrit sur la carte : son nom en dirait trop.
+Seul le game master le lit, dans le panneau qu'un clic ouvre, avec le profil « Maître de jeu ».
+Il en va de même pour un avion ennemi, sur la carte comme sur le radar.
 Une défense aérienne est nommée comme à la radio : son nom OTAN (« SA-11 Gadfly »), ou le nom usuel de son système (« Hawk »).
 Suivent, en plus petit, son rôle, le nom OTAN de son radar et son type DCS : « lanceur · Fire Dome · SA-11 Buk LN 9A310M1 ».
 De même pour une perte, pour la composition d'une zone renseignée, et pour le tireur ou la cible d'une arme ([d'où viennent ces noms](../../developer/nato-names.md)).
@@ -185,8 +188,18 @@ La carte d'une copie, dans l'historique des sauvegardes, n'a pas de curseur : el
 La couche **Espaces aériens** est décochée au départ ; tout le monde peut la cocher, visiteur compris.
 Elle dessine les espaces aériens réels du théâtre : CTR, TMA, CTA, ATZ, zones réglementées (R), dangereuses (D) et interdites (P), TRA et TSA.
 
-- Les CTR et ATZ ont un trait plein, les TMA et CTA un trait en tirets ; leur couleur dit leur classe (A à G) quand la source la donne.
-- Les zones R, D et P sont teintées : rouge pour R et P, orange pour D.
+| Zone | Dessin |
+|---|---|
+| CTR | vert, trait plein |
+| ATZ | vert, trait en pointillés |
+| TMA, CTA | vert, longs tirets, sans fond |
+| P (interdite) | orange, trait épais, hachures croisées |
+| R (réglementée) | orange, trait plein, hachures simples |
+| D (dangereuse) | orange, tirets, fond léger |
+| TRA, TSA et les autres | blanc, tirets, sans fond |
+
+- Le bleu et le rouge restent réservés aux deux camps : aucun espace aérien ne les prend.
+- Une légende s'affiche en bas à gauche tant que la couche est cochée ; un clic sur son titre la replie.
 - Un clic dans une zone donne toutes les zones superposées en ce point : nom, type, classe, plancher et plafond, fréquences, source.
 
 Les zones viennent d'[openAIP](https://www.openaip.net) (licence CC BY-NC 4.0), sauf en Syrie et au Liban, qu'openAIP ne couvre pas : les CTR d'Alep et de Lattaquié, la CTA de Damas et les zones de Beyrouth y sont recopiées de l'AIP syrien (GACA, 2026) et de l'AIP libanais (2021).
@@ -337,7 +350,9 @@ La mission fait la commande comme si un pilote l'avait posée au même endroit, 
 
 Les règles sont les mêmes qu'en jeu : une commande au-dessus de ce niveau, ou réservée dans une campagne persistante, est refusée.
 Le camp des joueurs lit dans DCS qui a agi depuis le site : « Zip (site) : Fumigène rouge ».
-Le site dit en bas de l'écran si c'est fait, ou pourquoi c'est refusé, puis relit la carte.
+Le menu affiche « Envoi en cours… », puis dit si c'est fait, ou pourquoi c'est refusé ; ensuite, la carte se relit.
+Pour un achat du panneau Campagne, ou si vous avez fermé le menu, la réponse s'affiche en bas de l'écran.
+« Ce serveur doit être relancé » veut dire que DCS tourne encore avec une ancienne version du plugin du bot.
 
 Le serveur doit tourner.
 Chaque utilisateur a droit à 6 actions par minute ; la mission répond en 10 secondes au plus.

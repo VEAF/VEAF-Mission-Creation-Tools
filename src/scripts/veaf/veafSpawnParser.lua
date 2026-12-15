@@ -86,7 +86,10 @@ veafSpawn.ParameterRules = {
     -- state red, so AlarmState defaults to 2 (red) when skynet is enabled.
     keys = { "alarm" },
     apply = function(options, val)
-      if (val == "0" or val == "2" or val == "1") and not options.skynet then
+      if not (val == "0" or val == "2" or val == "1") then
+        return false
+      end
+      if not options.skynet then
         options.AlarmState = tonumber(val)
       end
     end,
@@ -113,6 +116,7 @@ veafSpawn.ParameterRules = {
         options.side = veafCasMission.SIDE_BLUE
       else
         options.side = veafCasMission.SIDE_RED
+        return val:upper() == "RED"
       end
     end,
   },
@@ -126,10 +130,11 @@ veafSpawn.ParameterRules = {
     apply = function(options, val)
       local nVal = veaf.getRandomizableNumeric(val)
       local frequency = veafSpawn.convertLaserToFreq(nVal)
-      if frequency then
-        options.freq = frequency
-        options.laserCode = nVal
+      if not frequency then
+        return false
       end
+      options.freq = frequency
+      options.laserCode = nVal
     end,
   },
   { keys = { "freq" }, apply = _str("freq") },
@@ -174,6 +179,9 @@ veafSpawn.ParameterRules = {
     end,
     apply = function(options, val)
       local nVal = veaf.getRandomizableNumeric(val)
+      if nVal == nil then
+        return false
+      end
       if nVal >= 0 and nVal <= veafSpawn.cargoWeightBiasRange then
         options.cargoWeightBias = nVal
       elseif nVal > veafSpawn.cargoWeightBiasRange then
@@ -216,6 +224,7 @@ veafSpawn.ParameterRules = {
         options.delayedStart = nVal
       else
         options.delayedStart = veafSpawn.MIN_REPEAT_DELAY
+        return false
       end
     end,
   },

@@ -45,6 +45,8 @@ passage shifted by however many chunks were inserted since.
 **Index freshness.** The index is rebuilt by `scripts/build-index.mjs` whenever the docs change;
 the CI workflow (`.github/workflows/docs-chatbot-index.yml`) runs it and uploads to KV, so
 near-daily doc updates re-index with zero manual effort.
+When more than 1,000 chunks are missing, one day's Gemini quota is not enough: the run fails, uploads nothing, and keeps the embeddings it made.
+The workflow also runs every day at 08:17 UTC, just after the quota resets, and goes on from there.
 
 ## Prerequisites
 

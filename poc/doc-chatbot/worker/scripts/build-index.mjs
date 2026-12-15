@@ -13,7 +13,9 @@
  *   - Gemini embeddings, 1000 requests/day. GUARDED by a content-addressed cache
  *     (.embed-cache.json, keyed by the SHA-256 of the chunk text) reused across runs, so only
  *     new/changed chunks are embedded. In CI it is persisted with actions/cache, and a typical doc
- *     edit costs a handful of embeds. With no cache (cold run) every chunk is embedded.
+ *     edit costs a handful of embeds. With no cache (cold run) every chunk is embedded. The cache
+ *     is written after EVERY batch: when more chunks are missing than a day allows, the run fails
+ *     and writes no index, but the next one starts where it stopped.
  *   - Cloudflare KV writes, 1000/day ACCOUNT-WIDE. Guarded by the layout above: one value per
  *     language instead of one per chunk, so a reindex costs FOUR writes whatever changed. It used
  *     to cost one write per chunk — measured 2026-09-21 at 1397, so a single full reindex already
@@ -30,7 +32,7 @@
  *
  * The key is read from GEMINI_API_KEY, falling back to the .dev.vars file.
  */
-import { readFile, writeFile, readdir } from "node:fs/promises";
+import { readFile, writeFile, readdir, rename } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import path from "node:path";
@@ -39,7 +41,12 @@ const EMBED_MODEL = "gemini-embedding-001";
 const EMBED_DIMS = 768;
 const BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 const MAX_CHARS = 2000; // ~500 tokens/chunk: small heading-sections are merged up to this size
-const BATCH = 50; // embeddings per batch — kept under the 100/min free-tier limit for headroom
+export const BATCH = 50; // embeddings per batch — kept under the 100/min free-tier limit for headroom
+// Free-tier embeddings allow 100 requests/min and each chunk counts as one request, so the
+// per-minute window is waited out between batches.
+export const BATCH_WAIT_MS = 61000;
+/** Gemini's free-tier embeddings per day. The workflow's timeout must leave room to spend them. */
+export const DAILY_EMBED_QUOTA = 1000;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DOC_DIR = path.resolve(__dirname, "../../../../doc");
@@ -128,11 +135,51 @@ function titleOf(content, relPath) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Load the content-addressed embedding cache ({sha256: number[]}); empty on a cold run. */
-async function loadCache() {
+export async function readCache(file) {
   try {
-    return JSON.parse(await readFile(CACHE_FILE, "utf8"));
+    return JSON.parse(await readFile(file, "utf8"));
   } catch {
     return {};
+  }
+}
+
+/**
+ * Persist the cache, pruned to the chunks that currently exist (bounds its size).
+ *
+ * Written aside then renamed: the job can be killed at any moment, and a half-written file would
+ * read back as an empty cache.
+ */
+export async function writeCache(file, records, cache) {
+  const pruned = {};
+  for (const r of records) if (cache[r.hash]) pruned[r.hash] = cache[r.hash];
+  await writeFile(`${file}.tmp`, JSON.stringify(pruned));
+  await rename(`${file}.tmp`, file);
+}
+
+/**
+ * Embed the missing chunks into `cache`, batch by batch, saving after each one.
+ *
+ * A failure (the daily quota, typically) is rethrown: the caller must not build an index from a
+ * partial cache. What the earlier batches paid for is already saved.
+ *
+ * @param {{text: string, hash: string}[]} toEmbed The chunks with no cached vector.
+ * @param {Record<string, number[]>} cache Embedding vectors by chunk hash, filled in place.
+ * @param {{embed: (texts: string[]) => Promise<number[][]>, save: () => Promise<void>,
+ *   wait: (ms: number) => Promise<void>}} io The embeddings call, the cache write and the pause.
+ */
+export async function embedMissing(toEmbed, cache, { embed, save, wait }) {
+  for (let i = 0; i < toEmbed.length; i += BATCH) {
+    const batch = toEmbed.slice(i, i + BATCH);
+    const vectors = await embed(batch.map((r) => r.text));
+    batch.forEach((r, j) => {
+      cache[r.hash] = vectors[j];
+    });
+    await save();
+    console.log(`  embedded ${Math.min(i + BATCH, toEmbed.length)}/${toEmbed.length}`);
+    if (i + BATCH < toEmbed.length) {
+      console.log(`  waiting ${BATCH_WAIT_MS / 1000}s for the embeddings free-tier quota window…`);
+      await wait(BATCH_WAIT_MS);
+    }
   }
 }
 
@@ -156,7 +203,7 @@ async function embedBatch(key, texts, attempt = 0) {
     if (/per[\s_]?day|RequestsPerDay/i.test(body)) {
       throw new Error(
         "Daily embeddings free-tier quota (1000/day for gemini-embedding-001) is exhausted. " +
-          "Re-run after it resets (midnight Pacific).",
+          "What was embedded before this is saved; re-run after it resets (midnight Pacific).",
       );
     }
     const m = body.match(/retry in ([\d.]+)s/i) || body.match(/"retryDelay":\s*"(\d+)s"/);
@@ -244,7 +291,8 @@ async function main() {
   }
 
   // Incremental: reuse cached vectors; only embed chunks whose text is new/changed.
-  const cache = await loadCache();
+  const cache = await readCache(CACHE_FILE);
+  const save = () => writeCache(CACHE_FILE, records, cache);
   const toEmbed = records.filter((r) => !cache[r.hash]);
   console.log(
     `Prepared ${records.length} chunks; ${records.length - toEmbed.length} cached, ${toEmbed.length} to embed.`,
@@ -252,26 +300,9 @@ async function main() {
 
   if (toEmbed.length) {
     const key = await resolveKey();
-    for (let i = 0; i < toEmbed.length; i += BATCH) {
-      const batch = toEmbed.slice(i, i + BATCH);
-      const vectors = await embedBatch(key, batch.map((r) => r.text));
-      batch.forEach((r, j) => {
-        cache[r.hash] = vectors[j];
-      });
-      console.log(`  embedded ${Math.min(i + BATCH, toEmbed.length)}/${toEmbed.length}`);
-      // Free-tier embeddings allow 100 requests/min and each chunk counts as one request, so wait
-      // out the per-minute window between batches.
-      if (i + BATCH < toEmbed.length) {
-        console.log("  waiting 61s for the embeddings free-tier quota window…");
-        await sleep(61000);
-      }
-    }
+    await embedMissing(toEmbed, cache, { embed: (texts) => embedBatch(key, texts), save, wait: sleep });
   }
-
-  // Persist the cache, pruned to the chunks that currently exist (bounds its size).
-  const pruned = {};
-  for (const r of records) pruned[r.hash] = cache[r.hash];
-  await writeFile(CACHE_FILE, JSON.stringify(pruned));
+  await save();
 
   // Emit the two KV values per language (see buildLanguageValues).
   const langs = [...new Set(records.map((r) => r.lang))];

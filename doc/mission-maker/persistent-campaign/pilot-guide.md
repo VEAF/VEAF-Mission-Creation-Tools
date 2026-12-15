@@ -175,5 +175,5 @@ Elle donne aussi une règle (distance, cap et temps de vol), des repères à vou
 La bulle d'un aérodrome donne sa météo comme l'ATIS : vent, QNH et QFE, piste en service, nuages. Le panneau **Météo** donne celle de la mission.
 Elle se met à jour avec la sauvegarde de la campagne, environ une fois par minute.
 
-Tout est décrit dans [La carte de campagne sur veaf.org](site-map.md).
+Tout est décrit dans [La carte sur veaf.org](site-map.md).
 Pour écouter et parler sur SRS depuis le site, voir [La radio sur le site](../../pilot/web-radio.md).

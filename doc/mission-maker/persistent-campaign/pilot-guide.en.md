@@ -175,5 +175,5 @@ It also gives a ruler (distance, bearing and flight time), markpoints of your ow
 An airfield's bubble gives its weather like the ATIS: wind, QNH and QFE, runway in service, clouds. The **Weather** panel gives the mission's.
 It updates with the campaign's save, about once a minute.
 
-Everything is in [The campaign map on veaf.org](site-map.en.md).
+Everything is in [The map on veaf.org](site-map.en.md).
 To listen and talk on SRS from the website, see [Radio on the website](../../pilot/web-radio.en.md).

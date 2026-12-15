@@ -27,9 +27,9 @@ Les pilotes en vol vous entendent sur leur radio SRS, comme n'importe quel autre
 La radio a deux entrées, qui partagent la même connexion :
 
 - **la page Message radio** (<https://www.veaf.org/radio>), par le menu du site, ou par l'icône d'antenne à côté d'un serveur sur la page des serveurs ;
-- **le casque de la carte de campagne**, dans les outils de la barre du haut (voir [La radio depuis la carte](#map-radio)).
+- **le casque de la carte du site**, campagne ou serveur, dans les outils de la barre du haut (voir [La radio depuis la carte](#map-radio)).
 
-La connexion reste ouverte quand on passe de la page radio à la carte de campagne, et inversement.
+La connexion reste ouverte quand on passe de la page radio à la carte, et inversement.
 Elle se ferme dès qu'on va sur une autre page du site.
 
 ## Se connecter et écouter {#listen}
@@ -138,9 +138,9 @@ Chaque message est journalisé avec son auteur.
 Le nombre de messages par minute est limité de la même façon ; au-delà, la page affiche « Trop de messages, réessayez dans une minute. ».
 L'option « Émettre aussi sur la garde » est réservée aux administrateurs.
 
-## La radio depuis la carte de campagne {#map-radio}
+## La radio depuis la carte {#map-radio}
 
-Sur la [carte de campagne](../mission-maker/persistent-campaign/site-map.md), le casque des outils ouvre la radio du **serveur de la campagne**.
+Sur la [carte du site](../mission-maker/persistent-campaign/site-map.md), le casque des outils ouvre la radio du **serveur de la carte**, qu'il fasse tourner une campagne ou une autre mission.
 
 1. Cliquez sur le casque.
 2. Cliquez sur **Se connecter**.
@@ -148,14 +148,15 @@ Sur la [carte de campagne](../mission-maker/persistent-campaign/site-map.md), le
 
 Le panneau se ferme et se rouvre sans couper la radio.
 Une pastille sur le casque montre l'état : verte quand la radio est connectée, rouge pendant que vous émettez.
-Si la radio écoute déjà un autre serveur (choisi sur la page radio), le panneau propose de passer sur celui de la campagne.
+Si la radio écoute déjà un autre serveur (choisi sur la page radio), le panneau propose de passer sur celui de la carte.
 
 **Le pilote qui parle.**
-Tant que la radio écoute le serveur de la campagne, le pilote qu'elle entend a un halo vert et un micro sur la carte, rouge sur la garde.
+Tant que la radio écoute le serveur de la carte, le pilote qu'elle entend a un halo vert et un micro sur la carte, rouge sur la garde.
 Seules les fréquences réglées sont entendues ; le nom SRS doit être celui du pilote dans DCS.
 
 **Le bouton Radio d'un objet de la carte.**
-Tant que la radio écoute le serveur de la campagne, le panneau de coordonnées de certains objets offre un bouton **Radio** :
+Tant que la radio écoute le serveur de la carte, le panneau de coordonnées de certains objets offre un bouton **Radio**.
+Sur la carte temps réel d'un serveur, seuls les avions des joueurs en ont un.
 
 | Objet cliqué | Bouton | Ce qu'il fait |
 |---|---|---|
@@ -166,7 +167,7 @@ Tant que la radio écoute le serveur de la campagne, le panneau de coordonnées 
 Le bouton règle la radio tout de suite, sans Appliquer, si les radios ajoutées ont déjà été appliquées.
 Pendant une émission, il est refusé.
 Un message dit ce qui a été fait, ou pourquoi rien n'a été fait : par exemple, pas de fréquence VHF connue pour cet aérodrome, ou un pilote absent de SRS dont la mission ne publie pas le canal de patrouille.
-L'UHF de patrouille d'un pilote absent de SRS n'est trouvée qu'avec le [temps réel de la carte de campagne](../mission-maker/persistent-campaign/site-map.md#realtime) allumé : sans lui, la carte ne connaît pas le nom de son avion.
+L'UHF de patrouille d'un pilote absent de SRS n'est trouvée qu'avec le [temps réel de la carte](../mission-maker/persistent-campaign/site-map.md#realtime) allumé : sans lui, la carte ne connaît pas le nom de son avion.
 
 ## Les limites {#limits}
 
@@ -174,7 +175,7 @@ L'UHF de patrouille d'un pilote absent de SRS n'est trouvée qu'avec le [temps r
 - **Des places limitées.** Le nombre d'auditeurs est borné, par serveur et au total ; au-delà, la page répond « Trop d'auditeurs sur la radio en direct : réessayez plus tard. ».
 - **Dix radios au plus.**
 - **Une session dure 2 heures au plus** ; la page se reconnecte alors d'elle-même.
-- **Pas d'écoute hors des pages radio** : changer de page sur le site coupe la radio, sauf entre la page Message radio et la carte de campagne.
-- **La page radio est en français seulement**, même quand la carte de campagne est en anglais.
+- **Pas d'écoute hors des pages radio** : changer de page sur le site coupe la radio, sauf entre la page Message radio et la carte.
+- **La page radio est en français seulement**, même quand la carte est en anglais.
 - **Une exclusion de la radio** coupe tout de suite la session en cours.
   Un rôle retiré ne prend effet qu'à la reconnexion suivante, au plus tard 2 heures après.

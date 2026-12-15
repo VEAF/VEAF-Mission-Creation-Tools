@@ -27,3 +27,14 @@ One red An-26B orbiting 70 km east-north-east of the players, behind them and ou
 Client « TEST F-16C » and « TEST FA-18C », airborne, heading west; a game master slot.
 F10 > Other > TEST EPLRS activates one AWACS and removes the other, and logs `EPLRS-TEST` in dcs.log.
 Only one AWACS is ever active: the F-16 HSD does not say which AWACS a track came from.
+
+## Measurement (2026-12-15, DCS 2.9.33.31054, David on his local server)
+
+Mission `EPLRS-TEST-AWACS-v2.miz` (v1's F10 menu was broken), timings from dcs.log (`EPLRS-TEST` lines, slot changes):
+
+| AWACS active | F-16C (HSD) | F/A-18C (SA page) |
+|---|---|---|
+| Overlord, **without** EPLRS (t=16 s to 177 s) | no contact (t=16 to 131 s) | no contact (t=139 to 177 s) |
+| Magic, **with** EPLRS (from t=177 s) | contacts (from t=213 s) | contacts within 3 s (t=177 to 211 s) |
+
+Conclusion: in DCS 2.9.33 an AWACS placed in the Mission Editor sends no surveillance track over Link 16 without the « EPLRS » action. EPLRS is needed.

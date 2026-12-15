@@ -55,7 +55,7 @@ What each role can do:
 5. Click the satellite dish, just right of it: the radar comes on.
 
 !!! tip "Give the map some room"
-    The last button of the top bar widens the map to the whole window.
+    The last button of the top bar widens the map to the whole window, under the site menu.
 
 !!! warning "Keep the tab visible"
     Real time stops when the tab is hidden.
@@ -93,7 +93,11 @@ The radar draws each aircraft and each helicopter of real time:
 - the **data block** gives the name and the altitude.
 
 Hover over the aircraft: the data block also gives the ground speed, the heading, the transponder, the fuel and the weapons.
-Two lines turn red: the fuel under 20%, and "Winchester: no missile left".
+Two lines can turn red:
+
+- the fuel, under 20%;
+- the weapons, when the aircraft has fired every missile the page saw it carry.
+  Hover over the line to read "Winchester: no missile left".
 
 If two data blocks overlap, drag one away with the mouse.
 
@@ -135,7 +139,7 @@ The **Radar** button of the right column opens a panel with three tabs.
 ### The reach of the defences {#threat-circles}
 
 The **Threats** layer draws the reach of each air defence site your view shows.
-It works with or without the radar (see [Threats](../mission-maker/persistent-campaign/site-map.en.md#threats)).
+It works with or without the radar, and it has its limits (see [Threats](../mission-maker/persistent-campaign/site-map.en.md#threats)).
 
 ### Setting up the radar {#radar-settings}
 
@@ -159,13 +163,15 @@ The browser remembers these settings.
 
 A BRAA line gives the bearing and the range from one point to another, and it follows both aircraft.
 
-1. Put the mouse on the first aircraft, the one you are guiding.
-2. Hold the **Ctrl** key and the **right button** of the mouse.
-3. Drag to the target aircraft, then release.
+1. Switch the radar on, if it is not.
+2. Put the mouse on the first aircraft, the one you are guiding.
+3. Hold the **Ctrl** key and the **right button** of the mouse.
+4. Drag to the target aircraft, then release.
 
 On a touch screen: keep your finger pressed on the first aircraft, then drag to the second.
 
-The line shows the bearing, the range, the target's altitude and, if the first aircraft can catch the second, the time it needs: "intercept in 3:20".
+The line shows the bearing, the range and the target's altitude.
+If the first aircraft can catch the second in less than an hour, it also gives the time it needs: "intercept in 3:20".
 
 **From where to where?**
 
@@ -174,9 +180,9 @@ The line shows the bearing, the range, the target's altitude and, if the first a
 
 !!! warning "Magnetic or true: read the letter after the bearing"
     **M** means magnetic, **T** means true (**V**, *vrai*, when the map is in French).
-    On a campaign, bearings are magnetic at first.
+    On a campaign, bearings are magnetic at first; they turn true when the mission has no wind, because the map takes the variation from the weather.
     On a server's map, they are always **true**: the map does not know the variation there.
-    Apply the theatre's variation before you give a heading to a pilot.
+    When you read **T**, apply the theatre's variation before you give a heading to a pilot.
 
 If one of the aircraft disappears, the line turns dashed with "contact lost", then goes away after a minute.
 To delete a line yourself, use the aircraft's radar sheet or the **BRAA** tab of the Radar panel.
@@ -189,7 +195,7 @@ On a campaign, while the radar is on, the bottom bar also gives the mouse's posi
 The contact card keeps what you know of a pilot of your side: their callsign, their mission, their zone.
 The other controllers read it too, so you can relieve each other.
 
-1. Click the pilot's aircraft.
+1. With the radar on, click the pilot's aircraft.
    The **Contact card** is at the bottom of its radar sheet.
 2. Pick the **Callsign**: a VEAF flight with its number, or **Free text**.
    The slot's callsign is offered at first.
@@ -201,7 +207,8 @@ The other controllers read it too, so you can relieve each other.
 
 What happens next:
 
-- The callsign replaces the pilot's DCS name, for everyone who sees the aircraft.
+- On the map, the callsign replaces the pilot's DCS name, for everyone who sees the aircraft.
+  The **Contacts** and **Pilots** lists keep the DCS name.
 - Only controllers and game masters read the mission, the zone and the distance.
 - Only you read **My notes**.
 - The pilot's position shows on the contact card in the chosen format, ready to read on the radio.
@@ -259,6 +266,7 @@ The **Control zones** tool is at the bottom middle of the map.
 
 The zone shows in violet, dashed, with its name.
 Pilots see it too; visitors do not.
+On a server's map, only controllers and game masters see a red zone.
 
 **Changing a zone.**
 Click it: the tool, at the bottom of the map, says who drew it and offers **Rename**, **Move** and **Delete**.
@@ -284,7 +292,7 @@ The settings, the keys and the limits are in [Radio on the VEAF website](web-rad
 1. Right click where you want it (a long press on a touch screen).
    The "Commands at this point" menu opens.
 2. Pick the command: smoke or a signal flare, with its colour.
-3. Read the answer in the menu: "Done", or why it was refused.
+3. Read the answer in the menu: the mission's message or "Done", otherwise why it was refused.
 
 The **VEAF command** field, at the bottom of the menu, takes a marker command, as on the F10 map.
 
@@ -303,10 +311,14 @@ It exists on a server's map; on a campaign, the [game master's tasks](../mission
 4. Click **Save**.
 5. Read the answer: it says whether the note is on the F10 map too.
 
-Your side's pilots read the note on the website and on the F10 map.
+Your side's pilots read the note on the F10 map.
+A blue note is read on the website too.
+A red one is not: on the website, a pilot has only the blue side's map.
 The AI does nothing with it: an "Attack" note sends nobody.
 
 **If the answer says the note is on the website only**, the mission cannot show it: the server is stopped or must be restarted, the mission is too old, or a campaign is running.
+Then check that the note is in the **Notes** panel.
+If it is not, it is not saved: do it again when the server runs.
 
 **Changing or deleting a note.**
 Open the **Notes** panel, on the right: the pencil edits, the bin deletes.
@@ -325,21 +337,27 @@ Good to know:
 
 ### Seeing what nobody has detected {#undetected}
 
-On a server's map, you first see the same thing as the chosen side.
+On a server's map, you first see the same aircraft and the same units as the chosen side.
+To see the rest too:
 
 1. Click **Customization**, right of the profile list.
 2. Tick **Undetected enemy units**.
 
-An aircraft no radar sees then shows faded, and its radar sheet says "Not detected".
+While the radar is on, an aircraft nobody has detected shows faded, and its radar sheet says "Not detected".
 The box is unticked at each visit, and each time you pick a profile.
 
 On a campaign, the **Game master** profile shows everything from the start.
 
-You also read an enemy's group name, in the radar sheet or the panel a click opens.
+With this profile, you always have in addition:
+
+- every airfield and every airspace;
+- an enemy's group name, in the radar sheet or the panel a click opens;
+- on a server's map, the fuel, the weapons and the transponder of the enemy pilots.
 
 ### Seeing what the others see {#preview}
 
-Pick **Pilot** or **Public** in the **Profile** list: the map shows what that level sees.
+Pick **Pilot** or **Public** in the **Profile** list: the map shows that level's units and airfields.
+The preview is not perfect: the human pilots stay on the map, with everything you know of them.
 A "Preview: … profile" banner recalls it.
 
 ### Firing and giving tasks {#fires-and-tasks}
@@ -368,7 +386,8 @@ Pilots and controllers do not have these layers: a visible shot would give away 
 | No satellite dish beside the server | the server is neither running nor paused | wait until it runs |
 | No antenna in the top bar | your account has only the public view | sign in, or check your role with an administrator |
 | No **Side** list | you are neither a controller nor a game master, or this is a campaign's map | ask an administrator for the role |
-| No Radar button | real time is off | click the antenna |
+| No satellite dish in the top bar | real time is off | click the antenna |
+| No **Radar** button on the right | the radar is off | click the satellite dish of the top bar |
 | "Real time: this mission sends nothing." | the mission's VEAF scripts are probably too old | tell the mission's author |
 | "Real time: nothing from the mission for a few seconds." | the mission no longer sends anything | wait; check that the server is not paused |
 | No contact card for an aircraft | it is an AI aircraft, or a pilot of the other side | check the chosen side |

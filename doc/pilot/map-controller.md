@@ -53,7 +53,7 @@ Ce que chacun peut faire :
 5. Cliquez sur la parabole, juste à droite : le radar s'allume.
 
 !!! tip "Donnez de la place à la carte"
-    Le dernier bouton de la barre du haut agrandit la carte à toute la fenêtre.
+    Le dernier bouton de la barre du haut agrandit la carte à toute la fenêtre, sous le menu du site.
 
 !!! warning "Gardez l'onglet visible"
     Le temps réel s'arrête quand l'onglet est caché.
@@ -91,7 +91,11 @@ Le radar dessine chaque avion et chaque hélicoptère du temps réel :
 - l'**étiquette** donne le nom et l'altitude.
 
 Passez la souris sur l'avion : l'étiquette donne aussi la vitesse sol, le cap, le transpondeur, le carburant et l'armement.
-Deux lignes passent au rouge : le carburant sous 20 %, et « Winchester : plus de missile ».
+Deux lignes peuvent passer au rouge :
+
+- le carburant, sous 20 % ;
+- l'armement, quand l'avion a tiré tous les missiles que la page lui a vus.
+  Passez la souris sur la ligne pour lire « Winchester : plus de missile ».
 
 Si deux étiquettes se gênent, faites-en glisser une avec la souris.
 
@@ -133,7 +137,7 @@ Le bouton **Radar** de la colonne de droite ouvre un panneau à trois onglets.
 ### Les portées des défenses {#threat-circles}
 
 La couche **Menaces** trace la portée de chaque site de défense aérienne que votre vue montre.
-Elle marche avec ou sans le radar (voir [Les menaces](../mission-maker/persistent-campaign/site-map.md#threats)).
+Elle marche avec ou sans le radar, et elle a ses limites (voir [Les menaces](../mission-maker/persistent-campaign/site-map.md#threats)).
 
 ### Régler le radar {#radar-settings}
 
@@ -157,13 +161,15 @@ Le navigateur retient ces réglages.
 
 Une ligne BRAA donne le relèvement et la distance d'un point à un autre, et elle suit les deux avions.
 
-1. Placez la souris sur l'avion de départ, celui que vous guidez.
-2. Maintenez la touche **Ctrl** et le **bouton droit** de la souris.
-3. Glissez jusqu'à l'avion visé, puis relâchez.
+1. Allumez le radar, s'il ne l'est pas.
+2. Placez la souris sur l'avion de départ, celui que vous guidez.
+3. Maintenez la touche **Ctrl** et le **bouton droit** de la souris.
+4. Glissez jusqu'à l'avion visé, puis relâchez.
 
 Sur un écran tactile : gardez le doigt appuyé sur le premier avion, puis glissez jusqu'au second.
 
-La ligne affiche le relèvement, la distance, l'altitude de l'avion visé et, si le premier avion peut rattraper le second, le temps qu'il lui faut : « interception en 3:20 ».
+La ligne affiche le relèvement, la distance et l'altitude de l'avion visé.
+Si le premier avion peut rattraper le second en moins d'une heure, elle donne aussi le temps qu'il lui faut : « interception en 3:20 ».
 
 **D'où à où ?**
 
@@ -172,9 +178,9 @@ La ligne affiche le relèvement, la distance, l'altitude de l'avion visé et, si
 
 !!! warning "Magnétique ou vrai : lisez la lettre après le relèvement"
     **M** veut dire magnétique, **V** veut dire vrai (**T**, *true*, quand la carte est en anglais).
-    Sur une campagne, les relèvements sont magnétiques au départ.
+    Sur une campagne, les relèvements sont magnétiques au départ ; ils passent en vrai quand la mission n'a pas de vent, car la carte tire la déclinaison de la météo.
     Sur la carte d'un serveur, ils sont toujours **vrais** : la carte n'y connaît pas la déclinaison.
-    Appliquez la déclinaison du théâtre avant de donner un cap à un pilote.
+    Quand vous lisez **V**, appliquez la déclinaison du théâtre avant de donner un cap à un pilote.
 
 Si l'un des avions disparaît, la ligne passe en pointillés avec « contact perdu », puis s'efface au bout d'une minute.
 Pour effacer une ligne vous-même, utilisez la fiche radar de l'avion ou l'onglet **BRAA** du panneau Radar.
@@ -187,7 +193,7 @@ Sur une campagne, quand le radar est allumé, la barre du bas donne aussi la pos
 La fiche de contact garde ce que vous savez d'un pilote de votre camp : son indicatif, sa mission, sa zone.
 Les autres contrôleurs la lisent aussi, donc vous pouvez vous relayer.
 
-1. Cliquez sur l'avion du pilote.
+1. Le radar allumé, cliquez sur l'avion du pilote.
    La **Fiche de contact** est en bas de sa fiche radar.
 2. Choisissez l'**Indicatif** : un vol VEAF avec son numéro, ou **Saisie libre**.
    L'indicatif du slot est proposé au départ.
@@ -199,7 +205,8 @@ Les autres contrôleurs la lisent aussi, donc vous pouvez vous relayer.
 
 Ce qui se passe ensuite :
 
-- L'indicatif remplace le nom DCS du pilote, pour tous ceux qui voient l'avion.
+- Sur la carte, l'indicatif remplace le nom DCS du pilote, pour tous ceux qui voient l'avion.
+  Les listes **Contacts** et **Pilotes** gardent le nom DCS.
 - La mission, la zone et la distance ne sont lues que par les contrôleurs et les game masters.
 - **Mes notes** n'est lu que par vous.
 - La position du pilote s'affiche sur la fiche de contact dans le format choisi, prête à lire à la radio.
@@ -257,6 +264,7 @@ L'outil **Zones de contrôle** est en bas au milieu de la carte.
 
 La zone s'affiche en violet, en pointillés, avec son nom.
 Les pilotes la voient aussi ; les visiteurs, non.
+Sur la carte d'un serveur, une zone rouge n'est vue que des contrôleurs et des game masters.
 
 **Modifier une zone.**
 Cliquez dessus : l'outil, en bas de la carte, dit qui l'a tracée et propose **Renommer**, **Déplacer** et **Supprimer**.
@@ -281,7 +289,7 @@ Les réglages, les touches et les limites sont dans [La radio sur le site VEAF](
 1. Faites un clic droit à l'endroit voulu (un appui long sur un écran tactile).
    Le menu « Commandes en ce point » s'ouvre.
 2. Choisissez la commande : un fumigène ou une fusée de signalisation, avec sa couleur.
-3. Lisez la réponse dans le menu : « Fait », ou la raison du refus.
+3. Lisez la réponse dans le menu : le message de la mission ou « Fait », sinon la raison du refus.
 
 Le champ **Commande VEAF**, en bas du menu, accepte une commande de marqueur, comme sur la carte F10.
 
@@ -300,10 +308,14 @@ Elle existe sur la carte d'un serveur ; sur une campagne, les [tâches du game m
 4. Cliquez sur **Enregistrer**.
 5. Lisez la réponse : elle dit si la note est aussi sur la carte F10.
 
-Les pilotes de votre camp lisent la note sur le site et sur la carte F10.
+Les pilotes de votre camp lisent la note sur la carte F10.
+Une note bleue se lit aussi sur le site.
+Une note rouge, non : sur le site, un pilote n'a que la carte du camp bleu.
 L'IA n'en fait rien : une note « Attaquer » n'envoie personne.
 
 **Si la réponse dit que la note n'est que sur le site**, la mission ne peut pas l'afficher : le serveur est arrêté ou doit être relancé, la mission est trop ancienne, ou une campagne tourne.
+Vérifiez alors que la note est bien dans le panneau **Notes**.
+Si elle n'y est pas, elle n'est pas enregistrée : recommencez quand le serveur tourne.
 
 **Modifier ou supprimer une note.**
 Ouvrez le panneau **Notes**, à droite : le crayon modifie, la corbeille supprime.
@@ -322,21 +334,27 @@ Celui qui modifie une note en devient l'auteur affiché.
 
 ### Voir ce que personne n'a détecté {#undetected}
 
-Sur la carte d'un serveur, vous voyez d'abord la même chose que le camp choisi.
+Sur la carte d'un serveur, vous voyez d'abord les mêmes avions et les mêmes unités que le camp choisi.
+Pour voir aussi le reste :
 
 1. Cliquez sur **Personnalisation**, à droite de la liste des profils.
 2. Cochez **Unités ennemies non détectées**.
 
-Un avion qu'aucun radar ne voit s'affiche alors estompé, et sa fiche radar dit « Non détecté ».
+Quand le radar est allumé, un avion que personne n'a détecté s'affiche estompé, et sa fiche radar dit « Non détecté ».
 La case se décoche à chaque visite, et chaque fois que vous choisissez un profil.
 
 Sur une campagne, le profil **Maître de jeu** montre tout dès le départ.
 
-Vous lisez aussi le nom du groupe d'un ennemi, dans la fiche radar ou le panneau qu'un clic ouvre.
+Avec ce profil, vous avez toujours en plus :
+
+- tous les aérodromes et tous les espaces aériens ;
+- le nom du groupe d'un ennemi, dans la fiche radar ou le panneau qu'un clic ouvre ;
+- sur la carte d'un serveur, le carburant, l'armement et le transpondeur des pilotes ennemis.
 
 ### Voir ce que voient les autres {#preview}
 
-Choisissez **Pilote** ou **Public** dans la liste **Profil** : la carte montre ce que voit ce niveau.
+Choisissez **Pilote** ou **Public** dans la liste **Profil** : la carte montre les unités et les terrains de ce niveau.
+L'aperçu n'est pas parfait : les pilotes humains restent affichés, avec tout ce que vous savez d'eux.
 Un bandeau « Aperçu : profil … » vous le rappelle.
 
 ### Tirer et donner des tâches {#fires-and-tasks}
@@ -365,7 +383,8 @@ Les pilotes et les contrôleurs n'ont pas ces couches : un tir visible trahirait
 | Pas de parabole à côté du serveur | le serveur n'est ni lancé ni en pause | attendez qu'il soit lancé |
 | Pas d'antenne dans la barre du haut | votre compte n'a que la vue publique | connectez-vous, ou vérifiez votre rôle auprès d'un administrateur |
 | Pas de liste **Camp** | vous n'êtes ni contrôleur ni game master, ou c'est la carte d'une campagne | demandez le rôle à un administrateur |
-| Pas de bouton Radar | le temps réel est éteint | cliquez sur l'antenne |
+| Pas de parabole dans la barre du haut | le temps réel est éteint | cliquez sur l'antenne |
+| Pas de bouton **Radar** à droite | le radar est éteint | cliquez sur la parabole de la barre du haut |
 | « Temps réel : cette mission n'envoie rien. » | les scripts VEAF de la mission sont sans doute trop anciens | prévenez l'auteur de la mission |
 | « Temps réel : rien reçu de la mission depuis quelques secondes. » | la mission n'envoie plus rien | attendez ; vérifiez que le serveur n'est pas en pause |
 | Pas de fiche de contact pour un avion | c'est un avion de l'IA, ou un pilote de l'autre camp | vérifiez le camp choisi |

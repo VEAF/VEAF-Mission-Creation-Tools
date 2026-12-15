@@ -46,20 +46,20 @@ Elle montre le direct, et rien d'autre : pas de zones, pas de front, pas de conv
 **Ce que vous y voyez**, si vous êtes [pilote sur ce serveur](#who) :
 
 - tous les pilotes humains en vol, des deux camps ;
-- les avions IA, les unités au sol et les navires de votre camp ;
-- les unités ennemies que les radars de votre camp détectent ;
-- les aérodromes que tient votre camp (voir [Les aérodromes](#airfields)) ;
-- les notes tactiques de vos contrôleurs.
+- les avions IA, les unités au sol et les navires du camp bleu ;
+- les unités ennemies que les radars bleus détectent ;
+- les aérodromes que tient le camp bleu (voir [Les aérodromes](#airfields)) ;
+- les notes tactiques des contrôleurs bleus.
 
 Un visiteur n'y voit ni avion ni unité.
 
 **Ce qui change par rapport à une carte de campagne :**
 
-- Le temps réel s'allume tout seul.
+- Le temps réel s'allume tout seul, sauf pour un visiteur, qui n'y a pas droit.
 - La carte s'ouvre sur votre niveau réel, et non sur le profil Public.
-- La carte est celle du camp bleu.
+- La carte est celle du camp bleu, même si vous volez côté rouge.
   Seuls un contrôleur et un game master peuvent [passer côté rouge](../../pilot/map-controller.md#side).
-- La colonne de droite n'a que les panneaux **Pilotes**, **Notes**, **Repères**, et **Radar** quand le radar est allumé.
+- La colonne de droite n'a que les panneaux **Pilotes**, **Notes** (sauf pour un visiteur), **Repères**, et **Radar** quand le radar est allumé.
 
 Le carburant et l'armement d'un pilote ennemi ne s'affichent jamais, sauf pour un game master.
 
@@ -243,12 +243,16 @@ Une campagne qui tourne sur une mission plus ancienne peut encore montrer une ic
 
 ### Les menaces {#threats}
 
-La couche **Menaces** trace un cercle autour de chaque site de défense aérienne : c'est la portée de son arme la plus longue.
+La couche **Menaces** trace un cercle autour des sites de défense aérienne.
+Pour un missile, c'est sa portée maximale à haute altitude, telle que DCS la donne.
+Pour un canon, c'est une estimation : 3 km pour tous.
 Le cercle a la couleur du camp du site.
 Un site ennemi n'a de cercle que si votre vue montre le site : pour un pilote, il faut que votre camp l'ait détecté.
 
 !!! warning "Pas de cercle ne veut pas dire pas de menace"
     La carte ne trace que les sites que votre camp connaît.
+    Même un site connu peut ne pas avoir de cercle, tant que la mission n'a pas lu la portée de ses missiles.
+    Un navire n'en a jamais.
 
 ### Les pertes {#losses}
 
@@ -287,7 +291,7 @@ Elle est décochée au départ sur une campagne, et cochée au départ sur la ca
 
 Ce que vous voyez dépend du zoom :
 
-- de loin, seulement le nom des terrains ;
+- de loin, sur la carte d'un serveur seulement, une icône par terrain, avec son nom à partir du zoom 8 ;
 - plus près (zoom 10), les pistes avec leurs numéros, et l'axe de chaque ILS en cyan, long de 10 NM avec un trait tous les 2 NM ;
 - tout près (zoom 13), les places de parking, en points jaunes.
 
@@ -296,14 +300,15 @@ Les axes d'ILS de la fiche sont en degrés **vrais**.
 Quand le terrain est une zone de la campagne, ces lignes sont dans la bulle de la zone.
 
 **Quels terrains ?**
-Le game master les voit tous.
-Les autres ne voient que ceux du camp de la carte.
+Le profil **Maître de jeu** les montre tous.
+Les autres profils ne montrent que ceux du camp de la carte.
 
 **Sur la carte d'un serveur**, la couleur dit en plus quel camp tient le terrain : bleu ou rouge.
 Le gris veut dire « Neutre, ou camp pas encore connu ».
 Une légende le rappelle en bas à gauche.
 
 - Tant que la mission n'a pas dit qui tient quoi, tous les terrains sont gris, et tout le monde les voit.
+  C'est toujours le cas d'un visiteur, qui n'a pas le temps réel.
 - Pour ne pas encombrer la carte, un terrain gris sans piste dessinée n'apparaît qu'à partir du zoom 10.
 
 ### Les espaces aériens {#airspaces}
@@ -323,8 +328,9 @@ Elle dessine les espaces aériens réels du théâtre : CTR, TMA, CTA, ATZ, zone
 
 - Le bleu et le rouge restent réservés aux deux camps : aucun espace aérien ne les prend.
 - Une légende s'affiche en bas à gauche tant que la couche est cochée ; un clic sur son titre la replie.
-- Le game master voit tous les espaces aériens.
-  Les autres ne voient que ceux des terrains de leur camp, et toutes les zones R, D et P.
+- Le profil **Maître de jeu** montre tous les espaces aériens.
+  Les autres ne montrent que ceux des terrains de votre camp, et toutes les zones R, D et P.
+  Sur la carte d'un serveur, un visiteur les voit tous.
 - Un clic dans une zone donne toutes les zones superposées en ce point : nom, type, classe, plancher et plafond, fréquences, source.
 
 Les zones viennent d'[openAIP](https://www.openaip.net) (licence CC BY-NC 4.0), sauf en Syrie et au Liban, qu'openAIP ne couvre pas : les CTR d'Alep et de Lattaquié, la CTA de Damas et les zones de Beyrouth y sont recopiées de l'AIP syrien (GACA, 2026) et de l'AIP libanais (2021).
@@ -548,7 +554,7 @@ Le bouton **Personnalisation**, à droite de la liste des profils, décoche une 
 Ni le profil ni la personnalisation ne sont retenus : ils repartent de zéro à chaque chargement de la page.
 
 **Pour un game master, sur la carte d'un serveur**, la case « Unités ennemies non détectées » est décochée au départ.
-Il voit donc d'abord la même chose que le camp choisi ; il coche la case pour tout voir.
+Il voit donc d'abord les mêmes avions et les mêmes unités que le camp choisi ; il coche la case pour tout voir.
 
 ## Le temps réel {#realtime}
 
@@ -559,7 +565,7 @@ Un pilote ne voit que ce que sa vue montre : son camp, les pilotes humains des d
 
 Allumé, il demande à la mission d'envoyer :
 
-- les avions des joueurs et ceux de l'IA, chaque seconde ;
+- les avions des joueurs et ceux de l'IA, chaque seconde (sur une campagne, seulement les avions IA de l'ennemi) ;
 - les unités au sol et les navires, toutes les 3 secondes.
 
 L'antenne passe au rouge quand les positions arrivent.
@@ -589,7 +595,7 @@ Le mode d'emploi complet est dans [Lire le radar](../../pilot/map-controller.md#
 
 **Ce que le contrôleur change sur votre carte :**
 
-- l'indicatif qu'il vous donne remplace votre nom DCS ;
+- l'indicatif qu'il vous donne remplace votre nom DCS à côté de votre avion ;
 - ses zones de contrôle s'affichent en violet ;
 - votre icône clignote en jaune quand vous appuyez sur IDENT.
 

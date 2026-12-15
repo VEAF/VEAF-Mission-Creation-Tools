@@ -46,20 +46,20 @@ It shows what happens live, and nothing else: no zones, no front, no convoys, no
 **What you see on it**, when you are a [pilot on this server](#who):
 
 - every human pilot in flight, of both sides;
-- the AI aircraft, the ground units and the ships of your side;
-- the enemy units your side's radars detect;
-- the airfields your side holds (see [Airfields](#airfields));
-- your controllers' tactical notes.
+- the AI aircraft, the ground units and the ships of the blue side;
+- the enemy units the blue radars detect;
+- the airfields the blue side holds (see [Airfields](#airfields));
+- the blue controllers' tactical notes.
 
 A visitor sees neither aircraft nor units.
 
 **What differs from a campaign's map:**
 
-- Real time switches itself on.
+- Real time switches itself on, except for a visitor, who may not use it.
 - The map opens on your real level, not on the Public profile.
-- The map is the blue side's.
+- The map is the blue side's, even if you fly red.
   Only a controller and a game master can [switch to red](../../pilot/map-controller.en.md#side).
-- The right column has only the **Pilots**, **Notes** and **Marks** panels, and **Radar** when the radar is on.
+- The right column has only the **Pilots**, **Notes** (except for a visitor) and **Marks** panels, and **Radar** when the radar is on.
 
 An enemy pilot's fuel and weapons never show, except to a game master.
 
@@ -243,12 +243,16 @@ A campaign running an older mission may still show a generic icon (truck, shield
 
 ### Threats {#threats}
 
-The **Threats** layer draws a circle around each air defence site: the reach of its longest-range weapon.
+The **Threats** layer draws a circle around the air defence sites.
+For a missile, it is its maximum range at high altitude, as DCS gives it.
+For a gun, it is an estimate: 3 km for all.
 The circle has the colour of the site's side.
 An enemy site has a circle only if your view shows the site: for a pilot, your side must have detected it.
 
 !!! warning "No circle does not mean no threat"
     The map draws only the sites your side knows of.
+    Even a known site may have no circle, until the mission has read the range of its missiles.
+    A ship never has one.
 
 ### Losses {#losses}
 
@@ -287,7 +291,7 @@ It is off at first on a campaign, and on at first on a server's map.
 
 What you see depends on the zoom:
 
-- from afar, only the fields' names;
+- from afar, on a server's map only, an icon per field, with its name from zoom 8;
 - closer (zoom 10), the runways with their numbers, and each ILS course line in cyan, 10 NM long with a tick every 2 NM;
 - up close (zoom 13), the parking stands, as yellow dots.
 
@@ -296,14 +300,15 @@ The card's ILS courses are in degrees **true**.
 When the field is a zone of the campaign, these lines are in the zone's bubble.
 
 **Which fields?**
-The game master sees them all.
-The others see only those of the map's side.
+The **Game master** profile shows them all.
+The other profiles show only those of the map's side.
 
 **On a server's map**, the colour also says which side holds the field: blue or red.
 Grey means "Neutral, or side not known yet".
 A legend recalls it at the bottom left.
 
 - Until the mission has said who holds what, every field is grey, and everyone sees them all.
+  This is always so for a visitor, who has no real time.
 - To keep the map readable, a grey field with no runway drawn shows only from zoom 10.
 
 ### Airspaces {#airspaces}
@@ -323,8 +328,9 @@ It draws the theatre's real airspaces: CTRs, TMAs, CTAs, ATZs, restricted (R), d
 
 - Blue and red stay for the two sides: no airspace takes them.
 - A legend shows at the bottom left while the layer is on; a click on its title folds it.
-- The game master sees every airspace.
-  The others see only those of their side's fields, and every R, D and P area.
+- The **Game master** profile shows every airspace.
+  The others show only those of your side's fields, and every R, D and P area.
+  On a server's map, a visitor sees them all.
 - A click in a zone gives every zone stacked at that point: name, type, class, floor and ceiling, frequencies, source.
 
 The zones come from [openAIP](https://www.openaip.net) (CC BY-NC 4.0 licence), except in Syria and Lebanon, which openAIP does not cover: the Aleppo and Latakia CTRs, the Damascus CTA and the Beirut zones are copied there from the Syrian AIP (GACA, 2026) and the Lebanese AIP (2021).
@@ -548,7 +554,7 @@ The **Customization** button, right of the profile list, unticks the profile's i
 Neither the profile nor the customization is remembered: both start over at each page load.
 
 **For a game master, on a server's map**, the "Undetected enemy units" box is unticked at first.
-So he first sees the same thing as the chosen side; he ticks the box to see everything.
+So they first see the same aircraft and the same units as the chosen side; they tick the box to see everything.
 
 ## Real time {#realtime}
 
@@ -559,7 +565,7 @@ A pilot sees only what their view shows: their side, the human pilots of both si
 
 Switched on, it asks the mission to send:
 
-- the players' aircraft and the AI's, every second;
+- the players' aircraft and the AI's, every second (on a campaign, only the enemy's AI aircraft);
 - the ground units and the ships, every 3 seconds.
 
 The antenna turns red when positions arrive.
@@ -589,7 +595,7 @@ The full how-to is in [Reading the radar](../../pilot/map-controller.en.md#radar
 
 **What the controller changes on your map:**
 
-- the callsign they give you replaces your DCS name;
+- the callsign they give you replaces your DCS name beside your aircraft;
 - their control zones show in violet;
 - your icon pulses in yellow when you press IDENT.
 

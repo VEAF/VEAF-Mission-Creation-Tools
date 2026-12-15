@@ -2965,3 +2965,14 @@ limitations:
     Put an « EPLRS » action set on at the AWACS's first waypoint: in the Mission Editor, advanced actions, « Perform
     Command » > « EPLRS » (French editor: « Effectuer la commande » > « EPLRS activé/désactivé »); through the MCP, an `eplrs` action at the first point with `edit_route`.
     `veaf-tools mission build` and `mission validate` warn on any AWACS group without it.
+- id: live-map-of-a-server-is-cut-for-blue
+  kind: tool
+  area: runtime
+  title: "The website's live map of a mission outside a campaign gives its controllers the blue side's cut"
+  symptom: |
+    Outside a campaign, the mission does not say which side its controllers play (FEAT-SITAC-LIVE-ANY-MISSION).
+    The website asks the bot for the blue side: a controller sees the blue aircraft and what the blue radars detect.
+    On a mission whose players fly red, the controller's map shows the enemy's picture instead of his own.
+    A game master sees both sides whatever the mission.
+  workaround: |
+    Make the mission a campaign, whose `player_side` the map follows; or open the map as a game master.

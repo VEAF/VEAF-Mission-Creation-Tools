@@ -39,6 +39,29 @@ Une mission VEAF est un fichier DCS `.miz` standard qui charge le framework Lua 
 - **Points nommés** — positions cartographiques réutilisables avec services ATC/TACAN optionnels
 - **Intégrations** — Skynet IADS, CTLD/CSAR
 
+### La carte temps réel sur le site VEAF {#live-map}
+
+Toute mission construite avec VMCT a sa carte temps réel sur le site VEAF, campagne ou pas : une Open Training, une opération, une mission d'entraînement.
+Vous n'avez rien à configurer.
+
+- Sur la page des serveurs du site, une parabole s'affiche à côté de chaque serveur lancé : elle ouvre la carte de sa mission.
+- La carte montre les avions des joueurs chaque seconde, et les avions IA, les unités au sol et les navires toutes les 3 s.
+- Les contrôleurs y ont le radar, les fiches de contact, le transpondeur, les lignes BRAA, la radio et les actions, comme sur une carte de campagne.
+  Ils travaillent sur le site, jamais dans LotATC.
+- Le contrôleur voit le camp bleu : ses avions et ce que ses radars détectent.
+  Un ennemi que les radars bleus ne voient pas n'arrive jamais dans son navigateur.
+- L'accès suit le mot de passe du serveur : un serveur privé est réservé aux cadets et aux membres, un serveur public est ouvert à tout compte connecté.
+
+Ce que ça coûte à la mission :
+
+- Sans personne devant la carte, rien : la mission n'envoie rien tant que le site ne demande pas le temps réel.
+- Quand quelqu'un regarde, la mission lit les joueurs chaque seconde, et les unités au sol par lots de 50 tous les dixièmes de seconde.
+  Mesuré sur l'Open Training du Caucase, au pire cas (810 unités au sol et navires, 60 joueurs) : environ 6 ms de Lua par seconde, en tranches de 1 ms au plus.
+- La mission s'arrête d'elle-même une minute après la fermeture du dernier onglet.
+
+Une [campagne persistante](PERSISTENT_CAMPAIGN.md#realtime) en montre plus : les zones, la ligne de front, les convois, l'économie et l'historique des sauvegardes.
+Hors campagne, la carte ne montre que le temps réel.
+
 ---
 
 ## Prérequis

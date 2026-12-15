@@ -40,6 +40,29 @@ A VEAF mission is a standard DCS `.miz` file that loads the VEAF Lua framework a
 - **Named points** — reusable map positions with optional ATC/TACAN services
 - **Integrations** — Skynet IADS, CTLD/CSAR
 
+### The live map on the VEAF website {#live-map}
+
+Every mission built with VMCT has its live map on the VEAF website, campaign or not: an Open Training, an operation, a training mission.
+There is nothing to configure.
+
+- On the website's servers page, a satellite dish shows beside each running server: it opens the map of its mission.
+- The map shows the players' aircraft every second, and the AI aircraft, the ground units and the ships every 3 s.
+- Controllers get the radar, the contact cards, the transponder, the BRAA lines, the radio and the actions, as on a campaign map.
+  They work on the website, never in LotATC.
+- The controller sees the blue side: its aircraft and what its radars detect.
+  An enemy the blue radars do not see never reaches the browser.
+- Access follows the server's password: a private server is for cadets and members, a public one for any logged-in account.
+
+What it costs the mission:
+
+- With nobody watching the map, nothing: the mission sends nothing until the website asks for the live feed.
+- While someone watches, the mission reads the players every second, and the ground units in batches of 50 every tenth of a second.
+  Measured on the Caucasus Open Training, worst case (810 ground units and ships, 60 players): about 6 ms of Lua per second, in slices of 1 ms at most.
+- The mission stops by itself a minute after the last tab is closed.
+
+A [persistent campaign](PERSISTENT_CAMPAIGN.en.md#realtime) shows more: the zones, the front line, the convoys, the economy and the save history.
+Outside a campaign, the map shows the live feed alone.
+
 ---
 
 ## Prerequisites

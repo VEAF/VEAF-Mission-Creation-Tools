@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14](CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14/PRD.md) · ✅
+
+Four loose ends of the campaign found on 2026-12-14. The ATIS names each runway of a multi-runway field on its own data and the campaign measures every runway between its spawn points (VMCT #1511); `ROLE_CAMPAIGN_MAP` is marked obsolete in the website admin (VEAF/website-2026#307); the CTLD troop menu follows a new FOB and an airfield that changes sides (VEAF/CTLD#375, released in CTLD 2.2.2 and vendored). Closed 2026-12-15.
+
 ### [FEAT-AWACS-EPLRS-IN-EDITOR](FEAT-AWACS-EPLRS-IN-EDITOR/PRD.md) · ✅
 
 An AWACS placed by hand in the Mission Editor without « EPLRS(on) » sends nothing to the F-16C and F/A-18C datalinks: measured by David on DCS 2.9.33.31054 (2026-12-15). `mission build` and `mission validate` now warn on such a group, a known limitation records it, and the MCP `add_air_group` writes EPLRS on (VMCT #1510, merged 2026-12-15). The campaign's « AWACS Magic » got the action by hand and was redeployed the same day.

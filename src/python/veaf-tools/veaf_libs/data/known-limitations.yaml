@@ -2938,5 +2938,5 @@ limitations:
     command) gets it from `veafAircraftSpawn.lua`.
   workaround: |
     Put an « EPLRS » action set on at the AWACS's first waypoint: in the Mission Editor, advanced actions, « Perform
-    command » > « EPLRS »; through the MCP, an `eplrs` action at the first point with `edit_route`.
+    Command » > « EPLRS » (French editor: « Effectuer la commande » > « EPLRS activé/désactivé »); through the MCP, an `eplrs` action at the first point with `edit_route`.
     `veaf-tools mission build` and `mission validate` warn on any AWACS group without it.

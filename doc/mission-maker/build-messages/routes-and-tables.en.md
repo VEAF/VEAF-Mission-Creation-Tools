@@ -116,6 +116,24 @@ will do, player or AI, or a dynamic-slot template. Having none means the mission
 
 **The ways out.** The same: place air groups, or turn `pipeline.waypoints` off.
 
+## An AWACS without EPLRS {#awacs-without-eplrs}
+
+> AWACS group 'Magic' does not turn its datalink on: its first waypoint has no 'EPLRS' action set on. Without it, its tracks never reach the F-16C and F/A-18C datalinks. Add the 'EPLRS' action (on) to its first waypoint in the Mission Editor.
+
+**What it means.** The « EPLRS » action turns an AI aircraft's datalink on.
+Without it, the AWACS flies, talks on the radio and answers « Picture », but sends no track over the datalink.
+The F-16C shows nothing on its HSD, the F/A-18C nothing on its SA page.
+Measured on 2026-12-15 on DCS 2.9.33: without « EPLRS », no contact in two minutes; with it, the contacts arrive within 3 seconds.
+
+**Where it comes from.** The Mission Editor adds this action by itself to every new plane group.
+An AWACS lacks it when someone deleted it, or when a tool wrote the group without it: a script, a generator, or the AI assistant's actions (`add_air_group`, then `edit_route` with no `eplrs` action).
+An AWACS that VEAF spawns (`-awacs`, the campaign's `awacs` command) already has it.
+
+**The way out.** In the editor, select the group, open the advanced actions of its first waypoint, and add « Perform Command » > « EPLRS », box ticked: the action list then shows « EPLRS(on) ».
+The build and `validate` check the first waypoint only: an action placed further on leaves the datalink off for the whole first leg.
+
+**What it is not.** Not a radio or frequency problem: the AWACS's voice works, only its datalink is silent.
+
 ## Going further {#more}
 
 - [Build messages](README.en.md) — the other families

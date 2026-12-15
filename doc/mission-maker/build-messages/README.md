@@ -47,7 +47,7 @@ script ; le build, lui, préfère vous livrer le `.miz` pour que vous puissiez c
 | pays, camps, `coalitions.red`, écran d'affectation des coalitions | [Coalitions et pays](coalitions.md) |
 | un groupe, une zone de déclenchement, une unité ou un aérodrome absent | [Références manquantes](missing-references.md) |
 | un fichier `.lua` dans `src/scripts/` | [Les fichiers Lua du dossier](lua-files.md) |
-| des waypoints, une route que l'éditeur refuse, une table numérotée bizarrement | [Routes et tables](routes-and-tables.md) |
+| des waypoints, une route que l'éditeur refuse, un AWACS sans EPLRS, une table numérotée bizarrement | [Routes et tables](routes-and-tables.md) |
 | CTLD, TUM, un module activé ou désactivé, un fichier son | [Modules et scripts communautaires](modules.md) |
 
 ## Si votre message n'est pas ici {#not-listed}

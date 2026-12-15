@@ -122,6 +122,24 @@ d'hélicoptères, joueur ou IA, ou un modèle de slot dynamique. N'en avoir aucu
 
 **Les issues.** Les mêmes : poser des groupes aériens, ou couper `pipeline.waypoints`.
 
+## Un AWACS sans EPLRS {#awacs-without-eplrs}
+
+> Le groupe AWACS 'Magic' n'allume pas son datalink : son premier waypoint n'a pas d'action « EPLRS » activée. Sans elle, ses contacts n'arrivent jamais sur le datalink des F-16C et F/A-18C. Ajoutez l'action « EPLRS » (activée) à son premier waypoint dans l'éditeur de mission.
+
+**Ce que ça veut dire.** L'action « EPLRS » allume le datalink d'un avion IA.
+Sans elle, l'AWACS vole, parle à la radio et répond au « Picture », mais il n'envoie aucun contact sur le datalink.
+Le F-16C n'affiche rien sur son HSD, le F/A-18C rien sur sa page SA.
+Mesuré le 2026-12-15 sur DCS 2.9.33 : sans « EPLRS », aucun contact en deux minutes ; avec, les contacts arrivent en 3 secondes.
+
+**D'où ça vient.** L'éditeur de mission ajoute cette action tout seul à chaque nouveau groupe d'avions.
+Un AWACS en manque quand quelqu'un l'a supprimée, ou quand un outil a écrit le groupe sans elle : un script, un générateur, ou les actions de l'assistant IA (`add_air_group`, puis `edit_route` sans action `eplrs`).
+Un AWACS que VEAF fait apparaître (`-awacs`, la commande `awacs` de la campagne) l'a déjà.
+
+**L'issue.** Dans l'éditeur, sélectionnez le groupe, ouvrez les actions avancées de son premier waypoint, et ajoutez « Effectuer la commande » > « EPLRS activé/désactivé », case cochée : la liste des actions affiche alors « EPLRS(on) ».
+Le build et `validate` vérifient le premier waypoint seulement : une action posée plus loin laisse le datalink éteint pendant toute la première branche.
+
+**Ce que ce n'est pas.** Pas un problème de radio ni de fréquence : la voix de l'AWACS marche, seul son datalink se tait.
+
 ## Pour aller plus loin {#more}
 
 - [Les messages du build](README.md) — les autres familles

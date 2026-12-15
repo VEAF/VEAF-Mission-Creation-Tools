@@ -38,3 +38,11 @@ Mission `EPLRS-TEST-AWACS-v2.miz` (v1's F10 menu was broken), timings from dcs.l
 | Magic, **with** EPLRS (from t=177 s) | contacts (from t=213 s) | contacts within 3 s (t=177 to 211 s) |
 
 Conclusion: in DCS 2.9.33 an AWACS placed in the Mission Editor sends no surveillance track over Link 16 without the « EPLRS » action. EPLRS is needed.
+
+## Delivered
+
+- `mission_builder/awacs_eplrs.py`: `find_awacs_without_eplrs` names every plane or helicopter group tasked `AWACS` (or carrying the AWACS task on its route) whose first waypoint has no enabled « EPLRS » action set on. `mission build` warns (`report_awacs_without_eplrs`), `mission validate` too (`_check_awacs_without_eplrs`).
+- Known limitation `awacs-without-eplrs-sends-no-datalink-track`; message explained in `doc/mission-maker/build-messages/routes-and-tables.md` (FR + EN).
+- Checked on real sources (2026-12-15): flags « AWACS SANS EPLRS » and not « AWACS AVEC EPLRS » in the test mission; on D:\dev\_VEAF, no Open Training v6 and not the demo; `AWACS_RED` in Foothold Caucasus and Kola, `Red EWR Awacs` in Foothold Kola, and the blue « AWACS Magic » of the Syria dynamic campaign (`tmp/dynamic-syria`), written through the MCP `add_air_group` + `edit_route`, which add no EPLRS.
+
+Open, for David: should the tools add the action themselves (the MCP `add_air_group` for an AWACS, as the Mission Editor does)? Not done without his yes.

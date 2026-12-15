@@ -1136,7 +1136,7 @@ unless `edit_route` adds an `eplrs` action. An AWACS spawned by VEAF (`-awacs`, 
 command) gets it from `veafAircraftSpawn.lua`.
 
 **What to do:** Put an « EPLRS » action set on at the AWACS's first waypoint: in the Mission Editor, advanced actions, « Perform
-command » > « EPLRS »; through the MCP, an `eplrs` action at the first point with `edit_route`.
+Command » > « EPLRS » (French editor: « Effectuer la commande » > « EPLRS activé/désactivé »); through the MCP, an `eplrs` action at the first point with `edit_route`.
 `veaf-tools mission build` and `mission validate` warn on any AWACS group without it.
 
 ## Radio and frequencies {#radio}

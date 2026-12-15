@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-WEAPONS — missiles, bombs and rockets on the game master's real-time SITAC, and their impacts kept
 
-Status: 🔄 in-progress
+Status: 🧑 waiting-human — merged and deployed 2026-12-14 (VMCT #1505, bot #26, website #302, Campagne republished); waits on David's in-game check: a missile, a bomb and a rocket salvo shown in flight, then their impacts, within 5 min of game time after the first shot
 
 Origin: David, 2026-12-10: « tu crois qu'on pourrait ajouter les missiles et les bombes à la SITAC, en mode "temps réel" ? ».
 

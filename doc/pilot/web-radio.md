@@ -73,7 +73,8 @@ Le navigateur retient les trois cases (effets, gain, écho) ; le volume et la pl
 Il y a deux façons de parler sur une radio :
 
 - maintenir le bouton **Parler** de la radio ;
-- maintenir la **touche pour parler** (push-to-talk), qui émet sur la radio choisie.
+- maintenir la **touche pour parler** (push-to-talk), qui émet sur la radio choisie ;
+- maintenir la **touche d'une radio**, si vous lui en avez donné une, qui émet sur cette radio.
 
 La radio choisie est celle dont le rond est coché devant « Radio 1 », « Radio 2 »…
 Les touches **1** à **9** et **0** choisissent les radios 1 à 10, comme dans SRS.
@@ -83,6 +84,15 @@ Pour en prendre une autre, cliquez sur **Changer** à côté de « Touche pour p
 Échap annule.
 Les chiffres, Échap, Tab et la touche Windows ne peuvent pas servir.
 Le navigateur retient votre touche.
+
+**Une touche par radio.** Chaque radio peut aussi avoir sa propre touche, en plus de la touche pour parler.
+Cliquez sur le bouton **touche** à côté de « Radio 2 », puis appuyez sur la touche voulue.
+Tant que vous la tenez, elle émet sur la radio 2, même si une autre radio est choisie, et la radio choisie ne change pas.
+La croix à côté de la touche la retire.
+Une touche n'a qu'un rôle : touche pour parler, ou touche d'une seule radio.
+Une touche déjà prise est refusée, avec son rôle.
+Si vous tenez deux touches en même temps, la première émet ; la seconde ne fait rien.
+Le navigateur retient les touches de chaque radio.
 
 Les touches marchent même quand le panneau radio de la carte est fermé.
 Elles ne font rien pendant la saisie dans un champ de texte.

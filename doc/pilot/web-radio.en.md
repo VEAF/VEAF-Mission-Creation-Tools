@@ -75,7 +75,8 @@ The browser remembers the three boxes (effects, gain, echo); the volume and the 
 There are two ways to talk on a radio:
 
 - hold the radio's **Parler** (talk) button;
-- hold the **push-to-talk key**, which transmits on the selected radio.
+- hold the **push-to-talk key**, which transmits on the selected radio;
+- hold a **radio's own key**, if you gave it one, which transmits on that radio.
 
 The selected radio is the one whose round button is ticked before « Radio 1 », « Radio 2 »…
 Keys **1** to **9** and **0** select radios 1 to 10, as in SRS.
@@ -85,6 +86,15 @@ To take another one, click **Changer** (change) next to « Touche pour parler »
 Escape cancels.
 Digits, Escape, Tab and the Windows key cannot be used.
 The browser remembers your key.
+
+**A key per radio.** Each radio can also have its own key, besides the push-to-talk key.
+Click the **touche** (key) button next to « Radio 2 », then press the key you want.
+While you hold it, it transmits on radio 2, even when another radio is selected, and the selected radio does not change.
+The cross next to the key removes it.
+A key has one role only: the push-to-talk key, or the key of one radio.
+A key already taken is refused, with its role.
+If you hold two keys at once, the first one transmits; the second does nothing.
+The browser remembers each radio's key.
 
 The keys work even when the map's radio panel is closed.
 They do nothing while you type in a text field.

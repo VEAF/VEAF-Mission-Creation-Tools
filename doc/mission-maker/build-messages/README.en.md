@@ -47,7 +47,7 @@ non-zero on a mere warning too. That is the command for a script; the build pref
 | countries, sides, `coalitions.red`, the coalition assignment screen | [Coalitions and countries](coalitions.en.md) |
 | a missing group, trigger zone, unit or airfield | [Missing references](missing-references.en.md) |
 | a `.lua` file in `src/scripts/` | [The Lua files in your folder](lua-files.en.md) |
-| waypoints, a route the editor refuses, an oddly numbered table | [Routes and tables](routes-and-tables.en.md) |
+| waypoints, a route the editor refuses, an AWACS without EPLRS, an oddly numbered table | [Routes and tables](routes-and-tables.en.md) |
 | CTLD, TUM, a module turned on or off, a sound file | [Modules and community scripts](modules.en.md) |
 
 ## If your message is not here {#not-listed}

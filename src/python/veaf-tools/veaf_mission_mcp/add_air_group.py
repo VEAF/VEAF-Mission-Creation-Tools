@@ -261,6 +261,8 @@ def add_air_group(
         category=category,
         group=group,
     )
+    if task == "AWACS":
+        turn_awacs_datalink_on(content, category, group_id)
 
     if is_folder:
         save_folder_mission(mission, target)
@@ -338,6 +340,39 @@ def _make_laser_drone(group: dict[str, Any], *, altitude_ft: float, speed_kt: fl
         entries[number] = task
     # Integer keys: `luadata` renders a string key as ["1"], a different Lua entry DCS ignores.
     group["route"]["points"][0]["task"] = {"id": "ComboTask", "params": {"tasks": entries}}
+
+
+def turn_awacs_datalink_on(content: dict[str, Any], category: str, group_id: int) -> None:
+    """Put the « EPLRS » action set on first among an AWACS flight's first-point tasks, in place.
+
+    Without it an AWACS sends no surveillance track to the F-16C and F/A-18C datalinks (measured on
+    DCS 2.9.33, FEAT-AWACS-EPLRS-IN-EDITOR). The Mission Editor adds it to every new plane group, first
+    and ``auto``; this does the same for an AWACS. It works on the group as inserted, since the action
+    names the ``groupId`` the insertion gives it (``insert_group`` inserts a copy).
+
+    Args:
+        content: The parsed ``mission`` table holding the flight.
+        category: The flight's category, ``plane`` or ``helicopter``.
+        group_id: The ``groupId`` the insertion returned.
+    """
+    group = next(g for g in _mission_groups(content, category) if g.get("groupId") == group_id)
+    first = indexed(group["route"]["points"])[0]
+    task = first.get("task")
+    tasks = indexed(task["params"].get("tasks")) if isinstance(task, dict) and task.get("id") == "ComboTask" else []
+    eplrs = {
+        "id": "WrappedAction",
+        "auto": True,
+        "enabled": True,
+        "params": {"action": {"id": "EPLRS", "params": {"value": True, "groupId": group["groupId"]}}},
+    }
+    entries = [eplrs, *tasks]
+    for number, entry in enumerate(entries, start=1):
+        entry["number"] = number
+    # Integer keys: `luadata` renders a string key as ["1"], a different Lua entry DCS ignores.
+    first["task"] = {
+        "id": "ComboTask",
+        "params": {"tasks": {number: entry for number, entry in enumerate(entries, start=1)}},
+    }
 
 
 def _cap_engage_task() -> dict[str, Any]:
@@ -481,6 +516,8 @@ def insert_air_group_into_content(
         category=category,
         group=group,
     )
+    if task == "AWACS":
+        turn_awacs_datalink_on(content, category, group_id)
     unarmed = unarmed_warning(name, task, skill, payload, unit_type)
     return group_id, [w for w in (category_warning, fuel_warning, callsign_note, unarmed) if w]
 

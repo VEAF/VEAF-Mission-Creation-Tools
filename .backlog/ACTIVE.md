@@ -14,6 +14,10 @@ A table from DCS air defence types to their NATO names (« SA-11 Gadfly »), sho
 
 Missiles, bombs and rocket salvos (one icon per salvo) on the game master's real-time SITAC, and their impacts kept on a hideable layer for the running mission. Three tickets over VMCT, the bot plugin and the website. Decided by David (2026-12-10, options a + b); its precondition was met on 2026-12-14, David having used the real time on the Campagne server, and the implementation started that day.
 
+### [FEAT-AWACS-EPLRS-IN-EDITOR](FEAT-AWACS-EPLRS-IN-EDITOR/PRD.md) · 🔄
+
+An AWACS placed by hand in the Mission Editor may lack « EPLRS(on) », which David believes the F-16 and F/A-18 datalinks need. Measure it in game first; if confirmed, a known limitation and a warning from `mission build`. Spawned AWACS already have it. Asked by David (2026-12-14); work started on 2026-12-15: sources first, then an in-game measurement by David.
+
 ## 🧑 Waiting for a human
 
 ### [FEAT-SITAC-ATC-OWN-SIDE](FEAT-SITAC-ATC-OWN-SIDE/PRD.md) · 🧑

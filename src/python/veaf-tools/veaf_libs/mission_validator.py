@@ -149,6 +149,7 @@ def validate_mission_folder(folder: Path) -> list[ValidationIssue]:
     issues += _check_static_shapes(mission)
     issues += _check_ctld_names(folder, yaml_data, mission)
     issues += _check_deployed_aircraft_routes(yaml_data, mission)
+    issues += _check_awacs_without_eplrs(mission)
     issues += _check_group_frequencies(mission)
     issues += _check_shortcut_eras(yaml_data, mission)
     issues += _check_command_countries(mission)
@@ -306,6 +307,26 @@ def _check_deployed_aircraft_routes(yaml_data: dict, mission: dict) -> list[Vali
         ValidationIssue(WARNING, t("builder.aircraft_route_replaced", group=group, section=section))
         for section, group, verdict in find_deployed_aircraft_routes(yaml_data, mission)
         if verdict == ROUTE_REPLACED
+    ]
+
+
+def _check_awacs_without_eplrs(mission: dict) -> list[ValidationIssue]:
+    """Warn on each AWACS group whose first waypoint does not turn the datalink (EPLRS) on.
+
+    Kept out of :func:`validate_mission_content`, like :func:`_check_deployed_aircraft_routes`: the build
+    reports it itself (FEAT-AWACS-EPLRS-IN-EDITOR).
+
+    Args:
+        mission: The parsed DCS mission table.
+
+    Returns:
+        One warning per AWACS group without EPLRS on its first waypoint.
+    """
+    from mission_builder.awacs_eplrs import find_awacs_without_eplrs
+
+    return [
+        ValidationIssue(WARNING, t("builder.awacs_without_eplrs", group=group))
+        for group in find_awacs_without_eplrs(mission)
     ]
 
 

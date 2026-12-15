@@ -49,9 +49,13 @@ There is nothing to configure.
 - The map shows the players' aircraft every second, and the AI aircraft, the ground units and the ships every 3 s.
 - Controllers get the radar, the contact cards, the transponder, the BRAA lines, the radio and the actions, as on a campaign map.
   They work on the website, never in LotATC.
-- The controller sees the blue side: its aircraft and what its radars detect.
-  An enemy AI aircraft or ground unit the blue radars do not see never reaches the browser.
-  Human pilots of both sides always show, without the red pilots' fuel and weapons.
+- The controller and the game master pick their side, blue or red, in the top bar; pilots stay on blue.
+  The controller sees that side's aircraft and what its radars detect.
+  An enemy AI aircraft or ground unit these radars do not see never reaches the browser.
+  Human pilots of both sides always show, without the enemy pilots' fuel and weapons.
+- An enemy is named by its type, never by its group: a group called "SA-6 north" would tell too much.
+  Only the game master reads the group's name, in the sheet a click opens.
+- The airfields show in the colour of the side that holds them; below the "Maître de jeu" (Game master) profile, only your side's are visible.
 - Access follows the server's password: a private server is for cadets and members, a public one for any logged-in account.
 
 What it costs the mission:
@@ -63,6 +67,18 @@ What it costs the mission:
 
 A [persistent campaign](PERSISTENT_CAMPAIGN.en.md#realtime) shows more: the zones, the front line, the convoys, the economy and the save history.
 Outside a campaign, the map shows the live feed alone.
+
+#### Tactical notes {#tactical-notes}
+
+Outside a campaign, they take the place of the campaign's tasks.
+
+- A controller or a game master right-clicks the map, picks a type (attack, capture, resupply, defend or free note) and writes a text.
+- The players of the same side read the note on the website and on the F10 map. The AI does nothing with it.
+- Any controller of the side can change or delete it, in the **Notes** panel.
+- The note outlives a restart of the mission, until somebody deletes it. The mission draws it again on the F10 map when it loads.
+- A note belongs to a server and a theatre: when the server loads a mission on another map, the note does not show. It comes back with its theatre.
+- A side keeps 50 notes at most.
+- While a campaign runs on the server, the notes are not drawn: the campaign has its own tasks.
 
 ---
 

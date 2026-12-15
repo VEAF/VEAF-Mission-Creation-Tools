@@ -2969,6 +2969,7 @@ limitations:
   kind: tool
   area: runtime
   title: "The website's live map of a mission outside a campaign gives its controllers the blue side's cut"
+  fixed_in: "6.44.0"
   symptom: |
     Outside a campaign, the mission does not say which side its controllers play (FEAT-SITAC-LIVE-ANY-MISSION).
     The website asks the bot for the blue side: a controller sees the blue aircraft and what the blue radars detect.

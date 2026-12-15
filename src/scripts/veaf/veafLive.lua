@@ -12,6 +12,9 @@
 --   its players' side, its weapons in flight and its own website actions. Any other mission reads
 --   the ground units from DCS itself.
 -- * A website action outside a campaign: a VEAF marker command at a map point, at the user's level.
+-- * The airfields' sides, at each lease and at each capture (FEAT-SITAC-LIVE-FEEDBACK).
+-- * The controllers' tactical notes, read-only marks on their side's F10 map; the mission asks the bot for them when
+--   it starts, so they outlive a restart (FEAT-SITAC-LIVE-FEEDBACK).
 --
 -- The messages keep the names the campaign gave them (`campaignLivePlayers`, `campaignLiveUnits`,
 -- `campaignActionResult`): the bot's campaign plugin reads them by instance, whatever the mission.
@@ -791,6 +794,42 @@ local function sendGroundBatch(pass)
   return pass.next > #pass.refs
 end
 
+--- The airfields of the map (no FARP, no ship) with the side that holds them: `{ id, name, side }`, `id` DCS's airdrome
+--- id, `side` `blue`, `red` or `neutral`.
+--- @return table a list
+function veafLive.airfields()
+  local names = { [coalition.side.BLUE] = "blue", [coalition.side.RED] = "red" }
+  local airfields = {}
+  local ok, airbases = pcall(world.getAirbases)
+  for _, airbase in ipairs(ok and type(airbases) == "table" and airbases or {}) do
+    local read, entry = pcall(function()
+      if airbase:getDesc().category ~= Airbase.Category.AIRDROME then
+        return nil
+      end
+      return { id = airbase:getID(), name = airbase:getName(), side = names[airbase:getCoalition()] or "neutral" }
+    end)
+    if read and entry then
+      table.insert(airfields, entry)
+    end
+  end
+  return airfields
+end
+
+--- Send the airfields' sides (`campaignLiveAirfields`) when one changed since the last time, or when the lease was just
+--- opened or renewed: a bot that restarted has forgotten them.
+local function sendAirfields(loop, now)
+  local airfields = veafLive.airfields()
+  local parts = {}
+  for _, airfield in ipairs(airfields) do
+    table.insert(parts, tostring(airfield.id) .. "=" .. airfield.side)
+  end
+  local signature = table.concat(parts, ";")
+  if signature ~= loop.airfields then
+    loop.airfields = signature
+    veafLive.sendToBot({ command = "campaignLiveAirfields", time = now, airfields = airfields })
+  end
+end
+
 --- The players' message: the players, the AI aircraft and the weapons in flight, the mission run's start, and the
 --- players' side when a campaign says it (`side`; absent when both sides play): the bot cuts a controller's view for
 --- it, so a campaign's map asked by server shows the same as by its key.
@@ -827,6 +866,7 @@ local function tick(loop)
   if not loop.pass and now >= loop.nextGround then
     loop.nextGround = now + veafLive.setting("ground_seconds")
     loop.passes = loop.passes + 1
+    sendAirfields(loop, now)
     local provider = veafLive.activeProvider()
     local refs = provider and provider.groundRefs and provider.groundRefs() or veafLive.groundRefs()
     loop.pass = { number = loop.passes, refs = refs, next = 1 }
@@ -852,6 +892,8 @@ function veafLive.lease(seconds)
     local loop = { nextPlayers = now, nextGround = now, passes = 0 }
     veafLive.loop = loop
     tick(loop)
+  else
+    veafLive.loop.airfields = nil
   end
   return veafLive.leaseUntil
 end
@@ -860,6 +902,127 @@ end
 function veafLive.reset()
   veafLive.loop, veafLive.leaseUntil = nil, nil
   veafLive.playerSpawns = {}
+end
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- The tactical notes (FEAT-SITAC-LIVE-FEEDBACK)
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+--- The note types the website offers; any other reads as `free`.
+veafLive.NOTE_KINDS = { attack = true, capture = true, resupply = true, defend = true, free = true }
+
+--- Seconds after the scripts load before the mission asks the bot for its notes, between two asks while it does not
+--- answer, and how many times it asks: a bot that is down or restarting gets ten minutes.
+veafLive.NOTES_FIRST_ASK_SECONDS = 5
+veafLive.NOTES_ASK_SECONDS = 60
+veafLive.NOTES_ASKS = 10
+
+--- The notes drawn on the F10 map, by the website's id: `{ markId, signature }`.
+veafLive.notes = {}
+
+--- The set being received, by id: the bot sends it in several messages.
+local incomingNotes = {}
+
+--- Whether the bot answered with this mission's notes, an empty set included.
+local notesReceived = false
+
+--- A note's mark text: « [Attack] text (author) ». It starts with a bracket: never read as a command.
+local function noteText(note)
+  local kind = veafLive.NOTE_KINDS[note.kind] and note.kind or "free"
+  local text = string.format("[%s] %s", veaf.t("live.note." .. kind), tostring(note.text or ""))
+  return note.author and string.format("%s (%s)", text, tostring(note.author)) or text
+end
+
+--- Draw a note for its side, read-only: it is written and deleted on the website.
+local function drawNote(note)
+  local lat, lon, side = tonumber(note.lat), tonumber(note.lon), veafLive.SIDES[note.side]
+  if not (note.id and lat and lon and side) then
+    return
+  end
+  local id, text = tostring(note.id), noteText(note)
+  local signature = table.concat({ note.side, string.format("%.6f", lat), string.format("%.6f", lon), text }, "|")
+  local drawn = veafLive.notes[id]
+  if drawn and drawn.signature == signature then
+    return
+  end
+  if drawn then
+    trigger.action.removeMark(drawn.markId)
+  end
+  local pos = coord.LLtoLO(lat, lon, 0)
+  pos.y = land.getHeight({ x = pos.x, y = pos.z })
+  local markId = veaf.getUniqueIdentifier()
+  veafLive.notes[id] = { markId = markId, signature = signature }
+  trigger.action.markToCoalition(markId, text, pos, side, true)
+end
+
+--- The whole set of the notes of this server, from the bot: those not drawn yet are, those changed are drawn again, and
+--- those missing from the set are erased. The bot sends it when the mission asks, and each time the website changes it,
+--- in one message or more. A set of another map changes nothing here; while a campaign runs (it has its own tasks), every
+--- note is left out. The last message of a set is answered (`campaignActionResult`) when it carries an `id`: the website
+--- then says the note is on the F10 map only when it is.
+--- @param request table `{ id, theatre, first, last, notes = { { id, side, kind, text, author, lat, lon } } }`
+--- @return boolean true when the set is whole and drawn
+function veafLive.setNotes(request)
+  if type(request) ~= "table" then
+    return false
+  end
+  local drawn = request.theatre == env.mission.theatre and veafLive.takeNotes(request)
+  if request.last and request.id then
+    veafLive.sendToBot({ command = "campaignActionResult", id = request.id, ok = drawn })
+  end
+  return drawn
+end
+
+--- Take a message of this map's notes, and draw the set once whole: see `setNotes`.
+--- @param request table
+--- @return boolean true when the set is whole and drawn
+function veafLive.takeNotes(request)
+  if request.first then
+    incomingNotes = {}
+  end
+  local ours = veafLive.activeProvider() == nil
+  for _, note in ipairs(ours and type(request.notes) == "table" and request.notes or {}) do
+    if type(note) == "table" and note.id then
+      table.insert(incomingNotes, note)
+    end
+  end
+  if not request.last then
+    return false
+  end
+  notesReceived = true
+  local kept = {}
+  for _, note in ipairs(incomingNotes) do
+    kept[tostring(note.id)] = true
+    local ok, problem = pcall(drawNote, note)
+    if not ok then
+      veaf.loggers.get(veafLive.Id):error("cannot draw the note [%s]: %s", tostring(note.id), tostring(problem))
+    end
+  end
+  incomingNotes = {}
+  for id, drawn in pairs(veafLive.notes) do
+    if not kept[id] then
+      trigger.action.removeMark(drawn.markId)
+      veafLive.notes[id] = nil
+    end
+  end
+  return ours
+end
+
+--- Ask the bot for this server's notes (`campaignMissionStarted`), again until it answers or `NOTES_ASKS` is reached.
+--- @param asked number|nil how many times it was asked already
+function veafLive.askNotes(asked)
+  asked = asked or 0
+  if notesReceived or asked >= veafLive.NOTES_ASKS then
+    return
+  end
+  veafLive.sendToBot({ command = "campaignMissionStarted", theatre = env.mission.theatre })
+  veafScheduler.scheduleFunction(veafLive.askNotes, { asked + 1 }, timer.getTime() + veafLive.NOTES_ASK_SECONDS)
+end
+
+--- Forget the notes drawn and ask for them again: what a mission load does.
+function veafLive.startNotes()
+  veafLive.notes, incomingNotes, notesReceived = {}, {}, false
+  veafScheduler.scheduleFunction(veafLive.askNotes, {}, timer.getTime() + veafLive.NOTES_FIRST_ASK_SECONDS)
 end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -895,7 +1058,8 @@ end
 --- `text`) for the request's `side` (`blue` by default), at the level the bot computed and never above the admin's; it
 --- has no other kind. Logged with the user's name and role.
 --- @param request table `{ id, user, role, level, kind, side, ... }`
---- @return table `{ id, ok, reason, message }`, reason one of "bad_request", "level", "unknown", "not_run", "error"
+--- @return table `{ id, ok, reason, message }`, reason one of "bad_request", "level", "policy", "unknown", "not_run",
+--- "refused" (the command's parameters, named in `message`), "error"
 function veafLive.websiteAction(request)
   request = type(request) == "table" and request or {}
   local provider = veafLive.activeProvider()
@@ -934,3 +1098,6 @@ function veafLive.websiteAction(request)
   veafLive.sendToBot(result)
   return result
 end
+
+-- No `initialize()`: the mission asks for its notes by itself, whatever its configuration turns on.
+veafLive.startNotes()

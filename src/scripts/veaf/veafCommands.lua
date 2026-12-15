@@ -313,12 +313,15 @@ end
 --- @return string|nil why not: "policy" (the mission's marker policy), "level" (a handler knows it, the level is too
 --- low), "unknown" (no handler knows the text), "not_run" (the handler declined it), "refused" (the handler ran and
 --- refused it), "error"
---- @return string|nil what the handler told the author, when it said (`answerDelegated`)
+--- @return string|nil what the handler told the author: its own verdict (`answerDelegated`), the parameters refused, or
+--- the messages shown in game (`veaf.reportToPilot`)
 function veafCommands.executeAs(pos, text, side, level, author)
   veafCommands.delegatedMarkId = veafCommands.delegatedMarkId - 1
   local markId = veafCommands.delegatedMarkId
   local event = { idx = markId, text = text, coalition = side, pos = pos, author = author }
   veafSecurity.delegatedLevels[markId] = tonumber(level) or -1
+  local journal = { text = tostring(text), told = {} }
+  veaf.commandJournal = journal
   local ok, done, why = pcall(function()
     if not veafCommands.allowedByPolicy(event) then
       return false, "policy"
@@ -338,6 +341,7 @@ function veafCommands.executeAs(pos, text, side, level, author)
     end
     return false, reason
   end)
+  veaf.commandJournal = nil
   veafSecurity.delegatedLevels[markId] = nil
   local answer = veafCommands.delegatedAnswers[markId]
   veafCommands.delegatedAnswers[markId] = nil
@@ -348,7 +352,12 @@ function veafCommands.executeAs(pos, text, side, level, author)
   if done and answer and not answer.ok then
     return false, "refused", answer.message
   end
-  return done, why, answer and answer.message
+  -- an alias answers "handled" whatever became of its command: the parameters refused on the way say the truth
+  if journal.refused then
+    return false, "refused", journal.refused
+  end
+  local told = #journal.told > 0 and table.concat(journal.told, "\n") or nil
+  return done, why, answer and answer.message or told
 end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------

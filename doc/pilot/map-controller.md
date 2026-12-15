@@ -15,7 +15,7 @@ Ce que la carte affiche pour tout le monde (couches, coordonnées, règle, repè
 - **Un serveur DCS lancé**, avec une mission construite avec VMCT.
 - **Une souris.**
   Un écran tactile marche aussi : l'appui long remplace le clic droit.
-- **Pour parler aux pilotes, un micro** (voir [La radio](#radio)).
+- **Pour parler aux pilotes, un micro** (voir [Parler aux pilotes](#radio)).
 
 Ce que chacun peut faire :
 
@@ -64,7 +64,7 @@ Ce que chacun peut faire :
 Sur la carte d'un serveur, la liste **Camp**, dans la barre du haut, propose **Bleu** et **Rouge**.
 Elle est sur Bleu à chaque ouverture.
 
-Le camp choisi décide de tout ce que vous voyez :
+Le camp choisi décide de ce que vous voyez :
 
 - les avions, les unités et les navires de ce camp ;
 - les ennemis que ses radars détectent ;
@@ -73,7 +73,7 @@ Le camp choisi décide de tout ce que vous voyez :
 
 Il décide aussi de ce que vous faites : vos commandes sont exécutées pour ce camp.
 
-Changer de camp ferme les fiches ouvertes et efface vos lignes BRAA.
+Changer de camp ferme les fiches radar ouvertes et efface vos lignes BRAA.
 
 Les pilotes humains des deux camps s'affichent toujours.
 Un contrôleur ne voit jamais le carburant, l'armement ni le transpondeur d'un pilote ennemi.
@@ -97,9 +97,9 @@ Si deux étiquettes se gênent, faites-en glisser une avec la souris.
 
 Un avion ennemi piloté par l'IA porte le nom de son type, jamais celui de son groupe.
 
-### La fiche d'un contact {#contact-sheet}
+### La fiche radar d'un avion {#contact-sheet}
 
-Cliquez sur un avion : sa fiche s'ouvre en haut à gauche de la carte.
+Cliquez sur un avion : sa fiche radar s'ouvre en haut à gauche de la carte.
 
 Elle donne son nom, son type, son camp, son altitude, sa vitesse, son cap, puis son carburant et son armement quand votre vue les contient.
 Sur une campagne, elle donne aussi sa position par rapport au bullseye de votre camp.
@@ -110,9 +110,9 @@ Sur une campagne, elle donne aussi sa position par rapport au bullseye de votre 
 | **Cercles de distance** | trois cercles autour de l'avion, à 5, 10 et 20 NM |
 | **Radio : suivre ce pilote** | règle votre radio sur les fréquences du pilote, si la radio est connectée à ce serveur |
 | **Étiquette** | le réglage de tous les avions, une étiquette masquée, ou une étiquette à part pour cet avion |
-| la punaise | épingle la fiche : elle reste ouverte quand vous cliquez sur un autre avion |
+| la punaise | épingle la fiche radar : elle reste ouverte quand vous cliquez sur un autre avion |
 
-Pour un pilote de votre camp, la fiche contient aussi sa [fiche de contact](#contact-cards).
+Pour un pilote de votre camp, la fiche radar contient aussi une [fiche de contact](#contact-cards), que vous remplissez.
 
 ### La liste et les filtres {#filters}
 
@@ -120,7 +120,7 @@ Le bouton **Radar** de la colonne de droite ouvre un panneau à trois onglets.
 
 - **Contacts** : la liste des avions.
   Cherchez un nom ou un type, triez en cliquant sur le titre d'une colonne.
-  Un clic sur une ligne centre la carte sur l'avion et ouvre sa fiche.
+  Un clic sur une ligne centre la carte sur l'avion et ouvre sa fiche radar.
 - **Filtres** : l'altitude, la vitesse sol, le type de contact (avions, hélicoptères, unités au sol) et le camp.
   Ce qui est hors du filtre est **Estompé**, ou **Masqué** si vous le choisissez.
   **Tout afficher** enlève les filtres.
@@ -163,7 +163,7 @@ Une ligne BRAA donne le relèvement et la distance d'un point à un autre, et el
 
 Sur un écran tactile : gardez le doigt appuyé sur le premier avion, puis glissez jusqu'au second.
 
-La ligne affiche le relèvement, la distance, l'altitude de l'avion visé et, si les deux avions se rapprochent, le temps : « interception en 3:20 ».
+La ligne affiche le relèvement, la distance, l'altitude de l'avion visé et, si le premier avion peut rattraper le second, le temps qu'il lui faut : « interception en 3:20 ».
 
 **D'où à où ?**
 
@@ -171,13 +171,13 @@ La ligne affiche le relèvement, la distance, l'altitude de l'avion visé et, si
 - Sur une campagne : aussi depuis ou vers un aérodrome de la campagne, ou le bullseye de votre camp.
 
 !!! warning "Magnétique ou vrai : lisez la lettre après le relèvement"
-    **M** veut dire magnétique, **V** veut dire vrai.
+    **M** veut dire magnétique, **V** veut dire vrai (**T**, *true*, quand la carte est en anglais).
     Sur une campagne, les relèvements sont magnétiques au départ.
     Sur la carte d'un serveur, ils sont toujours **vrais** : la carte n'y connaît pas la déclinaison.
     Appliquez la déclinaison du théâtre avant de donner un cap à un pilote.
 
 Si l'un des avions disparaît, la ligne passe en pointillés avec « contact perdu », puis s'efface au bout d'une minute.
-Pour effacer une ligne vous-même, utilisez la fiche de l'avion ou l'onglet **BRAA** du panneau Radar.
+Pour effacer une ligne vous-même, utilisez la fiche radar de l'avion ou l'onglet **BRAA** du panneau Radar.
 
 **Le bullseye sous la souris.**
 Sur une campagne, quand le radar est allumé, la barre du bas donne aussi la position de la souris depuis le bullseye de votre camp : « B 037/42 NM ».
@@ -188,7 +188,7 @@ La fiche de contact garde ce que vous savez d'un pilote de votre camp : son indi
 Les autres contrôleurs la lisent aussi, donc vous pouvez vous relayer.
 
 1. Cliquez sur l'avion du pilote.
-   La **Fiche de contact** est en bas de sa fiche.
+   La **Fiche de contact** est en bas de sa fiche radar.
 2. Choisissez l'**Indicatif** : un vol VEAF avec son numéro, ou **Saisie libre**.
    L'indicatif du slot est proposé au départ.
 3. Choisissez ou tapez la **Mission** : CAP, SEAD, CAS…
@@ -202,10 +202,10 @@ Ce qui se passe ensuite :
 - L'indicatif remplace le nom DCS du pilote, pour tous ceux qui voient l'avion.
 - La mission, la zone et la distance ne sont lues que par les contrôleurs et les game masters.
 - **Mes notes** n'est lu que par vous.
-- La position du pilote s'affiche sur la fiche dans le format choisi, prête à lire à la radio.
+- La position du pilote s'affiche sur la fiche de contact dans le format choisi, prête à lire à la radio.
 
 **Le cercle de compte rendu** trace autour de l'avion un cercle jaune en pointillés, à la distance de compte rendu.
-Cocher la case enregistre la fiche tout de suite.
+Cocher la case enregistre la fiche de contact tout de suite.
 
 Les valeurs proposées au départ :
 
@@ -216,12 +216,12 @@ Les valeurs proposées au départ :
 | F-14, F-15, F-16, F/A-18, M-2000 | 20 NM | degrés, minutes décimales |
 | les autres | 20 NM | degrés, minutes, secondes |
 
-**Quand un pilote respawn**, sa fiche pose la question : « Reprendre sa fiche » ou « Repartir de zéro ».
+**Quand un pilote respawn**, sa fiche de contact pose la question : « Reprendre sa fiche » ou « Repartir de zéro ».
 La première réponse vaut pour tous les contrôleurs.
 Pour vos notes personnelles, seule votre réponse compte.
 
-**Quand un pilote part**, sa fiche reste dans la liste **Pilotes partis**.
-Toutes les fiches s'effacent au redémarrage de la mission.
+**Quand un pilote part**, sa fiche de contact reste dans la liste **Pilotes partis**.
+Toutes les fiches de contact s'effacent au redémarrage de la mission.
 
 ## Identifier un pilote : mode 3 et IDENT {#ident}
 
@@ -230,9 +230,9 @@ Le site lit le transponder de chaque pilote dans SRS.
 1. Demandez au pilote d'afficher un code en mode 3, par exemple 4201.
 2. Passez la souris sur son avion : l'étiquette affiche « M3 4201 ».
 3. Demandez-lui d'appuyer sur IDENT.
-   Son icône clignote en jaune pendant au moins 5 secondes, et sa fiche affiche « IDENT ».
+   Son icône clignote en jaune pendant au moins 5 secondes, et sa fiche de contact affiche « IDENT ».
 
-Si la fiche dit « Transpondeur : éteint ou inconnu », le pilote n'est pas dans SRS, ou son transponder est éteint.
+Si la fiche de contact dit « Transpondeur : éteint ou inconnu », le pilote n'est pas dans SRS, ou son transponder est éteint.
 
 ## Tracer une zone de contrôle {#control-zones}
 
@@ -259,7 +259,7 @@ La zone s'affiche en violet, en pointillés, avec son nom.
 Les pilotes la voient aussi ; les visiteurs, non.
 
 **Modifier une zone.**
-Cliquez dessus : la bulle dit qui l'a tracée, et propose **Renommer**, **Déplacer** et **Supprimer**.
+Cliquez dessus : l'outil, en bas de la carte, dit qui l'a tracée et propose **Renommer**, **Déplacer** et **Supprimer**.
 Pour la déplacer, cliquez ensuite sur son nouveau centre.
 
 Une page déjà ouverte ne relit pas les zones toute seule : demandez aux autres de recharger la page s'ils ne voient pas la vôtre.
@@ -327,12 +327,12 @@ Sur la carte d'un serveur, vous voyez d'abord la même chose que le camp choisi.
 1. Cliquez sur **Personnalisation**, à droite de la liste des profils.
 2. Cochez **Unités ennemies non détectées**.
 
-Un avion qu'aucun radar ne voit s'affiche alors estompé, et sa fiche dit « Non détecté ».
+Un avion qu'aucun radar ne voit s'affiche alors estompé, et sa fiche radar dit « Non détecté ».
 La case se décoche à chaque visite, et chaque fois que vous choisissez un profil.
 
 Sur une campagne, le profil **Maître de jeu** montre tout dès le départ.
 
-Vous lisez aussi le nom du groupe d'un ennemi, dans la fiche ou le panneau qu'un clic ouvre.
+Vous lisez aussi le nom du groupe d'un ennemi, dans la fiche radar ou le panneau qu'un clic ouvre.
 
 ### Voir ce que voient les autres {#preview}
 

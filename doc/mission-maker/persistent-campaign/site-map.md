@@ -295,14 +295,16 @@ Un clic sur une piste ou sur le nom du terrain ouvre sa fiche : altitude, longue
 Les axes d'ILS de la fiche sont en degrés **vrais**.
 Quand le terrain est une zone de la campagne, ces lignes sont dans la bulle de la zone.
 
-**Sur la carte d'un serveur**, la couleur dit quel camp tient le terrain : bleu ou rouge.
+**Quels terrains ?**
+Le game master les voit tous.
+Les autres ne voient que ceux du camp de la carte.
+
+**Sur la carte d'un serveur**, la couleur dit en plus quel camp tient le terrain : bleu ou rouge.
 Le gris veut dire « Neutre, ou camp pas encore connu ».
 Une légende le rappelle en bas à gauche.
 
-- Un pilote et un contrôleur ne voient que les terrains de leur camp.
-- Le game master les voit tous.
-  Pour ne pas encombrer sa carte, un terrain neutre sans piste dessinée n'apparaît qu'à partir du zoom 10.
-- Tant que la mission n'a pas dit qui tient quoi, tous les terrains sont gris, pour tout le monde.
+- Tant que la mission n'a pas dit qui tient quoi, tous les terrains sont gris, et tout le monde les voit.
+- Pour ne pas encombrer la carte, un terrain gris sans piste dessinée n'apparaît qu'à partir du zoom 10.
 
 ### Les espaces aériens {#airspaces}
 
@@ -321,8 +323,8 @@ Elle dessine les espaces aériens réels du théâtre : CTR, TMA, CTA, ATZ, zone
 
 - Le bleu et le rouge restent réservés aux deux camps : aucun espace aérien ne les prend.
 - Une légende s'affiche en bas à gauche tant que la couche est cochée ; un clic sur son titre la replie.
-- Sur la carte d'un serveur, un pilote et un contrôleur ne voient que les espaces des terrains de leur camp.
-  Les zones R, D et P restent visibles pour tous.
+- Le game master voit tous les espaces aériens.
+  Les autres ne voient que ceux des terrains de leur camp, et toutes les zones R, D et P.
 - Un clic dans une zone donne toutes les zones superposées en ce point : nom, type, classe, plancher et plafond, fréquences, source.
 
 Les zones viennent d'[openAIP](https://www.openaip.net) (licence CC BY-NC 4.0), sauf en Syrie et au Liban, qu'openAIP ne couvre pas : les CTR d'Alep et de Lattaquié, la CTA de Damas et les zones de Beyrouth y sont recopiées de l'AIP syrien (GACA, 2026) et de l'AIP libanais (2021).
@@ -579,7 +581,7 @@ Il est ouvert à tous ceux qui ont le temps réel, pilotes compris, et ne montre
 2. Cliquez sur la parabole, juste à droite de l'antenne.
 
 Chaque avion prend alors son cap, un vecteur vitesse, une traînée et une étiquette.
-Un clic sur un avion ouvre sa fiche.
+Un clic sur un avion ouvre sa fiche radar.
 Une ligne BRAA donne le relèvement et la distance d'un avion à un autre.
 Le panneau **Radar** donne la liste des contacts et les filtres.
 

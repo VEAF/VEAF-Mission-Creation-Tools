@@ -1,11 +1,26 @@
-# The campaign map on veaf.org
+# The map on veaf.org (SITAC)
 
-The campaign map shows a running persistent campaign, on the VEAF website.
-You read it before take-off, during a flight on a second screen, or to follow the campaign without flying.
-This page describes it from the pilot's side.
+The VEAF website shows on a map what happens on a VEAF DCS server.
+We also call it the SITAC.
+You read it before take-off, during a flight on a second screen, or to follow the mission without flying.
+
+The map comes in two forms:
+
+| Map | Which mission | What it shows |
+|---|---|---|
+| **Campaign map** | a persistent campaign | the zones, the front, the convoys, the economy, read from the save; and real time, if you switch it on |
+| **A server's live map** | any mission built with VMCT, campaign or not | what flies, drives and sails right now ([see below](#server-map)) |
+
+The tools, the settings and the top bar are the same.
+When a feature exists on only one of the two, this page says so.
+
+This page describes the map from the pilot's side.
+Controllers and game masters have their own how-to: [The map for controllers and game masters](../../pilot/map-controller.en.md).
 The server-side setup is in [The map on the website](../PERSISTENT_CAMPAIGN.en.md#site-map).
 
 ## Opening the map {#open}
+
+**A campaign's map:**
 
 1. Go to <https://www.veaf.org/campaign>.
    The **Dynamic campaigns** page lists the running campaigns, with their server, their theatre and the time of the last save.
@@ -13,8 +28,48 @@ The server-side setup is in [The map on the website](../PERSISTENT_CAMPAIGN.en.m
 
 On the site's servers page, the map icon next to a server, when it has one, also leads to its campaign's map.
 
-You need no account to see the map: a visitor gets the public view.
-An account with a campaign role sees more (see [What each profile sees](#profiles)).
+**A server's live map:**
+
+1. Sign in to the website.
+2. Open the servers page: <https://www.veaf.org/servers>.
+3. Click the satellite dish beside the server's name (on hover: « Carte temps réel »).
+   It shows only when the server is running or paused.
+
+You need no account to open a map: a visitor gets the public view.
+A signed-in account often sees more: it depends on the server and on your roles (see [What each profile sees](#profiles)).
+
+## A server's live map {#server-map}
+
+An Open Training, an operation, a training mission: every mission built with VMCT has this map.
+It shows what happens live, and nothing else: no zones, no front, no convoys, no economy.
+
+**What you see on it**, when you are a [pilot on this server](#who):
+
+- every human pilot in flight, of both sides;
+- the AI aircraft, the ground units and the ships of your side;
+- the enemy units your side's radars detect;
+- the airfields your side holds (see [Airfields](#airfields));
+- your controllers' tactical notes.
+
+A visitor sees neither aircraft nor units.
+
+**What differs from a campaign's map:**
+
+- Real time switches itself on.
+- The map opens on your real level, not on the Public profile.
+- The map is the blue side's.
+  Only a controller and a game master can [switch to red](../../pilot/map-controller.en.md#side).
+- The right column has only the **Pilots**, **Notes** and **Marks** panels, and **Radar** when the radar is on.
+
+An enemy pilot's fuel and weapons never show, except to a game master.
+
+**Tactical notes.**
+A controller can drop a note on the map: a target to attack, a position to defend, a plain text.
+The **Tactical notes** layer shows them, and the **Notes** panel lists them.
+A click on a note of the list centres the map on it.
+Pilots read the notes; [controllers and game masters write them](../../pilot/map-controller.en.md#notes).
+
+If the map stays empty and a banner says "Real time: this mission sends nothing.", the mission's VEAF scripts are too old.
 
 ## Two sizes, one map {#sizes}
 
@@ -33,15 +88,23 @@ From left to right:
 - the back arrow to the list of campaigns;
 - the campaign's name, its theatre and its server;
 - the eye: your view level. Hover over it to read what it shows you;
-- your side's credits and both its stocks, ground and air (and the enemy's in the game master view);
+- on a campaign, your side's credits and both its stocks, ground and air (and the enemy's in the game master view);
 - the map tools: ruler, markpoint, settings, and the radio if you are allowed to use it;
-- the **Real time** button, for the game master only;
+- the **Real time** button (an antenna), for pilots, controllers and game masters (see [Real time](#realtime));
+- the **Radar** button (a satellite dish), while real time is on (see [The radar](#radar));
+- on a campaign, the save history, for the game master and the administrators;
 - the data freshness;
 - the language;
+- the side, blue or red, on a server's map, for controllers and game masters;
 - the profile, when your account offers several;
 - the widen button.
 
+Most buttons have only an icon: hover over it to read its name.
+
 ## Data freshness {#freshness}
+
+This part is about a campaign's map.
+On a server's live map there is no save to date: the banners of [real time](#realtime) are what matters.
 
 The map shows the campaign's **last save**.
 The mission saves about once a minute.
@@ -71,14 +134,38 @@ When a read fails, the map stays on screen with the previous data, and a banner 
 The layers button, at the top right of the map, picks the base map and ticks the layers.
 
 - **Base maps**: Satellite, Streets, Topographic, and Olympus when the theatre has one.
-- **Layers**: territory, front line, connections, zones, convoys, support, players, ejected pilots, missions, bullseye; and for the levels that see them, units, losses and supply; and the Airspaces layer, off at first (see [Airspaces](#airspaces)).
+  On Olympus and Topographic, the map loads in advance the pictures around what you are looking at.
+- **Layers**: the list offers only the layers that have something to show.
+  So it changes with the map, the mission and your profile.
 
-The browser remembers the base map and the unticked layers, from one visit to the next.
+The possible layers:
+
+| Layers | Where to read about them |
+|---|---|
+| Territory, Front line, Connections, Zones | [Zones](#zones) |
+| Convoys, Supply | [Convoys](#convoys), and the Supply panel |
+| Units, Enemy aircraft, Threats | [Units](#units), [Threats](#threats) |
+| Losses | [Losses](#losses) |
+| Impacts, Weapons in flight | for the game master (see [Weapons in flight and impacts](../../pilot/map-controller.en.md#weapons)) |
+| Support, Players, Ejected pilots, Missions, Bullseye | [Support, players, ejected pilots](#support-players) |
+| Control zones, Tactical notes | drawn by the controllers (see [Control zones](../../pilot/map-controller.en.md#control-zones) and [Tactical notes](../../pilot/map-controller.en.md#notes)) |
+| Airfields | [Airfields](#airfields) |
+| Airspaces | [Airspaces](#airspaces) |
+
+The browser remembers the base map and the ticked or unticked layers, from one visit to the next.
 
 The zoom sets how much the markers say.
 From afar, you only see the icons.
 Closer, the names appear.
 Up close, a player's aircraft also shows its type.
+
+### The opacity of a layer {#opacity}
+
+Each layer has a slider at the end of its line, from 10 to 200%.
+Lower it so a layer gets less in the way.
+Raise it above 100% to make it denser.
+The browser remembers this setting.
+The base maps have no slider.
 
 ### Zones {#zones}
 
@@ -154,6 +241,15 @@ The same goes for a loss, for the composition of a known zone, and for a weapon'
 A click opens the coordinates panel: side, family, nearest zone, and "Not detected" for an enemy unit your side has not spotted (game master view).
 A campaign running an older mission may still show a generic icon (truck, shield) for some units.
 
+### Threats {#threats}
+
+The **Threats** layer draws a circle around each air defence site: the reach of its longest-range weapon.
+The circle has the colour of the site's side.
+An enemy site has a circle only if your view shows the site: for a pilot, your side must have detected it.
+
+!!! warning "No circle does not mean no threat"
+    The map draws only the sites your side knows of.
+
 ### Losses {#losses}
 
 In the pilot and game master views, the **Pertes** layer shows the destroyed units: the icon of their family, grey and half transparent, where the wreck is.
@@ -183,6 +279,33 @@ The map of a copy, in the save history, has no slider: it shows all the copy's l
 - **Missions**: the icon of the mission's kind and its reward, next to the target zone.
 - **Bullseye**: each side's bullseye.
 
+### Airfields {#airfields}
+
+The **Airfields** layer draws the theatre's fields, with their runways.
+Anyone can switch it on, visitors included.
+It is off at first on a campaign, and on at first on a server's map.
+
+What you see depends on the zoom:
+
+- from afar, only the fields' names;
+- closer (zoom 10), the runways with their numbers, and each ILS course line in cyan, 10 NM long with a tick every 2 NM;
+- up close (zoom 13), the parking stands, as yellow dots.
+
+A click on a runway or on the field's name opens its card: elevation, length and width of the runways, frequencies, TACAN, ILS.
+The card's ILS courses are in degrees **true**.
+When the field is a zone of the campaign, these lines are in the zone's bubble.
+
+**Which fields?**
+The game master sees them all.
+The others see only those of the map's side.
+
+**On a server's map**, the colour also says which side holds the field: blue or red.
+Grey means "Neutral, or side not known yet".
+A legend recalls it at the bottom left.
+
+- Until the mission has said who holds what, every field is grey, and everyone sees them all.
+- To keep the map readable, a grey field with no runway drawn shows only from zoom 10.
+
 ### Airspaces {#airspaces}
 
 The **Espaces aériens** layer is off at first; anyone can switch it on, visitors included.
@@ -200,6 +323,8 @@ It draws the theatre's real airspaces: CTRs, TMAs, CTAs, ATZs, restricted (R), d
 
 - Blue and red stay for the two sides: no airspace takes them.
 - A legend shows at the bottom left while the layer is on; a click on its title folds it.
+- The game master sees every airspace.
+  The others see only those of their side's fields, and every R, D and P area.
 - A click in a zone gives every zone stacked at that point: name, type, class, floor and ceiling, frequencies, source.
 
 The zones come from [openAIP](https://www.openaip.net) (CC BY-NC 4.0 licence), except in Syria and Lebanon, which openAIP does not cover: the Aleppo and Latakia CTRs, the Damascus CTA and the Beirut zones are copied there from the Syrian AIP (GACA, 2026) and the Lebanese AIP (2021).
@@ -221,9 +346,16 @@ It gives:
 
 - its coordinates, in the format chosen in the settings;
 - its MGRS, when the save holds it (zones and units): the string DCS wrote, with no conversion;
+- its altitude for an aircraft, or the terrain elevation for the rest, in feet and in metres;
 - the **Radio** button, in some cases (see [Radio on the website](../../pilot/web-radio.en.md#map-radio)).
 
 A click on a line copies its value to the clipboard.
+
+**Of any point.**
+For a pilot, a controller or a game master, a click on an empty spot of the map opens "Map point".
+The website then asks DCS for the exact coordinates of the point, its MGRS and the terrain elevation.
+If the server does not answer, the map shows the coordinates the website computed, and says so.
+A visitor's click opens nothing.
 
 **The format.**
 Three formats to choose from, in the settings:
@@ -265,9 +397,9 @@ A markpoint is a point of your own, dropped on the map.
 2. Click the map: the markpoint is dropped, and the **Markpoints** panel opens.
 
 In the panel, each markpoint has its name (which you can edit), its coordinates, a button to centre the map on it and a button to remove it.
-**Remove all** removes every markpoint of the campaign.
+**Remove all** removes every markpoint of the campaign, or of the server.
 
-Your markpoints stay in **this browser**, for this campaign.
+Your markpoints stay in **this browser**, for this campaign or this server.
 Nobody else sees them, and they do not follow you to another computer.
 
 ### Settings {#settings}
@@ -278,7 +410,9 @@ The gear opens the settings:
 - **Cruise speed of the ruler**: in knots, 250 by default;
 - **Distances**: the unit that comes first, nautical miles (default) or kilometres. It also picks the wind speed unit that comes first: knots with nautical miles, m/s with kilometres.
 
-The browser remembers these settings, for every campaign.
+While real time is on, a **Radar** section is added (see [Setting up the radar](../../pilot/map-controller.en.md#radar-settings)).
+
+The browser remembers these settings, for every map.
 
 ## Panels {#panels}
 
@@ -297,6 +431,10 @@ In each panel, a click on a line centres the map on the object.
 | Marks | Markpoints | your markpoints (see above) |
 | Weather | Weather | the mission's weather, as its ATIS gives it at sea level (see below) |
 | Tables | Campaign tables | the zones, the players in flight and the missions, as sortable tables |
+| Notes | Tactical notes | the controllers' notes, on a server's map only (see [A server's live map](#server-map)) |
+| Radar | Radar | the list of contacts, the filters and the BRAA lines, while the radar is on (see [The radar](#radar)) |
+
+On a server's map, only Pilots, Notes, Marks and Radar remain.
 
 **The Weather panel** is open to every profile.
 It gives what the mission's ATIS would say at a point at sea level:
@@ -319,20 +457,22 @@ A click on a pilot opens his sheet; when he is flying, the map centres on his ai
 
 ## Acting in the mission from the map {#actions}
 
-A campaign pilot, a controller or a game master acts in the running mission from the map ([who is a pilot](#who)).
-A visitor sees none of it: the top bar tells them the way in: « Rejoignez la VEAF » (join the VEAF) on a private campaign, « Inscrivez-vous sur le site » (sign up on the website) on a public one.
+A pilot, a controller or a game master acts in the running mission from the map ([who is a pilot](#who)).
+This is true on a campaign as on a server's map.
+A visitor sees none of it: the top bar tells them the way in: « Rejoignez la VEAF » (join the VEAF) on a private server, « Inscrivez-vous sur le site » (sign up on the website) on a public one.
 
 **A right click on the map** (a long press on a touch screen) opens « Commandes en ce point » (Commands at this point):
 
 | Role | Commands at the point |
 |---|---|
 | Pilot, controller | smoke (red, green, blue, white, orange); signal flares (red, green, white, yellow) |
-| Game master | also: illumination shells and artillery shelling, after a confirmation; tasks (attack, capture, resupply or defence of the nearest zone, and a free task with its order, see [The game master's tasks](admin.en.md#game-master-tasks)) |
+| Controller, game master | also, on a server's map: tactical notes (see [Tactical notes](../../pilot/map-controller.en.md#notes)) |
+| Game master | also: illumination shells and artillery shelling, after a confirmation; on a campaign, tasks (attack, capture, resupply or defence of the nearest zone, and a free task with its order, see [The game master's tasks](admin.en.md#game-master-tasks)) |
 
 A field, at the bottom of the menu, takes any other VEAF marker command.
 Escape or a click elsewhere on the map closes the menu.
 
-**The Campaign panel** gives the players' campaign menu:
+**The Campaign panel**, on a campaign only, gives the players' campaign menu:
 
 - the side's credits;
 - the shop, with its prices, and the destination of each purchase that has one;
@@ -368,29 +508,35 @@ The radio panel stays in French.
 
 What the server sends you depends on who you are ([who is a pilot](#who)).
 
+On a campaign:
+
 | Profile | Who | What it shows |
 |---|---|---|
 | Public | everyone, even without an account | zones, front, territory, connections, convoys, players in flight, support, missions, ejected pilots, ranking; your side's credits and stock only |
-| Pilot | a campaign pilot, a controller | also: your side's units, the **detected** enemy units, what your side knows of the enemy zones (informed or detected, composition), your side's supply, the Real time button |
-| Game master | campaign "game master" role | everything: undetected enemy units, the enemy's supply and resources, why zones are awake |
+| Pilot | a campaign pilot, a controller | also: your side's units, the **detected** enemy units, what your side knows of the enemy zones (informed or detected, composition), your side's supply, real time and the radar |
+| Game master | campaign "game master" role | everything: undetected enemy units, the enemy's supply and resources, why zones are awake, the weapons in flight and the impacts |
+
+On a server's map, the same profiles apply to what that map shows (see [A server's live map](#server-map)).
 
 ### Who is a pilot {#who}
 
-The campaign's DCS server decides, as in game.
-A campaign is **private** when its DCS server has a password.
+The DCS server decides, as in game.
+A server is **private** when it has a password; its campaign and its live map are then private too.
 
-| Who | Private campaign | Public campaign |
+| Who | Private server | Public server |
 |---|---|---|
 | Visitor without an account | Public, and « Rejoignez la VEAF » (join the VEAF) | Public, and « Inscrivez-vous sur le site » (sign up) |
 | Signed-in account, neither cadet nor member | Public, and « Rejoignez la VEAF » | Pilot |
 | Cadet, VEAF member | Pilot | Pilot |
-| Controller | Pilot, with the radar | Pilot, with the radar |
+| Controller | Pilot, with the control tools | Pilot, with the control tools |
 | Game master | Game master | Game master |
 
 A site administrator gives the "controller" and "game master" roles, by hand or from your roles on the VEAF Discord.
+The control tools are the contact cards, the control zones, and, on a server's map, the choice of side and the tactical notes.
 The old "advanced pilot" role is no longer used: being a cadet or a member is enough.
 
-**The page always opens on the Public profile**, whatever your role.
+**A campaign's map always opens on the Public profile**, whatever your role.
+A server's map opens on your real level.
 To see more, pick your profile in the **Profile** list of the top bar.
 That list only shows when your role gives you more than the public view.
 
@@ -401,19 +547,23 @@ The profile never gives more than your role: it only filters what the server sen
 The **Customization** button, right of the profile list, unticks the profile's information one by one (your side's units, detected enemy units, your side's supply…), to lighten the map.
 Neither the profile nor the customization is remembered: both start over at each page load.
 
+**For a game master, on a server's map**, the "Undetected enemy units" box is unticked at first.
+So he first sees the same thing as the chosen side; he ticks the box to see everything.
+
 ## Real time {#realtime}
 
-The normal map follows the save: an aircraft moves on it in jumps of about a minute.
-The campaign's pilots, the controller and the game master have one more button in the top bar: **Real time** (an antenna; the word only shows on a wide screen).
-A pilot sees only what their view shows: their side, and the detected enemy aircraft.
+A campaign's map follows the save: an aircraft moves on it in jumps of about a minute.
+Pilots, controllers and game masters have one more button in the top bar: **Real time** (an antenna).
+On a server's map, it is already on when the page opens.
+A pilot sees only what their view shows: their side, the human pilots of both sides and the detected enemy units.
 
 Switched on, it asks the mission to send:
 
-- the players' aircraft, every second;
-- the ground units, every 3 seconds.
+- the players' aircraft and the AI's, every second;
+- the ground units and the ships, every 3 seconds.
 
 The antenna turns red when positions arrive.
-A captured zone also changes colour without waiting for the next read.
+On a campaign, a captured zone also changes colour without waiting for the next read.
 
 Real time stops by itself when you switch it off, leave the page, or when the tab is no longer visible.
 Nothing is kept from one visit to the next.
@@ -422,12 +572,33 @@ When the server is not running, the button goes off and a banner says why.
 
 The server side is in [Real time](../PERSISTENT_CAMPAIGN.en.md#realtime).
 
+## The radar {#radar}
+
+The radar turns the map into a controller's screen.
+It is open to everyone who has real time, pilots included, and shows nothing more than what your view holds.
+
+1. Switch real time on, if it is not.
+2. Click the satellite dish, just right of the antenna.
+
+Each aircraft then gets its heading, a speed vector, a trail and a data block.
+A click on an aircraft opens its radar sheet.
+A BRAA line gives the bearing and the range from one aircraft to another.
+The **Radar** panel gives the list of contacts and the filters.
+
+The full how-to is in [Reading the radar](../../pilot/map-controller.en.md#radar) and [Measuring a BRAA](../../pilot/map-controller.en.md#braa).
+
+**What the controller changes on your map:**
+
+- the callsign they give you replaces your DCS name;
+- their control zones show in violet;
+- your icon pulses in yellow when you press IDENT.
+
 ## Radio from the map {#radio}
 
-Whoever may listen to the radio of the campaign's server sees a headset among the map tools: the rule is that of the [website radio](../../pilot/web-radio.en.md#requirements).
-It opens the live radio on the campaign's SRS server, without leaving the map.
+Whoever may listen to the server's radio sees a headset among the map tools: the rule is that of the [website radio](../../pilot/web-radio.en.md#requirements).
+It opens the live radio on the mission's SRS server, without leaving the map.
 
-While the radio listens to the campaign's server, the pilot it hears is highlighted on the map: a pulsing green halo around his aircraft, and a microphone.
+While the radio listens to the map's server, the pilot it hears is highlighted on the map: a pulsing green halo around his aircraft, and a microphone.
 The halo is red when he talks on the guard.
 Only the frequencies tuned in the page are heard: a pilot talking on another frequency gets no halo.
 The map matches the name SRS shows with the pilot's name in DCS; a pilot who set another name in SRS is not recognised.

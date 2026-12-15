@@ -1,6 +1,6 @@
 # 01 — Measure the need, then check the missions
 
-Status: 🔄 in-progress
+Status: ✅ done
 Repository: VMCT (build tools; a known limitation).
 
 1. Measure first, it is a belief, not a fact yet: on the local server, one E-3A with « EPLRS(on) » and one without, an F-16C and an F/A-18C each. Does each jet's datalink show the AWACS's surveillance tracks with and without EPLRS? Deadline: t+15 min of game time. Write the four results here with the DCS version.

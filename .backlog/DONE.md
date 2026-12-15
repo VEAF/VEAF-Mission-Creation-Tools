@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FEAT-AWACS-EPLRS-IN-EDITOR](FEAT-AWACS-EPLRS-IN-EDITOR/PRD.md) · ✅
+
+An AWACS placed by hand in the Mission Editor without « EPLRS(on) » sends nothing to the F-16C and F/A-18C datalinks: measured by David on DCS 2.9.33.31054 (2026-12-15). `mission build` and `mission validate` now warn on such a group, a known limitation records it, and the MCP `add_air_group` writes EPLRS on (VMCT #1510, merged 2026-12-15). The campaign's « AWACS Magic » got the action by hand and was redeployed the same day.
+
 ### [FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT](FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT/PRD.md) · ✅
 
 The SITAC shows no enemy aircraft, not even to the game master. Send the enemy AI aircraft in the `units` list: all of them to the game master, the ones a players' side AWACS or EWR detects to the advanced pilot. Four tickets over VMCT, the bot plugin and the website. Decided by David (2026-12-10, options a + b). VMCT tickets 01 and 02 under way (2026-12-12); 03 (bot) and 04 (website) follow from the record format they fix.

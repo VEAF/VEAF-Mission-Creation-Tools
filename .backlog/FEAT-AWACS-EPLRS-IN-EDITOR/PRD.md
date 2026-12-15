@@ -1,6 +1,6 @@
 # FEAT-AWACS-EPLRS-IN-EDITOR — an AWACS placed in the Mission Editor without its datalink
 
-Status: 🔄 in-progress
+Status: ✅ done
 
 David, 2026-12-14, on an AWACS group in the Mission Editor (E-3A « Overlord », advanced actions: « AWACS », « EPLRS(on) », « Autoriser l'échange de position dans la formation = on »): « Il me semble que la case EPLRS doit être en ON pour que celui-ci envoie les données sur les datalink des F16 et F/A18 ».
 

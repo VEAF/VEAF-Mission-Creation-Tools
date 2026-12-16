@@ -35,6 +35,7 @@ Precondition met on 2026-12-14: David used the real time and the radar on the Ca
 | 03 | [The website draws weapons in flight and the impacts layer](tickets/03-site-weapons.md) | `VEAF/website-2026` |
 | 04 | [A pilot and a controller see their own side's weapons in flight](tickets/04-own-side-weapons.md) | `VEAF/DCSServerBot`, `VEAF/website-2026` |
 | 05 | [The impacts of the weapons DCS cannot name](tickets/05-unnamed-weapon-impacts.md) | VMCT, `VEAF/website-2026` |
+| 06 | [A true flight level on the contact cards](tickets/06-true-flight-level.md) | VMCT, `VEAF/DCSServerBot`, `VEAF/website-2026` |
 
 ## Out of scope
 

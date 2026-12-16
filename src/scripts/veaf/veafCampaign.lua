@@ -7634,6 +7634,7 @@ function veafCampaign.recordImpact(tracked)
     category = tracked.category,
     point = point,
     at = impact.at,
+    named = tracked.named,
   })
   local cap = veafCampaign.setting("shots", "max_impacts")
   while #veafCampaign.missionImpacts > cap do
@@ -7787,7 +7788,7 @@ local function weaponBehindHit(shooterName, point, now)
     if tracked.shooterName == shooterName then
       local present = weaponPoint(tracked)
       local reach = present and PRESENT_WEAPON_REACH or GONE_WEAPON_REACH
-      if tracked.target and tracked.category == "missile" then
+      if tracked.named or (tracked.target and tracked.category == "missile") then
         present, reach = nil, STRIKE_REACH
       end
       local distance = veafMath.get2DDist(present or tracked.point, point)
@@ -7797,8 +7798,10 @@ local function weaponBehindHit(shooterName, point, now)
     end
   end
   for _, entry in ipairs(veafCampaign.recentImpacts) do
-    if entry.shooterName == shooterName and now - entry.at <= UNNAMED_HIT_SECONDS[entry.category] then
-      local exact = entry.category == "unknown" or (entry.category == "missile" and entry.impact.target)
+    -- what DCS named the target of burst there: no submunitions to wait for, as under a cluster bomb
+    local seconds = entry.named and UNNAMED_HIT_SECONDS.missile or UNNAMED_HIT_SECONDS[entry.category]
+    if entry.shooterName == shooterName and now - entry.at <= seconds then
+      local exact = entry.named or entry.category == "unknown" or (entry.category == "missile" and entry.impact.target)
       local distance = veafMath.get2DDist(entry.point, point)
       if distance <= (exact and STRIKE_REACH or GONE_WEAPON_REACH) and (not nearest or distance < nearest) then
         flying, ended, nearest = nil, entry, distance
@@ -7815,12 +7818,13 @@ local function gunExplains(shooterName, now)
 end
 
 --- A hit DCS gives neither a weapon nor its name for: the target of a weapon the mission follows, when one explains it;
---- nothing for a gun, a collision or an explosion nobody fired (no shooter); else an impact of category `unknown`, one for
---- all the hits of a strike.
+--- nothing for a gun, a shooter right against its target or an explosion nobody fired (no shooter, or one of the map's own
+--- vehicles, of no side); else an impact of category `unknown`, one for all the hits of a strike.
 local function onUnnamedHit(event)
   local shooter = event.dcsInitiator
   local shooterName, point = ask(shooter, "getName"), pointOf(event.dcsTarget)
-  if not shooterName or not point then
+  local player, side = ask(shooter, "getPlayerName"), sideNameOf(ask(shooter, "getCoalition"))
+  if not shooterName or not point or not (player or side) then
     return
   end
   local now = timer.getTime()
@@ -7844,10 +7848,10 @@ local function onUnnamedHit(event)
     keys = {},
     point = point,
     category = "unknown",
-    shooter = ask(shooter, "getPlayerName") or shooterName,
+    shooter = player or shooterName,
     shooterName = shooterName,
     shooterType = ask(shooter, "getTypeName"),
-    side = sideNameOf(ask(shooter, "getCoalition")),
+    side = side,
     count = 1,
     target = targetOf(event),
   })
@@ -7856,15 +7860,19 @@ end
 --- A weapon hit something (S_EVENT_HIT): a followed one keeps what it hit, its first target, and where the weapon was then.
 --- @param event table as veafEventHandler hands it over: `weapon`, `dcsTarget` the target's DCS object, `target` its data
 function veafCampaign.onWeaponHit(event)
-  if event and not event.weapon and (event.weaponName or "") == "" then
+  if not event then
+    return
+  end
+  local tracked = veafCampaign.weaponIndex[weaponKey(event.weapon)]
+  -- DCS may also hand over an object that names nothing (a combat log of 2026-11-16, t=2641.41)
+  if not tracked and (event.weaponName or "") == "" and (ask(event.weapon, "getTypeName") or "") == "" then
     onUnnamedHit(event)
     return
   end
-  local tracked = event and veafCampaign.weaponIndex[weaponKey(event.weapon)]
   if not tracked or tracked.target then
     return
   end
-  tracked.target = targetOf(event)
+  tracked.target, tracked.named = targetOf(event), true
   tracked.point = pointOf(event.weapon) or pointOf(event.dcsTarget) or tracked.point
 end
 

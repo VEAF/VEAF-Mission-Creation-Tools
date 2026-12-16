@@ -2995,11 +2995,15 @@ limitations:
     | M-61 gun | none; `start shooting` and `end shooting` name it | no weapon, up to 1.5 s after `end shooting` |
 
     An AI's gun hits name their shell (« 35mm HE »). A secondary explosion gives a hit with neither weapon nor
-    shooter (a ZIL-131 beside the radar, t=6122.238). Not measured: what a collision between two units gives.
+    shooter (a ZIL-131 beside the radar, t=6122.238), or with one of the map's own vehicles as the shooter, of no
+    side (`KAMAZ-TENT-P_1`, combat log of 2026-11-16, t=1118.827). An AI unit that rams another, or blows up beside
+    it, is itself the weapon of the hit: `getTypeName` gives the unit's type, with no weapon name (a Leopard-2 into a
+    T-80UD). A hit may also carry a weapon object that gives no type (a Marder, 2026-11-16, t=2641.41): test what the
+    object answers, not only whether there is one. Not measured: a player's own collision.
   workaround: |
     Do not take a hit without a weapon for a mod's weapon. First look for what explains it: a followed weapon of
     the same shooter near the target, a bomb of theirs that opened in the last 30 s, their gun since its last
-    `S_EVENT_SHOOTING_END`, no shooter at all (`onUnnamedHit` in `veafCampaign.lua`).
+    `S_EVENT_SHOOTING_END`, no shooter at all or one of no side (`onUnnamedHit` in `veafCampaign.lua`).
     For a mod's weapon to be seen in flight, the server needs the mod.
   cost: |
     AGM-88F fired on an SA-5 site of the campaign showed nowhere on the game master's map, neither in flight nor

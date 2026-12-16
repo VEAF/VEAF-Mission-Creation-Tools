@@ -633,8 +633,10 @@ La mission en fait un impact de catégorie `unknown`, à la place de la cible to
 - Les coups d'un même tireur, à moins de 2 s et de 150 m, font un seul impact.
 - Une arme inconnue qui ne touche rien ne laisse aucun impact : DCS n'en dit rien.
 - DCS ne nomme pas non plus certains coups d'armes ordinaires tirées par un joueur : un missile, des sous-munitions, les obus de son canon. La mission les rattache au missile ou à la bombe qu'elle suit, et ignore ceux du canon.
-- Un coup sans tireur (une explosion voisine) et une collision ne donnent pas d'impact. La mission prend pour une collision un tireur à moins de 100 m de ce qu'il touche.
+- Un coup sans tireur, ou dont le tireur n'est d'aucun camp (une explosion voisine), et une collision ne donnent pas d'impact. La mission prend pour une collision un tireur à moins de 100 m de ce qu'il touche.
 - Une arme inconnue qui touche pendant que son tireur tire au canon, ou moins de 5 s après, passe pour des obus : elle ne laisse pas d'impact.
+- Une arme inconnue qui touche à moins de 2 km d'une bombe du même tireur, dans les 30 s qui suivent, passe pour des sous-munitions de cette bombe. Ce n'est pas le cas quand DCS a nommé ce que la bombe a touché.
+- Au-delà de `shots.max_in_flight` armes en vol, la mission n'en suit pas de nouvelle : un coup que DCS ne nomme pas est alors celui d'une arme inconnue, même pour une arme ordinaire.
 
 Les cinq listes suivantes reprennent les **noms de champs de la sauvegarde Foothold**, pour que la sitac les affiche comme elle affiche Foothold.
 Elles sont aussi fraîches que la sauvegarde : une toutes les `save_seconds` (60 s) de simulation, et rien pendant une pause du serveur.

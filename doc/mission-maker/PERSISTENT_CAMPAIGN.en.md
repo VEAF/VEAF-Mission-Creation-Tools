@@ -633,8 +633,10 @@ The mission records them as an impact of category `unknown`, at the place of the
 - The hits of one shooter less than 2 s and 150 m apart are one impact.
 - An unknown weapon that hits nothing leaves no impact: DCS says nothing of it.
 - DCS also leaves out the weapon of some hits of a player's stock weapons: a missile, submunitions, the shells of their gun. The mission gives them to the missile or the bomb it follows, and leaves out those of the gun.
-- A hit with no shooter (an explosion nearby) and a collision give no impact. The mission takes a shooter less than 100 m from what it hits for a collision.
+- A hit with no shooter, or whose shooter is of no side (an explosion nearby), and a collision give no impact. The mission takes a shooter less than 100 m from what it hits for a collision.
 - An unknown weapon that hits while its shooter fires their gun, or less than 5 s after, passes for shells: it leaves no impact.
+- An unknown weapon that hits less than 2 km from a bomb of the same shooter, within the next 30 s, passes for that bomb's submunitions. It does not when DCS named what the bomb hit.
+- Beyond `shots.max_in_flight` weapons in flight, the mission follows no new one: a hit DCS does not name is then an unknown weapon's, even for a stock weapon.
 
 The next five lists use the **field names of Foothold's save**, so that the sitac shows them as it shows Foothold's.
 They are as fresh as the save: one every `save_seconds` (60 s) of simulation, and none while the server is paused.

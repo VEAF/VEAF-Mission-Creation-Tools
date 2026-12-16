@@ -113,11 +113,12 @@ local function unitAt(unitName, typeName, side, x, z, player, y)
 end
 
 --- The S_EVENT_HIT of a weapon DCS gives neither an object nor a name for, at `time`.
-local function unnamedHit(time, target, by, weaponName)
+local function unnamedHit(time, target, by, weaponName, weapon)
   dcs_mocks.currentTime = time
   veafCampaign.onWeaponHit({
     type = { id = world.event.S_EVENT_HIT, name = "S_EVENT_HIT" },
     weaponName = weaponName,
+    weapon = weapon,
     dcsInitiator = by,
     dcsTarget = target,
   })
@@ -510,6 +511,50 @@ function TestCampaignWeapons:test_a_hit_with_no_shooter_is_no_impact()
   -- the ZIL-131 burning next to the radar, t=6122.238
   unnamedHit(6122.238, unitAt("Homs sam-3", "ZIL-131 KUNG", RED, 60000), nil)
   luaunit.assertEquals(veafCampaign.missionImpacts, {})
+end
+
+function TestCampaignWeapons:test_a_weapon_object_that_names_nothing_is_no_weapon()
+  -- GIVEN the hit of a combat log of 2026-11-16 (t=2641.41): a weapon object, but no type and no name
+  local nothing = {
+    getTypeName = function()
+      error("no such object")
+    end,
+  }
+  -- WHEN a pilot's hit comes with one
+  unnamedHit(10, unitAt("Homs sam-1", "RPC_5N62V", RED, 60000), harmShooter(), nil, nothing)
+  -- THEN it is an unknown weapon's
+  luaunit.assertEquals(#veafCampaign.missionImpacts, 1)
+  luaunit.assertEquals(veafCampaign.missionImpacts[1].category, "unknown")
+end
+
+function TestCampaignWeapons:test_a_hit_whose_weapon_is_a_unit_is_no_impact()
+  -- GIVEN DCS gives the unit that rammed, or blew up beside, another one as the weapon (combat logs of November 2026)
+  local tank = unitAt("Homs armor-1", "Leopard-2", RED, 60000)
+  unnamedHit(10, unitAt("Homs armor-2", "T-80UD", RED, 60500), tank, nil, tank)
+  luaunit.assertEquals(veafCampaign.missionImpacts, {})
+end
+
+function TestCampaignWeapons:test_a_shooter_of_no_side_is_no_impact()
+  -- GIVEN the map's own parked truck blows up and hits the next one: DCS gives it as the shooter (t=1118.827)
+  local truck = unitAt("277373867", "KAMAZ-TENT-P_1", 0, 60000)
+  unnamedHit(10, unitAt("277372975", "GAZ-66", 0, 60300), truck)
+  luaunit.assertEquals(veafCampaign.missionImpacts, {})
+end
+
+function TestCampaignWeapons:test_a_bomb_that_named_its_target_hides_no_unknown_weapon()
+  -- GIVEN a bomb whose hit DCS named: it opened nowhere, it burst on its target
+  local bomb = weapon(7, "GBU_38", Weapon.Category.BOMB, 60000, 0, BLUE, "GBU-38")
+  shot(bomb, self.viper)
+  dcs_mocks.currentTime = 30
+  hit(bomb, unitAt("Homs sam-2", "ZIL-135", RED, 60000))
+  bomb:gone()
+  veafCampaign.pollWeapons()
+  luaunit.assertEquals(#veafCampaign.missionImpacts, 1)
+  -- WHEN the same pilot's unknown missile hits 400 m away twenty seconds later, then another on the bomb's own target
+  unnamedHit(50, unitAt("Homs sam-1", "RPC_5N62V", RED, 60400), harmShooter())
+  unnamedHit(60, unitAt("Homs sam-3", "RLS_19J6", RED, 60000), harmShooter())
+  -- THEN both are told
+  luaunit.assertEquals(#veafCampaign.missionImpacts, 3)
 end
 
 function TestCampaignWeapons:test_a_named_gun_is_no_impact()

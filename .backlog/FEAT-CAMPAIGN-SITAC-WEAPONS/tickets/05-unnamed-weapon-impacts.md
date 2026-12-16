@@ -37,5 +37,8 @@ Item 3 was wrong on one point: a **player's** gun hit does not name its gun (M-6
 Item 4 matters more than expected: some hits of stock missiles (AGM-65F, AGM-65D, AIM-120C) and every hit of a CBU-97's submunitions have no weapon either.
 They give their target to the weapon the mission follows, whose impact had none until now.
 
-No collision was found in the logs read (Campagne, Private 1, Public 1).
-It is left out by distance: a shooter less than 100 m from what it hits.
+No collision was found in the server logs read (Campagne, Private 1, Public 1).
+The local combat logs of November 2026 hold some between AI units: the unit itself is the weapon of the hit, its type given, so it is no unnamed hit.
+A player's own collision is not measured: it is left out by distance, a shooter less than 100 m from what it hits.
+
+The same logs hold a hit whose weapon object gives no type and no name, and one whose shooter is a parked vehicle of the map, of no side: the first is an unnamed hit, the second gives no impact.

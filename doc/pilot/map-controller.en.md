@@ -108,6 +108,10 @@ An enemy aircraft flown by the AI carries the name of its type, never its group'
 Click an aircraft: its radar sheet opens at the top left of the map.
 
 It gives its name, its type, its side, its altitude, its speed, its heading, then its fuel and its weapons when your view holds them.
+In nautical miles, the altitude is a flight level (`FL200`): the one the pilot reads on an altimeter set to 1013.
+The mission works it out from the pressure and the temperature of the day.
+A mission built with an older version of VMCT does not send it: the level is then the altitude above sea level, about 300 feet off for 10 hPa.
+In kilometres, the altitude is in metres above sea level.
 On a campaign, it also gives its position from your side's bullseye.
 
 | Button | Effect |
@@ -170,7 +174,7 @@ A BRAA line gives the bearing and the range from one point to another, and it fo
 
 On a touch screen: keep your finger pressed on the first aircraft, then drag to the second.
 
-The line shows the bearing, the range and the target's altitude.
+The line shows the bearing, the range and the target's altitude, in feet or metres above sea level.
 If the first aircraft can catch the second in less than an hour, it also gives the time it needs: "intercept in 3:20".
 
 **From where to where?**

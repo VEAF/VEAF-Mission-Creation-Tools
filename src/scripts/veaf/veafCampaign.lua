@@ -4902,6 +4902,7 @@ end
 -- The live feed's readings of a unit, shared with the live feed of any mission (FEAT-SITAC-LIVE-ANY-MISSION 02):
 -- see veafLive.lua.
 local pointOf, elevationAt, placed = veafLive.pointOf, veafLive.elevationAt, veafLive.placed
+local pressureAltitude = veafLive.pressureAltitude
 local trueHeadingOf, motionOf = veafLive.trueHeadingOf, veafLive.motionOf
 veafCampaign.GUN_THREAT = veafLive.GUN_THREAT
 veafCampaign.unitThreat = veafLive.unitThreat
@@ -4919,7 +4920,7 @@ local spawnedAtOf, callsignOf = veafLive.spawnedAtOf, veafLive.callsignOf
 
 --- The players in a slot, both sides, in Foothold's `players` shape (FIX-CAMPAIGN-THIRD-SERVER-FLIGHT 02), plus the
 --- slot's `callsign` (`callsignOf`) and the `spawnedAt` of the player in it (`spawnedAtOf`). As fresh as the state
---- write: the block is written with it.
+--- write: the block is written with it. And the aircraft's `pressure_altitude` (`veafLive.pressureAltitude`).
 --- @return table a list
 function veafCampaign.sitacPlayers()
   local players = {}
@@ -4932,6 +4933,7 @@ function veafCampaign.sitacPlayers()
       if okName and name and okType and point then
         local entry = placed({ coalition = side, unitType = typeName, playerName = name }, point)
         entry.callsign, entry.spawnedAt = callsignOf(unit), spawnedAtOf(unit, name)
+        entry.pressure_altitude = pressureAltitude(point)
         table.insert(players, entry)
       end
     end
@@ -5126,6 +5128,7 @@ function veafCampaign.sitacSupport()
             frequency = radio.tankerFrequency,
             tacan = tacan,
             alive = true,
+            pressure_altitude = pressureAltitude(point),
             route = not moved and planned and planned.route or nil,
             orbit = moved or planned and planned.orbit or nil,
           }, point)
@@ -5173,6 +5176,8 @@ function veafCampaign.sitacUnitOf(record)
     route = route,
     -- an aircraft only (FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT 01): metres above sea level
     altitude = record.altitude,
+    -- and what its altimeter reads on 1013.25 hPa, metres (FEAT-CAMPAIGN-SITAC-WEAPONS 06)
+    pressure_altitude = record.altitude and pressureAltitude({ x = record.x, y = record.altitude, z = record.z }) or nil,
     -- anything but an aircraft (FEAT-CAMPAIGN-SITAC-ELEVATION 01): the terrain elevation at its place, metres
     elevation = not aircraft and elevationAt(record.x, record.z) or nil,
     -- every unit (FEAT-CAMPAIGN-SITAC-CONTROLLER 06): degrees true (the record's is from the map's north), ground

@@ -24,7 +24,7 @@ A table from DCS air defence types to their NATO names (« SA-11 Gadfly »), sho
 
 ### [FEAT-CAMPAIGN-SITAC-WEAPONS](FEAT-CAMPAIGN-SITAC-WEAPONS/PRD.md) · 🧑
 
-Missiles, bombs and rocket salvos (one icon per salvo) on the game master's real-time SITAC, and their impacts kept on a hideable layer for the running mission. Three tickets over VMCT, the bot plugin and the website. Decided by David (2026-12-10, options a + b); its precondition was met on 2026-12-14, David having used the real time on the Campagne server, and the implementation started that day. Ticket 05 (2026-12-16) adds the impacts of the weapons DCS cannot name, « Arme inconnue » on the map: waits on the next Campagne republication, then an AGM-88F of the mod fired on a site.
+Missiles, bombs and rocket salvos (one icon per salvo) on the game master's real-time SITAC, and their impacts kept on a hideable layer for the running mission. Three tickets over VMCT, the bot plugin and the website. Decided by David (2026-12-10, options a + b); its precondition was met on 2026-12-14, David having used the real time on the Campagne server, and the implementation started that day. Ticket 05 (2026-12-16) adds the impacts of the weapons DCS cannot name, « Arme inconnue » on the map: waits on the next Campagne republication, then an AGM-88F of the mod fired on a site. Ticket 06 (2026-12-16) sends each aircraft's pressure altitude, for a true flight level on the contact cards: waits on the same republication, the bot and the website, then a level flight with the altimeter on 1013.
 
 ## 🧑 Waiting for a human
 

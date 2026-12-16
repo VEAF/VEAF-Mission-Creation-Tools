@@ -106,6 +106,10 @@ Un avion ennemi piloté par l'IA porte le nom de son type, jamais celui de son g
 Cliquez sur un avion : sa fiche radar s'ouvre en haut à gauche de la carte.
 
 Elle donne son nom, son type, son camp, son altitude, sa vitesse, son cap, puis son carburant et son armement quand votre vue les contient.
+En milles nautiques, l'altitude est un niveau de vol (`FL200`) : celui que le pilote lit sur son altimètre calé sur 1013.
+La mission le calcule avec la pression et la température du jour.
+Une mission construite avec une version plus ancienne de VMCT ne l'envoie pas : le niveau est alors l'altitude au-dessus de la mer, avec un écart d'environ 300 pieds pour 10 hPa.
+En kilomètres, l'altitude est en mètres au-dessus de la mer.
 Sur une campagne, elle donne aussi sa position par rapport au bullseye de votre camp.
 
 | Bouton | Effet |
@@ -168,7 +172,7 @@ Une ligne BRAA donne le relèvement et la distance d'un point à un autre, et el
 
 Sur un écran tactile : gardez le doigt appuyé sur le premier avion, puis glissez jusqu'au second.
 
-La ligne affiche le relèvement, la distance et l'altitude de l'avion visé.
+La ligne affiche le relèvement, la distance et l'altitude de l'avion visé, en pieds ou en mètres au-dessus de la mer.
 Si le premier avion peut rattraper le second en moins d'une heure, elle donne aussi le temps qu'il lui faut : « interception en 3:20 ».
 
 **D'où à où ?**

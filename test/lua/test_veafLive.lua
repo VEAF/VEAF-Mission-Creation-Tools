@@ -95,6 +95,7 @@ function TestLive:setUp()
     provider = veafLive.provider,
     commands = veafCommands,
     security = veafSecurity,
+    atmosphere = atmosphere,
   }
   coord.LOtoLL = function(point)
     return 42 + point.x / 100000, 41 + point.z / 100000, 0
@@ -140,7 +141,31 @@ function TestLive:tearDown()
   dcsbot = self.saved.dcsbot
   veafLive.setProvider(self.saved.provider)
   veafCommands, veafSecurity = self.saved.commands, self.saved.security
+  atmosphere = self.saved.atmosphere
   veafLive.reset()
+end
+
+--- A day whose sea level is at `qnh` hPa and `celsius` degrees, the air cooling by 6.5 degrees per 1,000 m, as DCS's
+--- does up to 11,000 m. The points asked are returned.
+local function dayOf(qnh, celsius)
+  local kelvin, asked = 273.15 + celsius, {}
+  atmosphere = {
+    getTemperatureAndPressure = function(point)
+      table.insert(asked, point)
+      return kelvin - 0.0065 * point.y, qnh * 100 * (1 - 0.0065 * point.y / kelvin) ^ 5.25588
+    end,
+  }
+  return asked
+end
+
+--- The pressure altitude where the static pressure is `pascals`.
+local function altitudeAt(pascals)
+  atmosphere = {
+    getTemperatureAndPressure = function()
+      return 250, pascals
+    end,
+  }
+  return veafLive.pressureAltitude({ x = 1, y = 2, z = 3 })
 end
 
 --- Put `units` in a group of that side and category.
@@ -239,6 +264,71 @@ function TestLive:test_a_respawn_in_the_same_slot_is_a_new_spawn_with_no_campaig
   -- THEN the contact card's spawn is the new one
   local sent = self:sentOf("campaignLivePlayers")
   luaunit.assertTrue(sent[#sent].players[1].spawnedAt > 100)
+end
+
+function TestLive:test_on_a_standard_day_the_pressure_altitude_is_the_altitude()
+  local asked = dayOf(1013.25, 15)
+  for _, altitude in ipairs({ 0, 73, 3048, 10000, 10999 }) do
+    luaunit.assertAlmostEquals(veafLive.pressureAltitude({ x = 10, y = altitude, z = 20 }), altitude, 10)
+  end
+  luaunit.assertEquals(asked[3], { x = 10, y = 3048, z = 20 }) -- the pressure where the aircraft is
+end
+
+function TestLive:test_the_pressure_altitude_is_the_one_of_the_standard_atmospheres_table()
+  luaunit.assertAlmostEquals(altitudeAt(69682), 3048, 10) -- 10,000 ft
+  luaunit.assertAlmostEquals(altitudeAt(26436), 10000, 10)
+  luaunit.assertAlmostEquals(altitudeAt(22632), 11000, 10)
+  luaunit.assertAlmostEquals(altitudeAt(18754), 12192, 10) -- 40,000 ft: the isothermal layer
+  luaunit.assertAlmostEquals(altitudeAt(11597), 15240, 10) -- 50,000 ft
+end
+
+function TestLive:test_the_pressure_of_the_day_moves_the_pressure_altitude()
+  -- a low: the altimeter on 1013 reads higher than the aircraft is, by about 280 ft for 10 hPa; a high, lower
+  dayOf(1003, 15)
+  luaunit.assertAlmostEquals(veafLive.pressureAltitude({ x = 0, y = 3000, z = 0 }), 3080, 10)
+  dayOf(1023, 15)
+  luaunit.assertAlmostEquals(veafLive.pressureAltitude({ x = 0, y = 3000, z = 0 }), 2925, 10)
+end
+
+function TestLive:test_the_temperature_of_the_day_moves_the_pressure_altitude()
+  -- 20 degrees above and below the standard at sea level, the same QNH: warm air is thicker
+  dayOf(1013.25, 35)
+  luaunit.assertAlmostEquals(veafLive.pressureAltitude({ x = 0, y = 10000, z = 0 }), 9351, 10)
+  dayOf(1013.25, -5)
+  luaunit.assertAlmostEquals(veafLive.pressureAltitude({ x = 0, y = 10000, z = 0 }), 10746, 10)
+end
+
+function TestLive:test_a_pressure_that_cannot_be_read_leaves_the_field_out_and_nothing_else()
+  table.insert(self.players[coalition.side.BLUE], unitOf({ name = "Viper-1", type = "F-16C_50", player = "Zip", y = 3000 }))
+  for _, reading in ipairs({ "nothing", 0, -5, 1 / 0, 0 / 0, 5000000 }) do
+    luaunit.assertNil(altitudeAt(reading))
+  end
+  atmosphere = {
+    getTemperatureAndPressure = function()
+      error("no weather")
+    end,
+  }
+  local broken = veafLive.livePlayers()[1]
+  atmosphere = nil
+  local missing = veafLive.livePlayers()[1]
+  for _, player in ipairs({ broken, missing }) do
+    luaunit.assertEquals({ player.playerName, player.altitude }, { "Zip", 3000 })
+    luaunit.assertNil(player.pressure_altitude)
+  end
+end
+
+function TestLive:test_the_aircraft_of_the_feed_carry_their_pressure_altitude_and_nothing_on_the_ground_does()
+  dayOf(1003, 15)
+  table.insert(self.players[coalition.side.BLUE], unitOf({ name = "Viper-1", type = "F-16C_50", player = "Zip", y = 3000 }))
+  self:addGroup(coalition.side.RED, Group.Category.AIRPLANE, "Bandits", {
+    unitOf({ name = "Bandit-1", type = "MiG-29A", inAir = true, y = 3000 }),
+  })
+  veafLive.lease(5)
+  local message = self:sentOf("campaignLivePlayers")[1]
+  luaunit.assertAlmostEquals(message.players[1].pressure_altitude, 3080, 10)
+  luaunit.assertAlmostEquals(message.aircraft[1].pressure_altitude, 3080, 10)
+  luaunit.assertEquals({ message.players[1].altitude, message.aircraft[1].altitude }, { 3000, 3000 })
+  luaunit.assertNil(veafLive.unitEntry(unitOf({ name = "Tank", y = 100 }), "red", "ground", "Tanks").pressure_altitude)
 end
 
 function TestLive:test_the_ai_aircraft_in_flight_of_both_sides_are_sent()

@@ -105,6 +105,7 @@ See [SAM sites under Skynet](../PERSISTENT_CAMPAIGN.en.md#skynet).
 ## Intelligence {#intel}
 
 An enemy zone's garrison is **unknown** ("unknown force" on the map) until it is reconnoitred for an hour: by an overflight under 1,500 m above ground, by a bought JTAC drone or intel, or by the "Spy" team dropped within 5 km.
+An overflight within 3 km of an enemy convoy, under 1,500 m above ground, **detects** it for 10 minutes: its vehicles are on the website map, and the "Tasks" menu details them.
 See [Intelligence](../PERSISTENT_CAMPAIGN.en.md#intel).
 
 ## The save {#save}

@@ -1,7 +1,9 @@
 # 02 — Documentation, rebuild of the campaign, check in game
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 Type: docs, deploy
+
+Step 1 (documentation) is done; steps 2 and 3 remain.
 
 1. `PERSISTENT_CAMPAIGN` (`#intel`, the settings table, the « detected » level), `persistent-campaign/pilot-guide`, `how-it-works` and `site-map`, in French and in English: a low pass detects a convoy for ten minutes.
    The pages that describe the « Tâches » menu say it lists the enemy convoys (ticket 03).

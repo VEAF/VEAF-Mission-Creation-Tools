@@ -433,7 +433,6 @@ With **Controller** and **Pilot**, an enemy pilot has no fuel, weapons nor trans
 With **Public**, no pilot has them.
 With **Controller** and **Pilot**, you see only the weapons in flight of the players' side, and no impact.
 The preview keeps the real time, which a real visitor does not have.
-A "Preview: … profile" banner recalls it.
 
 ### Firing and giving tasks {#fires-and-tasks}
 

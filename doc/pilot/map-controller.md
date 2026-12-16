@@ -430,7 +430,6 @@ Avec **Contrôleur** et **Pilote**, un pilote ennemi n'a ni carburant, ni armeme
 Avec **Public**, aucun pilote n'en a.
 Avec **Contrôleur** et **Pilote**, vous ne voyez que les armes en vol du camp des joueurs, et aucun impact.
 L'aperçu garde le temps réel, alors qu'un vrai visiteur ne l'a pas.
-Un bandeau « Aperçu : profil … » vous le rappelle.
 
 ### Tirer et donner des tâches {#fires-and-tasks}
 

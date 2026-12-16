@@ -587,7 +587,6 @@ To see more, pick your profile in the **Profile** list of the top bar.
 That list only shows when your role gives you more than the public view.
 
 The profile also shows what a lower level sees: a game master can display a controller's view, a pilot's or the public one, with that level's tools and commands only.
-A "Preview: … profile" banner recalls it as long as the chosen profile is below your real level.
 The profile never gives more than your role: it only filters what the server sent.
 
 The **Customization** button, right of the profile list, unticks the profile's information one by one (your side's units, detected enemy units, your side's supply…), to lighten the map.

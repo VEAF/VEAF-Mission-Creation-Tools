@@ -587,7 +587,6 @@ Pour voir plus, choisissez votre profil dans la liste **Profil** de la barre du 
 Cette liste n'apparaît que si votre rôle vous donne plus que la vue publique.
 
 Le profil sert aussi à voir ce que voit un niveau plus bas : un game master peut afficher la vue d'un contrôleur, celle d'un pilote ou la vue publique, avec les outils et les commandes de ce niveau seulement.
-Un bandeau « Aperçu : profil … » le rappelle tant que le profil choisi est sous votre niveau réel.
 Le profil ne donne jamais plus que votre rôle : il ne fait que filtrer ce que le serveur a envoyé.
 
 Le bouton **Personnalisation**, à droite de la liste des profils, décoche une à une les informations du profil (unités de votre camp, unités ennemies détectées, ravitaillement de votre camp…), pour alléger la carte.

@@ -1675,6 +1675,36 @@ since a burst of events would write one file each.
 no controller contact card on a campaign (callsign renaming did not work), and the losses on the map's
 timeline had no time.
 
+### A weapon of a mod the server lacks raises no shot, and its hits carry no weapon; some hits of stock weapons carry none either {#hits-without-a-weapon}
+
+Measured **2026-12-16**.
+
+On a dedicated server, some `S_EVENT_HIT` give no weapon and no weapon name. No error: a script that reads
+the weapon of a hit sees nothing. Read in the logs of the VEAF servers, 2026-12-08 to 2026-12-16:
+
+| What was fired, by a player | Its `shot` | Its `hit` |
+|---|---|---|
+| AGM-88F of a mod the server does not have | none | no weapon, some 14 hits on 4 units in 0.8 s (t=6122.2 to 6123.0) |
+| AGM-65F, AGM-65D, AIM-120C (stock) | named | named for some shots, no weapon for others, 18 to 31 s after the shot |
+| CBU-97 (stock) | named, the dispenser's | the submunitions': no weapon, 12 to 41 s after the release, over 3 to 6 s |
+| CBU Mk-20 Rockeye (stock) | named | named, `Mk 118` |
+| M-61 gun | none; `start shooting` and `end shooting` name it | no weapon, up to 1.5 s after `end shooting` |
+
+An AI's gun hits name their shell (« 35mm HE »). A secondary explosion gives a hit with neither weapon nor
+shooter (a ZIL-131 beside the radar, t=6122.238), or with one of the map's own vehicles as the shooter, of no
+side (`KAMAZ-TENT-P_1`, combat log of 2026-11-16, t=1118.827). An AI unit that rams another, or blows up beside
+it, is itself the weapon of the hit: `getTypeName` gives the unit's type, with no weapon name (a Leopard-2 into a
+T-80UD). A hit may also carry a weapon object that gives no type (a Marder, 2026-11-16, t=2641.41): test what the
+object answers, not only whether there is one. Not measured: a player's own collision.
+
+**What to do:** Do not take a hit without a weapon for a mod's weapon. First look for what explains it: a followed weapon of
+the same shooter near the target, a bomb of theirs that opened in the last 30 s, their gun since its last
+`S_EVENT_SHOOTING_END`, no shooter at all or one of no side (`onUnnamedHit` in `veafCampaign.lua`).
+For a mod's weapon to be seen in flight, the server needs the mod.
+
+*What it cost:* AGM-88F fired on an SA-5 site of the campaign showed nowhere on the game master's map, neither in flight nor
+as an impact; and the impacts of stock missiles lost what they had hit.
+
 ## Weather and wind {#weather}
 
 ### The Mission Editor's ground wind is the 10 m wind only at the sea shore: inland, DCS flies up to 2.1 times it {#editor-ground-wind-is-not-the-surface-wind}

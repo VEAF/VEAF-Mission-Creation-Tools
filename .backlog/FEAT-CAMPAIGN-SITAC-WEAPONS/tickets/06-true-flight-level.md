@@ -1,6 +1,6 @@
 # 06 — A true flight level on the contact cards
 
-Status: ⬜ ready
+Status: 🧑 waiting-human — coded; left to David in game, 10 minutes: level flight, altimeter on 1013 (29.92), the card shows the same flight level within 1
 Type: feature
 Repositories: VMCT, `VEAF/DCSServerBot`, `VEAF/website-2026`
 

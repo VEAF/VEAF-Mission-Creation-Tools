@@ -110,6 +110,10 @@ Un avion ennemi piloté par l'IA porte le nom de son type, jamais celui de son g
 Cliquez sur un avion : sa fiche radar s'ouvre en haut à gauche de la carte.
 
 Elle donne son nom, son type, son camp, son altitude, sa vitesse, son cap, puis son carburant et son armement quand votre vue les contient.
+En milles nautiques, l'altitude est un niveau de vol (`FL200`) : celui que le pilote lit sur son altimètre calé sur 1013.
+La mission le calcule avec la pression et la température du jour.
+Une mission construite avec une version plus ancienne de VMCT ne l'envoie pas : le niveau est alors l'altitude au-dessus de la mer, avec un écart d'environ 300 pieds pour 10 hPa.
+En kilomètres, l'altitude est en mètres au-dessus de la mer.
 Sur une campagne, elle donne aussi sa position par rapport au bullseye de votre camp.
 
 | Bouton | Effet |
@@ -184,7 +188,7 @@ Une ligne BRAA donne le relèvement et la distance d'un symbole de la carte à u
 Sur un écran tactile : gardez le doigt appuyé sur le premier symbole, puis glissez jusqu'au second.
 Si vous relâchez sans glisser, c'est le menu de la carte qui s'ouvre.
 
-La ligne affiche le relèvement, la distance et, pour un avion visé, son altitude.
+La ligne affiche le relèvement, la distance et, pour un avion visé, son altitude, en pieds ou en mètres au-dessus de la mer.
 Sous 10 NM, la distance est donnée au dixième.
 Si le premier avion peut rattraper le second en moins d'une heure, elle donne aussi le temps qu'il lui faut : « interception en 3:20 ».
 Vers un symbole au sol, elle donne le temps de vol jusqu'à lui : « arrivée dans 5:30 ».
@@ -369,6 +373,9 @@ La mission d'un serveur sans campagne n'envoie pas ses armes : sa carte n'a pas 
   Le curseur [Pertes et impacts depuis](../mission-maker/persistent-campaign/site-map.md#losses) ne garde que les plus récents.
 
 Un clic donne le camp, la sorte d'arme et le tireur ; pour un impact, ce qui a été touché et depuis quand.
+
+Une arme d'un mod que le serveur n'a pas n'apparaît jamais en vol, car DCS ne signale pas son tir au serveur.
+Quand elle touche quelque chose, son impact apparaît avec le nom « Arme inconnue ».
 
 !!! warning "Un missile ennemi ne s'affiche pas"
     Un pilote et un contrôleur ne voient jamais une arme ennemie, même quand elle les vise.

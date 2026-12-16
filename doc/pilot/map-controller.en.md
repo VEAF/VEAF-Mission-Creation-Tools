@@ -112,6 +112,10 @@ An enemy aircraft flown by the AI carries the name of its type, never its group'
 Click an aircraft: its radar sheet opens at the top left of the map.
 
 It gives its name, its type, its side, its altitude, its speed, its heading, then its fuel and its weapons when your view holds them.
+In nautical miles, the altitude is a flight level (`FL200`): the one the pilot reads on an altimeter set to 1013.
+The mission works it out from the pressure and the temperature of the day.
+A mission built with an older version of VMCT does not send it: the level is then the altitude above sea level, about 300 feet off for 10 hPa.
+In kilometres, the altitude is in metres above sea level.
 On a campaign, it also gives its position from your side's bullseye.
 
 | Button | Effect |
@@ -186,7 +190,7 @@ A BRAA line gives the bearing and the range from one symbol of the map to anothe
 On a touch screen: keep your finger pressed on the first symbol, then drag to the second.
 If you let go without dragging, the map's menu opens instead.
 
-The line shows the bearing, the range and, for a target aircraft, its altitude.
+The line shows the bearing, the range and, for a target aircraft, its altitude, in feet or metres above sea level.
 Under 10 NM, the range is given to the tenth.
 If the first aircraft can catch the second in less than an hour, it also gives the time it needs: "intercept in 3:20".
 To a symbol on the ground, it gives the flight time to it: "arrival in 5:30".
@@ -372,6 +376,9 @@ The mission of a server without a campaign does not send its weapons: its map do
   The [Losses and impacts since](../mission-maker/persistent-campaign/site-map.en.md#losses) slider keeps only the most recent ones.
 
 A click gives the side, the kind of weapon and the shooter; for an impact, what it hit and how long ago.
+
+A weapon of a mod the server does not have never shows in flight, since DCS does not tell the server about its shot.
+When it hits something, its impact shows under the name "Unknown weapon".
 
 !!! warning "An enemy missile does not show"
     A pilot and a controller never see an enemy weapon, even when it is aimed at them.

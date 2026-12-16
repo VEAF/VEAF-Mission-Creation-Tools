@@ -1227,6 +1227,38 @@ function TestCampaignSitac:test_an_aircraft_carries_its_altitude_and_no_elevatio
   luaunit.assertNil(unit.elevation)
 end
 
+function TestCampaignSitac:test_every_aircraft_of_the_save_carries_its_pressure_altitude()
+  -- FEAT-CAMPAIGN-SITAC-WEAPONS 06: the pressure where it flies, each at its own point
+  local saved, asked = atmosphere, {}
+  atmosphere = {
+    getTemperatureAndPressure = function(point)
+      asked[point.y] = point
+      return 268, 69682 -- 10,000 ft in the standard atmosphere
+    end,
+  }
+  coalition.getPlayers = function(side)
+    return side == coalition.side.BLUE and { flying("A-10C_2", 50000, 3000, { player = "Zip" }) } or {}
+  end
+  veafSupport = {
+    setting = function(key)
+      return key == "assets" and { "Overlord" } or nil
+    end,
+  }
+  groupOf("Overlord", flying("E-3A", 50000, 9000, { attributes = { AWACS = true } }))
+  groupOf("Downed Pilot #1", flying("Soldier M4", 50000, 120, {}))
+  csar = { woundedGroups = { ["Downed Pilot #1"] = { side = coalition.side.BLUE, originalUnit = "Zip's Hog", player = "Zip" } } }
+  local sitac = veafCampaign.stateTable().sitac
+  local enemy = veafCampaign.sitacUnitOf({ x = 10, z = 20, kind = "aircraft", type = "MiG-29A", altitude = 3100 })
+  local truck = veafCampaign.sitacUnitOf({ x = 10, z = 20, kind = "garrison", type = "T-72B" })
+  atmosphere = saved
+  for _, entry in ipairs({ sitac.players[1], sitac.support[1], enemy }) do
+    luaunit.assertAlmostEquals(entry.pressure_altitude, 3048, 10)
+  end
+  luaunit.assertEquals({ asked[3100].x, asked[3100].z, asked[9000].x }, { 10, 20, 50000 })
+  luaunit.assertNil(sitac.ejectedPilots[1].pressure_altitude)
+  luaunit.assertNil(truck.pressure_altitude)
+end
+
 function TestCampaignSitac:test_a_zone_carries_the_terrain_elevation_at_its_centre_read_once()
   local asked = slopedTerrain()
   local zone = sitacZone(veafCampaign.stateTable().sitac, "Kafr Naya")

@@ -1,6 +1,6 @@
 # 04 — A pilot and a controller see their own side's weapons in flight
 
-Status: ⬜ ready
+Status: ✅ done
 Type: feature
 Repositories: `VEAF/DCSServerBot`, then `VEAF/website-2026`
 

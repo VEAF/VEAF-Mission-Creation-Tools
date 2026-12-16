@@ -2021,6 +2021,353 @@ function TestCampaignIntel:test_a_reveal_survives_a_restart_with_the_time_it_had
 end
 
 -- ---------------------------------------------------------------------------
+-- Enemy convoys: the overflight and the Tasks menu (FEAT-CAMPAIGN-CONVOY-OVERFLIGHT)
+-- ---------------------------------------------------------------------------
+TestCampaignConvoyOverflight = {}
+
+local CONVOY = "Senaki - Kobuleti assault"
+
+function TestCampaignConvoyOverflight:setUp()
+  setUpSuite(self)
+  self.savedMission, self.savedScan, self.savedCategory = env.mission, veafLive.radarScan, veafCampaign.reserveCategory
+  self.savedHeight, self.savedLatLon, self.savedLo = land.getHeight, coord.LOtoLL, coord.LLtoLO
+  -- x is the north, z the east: the bearing from the bullseye is corrected to the true north
+  coord.LOtoLL = function(point)
+    return point.x / 100000, point.z / 100000, 0
+  end
+  coord.LLtoLO = function(lat, lon)
+    return { x = lat * 100000, y = 0, z = lon * 100000 }
+  end
+  self.radar = {}
+  veafLive.radarScan = function()
+    return self.radar, 1
+  end
+end
+
+function TestCampaignConvoyOverflight:tearDown()
+  env.mission, veafLive.radarScan, veafCampaign.reserveCategory = self.savedMission, self.savedScan, self.savedCategory
+  land.getHeight, coord.LOtoLL, coord.LLtoLO = self.savedHeight, self.savedLatLon, self.savedLo
+  veafCampaign.convoys, veafCampaign.radarDetection = {}, nil
+  tearDownSuite(self)
+end
+
+--- A convoy on the road with a vehicle at each `x`, of the type given (a T-72B by default); 1000 s into the mission.
+local function convoyAt(xs, options)
+  options = options or {}
+  local vehicles = {}
+  for index, x in ipairs(xs) do
+    local vehicle = unitAt({ x = x })
+    vehicle.x = x
+    vehicle.getPoint = function()
+      return { x = vehicle.x, y = 0, z = 0 }
+    end
+    vehicle.getTypeName = function()
+      return options.types and options.types[index] or "T-72B"
+    end
+    local name = (options.name or CONVOY) .. " #" .. index
+    vehicle.getName = function()
+      return name
+    end
+    table.insert(vehicles, vehicle)
+  end
+  dcs_mocks.addGroup(options.name or CONVOY, {
+    getUnits = function()
+      return vehicles
+    end,
+  })
+  local record = {
+    name = options.name or CONVOY,
+    side = options.side or "red",
+    from = options.from or "Senaki",
+    to = options.to or "Kobuleti",
+    kind = options.kind,
+    reported = options.reported ~= false,
+    axisFrom = { x = 100000, y = 0, z = 0 },
+    axisTo = { x = 0, y = 0, z = 0 },
+    intelAt = 0,
+    lastDistance = 23400,
+  }
+  table.insert(veafCampaign.convoys, record)
+  return record, vehicles
+end
+
+--- One check with a blue aircraft there, at this mission time.
+local function pass(time, x, y, z)
+  dcs_mocks.currentTime = time
+  coalition.getPlayers = function(side)
+    if side ~= BLUE then
+      return {}
+    end
+    local unit = unitAt({ x = x, y = y, z = z }, { inAir = true, player = "Zip" })
+    unit.getName = function()
+      return "Hornet 1"
+    end
+    return { unit }
+  end
+  veafCampaignEconomy.checkOverflights()
+end
+
+--- The `detected` of each convoy vehicle the web map reads, by unit name.
+local function vehiclesDetected()
+  local found = {}
+  for _, ref in ipairs(veafCampaign.sitacUnitRefs(true)) do
+    if ref.kind == "convoy" then
+      found[ref.name] = ref.detected
+    end
+  end
+  return found
+end
+
+local function spotted()
+  return #dcs_mocks.messagesContaining("vehicles are spotted")
+end
+
+local function tasksText()
+  dcs_mocks.messages = {}
+  veafCampaignEconomy.reportTasks()
+  luaunit.assertEquals(#dcs_mocks.messages, 1)
+  return dcs_mocks.messages[1].text
+end
+
+function TestCampaignConvoyOverflight:test_a_low_pass_within_range_detects_every_vehicle()
+  start({ air = {} })
+  -- the nearest vehicle counts, not the centre (54500) nor the axis
+  local record = convoyAt({ 50000, 59000 })
+  pass(1000, 47500, 300)
+  luaunit.assertTrue(veafCampaign.isDetected(record))
+  luaunit.assertEquals(vehiclesDetected(), { [CONVOY .. " #1"] = true, [CONVOY .. " #2"] = true })
+  luaunit.assertEquals(spotted(), 1)
+  luaunit.assertEquals(#dcs_mocks.messagesContaining("from Senaki to Kobuleti"), 1)
+end
+
+function TestCampaignConvoyOverflight:test_outside_the_range_detects_nothing()
+  start({ air = {} })
+  local record = convoyAt({ 50000 })
+  pass(1000, 46900, 300)
+  luaunit.assertFalse(veafCampaign.isDetected(record))
+  luaunit.assertEquals(vehiclesDetected(), { [CONVOY .. " #1"] = false })
+  luaunit.assertEquals(spotted(), 0)
+end
+
+function TestCampaignConvoyOverflight:test_the_ceiling_is_above_the_ground()
+  start({ air = {} })
+  local record = convoyAt({ 50000 })
+  pass(1000, 50000, 1600)
+  luaunit.assertFalse(veafCampaign.isDetected(record), "1600 m above the ground")
+  land.getHeight = function()
+    return 1000
+  end
+  pass(2000, 50000, 2400)
+  luaunit.assertTrue(veafCampaign.isDetected(record), "2400 m above the sea, 1400 m above the ground")
+end
+
+function TestCampaignConvoyOverflight:test_the_settings_replace_the_range_and_the_time()
+  start({ air = {}, intel = { convoy_range = 1000, convoy_seconds = 60 } })
+  local record = convoyAt({ 50000 })
+  pass(1000, 48000, 300)
+  luaunit.assertFalse(veafCampaign.isDetected(record))
+  pass(2000, 49500, 300)
+  luaunit.assertEquals(record.detectedUntil, 2060)
+end
+
+function TestCampaignConvoyOverflight:test_ten_minutes_after_the_last_pass_the_radar_rule_alone_applies()
+  start({ air = {} })
+  convoyAt({ 50000, 50100 })
+  pass(1000, 50000, 300)
+  dcs_mocks.currentTime = 1599
+  luaunit.assertTrue(vehiclesDetected()[CONVOY .. " #2"])
+  -- past the radar pass read above, which stands for ten seconds
+  dcs_mocks.currentTime = 1610
+  self.radar = { [CONVOY .. " #1"] = true }
+  luaunit.assertEquals(vehiclesDetected(), { [CONVOY .. " #1"] = true, [CONVOY .. " #2"] = false })
+end
+
+function TestCampaignConvoyOverflight:test_a_second_pass_extends_the_time_without_a_second_message()
+  start({ air = {} })
+  local record = convoyAt({ 50000 })
+  pass(1000, 50000, 300)
+  pass(1300, 50000, 300)
+  luaunit.assertEquals(record.detectedUntil, 1900)
+  luaunit.assertEquals(spotted(), 1)
+  -- lost, then found again: that is news
+  pass(2500, 50000, 300)
+  luaunit.assertEquals(spotted(), 2)
+end
+
+function TestCampaignConvoyOverflight:test_a_fast_pass_between_two_checks_is_seen()
+  start({ air = {} })
+  local record = convoyAt({ 50000 })
+  -- 300 m/s, 2.5 km abeam: 4 km away at each check, 2.5 km at the nearest
+  pass(1000, 48500, 300, 2500 + 1300)
+  luaunit.assertFalse(veafCampaign.isDetected(record))
+  pass(1000, 46800, 300, 2500)
+  luaunit.assertFalse(veafCampaign.isDetected(record))
+  pass(1020, 53200, 300, 2500)
+  luaunit.assertTrue(veafCampaign.isDetected(record))
+end
+
+function TestCampaignConvoyOverflight:test_the_path_is_not_drawn_across_a_gap_nor_a_change_of_place()
+  start({ air = {} })
+  local record = convoyAt({ 50000 })
+  pass(1000, 40000, 300)
+  pass(1100, 60000, 300)
+  luaunit.assertFalse(veafCampaign.isDetected(record), "100 s without a check: the path is unknown")
+  pass(1110, 30000, 300)
+  luaunit.assertFalse(veafCampaign.isDetected(record), "3000 m/s: the same slot taken again elsewhere")
+end
+
+function TestCampaignConvoyOverflight:test_the_path_above_the_ceiling_is_not_a_low_pass()
+  start({ air = {} })
+  local record = convoyAt({ 50000 })
+  pass(1000, 46800, 3000, 2500)
+  pass(1020, 53200, 3000, 2500)
+  luaunit.assertFalse(veafCampaign.isDetected(record))
+end
+
+function TestCampaignConvoyOverflight:test_a_convoy_not_reported_yet_is_reported_by_the_pass_once()
+  start({ air = {} })
+  local record = convoyAt({ 50000 }, { reported = false })
+  record.intelAt = 5000
+  pass(1000, 50000, 300)
+  luaunit.assertTrue(record.reported)
+  luaunit.assertNotNil(record.intelAxisId)
+  luaunit.assertEquals(spotted(), 1)
+  veafCampaign.reportConvoy(record, 5001)
+  luaunit.assertEquals(#dcs_mocks.messagesContaining("enemy column is leaving"), 0)
+end
+
+function TestCampaignConvoyOverflight:test_one_convoy_is_detected_and_not_the_other()
+  start({ air = {} })
+  local near = convoyAt({ 50000 })
+  local far = convoyAt({ 70000 }, { name = "Senaki - Poti supply", to = "Poti", kind = "supply" })
+  pass(1000, 50000, 300)
+  luaunit.assertTrue(veafCampaign.isDetected(near))
+  luaunit.assertFalse(veafCampaign.isDetected(far))
+  luaunit.assertEquals(vehiclesDetected(), { [CONVOY .. " #1"] = true, ["Senaki - Poti supply #1"] = false })
+end
+
+function TestCampaignConvoyOverflight:test_a_friendly_convoy_and_one_off_the_road_are_left_alone()
+  start({ air = {} })
+  local own = convoyAt({ 50000 }, { name = "own", side = "blue", from = "Kobuleti", to = "Poti" })
+  local ended = convoyAt({ 50000 })
+  ended.ended = true
+  pass(1000, 50000, 300)
+  luaunit.assertNil(own.detectedUntil)
+  luaunit.assertNil(ended.detectedUntil)
+  luaunit.assertEquals(spotted(), 0)
+end
+
+function TestCampaignConvoyOverflight:test_nothing_is_detected_when_hiding_is_turned_off()
+  start({ air = {}, intel = { hidden = false } })
+  local record = convoyAt({ 50000 })
+  pass(1000, 50000, 300)
+  luaunit.assertFalse(veafCampaign.isDetected(record))
+  luaunit.assertStrContains(tasksText(), "from Senaki to Kobuleti, 23 km out")
+end
+
+function TestCampaignConvoyOverflight:test_the_beat_looks_at_the_convoys()
+  start({ air = {} })
+  local record = convoyAt({ 50000 })
+  coalition.getPlayers = function(side)
+    return side == BLUE and { unitAt({ x = 50000, y = 300 }, { player = "Zip" }) } or {}
+  end
+  veafCampaignEconomy.beat(0)
+  luaunit.assertTrue(veafCampaign.isDetected(record))
+end
+
+-- the Tasks menu (ticket 03)
+
+--- What a pilot taking a slot is told.
+local function reminderText()
+  dcs_mocks.messages = {}
+  veafCampaign.remindedAt = {}
+  local unit = unitAt({ x = 0 }, { player = "Zip" })
+  unit.getName = function()
+    return "Hornet 1"
+  end
+  veafCampaign.onPlayerBirth({ dcsInitiator = unit })
+  return dcs_mocks.messages[1].text
+end
+
+function TestCampaignConvoyOverflight:test_the_menu_says_of_a_reported_convoy_what_the_reminder_says()
+  start({ air = {} })
+  convoyAt({ 50000 })
+  local reminder = reminderText()
+  luaunit.assertStrContains(reminder, "\n- assault, from Senaki to Kobuleti, 23 km out")
+  local text = tasksText()
+  luaunit.assertEquals(text:sub(-#reminder), reminder)
+  luaunit.assertNotStrContains(text, "T-72B")
+end
+
+function TestCampaignConvoyOverflight:test_the_menu_has_no_heading_without_a_known_convoy()
+  start({ air = {} })
+  luaunit.assertNotStrContains(tasksText(), "enemy columns")
+  convoyAt({ 50000 }, { reported = false })
+  convoyAt({ 50000 }, { name = "own", side = "blue" })
+  local ended = convoyAt({ 50000 }, { name = "ended" })
+  ended.ended = true
+  local text = tasksText()
+  luaunit.assertNotStrContains(text, "enemy columns")
+  luaunit.assertNotStrContains(text, "Kobuleti, 23 km")
+end
+
+function TestCampaignConvoyOverflight:test_the_menu_details_a_convoy_flown_over_until_its_time_is_over()
+  start({ air = {} })
+  env.mission = { coalition = { blue = { bullseye = { x = 50000, y = 20000 } } } }
+  veafCampaign.reserveCategory = function(typeName)
+    return typeName == "ZSU-23-4 Shilka" and "air_defense" or "armor"
+  end
+  local _, vehicles = convoyAt({ 50000, 50100, 50200, 50300 }, { types = { "T-72B", "ZSU-23-4 Shilka", "T-72B", "BMP-2" } })
+  local before = tasksText()
+  pass(1000, 50000, 300)
+  vehicles[4].isExist = function()
+    return false
+  end
+  dcs_mocks.currentTime = 1150
+  local text = tasksText()
+  luaunit.assertStrContains(text, "from Senaki to Kobuleti, 23 km out\n  ZSU-23-4 Shilka x1, T-72B x2\n")
+  -- 20 km west of the bullseye (z is the east)
+  luaunit.assertStrContains(text, "270 for 20km /11nm from the bullseye, MGRS 37S BV 123 679")
+  luaunit.assertStrContains(text, "8 more min")
+  luaunit.assertNotStrContains(text, "BMP-2")
+  -- the time is over: back to the reported line
+  dcs_mocks.currentTime = 1601
+  luaunit.assertEquals(tasksText(), before)
+end
+
+function TestCampaignConvoyOverflight:test_the_menu_details_a_convoy_a_radar_sees_without_a_time_left()
+  start({ air = {} })
+  env.mission = { coalition = {} }
+  convoyAt({ 50000, 50100 })
+  self.radar = { [CONVOY .. " #2"] = true }
+  local text = tasksText()
+  luaunit.assertStrContains(text, "\n  T-72B x2\n  position: MGRS 37S BV 123 679")
+  luaunit.assertNotStrContains(text, "bullseye")
+  luaunit.assertNotStrContains(text, "more min")
+end
+
+function TestCampaignConvoyOverflight:test_the_convoys_are_not_tasks()
+  start({ air = {} })
+  convoyAt({ 50000 })
+  local tasks, missions = #veafCampaignEconomy.tasks, #veafCampaignEconomy.sitacTasks()
+  pass(1000, 50000, 300)
+  tasksText()
+  luaunit.assertEquals(#veafCampaignEconomy.tasks, tasks)
+  luaunit.assertEquals(#veafCampaignEconomy.sitacTasks(), missions)
+end
+
+function TestCampaignConvoyOverflight:test_the_texts_exist_in_french()
+  start({ air = {} })
+  veaf.config.language = "fr"
+  convoyAt({ 50000 })
+  pass(1000, 50000, 300)
+  luaunit.assertEquals(#dcs_mocks.messagesContaining("sont repérés (survol)"), 1)
+  local text = tasksText()
+  luaunit.assertStrContains(text, "colonnes ennemies signalées en route.\n- assaut, de Senaki vers Kobuleti, à 23 km")
+  luaunit.assertStrContains(text, "encore 10 min")
+end
+
+-- ---------------------------------------------------------------------------
 -- Self-check
 -- ---------------------------------------------------------------------------
 TestCampaignLiveSelfCheck = { setUp = setUpSuite, tearDown = tearDownSuite }

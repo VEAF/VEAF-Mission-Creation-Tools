@@ -6,6 +6,10 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
+### [FEAT-CAMPAIGN-CONVOY-OVERFLIGHT](FEAT-CAMPAIGN-CONVOY-OVERFLIGHT/PRD.md) · 🔄
+
+A player who passes within 3 km of an enemy convoy, under 1,500 m above the ground, detects it for ten minutes: its vehicles show at their real position on the website map. A low pass detected the zones only. The in-game tasks menu lists the enemy convoys too. Decided by David (2026-12-16). Coded and documented (tickets 01 and 03, step 1 of 02); the rebuild of the campaign and the check in game remain.
+
 ### [FEAT-SITAC-LIVE-FEEDBACK](FEAT-SITAC-LIVE-FEEDBACK/PRD.md) · 🧑
 
 David's first evening on the live map of the Open Training Syria (2026-12-15): the side and the profile to choose, enemies named by their type only, the airfields shown in their side's colour, airspaces in green, orange and white, commands that say what they did, and tactical notes in place of the tasks outside a campaign. Written and reviewed in the three repositories on 2026-12-15; waits for the deployment and David's check in game.

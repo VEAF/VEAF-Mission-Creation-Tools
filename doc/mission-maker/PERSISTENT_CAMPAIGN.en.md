@@ -512,7 +512,7 @@ sitac = {
   `kind` is `garrison` (a living unit of the garrison of a zone held by a side, at its **current** position in the world when its zone is awake; at its recorded point when the zone sleeps or the unit is not in the world yet; a neutral zone has none) or `convoy` (a vehicle of a convoy under way; `zone` is its destination, `route` the two ends of the axis the F10 map draws, as `[lat, lon]` pairs) or `aircraft` (an enemy AI aircraft in flight, [below](#sitac-aircraft)).
   A destroyed unit is no longer there: it moves to `losses` ([below](#sitac-losses)).
   `role` is the unit's family, which the website's map draws as an icon: `sam` (any piece of a surface-to-air missile system: launcher, radar, command post, and the MANPADS soldier), `aaa` (anti-aircraft artillery), `heavy_armor` (tanks), `light_vehicle` (light armour, armed vehicle, truck, car), `infantry` (soldiers) or `other` (artillery, early-warning radar, train, unknown type). The mission reads it from the type's DCS attributes: a new type is classified with nothing to update.
-  `detected` is true for the players' side; for the other side it is the zone's reveal at the time of the save (garrison) or whether the players were told of the convoy. The file is not public: the bot filters by access level.
+  `detected` is true for the players' side; for the other side it is the zone's reveal at the time of the save (garrison) or a convoy [detected](#convoy-intel) by an overflight; an enemy unit a radar of the players' side sees is detected too. The file is not public: the bot filters by access level.
   `heading` is where the unit points, in degrees from the **true** north (0 to 360), and `speed` its ground speed in m/s: a unit at its recorded point (a sleeping zone) stands still, `speed = 0`, facing the way it was placed.
   The mission turns the map's heading into a true one: the DCS map's north is off the true north by a degree or two over a theatre, which a web map would draw as a skewed vector.
   `threat` is an air defence unit's engagement range in metres (role `sam` or `aaa`): the longest maximum range of the missiles its type carries (`getAmmo`, `rangeMaxAltMax`), read once on a live unit of that type; a gun-only unit gets 3 000 m (`veafCampaign.GUN_THREAT`, an estimation: DCS gives a shell no range).
@@ -960,6 +960,7 @@ What the simulator does not play is written in `test/lua/campaign_sim.lua`: the 
 ## The task board {#tasks}
 
 F10 → Other → VEAF → Campaign → **Tasks**: `tasks.count` (3) tasks at once, drawn from the situation and filled up every `tasks.refresh_seconds` (300 s), each marked on our side's map.
+The same menu then lists the known [enemy convoys](#convoy-intel), which are not tasks.
 
 | Task | Done when | Reward |
 |---|---|---|
@@ -981,6 +982,26 @@ An enemy zone's garrison is **unknown** to the players ("strength unknown" on th
 
 A reconnoitred zone shows its strength on the map, and F10 → Other → VEAF → Campaign → **Intel** gives its composition, air defence first.
 `intel.hidden: false` shows every garrison to everyone.
+
+### Enemy convoys {#convoy-intel}
+
+An enemy convoy on the road is **informed** as soon as its departure is announced: its route is known, not its vehicles.
+
+It becomes **detected** when a player passes within `intel.convoy_range` (3,000 m) of one of its vehicles, less than `intel.overflight_altitude` (1,500 m) above the ground.
+All its vehicles then show on the website map, at their real position, for `intel.convoy_seconds` (600 s) after the last pass.
+A new pass starts that time again.
+The side gets one message, when the convoy becomes detected.
+The pass is judged on the aircraft's whole path, so a fast pass counts too.
+A player on the ground near the convoy counts as well, as in a zone's circle.
+
+A radar of the players' side also detects a convoy vehicle, for as long as it sees it.
+
+F10 → Other → VEAF → Campaign → **Tasks** lists the informed enemy convoys under the tasks: kind, departure, destination and distance left, as in the reminder an arriving pilot gets.
+For a detected convoy, it adds its vehicles by type, the position of the first one (bullseye and MGRS) and, after an overflight, the minutes left.
+They are not tasks: they bring no extra reward.
+
+With `intel.hidden: false`, an overflight does not detect convoys, and the menu gives only their reminder line, unless a radar sees a vehicle.
+A convoy on the road does not survive a mission restart, and neither does its detection.
 
 ## Factories and depots {#zone-kinds}
 
@@ -1449,7 +1470,7 @@ garrison_types:
 | `air` | see [enemy air](#air) and [the air stock](#air-stock) | `strike_seconds` (900), `max_flights` (6), `cap_per_players` (1), `cap_helicopter_chance` (25), `sweep_chance` (20), `sweep_cooldown_seconds` (1800), `skill` (`Excellent`), `start` (computed), `per_base_per_hour` (120), `stock_max` (computed), `concentrate_horizon_minutes` (15), and each side's aircraft (`cap`, `cas`, `sead`, `bomber`, `sweep`) |
 | `economy` | see [the shop](#shop) | `start_credits`, `kill_ground`, `kill_sam` (30), `kill_air` (50), `kill_building` (100), `rescue` (200), `capture`, `delivery`, `prices`, `tanker`, `credits_per_point` (6), `demolition` (100), `warehouse_delivery` (50), `landing_share` (50), `upgrades_per_zone` (2) |
 | `tasks` | see [the tasks](#tasks) | `count`, `refresh_seconds`, `air_kills`, `rewards` (`attack`, `capture`, `resupply`, `air`, `intercept`) |
-| `intel` | see [intelligence](#intel) | `hidden`, `seconds`, `overflight_altitude`, `spy_troops`, `spy_range` |
+| `intel` | see [intelligence](#intel) | `hidden`, `seconds`, `overflight_altitude`, `convoy_range` (3000 m), `convoy_seconds` (600), `spy_troops`, `spy_range` |
 | `resources` | see [the resources](#resources) | `enabled` (true), `start` (1000), `background_per_hour` (60), `reserve` (100), `auto_share` (25), `air_share` (40), `prices` |
 | `factory` | see [the factories](#zone-kinds) | `buildings` (3), `per_hour` (180), `types`, `rebuild_seconds` (1800) |
 | `network` | see [the network](#network) | `hop_seconds` (600), `convoy_units` (6), `isolated_seconds` (absent), `depot_store` (4), `max_deliveries` (3), `under_fire_seconds` (300), `damaged_factory_seconds` (300), `staging_seconds` (120), `threat_radius` (5000), `depot_buildings` (3), `depot_types`, `depot_rebuild_seconds` (2700) |

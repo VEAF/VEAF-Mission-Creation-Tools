@@ -187,7 +187,17 @@ veafCampaign.DYNAMIC_DEFAULTS = {
     upgrades_per_zone = 2, -- groups bought in the shop a zone holds at most, as Foothold (FEAT-CAMPAIGN-SHOP-UPGRADES 01)
   },
   tasks = { count = 3, refresh_seconds = 300, air_kills = 2, rewards = {} },
-  intel = { hidden = true, seconds = 3600, overflight_altitude = 1500, spy_troops = "Spy", spy_range = 5000 },
+  -- `convoy_range` and `convoy_seconds`: a low pass within that many metres of an enemy convoy's vehicle detects the
+  -- convoy for that long (FEAT-CAMPAIGN-CONVOY-OVERFLIGHT; David, 2026-12-16: 3 km, 10 minutes, as it moves)
+  intel = {
+    hidden = true,
+    seconds = 3600,
+    overflight_altitude = 1500,
+    convoy_range = 3000,
+    convoy_seconds = 600,
+    spy_troops = "Spy",
+    spy_range = 5000,
+  },
   -- `max_flights` 4 and `cap_per_players` 3 until 2026-12-01: one flight of two MiG-29 over Hama, at a time, on the
   -- evenings of 2026-11-28 and 29 (FEAT-CAMPAIGN-AIR-THREAT 01). `sweep_*`: the light sweep, a chance (%) looked at
   -- every minute while no fighter is up, then a cooldown
@@ -2819,6 +2829,8 @@ end
 
 --- Whether the players' side sees the zone's units one by one now, the « detected » level (FEAT-CAMPAIGN-SITAC-ENEMY-
 --- VISIBILITY): a low pass, a drone or a JTAC. A detected zone is revealed too, for at least as long.
+--- An enemy convoy's record has that level as well, from a low pass (FEAT-CAMPAIGN-CONVOY-OVERFLIGHT).
+--- @param zone table a zone, or a convoy's record
 function veafCampaign.isDetected(zone)
   return (zone.detectedUntil or 0) > timer.getTime()
 end
@@ -2857,21 +2869,17 @@ function veafCampaign.hidesFrom(zone, side, detail)
     and not known
 end
 
---- The composition of a zone's live garrison, air defence first, then by type name.
---- @param zone table
+--- How many there are of each type, air defence first, then by type name.
+--- @param types table a list of type names, one per unit
 --- @return table a list of `{ type, count }`
-function veafCampaign.garrisonComposition(zone)
+function veafCampaign.compositionOf(types)
   local counts, order = {}, {}
-  for _, group in ipairs(zone.entry.garrison or {}) do
-    for _, unit in ipairs(group.units or {}) do
-      if unit.alive then
-        if not counts[unit.type] then
-          counts[unit.type] = 0
-          table.insert(order, unit.type)
-        end
-        counts[unit.type] = counts[unit.type] + 1
-      end
+  for _, typeName in ipairs(types) do
+    if not counts[typeName] then
+      counts[typeName] = 0
+      table.insert(order, typeName)
     end
+    counts[typeName] = counts[typeName] + 1
   end
   table.sort(order, function(a, b)
     local airA = veafCampaign.reserveCategory(a) == "air_defense"
@@ -2886,6 +2894,21 @@ function veafCampaign.garrisonComposition(zone)
     table.insert(composition, { type = typeName, count = counts[typeName] })
   end
   return composition
+end
+
+--- The composition of a zone's live garrison, air defence first, then by type name.
+--- @param zone table
+--- @return table a list of `{ type, count }`
+function veafCampaign.garrisonComposition(zone)
+  local types = {}
+  for _, group in ipairs(zone.entry.garrison or {}) do
+    for _, unit in ipairs(group.units or {}) do
+      if unit.alive then
+        table.insert(types, unit.type)
+      end
+    end
+  end
+  return veafCampaign.compositionOf(types)
 end
 
 --- What a side sees of the zone on the map.
@@ -3316,6 +3339,22 @@ local function otherCoalition(side)
   return veafCampaign.SIDES[side] == coalition.side.BLUE and coalition.side.RED or coalition.side.BLUE
 end
 
+--- The other side knows of a convoy from now on: the line on its map, and the sitac's `informed`. Says nothing.
+--- @param record table the convoy's record
+function veafCampaign.markConvoyReported(record)
+  record.reported = true
+  record.intelAxisId = veaf.getUniqueIdentifier()
+  trigger.action.lineToAll(
+    otherCoalition(record.side),
+    record.intelAxisId,
+    record.axisFrom,
+    record.axisTo,
+    veafCampaign.AXIS_COLORS[record.side],
+    1,
+    true
+  )
+end
+
 --- Once its intelligence delay has passed, tell the other side of a convoy still on the road: the
 --- message and the line on its map, together, once (FEAT-CAMPAIGN-INTEL-DELAY).
 --- @param record table the convoy's record
@@ -3324,10 +3363,7 @@ function veafCampaign.reportConvoy(record, now)
   if record.reported or record.ended or now < record.intelAt then
     return
   end
-  record.reported = true
-  local other = otherCoalition(record.side)
-  record.intelAxisId = veaf.getUniqueIdentifier()
-  trigger.action.lineToAll(other, record.intelAxisId, record.axisFrom, record.axisTo, veafCampaign.AXIS_COLORS[record.side], 1, true)
+  veafCampaign.markConvoyReported(record)
   veafCampaign.announce(
     veafCampaign.enemyOf(record.side),
     "intel",
@@ -3338,6 +3374,33 @@ function veafCampaign.reportConvoy(record, now)
     ),
     20
   )
+end
+
+--- Whether a side knows of a convoy on the road and is not its own: what the reminder and the Tasks menu list.
+--- @param record table the convoy's record
+--- @param side string "blue" or "red"
+--- @return boolean
+function veafCampaign.convoyKnownTo(record, side)
+  return record.side ~= side and record.reported == true and not record.ended
+end
+
+--- What a side that was told of a convoy knows of it, on a line of its own: kind, from, to, and the distance left as
+--- `followConvoyProgress` last measured it. The reminder and the Tasks menu both say this line.
+--- @param record table the convoy's record
+--- @return string
+function veafCampaign.convoyLine(record)
+  return veaf.t(
+    "campaign.convoy_on_road",
+    veaf.t("campaign.convoy_kind." .. (record.kind == "supply" and "supply" or "assault")),
+    veafCampaign.zoneTitle(record.from),
+    veafCampaign.zoneTitle(record.to)
+  ) .. (record.lastDistance and veaf.t("campaign.convoy_distance_left", math.floor(record.lastDistance / 1000 + 0.5)) or "")
+end
+
+--- The heading of those lines, by the intelligence.
+--- @return string
+function veafCampaign.convoysHeading()
+  return veaf.t("campaign.speaker.intel") .. veaf.t("campaign.convoys_on_road")
 end
 
 --- When each player's unit last heard the reminder below, by unit name: a slot raises a birth and a player-enter
@@ -3375,29 +3438,15 @@ function veafCampaign.onPlayerBirth(event)
   end
   local lines = {}
   for _, record in ipairs(veafCampaign.convoys) do
-    if record.side ~= side and record.reported and not record.ended then
-      local kind = record.kind == "supply" and "supply" or "assault"
-      table.insert(
-        lines,
-        veaf.t(
-          "campaign.convoy_on_road",
-          veaf.t("campaign.convoy_kind." .. kind),
-          veafCampaign.zoneTitle(record.from),
-          veafCampaign.zoneTitle(record.to)
-        )
-          .. (record.lastDistance and veaf.t("campaign.convoy_distance_left", math.floor(record.lastDistance / 1000 + 0.5)) or "")
-      )
+    if veafCampaign.convoyKnownTo(record, side) then
+      table.insert(lines, veafCampaign.convoyLine(record))
     end
   end
   if #lines == 0 then
     return
   end
   veafCampaign.remindedAt[name] = now
-  trigger.action.outTextForGroup(
-    group:getID(),
-    veaf.t("campaign.speaker.intel") .. veaf.t("campaign.convoys_on_road") .. table.concat(lines),
-    20
-  )
+  trigger.action.outTextForGroup(group:getID(), veafCampaign.convoysHeading() .. table.concat(lines), 20)
 end
 
 --- Take a convoy off the road: its units leave the world, its place under the convoy cap is free, and what was paid
@@ -5286,7 +5335,8 @@ end
 --- with the players' aircraft, at their rate.
 --- Cheap: no point read, no conversion; `sitacUnitRecordOf` reads each one, so the live feed can read a batch per tick.
 --- `detected` is true for the players' side; for the other side, a garrison's is its zone's detected level now
---- (`isDetected`), and a convoy's vehicles are not by their report: it only informs (the sitac `convoys` entry). The first vehicle of a convoy is `first` and carries its `route` (the F10 axis).
+--- (`isDetected`), and so is a convoy's, every vehicle of it at once (a low pass, FEAT-CAMPAIGN-CONVOY-OVERFLIGHT); its
+--- report only informs (the sitac `convoys` entry). The first vehicle of a convoy is `first` and carries its `route` (the F10 axis).
 --- Whatever its zone's level, an enemy garrison unit or convoy vehicle a players' side radar sees is `detected`
 --- (FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY 04): the radar pass of the aircraft (`radarDetectedNames`), read once.
 --- @param groundOnly boolean|nil leave the aircraft out
@@ -5326,7 +5376,7 @@ function veafCampaign.sitacUnitRefs(groundOnly)
   end
   for _, record in ipairs(veafCampaign.convoys) do
     if not record.ended then
-      local detected = record.side == own
+      local detected = record.side == own or veafCampaign.isDetected(record)
       -- raw points: converted with the unit, in the drain (`sitacUnitOf`)
       local route
       if record.axisFrom and record.axisTo then

@@ -7532,8 +7532,9 @@ end
 local FOLLOWED_WEAPONS = { [1] = "missile", [2] = "rocket", [3] = "bomb" }
 
 --- The weapons in flight the mission follows, a list of `{ id, object, keys, type, name, category, shooter, shooterName,
---- shooterType, side, count, firedAt, lastShotAt, point, target }`: `object` the DCS weapon (a salvo's first rocket),
---- `point` where it was last seen, `target` what it hit when an S_EVENT_HIT said so. They are followed whether a lease runs
+--- shooterType, side, count, firedAt, lastShotAt, point, target, named }`: `object` the DCS weapon (a salvo's first rocket),
+--- `point` where it was last seen, `target` what it hit when an S_EVENT_HIT said so, `named` true when that hit gave the
+--- weapon, nil when the target is the one of an unnamed hit near it (`onUnnamedHit`). They are followed whether a lease runs
 --- or not: an impact is recorded either way; only the live feed waits for a lease.
 veafCampaign.weaponsInFlight = {}
 
@@ -7562,7 +7563,8 @@ local UNNAMED_HIT_SECONDS = { missile = 3, rocket = 3, bomb = 30, unknown = 2 }
 --- flies 1 km in it), or where a cluster bomb opened; one DCS still gives a position for is at its target.
 local GONE_WEAPON_REACH = 2000
 local PRESENT_WEAPON_REACH = 300
---- How far from what it first hit a missile still hits something, metres: its blast, or the same unnamed strike.
+--- How far from what it first hit a weapon still hits something, metres, when it burst there (`burstOnTarget`): its blast,
+--- or the same unnamed strike.
 local STRIKE_REACH = 150
 --- How long after a gun's last round its shells still hit, seconds; and how long a burst lasts at most, for one whose end
 --- DCS never said (its aircraft was shot down).
@@ -7571,8 +7573,9 @@ local BURST_SECONDS = 60
 --- A shooter this near what it hits flew or drove into it, metres: a weapon is fired from farther.
 local COLLISION_DISTANCE = 100
 
---- The impacts of the last seconds, oldest first, a list of `{ impact, shooterName, category, point, at }`: what explains a
---- hit DCS names no weapon for. `point` is where it ended, `at` the mission time then (of its last unnamed hit, after one).
+--- The impacts of the last seconds, oldest first, a list of `{ impact, shooterName, category, point, at, named }`: what
+--- explains a hit DCS names no weapon for. `point` is where it ended, `at` the mission time then (of its last unnamed hit,
+--- after one), `named` as in `weaponsInFlight`.
 veafCampaign.recentImpacts = {}
 
 --- When each unit last fired its gun, by unit name: `{ at, firing }`, mission seconds.
@@ -7783,6 +7786,17 @@ local function targetOf(event)
   }
 end
 
+--- Whether a weapon burst on what it first hit, so that what it hits next is within its blast: a missile with a target,
+--- and a bomb whose target DCS named. Not a bomb given the target of an unnamed hit (a cluster bomb opens above many), nor
+--- a salvo, whose rockets spread.
+--- @param category string the weapon's
+--- @param target table|nil what it hit
+--- @param named boolean|nil whether DCS named the weapon in that hit
+--- @return boolean
+local function burstOnTarget(category, target, named)
+  return target ~= nil and (category == "missile" or (category == "bomb" and named == true))
+end
+
 --- The weapon a hit at `point` that DCS names no weapon for belongs to: the nearest the same shooter has in flight, or had
 --- end in the last seconds.
 --- @return table|nil a `weaponsInFlight` entry, or nil
@@ -7793,7 +7807,7 @@ local function weaponBehindHit(shooterName, point, now)
     if tracked.shooterName == shooterName then
       local present = weaponPoint(tracked)
       local reach = present and PRESENT_WEAPON_REACH or GONE_WEAPON_REACH
-      if tracked.named or (tracked.target and tracked.category == "missile") then
+      if burstOnTarget(tracked.category, tracked.target, tracked.named) then
         present, reach = nil, STRIKE_REACH
       end
       local distance = veafMath.get2DDist(present or tracked.point, point)
@@ -7803,10 +7817,11 @@ local function weaponBehindHit(shooterName, point, now)
     end
   end
   for _, entry in ipairs(veafCampaign.recentImpacts) do
-    -- what DCS named the target of burst there: no submunitions to wait for, as under a cluster bomb
-    local seconds = entry.named and UNNAMED_HIT_SECONDS.missile or UNNAMED_HIT_SECONDS[entry.category]
+    local burst = burstOnTarget(entry.category, entry.impact.target, entry.named)
+    -- a bomb that burst on its target has no submunitions to wait for
+    local seconds = burst and UNNAMED_HIT_SECONDS.missile or UNNAMED_HIT_SECONDS[entry.category]
     if entry.shooterName == shooterName and now - entry.at <= seconds then
-      local exact = entry.named or entry.category == "unknown" or (entry.category == "missile" and entry.impact.target)
+      local exact = burst or entry.category == "unknown"
       local distance = veafMath.get2DDist(entry.point, point)
       if distance <= (exact and STRIKE_REACH or GONE_WEAPON_REACH) and (not nearest or distance < nearest) then
         flying, ended, nearest = nil, entry, distance
@@ -7862,7 +7877,8 @@ local function onUnnamedHit(event)
   })
 end
 
---- A weapon hit something (S_EVENT_HIT): a followed one keeps what it hit, its first target, and where the weapon was then.
+--- A weapon hit something (S_EVENT_HIT): a followed one keeps what it hit, the first target DCS names it for (it replaces
+--- one guessed from an unnamed hit), and where the weapon was then.
 --- @param event table as veafEventHandler hands it over: `weapon`, `dcsTarget` the target's DCS object, `target` its data
 function veafCampaign.onWeaponHit(event)
   if not event then
@@ -7874,7 +7890,7 @@ function veafCampaign.onWeaponHit(event)
     onUnnamedHit(event)
     return
   end
-  if not tracked or tracked.target then
+  if not tracked or tracked.named then
     return
   end
   tracked.target, tracked.named = targetOf(event), true

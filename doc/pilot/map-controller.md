@@ -388,7 +388,7 @@ Une arme d'un mod que le serveur n'a pas n'apparaît jamais en vol, car DCS ne s
 Quand elle touche quelque chose, son impact apparaît avec le nom « Arme inconnue ».
 
 Un clic donne le camp, la sorte d'arme et le tireur ; pour un impact, ce qui a été touché et depuis quand.
-Les pilotes et les contrôleurs n'ont pas ces couches : un tir visible trahirait un tireur que personne n'a détecté.
+Les pilotes et les contrôleurs ne voient en vol que les armes de leur propre camp, et n'ont pas les impacts : un tir ennemi visible trahirait un tireur que personne n'a détecté.
 
 ## Quand quelque chose manque {#trouble}
 

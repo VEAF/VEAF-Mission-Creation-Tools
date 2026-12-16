@@ -557,6 +557,36 @@ function TestCampaignWeapons:test_a_bomb_that_named_its_target_hides_no_unknown_
   luaunit.assertEquals(#veafCampaign.missionImpacts, 3)
 end
 
+function TestCampaignWeapons:test_the_target_dcs_names_replaces_a_guessed_one()
+  -- GIVEN a bomb still falling, given the target of an unnamed hit under it
+  local bomb = weapon(7, "GBU_38", Weapon.Category.BOMB, 60000, 2000, BLUE, "GBU-38")
+  shot(bomb, self.viper)
+  unnamedHit(10, unitAt("Homs sam-1", "RPC_5N62V", RED, 60000), harmShooter())
+  -- WHEN DCS names what the bomb itself hits, then something else its blast reaches
+  bomb.x, bomb.y = 60200, 0
+  dcs_mocks.currentTime = 15
+  hit(bomb, unitAt("Homs sam-2", "ZIL-135", RED, 60200))
+  hit(bomb, unitAt("Homs sam-3", "Ural-375", RED, 60210))
+  bomb:gone()
+  veafCampaign.pollWeapons()
+  -- THEN its impact is there
+  local impact = veafCampaign.missionImpacts[1]
+  luaunit.assertEquals(impact.target.type, "ZIL-135")
+  luaunit.assertAlmostEquals(impact.lat, 36.602, 1e-9)
+end
+
+function TestCampaignWeapons:test_a_rocket_salvo_whose_first_hit_is_named_keeps_its_other_rockets()
+  local rocket = weapon(7, "HYDRA_70_M151", Weapon.Category.ROCKET, 60000, 0, BLUE, "Hydra 70")
+  shot(rocket, self.viper)
+  hit(rocket, unitAt("Homs sam-2", "ZIL-135", RED, 60000))
+  rocket:gone()
+  -- another rocket of the pod lands 400 m further
+  unnamedHit(1, unitAt("Homs sam-3", "Ural-375", RED, 60400), harmShooter())
+  veafCampaign.pollWeapons()
+  unnamedHit(2, unitAt("Homs sam-4", "Ural-375", RED, 60500), harmShooter())
+  luaunit.assertEquals(#veafCampaign.missionImpacts, 1)
+end
+
 function TestCampaignWeapons:test_a_named_gun_is_no_impact()
   unnamedHit(10, harmShooter(), unitAt("Homs aaa-1", "Gepard", RED, 60000), "35mm HE")
   luaunit.assertEquals(veafCampaign.missionImpacts, {})

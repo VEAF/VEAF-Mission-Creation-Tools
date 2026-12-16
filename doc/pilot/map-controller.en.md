@@ -391,7 +391,7 @@ A weapon of a mod the server does not have never shows in flight, since DCS does
 When it hits something, its impact shows under the name "Unknown weapon".
 
 A click gives the side, the kind of weapon and the shooter; for an impact, what it hit and how long ago.
-Pilots and controllers do not have these layers: a visible shot would give away a shooter nobody has detected.
+Pilots and controllers see only their own side's weapons in flight, and do not have the impacts: a visible enemy shot would give away a shooter nobody has detected.
 
 ## When something is missing {#trouble}
 

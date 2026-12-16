@@ -30,6 +30,8 @@ What each role can do:
 | Tactical notes, on a server's map | read | yes | yes |
 | Illumination shells, artillery shelling | no | no | yes |
 | Tasks, on a campaign | no | no | yes |
+| Weapons in flight, on a campaign | their side's | their side's | all |
+| Impacts, on a campaign | no | no | yes |
 | Undetected enemies | no | no | yes |
 
 ## First steps {#first-steps}
@@ -92,7 +94,7 @@ The radar draws each aircraft and each helicopter of real time:
 - the **icon** points along the heading, in the side's colour;
 - the **speed vector**, ahead of the icon, shows where the aircraft will be in 60 seconds if it keeps its heading and its speed;
 - the **trail**, behind the icon, shows the last 60 seconds;
-- the **data block** gives the name and the altitude.
+- the **data block** gives the name and the altitude, as a flight level (see [An aircraft's altitude](#flight-level)).
 
 Hover over the aircraft: the data block also gives the ground speed, the heading, the transponder, the fuel and the weapons.
 Two lines can turn red:
@@ -121,6 +123,16 @@ On a campaign, it also gives its position from your side's bullseye.
 | the thumbtack | pins the radar sheet: it stays open when you click another aircraft |
 
 For a pilot of your side, the radar sheet also holds a [contact card](#contact-cards), which you fill in.
+
+### An aircraft's altitude {#flight-level}
+
+The data block, the radar sheet and the **Contacts** list give the altitude as a flight level: FL100 for 10,000 feet, FL045 for 4,500 feet.
+If you chose kilometres in the settings, they give it in metres.
+
+- It is the altitude above sea level, not a pressure altitude.
+  The pilot's altimeter may therefore read something else, depending on its setting.
+- An aircraft on the ground shows its field's altitude: FL002 at Incirlik.
+- The BRAA lines and the filters stay in feet.
 
 ### The list and the filters {#filters}
 
@@ -163,22 +175,29 @@ The browser remembers these settings.
 
 ## Measuring a BRAA {#braa}
 
-A BRAA line gives the bearing and the range from one point to another, and it follows both aircraft.
+A BRAA line gives the bearing and the range from one symbol of the map to another, and it follows them as they move.
 
 1. Switch the radar on, if it is not.
-2. Put the mouse on the first aircraft, the one you are guiding.
+2. Put the mouse on the first symbol, for instance the aircraft you are guiding.
+   A ring and a name show the symbol the line will take.
 3. Hold the **Ctrl** key and the **right button** of the mouse.
-4. Drag to the target aircraft, then release.
+4. Drag to the target symbol, then release.
 
-On a touch screen: keep your finger pressed on the first aircraft, then drag to the second.
+On a touch screen: keep your finger pressed on the first symbol, then drag to the second.
+If you let go without dragging, the map's menu opens instead.
 
-The line shows the bearing, the range and the target's altitude.
+The line shows the bearing, the range and, for a target aircraft, its altitude.
+Under 10 NM, the range is given to the tenth.
 If the first aircraft can catch the second in less than an hour, it also gives the time it needs: "intercept in 3:20".
+To a symbol on the ground, it gives the flight time to it: "arrival in 5:30".
 
 **From where to where?**
 
-- On a server's map: from one aircraft to another.
-- On a campaign: also from or to an airfield of the campaign, or your side's bullseye.
+- Between two symbols the map shows: aircraft, ground units, ships, airfields, markpoints.
+- On a server's map: the tactical notes too.
+- On a campaign: the campaign's zones and your side's bullseye too.
+
+A hidden symbol cannot be taken: tick its layer, or zoom in until you see it.
 
 !!! warning "Magnetic or true: read the letter after the bearing"
     **M** means magnetic, **T** means true (**V**, *vrai*, when the map is in French).
@@ -186,7 +205,8 @@ If the first aircraft can catch the second in less than an hour, it also gives t
     On a server's map, they are always **true**: the map does not know the variation there.
     When you read **T**, apply the theatre's variation before you give a heading to a pilot.
 
-If one of the aircraft disappears, the line turns dashed with "contact lost", then goes away after a minute.
+If an aircraft or a unit disappears, the line turns dashed with "contact lost", then goes away after a minute.
+If you delete a markpoint or a note, its line goes away at once.
 To delete a line yourself, use the aircraft's radar sheet or the **BRAA** tab of the Radar panel.
 
 **The bullseye under the mouse.**
@@ -339,6 +359,24 @@ Good to know:
 - A side has 50 notes at most per server and per theatre.
 - The other open pages get a new note within about ten seconds.
 
+## Seeing the weapons in flight and the impacts {#weapons}
+
+On a campaign, two layers show the shots.
+The mission of a server without a campaign does not send its weapons: its map does not have these layers.
+
+- **Weapons in flight**: each missile, bomb or rocket salvo, in the shooter's colour, with a short trail.
+  Real time must be on.
+  A pilot and a controller see the weapons their side fired; the game master sees both sides'.
+- **Impacts**, for the game master only: where each weapon came down, in the shooter's colour.
+  This layer comes from the save, so it is about a minute late.
+  The [Losses and impacts since](../mission-maker/persistent-campaign/site-map.en.md#losses) slider keeps only the most recent ones.
+
+A click gives the side, the kind of weapon and the shooter; for an impact, what it hit and how long ago.
+
+!!! warning "An enemy missile does not show"
+    A pilot and a controller never see an enemy weapon, even when it is aimed at them.
+    It would give away a shooter nobody has detected.
+
 ## More for the game master {#game-master}
 
 ### Seeing what nobody has detected {#undetected}
@@ -366,6 +404,7 @@ Pick **Pilot** or **Public** in the **Profile** list: the map shows that level's
 The human pilots of both sides stay on the map.
 With **Pilot**, an enemy pilot has no fuel, weapons nor transponder, as for a real pilot.
 With **Public**, no pilot has them.
+With **Pilot**, you see only the weapons in flight of the players' side, and no impact.
 The preview keeps the real time, which a real visitor does not have.
 A "Preview: … profile" banner recalls it.
 
@@ -376,17 +415,7 @@ The right-click menu has more entries:
 - **Fires**: **Illumination shells** and **Artillery shelling**, after a confirmation;
 - **Tasks**, on a campaign only: attack, capture, resupply or defence of the nearest zone, and a free task (see [The game master's tasks](../mission-maker/persistent-campaign/admin.en.md#game-master-tasks)).
 
-### Weapons in flight and impacts {#weapons}
-
-On a campaign, with the **Game master** profile, two more layers show the shots:
-
-- **Weapons in flight**: each missile, bomb or rocket salvo, in the shooter's colour, with a short trail.
-  Real time must be on.
-- **Impacts**: where each weapon came down, in the shooter's colour.
-  This layer comes from the save, so it is about a minute late.
-
-A click gives the side, the kind of weapon and the shooter; for an impact, what it hit and how long ago.
-Pilots and controllers do not have these layers: a visible shot would give away a shooter nobody has detected.
+To end one of your tasks, click its icon: the **Missions** panel opens on it, with **Delete** and **End and pay** (see [Ending a task from the map](../mission-maker/persistent-campaign/admin.en.md#close-from-map)).
 
 ## When something is missing {#trouble}
 

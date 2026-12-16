@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [FEAT-CAMPAIGN-CONVOY-OVERFLIGHT](FEAT-CAMPAIGN-CONVOY-OVERFLIGHT/PRD.md) · ⬜
+
+A player who passes within 3 km of an enemy convoy, under 1,500 m above the ground, detects it for ten minutes: its vehicles show at their real position on the website map. Today a low pass detects the zones only. The in-game tasks menu lists the enemy convoys too. Decided by David (2026-12-16).
+
 ### [FIX-CONVERT-V5-CHANNEL](FIX-CONVERT-V5-CHANNEL/PRD.md) · ⬜
 
 `convert-v5` run on The Channel Open Training (2026-12-15) silently dropped the QRA and a combat mission, kept dead code, enabled modules v5 never loaded, gave warbirds radio presets their radios cannot tune, and four smaller defects. Each fixed by hand in the Channel repository, which is the reference. Asked by David (2026-12-15).

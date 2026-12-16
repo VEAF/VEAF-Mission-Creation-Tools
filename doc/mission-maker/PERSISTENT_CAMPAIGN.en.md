@@ -652,7 +652,7 @@ The website takes the level from the campaign's DCS server, as in game: a campai
 | Level | Who | What is shown |
 |---|---|---|
 | Visitor | everyone; on a private campaign, an account neither cadet nor member | zones, front, territory, links, convoys, credits, players, support (tankers and AWACS, with their racetrack), and only the players' side resources |
-| Pilot | a cadet or a member on a private campaign, any signed-in account on a public one, the controller | also: the detected units (`units` with `detected`), their losses and the detected enemy losses (`losses`), and the supply network (`supply`) of the players' side |
+| Pilot | a cadet or a member on a private campaign, any signed-in account on a public one, the controller (same view, with their tools, in a **Controller** profile) | also: the detected units (`units` with `detected`), their losses and the detected enemy losses (`losses`), and the supply network (`supply`) of the players' side |
 | Game master | `ROLE_CAMPAIGN_GAMEMASTER` | everything: undetected enemy units, every loss, and the resources and supply of both sides |
 
 The filter works twice: the bot gives `units`, `losses` and `supply` only to the levels entitled to them, and the website removes again whatever the user's level does not allow, whatever the bot answered.
@@ -664,9 +664,10 @@ The filter works twice: the bot gives `units`, `losses` and `supply` only to the
 - A button in the top bar enlarges the map in the same tab; the [map page](persistent-campaign/site-map.en.md) describes everything the pilot sees.
 - Base maps are Satellite, Plan, Relief and, depending on the block's theatre, Olympus; the layers (zones, convoys, players, support, and, for the levels that see them, units and supply) can be ticked.
   The browser remembers the base map and the unticked layers from one visit to the next.
-- A **profile** selector (Public, Pilot, Game master) shows what a lower level sees, up to the user's real level.
-  The page always opens on Public, and the **Personnalisation** menu unticks capability by capability (units, supply, the other side's resources…).
+- A **profile** selector (Public, Pilot, Controller, Game master) shows what a lower level sees, up to the user's real level.
+  The page opens on Public (on Controller for a controller), and the **Personnalisation** menu unticks capability by capability (units, supply, the other side's resources…).
   A profile grants nothing more: it only filters what the server sent.
+  The bot does not know the Controller profile: it gives the controller the `advanced` view, as it does the pilot.
 - At pilot level, the **Ravitaillement** layer draws each delivery along its `route`, and the panel lists the routes with their delay, and the deliveries with their mode (`convoy`, `staged`, `helicopter`, `timer`), phase, cost and time left: these are the `supply` fields described above, and the rules of the [network](#network) (static convoy visible for `network.staging_seconds`, a factory building rebuilt after at least `factory.rebuild_seconds`, an attacked zone not supplied).
 
 **For the website administrator.**

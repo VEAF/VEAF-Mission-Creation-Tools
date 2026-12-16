@@ -17,7 +17,10 @@ Ce que la carte affiche pour tout le monde (couches, coordonnées, règle, repè
   Un écran tactile marche aussi : l'appui long remplace le clic droit.
 - **Pour parler aux pilotes, un micro** (voir [Parler aux pilotes](#radio)).
 
-Ce que chacun peut faire :
+Vos outils sont dans un **profil** de la carte : **Contrôleur** pour un contrôleur, **Maître de jeu** pour un game master.
+Le profil Contrôleur montre les mêmes informations que le profil Pilote : ce sont les outils et les réglages de départ qui changent.
+
+Ce que chacun peut faire, avec son profil :
 
 | Fonction | Pilote | Contrôleur | Game master |
 |---|---|---|---|
@@ -42,17 +45,37 @@ Ce que chacun peut faire :
    La carte s'ouvre, centrée sur les aérodromes du théâtre.
 4. Regardez l'antenne, dans la barre du haut : elle est rouge quand la mission envoie ses positions.
 5. Choisissez votre camp (voir [Choisir son camp](#side)).
-6. Cliquez sur la parabole de la barre du haut, juste à droite de l'antenne : le radar s'allume.
+6. Si vous êtes game master, cliquez sur la parabole de la barre du haut, juste à droite de l'antenne : le radar s'allume.
    Le navigateur le retient pour la prochaine fois.
+   Avec le profil **Contrôleur**, le radar est déjà allumé.
 
 ### Sur une campagne {#open-campaign}
 
 1. Connectez-vous au site.
 2. Ouvrez <https://www.veaf.org/campaign>, puis cliquez sur la campagne.
-   La carte s'ouvre sur le profil Public.
-3. Dans la liste **Profil** de la barre du haut, choisissez **Pilote** si vous êtes contrôleur, **Maître de jeu** si vous êtes game master.
-4. Cliquez sur l'antenne : le temps réel s'allume, et l'antenne passe au rouge.
-5. Cliquez sur la parabole, juste à droite : le radar s'allume.
+
+**Si vous êtes contrôleur**, la carte s'ouvre sur le profil **Contrôleur**, temps réel et radar allumés : vous pouvez travailler.
+
+**Si vous êtes game master**, la carte s'ouvre sur le profil Public :
+
+1. Dans la liste **Profil** de la barre du haut, choisissez **Maître de jeu**.
+2. Cliquez sur l'antenne : le temps réel s'allume, et l'antenne passe au rouge.
+3. Cliquez sur la parabole, juste à droite : le radar s'allume.
+
+### Le profil Contrôleur {#controller-profile}
+
+Quand la carte s'ouvre sur ce profil :
+
+- le temps réel s'allume tout seul, sauf si le serveur de la campagne est arrêté ;
+- le radar est allumé ;
+- les couches **Territoire**, **Liaisons** et **Ravitaillement** sont masquées, et la couche **Aérodromes** est affichée.
+
+Tout se change comme d'habitude, avec les mêmes boutons.
+Le navigateur retient vos couches et votre radar pour ce profil, à part de ceux des autres profils.
+
+Vous pouvez choisir **Pilote** ou **Public** dans la liste **Profil**.
+Les fiches de contact, le tracé des zones, l'écriture des notes et le choix du camp disparaissent alors : choisissez **Contrôleur** pour les retrouver.
+Le navigateur d'un contrôleur retient le dernier profil choisi, et la carte s'ouvre dessus la fois suivante.
 
 !!! tip "Donnez de la place à la carte"
     Le dernier bouton de la barre du haut agrandit la carte à toute la fenêtre, sous le menu du site.
@@ -64,6 +87,7 @@ Ce que chacun peut faire :
 ## Choisir son camp {#side}
 
 Sur la carte d'un serveur, la liste **Camp**, dans la barre du haut, propose **Bleu** et **Rouge**.
+Elle est là avec les profils **Contrôleur** et **Maître de jeu**.
 Elle est sur Bleu à chaque ouverture, quel que soit votre slot.
 
 Un pilote n'a pas cette liste : sa carte suit [le camp de son slot](../mission-maker/persistent-campaign/site-map.md#map-side).
@@ -397,17 +421,20 @@ Avec ce profil, vous avez toujours en plus :
 
 ### Voir ce que voient les autres {#preview}
 
-Choisissez **Pilote** ou **Public** dans la liste **Profil** : la carte montre les unités et les terrains de ce niveau.
+Choisissez **Contrôleur**, **Pilote** ou **Public** dans la liste **Profil** : la carte montre les unités et les terrains de ce niveau.
+Elle n'offre aussi que ses outils et ses commandes : obus éclairants, tir d'artillerie et tâches n'existent qu'avec **Maître de jeu**.
+Avec **Pilote** et **Public**, vous n'avez ni fiches de contact, ni tracé de zones, ni écriture de notes, ni choix du camp.
+La carte garde le camp que vous aviez choisi, et la barre du haut le donne.
 Les pilotes humains des deux camps restent affichés.
-Avec **Pilote**, un pilote ennemi n'a ni carburant, ni armement, ni transpondeur, comme pour un vrai pilote.
+Avec **Contrôleur** et **Pilote**, un pilote ennemi n'a ni carburant, ni armement, ni transpondeur, comme pour un vrai pilote.
 Avec **Public**, aucun pilote n'en a.
-Avec **Pilote**, vous ne voyez que les armes en vol du camp des joueurs, et aucun impact.
+Avec **Contrôleur** et **Pilote**, vous ne voyez que les armes en vol du camp des joueurs, et aucun impact.
 L'aperçu garde le temps réel, alors qu'un vrai visiteur ne l'a pas.
 Un bandeau « Aperçu : profil … » vous le rappelle.
 
 ### Tirer et donner des tâches {#fires-and-tasks}
 
-Le menu du clic droit a des entrées de plus :
+Avec le profil **Maître de jeu**, le menu du clic droit a des entrées de plus :
 
 - **Tirs** : **Obus éclairants** et **Tir d'artillerie**, après confirmation ;
 - **Tâches**, sur une campagne seulement : attaque, capture, ravitaillement ou défense de la zone la plus proche, et tâche libre (voir [Les tâches du game master](../mission-maker/persistent-campaign/admin.md#game-master-tasks)).
@@ -422,6 +449,7 @@ Pour terminer une de vos tâches, cliquez sur son icône : le panneau **Missions
 | Pas d'antenne dans la barre du haut | votre compte n'a que la vue publique | connectez-vous, ou vérifiez votre rôle auprès d'un administrateur |
 | Pas de liste **Camp** | vous n'êtes ni contrôleur ni game master, ou c'est la carte d'une campagne | demandez le rôle à un administrateur |
 | Pas de parabole dans la barre du haut | le temps réel est éteint | cliquez sur l'antenne |
+| Les fiches de contact, le tracé des zones ou la liste **Camp** ont disparu | la carte est sur un autre profil | choisissez **Contrôleur** (ou **Maître de jeu**) dans la liste **Profil** |
 | Pas de bouton **Radar** à droite | le radar est éteint | cliquez sur la parabole de la barre du haut |
 | « Temps réel : cette mission n'envoie rien. » | les scripts VEAF de la mission sont sans doute trop anciens | prévenez l'auteur de la mission |
 | « Temps réel : rien reçu de la mission depuis quelques secondes. » | la mission n'envoie plus rien | attendez ; vérifiez que le serveur n'est pas en pause |

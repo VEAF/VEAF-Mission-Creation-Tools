@@ -652,7 +652,7 @@ Le site déduit le niveau du serveur DCS de la campagne, comme en jeu : une camp
 | Niveau | Qui | Ce qu'on voit |
 |---|---|---|
 | Visiteur | tout le monde ; sur une campagne privée, un compte ni cadet ni membre | zones, front, territoire, liaisons, convois, crédits, joueurs, soutien (ravitailleurs et AWACS, avec leur hippodrome), et les seules ressources du camp des joueurs |
-| Pilote | un cadet ou un membre sur une campagne privée, tout compte connecté sur une campagne publique, le contrôleur | en plus : les unités détectées (`units` avec `detected`), leurs pertes et les pertes ennemies détectées (`losses`), et le réseau de ravitaillement (`supply`) du camp des joueurs |
+| Pilote | un cadet ou un membre sur une campagne privée, tout compte connecté sur une campagne publique, le contrôleur (même vue, avec ses outils, dans un profil **Contrôleur**) | en plus : les unités détectées (`units` avec `detected`), leurs pertes et les pertes ennemies détectées (`losses`), et le réseau de ravitaillement (`supply`) du camp des joueurs |
 | Game master | `ROLE_CAMPAIGN_GAMEMASTER` | tout : les unités ennemies non détectées, toutes les pertes, les ressources et le ravitaillement des deux camps |
 
 Le filtre est double : le bot ne donne `units`, `losses` et `supply` qu'aux niveaux qui y ont droit, et le site retire à nouveau ce que le niveau de l'utilisateur ne permet pas, quoi que le bot ait répondu.
@@ -664,9 +664,10 @@ Le filtre est double : le bot ne donne `units`, `losses` et `supply` qu'aux nive
 - Un bouton de la barre du haut agrandit la carte dans le même onglet ; la [page de la carte](persistent-campaign/site-map.md) décrit tout ce que voit le pilote.
 - Les fonds de carte sont Satellite, Plan, Relief et, selon le théâtre du bloc, Olympus ; les couches (zones, convois, joueurs, soutien, et pour les niveaux qui les voient, unités et ravitaillement) se cochent.
   Le navigateur retient le fond et les couches décochées, d'une visite à l'autre.
-- Un sélecteur de **profil** (Public, Pilote, Maître de jeu) permet de voir ce que voit un niveau plus bas, jusqu'au niveau réel de l'utilisateur.
-  La page s'ouvre toujours sur Public, et le menu **Personnalisation** décoche capacité par capacité (unités, ravitaillement, ressources de l'autre camp…).
+- Un sélecteur de **profil** (Public, Pilote, Contrôleur, Maître de jeu) permet de voir ce que voit un niveau plus bas, jusqu'au niveau réel de l'utilisateur.
+  La page s'ouvre sur Public (sur Contrôleur pour un contrôleur), et le menu **Personnalisation** décoche capacité par capacité (unités, ravitaillement, ressources de l'autre camp…).
   Le profil ne donne aucun droit de plus : il ne fait que filtrer ce que le serveur a envoyé.
+  Le bot ne connaît pas le profil Contrôleur : il donne au contrôleur la vue `advanced`, comme au pilote.
 - Avec le niveau pilote, la couche **Ravitaillement** trace chaque livraison le long de sa `route`, et le panneau liste les routes avec leur délai, et les livraisons avec leur mode (`convoy`, `staged`, `helicopter`, `timer`), leur phase, leur coût et leur durée restante : ce sont les champs de `supply` décrits plus haut, et les règles du [réseau](#network) (convoi statique visible `network.staging_seconds`, bâtiment d'usine relevé après au moins `factory.rebuild_seconds`, zone attaquée non ravitaillée).
 
 **Pour l'administrateur du site.**

@@ -58,7 +58,7 @@ A visitor sees neither aircraft nor units.
 **What differs from a campaign's map:**
 
 - Real time switches itself on, except for a visitor, who may not use it.
-- The map opens on your real level, not on the Public profile.
+- The map opens on your role's profile, not on the Public profile.
 - The map follows the side of your slot (see [The map's side](#map-side)).
 - The right column has only the **Pilots**, **Notes** (except for a visitor) and **Marks** panels, and **Radar** when the radar is on.
 
@@ -183,6 +183,7 @@ The possible layers:
 | Airspaces | [Airspaces](#airspaces) |
 
 The browser remembers the base map and the ticked or unticked layers, from one visit to the next.
+The **Controller** profile has its own layers, remembered apart.
 
 The zoom sets how much the markers say.
 From afar, you only see the icons.
@@ -505,8 +506,8 @@ A visitor sees none of it: the top bar tells them the way in: « Rejoignez la VE
 | Role | Commands at the point |
 |---|---|
 | Pilot, controller | smoke (red, green, blue, white, orange); signal flares (red, green, white, yellow) |
-| Controller, game master | also, on a server's map: tactical notes (see [Tactical notes](../../pilot/map-controller.en.md#notes)) |
-| Game master | also: illumination shells and artillery shelling, after a confirmation; on a campaign, tasks (attack, capture, resupply or defence of the nearest zone, and a free task with its order, see [The game master's tasks](admin.en.md#game-master-tasks)) |
+| Controller, game master | also, on a server's map, with the **Controller** or **Game master** profile: tactical notes (see [Tactical notes](../../pilot/map-controller.en.md#notes)) |
+| Game master | also, with the **Game master** profile: illumination shells and artillery shelling, after a confirmation; on a campaign, tasks (attack, capture, resupply or defence of the nearest zone, and a free task with its order, see [The game master's tasks](admin.en.md#game-master-tasks)) |
 
 A field, at the bottom of the menu, takes any other VEAF marker command.
 Escape or a click elsewhere on the map closes the menu.
@@ -555,7 +556,8 @@ On a campaign:
 | Profile | Who | What it shows |
 |---|---|---|
 | Public | everyone, even without an account | zones, front, territory, connections, convoys, players in flight, support, missions, ejected pilots, ranking; your side's credits and stock only |
-| Pilot | a campaign pilot, a controller | also: your side's units, the **detected** enemy units, what your side knows of the enemy zones (informed or detected, composition), your side's supply, real time, the radar and your side's weapons in flight |
+| Pilot | a campaign pilot | also: your side's units, the **detected** enemy units, what your side knows of the enemy zones (informed or detected, composition), your side's supply, real time, the radar and your side's weapons in flight |
+| Controller | "controller" role | the same as Pilot, with the [control tools](../../pilot/map-controller.en.md#controller-profile) |
 | Game master | campaign "game master" role | everything: undetected enemy units, the enemy's supply and resources, why zones are awake, both sides' weapons in flight and the impacts |
 
 On a server's map, the same profiles apply to what that map shows (see [A server's live map](#server-map)).
@@ -570,24 +572,27 @@ A server is **private** when it has a password; its campaign and its live map ar
 | Visitor without an account | Public, and « Rejoignez la VEAF » (join the VEAF) | Public, and « Inscrivez-vous sur le site » (sign up) |
 | Signed-in account, neither cadet nor member | Public, and « Rejoignez la VEAF » | Pilot |
 | Cadet, VEAF member | Pilot | Pilot |
-| Controller | Pilot, with the control tools | Pilot, with the control tools |
+| Controller | Controller | Controller |
 | Game master | Game master | Game master |
 
 A site administrator gives the "controller" and "game master" roles, by hand or from your roles on the VEAF Discord.
 The control tools are the contact cards, the control zones, and, on a server's map, the choice of side and the tactical notes.
+A controller has them with the **Controller** profile, a game master with **Controller** and **Game master**.
 The old "advanced pilot" role is no longer used: being a cadet or a member is enough.
 
-**A campaign's map always opens on the Public profile**, whatever your role.
-A server's map opens on your real level.
+**A campaign's map opens on the Public profile**, even for a pilot or a game master.
+A server's map opens on your role's profile.
+For a controller, both open on the **Controller** profile, or on the last profile they picked in the list.
 To see more, pick your profile in the **Profile** list of the top bar.
 That list only shows when your role gives you more than the public view.
 
-The profile also shows what a lower level sees: a game master can display the pilot view or the public view.
+The profile also shows what a lower level sees: a game master can display a controller's view, a pilot's or the public one, with that level's tools and commands only.
 A "Preview: … profile" banner recalls it as long as the chosen profile is below your real level.
 The profile never gives more than your role: it only filters what the server sent.
 
 The **Customization** button, right of the profile list, unticks the profile's information one by one (your side's units, detected enemy units, your side's supply…), to lighten the map.
 Neither the profile nor the customization is remembered: both start over at each page load.
+The one exception: a controller's browser remembers the profile they picked.
 
 **For a game master, on a server's map**, the "Undetected enemy units" box is unticked at first.
 So they first see the same aircraft and the same units as the chosen side; they tick the box to see everything.
@@ -596,7 +601,7 @@ So they first see the same aircraft and the same units as the chosen side; they 
 
 A campaign's map follows the save: an aircraft moves on it in jumps of about a minute.
 Pilots, controllers and game masters have one more button in the top bar: **Real time** (an antenna).
-On a server's map, it is already on when the page opens.
+On a server's map, and with the **Controller** profile, it comes on by itself when the page opens.
 A pilot sees only what their view shows: their side, the human pilots of both sides and the detected enemy units.
 
 Switched on, it asks the mission to send:

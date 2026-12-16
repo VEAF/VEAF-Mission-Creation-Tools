@@ -19,7 +19,10 @@ The map speaks French or English: pick **EN** in the top bar to get the labels t
   A touch screen works too: a long press replaces the right click.
 - **To talk to the pilots, a microphone** (see [Talking to the pilots](#radio)).
 
-What each role can do:
+Your tools are in a **profile** of the map: **Controller** for a controller, **Game master** for a game master.
+The Controller profile shows the same information as the Pilot profile: the tools and the settings at opening are what differs.
+
+What each role can do, with its profile:
 
 | Feature | Pilot | Controller | Game master |
 |---|---|---|---|
@@ -44,17 +47,37 @@ What each role can do:
    The map opens, centred on the theatre's airfields.
 4. Look at the antenna, in the top bar: it is red when the mission sends its positions.
 5. Choose your side (see [Choosing your side](#side)).
-6. Click the satellite dish of the top bar, just right of the antenna: the radar comes on.
+6. If you are a game master, click the satellite dish of the top bar, just right of the antenna: the radar comes on.
    The browser remembers it for the next time.
+   With the **Controller** profile, the radar is already on.
 
 ### On a campaign {#open-campaign}
 
 1. Sign in to the website.
 2. Open <https://www.veaf.org/campaign>, then click the campaign.
-   The map opens on the Public profile.
-3. In the **Profile** list of the top bar, pick **Pilot** if you are a controller, **Game master** if you are a game master.
-4. Click the antenna: real time comes on, and the antenna turns red.
-5. Click the satellite dish, just right of it: the radar comes on.
+
+**If you are a controller**, the map opens on the **Controller** profile, with real time and the radar on: you can start working.
+
+**If you are a game master**, the map opens on the Public profile:
+
+1. In the **Profile** list of the top bar, pick **Game master**.
+2. Click the antenna: real time comes on, and the antenna turns red.
+3. Click the satellite dish, just right of it: the radar comes on.
+
+### The Controller profile {#controller-profile}
+
+When the map opens on this profile:
+
+- real time comes on by itself, unless the campaign's server is stopped;
+- the radar is on;
+- the **Territory**, **Connections** and **Supply** layers are hidden, and the **Airfields** layer is shown.
+
+You change all of it as usual, with the same buttons.
+The browser remembers your layers and your radar for this profile, apart from those of the other profiles.
+
+You can pick **Pilot** or **Public** in the **Profile** list.
+The contact cards, drawing zones, writing notes and the choice of side then go away: pick **Controller** to get them back.
+A controller's browser remembers the last profile picked, and the map opens on it the next time.
 
 !!! tip "Give the map some room"
     The last button of the top bar widens the map to the whole window, under the site menu.
@@ -66,6 +89,7 @@ What each role can do:
 ## Choosing your side {#side}
 
 On a server's map, the **Side** list, in the top bar, offers **Blue** and **Red**.
+It is there with the **Controller** and **Game master** profiles.
 It is on Blue each time you open the map, whatever your slot.
 
 A pilot does not have this list: their map follows [the side of their slot](../mission-maker/persistent-campaign/site-map.en.md#map-side).
@@ -400,17 +424,20 @@ With this profile, you always have in addition:
 
 ### Seeing what the others see {#preview}
 
-Pick **Pilot** or **Public** in the **Profile** list: the map shows that level's units and airfields.
+Pick **Controller**, **Pilot** or **Public** in the **Profile** list: the map shows that level's units and airfields.
+It also offers only that level's tools and commands: illumination shells, artillery shelling and tasks exist with **Game master** only.
+With **Pilot** and **Public**, you have no contact cards, no zone drawing, no note writing and no choice of side.
+The map keeps the side you had chosen, and the top bar tells it.
 The human pilots of both sides stay on the map.
-With **Pilot**, an enemy pilot has no fuel, weapons nor transponder, as for a real pilot.
+With **Controller** and **Pilot**, an enemy pilot has no fuel, weapons nor transponder, as for a real pilot.
 With **Public**, no pilot has them.
-With **Pilot**, you see only the weapons in flight of the players' side, and no impact.
+With **Controller** and **Pilot**, you see only the weapons in flight of the players' side, and no impact.
 The preview keeps the real time, which a real visitor does not have.
 A "Preview: … profile" banner recalls it.
 
 ### Firing and giving tasks {#fires-and-tasks}
 
-The right-click menu has more entries:
+With the **Game master** profile, the right-click menu has more entries:
 
 - **Fires**: **Illumination shells** and **Artillery shelling**, after a confirmation;
 - **Tasks**, on a campaign only: attack, capture, resupply or defence of the nearest zone, and a free task (see [The game master's tasks](../mission-maker/persistent-campaign/admin.en.md#game-master-tasks)).
@@ -425,6 +452,7 @@ To end one of your tasks, click its icon: the **Missions** panel opens on it, wi
 | No antenna in the top bar | your account has only the public view | sign in, or check your role with an administrator |
 | No **Side** list | you are neither a controller nor a game master, or this is a campaign's map | ask an administrator for the role |
 | No satellite dish in the top bar | real time is off | click the antenna |
+| The contact cards, the zone drawing or the **Side** list are gone | the map is on another profile | pick **Controller** (or **Game master**) in the **Profile** list |
 | No **Radar** button on the right | the radar is off | click the satellite dish of the top bar |
 | "Real time: this mission sends nothing." | the mission's VEAF scripts are probably too old | tell the mission's author |
 | "Real time: nothing from the mission for a few seconds." | the mission no longer sends anything | wait; check that the server is not paused |

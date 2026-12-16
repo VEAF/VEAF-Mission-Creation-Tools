@@ -701,7 +701,7 @@ Pour suivre les avions au plus près, la mission envoie aussi les positions dire
   Le site lit les positions une fois par seconde pour tous ceux qui regardent la même campagne, et transmet le bail au bot une fois toutes les 20 s : dix navigateurs ouverts font autant de lectures qu'un seul.
 - Pendant le bail, la mission envoie au bot les avions des joueurs toutes les `realtime.players_seconds` (1 s) : position, cap, altitude et vitesse ; les avions IA ennemis partent avec eux, au même rythme, avec leur drapeau `detected`.
 - Elle envoie aussi les unités au sol toutes les `realtime.ground_seconds` (3 s), par lots de `realtime.batch_units` (50) par tick, pour qu'un tick ne parcoure jamais toutes les unités.
-- Les missiles, les bombes et les salves de roquettes en vol partent avec les avions des joueurs, au même rythme (le `weapons` du message, plus bas). Le bot ne les donne qu'au game master.
+- Les missiles, les bombes et les salves de roquettes en vol partent avec les avions des joueurs, au même rythme (le `weapons` du message, plus bas). Le bot les donne toutes au game master ; au pilote et au contrôleur, il ne donne que celles de leur camp.
 - Sans bail, la mission n'envoie rien. Sans DCSServerBot, elle n'envoie rien non plus et ne signale aucune erreur.
 - À chaque capture, la mission lance une sauvegarde puis, une fois le fichier écrit, demande au bot de le relire (`campaignRefresh`) : la zone change de couleur sur la carte sans attendre la lecture suivante. Ce push part avec ou sans bail.
 

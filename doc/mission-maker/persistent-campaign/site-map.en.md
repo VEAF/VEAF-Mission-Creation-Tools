@@ -46,10 +46,12 @@ It shows what happens live, and nothing else: no zones, no front, no convoys, no
 **What you see on it**, when you are a [pilot on this server](#who):
 
 - every human pilot in flight, of both sides;
-- the AI aircraft, the ground units and the ships of the blue side;
-- the enemy units the blue radars detect;
-- the airfields the blue side holds (see [Airfields](#airfields));
-- the blue controllers' tactical notes.
+- the AI aircraft, the ground units and the ships of your side;
+- the enemy units your side's radars detect;
+- the airfields your side holds (see [Airfields](#airfields));
+- the control zones and the tactical notes of your side's controllers.
+
+Your side is the one of your slot (see [The map's side](#map-side)).
 
 A visitor sees neither aircraft nor units.
 
@@ -57,13 +59,40 @@ A visitor sees neither aircraft nor units.
 
 - Real time switches itself on, except for a visitor, who may not use it.
 - The map opens on your real level, not on the Public profile.
-- The map is the blue side's, even if you fly red.
-  Only a controller and a game master can [switch to red](../../pilot/map-controller.en.md#side).
+- The map follows the side of your slot (see [The map's side](#map-side)).
 - The right column has only the **Pilots**, **Notes** (except for a visitor) and **Marks** panels, and **Radar** when the radar is on.
 
 An enemy pilot's fuel and weapons never show, except to a game master.
 
-**Tactical notes.**
+### The map's side {#map-side}
+
+On a server's map, a pilot sees the map of the side they fly for.
+The top bar says which: "Side: Blue" or "Side: Red".
+
+| Where you are on that server | Your map |
+|---|---|
+| In a red slot | red |
+| In a blue slot | blue |
+| A spectator, or with no slot yet | blue |
+| Not connected to the server | blue |
+| Your DCS account is not linked to your website account | blue |
+
+When you change slot, the map changes side within a few seconds, without reloading the page, and a message says so.
+The units, the notes and the open sheets of the former side go away.
+
+A pilot does not choose their side on the map.
+A controller and a game master [do](../../pilot/map-controller.en.md#side).
+
+If a campaign runs on the server, the map is its players' side, whatever your slot.
+
+**To link your DCS account:**
+
+1. Type `/linkme` on the VEAF Discord, and follow the bot's answer.
+2. Sign in to the website with Discord.
+3. Wait: the website makes the link by itself, within about an hour.
+
+### Tactical notes {#map-notes}
+
 A controller can drop a note on the map: a target to attack, a position to defend, a plain text.
 The **Tactical notes** layer shows them, and the **Notes** panel lists them.
 A click on a note of the list centres the map on it.
@@ -95,7 +124,7 @@ From left to right:
 - on a campaign, the save history, for the game master and the administrators;
 - the data freshness;
 - the language;
-- the side, blue or red, on a server's map, for controllers and game masters;
+- the side, blue or red, on a server's map: a pilot reads it, a controller and a game master choose it;
 - the profile, when your account offers several;
 - the widen button.
 
@@ -146,7 +175,8 @@ The possible layers:
 | Convoys, Supply | [Convoys](#convoys), and the Supply panel |
 | Units, Enemy aircraft, Threats | [Units](#units), [Threats](#threats) |
 | Losses | [Losses](#losses) |
-| Impacts, Weapons in flight | for the game master (see [Weapons in flight and impacts](../../pilot/map-controller.en.md#weapons)) |
+| Weapons in flight | on a campaign, in real time: your side's, or all of them for the game master (see [Weapons in flight and impacts](../../pilot/map-controller.en.md#weapons)) |
+| Impacts | on a campaign, for the game master (see [Weapons in flight and impacts](../../pilot/map-controller.en.md#weapons)) |
 | Support, Players, Ejected pilots, Missions, Bullseye | [Support, players, ejected pilots](#support-players) |
 | Control zones, Tactical notes | drawn by the controllers (see [Control zones](../../pilot/map-controller.en.md#control-zones) and [Tactical notes](../../pilot/map-controller.en.md#notes)) |
 | Airfields | [Airfields](#airfields) |
@@ -269,11 +299,13 @@ A click opens the coordinates panel, with the type, how long ago the unit was de
 A destroyed garrison unit stays grey from one evening to the next, until a delivery repairs it: it then takes its colour back.
 A destroyed convoy vehicle or aircraft stays only until the end of the running mission.
 
-The **Losses since** slider, at the bottom right of the map, keeps only the recent losses: none, 15 min, 30 min, 1 h, 2 h, 6 h, 24 h, or always.
+The **Losses and impacts since** slider, at the bottom right of the map, keeps only the recent losses and impacts: none, 15 min, 30 min, 1 h, 2 h, 6 h, 24 h, or always.
 "Always" is the default: it shows everything the save still carries, so no further back than the rules above.
-A loss whose time is not known appears only at "always".
+A loss or an impact whose time is not known appears only at "always".
+What grows too old goes away by itself, without waiting for the next save.
+The slider shows as soon as your view holds a loss or an impact, even when their layer is unticked.
 The browser remembers the slider's position, like the base map and the hidden layers.
-The map of a copy, in the save history, has no slider: it shows all the copy's losses, aged from when the copy was written.
+The map of a copy, in the save history, has no slider: it shows all the copy's losses and impacts, aged from when the copy was written.
 
 ### Support, players, ejected pilots {#support-players}
 
@@ -353,7 +385,7 @@ It gives:
 
 - its coordinates, in the format chosen in the settings;
 - its MGRS, when the save holds it (zones and units): the string DCS wrote, with no conversion;
-- its altitude for an aircraft, or the terrain elevation for the rest, in feet and in metres;
+- its altitude for an aircraft, or the terrain elevation for the rest, in feet and in metres (the [radar sheet](../../pilot/map-controller.en.md#flight-level) gives a flight level instead);
 - the **Radio** button, in some cases (see [Radio on the website](../../pilot/web-radio.en.md#map-radio)).
 
 A click on a line copies its value to the clipboard.
@@ -415,7 +447,7 @@ The gear opens the settings:
 
 - **Coordinates**: the coordinate format (see above);
 - **Cruise speed of the ruler**: in knots, 250 by default;
-- **Distances**: the unit that comes first, nautical miles (default) or kilometres. It also picks the wind speed unit that comes first: knots with nautical miles, m/s with kilometres.
+- **Distances**: the unit that comes first, nautical miles (default) or kilometres. It also picks the wind speed unit that comes first: knots with nautical miles, m/s with kilometres. On the radar, an aircraft's altitude is a flight level with nautical miles, in metres with kilometres.
 
 While real time is on, a **Radar** section is added (see [Setting up the radar](../../pilot/map-controller.en.md#radar-settings)).
 
@@ -430,7 +462,7 @@ In each panel, a click on a line centres the map on the object.
 | Button | Panel | What it holds |
 |---|---|---|
 | Objectives | Objectives | each side's zones, with their garrison as a percentage and a capture under way; every column sorts |
-| Missions | Missions | the missions offered: kind, target zone, reward in credits; for a game master's task, its order, and the time a defence has left |
+| Missions | Missions | the missions offered: kind, target zone, reward in credits; for a game master's task, its order, and the time a defence has left; with the **Game master** profile, the **Delete** and **End and pay** buttons on their tasks |
 | Campagne | Campaign: shop and orders | the players' campaign menu: credits, shop, upgrades, assault orders (pilot and above, see below) |
 | Pilots | Pilots and ranking | the players in flight, the success board, then the campaign ranking |
 | Ejected | Ejected pilots | the pilots waiting for a rescue, their position, and the credits their ejection cost them |
@@ -479,6 +511,9 @@ A visitor sees none of it: the top bar tells them the way in: « Rejoignez la VE
 A field, at the bottom of the menu, takes any other VEAF marker command.
 Escape or a click elsewhere on the map closes the menu.
 
+**A click on the icon of a game master's task**, with the **Game master** profile, opens the **Missions** panel on that task.
+The game master ends the task there, with or without its reward (see [Ending a task from the map](admin.en.md#close-from-map)).
+
 **The Campaign panel**, on a campaign only, gives the players' campaign menu:
 
 - the side's credits;
@@ -520,8 +555,8 @@ On a campaign:
 | Profile | Who | What it shows |
 |---|---|---|
 | Public | everyone, even without an account | zones, front, territory, connections, convoys, players in flight, support, missions, ejected pilots, ranking; your side's credits and stock only |
-| Pilot | a campaign pilot, a controller | also: your side's units, the **detected** enemy units, what your side knows of the enemy zones (informed or detected, composition), your side's supply, real time and the radar |
-| Game master | campaign "game master" role | everything: undetected enemy units, the enemy's supply and resources, why zones are awake, the weapons in flight and the impacts |
+| Pilot | a campaign pilot, a controller | also: your side's units, the **detected** enemy units, what your side knows of the enemy zones (informed or detected, composition), your side's supply, real time, the radar and your side's weapons in flight |
+| Game master | campaign "game master" role | everything: undetected enemy units, the enemy's supply and resources, why zones are awake, both sides' weapons in flight and the impacts |
 
 On a server's map, the same profiles apply to what that map shows (see [A server's live map](#server-map)).
 
@@ -589,7 +624,7 @@ It is open to everyone who has real time, pilots included, and shows nothing mor
 
 Each aircraft then gets its heading, a speed vector, a trail and a data block.
 A click on an aircraft opens its radar sheet.
-A BRAA line gives the bearing and the range from one aircraft to another.
+A BRAA line gives the bearing and the range from one symbol of the map to another: aircraft, unit, airfield, markpoint…
 The **Radar** panel gives the list of contacts and the filters.
 
 The full how-to is in [Reading the radar](../../pilot/map-controller.en.md#radar) and [Measuring a BRAA](../../pilot/map-controller.en.md#braa).

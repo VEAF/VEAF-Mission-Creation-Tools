@@ -28,6 +28,8 @@ Ce que chacun peut faire :
 | Notes tactiques, sur la carte d'un serveur | lecture | oui | oui |
 | Obus éclairants, tir d'artillerie | non | non | oui |
 | Tâches, sur une campagne | non | non | oui |
+| Armes en vol, sur une campagne | celles de son camp | celles de son camp | toutes |
+| Impacts, sur une campagne | non | non | oui |
 | Ennemis non détectés | non | non | oui |
 
 ## Premiers pas {#first-steps}
@@ -62,7 +64,9 @@ Ce que chacun peut faire :
 ## Choisir son camp {#side}
 
 Sur la carte d'un serveur, la liste **Camp**, dans la barre du haut, propose **Bleu** et **Rouge**.
-Elle est sur Bleu à chaque ouverture.
+Elle est sur Bleu à chaque ouverture, quel que soit votre slot.
+
+Un pilote n'a pas cette liste : sa carte suit [le camp de son slot](../mission-maker/persistent-campaign/site-map.md#map-side).
 
 Le camp choisi décide de ce que vous voyez :
 
@@ -88,7 +92,7 @@ Le radar dessine chaque avion et chaque hélicoptère du temps réel :
 - l'**icône** est tournée dans le sens du cap, dans la couleur du camp ;
 - le **vecteur vitesse**, devant l'icône, montre où l'avion sera dans 60 secondes s'il garde son cap et sa vitesse ;
 - la **traînée**, derrière l'icône, montre les 60 dernières secondes ;
-- l'**étiquette** donne le nom et l'altitude.
+- l'**étiquette** donne le nom et l'altitude, en niveau de vol (voir [L'altitude d'un avion](#flight-level)).
 
 Passez la souris sur l'avion : l'étiquette donne aussi la vitesse sol, le cap, le transpondeur, le carburant et l'armement.
 Deux lignes peuvent passer au rouge :
@@ -121,6 +125,16 @@ Sur une campagne, elle donne aussi sa position par rapport au bullseye de votre 
 | la punaise | épingle la fiche radar : elle reste ouverte quand vous cliquez sur un autre avion |
 
 Pour un pilote de votre camp, la fiche radar contient aussi une [fiche de contact](#contact-cards), que vous remplissez.
+
+### L'altitude d'un avion {#flight-level}
+
+L'étiquette, la fiche radar et la liste **Contacts** donnent l'altitude en niveau de vol : FL100 pour 10 000 pieds, FL045 pour 4 500 pieds.
+Si vous avez choisi les kilomètres dans les réglages, elles la donnent en mètres.
+
+- C'est l'altitude au-dessus du niveau de la mer, pas une altitude-pression.
+  L'altimètre du pilote peut donc lire autre chose, selon son calage.
+- Un avion au sol affiche l'altitude de son terrain : FL002 à Incirlik.
+- Les lignes BRAA et les filtres restent en pieds.
 
 ### La liste et les filtres {#filters}
 
@@ -163,22 +177,29 @@ Le navigateur retient ces réglages.
 
 ## Mesurer un BRAA {#braa}
 
-Une ligne BRAA donne le relèvement et la distance d'un point à un autre, et elle suit les deux avions.
+Une ligne BRAA donne le relèvement et la distance d'un symbole de la carte à un autre, et elle les suit quand ils bougent.
 
 1. Allumez le radar, s'il ne l'est pas.
-2. Placez la souris sur l'avion de départ, celui que vous guidez.
+2. Placez la souris sur le symbole de départ, par exemple l'avion que vous guidez.
+   Un anneau et un nom montrent le symbole que la ligne va prendre.
 3. Maintenez la touche **Ctrl** et le **bouton droit** de la souris.
-4. Glissez jusqu'à l'avion visé, puis relâchez.
+4. Glissez jusqu'au symbole visé, puis relâchez.
 
-Sur un écran tactile : gardez le doigt appuyé sur le premier avion, puis glissez jusqu'au second.
+Sur un écran tactile : gardez le doigt appuyé sur le premier symbole, puis glissez jusqu'au second.
+Si vous relâchez sans glisser, c'est le menu de la carte qui s'ouvre.
 
-La ligne affiche le relèvement, la distance et l'altitude de l'avion visé, en pieds ou en mètres au-dessus de la mer.
+La ligne affiche le relèvement, la distance et, pour un avion visé, son altitude, en pieds ou en mètres au-dessus de la mer.
+Sous 10 NM, la distance est donnée au dixième.
 Si le premier avion peut rattraper le second en moins d'une heure, elle donne aussi le temps qu'il lui faut : « interception en 3:20 ».
+Vers un symbole au sol, elle donne le temps de vol jusqu'à lui : « arrivée dans 5:30 ».
 
 **D'où à où ?**
 
-- Sur la carte d'un serveur : d'un avion à un autre.
-- Sur une campagne : aussi depuis ou vers un aérodrome de la campagne, ou le bullseye de votre camp.
+- Entre deux symboles que la carte affiche : avions, unités au sol, navires, aérodromes, repères.
+- Sur la carte d'un serveur : aussi les notes tactiques.
+- Sur une campagne : aussi les zones de la campagne et le bullseye de votre camp.
+
+Un symbole masqué ne se prend pas : cochez sa couche, ou zoomez jusqu'à le voir.
 
 !!! warning "Magnétique ou vrai : lisez la lettre après le relèvement"
     **M** veut dire magnétique, **V** veut dire vrai (**T**, *true*, quand la carte est en anglais).
@@ -186,7 +207,8 @@ Si le premier avion peut rattraper le second en moins d'une heure, elle donne au
     Sur la carte d'un serveur, ils sont toujours **vrais** : la carte n'y connaît pas la déclinaison.
     Quand vous lisez **V**, appliquez la déclinaison du théâtre avant de donner un cap à un pilote.
 
-Si l'un des avions disparaît, la ligne passe en pointillés avec « contact perdu », puis s'efface au bout d'une minute.
+Si un avion ou une unité disparaît, la ligne passe en pointillés avec « contact perdu », puis s'efface au bout d'une minute.
+Si vous supprimez un repère ou une note, sa ligne s'efface tout de suite.
 Pour effacer une ligne vous-même, utilisez la fiche radar de l'avion ou l'onglet **BRAA** du panneau Radar.
 
 **Le bullseye sous la souris.**
@@ -268,7 +290,7 @@ L'outil **Zones de contrôle** est en bas au milieu de la carte.
 
 La zone s'affiche en violet, en pointillés, avec son nom.
 Les pilotes la voient aussi ; les visiteurs, non.
-Sur la carte d'un serveur, une zone rouge n'est vue que des contrôleurs et des game masters.
+Sur la carte d'un serveur, un pilote ne voit que les zones de son camp.
 
 **Modifier une zone.**
 Cliquez dessus : l'outil, en bas de la carte, dit qui l'a tracée et propose **Renommer**, **Déplacer** et **Supprimer**.
@@ -313,8 +335,8 @@ Elle existe sur la carte d'un serveur ; sur une campagne, les [tâches du game m
 5. Lisez la réponse : elle dit si la note est aussi sur la carte F10.
 
 Les pilotes de votre camp lisent la note sur la carte F10.
-Une note bleue se lit aussi sur le site.
-Une note rouge, non : sur le site, un pilote n'a que la carte du camp bleu.
+Ils la lisent aussi sur le site, tant qu'ils ont un slot dans ce camp.
+Sans slot, un pilote a la carte du camp bleu : il lit donc les notes bleues.
 L'IA n'en fait rien : une note « Attaquer » n'envoie personne.
 
 **Si la réponse dit que la note n'est que sur le site**, la mission ne peut pas l'afficher : le serveur est arrêté ou doit être relancé, la mission est trop ancienne, ou une campagne tourne.
@@ -337,6 +359,27 @@ Celui qui modifie une note en devient l'auteur affiché.
   Si le serveur charge une mission sur une autre carte, la note ne s'affiche plus ; elle revient avec son théâtre.
 - Un camp a 50 notes au plus par serveur et par théâtre.
 - Les autres pages ouvertes reçoivent une nouvelle note en une dizaine de secondes.
+
+## Voir les armes en vol et les impacts {#weapons}
+
+Sur une campagne, deux couches montrent les tirs.
+La mission d'un serveur sans campagne n'envoie pas ses armes : sa carte n'a pas ces couches.
+
+- **Armes en vol** : chaque missile, bombe ou salve de roquettes, dans la couleur du tireur, avec une courte traînée.
+  Le temps réel doit être allumé.
+  Un pilote et un contrôleur voient les armes que leur camp a tirées ; le game master voit celles des deux camps.
+- **Impacts**, pour le game master seul : le point de chute de chaque arme, dans la couleur du tireur.
+  Cette couche vient de la sauvegarde, donc elle a environ une minute de retard.
+  Le curseur [Pertes et impacts depuis](../mission-maker/persistent-campaign/site-map.md#losses) ne garde que les plus récents.
+
+Un clic donne le camp, la sorte d'arme et le tireur ; pour un impact, ce qui a été touché et depuis quand.
+
+Une arme d'un mod que le serveur n'a pas n'apparaît jamais en vol, car DCS ne signale pas son tir au serveur.
+Quand elle touche quelque chose, son impact apparaît avec le nom « Arme inconnue ».
+
+!!! warning "Un missile ennemi ne s'affiche pas"
+    Un pilote et un contrôleur ne voient jamais une arme ennemie, même quand elle les vise.
+    Elle trahirait un tireur que personne n'a détecté.
 
 ## En plus pour le game master {#game-master}
 
@@ -365,6 +408,7 @@ Choisissez **Pilote** ou **Public** dans la liste **Profil** : la carte montre l
 Les pilotes humains des deux camps restent affichés.
 Avec **Pilote**, un pilote ennemi n'a ni carburant, ni armement, ni transpondeur, comme pour un vrai pilote.
 Avec **Public**, aucun pilote n'en a.
+Avec **Pilote**, vous ne voyez que les armes en vol du camp des joueurs, et aucun impact.
 L'aperçu garde le temps réel, alors qu'un vrai visiteur ne l'a pas.
 Un bandeau « Aperçu : profil … » vous le rappelle.
 
@@ -375,20 +419,7 @@ Le menu du clic droit a des entrées de plus :
 - **Tirs** : **Obus éclairants** et **Tir d'artillerie**, après confirmation ;
 - **Tâches**, sur une campagne seulement : attaque, capture, ravitaillement ou défense de la zone la plus proche, et tâche libre (voir [Les tâches du game master](../mission-maker/persistent-campaign/admin.md#game-master-tasks)).
 
-### Les armes en vol et les impacts {#weapons}
-
-Sur une campagne, avec le profil **Maître de jeu**, deux couches de plus montrent les tirs :
-
-- **Armes en vol** : chaque missile, bombe ou salve de roquettes, dans la couleur du tireur, avec une courte traînée.
-  Le temps réel doit être allumé.
-- **Impacts** : le point de chute de chaque arme, dans la couleur du tireur.
-  Cette couche vient de la sauvegarde, donc elle a environ une minute de retard.
-
-Une arme d'un mod que le serveur n'a pas n'apparaît jamais en vol, car DCS ne signale pas son tir au serveur.
-Quand elle touche quelque chose, son impact apparaît avec le nom « Arme inconnue ».
-
-Un clic donne le camp, la sorte d'arme et le tireur ; pour un impact, ce qui a été touché et depuis quand.
-Les pilotes et les contrôleurs ne voient en vol que les armes de leur propre camp, et n'ont pas les impacts : un tir ennemi visible trahirait un tireur que personne n'a détecté.
+Pour terminer une de vos tâches, cliquez sur son icône : le panneau **Missions** s'ouvre dessus, avec **Supprimer** et **Terminer et payer** (voir [Terminer une tâche depuis la carte](../mission-maker/persistent-campaign/admin.md#close-from-map)).
 
 ## Quand quelque chose manque {#trouble}
 

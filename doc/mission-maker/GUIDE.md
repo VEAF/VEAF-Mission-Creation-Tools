@@ -51,6 +51,9 @@ Toute mission construite avec VMCT a sa carte temps réel sur le site VEAF, camp
 **Pour le mission maker, il n'y a rien à configurer.**
 Une mission construite avec une version de VMCT trop ancienne n'envoie rien : la carte le dit dans un bandeau, et il suffit de reconstruire la mission.
 
+Chaque pilote voit la carte du camp de son slot (voir [Le camp de la carte](persistent-campaign/site-map.md#map-side)).
+Il n'y a rien à prévoir dans la mission : c'est le bot du serveur qui donne le camp.
+
 Vos noms de groupes ne renseignent pas l'adversaire : un ennemi est nommé par son type, et seul le game master lit le nom de son groupe.
 
 Ce que la carte coûte à la mission :

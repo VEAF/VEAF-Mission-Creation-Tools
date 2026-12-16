@@ -195,6 +195,8 @@ _SCHEMA: dict[str, Check | dict[str, Check]] = {
         "hidden": _flag,
         "seconds": _positive,
         "overflight_altitude": _positive,
+        "convoy_range": _positive,
+        "convoy_seconds": _positive,
         "spy_troops": _text,
         "spy_range": _positive,
     },

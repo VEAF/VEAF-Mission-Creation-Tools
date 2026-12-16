@@ -6,6 +6,10 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
+### [FEAT-CAMPAIGN-CONVOY-OVERFLIGHT](FEAT-CAMPAIGN-CONVOY-OVERFLIGHT/PRD.md) · 🔄
+
+A player who passes within 3 km of an enemy convoy, under 1,500 m above the ground, detects it for ten minutes: its vehicles show at their real position on the website map. A low pass detected the zones only. The in-game tasks menu lists the enemy convoys too. Decided by David (2026-12-16). Coded and documented (tickets 01 and 03, step 1 of 02); the rebuild of the campaign and the check in game remain.
+
 ### [FEAT-SITAC-PILOT-SIDE-BY-SLOT](FEAT-SITAC-PILOT-SIDE-BY-SLOT/PRD.md) · 🧑
 
 On a server's live map, a pilot in a red slot gets the red side's map instead of blue's: the bot gives the side of each slot by UCID, the website's backend imposes it. Option B, decided by David (2026-12-16). VEAF/DCSServerBot#29 and VEAF/website-2026#314 merged 2026-12-16, with no new route, no Lua hook change and no DCS restart. Waiting for David's check in game, once deployed.

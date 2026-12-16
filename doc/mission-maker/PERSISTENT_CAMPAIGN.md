@@ -512,7 +512,7 @@ sitac = {
   `kind` vaut `garrison` (unité vivante de la garnison d'une zone tenue par un camp, à sa position **actuelle** dans le monde quand sa zone est réveillée ; à son point enregistré quand la zone dort ou que l'unité n'est pas encore dans le monde ; une zone neutre n'en a pas) ou `convoy` (un véhicule d'un convoi en route ; `zone` est sa destination, `route` les deux extrémités de l'axe que trace la carte F10, en paires `[lat, lon]`) ou `aircraft` (un avion IA ennemi en vol, [plus bas](#sitac-aircraft)).
   Une unité détruite n'y est plus : elle passe dans `losses` ([plus bas](#sitac-losses)).
   `role` est la famille de l'unité, que la carte du site dessine par une icône : `sam` (toute pièce d'un système sol-air à missiles : lanceur, radar, poste de commandement, et le soldat MANPADS), `aaa` (artillerie antiaérienne), `heavy_armor` (chars), `light_vehicle` (blindé léger, véhicule armé, camion, voiture), `infantry` (soldats) ou `other` (artillerie, radar d'alerte avancée, train, type inconnu). La mission la lit dans les attributs DCS du type : un type nouveau est classé sans rien mettre à jour.
-  `detected` est vrai pour le camp des joueurs ; pour l'autre camp, c'est la révélation de la zone au moment de la sauvegarde (garnison) ou le fait que les joueurs aient été prévenus du convoi. Le fichier n'est pas public : c'est le bot qui filtre selon le niveau d'accès.
+  `detected` est vrai pour le camp des joueurs ; pour l'autre camp, c'est la révélation de la zone au moment de la sauvegarde (garnison) ou un convoi [détecté](#convoy-intel) par un survol ; une unité ennemie qu'un radar du camp des joueurs voit est détectée aussi. Le fichier n'est pas public : c'est le bot qui filtre selon le niveau d'accès.
   `heading` est le cap de l'unité, en degrés depuis le nord **vrai** (de 0 à 360), et `speed` sa vitesse sol en m/s : une unité à son point enregistré (zone endormie) est à l'arrêt, `speed = 0`, tournée comme elle a été posée.
   La mission convertit le cap de la carte en cap vrai : le nord de la carte DCS s'écarte du nord vrai d'un degré ou deux sur un théâtre, et une carte web tracerait un vecteur de travers.
   `threat` est la portée d'engagement d'une unité de défense aérienne, en mètres (rôle `sam` ou `aaa`) : la plus grande portée maximale des missiles de son type (`getAmmo`, `rangeMaxAltMax`), lue une fois sur une unité vivante de ce type ; une unité qui n'a que des canons reçoit 3 000 m (`veafCampaign.GUN_THREAT`, une estimation : DCS ne donne aucune portée pour un obus).
@@ -944,6 +944,7 @@ Ce que le simulateur ne joue pas est écrit dans `test/lua/campaign_sim.lua` : l
 ## Le tableau des tâches {#tasks}
 
 F10 → Autres → VEAF → Campagne → **Tâches** : `tasks.count` (3) tâches à la fois, tirées de la situation et complétées toutes les `tasks.refresh_seconds` (300 s), chacune marquée sur la carte de notre camp.
+Le même menu liste ensuite les [convois ennemis](#convoy-intel) connus, qui ne sont pas des tâches.
 
 | Tâche | Accomplie quand | Récompense |
 |---|---|---|
@@ -965,6 +966,26 @@ La garnison d'une zone ennemie est **inconnue** des joueurs (« force inconnue �
 
 Une zone reconnue affiche sa force sur la carte, et F10 → Autres → VEAF → Campagne → **Renseignement** donne sa composition, défense antiaérienne en tête.
 `intel.hidden: false` montre toutes les garnisons à tout le monde.
+
+### Les convois ennemis {#convoy-intel}
+
+Un convoi ennemi en route est **renseigné** dès que son départ est annoncé : on connaît son trajet, pas ses véhicules.
+
+Il devient **détecté** quand un joueur passe à moins de `intel.convoy_range` (3 000 m) d'un de ses véhicules, à moins de `intel.overflight_altitude` (1 500 m) du sol.
+Tous ses véhicules apparaissent alors sur la carte du site, à leur position réelle, pendant `intel.convoy_seconds` (600 s) après le dernier passage.
+Un nouveau passage relance ce délai.
+Le camp reçoit un seul message, quand le convoi devient détecté.
+Le passage est jugé sur tout le trajet de l'avion, donc un passage rapide compte aussi.
+Un joueur au sol près du convoi compte également, comme dans le cercle d'une zone.
+
+Un radar du camp des joueurs détecte aussi un véhicule de convoi, tant qu'il le voit.
+
+Le menu F10 → Autres → VEAF → Campagne → **Tâches** liste les convois ennemis renseignés, sous les tâches : type, départ, arrivée et distance restante, comme le rappel à l'arrivée d'un pilote.
+Pour un convoi détecté, il ajoute ses véhicules par type, la position du premier (bullseye et MGRS) et, après un survol, les minutes restantes.
+Ce ne sont pas des tâches : ils ne rapportent rien de plus.
+
+Avec `intel.hidden: false`, un survol ne détecte pas les convois, et le menu n'en donne que la ligne de rappel, sauf si un radar voit un véhicule.
+Un convoi en route ne survit pas au redémarrage de la mission, et sa détection non plus.
 
 ## Usines et dépôts {#zone-kinds}
 
@@ -1433,7 +1454,7 @@ garrison_types:
 | `air` | voir [l'aviation ennemie](#air) et [le stock air](#air-stock) | `strike_seconds` (900), `max_flights` (6), `cap_per_players` (1), `cap_helicopter_chance` (25), `sweep_chance` (20), `sweep_cooldown_seconds` (1800), `skill` (`Excellent`), `start` (calculé), `per_base_per_hour` (120), `stock_max` (calculé), `concentrate_horizon_minutes` (15), et les avions de chaque camp (`cap`, `cas`, `sead`, `bomber`, `sweep`) |
 | `economy` | voir [la boutique](#shop) | `start_credits`, `kill_ground`, `kill_sam` (30), `kill_air` (50), `kill_building` (100), `rescue` (200), `capture`, `delivery`, `prices`, `tanker`, `credits_per_point` (6), `demolition` (100), `warehouse_delivery` (50), `landing_share` (50), `upgrades_per_zone` (2) |
 | `tasks` | voir [les tâches](#tasks) | `count`, `refresh_seconds`, `air_kills`, `rewards` (`attack`, `capture`, `resupply`, `air`, `intercept`) |
-| `intel` | voir [le renseignement](#intel) | `hidden`, `seconds`, `overflight_altitude`, `spy_troops`, `spy_range` |
+| `intel` | voir [le renseignement](#intel) | `hidden`, `seconds`, `overflight_altitude`, `convoy_range` (3000 m), `convoy_seconds` (600), `spy_troops`, `spy_range` |
 | `resources` | voir [les ressources](#resources) | `enabled` (true), `start` (1000), `background_per_hour` (60), `reserve` (100), `auto_share` (25), `air_share` (40), `prices` |
 | `factory` | voir [les usines](#zone-kinds) | `buildings` (3), `per_hour` (180), `types`, `rebuild_seconds` (1800) |
 | `network` | voir [le réseau](#network) | `hop_seconds` (600), `convoy_units` (6), `isolated_seconds` (absent), `depot_store` (4), `max_deliveries` (3), `under_fire_seconds` (300), `damaged_factory_seconds` (300), `staging_seconds` (120), `threat_radius` (5000), `depot_buildings` (3), `depot_types`, `depot_rebuild_seconds` (2700) |

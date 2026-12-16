@@ -1,6 +1,6 @@
 # 03 — The enemy convoys in the in-game « Tâches » menu
 
-Status: ⬜ ready
+Status: ✅ done
 Type: feature
 Depends on: 01 (the detected level of a convoy)
 

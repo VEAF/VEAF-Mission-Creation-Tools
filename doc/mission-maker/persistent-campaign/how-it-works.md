@@ -105,6 +105,7 @@ Voir [Les SAM sous Skynet](../PERSISTENT_CAMPAIGN.md#skynet).
 ## Le renseignement {#intel}
 
 La garnison d'une zone ennemie est **inconnue** (« force inconnue » sur la carte) jusqu'à ce qu'elle soit reconnue pour une heure : par un survol à moins de 1 500 m du sol, par un drone JTAC ou du renseignement acheté, ou par l'équipe espion « Spy » déposée à moins de 5 km.
+Un survol à moins de 3 km d'un convoi ennemi, sous 1 500 m du sol, le **détecte** pendant 10 minutes : ses véhicules sont sur la carte du site, et le menu « Tâches » les détaille.
 Voir [Le renseignement](../PERSISTENT_CAMPAIGN.md#intel).
 
 ## La sauvegarde {#save}

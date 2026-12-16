@@ -246,6 +246,7 @@ Le survol du camion donne son camp, son trajet et son nombre de véhicules.
 Quand votre vue contient les véhicules du convoi (pilote, game master), le camion est placé à la hauteur du véhicule de tête : c'est sa vraie progression sur le trajet.
 Sinon (vue publique, convoi ennemi non détecté), le camion est posé aux deux tiers de la ligne, à titre indicatif.
 Un convoi ennemi annoncé est « renseigné » : son infobulle le dit, mais ses véhicules ne sont pas sur la carte.
+Un joueur qui passe à moins de 3 km d'un de ses véhicules, sous 1 500 m du sol, le détecte : tous ses véhicules sont sur la carte, à leur position, pendant 10 minutes après le dernier passage.
 Si deux convois du même camp vont vers la même zone et qu'on ne peut pas les distinguer, le survol le signale : « position estimée ».
 
 ### Les unités {#units}

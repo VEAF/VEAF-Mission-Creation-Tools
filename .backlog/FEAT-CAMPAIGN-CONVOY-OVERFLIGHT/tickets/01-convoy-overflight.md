@@ -1,6 +1,6 @@
 # 01 — The overflight detects a convoy
 
-Status: ⬜ ready
+Status: ✅ done
 Type: feature
 
 ## What
@@ -22,3 +22,11 @@ Type: feature
 ## Done when
 
 Lua tests cover: inside and outside the range, above and below the ceiling, the ten minutes running out, a second pass extending them, a convoy not reported yet, the single message, one convoy detected and not the other, a friendly convoy untouched. Python tests cover the two settings.
+
+## What was decided while coding (2026-12-16)
+
+- **Pace.** `checkOverflights` runs on the campaign's beat, every 10 s. At 2.5 km abeam an aircraft is in the circle for 3.3 km only: 13 s at 250 m/s, less than 10 s above 330 m/s, and less again nearer the edge. The check looks at the path flown since the last beat, not at the place alone, so a pass cannot fall between two beats.
+- **On the ground.** A player on the ground within range counts, as in a zone's circle today.
+- **Cost.** One distance per vehicle and player, and the terrain height only when in range. With no enemy convoy on the road, nothing is read.
+- **Save.** A convoy on the road is not restored after a restart (its survivors go back to the reserve), so its detection is not saved.
+- **Before the report.** In a persistent campaign a convoy is reported the second it leaves; the low pass reports it without the departure message when it is not.

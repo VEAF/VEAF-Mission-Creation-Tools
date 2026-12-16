@@ -1,6 +1,6 @@
 # 02 — The website imposes the slot's side
 
-Status: ✅ done (2026-12-16), VEAF/website-2026#314, not merged
+Status: 🧑 waiting-human — VEAF/website-2026#314 merged 2026-12-16, waiting for David's check in game
 
 1. The backend reads the side of the account's linked player, and cuts the live table and the notes for it. A pilot still cannot ask for a side (`403 side_forbidden`).
 2. A bot too old to answer, or that does not answer: blue, as today, and no error on the page.

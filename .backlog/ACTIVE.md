@@ -8,7 +8,7 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ### [FEAT-SITAC-PILOT-SIDE-BY-SLOT](FEAT-SITAC-PILOT-SIDE-BY-SLOT/PRD.md) · 🧑
 
-On a server's live map, a pilot in a red slot gets the red side's map instead of blue's: the bot gives the side of each slot by UCID, the website's backend imposes it. Option B, decided by David (2026-12-16). Written the same day: VEAF/DCSServerBot#29 and VEAF/website-2026#314, with no new route, no Lua hook change and no DCS restart. Waits for the merges, the deployment and the check in game.
+On a server's live map, a pilot in a red slot gets the red side's map instead of blue's: the bot gives the side of each slot by UCID, the website's backend imposes it. Option B, decided by David (2026-12-16). VEAF/DCSServerBot#29 and VEAF/website-2026#314 merged 2026-12-16, with no new route, no Lua hook change and no DCS restart. Waiting for David's check in game, once deployed.
 
 ### [FEAT-SITAC-LIVE-FEEDBACK](FEAT-SITAC-LIVE-FEEDBACK/PRD.md) · 🧑
 

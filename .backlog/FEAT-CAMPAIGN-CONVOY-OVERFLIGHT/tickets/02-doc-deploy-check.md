@@ -1,6 +1,6 @@
 # 02 — Documentation, rebuild of the campaign, check in game
 
-Status: 🔄 in-progress
+Status: 🧑 waiting-human — merged (VMCT #1519), the Campagne rebuilt and restarted 2026-12-16, waiting for David's check in game (15 minutes)
 Type: docs, deploy
 
 Step 1 (documentation) is done; steps 2 and 3 remain.

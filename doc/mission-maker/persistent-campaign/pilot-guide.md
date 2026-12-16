@@ -21,6 +21,7 @@
   Un survol bas, un drone ou un JTAC rendent la zone **détectée** : chaque unité apparaît sur la carte du site, à sa position.
   Une unité ennemie (garnison ou convoi) qu'un radar de votre camp voit est aussi **détectée**, quel que soit le niveau de sa zone : AWACS, EWR, SAM, navire ou avion piloté par l'IA, et ce qu'ils reçoivent en datalink. La vue d'un pilote et le radar d'un joueur ne comptent pas.
   Un convoi ennemi annoncé est renseigné : on connaît son axe, pas ses véhicules.
+  Passez à moins de 3 km d'un de ses véhicules, à moins de 1 500 m du sol : le convoi est **détecté** pendant 10 minutes. Tous ses véhicules apparaissent sur la carte du site et y bougent. Un nouveau passage relance les 10 minutes.
 - **Chaque annonce dit qui parle** : « Commandement bleu » ou « Commandement rouge » pour ce que fait un camp, « Renseignement » pour ce qu'on apprend de l'ennemi : un convoi qui part, un raid qui arrive.
 - **Une colonne ennemie n'est annoncée qu'une fois, à son départ.** En prenant un slot, vous recevez la liste des colonnes ennemies déjà signalées et encore en route : assaut ou ravitaillement, d'où, vers où, à combien de kilomètres de leur cible. Et quand une colonne d'assaut arrive à 15 km de sa cible, tout votre camp est prévenu une fois.
 - **Le dossier de théâtre** et la **planchette** donnent la situation du jour, le réseau, l'ennemi, vos moyens et la radio.
@@ -34,7 +35,7 @@ F10 → Autres → VEAF → **Campagne** donne :
 | Situation | l'état de la campagne : zones, stock, production |
 | Crédits | votre solde, celui de la coalition |
 | Mes gains | vos propres chiffres : session, à bord, campagne, tableau de chasse |
-| Tâches | trois tâches à la fois, marquées sur la carte |
+| Tâches | trois tâches à la fois, marquées sur la carte, puis les convois ennemis connus |
 | Renseignement | la composition des zones ennemies reconnues |
 | Boutique | les achats (voir plus bas) |
 | Assauts | un convoi d'assaut payant |
@@ -116,6 +117,9 @@ Une tâche dont la cible est passée à l'ennemi est retirée, sans récompense.
 
 Le game master peut poster d'autres tâches, en plus de ces trois : défendre une de vos zones, ou une tâche libre, un ordre écrit sur un groupe ou en un point.
 Leur ordre s'affiche dans le menu F10 « Tâches » et sur la carte.
+
+Sous les tâches, le menu liste les convois ennemis annoncés : départ, arrivée, distance restante.
+Pour un convoi détecté, il donne aussi ses véhicules, sa position (bullseye et MGRS) et le temps de détection restant après un survol.
 
 ## Prendre et tenir une zone {#capture}
 

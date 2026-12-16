@@ -216,6 +216,7 @@ Hovering the truck gives its side, its route and its number of vehicles.
 When your view holds the convoy's vehicles (pilot, game master), the truck sits level with the lead vehicle: its real progress along the route.
 Otherwise (public view, undetected enemy convoy), the truck is put two thirds of the way along the line, as a stand-in.
 A reported enemy convoy is "informed": its hover says so, but its vehicles are not on the map.
+A player who passes within 3 km of one of its vehicles, under 1,500 m above the ground, detects it: all its vehicles are on the map, where they stand, for 10 minutes after the last pass.
 When two convoys of the same side head for the same zone and cannot be told apart, the hover says so: "estimated position".
 
 ### Units {#units}

@@ -314,8 +314,12 @@ Une note rouge, non : sur le site, un pilote n'a que la carte du camp bleu.
 L'IA n'en fait rien : une note « Attaquer » n'envoie personne.
 
 **Si la réponse dit que la note n'est que sur le site**, la mission ne peut pas l'afficher : le serveur est arrêté ou doit être relancé, la mission est trop ancienne, ou une campagne tourne.
-Vérifiez alors que la note est bien dans le panneau **Notes**.
-Si elle n'y est pas, elle n'est pas enregistrée : recommencez quand le serveur tourne.
+La note est quand même enregistrée.
+Elle s'affichera sur la carte F10 au prochain démarrage d'une mission récente sur ce théâtre, hors campagne.
+
+**Si la réponse dit que la note n'est pas enregistrée**, vous avez ouvert la page alors qu'aucune mission ne tournait sur le serveur.
+Laissez le menu ouvert jusqu'au lancement d'une mission, puis cliquez sur **Autre commande** : votre texte est toujours là.
+Cliquez de nouveau sur **Enregistrer**.
 
 **Modifier ou supprimer une note.**
 Ouvrez le panneau **Notes**, à droite : le crayon modifie, la corbeille supprime.
@@ -354,7 +358,10 @@ Avec ce profil, vous avez toujours en plus :
 ### Voir ce que voient les autres {#preview}
 
 Choisissez **Pilote** ou **Public** dans la liste **Profil** : la carte montre les unités et les terrains de ce niveau.
-L'aperçu n'est pas parfait : les pilotes humains restent affichés, avec tout ce que vous savez d'eux.
+Les pilotes humains des deux camps restent affichés.
+Avec **Pilote**, un pilote ennemi n'a ni carburant, ni armement, ni transpondeur, comme pour un vrai pilote.
+Avec **Public**, aucun pilote n'en a.
+L'aperçu garde le temps réel, alors qu'un vrai visiteur ne l'a pas.
 Un bandeau « Aperçu : profil … » vous le rappelle.
 
 ### Tirer et donner des tâches {#fires-and-tasks}

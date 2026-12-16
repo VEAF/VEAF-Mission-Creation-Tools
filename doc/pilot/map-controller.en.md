@@ -317,8 +317,12 @@ A red one is not: on the website, a pilot has only the blue side's map.
 The AI does nothing with it: an "Attack" note sends nobody.
 
 **If the answer says the note is on the website only**, the mission cannot show it: the server is stopped or must be restarted, the mission is too old, or a campaign is running.
-Then check that the note is in the **Notes** panel.
-If it is not, it is not saved: do it again when the server runs.
+The note is saved all the same.
+It will show on the F10 map the next time a recent mission starts on this theatre, outside a campaign.
+
+**If the answer says the note is not saved**, you opened the page while no mission was running on the server.
+Leave the menu open until a mission is started, then click **Another command**: your text is still there.
+Click **Save** again.
 
 **Changing or deleting a note.**
 Open the **Notes** panel, on the right: the pencil edits, the bin deletes.
@@ -357,7 +361,10 @@ With this profile, you always have in addition:
 ### Seeing what the others see {#preview}
 
 Pick **Pilot** or **Public** in the **Profile** list: the map shows that level's units and airfields.
-The preview is not perfect: the human pilots stay on the map, with everything you know of them.
+The human pilots of both sides stay on the map.
+With **Pilot**, an enemy pilot has no fuel, weapons nor transponder, as for a real pilot.
+With **Public**, no pilot has them.
+The preview keeps the real time, which a real visitor does not have.
 A "Preview: … profile" banner recalls it.
 
 ### Firing and giving tasks {#fires-and-tasks}

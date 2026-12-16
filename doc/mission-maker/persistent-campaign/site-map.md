@@ -58,7 +58,7 @@ Un visiteur n'y voit ni avion ni unité.
 **Ce qui change par rapport à une carte de campagne :**
 
 - Le temps réel s'allume tout seul, sauf pour un visiteur, qui n'y a pas droit.
-- La carte s'ouvre sur votre niveau réel, et non sur le profil Public.
+- La carte s'ouvre sur le profil de votre rôle, et non sur le profil Public.
 - La carte suit le camp de votre slot (voir [Le camp de la carte](#map-side)).
 - La colonne de droite n'a que les panneaux **Pilotes**, **Notes** (sauf pour un visiteur), **Repères**, et **Radar** quand le radar est allumé.
 
@@ -183,6 +183,7 @@ Les couches possibles :
 | Espaces aériens | [Les espaces aériens](#airspaces) |
 
 Le navigateur retient le fond de carte et les couches cochées ou décochées, d'une visite à l'autre.
+Le profil **Contrôleur** a ses propres couches, retenues à part.
 
 Le zoom règle ce que disent les marqueurs.
 De loin, on ne voit que les icônes.
@@ -505,8 +506,8 @@ Un visiteur ne voit rien de tout ça : la barre du haut lui dit comment entrer :
 | Rôle | Commandes en ce point |
 |---|---|
 | Pilote, contrôleur | fumigènes (rouge, vert, bleu, blanc, orange) ; fusées de signalisation (rouge, verte, blanche, jaune) |
-| Contrôleur, game master | en plus, sur la carte d'un serveur : notes tactiques (voir [Les notes tactiques](../../pilot/map-controller.md#notes)) |
-| Game master | en plus : obus éclairants et tir d'artillerie, après confirmation ; sur une campagne, tâches (attaque, prise, ravitaillement ou défense de la zone la plus proche, et tâche libre avec son ordre, voir [Les tâches du game master](admin.md#game-master-tasks)) |
+| Contrôleur, game master | en plus, sur la carte d'un serveur, avec le profil **Contrôleur** ou **Maître de jeu** : notes tactiques (voir [Les notes tactiques](../../pilot/map-controller.md#notes)) |
+| Game master | en plus, avec le profil **Maître de jeu** : obus éclairants et tir d'artillerie, après confirmation ; sur une campagne, tâches (attaque, prise, ravitaillement ou défense de la zone la plus proche, et tâche libre avec son ordre, voir [Les tâches du game master](admin.md#game-master-tasks)) |
 
 Un champ, en bas du menu, accepte n'importe quelle autre commande de marqueur VEAF.
 Échap ou un clic ailleurs sur la carte ferme le menu.
@@ -555,7 +556,8 @@ Sur une campagne :
 | Profil | Qui | Ce qu'il voit |
 |---|---|---|
 | Public | tout le monde, même sans compte | les zones, le front, le territoire, les liaisons, les convois, les joueurs en vol, le soutien, les missions, les éjectés, le classement ; les crédits et le stock de votre camp seulement |
-| Pilote | un pilote de la campagne, un contrôleur | en plus : les unités de votre camp, les unités ennemies **détectées**, ce que votre camp sait des zones ennemies (renseignée ou détectée, composition), le ravitaillement de votre camp, le temps réel, le radar et les armes en vol de votre camp |
+| Pilote | un pilote de la campagne | en plus : les unités de votre camp, les unités ennemies **détectées**, ce que votre camp sait des zones ennemies (renseignée ou détectée, composition), le ravitaillement de votre camp, le temps réel, le radar et les armes en vol de votre camp |
+| Contrôleur | rôle « contrôleur » | la même chose que Pilote, avec les [outils de contrôle](../../pilot/map-controller.md#controller-profile) |
 | Maître de jeu | rôle « game master » de campagne | tout : les unités ennemies non détectées, le ravitaillement et les ressources de l'ennemi, la raison du réveil des zones, les armes en vol des deux camps et les impacts |
 
 Sur la carte d'un serveur, les mêmes profils s'appliquent à ce que cette carte montre (voir [La carte temps réel d'un serveur](#server-map)).
@@ -570,24 +572,26 @@ Un serveur est **privé** quand il a un mot de passe ; sa campagne et sa carte t
 | Visiteur sans compte | Public, et « Rejoignez la VEAF » | Public, et « Inscrivez-vous sur le site » |
 | Compte connecté, ni cadet ni membre | Public, et « Rejoignez la VEAF » | Pilote |
 | Cadet, membre VEAF | Pilote | Pilote |
-| Contrôleur | Pilote, avec les outils de contrôle | Pilote, avec les outils de contrôle |
+| Contrôleur | Contrôleur | Contrôleur |
 | Game master | Maître de jeu | Maître de jeu |
 
 Un administrateur du site donne les rôles « contrôleur » et « game master », à la main ou à partir de vos rôles sur le Discord VEAF.
 Les outils de contrôle sont les fiches de contact, les zones de contrôle, et, sur la carte d'un serveur, le choix du camp et les notes tactiques.
+Un contrôleur les a avec le profil **Contrôleur**, un game master avec **Contrôleur** et **Maître de jeu**.
 L'ancien rôle « pilote avancé » ne sert plus : être cadet ou membre suffit.
 
-**La carte d'une campagne s'ouvre toujours sur le profil Public**, quel que soit votre rôle.
-La carte d'un serveur s'ouvre sur votre niveau réel.
+**La carte d'une campagne s'ouvre sur le profil Public**, même pour un pilote ou un game master.
+La carte d'un serveur s'ouvre sur le profil de votre rôle.
+Pour un contrôleur, les deux s'ouvrent sur le profil **Contrôleur**, ou sur le dernier profil qu'il a choisi dans la liste.
 Pour voir plus, choisissez votre profil dans la liste **Profil** de la barre du haut.
 Cette liste n'apparaît que si votre rôle vous donne plus que la vue publique.
 
-Le profil sert aussi à voir ce que voit un niveau plus bas : un game master peut afficher la vue d'un pilote ou la vue publique.
-Un bandeau « Aperçu : profil … » le rappelle tant que le profil choisi est sous votre niveau réel.
+Le profil sert aussi à voir ce que voit un niveau plus bas : un game master peut afficher la vue d'un contrôleur, celle d'un pilote ou la vue publique, avec les outils et les commandes de ce niveau seulement.
 Le profil ne donne jamais plus que votre rôle : il ne fait que filtrer ce que le serveur a envoyé.
 
 Le bouton **Personnalisation**, à droite de la liste des profils, décoche une à une les informations du profil (unités de votre camp, unités ennemies détectées, ravitaillement de votre camp…), pour alléger la carte.
 Ni le profil ni la personnalisation ne sont retenus : ils repartent de zéro à chaque chargement de la page.
+Seule exception : le navigateur d'un contrôleur retient le profil qu'il a choisi.
 
 **Pour un game master, sur la carte d'un serveur**, la case « Unités ennemies non détectées » est décochée au départ.
 Il voit donc d'abord les mêmes avions et les mêmes unités que le camp choisi ; il coche la case pour tout voir.
@@ -596,7 +600,7 @@ Il voit donc d'abord les mêmes avions et les mêmes unités que le camp choisi 
 
 La carte d'une campagne suit la sauvegarde : un avion y avance par bonds d'une minute environ.
 Les pilotes, les contrôleurs et les game masters ont un bouton de plus dans la barre du haut : **Temps réel** (une antenne).
-Sur la carte d'un serveur, il est déjà allumé quand la page s'ouvre.
+Sur la carte d'un serveur, et avec le profil **Contrôleur**, il s'allume tout seul quand la page s'ouvre.
 Un pilote ne voit que ce que sa vue montre : son camp, les pilotes humains des deux camps et les unités ennemies détectées.
 
 Allumé, il demande à la mission d'envoyer :

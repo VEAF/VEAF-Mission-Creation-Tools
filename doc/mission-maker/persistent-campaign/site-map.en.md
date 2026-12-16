@@ -46,10 +46,12 @@ It shows what happens live, and nothing else: no zones, no front, no convoys, no
 **What you see on it**, when you are a [pilot on this server](#who):
 
 - every human pilot in flight, of both sides;
-- the AI aircraft, the ground units and the ships of the blue side;
-- the enemy units the blue radars detect;
-- the airfields the blue side holds (see [Airfields](#airfields));
-- the blue controllers' tactical notes.
+- the AI aircraft, the ground units and the ships of your side;
+- the enemy units your side's radars detect;
+- the airfields your side holds (see [Airfields](#airfields));
+- the control zones and the tactical notes of your side's controllers.
+
+Your side is the one of your slot (see [The map's side](#map-side)).
 
 A visitor sees neither aircraft nor units.
 
@@ -57,13 +59,40 @@ A visitor sees neither aircraft nor units.
 
 - Real time switches itself on, except for a visitor, who may not use it.
 - The map opens on your real level, not on the Public profile.
-- The map is the blue side's, even if you fly red.
-  Only a controller and a game master can [switch to red](../../pilot/map-controller.en.md#side).
+- The map follows the side of your slot (see [The map's side](#map-side)).
 - The right column has only the **Pilots**, **Notes** (except for a visitor) and **Marks** panels, and **Radar** when the radar is on.
 
 An enemy pilot's fuel and weapons never show, except to a game master.
 
-**Tactical notes.**
+### The map's side {#map-side}
+
+On a server's map, a pilot sees the map of the side they fly for.
+The top bar says which: "Side: Blue" or "Side: Red".
+
+| Where you are on that server | Your map |
+|---|---|
+| In a red slot | red |
+| In a blue slot | blue |
+| A spectator, or with no slot yet | blue |
+| Not connected to the server | blue |
+| Your DCS account is not linked to your website account | blue |
+
+When you change slot, the map changes side within a few seconds, without reloading the page, and a message says so.
+The units, the notes and the open sheets of the former side go away.
+
+A pilot does not choose their side on the map.
+A controller and a game master [do](../../pilot/map-controller.en.md#side).
+
+If a campaign runs on the server, the map is its players' side, whatever your slot.
+
+**To link your DCS account:**
+
+1. Type `/linkme` on the VEAF Discord, and follow the bot's answer.
+2. Sign in to the website with Discord.
+3. Wait: the website makes the link by itself, within about an hour.
+
+### Tactical notes {#map-notes}
+
 A controller can drop a note on the map: a target to attack, a position to defend, a plain text.
 The **Tactical notes** layer shows them, and the **Notes** panel lists them.
 A click on a note of the list centres the map on it.
@@ -95,7 +124,7 @@ From left to right:
 - on a campaign, the save history, for the game master and the administrators;
 - the data freshness;
 - the language;
-- the side, blue or red, on a server's map, for controllers and game masters;
+- the side, blue or red, on a server's map: a pilot reads it, a controller and a game master choose it;
 - the profile, when your account offers several;
 - the widen button.
 

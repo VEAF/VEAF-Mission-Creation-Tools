@@ -62,7 +62,9 @@ Ce que chacun peut faire :
 ## Choisir son camp {#side}
 
 Sur la carte d'un serveur, la liste **Camp**, dans la barre du haut, propose **Bleu** et **Rouge**.
-Elle est sur Bleu à chaque ouverture.
+Elle est sur Bleu à chaque ouverture, quel que soit votre slot.
+
+Un pilote n'a pas cette liste : sa carte suit [le camp de son slot](../mission-maker/persistent-campaign/site-map.md#map-side).
 
 Le camp choisi décide de ce que vous voyez :
 
@@ -264,7 +266,7 @@ L'outil **Zones de contrôle** est en bas au milieu de la carte.
 
 La zone s'affiche en violet, en pointillés, avec son nom.
 Les pilotes la voient aussi ; les visiteurs, non.
-Sur la carte d'un serveur, une zone rouge n'est vue que des contrôleurs et des game masters.
+Sur la carte d'un serveur, un pilote ne voit que les zones de son camp.
 
 **Modifier une zone.**
 Cliquez dessus : l'outil, en bas de la carte, dit qui l'a tracée et propose **Renommer**, **Déplacer** et **Supprimer**.
@@ -309,8 +311,8 @@ Elle existe sur la carte d'un serveur ; sur une campagne, les [tâches du game m
 5. Lisez la réponse : elle dit si la note est aussi sur la carte F10.
 
 Les pilotes de votre camp lisent la note sur la carte F10.
-Une note bleue se lit aussi sur le site.
-Une note rouge, non : sur le site, un pilote n'a que la carte du camp bleu.
+Ils la lisent aussi sur le site, tant qu'ils ont un slot dans ce camp.
+Sans slot, un pilote a la carte du camp bleu : il lit donc les notes bleues.
 L'IA n'en fait rien : une note « Attaquer » n'envoie personne.
 
 **Si la réponse dit que la note n'est que sur le site**, la mission ne peut pas l'afficher : le serveur est arrêté ou doit être relancé, la mission est trop ancienne, ou une campagne tourne.

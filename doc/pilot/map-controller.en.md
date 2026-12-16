@@ -64,7 +64,9 @@ What each role can do:
 ## Choosing your side {#side}
 
 On a server's map, the **Side** list, in the top bar, offers **Blue** and **Red**.
-It is on Blue each time you open the map.
+It is on Blue each time you open the map, whatever your slot.
+
+A pilot does not have this list: their map follows [the side of their slot](../mission-maker/persistent-campaign/site-map.en.md#map-side).
 
 The chosen side decides what you see:
 
@@ -266,7 +268,7 @@ The **Control zones** tool is at the bottom middle of the map.
 
 The zone shows in violet, dashed, with its name.
 Pilots see it too; visitors do not.
-On a server's map, only controllers and game masters see a red zone.
+On a server's map, a pilot sees only the zones of their side.
 
 **Changing a zone.**
 Click it: the tool, at the bottom of the map, says who drew it and offers **Rename**, **Move** and **Delete**.
@@ -312,8 +314,8 @@ It exists on a server's map; on a campaign, the [game master's tasks](../mission
 5. Read the answer: it says whether the note is on the F10 map too.
 
 Your side's pilots read the note on the F10 map.
-A blue note is read on the website too.
-A red one is not: on the website, a pilot has only the blue side's map.
+They read it on the website too, as long as they hold a slot on that side.
+With no slot, a pilot gets the blue side's map, so they read the blue notes.
 The AI does nothing with it: an "Attack" note sends nobody.
 
 **If the answer says the note is on the website only**, the mission cannot show it: the server is stopped or must be restarted, the mission is too old, or a campaign is running.

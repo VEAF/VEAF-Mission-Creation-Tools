@@ -46,10 +46,12 @@ Elle montre le direct, et rien d'autre : pas de zones, pas de front, pas de conv
 **Ce que vous y voyez**, si vous êtes [pilote sur ce serveur](#who) :
 
 - tous les pilotes humains en vol, des deux camps ;
-- les avions IA, les unités au sol et les navires du camp bleu ;
-- les unités ennemies que les radars bleus détectent ;
-- les aérodromes que tient le camp bleu (voir [Les aérodromes](#airfields)) ;
-- les notes tactiques des contrôleurs bleus.
+- les avions IA, les unités au sol et les navires de votre camp ;
+- les unités ennemies que les radars de votre camp détectent ;
+- les aérodromes que tient votre camp (voir [Les aérodromes](#airfields)) ;
+- les zones de contrôle et les notes tactiques des contrôleurs de votre camp.
+
+Votre camp est celui de votre slot (voir [Le camp de la carte](#map-side)).
 
 Un visiteur n'y voit ni avion ni unité.
 
@@ -57,13 +59,40 @@ Un visiteur n'y voit ni avion ni unité.
 
 - Le temps réel s'allume tout seul, sauf pour un visiteur, qui n'y a pas droit.
 - La carte s'ouvre sur votre niveau réel, et non sur le profil Public.
-- La carte est celle du camp bleu, même si vous volez côté rouge.
-  Seuls un contrôleur et un game master peuvent [passer côté rouge](../../pilot/map-controller.md#side).
+- La carte suit le camp de votre slot (voir [Le camp de la carte](#map-side)).
 - La colonne de droite n'a que les panneaux **Pilotes**, **Notes** (sauf pour un visiteur), **Repères**, et **Radar** quand le radar est allumé.
 
 Le carburant et l'armement d'un pilote ennemi ne s'affichent jamais, sauf pour un game master.
 
-**Les notes tactiques.**
+### Le camp de la carte {#map-side}
+
+Sur la carte d'un serveur, un pilote voit la carte du camp pour lequel il vole.
+La barre du haut dit lequel : « Camp : Bleu » ou « Camp : Rouge ».
+
+| Votre situation sur ce serveur | Votre carte |
+|---|---|
+| Vous êtes dans un slot rouge | rouge |
+| Vous êtes dans un slot bleu | bleue |
+| Vous êtes spectateur, ou vous n'avez pas encore de slot | bleue |
+| Vous n'êtes pas connecté au serveur | bleue |
+| Votre compte DCS n'est pas lié à votre compte du site | bleue |
+
+Vous changez de slot : la carte change de camp en quelques secondes, sans recharger la page, et un message le dit.
+Les unités, les notes et les fiches ouvertes de l'ancien camp disparaissent.
+
+Un pilote ne choisit pas son camp sur la carte.
+Un contrôleur et un game master, eux, [le choisissent](../../pilot/map-controller.md#side).
+
+Si une campagne tourne sur le serveur, la carte est celle du camp de ses joueurs, quel que soit votre slot.
+
+**Pour lier votre compte DCS :**
+
+1. Tapez `/linkme` sur le Discord VEAF, et suivez la réponse du bot.
+2. Connectez-vous au site avec Discord.
+3. Attendez : le site fait le lien tout seul, en une heure environ.
+
+### Les notes tactiques {#map-notes}
+
 Un contrôleur peut poser une note sur la carte : un objectif à attaquer, une position à défendre, un simple texte.
 La couche **Notes tactiques** les montre, et le panneau **Notes** en donne la liste.
 Un clic sur une note de la liste centre la carte dessus.
@@ -95,7 +124,7 @@ De gauche à droite :
 - sur une campagne, l'historique des sauvegardes, pour le game master et les administrateurs ;
 - la fraîcheur des données ;
 - la langue ;
-- le camp, bleu ou rouge, sur la carte d'un serveur, pour les contrôleurs et les game masters ;
+- le camp, bleu ou rouge, sur la carte d'un serveur : un pilote le lit, un contrôleur et un game master le choisissent ;
 - le profil, si votre compte en propose plusieurs ;
 - le bouton d'agrandissement.
 

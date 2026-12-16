@@ -214,9 +214,30 @@ Une zone qui ne convient pas est refusée, avec la raison.
 | Défense, sans `minutes` | une attaque ennemie a visé la zone, puis plus aucun convoi ennemi ne la vise | 300 |
 | Libre, sur un groupe ennemi | le groupe est détruit | 200 |
 | Libre, sur un groupe ami (une escorte) | le game master la clôt lui-même : la perte du groupe ne se paie pas | 200 |
-| Libre, en un point | le game master la clôt avec `_task close, id <n>, paid` | 200 |
+| Libre, en un point | le game master la clôt avec `_task close, id <n>, paid`, ou [depuis la carte](#close-from-map) | 200 |
 
 La récompense va au camp des joueurs, comme celle des autres tâches.
+
+### Terminer une tâche depuis la carte {#close-from-map}
+
+Le game master termine aussi ses tâches depuis la carte du site, sans marqueur.
+
+1. Choisissez le profil **Maître de jeu**.
+2. Cliquez sur l'icône de la tâche : le panneau **Missions** s'ouvre dessus.
+   Une tâche sans lieu, comme une supériorité aérienne, n'a pas d'icône : ouvrez le panneau vous-même.
+3. Cliquez sur **Supprimer** pour l'annuler sans rien verser, ou sur **Terminer et payer** pour verser sa récompense.
+4. Confirmez.
+
+La mission termine la tâche tout de suite.
+Sur la carte, la tâche reste grisée jusqu'à la sauvegarde suivante, deux minutes au plus tant que le serveur tourne.
+Si le serveur est en pause ou arrêté, elle reste grisée jusqu'à ce qu'il reprenne.
+« Peut-être déjà close » veut dire que la mission a refusé ou n'a pas répondu : attendez la sauvegarde suivante.
+Si la tâche est toujours ouverte, ses boutons reviennent.
+
+Seules les tâches du game master ont ces boutons, jamais celles que la campagne tire d'elle-même.
+
+### Ce que deviennent les tâches {#task-life}
+
 Une défense dont la zone est perdue est retirée, sans récompense.
 Le marqueur d'une tâche sur un groupe suit le groupe quand il s'éloigne de plus d'un kilomètre.
 

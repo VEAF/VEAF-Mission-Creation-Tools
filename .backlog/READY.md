@@ -8,10 +8,6 @@ Lots written up and ready to take.
 
 The map gets a « Contrôleur » profile between Pilote and Maître de jeu: the same data as a pilot, with the controlling tools, its own layers, and real time and radar on at opening. Nothing is taken from the pilots. Decided by David (2026-12-16).
 
-### [FEAT-SITAC-PILOT-SIDE-BY-SLOT](FEAT-SITAC-PILOT-SIDE-BY-SLOT/PRD.md) · ⬜
-
-On a server's live map, a pilot in a red slot gets the red side's map instead of blue's: the bot gives his side by UCID, the website imposes it. Option B, decided by David (2026-12-16).
-
 ### [FIX-CONVERT-V5-CHANNEL](FIX-CONVERT-V5-CHANNEL/PRD.md) · ⬜
 
 `convert-v5` run on The Channel Open Training (2026-12-15) silently dropped the QRA and a combat mission, kept dead code, enabled modules v5 never loaded, gave warbirds radio presets their radios cannot tune, and four smaller defects. Each fixed by hand in the Channel repository, which is the reference. Asked by David (2026-12-15).

@@ -46,10 +46,12 @@ Elle montre le direct, et rien d'autre : pas de zones, pas de front, pas de conv
 **Ce que vous y voyez**, si vous êtes [pilote sur ce serveur](#who) :
 
 - tous les pilotes humains en vol, des deux camps ;
-- les avions IA, les unités au sol et les navires du camp bleu ;
-- les unités ennemies que les radars bleus détectent ;
-- les aérodromes que tient le camp bleu (voir [Les aérodromes](#airfields)) ;
-- les notes tactiques des contrôleurs bleus.
+- les avions IA, les unités au sol et les navires de votre camp ;
+- les unités ennemies que les radars de votre camp détectent ;
+- les aérodromes que tient votre camp (voir [Les aérodromes](#airfields)) ;
+- les zones de contrôle et les notes tactiques des contrôleurs de votre camp.
+
+Votre camp est celui de votre slot (voir [Le camp de la carte](#map-side)).
 
 Un visiteur n'y voit ni avion ni unité.
 
@@ -57,13 +59,40 @@ Un visiteur n'y voit ni avion ni unité.
 
 - Le temps réel s'allume tout seul, sauf pour un visiteur, qui n'y a pas droit.
 - La carte s'ouvre sur votre niveau réel, et non sur le profil Public.
-- La carte est celle du camp bleu, même si vous volez côté rouge.
-  Seuls un contrôleur et un game master peuvent [passer côté rouge](../../pilot/map-controller.md#side).
+- La carte suit le camp de votre slot (voir [Le camp de la carte](#map-side)).
 - La colonne de droite n'a que les panneaux **Pilotes**, **Notes** (sauf pour un visiteur), **Repères**, et **Radar** quand le radar est allumé.
 
 Le carburant et l'armement d'un pilote ennemi ne s'affichent jamais, sauf pour un game master.
 
-**Les notes tactiques.**
+### Le camp de la carte {#map-side}
+
+Sur la carte d'un serveur, un pilote voit la carte du camp pour lequel il vole.
+La barre du haut dit lequel : « Camp : Bleu » ou « Camp : Rouge ».
+
+| Votre situation sur ce serveur | Votre carte |
+|---|---|
+| Vous êtes dans un slot rouge | rouge |
+| Vous êtes dans un slot bleu | bleue |
+| Vous êtes spectateur, ou vous n'avez pas encore de slot | bleue |
+| Vous n'êtes pas connecté au serveur | bleue |
+| Votre compte DCS n'est pas lié à votre compte du site | bleue |
+
+Vous changez de slot : la carte change de camp en quelques secondes, sans recharger la page, et un message le dit.
+Les unités, les notes et les fiches ouvertes de l'ancien camp disparaissent.
+
+Un pilote ne choisit pas son camp sur la carte.
+Un contrôleur et un game master, eux, [le choisissent](../../pilot/map-controller.md#side).
+
+Si une campagne tourne sur le serveur, la carte est celle du camp de ses joueurs, quel que soit votre slot.
+
+**Pour lier votre compte DCS :**
+
+1. Tapez `/linkme` sur le Discord VEAF, et suivez la réponse du bot.
+2. Connectez-vous au site avec Discord.
+3. Attendez : le site fait le lien tout seul, en une heure environ.
+
+### Les notes tactiques {#map-notes}
+
 Un contrôleur peut poser une note sur la carte : un objectif à attaquer, une position à défendre, un simple texte.
 La couche **Notes tactiques** les montre, et le panneau **Notes** en donne la liste.
 Un clic sur une note de la liste centre la carte dessus.
@@ -95,7 +124,7 @@ De gauche à droite :
 - sur une campagne, l'historique des sauvegardes, pour le game master et les administrateurs ;
 - la fraîcheur des données ;
 - la langue ;
-- le camp, bleu ou rouge, sur la carte d'un serveur, pour les contrôleurs et les game masters ;
+- le camp, bleu ou rouge, sur la carte d'un serveur : un pilote le lit, un contrôleur et un game master le choisissent ;
 - le profil, si votre compte en propose plusieurs ;
 - le bouton d'agrandissement.
 
@@ -146,7 +175,8 @@ Les couches possibles :
 | Convois, Ravitaillement | [Les convois](#convoys), et le panneau Ravitaillement |
 | Unités, Avions ennemis, Menaces | [Les unités](#units), [Les menaces](#threats) |
 | Pertes | [Les pertes](#losses) |
-| Impacts, Armes en vol | pour le game master (voir [Les armes en vol et les impacts](../../pilot/map-controller.md#weapons)) |
+| Armes en vol | sur une campagne, en temps réel : celles de votre camp, ou toutes pour le game master (voir [Les armes en vol et les impacts](../../pilot/map-controller.md#weapons)) |
+| Impacts | sur une campagne, pour le game master (voir [Les armes en vol et les impacts](../../pilot/map-controller.md#weapons)) |
 | Soutien, Joueurs, Pilotes éjectés, Missions, Bullseye | [Le soutien, les joueurs, les éjectés](#support-players) |
 | Zones de contrôle, Notes tactiques | tracées par les contrôleurs (voir [Les zones de contrôle](../../pilot/map-controller.md#control-zones) et [Les notes tactiques](../../pilot/map-controller.md#notes)) |
 | Aérodromes | [Les aérodromes](#airfields) |
@@ -269,11 +299,13 @@ Un clic ouvre le panneau de coordonnées, avec le type, depuis quand l'unité es
 Une unité de garnison détruite reste grise d'une soirée à l'autre, jusqu'à ce qu'une livraison la remette en état : elle reprend alors sa couleur.
 Un véhicule de convoi ou un avion détruit ne reste que jusqu'à la fin de la mission en cours.
 
-Le curseur **Pertes depuis**, en bas à droite de la carte, ne garde que les pertes récentes : aucune, 15 min, 30 min, 1 h, 2 h, 6 h, 24 h, ou toujours.
+Le curseur **Pertes et impacts depuis**, en bas à droite de la carte, ne garde que les pertes et les impacts récents : aucune, 15 min, 30 min, 1 h, 2 h, 6 h, 24 h, ou toujours.
 « Toujours » est le réglage par défaut : il montre tout ce que la sauvegarde garde encore, donc pas plus loin que les règles ci-dessus.
-Une perte dont l'heure n'est pas connue n'apparaît qu'à « toujours ».
+Une perte ou un impact dont l'heure n'est pas connue n'apparaît qu'à « toujours ».
+Ce qui devient trop vieux disparaît tout seul, sans attendre la sauvegarde suivante.
+Le curseur s'affiche dès que votre vue contient une perte ou un impact, même si leur couche est décochée.
 Le navigateur retient la position du curseur, comme le fond de carte et les couches masquées.
-La carte d'une copie, dans l'historique des sauvegardes, n'a pas de curseur : elle montre toutes les pertes de la copie, datées depuis l'heure de la copie.
+La carte d'une copie, dans l'historique des sauvegardes, n'a pas de curseur : elle montre toutes les pertes et tous les impacts de la copie, datés depuis l'heure de la copie.
 
 ### Le soutien, les joueurs, les éjectés {#support-players}
 
@@ -353,7 +385,7 @@ Il donne :
 
 - ses coordonnées, dans le format choisi dans les réglages ;
 - son MGRS, quand la sauvegarde le contient (zones et unités) : c'est la chaîne que DCS a écrite, sans conversion ;
-- son altitude pour un avion, ou l'élévation du terrain pour le reste, en pieds et en mètres ;
+- son altitude pour un avion, ou l'élévation du terrain pour le reste, en pieds et en mètres (la [fiche radar](../../pilot/map-controller.md#flight-level), elle, donne un niveau de vol) ;
 - le bouton **Radio**, dans certains cas (voir [La radio sur le site](../../pilot/web-radio.md#map-radio)).
 
 Un clic sur une ligne copie sa valeur dans le presse-papiers.
@@ -415,7 +447,7 @@ La roue dentée ouvre les réglages :
 
 - **Coordonnées** : le format des coordonnées (voir plus haut) ;
 - **Vitesse de croisière de la règle** : en nœuds, 250 par défaut ;
-- **Distances** : l'unité qui vient en premier, nautiques (par défaut) ou kilomètres. Elle choisit aussi l'unité de vitesse du vent qui vient en premier : les nœuds avec les nautiques, les m/s avec les kilomètres.
+- **Distances** : l'unité qui vient en premier, nautiques (par défaut) ou kilomètres. Elle choisit aussi l'unité de vitesse du vent qui vient en premier : les nœuds avec les nautiques, les m/s avec les kilomètres. Sur le radar, l'altitude d'un avion est un niveau de vol avec les nautiques, en mètres avec les kilomètres.
 
 Quand le temps réel est allumé, une section **Radar** s'y ajoute (voir [Régler le radar](../../pilot/map-controller.md#radar-settings)).
 
@@ -430,7 +462,7 @@ Dans chaque panneau, un clic sur une ligne centre la carte sur l'objet.
 | Bouton | Panneau | Ce qu'il contient |
 |---|---|---|
 | Objectifs | Objectifs | les zones de chaque camp, avec leur garnison en pourcentage et une capture en cours ; chaque colonne se trie |
-| Missions | Missions | les missions proposées : sorte, zone visée, récompense en crédits ; pour une tâche du game master, son ordre, et le temps qui reste à une défense |
+| Missions | Missions | les missions proposées : sorte, zone visée, récompense en crédits ; pour une tâche du game master, son ordre, et le temps qui reste à une défense ; avec le profil **Maître de jeu**, les boutons **Supprimer** et **Terminer et payer** sur ses tâches |
 | Campagne | Campagne : boutique et ordres | le menu de campagne des joueurs : crédits, boutique, améliorations, ordres d'assaut (pilote et au-dessus, voir plus bas) |
 | Pilotes | Pilotes et classement | les joueurs en vol, le tableau d'honneur, puis le classement de la campagne |
 | Éjectés | Pilotes éjectés | les pilotes qui attendent un sauvetage, leur position, et les crédits que l'éjection leur a coûtés |
@@ -479,6 +511,9 @@ Un visiteur ne voit rien de tout ça : la barre du haut lui dit comment entrer :
 Un champ, en bas du menu, accepte n'importe quelle autre commande de marqueur VEAF.
 Échap ou un clic ailleurs sur la carte ferme le menu.
 
+**Un clic sur l'icône d'une tâche du game master**, avec le profil **Maître de jeu**, ouvre le panneau **Missions** sur cette tâche.
+Il y termine sa tâche, avec ou sans récompense (voir [Terminer une tâche depuis la carte](admin.md#close-from-map)).
+
 **Le panneau Campagne**, sur une campagne seulement, reprend le menu de campagne des joueurs :
 
 - les crédits du camp ;
@@ -520,8 +555,8 @@ Sur une campagne :
 | Profil | Qui | Ce qu'il voit |
 |---|---|---|
 | Public | tout le monde, même sans compte | les zones, le front, le territoire, les liaisons, les convois, les joueurs en vol, le soutien, les missions, les éjectés, le classement ; les crédits et le stock de votre camp seulement |
-| Pilote | un pilote de la campagne, un contrôleur | en plus : les unités de votre camp, les unités ennemies **détectées**, ce que votre camp sait des zones ennemies (renseignée ou détectée, composition), le ravitaillement de votre camp, le temps réel et le radar |
-| Maître de jeu | rôle « game master » de campagne | tout : les unités ennemies non détectées, le ravitaillement et les ressources de l'ennemi, la raison du réveil des zones, les armes en vol et les impacts |
+| Pilote | un pilote de la campagne, un contrôleur | en plus : les unités de votre camp, les unités ennemies **détectées**, ce que votre camp sait des zones ennemies (renseignée ou détectée, composition), le ravitaillement de votre camp, le temps réel, le radar et les armes en vol de votre camp |
+| Maître de jeu | rôle « game master » de campagne | tout : les unités ennemies non détectées, le ravitaillement et les ressources de l'ennemi, la raison du réveil des zones, les armes en vol des deux camps et les impacts |
 
 Sur la carte d'un serveur, les mêmes profils s'appliquent à ce que cette carte montre (voir [La carte temps réel d'un serveur](#server-map)).
 
@@ -589,7 +624,7 @@ Il est ouvert à tous ceux qui ont le temps réel, pilotes compris, et ne montre
 
 Chaque avion prend alors son cap, un vecteur vitesse, une traînée et une étiquette.
 Un clic sur un avion ouvre sa fiche radar.
-Une ligne BRAA donne le relèvement et la distance d'un avion à un autre.
+Une ligne BRAA donne le relèvement et la distance d'un symbole de la carte à un autre : avion, unité, aérodrome, repère…
 Le panneau **Radar** donne la liste des contacts et les filtres.
 
 Le mode d'emploi complet est dans [Lire le radar](../../pilot/map-controller.md#radar) et [Mesurer un BRAA](../../pilot/map-controller.md#braa).

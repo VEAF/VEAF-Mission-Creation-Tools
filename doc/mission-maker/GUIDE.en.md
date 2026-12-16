@@ -52,6 +52,9 @@ Every mission built with VMCT has its live map on the VEAF website, campaign or 
 **The mission maker has nothing to configure.**
 A mission built with too old a version of VMCT sends nothing: the map says so in a banner, and rebuilding the mission is enough.
 
+Each pilot sees the map of their slot's side (see [The map's side](persistent-campaign/site-map.en.md#map-side)).
+The mission needs nothing for it: the server's bot gives the side.
+
 Your group names tell the other side nothing: an enemy is named by its type, and only the game master reads its group's name.
 
 What the map costs the mission:

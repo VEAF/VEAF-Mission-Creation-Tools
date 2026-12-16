@@ -1,6 +1,6 @@
 # 05 — The impacts of the weapons DCS cannot name
 
-Status: ⬜ ready
+Status: ✅ done
 Type: feature
 Repositories: VMCT, then `VEAF/website-2026` for the text
 
@@ -28,3 +28,14 @@ David, 2026-12-16: « Oui, ajoute » to showing these impacts with « arme incon
 ## Done when
 
 Lua tests replay the events above: one impact per strike, none for a gun, a collision or a followed weapon. The documentation says why such a weapon is not seen in flight.
+
+## Found in the logs, 2026-12-16
+
+Item 3 was wrong on one point: a **player's** gun hit does not name its gun (M-61, Campagne server, 2026-12-12); only an AI's does.
+`S_EVENT_SHOOTING_START` and `S_EVENT_SHOOTING_END` tell it apart.
+
+Item 4 matters more than expected: some hits of stock missiles (AGM-65F, AGM-65D, AIM-120C) and every hit of a CBU-97's submunitions have no weapon either.
+They give their target to the weapon the mission follows, whose impact had none until now.
+
+No collision was found in the logs read (Campagne, Private 1, Public 1).
+It is left out by distance: a shooter less than 100 m from what it hits.

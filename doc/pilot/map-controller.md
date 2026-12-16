@@ -380,6 +380,9 @@ Sur une campagne, avec le profil **Maître de jeu**, deux couches de plus montre
 - **Impacts** : le point de chute de chaque arme, dans la couleur du tireur.
   Cette couche vient de la sauvegarde, donc elle a environ une minute de retard.
 
+Une arme d'un mod que le serveur n'a pas n'apparaît jamais en vol, car DCS ne signale pas son tir au serveur.
+Quand elle touche quelque chose, son impact apparaît avec le nom « Arme inconnue ».
+
 Un clic donne le camp, la sorte d'arme et le tireur ; pour un impact, ce qui a été touché et depuis quand.
 Les pilotes et les contrôleurs n'ont pas ces couches : un tir visible trahirait un tireur que personne n'a détecté.
 

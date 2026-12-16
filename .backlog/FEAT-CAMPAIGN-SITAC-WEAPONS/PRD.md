@@ -24,7 +24,7 @@ Precondition met on 2026-12-14: David used the real time and the radar on the Ca
 ## Known limits (said to David, accepted)
 
 - At 1 s, a fast missile is a few spaced points; a MANPADS or a short AAA shot may show once or not at all. A guided bomb or a long-range missile reads well.
-- Cluster submunitions raise no event: only the dispenser shows.
+- Cluster submunitions are not followed: only the dispenser shows.
 
 ## Scope (three repositories, in order)
 

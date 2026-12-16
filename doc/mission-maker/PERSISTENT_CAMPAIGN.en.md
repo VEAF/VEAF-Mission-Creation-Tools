@@ -603,10 +603,10 @@ A weapon ends when DCS no longer has it: it hit something, reached the ground, o
 | `elevation` | number | the terrain elevation at that place, in metres |
 | `at` | number | the simulation time the mission saw the weapon gone, in seconds |
 | `time` | number | the real time of the impact, in seconds since 1970 (UTC); absent when the DCS scripting environment gives no `os` |
-| `firedAt` | number | the simulation time of the shot, in seconds |
-| `type` | string | the weapon's DCS type (`AGM_88`) |
+| `firedAt` | number | the simulation time of the shot, in seconds; absent for an [unknown weapon](#unknown-weapons) |
+| `type` | string | the weapon's DCS type (`AGM_88`); absent for an unknown weapon |
 | `name` | string | its display name (`AGM-88C HARM`); absent when DCS gives none |
-| `category` | string | `missile`, `bomb` or `rocket` |
+| `category` | string | `missile`, `bomb`, `rocket`, or `unknown` for an unknown weapon |
 | `shooter` | string | the name of the player who fired, else the name of the unit |
 | `shooterType` | string | the shooter's type (`F-16C_50`) |
 | `side` | string | the shooter's side, `blue` or `red` |
@@ -615,13 +615,26 @@ A weapon ends when DCS no longer has it: it hit something, reached the ground, o
 
 What the mission follows:
 
-- Missiles, bombs and rockets. Shells, gun bursts and torpedoes are left out. Cluster submunitions raise no event: only the dispenser shows.
+- Missiles, bombs and rockets. Shells, gun bursts and torpedoes are left out. Cluster submunitions are not followed: only the dispenser shows, and it keeps the first target they hit.
 - The rockets one aircraft fires less than `shots.salvo_seconds` (1 s) apart are one salvo: one weapon, the first rocket, with their `count`. A pod of 19 rockets is one impact.
 - The mission looks at the weapons in flight every `shots.poll_seconds` (1 s). A weapon that hit nothing ends where it was last seen, up to one look before its end: a fast missile can end some hundred metres further.
 - At most `shots.max_in_flight` (100) weapons are followed at once: a new one beyond that is not followed. At most `shots.max_impacts` (300) impacts are kept, the latest.
 - The impacts stay until the end of the running mission, never from one mission to the next, like the convoy and aircraft wrecks. They are recorded with or without the [real time](#realtime).
 
 Which view sees it, as the bot filters it: the **game master** (`full`) only; the pilot's and the public views carry no `impacts`.
+
+##### An unknown weapon {#unknown-weapons}
+
+A pilot can fire a weapon of a mod the server does not have, an AGM-88F for example.
+DCS then does not tell the server about the shot: the mission cannot follow the weapon, and the map does not show it in flight.
+DCS only tells of the hits, without saying which weapon made them.
+The mission records them as an impact of category `unknown`, at the place of the target hit.
+
+- The hits of one shooter less than 2 s and 150 m apart are one impact.
+- An unknown weapon that hits nothing leaves no impact: DCS says nothing of it.
+- DCS also leaves out the weapon of some hits of a player's stock weapons: a missile, submunitions, the shells of their gun. The mission gives them to the missile or the bomb it follows, and leaves out those of the gun.
+- A hit with no shooter (an explosion nearby) and a collision give no impact. The mission takes a shooter less than 100 m from what it hits for a collision.
+- An unknown weapon that hits while its shooter fires their gun, or less than 5 s after, passes for shells: it leaves no impact.
 
 The next five lists use the **field names of Foothold's save**, so that the sitac shows them as it shows Foothold's.
 They are as fresh as the save: one every `save_seconds` (60 s) of simulation, and none while the server is paused.

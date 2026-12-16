@@ -383,6 +383,9 @@ On a campaign, with the **Game master** profile, two more layers show the shots:
 - **Impacts**: where each weapon came down, in the shooter's colour.
   This layer comes from the save, so it is about a minute late.
 
+A weapon of a mod the server does not have never shows in flight, since DCS does not tell the server about its shot.
+When it hits something, its impact shows under the name "Unknown weapon".
+
 A click gives the side, the kind of weapon and the shooter; for an impact, what it hit and how long ago.
 Pilots and controllers do not have these layers: a visible shot would give away a shooter nobody has detected.
 

@@ -603,10 +603,10 @@ Une arme finit quand DCS ne l'a plus : elle a touché quelque chose, elle est ar
 | `elevation` | nombre | l'altitude du terrain à cet endroit, en mètres |
 | `at` | nombre | le temps de simulation où la mission a vu l'arme disparaître, en secondes |
 | `time` | nombre | l'heure réelle de l'impact, en secondes depuis 1970 (UTC) ; absent quand l'environnement de script de DCS ne donne pas `os` |
-| `firedAt` | nombre | le temps de simulation du tir, en secondes |
-| `type` | texte | le type DCS de l'arme (`AGM_88`) |
+| `firedAt` | nombre | le temps de simulation du tir, en secondes ; absent pour une [arme inconnue](#unknown-weapons) |
+| `type` | texte | le type DCS de l'arme (`AGM_88`) ; absent pour une arme inconnue |
 | `name` | texte | son nom affiché (`AGM-88C HARM`) ; absent quand DCS n'en donne pas |
-| `category` | texte | `missile`, `bomb` ou `rocket` |
+| `category` | texte | `missile`, `bomb`, `rocket`, ou `unknown` pour une arme inconnue |
 | `shooter` | texte | le nom du joueur qui a tiré, sinon le nom de l'unité |
 | `shooterType` | texte | le type du tireur (`F-16C_50`) |
 | `side` | texte | le camp du tireur, `blue` ou `red` |
@@ -615,13 +615,26 @@ Une arme finit quand DCS ne l'a plus : elle a touché quelque chose, elle est ar
 
 Ce que la mission suit :
 
-- Les missiles, les bombes et les roquettes. Les obus, les rafales de canon et les torpilles n'y sont pas. Les sous-munitions d'une bombe à sous-munitions ne lèvent aucun événement : seul le conteneur apparaît.
+- Les missiles, les bombes et les roquettes. Les obus, les rafales de canon et les torpilles n'y sont pas. Les sous-munitions d'une bombe à sous-munitions ne sont pas suivies : seul le conteneur apparaît, et il garde la première cible qu'elles touchent.
 - Les roquettes qu'un même appareil tire à moins de `shots.salvo_seconds` (1 s) d'écart forment une salve : une seule arme, la première roquette, avec leur nombre (`count`). Un panier de 19 roquettes donne un seul impact.
 - La mission regarde les armes en vol toutes les `shots.poll_seconds` (1 s). Une arme qui n'a rien touché finit là où elle a été vue pour la dernière fois, jusqu'à une seconde avant sa fin : un missile rapide peut finir quelques centaines de mètres plus loin.
 - La mission suit au plus `shots.max_in_flight` (100) armes à la fois : au-delà, une nouvelle arme n'est pas suivie. Elle garde au plus `shots.max_impacts` (300) impacts, les plus récents.
 - Les impacts restent jusqu'à la fin de la mission en cours, jamais d'une mission à l'autre, comme les épaves des convois et des avions. Ils sont relevés avec ou sans le [temps réel](#realtime).
 
 Qui la voit, selon le filtre du bot : le **game master** (`full`) seul ; les vues pilote et publique ne portent pas d'`impacts`.
+
+##### Une arme inconnue {#unknown-weapons}
+
+Un pilote peut tirer une arme d'un mod que le serveur n'a pas, par exemple un AGM-88F.
+DCS ne signale alors pas le tir au serveur : la mission ne peut pas suivre l'arme, et la carte ne la montre pas en vol.
+DCS signale seulement les coups au but, sans dire quelle arme a touché.
+La mission en fait un impact de catégorie `unknown`, à la place de la cible touchée.
+
+- Les coups d'un même tireur, à moins de 2 s et de 150 m, font un seul impact.
+- Une arme inconnue qui ne touche rien ne laisse aucun impact : DCS n'en dit rien.
+- DCS ne nomme pas non plus certains coups d'armes ordinaires tirées par un joueur : un missile, des sous-munitions, les obus de son canon. La mission les rattache au missile ou à la bombe qu'elle suit, et ignore ceux du canon.
+- Un coup sans tireur (une explosion voisine) et une collision ne donnent pas d'impact. La mission prend pour une collision un tireur à moins de 100 m de ce qu'il touche.
+- Une arme inconnue qui touche pendant que son tireur tire au canon, ou moins de 5 s après, passe pour des obus : elle ne laisse pas d'impact.
 
 Les cinq listes suivantes reprennent les **noms de champs de la sauvegarde Foothold**, pour que la sitac les affiche comme elle affiche Foothold.
 Elles sont aussi fraîches que la sauvegarde : une toutes les `save_seconds` (60 s) de simulation, et rien pendant une pause du serveur.

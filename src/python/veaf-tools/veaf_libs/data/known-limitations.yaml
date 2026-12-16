@@ -2977,3 +2977,30 @@ limitations:
     A game master sees both sides whatever the mission.
   workaround: |
     Make the mission a campaign, whose `player_side` the map follows; or open the map as a game master.
+- id: hits-without-a-weapon
+  kind: dcs
+  area: scripting
+  title: "A weapon of a mod the server lacks raises no shot, and its hits carry no weapon; some hits of stock weapons carry none either"
+  measured: "2026-12-16"
+  symptom: |
+    On a dedicated server, some `S_EVENT_HIT` give no weapon and no weapon name. No error: a script that reads
+    the weapon of a hit sees nothing. Read in the logs of the VEAF servers, 2026-12-08 to 2026-12-16:
+
+    | What was fired, by a player | Its `shot` | Its `hit` |
+    |---|---|---|
+    | AGM-88F of a mod the server does not have | none | no weapon, some 14 hits on 4 units in 0.8 s (t=6122.2 to 6123.0) |
+    | AGM-65F, AGM-65D, AIM-120C (stock) | named | named for some shots, no weapon for others, 18 to 31 s after the shot |
+    | CBU-97 (stock) | named, the dispenser's | the submunitions': no weapon, 12 to 41 s after the release, over 3 to 6 s |
+    | CBU Mk-20 Rockeye (stock) | named | named, `Mk 118` |
+    | M-61 gun | none; `start shooting` and `end shooting` name it | no weapon, up to 1.5 s after `end shooting` |
+
+    An AI's gun hits name their shell (« 35mm HE »). A secondary explosion gives a hit with neither weapon nor
+    shooter (a ZIL-131 beside the radar, t=6122.238). Not measured: what a collision between two units gives.
+  workaround: |
+    Do not take a hit without a weapon for a mod's weapon. First look for what explains it: a followed weapon of
+    the same shooter near the target, a bomb of theirs that opened in the last 30 s, their gun since its last
+    `S_EVENT_SHOOTING_END`, no shooter at all (`onUnnamedHit` in `veafCampaign.lua`).
+    For a mod's weapon to be seen in flight, the server needs the mod.
+  cost: |
+    AGM-88F fired on an SA-5 site of the campaign showed nowhere on the game master's map, neither in flight nor
+    as an impact; and the impacts of stock missiles lost what they had hit.

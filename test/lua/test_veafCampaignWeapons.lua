@@ -103,6 +103,33 @@ local function hit(fired, target)
   veafCampaign.onWeaponHit({ type = { id = world.event.S_EVENT_HIT, name = "S_EVENT_HIT" }, weapon = fired, dcsTarget = target })
 end
 
+--- A unit of the map at `x` metres north, `z` east, on the ground unless `y` says otherwise.
+local function unitAt(unitName, typeName, side, x, z, player, y)
+  local unit = shooter(unitName, typeName, side, player)
+  unit.getPoint = function()
+    return { x = x, y = y or 0, z = z or 0 }
+  end
+  return unit
+end
+
+--- The S_EVENT_HIT of a weapon DCS gives neither an object nor a name for, at `time`.
+local function unnamedHit(time, target, by, weaponName)
+  dcs_mocks.currentTime = time
+  veafCampaign.onWeaponHit({
+    type = { id = world.event.S_EVENT_HIT, name = "S_EVENT_HIT" },
+    weaponName = weaponName,
+    dcsInitiator = by,
+    dcsTarget = target,
+  })
+end
+
+--- The gun of a unit starts (or stops) firing at `time`.
+local function gun(time, by, stops)
+  dcs_mocks.currentTime = time
+  local name = stops and "S_EVENT_SHOOTING_END" or "S_EVENT_SHOOTING_START"
+  veafCampaign.onGunFire({ type = { id = world.event[name], name = name }, dcsInitiator = by })
+end
+
 TestCampaignWeapons = {}
 
 function TestCampaignWeapons:setUp()
@@ -172,6 +199,7 @@ function TestCampaignWeapons:test_the_shot_and_hit_events_are_listened_to()
   end
   luaunit.assertEquals(events["veafCampaign.onWeaponShot"], { "S_EVENT_SHOT" })
   luaunit.assertEquals(events["veafCampaign.onWeaponHit"], { "S_EVENT_HIT" })
+  luaunit.assertEquals(events["veafCampaign.onGunFire"], { "S_EVENT_SHOOTING_START", "S_EVENT_SHOOTING_END" })
 end
 
 -- ---------------------------------------------------------------------------
@@ -422,6 +450,165 @@ function TestCampaignWeapons:test_a_new_mission_starts_with_no_impact()
   veafCampaign.initialize()
   luaunit.assertEquals(veafCampaign.sitacTable(true).impacts, {})
   luaunit.assertEquals(veafCampaign.weaponsInFlight, {})
+end
+
+-- ---------------------------------------------------------------------------
+-- Hits DCS names no weapon for (ticket 05). The times are those of the Campagne server's logs.
+-- ---------------------------------------------------------------------------
+
+--- The F-16C that fires the mod's missiles, far from what it hits.
+local function harmShooter()
+  return unitAt("Viper 1-1", "F-16C_50", BLUE, 20000, 0, "Zip", 8000)
+end
+
+function TestCampaignWeapons:test_an_unnamed_weapon_is_an_impact_where_it_hit()
+  unnamedHit(6122.209, unitAt("Homs sam-1", "RPC_5N62V", RED, 60000), harmShooter())
+  local impacts = veafCampaign.sitacTable(true).impacts
+  luaunit.assertEquals(#impacts, 1)
+  local impact = impacts[1]
+  luaunit.assertEquals(impact.category, "unknown")
+  luaunit.assertNil(impact.name)
+  luaunit.assertNil(impact.type)
+  luaunit.assertNil(impact.firedAt)
+  luaunit.assertAlmostEquals(impact.lat, 36.6, 1e-9)
+  luaunit.assertEquals(impact.at, 6122.209)
+  luaunit.assertEquals(impact.shooter, "Zip")
+  luaunit.assertEquals(impact.shooterType, "F-16C_50")
+  luaunit.assertEquals(impact.side, "blue")
+  luaunit.assertEquals(impact.count, 1)
+  luaunit.assertEquals(impact.target, { type = "RPC_5N62V", side = "red" })
+end
+
+function TestCampaignWeapons:test_an_empty_weapon_name_is_no_name()
+  unnamedHit(10, unitAt("Homs sam-1", "RPC_5N62V", RED, 60000), harmShooter(), "")
+  luaunit.assertEquals(#veafCampaign.missionImpacts, 1)
+end
+
+function TestCampaignWeapons:test_the_hits_of_one_strike_are_one_impact()
+  local post = unitAt("Homs sam-1", "RPC_5N62V", RED, 60000)
+  local generator = unitAt("Homs sam-2", "generator_5i57", RED, 60040)
+  for _, time in ipairs({ 6122.209, 6122.209, 6122.664, 6122.982 }) do
+    unnamedHit(time, post, harmShooter())
+    unnamedHit(time, generator, harmShooter())
+  end
+  luaunit.assertEquals(#veafCampaign.missionImpacts, 1)
+  luaunit.assertEquals(veafCampaign.missionImpacts[1].target.type, "RPC_5N62V")
+end
+
+function TestCampaignWeapons:test_two_targets_two_shooters_or_two_moments_are_two_strikes()
+  local post = unitAt("Homs sam-1", "RPC_5N62V", RED, 60000)
+  unnamedHit(100, post, harmShooter())
+  unnamedHit(100.5, unitAt("Homs sam-4", "RLS_19J6", RED, 60500), harmShooter())
+  luaunit.assertEquals(#veafCampaign.missionImpacts, 2)
+  unnamedHit(100.5, post, unitAt("Viper 1-2", "F-16C_50", BLUE, 20000, 0, "Paluche", 8000))
+  luaunit.assertEquals(#veafCampaign.missionImpacts, 3)
+  unnamedHit(120, post, harmShooter())
+  luaunit.assertEquals(#veafCampaign.missionImpacts, 4)
+end
+
+function TestCampaignWeapons:test_a_hit_with_no_shooter_is_no_impact()
+  -- the ZIL-131 burning next to the radar, t=6122.238
+  unnamedHit(6122.238, unitAt("Homs sam-3", "ZIL-131 KUNG", RED, 60000), nil)
+  luaunit.assertEquals(veafCampaign.missionImpacts, {})
+end
+
+function TestCampaignWeapons:test_a_named_gun_is_no_impact()
+  unnamedHit(10, harmShooter(), unitAt("Homs aaa-1", "Gepard", RED, 60000), "35mm HE")
+  luaunit.assertEquals(veafCampaign.missionImpacts, {})
+end
+
+function TestCampaignWeapons:test_a_players_gun_run_is_no_impact()
+  -- the M-61 of a player: fires from 6107.22 to 6108.06, its shells hit from 6107.53 to 6108.80
+  local bmp = unitAt("Minakh garrison-1", "BMP-3", RED, 60000)
+  gun(6107.22, harmShooter())
+  unnamedHit(6107.529, bmp, harmShooter())
+  gun(6108.06, harmShooter(), true)
+  unnamedHit(6108.161, bmp, harmShooter())
+  unnamedHit(6108.803, bmp, harmShooter())
+  luaunit.assertEquals(veafCampaign.missionImpacts, {})
+  -- long after it, the same aircraft's missile is one; another aircraft's gun says nothing of it either
+  gun(6200, unitAt("Viper 1-2", "F-16C_50", BLUE, 20000))
+  unnamedHit(6200, bmp, harmShooter())
+  luaunit.assertEquals(#veafCampaign.missionImpacts, 1)
+end
+
+function TestCampaignWeapons:test_a_gun_whose_end_never_came_stops_explaining_hits()
+  gun(100, harmShooter()) -- shot down while it fired: no S_EVENT_SHOOTING_END
+  unnamedHit(400, unitAt("Homs sam-1", "RPC_5N62V", RED, 60000), harmShooter())
+  luaunit.assertEquals(#veafCampaign.missionImpacts, 1)
+end
+
+function TestCampaignWeapons:test_a_collision_is_no_impact()
+  local truck = unitAt("Minakh garrison-1", "Ural-375", RED, 60000)
+  unnamedHit(10, truck, unitAt("Viper 1-1", "F-16C_50", BLUE, 60015, 0, "Zip", 5))
+  luaunit.assertEquals(veafCampaign.missionImpacts, {})
+  -- right above it is not into it
+  unnamedHit(20, truck, unitAt("Viper 1-1", "F-16C_50", BLUE, 60015, 0, "Zip", 3000))
+  luaunit.assertEquals(#veafCampaign.missionImpacts, 1)
+end
+
+function TestCampaignWeapons:test_an_unnamed_hit_gives_the_followed_missile_its_target()
+  -- the AGM-65F fired at 3378.99 and whose hit at 3397.83 had no weapon, then the truck next to it
+  local missile = weapon(7, "AGM_65F", Weapon.Category.MISSILE, 59000, 900, BLUE, "AGM-65F")
+  dcs_mocks.currentTime = 3378.99
+  shot(missile, self.viper)
+  missile:gone()
+  unnamedHit(3397.829, unitAt("Minakh garrison-1", "CHAP_T64BV", RED, 60000), harmShooter())
+  unnamedHit(3397.829, unitAt("Minakh garrison-2", "ZIL-135", RED, 60050), harmShooter())
+  dcs_mocks.runScheduled(3398)
+  luaunit.assertEquals(#veafCampaign.missionImpacts, 1)
+  local impact = veafCampaign.missionImpacts[1]
+  luaunit.assertEquals(impact.category, "missile")
+  luaunit.assertEquals(impact.target.type, "CHAP_T64BV")
+  luaunit.assertAlmostEquals(impact.lat, 36.6, 1e-9)
+end
+
+function TestCampaignWeapons:test_an_unnamed_hit_just_after_the_impact_gives_it_its_target()
+  local missile = weapon(7, "AIM_120C", Weapon.Category.MISSILE, 59900, 900, BLUE)
+  shot(missile, self.viper)
+  missile:gone()
+  dcs_mocks.runScheduled(1)
+  luaunit.assertNil(veafCampaign.missionImpacts[1].target)
+  unnamedHit(1.2, unitAt("Fulcrum", "MiG-29S", RED, 60000, 0, nil, 900), harmShooter())
+  luaunit.assertEquals(#veafCampaign.missionImpacts, 1)
+  luaunit.assertEquals(veafCampaign.missionImpacts[1].target.type, "MiG-29S")
+end
+
+function TestCampaignWeapons:test_the_submunitions_of_a_cluster_bomb_are_no_second_impact()
+  -- the CBU-97 released at 5653.257: its submunitions hit from 5682.19 to 5688.28, with no weapon
+  local bomb = weapon(7, "CBU_97", Weapon.Category.BOMB, 59500, 500, BLUE, "CBU-97")
+  dcs_mocks.currentTime = 5653.257
+  shot(bomb, self.viper)
+  bomb:gone()
+  dcs_mocks.runScheduled(5670)
+  for index, time in ipairs({ 5682.191, 5682.56, 5684.59, 5686.294, 5688.277 }) do
+    unnamedHit(time, unitAt("Minakh garrison-" .. index, "Ural-375", RED, 60000 + index * 100), harmShooter())
+  end
+  luaunit.assertEquals(#veafCampaign.missionImpacts, 1)
+  luaunit.assertEquals(veafCampaign.missionImpacts[1].category, "bomb")
+  luaunit.assertEquals(veafCampaign.missionImpacts[1].target.type, "Ural-375")
+end
+
+function TestCampaignWeapons:test_a_followed_weapon_explains_only_its_shooters_hits_near_it()
+  local flying = weapon(7, "AGM_88", Weapon.Category.MISSILE, 58500, 900, BLUE)
+  shot(flying, self.viper) -- still in flight, 1.5 km short of the target
+  unnamedHit(0.5, unitAt("Homs sam-1", "RPC_5N62V", RED, 60000), harmShooter())
+  luaunit.assertEquals(#veafCampaign.missionImpacts, 1)
+  luaunit.assertNil(veafCampaign.weaponsInFlight[1].target)
+  flying.x = 60000
+  unnamedHit(0.6, unitAt("Homs sam-1", "RPC_5N62V", RED, 60000), unitAt("Viper 1-2", "F-16C_50", BLUE, 20000))
+  luaunit.assertEquals(#veafCampaign.missionImpacts, 2)
+  luaunit.assertNil(veafCampaign.weaponsInFlight[1].target)
+end
+
+function TestCampaignWeapons:test_a_new_mission_forgets_the_strikes_and_the_guns()
+  local post = unitAt("Homs sam-1", "RPC_5N62V", RED, 60000)
+  unnamedHit(10, post, harmShooter())
+  gun(10, unitAt("Viper 1-2", "F-16C_50", BLUE, 20000))
+  veafCampaign.initialize()
+  unnamedHit(10.5, post, harmShooter())
+  unnamedHit(10.5, post, unitAt("Viper 1-2", "F-16C_50", BLUE, 20000))
+  luaunit.assertEquals(#veafCampaign.missionImpacts, 2)
 end
 
 os.exit(luaunit.LuaUnit.run())

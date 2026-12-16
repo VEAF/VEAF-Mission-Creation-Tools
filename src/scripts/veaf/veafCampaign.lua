@@ -7545,6 +7545,34 @@ veafCampaign.weaponLoop = nil
 --- Whether a look at a weapon raised this mission: only the first error is logged.
 veafCampaign.weaponPollFailed = nil
 
+--- DCS gives some hits neither a weapon nor its name (ticket 05): those of a mod's weapon the server does not have, which
+--- raised no S_EVENT_SHOT either; but also, for a player's weapons, those of a stock missile, of a cluster bomb's
+--- submunitions and of his gun. All measured on the VEAF servers, 2026-12-08 to 2026-12-16. Only the first kind is an
+--- impact of its own: the figures below tell it from the others.
+
+--- How long after a followed weapon ended its shooter's unnamed hits near it are still its own, seconds by category. A
+--- cluster bomb ends where it opens: the submunitions of a CBU-97 hit up to 41 s after its release.
+local UNNAMED_HIT_SECONDS = { missile = 3, rocket = 3, bomb = 30, unknown = 2 }
+--- How near a followed weapon its unnamed hits are, metres: one gone was last seen up to a poll earlier (a fast missile
+--- flies 1 km in it), or where a cluster bomb opened; one DCS still gives a position for is at its target.
+local GONE_WEAPON_REACH = 2000
+local PRESENT_WEAPON_REACH = 300
+--- How far from what it first hit a missile still hits something, metres: its blast, or the same unnamed strike.
+local STRIKE_REACH = 150
+--- How long after a gun's last round its shells still hit, seconds; and how long a burst lasts at most, for one whose end
+--- DCS never said (its aircraft was shot down).
+local SHELL_SECONDS = 5
+local BURST_SECONDS = 60
+--- A shooter this near what it hits flew or drove into it, metres: a weapon is fired from farther.
+local COLLISION_DISTANCE = 100
+
+--- The impacts of the last seconds, oldest first, a list of `{ impact, shooterName, category, point, at }`: what explains a
+--- hit DCS names no weapon for. `point` is where it ended, `at` the mission time then (of its last unnamed hit, after one).
+veafCampaign.recentImpacts = {}
+
+--- When each unit last fired its gun, by unit name: `{ at, firing }`, mission seconds.
+veafCampaign.gunFire = {}
+
 --- What identifies a DCS weapon from one event to the next: its object id, the object itself when DCS gives none.
 local function weaponKey(weapon)
   if type(weapon) ~= "table" then
@@ -7577,7 +7605,7 @@ end
 function veafCampaign.recordImpact(tracked)
   local point = tracked.point
   local lat, lon = coord.LOtoLL(point)
-  table.insert(veafCampaign.missionImpacts, {
+  local impact = {
     lat = lat,
     lon = lon,
     mgrs = mgrsOf(lat, lon),
@@ -7594,6 +7622,18 @@ function veafCampaign.recordImpact(tracked)
     side = tracked.side,
     count = tracked.count,
     target = tracked.target,
+  }
+  table.insert(veafCampaign.missionImpacts, impact)
+  local recent = veafCampaign.recentImpacts
+  while recent[1] and impact.at - recent[1].at > UNNAMED_HIT_SECONDS.bomb do
+    table.remove(recent, 1)
+  end
+  table.insert(recent, {
+    impact = impact,
+    shooterName = tracked.shooterName,
+    category = tracked.category,
+    point = point,
+    at = impact.at,
   })
   local cap = veafCampaign.setting("shots", "max_impacts")
   while #veafCampaign.missionImpacts > cap do
@@ -7717,20 +7757,115 @@ function veafCampaign.onWeaponShot(event)
   end
 end
 
---- A weapon hit something (S_EVENT_HIT): a followed one keeps what it hit, its first target, and where the weapon was then.
---- @param event table as veafEventHandler hands it over: `weapon`, `dcsTarget` the target's DCS object, `target` its data
-function veafCampaign.onWeaponHit(event)
-  local tracked = event and veafCampaign.weaponIndex[weaponKey(event.weapon)]
-  if not tracked or tracked.target then
-    return
+--- A gun starts or stops firing (S_EVENT_SHOOTING_START, S_EVENT_SHOOTING_END): what tells its unnamed hits from a
+--- weapon's.
+--- @param event table as veafEventHandler hands it over
+function veafCampaign.onGunFire(event)
+  local name = event and ask(event.dcsInitiator, "getName")
+  if name then
+    veafCampaign.gunFire[name] = { at = timer.getTime(), firing = event.type.id == world.event.S_EVENT_SHOOTING_START }
   end
+end
+
+--- What an S_EVENT_HIT hit, in the `target` shape of an impact.
+local function targetOf(event)
   local object, data = event.dcsTarget, event.target or {}
-  tracked.target = {
+  return {
     type = ask(object, "getTypeName") or data.unitType,
     side = sideNameOf(ask(object, "getCoalition") or data.unitCoalition),
     player = ask(object, "getPlayerName") or data.unitPilotName,
   }
-  tracked.point = pointOf(event.weapon) or pointOf(object) or tracked.point
+end
+
+--- The weapon a hit at `point` that DCS names no weapon for belongs to: the nearest the same shooter has in flight, or had
+--- end in the last seconds.
+--- @return table|nil a `weaponsInFlight` entry, or nil
+--- @return table|nil a `recentImpacts` entry, or nil
+local function weaponBehindHit(shooterName, point, now)
+  local flying, ended, nearest
+  for _, tracked in ipairs(veafCampaign.weaponsInFlight) do
+    if tracked.shooterName == shooterName then
+      local present = weaponPoint(tracked)
+      local reach = present and PRESENT_WEAPON_REACH or GONE_WEAPON_REACH
+      if tracked.target and tracked.category == "missile" then
+        present, reach = nil, STRIKE_REACH
+      end
+      local distance = veafMath.get2DDist(present or tracked.point, point)
+      if distance <= reach and (not nearest or distance < nearest) then
+        flying, nearest = tracked, distance
+      end
+    end
+  end
+  for _, entry in ipairs(veafCampaign.recentImpacts) do
+    if entry.shooterName == shooterName and now - entry.at <= UNNAMED_HIT_SECONDS[entry.category] then
+      local exact = entry.category == "unknown" or (entry.category == "missile" and entry.impact.target)
+      local distance = veafMath.get2DDist(entry.point, point)
+      if distance <= (exact and STRIKE_REACH or GONE_WEAPON_REACH) and (not nearest or distance < nearest) then
+        flying, ended, nearest = nil, entry, distance
+      end
+    end
+  end
+  return flying, ended
+end
+
+--- Whether the gun of a unit explains a hit now: it fires, or fired in the last seconds.
+local function gunExplains(shooterName, now)
+  local gun = veafCampaign.gunFire[shooterName]
+  return gun ~= nil and now - gun.at <= (gun.firing and BURST_SECONDS or SHELL_SECONDS)
+end
+
+--- A hit DCS gives neither a weapon nor its name for: the target of a weapon the mission follows, when one explains it;
+--- nothing for a gun, a collision or an explosion nobody fired (no shooter); else an impact of category `unknown`, one for
+--- all the hits of a strike.
+local function onUnnamedHit(event)
+  local shooter = event.dcsInitiator
+  local shooterName, point = ask(shooter, "getName"), pointOf(event.dcsTarget)
+  if not shooterName or not point then
+    return
+  end
+  local now = timer.getTime()
+  local from = pointOf(shooter)
+  if gunExplains(shooterName, now) or (from and veafMath.vecMag(veafMath.vecSub(from, point)) <= COLLISION_DISTANCE) then
+    return
+  end
+  local flying, ended = weaponBehindHit(shooterName, point, now)
+  if flying then
+    if not flying.target then
+      flying.target, flying.point = targetOf(event), point
+    end
+    return
+  end
+  if ended then
+    ended.impact.target = ended.impact.target or targetOf(event)
+    ended.at = now -- the next hits of the same strike or cluster bomb are counted from this one
+    return
+  end
+  veafCampaign.recordImpact({
+    keys = {},
+    point = point,
+    category = "unknown",
+    shooter = ask(shooter, "getPlayerName") or shooterName,
+    shooterName = shooterName,
+    shooterType = ask(shooter, "getTypeName"),
+    side = sideNameOf(ask(shooter, "getCoalition")),
+    count = 1,
+    target = targetOf(event),
+  })
+end
+
+--- A weapon hit something (S_EVENT_HIT): a followed one keeps what it hit, its first target, and where the weapon was then.
+--- @param event table as veafEventHandler hands it over: `weapon`, `dcsTarget` the target's DCS object, `target` its data
+function veafCampaign.onWeaponHit(event)
+  if event and not event.weapon and (event.weaponName or "") == "" then
+    onUnnamedHit(event)
+    return
+  end
+  local tracked = event and veafCampaign.weaponIndex[weaponKey(event.weapon)]
+  if not tracked or tracked.target then
+    return
+  end
+  tracked.target = targetOf(event)
+  tracked.point = pointOf(event.weapon) or pointOf(event.dcsTarget) or tracked.point
 end
 
 --- The weapons in flight, as the live feed sends them with the players' aircraft: the `players` position shape
@@ -7776,6 +7911,7 @@ function veafCampaign.initialize()
   veafCampaign.missionLosses, veafCampaign.lossNames, veafCampaign.lossKillers = {}, {}, {}
   veafCampaign.lossTimes, veafCampaign.convoyVehicleNames = {}, {}
   veafCampaign.weaponsInFlight, veafCampaign.weaponIndex, veafCampaign.missionImpacts = {}, {}, {}
+  veafCampaign.recentImpacts, veafCampaign.gunFire = {}, {}
   veafCampaign.weaponSeq, veafCampaign.weaponLoop, veafCampaign.weaponPollFailed = 0, nil, nil
   veafCampaign.nextAttack, veafCampaign.over, veafCampaign.savedParts = {}, nil, {}
   veafCampaign.failures, veafCampaign.remindedAt = {}, {}
@@ -7865,6 +8001,7 @@ function veafCampaign.initialize()
   veafEventHandler.addCallback("veafCampaign.onMissionEnd", { "S_EVENT_MISSION_END" }, veafCampaign.onMissionEnd)
   veafEventHandler.addCallback("veafCampaign.onWeaponShot", { "S_EVENT_SHOT" }, veafCampaign.onWeaponShot)
   veafEventHandler.addCallback("veafCampaign.onWeaponHit", { "S_EVENT_HIT" }, veafCampaign.onWeaponHit)
+  veafEventHandler.addCallback("veafCampaign.onGunFire", { "S_EVENT_SHOOTING_START", "S_EVENT_SHOOTING_END" }, veafCampaign.onGunFire)
   -- both events, as veafWeather.onPlayerEnterUnit explains: a single-player slot raises only the birth
   veafEventHandler.addCallback("veafCampaign.onPlayerBirth", { "S_EVENT_BIRTH", "S_EVENT_PLAYER_ENTER_UNIT" }, veafCampaign.onPlayerBirth)
   veafEventHandler.addCallback("veafCampaign.onPlayerSpawn", { "S_EVENT_BIRTH", "S_EVENT_PLAYER_ENTER_UNIT" }, veafCampaign.onPlayerSpawn)

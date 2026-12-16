@@ -15,6 +15,7 @@ An enemy convoy's vehicles are `detected` by a radar of the players' side and by
 | D1 | What detects a convoy | A player's aircraft of the players' side within **3 km** of one of its vehicles, less than `intel.overflight_altitude` (1,500 m) above the ground |
 | D2 | For how long | **10 minutes** after the last pass; a new pass starts them again |
 | D3 | What it shows | Every vehicle of that convoy, at its real position, to the whole side, while it moves |
+| D4 | The in-game « Tâches » menu | It lists the enemy convoys too, with no more detail than the login reminder; a detected one adds its vehicles and its position |
 
 - **Turned down, one hour** as for the zones: a convoy moves, and a single pass would follow it almost to its target.
 
@@ -24,3 +25,4 @@ An enemy convoy's vehicles are `detected` by a radar of the players' side and by
 |---|---|---|
 | 01 | [The overflight detects a convoy](tickets/01-convoy-overflight.md) | ⬜ |
 | 02 | [Documentation, rebuild of the campaign, check in game](tickets/02-doc-deploy-check.md) | ⬜ |
+| 03 | [The enemy convoys in the in-game « Tâches » menu](tickets/03-convoys-in-tasks-menu.md), before ticket 02 | ⬜ |

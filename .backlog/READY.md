@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [FEAT-CAMPAIGN-CONVOY-OVERFLIGHT](FEAT-CAMPAIGN-CONVOY-OVERFLIGHT/PRD.md) · ⬜
+
+A player who passes within 3 km of an enemy convoy, under 1,500 m above the ground, detects it for ten minutes: its vehicles show at their real position on the website map. Today a low pass detects the zones only. Decided by David (2026-12-16).
+
 ### [FEAT-SITAC-PILOT-SIDE-BY-SLOT](FEAT-SITAC-PILOT-SIDE-BY-SLOT/PRD.md) · ⬜
 
 On a server's live map, a pilot in a red slot gets the red side's map instead of blue's: the bot gives his side by UCID, the website imposes it. Option B, decided by David (2026-12-16).

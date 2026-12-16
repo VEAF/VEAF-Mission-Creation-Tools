@@ -24,3 +24,4 @@ A game master who previews « Pilote » does not see what a pilot really has.
 |---|---|---|
 | 01 | [The Contrôleur profile](tickets/01-site.md) | `VEAF/website-2026` |
 | 02 | [Documentation](tickets/02-doc.md) | VMCT (this one) |
+| 03 | [A game master's campaign opens on Maître de jeu](tickets/03-game-master-opens-on-his-profile.md) | `VEAF/website-2026`, VMCT |

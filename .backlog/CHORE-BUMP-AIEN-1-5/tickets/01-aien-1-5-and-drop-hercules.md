@@ -2,7 +2,7 @@
 
 Status: ✅ done
 
-**Superseded on 2026-12-17**: David decided to remove AIEN ([CHORE-REMOVE-AIEN](../../CHORE-REMOVE-AIEN/PRD.md)). The in-game check (step 3) is dropped with it.
+**Superseded on 2026-12-17**: David decided to remove AIEN ([CHORE-REMOVE-AIEN](../../CHORE-REMOVE-AIEN/PRD.md)). The in-game check (step 3) ran the same day; its results are kept for the record.
 Hercules stays out of the drift watch, the part of this lot that remains.
 
 1. Take upstream `v1.5.0.0201` and re-apply our patches to it, as a patch on upstream (not a fork rebase): the VEAF logger, `AIEN_icl_tag`, `dontInitialize = true`, the `groupSA` guard (drop it if 1.5 fixed the nil `og.sa` itself — say which), then stylua. Get the exact list by diffing, after stylua on both, the vendored copy against upstream `f239b4bb`. Read the upstream changes from 2025-04-13 to 1.5 and list what changes for our missions (settings, menus, behaviour, performance).
@@ -16,7 +16,7 @@ Done when: the drift watch reports nothing for AIEN and Hercules, and the in-gam
 ## Outcome
 
 Steps 1, 2 and 4 are done.
-Step 3, the in-game check, was dropped with AIEN.
+Step 3, the in-game check (R64), was run in DCS on 2026-12-17: see « Checked in DCS » below.
 `poetry run check-vendored` reports nothing for AIEN, and Hercules is no longer in the list.
 
 ### The patches on `v1.5.0.0201`
@@ -67,3 +67,40 @@ It is in the known limitations (`aien-is-loaded-and-never-started`).
 
 Archive it.
 It holds no commit of ours, nothing is taken from it any more, and the patches are few, marked and tested here.
+
+## Checked in DCS (R64, 2026-12-17)
+
+A copy of the Caucasus Open Training, built from `develop` at `46798230d`, on a local headless server with nobody on it.
+Each measurement started on a freshly loaded mission.
+
+| Item | Result | Evidence |
+|---|---|---|
+| 1. It loads | passed | `AIEN: Loaded (BUT NOT INITIALIZED) 1.5.0201-VEAF-2026.12.17, released 2026.12.07`, no Lua error naming `AIEN.lua` |
+| 2. It sees the hits | passed | two armoured platoons 1.5 km apart, placed at t=86 s; 13 lines `AIEN.event_hit, S_EVENT_HIT, coalition check return AI_consent true`; 13 units down to 4 by t=136 s |
+| 3. It reacts, once started, with `develop` | **failed** | hits, but no `available actions` line and nobody moved, watched to t=349 s; the cause was found, so the 15 minutes were not waited for |
+| 3. The same with the fix of [#1527](https://github.com/VEAF/VEAF-Mission-Creation-Tools/pull/1527) | passed | `S_EVENT_HIT, available actions 8`, `executeReactions, action success = true`; two red platoons hit by one Abrams launched smoke, then moved 180 m and 168 m by t=426 s |
+
+Two upstream bugs, both fixed by #1527:
+
+- a pass over the groups ended at the first group that was gone. The Open Training loses 142 groups at its start, so the passes assessed about two groups each; with the fix, the first pass takes 46 s and covers them all.
+- the artillery pass dropped, for good, each living group it met before its assessment. A group spawned in game was one of them.
+
+**Without #1527, starting AIEN in an Open Training does nothing visible.**
+
+Two behaviours to know, both upstream's:
+
+- each hit stops the group, so a group hit again and again stays where it is; it moves between two hits, or after them;
+- a group in a very lethal fight dies before it moves: the reaction starts some 20 s after the hit, behind its smoke.
+
+### What the started cycle costs
+
+With the fix, at the normal log level: 116 groups, 414 active units, no player, no rendering, 60 s windows.
+
+| | frames/s | p50 | p95 | p99 | longest | CPU cores |
+|---|---|---|---|---|---|---|
+| before `AIEN.performPhaseCycle()` | 66 to 68 | 14.5 ms | 21.5 to 29 ms | 31.6 ms | 106 to 124 ms | 0.22 to 0.28 |
+| after | 66 to 67 | 14.5 ms | 20.5 to 29 ms | 31.6 ms | 114 to 126 ms | 0.27 to 0.32 |
+
+The first call takes 24 ms, once.
+Then about 308 steps a minute cost 9 ms a minute or less in all, 3 ms for the longest.
+Not measured: with players, with every combat zone activated, and over an evening.

@@ -2,7 +2,7 @@
 
 Status: ✅ done
 
-**Superseded on 2026-12-17**: David decided to remove AIEN ([CHORE-REMOVE-AIEN](../CHORE-REMOVE-AIEN/PRD.md)). The in-game check (step 3) is dropped with it.
+**Superseded on 2026-12-17**: David decided to remove AIEN ([CHORE-REMOVE-AIEN](../CHORE-REMOVE-AIEN/PRD.md)). The in-game check (step 3) ran the same day; its results are kept for the record.
 Hercules stays out of the drift watch, the part of this lot that remains.
 
 Issue #1442 (the vendored artifact drift watch, 2026-12-07) reports two things.

@@ -2997,8 +2997,21 @@ limitations:
   workaround: |
     Call `AIEN.performPhaseCycle()` in `src/scripts/mission-script.lua`. The groups then move by themselves when
     they are hit: try the mission before players fly it. With CTLD or CSAR, AIEN turns its dismounts off.
+    Each hit stops the group again: one that is hit without a pause stays where it is (DCS, 2026-12-17).
   cost: |
     Eight Open Trainings, the demo mission and Marteau du Golan load it and none calls it (read 2026-12-17).
+- id: convoy-truck-killed-as-it-splits-leaves-no-wreck
+  kind: tool
+  area: ground-ai
+  title: "A convoy's truck killed just after the convoy meets the enemy leaves no wreck on the campaign's map"
+  symptom: |
+    When a convoy meets an enemy, its unarmed vehicles leave it as a new group, under new names. The campaign learns
+    those names the next time it reads the convoy. A truck destroyed before that is not in the mission's losses:
+    no wreck on the web map. The count of the convoy's vehicles is right.
+  workaround: |
+    None. The other vehicles of the convoy are recorded.
+  cost: |
+    Measured in DCS on 2026-12-17: a KrAZ-6322 killed less than a second after the split, one loss missing out of six.
 - id: live-map-of-a-server-is-cut-for-blue
   kind: tool
   area: runtime

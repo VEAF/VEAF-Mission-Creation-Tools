@@ -4,6 +4,14 @@
 
 Lots written up and ready to take.
 
+### [PERF-SITAC-MAP-RENDERING](PERF-SITAC-MAP-RENDERING/PRD.md) · ⬜
+
+The map of veaf.org is slow to draw: it clears and builds every symbol again at each update. Measure on an evening's data, then draw only what changed, with nothing different to the eye. Asked by David (2026-12-17).
+
+### [FEAT-SITAC-LIVE-GAPS](FEAT-SITAC-LIVE-GAPS/PRD.md) · ⬜
+
+Three things the map misses: the wrecks of a detected convoy that an AI destroyed, and, on a server with no campaign, the bullseye and the weapons in flight. Asked by David (2026-12-17); starts after PERF-SITAC-MAP-RENDERING.
+
 ### [FIX-CONVERT-V5-CHANNEL](FIX-CONVERT-V5-CHANNEL/PRD.md) · ⬜
 
 `convert-v5` run on The Channel Open Training (2026-12-15) silently dropped the QRA and a combat mission, kept dead code, enabled modules v5 never loaded, gave warbirds radio presets their radios cannot tune, and four smaller defects. Each fixed by hand in the Channel repository, which is the reference. Asked by David (2026-12-15).

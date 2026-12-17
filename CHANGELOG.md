@@ -97,6 +97,10 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `veafLive` follows the shots only while someone watches, 100 weapons at a time at most; there are no impacts outside a campaign.
   On a campaign's map, the vehicle of an enemy convoy that was detected when it died leaves a wreck the pilots see until the end of the mission, even when an AI destroyed it.
   Needs the bot's and the website's parts of the lot, and the missions rebuilt.
+- **AIEN, once started, reacts in a mission that loses groups at its start** (CHORE-BUMP-AIEN-1-5).
+  Two bugs of AIEN 1.5 kept almost every group out: a pass over the groups stopped at the first one that was gone, and the artillery pass dropped for good the groups not assessed yet.
+  Measured in DCS on an Open Training: no group reacted before, two platoons moved under fire after.
+  Nothing changes in a mission that does not call `AIEN.performPhaseCycle()`.
 
 ## [6.43.0] — 2026-12-08
 

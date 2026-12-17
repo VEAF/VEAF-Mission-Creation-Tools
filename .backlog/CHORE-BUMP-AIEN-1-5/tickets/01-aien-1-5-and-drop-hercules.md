@@ -29,6 +29,8 @@ Each is marked `VEAF` in `AIEN.lua` and has a test, but for `fId > 1`.
 | `PHASE ~= "Initialization"` in `event_birth` | new in 1.5: the carriers are loaded with infantry at birth, even when AIEN is not started, so the Normandy Open Training (neither CTLD nor CSAR) would have dismounted soldiers from each vehicle that is hit |
 | `skmsg ~= true` in `groupfireAtPoint`, and `fId > 1` in `update_ARTY` | upstream bug: it tests `skmsg == false`, which no caller passes, so no fire mission is announced to its side any more |
 | the drone's name in `event_birth` | upstream bug: it reads a variable that is nil there when the detailed log is on |
+| the next key in `getNextKey` | upstream bug, found in DCS on 2026-12-17: a pass over the groups ended at the first one that was gone, so a mission that loses groups at its start had almost none assessed |
+| `not gData.group:isExist()` in `update_ARTY` | upstream bug, found in DCS on 2026-12-17: the artillery pass dropped for good each living group it met before its assessment |
 
 `veaf.lua` sets two values: `initiative = false` (new in 1.5, true upstream: tanks and IFVs go on their own toward weaker enemies), and `AIEN_debugProcessDetail = false` (in 1.5 it writes at the info level every 0.2 s).
 

@@ -16,10 +16,6 @@ Three things the map misses: the wrecks of a detected convoy that an AI destroye
 
 `convert-v5` run on The Channel Open Training (2026-12-15) silently dropped the QRA and a combat mission, kept dead code, enabled modules v5 never loaded, gave warbirds radio presets their radios cannot tune, and four smaller defects. Each fixed by hand in the Channel repository, which is the reference. Asked by David (2026-12-15).
 
-### [CHORE-BUMP-AIEN-1-5](CHORE-BUMP-AIEN-1-5/PRD.md) · ⬜
-
-Issue #1442: bump AIEN from 1.4.0191 to 1.5.0.0201 (on in seven Open Training missions), and drop the `hercules` entry of `vendored.yaml`, which watches a `Hercules_Cargo.lua` VMCT no longer ships. Decided by David (2026-12-15).
-
 ### [FIX-DOC-REVIEW-CODE-DEFECTS](FIX-DOC-REVIEW-CODE-DEFECTS/PRD.md) · ⬜
 
 Twelve code defects the 6.43.0 doc review found, where the doc now describes the code: `_move` speed in m/s, a QRA that never takes off without `enemy_coalitions`, `/weather fog` from the chat unchecked, the build freezing the aircraft catalogue, the updater installing `-rc1` blindly, and seven more. Asked by David (2026-12-08).

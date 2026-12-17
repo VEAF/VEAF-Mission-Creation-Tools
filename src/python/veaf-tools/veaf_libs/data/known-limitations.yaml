@@ -2965,6 +2965,21 @@ limitations:
     Put an « EPLRS » action set on at the AWACS's first waypoint: in the Mission Editor, advanced actions, « Perform
     Command » > « EPLRS » (French editor: « Effectuer la commande » > « EPLRS activé/désactivé »); through the MCP, an `eplrs` action at the first point with `edit_route`.
     `veaf-tools mission build` and `mission validate` warn on any AWACS group without it.
+- id: aien-is-loaded-and-never-started
+  kind: tool
+  area: ground-ai
+  title: "AIEN: true loads AIEN, and nothing starts it"
+  symptom: |
+    With `AIEN: true`, the build loads the script and gives it VEAF's settings, but no generated code calls
+    `AIEN.performPhaseCycle()`. The v5 template did it in `missionConfig.lua`, and `convert v5` does not carry the call.
+    Only AIEN's hit handler then runs: a vehicle that is hit stops its group, armour hit from the air or by
+    artillery holds its fire for a moment, an artillery group that is hit can call counter-battery fire.
+    No reaction (cover, withdrawal, smoke), no automatic artillery fire mission, no dismount. Nothing says it.
+  workaround: |
+    Call `AIEN.performPhaseCycle()` in `src/scripts/mission-script.lua`. The groups then move by themselves when
+    they are hit: try the mission before players fly it. With CTLD or CSAR, AIEN turns its dismounts off.
+  cost: |
+    Seven Open Trainings have `AIEN: true` and none calls it (read 2026-12-17).
 - id: live-map-of-a-server-is-cut-for-blue
   kind: tool
   area: runtime

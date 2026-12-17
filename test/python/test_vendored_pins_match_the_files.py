@@ -36,6 +36,7 @@ MANIFEST = ROOT / "vendored.yaml"
 SELF_DECLARED = {
     "ctld": re.compile(r'^ctld\.VERSION\s*=\s*"([^"]+)"', re.M),
     "csar": re.compile(r'^csar\.Version\s*=\s*"([^"]+)"', re.M),
+    "aien": re.compile(r'^local Build = "([^"]+)"', re.M),
     # Skynet announces itself on load. Up to 3.5.0 the same string carried a build time
     # (`3.5.0 | BUILD TIME: …`); from 3.6.0 the build is reproducible and the line holds the version
     # alone (`--- SKYNET VERSION: 3.7.0 ---`). Capture the number and stop at either end.

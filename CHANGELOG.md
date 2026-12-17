@@ -80,6 +80,12 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A controller sets all the contact cards of the website's map at once** (FEAT-SITAC-CARD-COMMON-SETTINGS, David, 2026-12-17): report distance, coordinates and report circle, in the « Fiches » tab of the Radar panel, the aircraft that arrive later included. The setting is the controller's own; a value set by hand on a card wins. The controller's page says where it is, what wins over what and how to give a value back. Needs VEAF/website-2026#323; nothing changes in the bot nor in the mission scripts.
 - **The documentation assistant's index rebuild no longer loses its progress** (FIX-CHATBOT-INDEX-PARTIAL-PROGRESS, 2026-12-15). Since 2026-12-08 no rebuild had finished, so the assistant answered from the documentation of that day: the job's 10-minute timeout killed every rebuild of more than about 500 passages, and nothing it had computed was kept. The embeddings are now saved after every batch, even when the job fails, the timeout leaves room for a whole day of Gemini's free quota, and a daily run at 08:17 UTC goes on where the last one stopped. An incomplete index is never uploaded.
 
+- **AIEN goes from its April 2025 code to upstream 1.5.0.0201** (CHORE-BUMP-AIEN-1-5, #1442).
+  In a mission that starts it (`AIEN.performPhaseCycle()` in `mission-script.lua`), a group under fire has more reactions (cover behind the terrain, flank, retreat), never withdraws toward the enemy, and no more than ten groups move at once.
+  Two of its settings are ours: `initiative` is off, so tanks do not leave on their own toward the enemy, and the detailed log is off.
+  `AIEN: true` alone still starts nothing, which is now a known limitation.
+  The drift watch takes AIEN from its upstream, and no longer watches the Hercules cargo script, removed in #843.
+
 ## [6.43.0] — 2026-12-08
 
 - **The `sitac` block carries the territory borders, like the F10 map** (FEAT-CAMPAIGN-SITAC-BORDERS, David, 2026-12-05): `front` lists the front-line segments and `territory` each zone's cell with its owner, all as `[lat, lon]` points, from the same geometry the F10 map draws (no second computation). Public-safe: owners and geometry only. The drawing is a follow-up in `foothold-sitac`.

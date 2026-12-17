@@ -69,7 +69,7 @@ class Artifact:
         source: Repo we vendor from (may be empty).
         upstream: Reference origin repo.
         pinned: Human-readable shipped version (display only).
-        vendoring: ``verbatim`` / ``adapted`` / ``fork`` / ``compiled``.
+        vendoring: ``verbatim`` / ``adapted`` / ``patched`` / ``fork`` / ``compiled``.
         path: Repo-relative path of the vendored copy.
         manual_steps: The real update work.
         watches: The drift checks for this artifact.

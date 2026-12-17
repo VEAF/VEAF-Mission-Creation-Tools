@@ -14,7 +14,8 @@
 #   upstream:     reference origin repo (== source when not forked)
 #   pinned:       human-readable shipped version (display only; per-watch baselines
 #                 live under `watch[].pinned`)
-#   vendoring:    verbatim | adapted | fork | compiled
+#   vendoring:    verbatim | adapted | patched | fork | compiled
+#                 (patched: the upstream release plus a short list of marked changes, kept here only)
 #   path:         repo-relative path of the vendored copy
 #   manual_steps: the real update work (required for every non-`verbatim` entry)
 #   watch:        list of drift checks, each:
@@ -89,16 +90,19 @@ artifacts:
       - { kind: github-file, repo: VEAF/DCS-CSAR, ref: master, pinned: "dd9eaa3aa245" }
       - { kind: github-release, repo: ciribob/DCS-CSAR, pinned: "1.9.1", role: upstream-ref }
 
+  # Taken from upstream, not from VEAF/AIEN: that fork never held a VEAF commit (checked 2026-12-15), our
+  # changes were only in the vendored copy, and the pin named a release we did not have. They are now a
+  # short list of patches marked `VEAF` in the file, each with a test in `test/lua/test_aienVeafPatches.lua`
+  # or `test/lua/test_aienGroupSA.lua`: the tests fail when a bump forgets one.
   - id: aien
-    source: https://github.com/VEAF/AIEN
+    source: https://github.com/Chromium18/AIEN
     upstream: https://github.com/Chromium18/AIEN
-    pinned: "1.0 build 0154-VEAF-2025.04.29"
-    vendoring: fork
+    pinned: "0201-VEAF-2026.12.17"
+    vendoring: patched
     path: src/scripts/community/AIEN.lua
-    manual_steps: "Rebase the VEAF/AIEN fork onto the latest Chromium18/AIEN release, re-apply the '-VEAF' build tag, then copy AIEN.lua in."
+    manual_steps: "Take AIEN.lua at the upstream release tag and read what changed. Run stylua on it, and on our copy's own upstream release: the diff between the latter and our copy is the list of VEAF patches, all marked `VEAF` -- dontInitialize = true, AIEN_icl_tag, the local `env` that sends the messages to the VEAF logger, groupSA in place of og.sa, the drone name and the PHASE test of the dismount in event_birth, the '-VEAF-<date>' build suffix. Re-apply them, run `poetry run test-lua`, and compare the new AIEN.config keys with the AIEN block of src/scripts/veaf/veaf.lua."
     watch:
-      - { kind: github-file, repo: VEAF/AIEN, ref: stable, pinned: "f239b4bb7529" }
-      - { kind: github-release, repo: Chromium18/AIEN, pinned: "v1.4.0191", role: upstream-ref }
+      - { kind: github-release, repo: Chromium18/AIEN, pinned: "v1.5.0.0201" }
 
   # Two traps, both met while syncing v0.1 -> v0.3 (#618, 2026-09-12).
   #
@@ -194,16 +198,6 @@ artifacts:
     manual_steps: "Diff the vendored package against the target luadata release, re-apply the VEAF DCS key-priority sort block + the extra serialize() params, then re-vendor."
     watch:
       - { kind: github-release, repo: leafvmaple/luadata, pinned: "v1.0.5" }
-
-  - id: hercules
-    source: ""
-    upstream: ""
-    pinned: "unknown (Anubis C-130J Hercules mod bundle; no embedded version)"
-    vendoring: verbatim
-    path: src/scripts/community/Hercules_Cargo.lua
-    manual_steps: "No canonical repo. Re-download Hercules_Cargo.lua from the latest Anubis C-130J Hercules mod package and diff against the vendored copy."
-    watch:
-      - { kind: manual }
 
   - id: sounds
     source: ""

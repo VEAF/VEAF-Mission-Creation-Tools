@@ -238,7 +238,6 @@ modules:
   # (MiST is opt-in and lives among the community scripts above.)
   STTS: false
   CTLD: false               # configured in ctld-config.yaml, beside this file (edit it with ctld-tools)
-  AIEN: false
   # ON, and the reasoning that had it OFF was backwards. The note here used to say #245 "left the
   # flying session for the smoke harness (a script can read the spawn point's surface type; no pilot
   # needed), so this mission has no use for CSAR" — true about the *pilot*, wrong about the *module*.

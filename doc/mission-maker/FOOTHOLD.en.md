@@ -130,8 +130,8 @@ Three adjustments, all **config-only** (the upstream scripts are never touched):
 ### a. VEAF community scripts (already turned off by the profile)
 
 Foothold ships **its own** libraries (Moose, its own CTLD, AIEN, EWRS, Splash…)
-as `custom_scripts`. The VEAF community scripts must therefore stay OFF — otherwise,
-for example, VEAF's AIEN clobbers Foothold's and the mission crashes. The `foothold`
+as `custom_scripts`. The VEAF community scripts must therefore stay OFF — otherwise
+the mission loads two versions of the same library, and the second overwrites the first. The `foothold`
 profile **already scaffolds** these disables **inside the `modules:` block** (not in
 a separate `community_scripts:` block, which is *ignored* once `modules:` exists) —
 nothing to do, just confirm they are present:
@@ -142,7 +142,6 @@ modules:
   # ── Community scripts OFF ──
   stts: false
   ctld: false
-  aien: false
   csar: false
   skynet: false
   tum: false

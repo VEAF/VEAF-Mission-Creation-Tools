@@ -86,17 +86,19 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Radio presets: an aircraft keeps its v5 preset in `presets.yaml` when the simplified plan would empty one of its radios, change its band or give it a frequency it cannot tune (Bf 109, Mosquito, TF-51D, but also A-4E-C, AV-8B, F-4E and CH-47F).
   The `mapResource` entries of the removed v5 triggers go with them, at every build that migrates a v5 mission, and no empty `dynamic-slot-templates.yaml` is written.
 
-- **AIEN goes from its April 2025 code to upstream 1.5.0.0201** (CHORE-BUMP-AIEN-1-5, #1442).
-  In a mission that starts it (`AIEN.performPhaseCycle()` in `mission-script.lua`), a group under fire never withdraws toward the enemy, and has three more reactions: cover behind the terrain, flank and retreat.
-  These three need a high skill, so only groups placed in the Mission Editor get them, not those spawned in game.
-  Two of its settings are ours: `initiative` is off, so tanks do not leave on their own toward the enemy, and the detailed log is off.
-  `AIEN: true` alone still starts nothing, which is now a known limitation.
-  The drift watch takes AIEN from its upstream, and no longer watches the Hercules cargo script, removed in #843.
 - **The website's map shows three things it missed** (FEAT-SITAC-LIVE-GAPS, David, 2026-12-17).
   On the live map of a server with no campaign, the missiles, bombs and rocket salvos in flight, and each side's bullseye: a pilot and a controller get their side's, the game master both.
   `veafLive` follows the shots only while someone watches, 100 weapons at a time at most; there are no impacts outside a campaign.
   On a campaign's map, the vehicle of an enemy convoy that was detected when it died leaves a wreck the pilots see until the end of the mission, even when an AI destroyed it.
   Needs the bot's and the website's parts of the lot, and the missions rebuilt.
+- **AIEN is no longer shipped** (CHORE-REMOVE-AIEN, David, 2026-12-17; #1442).
+  `AIEN: true` loaded it without starting it, so it did little, and started it works against the VEAF modules: it gives its own orders to the groups they drive (convoys, artillery, garrisons of a combat zone).
+  What is lost: in a mission that started it, the artillery that fires on its own and the reactions of a ground group that is hit; in the others, the stop of a vehicle group that is hit and the occasional counter-battery fire.
+  An `AIEN:` line left in `mission.yaml` is ignored with a warning that asks to delete it.
+  A script of the mission that calls `AIEN.` must drop the call, or the mission must carry its own copy of AIEN under `custom_scripts:`, as Foothold does.
+  `convert v5` says so when the v5 mission uses AIEN.
+  A mission gets the change when it is rebuilt.
+  The drift watch no longer watches AIEN, nor the Hercules cargo script removed in #843.
 
 ## [6.43.0] — 2026-12-08
 

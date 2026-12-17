@@ -248,7 +248,6 @@ modules:
                             # extended: CTLD -> { enabled: true, manage_logistics: true,
                             #   manage_airbase_logistics: true, airbase_logistics_radius: 250,
                             #   airbase_occupation_radius: 2000, airbase_logistics_tick: 30 }
-  AIEN: false
   CSAR: false               # extended: CSAR -> { enabled: true, settings: { enableAllslots: true } }
   SKYNET: false             # extended: SKYNET -> { enabled: true, include_red_in_radio: false, dynamic_spawn: false, ... }
                             # the spotter network lives here too, and ships off:

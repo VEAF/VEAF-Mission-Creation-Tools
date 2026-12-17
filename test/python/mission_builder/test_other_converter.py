@@ -209,13 +209,13 @@ class TestBuildScaffoldYamlWithProfile(unittest.TestCase):
         yaml = build_scaffold_yaml([], [], self._profile())
         self.assertNotIn("community_scripts:", yaml)  # no separate (deprecated, ignored) block
         modules_body = yaml.split("modules:", 1)[1]
-        for sid in ("ctld", "aien", "csar", "skynet", "stts", "tum"):
+        for sid in ("ctld", "csar", "skynet", "stts", "tum"):
             self.assertIn(f"{sid}: false", modules_body, f"{sid} must be disabled inside modules:")
 
     def test_no_disabled_community_lines_without_profile(self) -> None:
         yaml = build_scaffold_yaml([], [], None)
         self.assertNotIn("community_scripts:", yaml)
-        self.assertNotIn("aien: false", yaml)
+        self.assertNotIn("csar: false", yaml)
 
 
 #: A real upstream Foothold Caucasus `.miz`, if the developer has one. Overridable via

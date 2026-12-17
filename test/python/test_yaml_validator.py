@@ -116,6 +116,16 @@ class TestValidateModulesSemantics(unittest.TestCase):
         self.assertIn("hercules", warning)
         self.assertIn("6.18.0", warning)
 
+    def test_aien_is_a_retired_module(self) -> None:
+        # CHORE-REMOVE-AIEN: seven Open Trainings carry `AIEN: true`, every scaffolded mission `AIEN: false`.
+        for value in (True, False):
+            mock_log, fn = self._patched()
+            fn({"modules": {"AIEN": value}})
+            mock_log.error.assert_not_called()
+            warning = mock_log.warning.call_args[0][0]
+            self.assertIn("AIEN", warning)
+            self.assertIn("6.44.0", warning)
+
     def test_removed_external_modules_section_is_error(self) -> None:
         mock_log, fn = self._patched()
         with self.assertRaises(typer.Abort):

@@ -761,7 +761,7 @@
   "convert_v5.warning.settings_of_modules_off": "Ces réglages de missionConfig.lua configurent des modules laissés coupés, ils ne sont donc pas dans mission.yaml : {settings}. Réécrivez-les si vous activez le module.",
   "convert_v5.warning.warbirds_not_ww2": "missionConfig.lua met veaf.config.ww2 à false, et la mission contient des unités WW2 : mission.yaml dit era: MODERN, sinon la v6 la prendrait pour une mission WW2. Changez l'époque si elle est fausse.",
   "convert_v5.warning.ww2_map_says_no": "missionConfig.lua met veaf.config.ww2 à false, mais {theatre} est une carte WW2 : mission.yaml dit era: WW2. Mettez era: MODERN si la mission n'est pas une mission WW2.",
-  "convert_v5.warning.aien_not_loaded": "AIEN.lua est dans published/ mais rien dans la mission v5 ne le charge : AIEN reste coupé (mettez modules.AIEN: true si la mission s'en servait).",
+  "convert_v5.warning.aien_not_shipped": "La mission v5 nomme AIEN, que la v6 ne fournit plus : l'artillerie ne tire plus d'elle-même, et un groupe au sol touché ne réagit plus. Pour le garder, mettez votre propre AIEN.lua dans src/scripts/ et déclarez-le sous custom_scripts:.",
   "converter.yaml.build.desc1": "# Paramètres de construction persistés — définis via --dev-mode / --scripts-path.",
   "converter.yaml.build.desc2": "# Note : scripts_path est généralement spécifique à la machine.",
   "converter.yaml.community.desc": "  # Mettre à false pour exclure un script de la mission construite.",

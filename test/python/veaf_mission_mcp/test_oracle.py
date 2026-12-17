@@ -615,7 +615,7 @@ def test_the_objective_prompt_plans_the_route_and_asks_the_level(lang: str, doct
     assert "set_route" in build and "`basemap: topo`" in build and "password-hash" in build
 
 
-@pytest.mark.parametrize("module_id", ["CTLD", "ctld", "CSAR", "AIEN", "STTS", "TUM", "MIST"])
+@pytest.mark.parametrize("module_id", ["CTLD", "ctld", "CSAR", "STTS", "TUM", "MIST"])
 def test_describe_module_knows_the_community_scripts(module_id: str) -> None:
     """FEAT-OBJECTIVE-MISSION-V2 10: `describe_module CTLD` answered unknown."""
     result = describe_module(module_id)

@@ -257,18 +257,14 @@ On the mocks: each event becomes a line, a burst's rounds are counted from the s
 4. `.\veaf-tools.exe mission combat-log <the file>`: the recap names both pilots, the AIM-120, the Hellfire, the gun rounds and the kills.
    - **Verified**: close ticket 03, and FEAT-COMBAT-LOG with it.
 
-### R53. AIEN's counter-battery, and *Marteau du Golan* in training — **no pilot for item 1, one for item 2**
+### R53. *Marteau du Golan* in training — **one pilot**
 
-[`FIX-MARTEAU-PLAY-FINDINGS`](.backlog/FIX-MARTEAU-PLAY-FINDINGS/PRD.md), tickets 01 and 06.
-On the mocks: the SA is built on demand and no unguarded read is left. What the mocks cannot show: a real artillery group answering a hit with counter-battery fire.
+[`FIX-MARTEAU-PLAY-FINDINGS`](.backlog/FIX-MARTEAU-PLAY-FINDINGS/PRD.md), ticket 06.
+Ticket 01, AIEN's counter-battery, has nothing left to check: AIEN is no longer shipped (CHORE-REMOVE-AIEN).
 
-**Prepare**: *Marteau du Golan* (a copy, never the live one) rebuilt from the lot's merge with `--profile LOCAL_TEST`, and once with `--profile TRAINING`.
+**Prepare**: *Marteau du Golan* (a copy, never the live one) rebuilt from the lot's merge with `--profile TRAINING`.
 
-1. LOCAL_TEST, game master slot: from the start, spawn a blue `-2s1` battery 10 km from Kanaker and let it shell the 2S1s of `ArtiKanaker` (or hit them from a slot).
-   - **Verified**: within a few minutes Kanaker's guns fire back at the blue battery, and `dcs.log` has no `attempt to index field 'sa'`.
-   - **Re-opened, still the error**: the mission carries older scripts — the VEAF build stamp in `dcs.log`.
-   - **Re-opened, no error and no fire**: counter-battery needs a red radar within 50 km of the impact (`SAM SR`, `SAM TR` or `EWR`): check one is alive before concluding.
-2. TRAINING, a blue slot: F10 menus.
+1. A blue slot: F10 menus.
    - **Verified**: no QRA ever scrambles; the SA-6 and SA-11 zones are listed inactive and can be activated; the zones offer their training entries.
 
 ### R52. Enforced options, the F10 view per role, the deck lights, and three editor actions — **one pilot for items 2 and 3**

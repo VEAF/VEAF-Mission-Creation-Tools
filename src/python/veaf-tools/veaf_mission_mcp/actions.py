@@ -3832,7 +3832,7 @@ def register_default_actions(catalog: ActionCatalog) -> None:
         ActionSpec(
             name="describe_module",
             description=(
-                "Look a VEAF module or a community script (CTLD, CSAR, AIEN, STTS, TUM, MIST) up "
+                "Look a VEAF module or a community script (CTLD, CSAR, STTS, TUM, MIST) up "
                 "and point to its doc page; optionally report whether it is enabled in a given "
                 "mission.yaml. Read-only."
             ),

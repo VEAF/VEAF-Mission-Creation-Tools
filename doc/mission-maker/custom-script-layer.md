@@ -71,7 +71,7 @@ Une couche qui corrigeait ce point elle-même (BFR remplaçait `veafRadio.refres
 | `veafWeatherAtis.getAtisString` renvoie une phrase de repli sans ATIS | renvoie `nil` : à accepter |
 | libellés de menus et messages VEAF en texte | clés de traduction ; un texte qui n'est pas une clé s'affiche tel quel |
 | CTLD v1 (`ctld.initialize(callback)`, `ctld.addCallback`) | CTLD 2, configuré par `ctld-config.yaml` (voir plus bas) |
-| `WeatherMark`, `HoundElint`, `Hercules_Cargo` livrés | absents |
+| `WeatherMark`, `HoundElint`, `Hercules_Cargo`, `AIEN` livrés | absents |
 
 Les tables que BFR lit en direct existent toujours, avec les champs utilisés : `veafCombatZone.zonesList`, `.rootPath`, `veafRadio.USAGE_ForGroup`, `.humanGroups`, `.radioMenu`, `veafQraManager.qras`, `.STATUS_DEAD`, `veafCarrierOperations.carriers`, `.continueCarrierOperations`.
 

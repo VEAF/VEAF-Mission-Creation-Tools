@@ -2985,6 +2985,7 @@ limitations:
   kind: tool
   area: ground-ai
   title: "AIEN: true loads AIEN, and nothing starts it"
+  fixed_in: "6.44.0"
   symptom: |
     With `AIEN: true`, the build loads the script and gives it VEAF's settings, but no generated code calls
     `AIEN.performPhaseCycle()`. The v5 template did it in `missionConfig.lua`, and `convert v5` does not carry the call.
@@ -2998,7 +2999,7 @@ limitations:
     they are hit: try the mission before players fly it. With CTLD or CSAR, AIEN turns its dismounts off.
     Each hit stops the group again: one that is hit without a pause stays where it is (DCS, 2026-12-17).
   cost: |
-    Seven Open Trainings, the demo mission and Marteau du Golan have `AIEN: true` and none calls it (read 2026-12-17).
+    Eight Open Trainings, the demo mission and Marteau du Golan load it and none calls it (read 2026-12-17).
 - id: convoy-truck-killed-as-it-splits-leaves-no-wreck
   kind: tool
   area: ground-ai

@@ -2300,9 +2300,9 @@ veafSkynet.SpotterSpeedClasses = {
 --- vehicle sees little and relays perfectly, an ammunition dump does neither. A `range` of 0 means
 --- the unit never sees anything, not that it sees a little.
 ---
---- **Ordered, and tested most specific first**, the way AIEN does it — a helicopter carries `Air` as
+--- **Ordered, and tested most specific first** — a helicopter carries `Air` as
 --- well as `Helicopters`, so the order is what makes it a 15 km spotter rather than a 30 km one.
---- Attribute names verified against `src/scripts/community/AIEN.lua`, which runs in game.
+--- Attribute names verified against AIEN, a third-party script that ran in game (no longer shipped).
 ---
 --- Three kinds of unit detect nothing here, and only these three: `AWACS` and `EWR`, already enrolled
 --- as EW radars by `addGroupToNetwork`, and `SAM elements`, covered by the last line of defence with

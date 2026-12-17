@@ -1,6 +1,9 @@
 # 01 — AIEN 1.5, Hercules out of the watch
 
-Status: 🧑 waiting-human
+Status: ✅ done
+
+**Superseded on 2026-12-17**: David decided to remove AIEN ([CHORE-REMOVE-AIEN](../../CHORE-REMOVE-AIEN/PRD.md)). The in-game check (step 3) ran the same day; its results are kept for the record.
+Hercules stays out of the drift watch, the part of this lot that remains.
 
 1. Take upstream `v1.5.0.0201` and re-apply our patches to it, as a patch on upstream (not a fork rebase): the VEAF logger, `AIEN_icl_tag`, `dontInitialize = true`, the `groupSA` guard (drop it if 1.5 fixed the nil `og.sa` itself — say which), then stylua. Get the exact list by diffing, after stylua on both, the vendored copy against upstream `f239b4bb`. Read the upstream changes from 2025-04-13 to 1.5 and list what changes for our missions (settings, menus, behaviour, performance).
    Then fix `vendored.yaml`: `vendoring: patched`, the source being upstream, the real pin, and a `manual_steps` that says how to redo this. Recommend to David whether to keep `VEAF/AIEN` (bring `stable` to 1.5 and carry our patches as commits there, so the next bump is a rebase) or archive it; do what he decides.
@@ -14,7 +17,6 @@ Done when: the drift watch reports nothing for AIEN and Hercules, and the in-gam
 
 Steps 1, 2 and 4 are done.
 Step 3, the in-game check (R64), was run in DCS on 2026-12-17: see « Checked in DCS » below.
-What is left is David's: start AIEN in an Open Training or not, and archive `VEAF/AIEN` or not.
 `poetry run check-vendored` reports nothing for AIEN, and Hercules is no longer in the list.
 
 ### The patches on `v1.5.0.0201`

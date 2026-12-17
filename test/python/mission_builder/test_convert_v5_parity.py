@@ -51,16 +51,16 @@ class TestSilenceAll(unittest.TestCase):
 
 
 class TestCommunityScriptsFromWhatV5Loaded(unittest.TestCase):
-    def test_aien_in_the_bundle_but_never_loaded_is_off(self) -> None:
+    def test_aien_in_the_bundle_but_never_loaded_says_nothing(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             folder = Path(td)
-            _make_folder(folder, "-- nothing\n")
+            _make_folder(folder, "-- configure AIEN\n")
             _community(folder, "AIEN.lua")
-            data, text, report = _convert(folder)
-            self.assertIs(data["modules"]["AIEN"], False)
-            self.assertNotIn("aien", report.detected_community_script_ids)
+            data, _, report = _convert(folder)
+            self.assertNotIn("AIEN", data["modules"])
+            self.assertFalse([w for w in report.warnings if "AIEN" in w])
 
-    def test_aien_loaded_by_the_mission_stays_on(self) -> None:
+    def test_aien_loaded_by_the_mission_is_reported_as_no_longer_shipped(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             folder = Path(td)
             _make_folder(folder, "-- nothing\n")
@@ -72,8 +72,17 @@ class TestCommunityScriptsFromWhatV5Loaded(unittest.TestCase):
                 "-- l10n/DEFAULT/AIEN.lua\n",
                 encoding="utf-8",
             )
-            data, _, _ = _convert(folder)
-            self.assertIs(data["modules"]["AIEN"], True)
+            data, _, report = _convert(folder)
+            self.assertNotIn("AIEN", data["modules"])
+            self.assertEqual(1, len([w for w in report.warnings if "AIEN" in w]))
+
+    def test_aien_started_by_the_mission_config_is_reported_too(self) -> None:
+        # The v5 template starts it in `missionConfig.lua`.
+        with tempfile.TemporaryDirectory() as td:
+            folder = Path(td)
+            _make_folder(folder, "if AIEN then\n  AIEN.performPhaseCycle()\nend\n")
+            _, _, report = _convert(folder)
+            self.assertEqual(1, len([w for w in report.warnings if "AIEN" in w]))
 
     def test_remote_needs_its_initialize_call(self) -> None:
         with tempfile.TemporaryDirectory() as td:

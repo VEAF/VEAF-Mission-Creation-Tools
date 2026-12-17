@@ -209,7 +209,6 @@ modules:
   # (MiST is opt-in and lives among the community scripts above.)
   STTS: false
   CTLD: false               # configured in ctld-config.yaml, beside this file (edit it with ctld-tools)
-  AIEN: false
   # ON for this mission: verification A checks whether a CSAR spawns its pilot in the water
   # (issue #245). With CSAR off there is no F10 entry to trigger one, and the check cannot run.
   CSAR:

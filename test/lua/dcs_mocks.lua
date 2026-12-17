@@ -925,7 +925,7 @@ function dcs_mocks.addUnit(name, data)
   u.getCategoryEx = u.getCategoryEx or function(self)
     return self._categoryEx or Unit.Category.AIRPLANE
   end
-  -- DCS attributes, the way `AIEN.lua:4500` reads them. A test declares them as a set --
+  -- DCS attributes, as a script reads them with `unit:hasAttribute`. A test declares them as a set --
   -- `{ _attributes = { ["Tanks"] = true, ["Ground Units"] = true } }` -- and a unit that declares
   -- none has none, which is what an unknown type looks like in game.
   u.hasAttribute = u.hasAttribute or function(self, attribute)

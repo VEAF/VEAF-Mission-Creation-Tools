@@ -773,7 +773,7 @@ def describe_module(module_id: str, mission_yaml_path: Path | None = None) -> di
     """Look a VEAF module up in the canonical module list and point to its doc.
 
     Uses `veaf_libs.lua_module_scanner.get_modules` (the same list the build uses) as the source
-    of truth for which modules exist, then the community scripts the build ships (CTLD, CSAR, AIEN…:
+    of truth for which modules exist, then the community scripts the build ships (CTLD, CSAR, STTS…:
     `describe_module CTLD` answered unknown, FEAT-OBJECTIVE-MISSION-V2 10). Deliberately a locator,
     not a schema validator: per-module keys live in the module's own doc page, which this returns a
     pointer to.

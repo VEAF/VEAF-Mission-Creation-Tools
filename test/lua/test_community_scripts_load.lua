@@ -18,9 +18,9 @@
 --
 -- The `NN_` in each test name is load order, and it is load-bearing. luaunit runs a class's methods
 -- in alphabetical order, not declaration order, and these all share one Lua state -- so without the
--- numbers the scripts would load in an order no mission ever produces (aien, csar, ctld, mist...).
--- The numbers make alphabetical order match `get_community_script_files()`: mist, stts, ctld, aien,
--- csar, skynet. Keep them in step if that list is ever reordered.
+-- numbers the scripts would load in an order no mission ever produces (csar, ctld, mist, skynet...).
+-- The numbers make alphabetical order match `get_community_script_files()`: mist, stts, ctld, csar,
+-- skynet. Keep them in step if that list is ever reordered.
 local _base = debug.getinfo(1, "S").source:match("^@(.+)[\\/]") or "."
 luaunit = dofile(_base .. "/luaunit.lua")
 dofile(_base .. "/dcs_mocks.lua") -- sets the `dcs_mocks` global, like every other suite here
@@ -76,17 +76,12 @@ function TestCommunityScriptsLoad:test_03_ctld_loads()
   luaunit.assertTrue(ok, "CTLD.lua must load without raising:\n" .. tostring(err))
 end
 
-function TestCommunityScriptsLoad:test_04_aien_loads()
-  local ok, err = loadScript("AIEN.lua")
-  luaunit.assertTrue(ok, "AIEN.lua must load without raising:\n" .. tostring(err))
-end
-
-function TestCommunityScriptsLoad:test_05_csar_loads()
+function TestCommunityScriptsLoad:test_04_csar_loads()
   local ok, err = loadScript("CSAR.lua")
   luaunit.assertTrue(ok, "CSAR.lua must load without raising:\n" .. tostring(err))
 end
 
-function TestCommunityScriptsLoad:test_06_skynet_loads()
+function TestCommunityScriptsLoad:test_05_skynet_loads()
   local ok, err = loadScript("skynet-iads-compiled.lua")
   luaunit.assertTrue(ok, "skynet-iads-compiled.lua must load without raising:\n" .. tostring(err))
 end

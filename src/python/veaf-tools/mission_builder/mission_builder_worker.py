@@ -69,7 +69,7 @@ from veaf_libs.lua_module_scanner import get_modules
 from veaf_libs.lua_syntax import LuaSyntaxError, check_lua_syntax
 from veaf_libs.paths import resolve_path
 from veaf_libs.progress import spinner_context
-from veaf_libs.yaml_validator import validate_modules_semantics, validate_yaml_file
+from veaf_libs.yaml_validator import RETIRED_MODULES, validate_modules_semantics, validate_yaml_file
 
 from mission_builder.coalition_placeholder import ensure_coalitions_populated
 from mission_builder.era_detector import detect_era
@@ -616,7 +616,8 @@ def _normalize_mission_yaml(yaml_data: dict) -> dict:
 
         # IDs are lowercase in code; YAML may use uppercase (e.g. MIST).
         all_community_ids_lower = {s["id"].lower() for s in get_community_script_files()}
-        lua_mods = {k: v for k, v in modules_raw.items() if k.lower() not in all_community_ids_lower}
+        not_lua_modules = all_community_ids_lower | {name.lower() for name in RETIRED_MODULES}
+        lua_mods = {k: v for k, v in modules_raw.items() if k.lower() not in not_lua_modules}
         comm_scripts = {k.lower(): v for k, v in modules_raw.items() if k.lower() in all_community_ids_lower}
 
         result = dict(yaml_data)

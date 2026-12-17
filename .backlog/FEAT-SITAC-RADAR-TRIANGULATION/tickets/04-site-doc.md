@@ -12,4 +12,6 @@ Needs: 03
 
 VMCT: the controller's and the pilots' pages of the map, in French and in English: what an ellipse means, how to make it smaller, why the aircraft being tracked gives the best bearing.
 
+To check on the site: with several ellipses on the map, reload the page; they come back as they were, the same size and the same age.
+
 Done when: tests cover an ellipse, a direction, an old fix, and a mission without any; `docs-check` passes; the demo mission has its step.

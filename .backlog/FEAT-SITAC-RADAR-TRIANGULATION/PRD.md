@@ -32,9 +32,10 @@ The order of the tickets is David's (2026-12-17). The rest is proposed by the co
 | D7 | What the ellipse says | The type as an RWR names it (« SA-10 »), with its NATO name; never the unit's nor the group's name |
 | D8 | No leak | The true position never leaves the mission with an ellipse: the bot and the browser only get the estimate. A radar already detected by other means keeps its symbol, and its ellipse goes |
 | D9 | Which radars | Ground and ships. An aircraft moves too much between two readings |
-| D10 | Cost | Nothing runs while nobody has the real time open, as for the weapons (FEAT-SITAC-LIVE-GAPS). The fixes start from nothing when the first reader comes |
+| D10 | Cost | Nothing runs while nobody has the real time open, as for the weapons (FEAT-SITAC-LIVE-GAPS). The fixes stay in the mission's memory when the last reader leaves: the computing stops, not the memory |
 | D11 | The limit | **2 ms a tick at most, one tick a second, on a full Open Training** (David, 2026-12-17: « attention à ne pas péter les performances de la mission »). It is the limit of the weapons in flight, and the two can run together: measured together too. Over it, the fixes get slower, never the mission |
 | D12 | The switch | A setting of the mission turns the module off, and it is off by itself where nobody can see its result |
+| D13 | A page reloaded | **Nothing is lost** (David, 2026-12-17: « si on recharge la page ça serait con de tout perdre »). The fixes live in the mission, never in the browser: a page that opens gets them all at once, with their true age |
 
 ## Performance
 
@@ -47,7 +48,7 @@ The danger is the number of pairs: 60 radars and 60 aircraft are 3,600 of them, 
 5. **Light geometry**: a fix is updated with each new bearing, never computed again from all the old ones.
 6. **It slows down by itself**: the module times its slices, and takes smaller ones when they go over the limit.
 
-D10 has a price: whoever opens the map late sees the ellipses only build up from then on.
+D10 has a price: the first reader of a mission sees the ellipses build up from then on, and after a time with no reader at all, they are as old as that time (D5 ages them, and drops the oldest).
 To weigh again once ticket 01 has measured the cost.
 
 ## Tickets

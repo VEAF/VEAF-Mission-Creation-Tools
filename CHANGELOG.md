@@ -92,6 +92,11 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Two of its settings are ours: `initiative` is off, so tanks do not leave on their own toward the enemy, and the detailed log is off.
   `AIEN: true` alone still starts nothing, which is now a known limitation.
   The drift watch takes AIEN from its upstream, and no longer watches the Hercules cargo script, removed in #843.
+- **The website's map shows three things it missed** (FEAT-SITAC-LIVE-GAPS, David, 2026-12-17).
+  On the live map of a server with no campaign, the missiles, bombs and rocket salvos in flight, and each side's bullseye: a pilot and a controller get their side's, the game master both.
+  `veafLive` follows the shots only while someone watches, 100 weapons at a time at most; there are no impacts outside a campaign.
+  On a campaign's map, the vehicle of an enemy convoy that was detected when it died leaves a wreck the pilots see until the end of the mission, even when an AI destroyed it.
+  Needs the bot's and the website's parts of the lot, and the missions rebuilt.
 
 ## [6.43.0] — 2026-12-08
 

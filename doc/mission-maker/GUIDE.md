@@ -61,6 +61,8 @@ Ce que la carte coûte à la mission :
 - Sans personne devant la carte, rien : la mission n'envoie rien tant que le site ne demande pas le temps réel.
 - Quand quelqu'un regarde, la mission lit les joueurs chaque seconde, et les unités au sol par lots de 50 tous les dixièmes de seconde.
   Mesuré sur l'Open Training du Caucase, au pire cas (810 unités au sol et navires, 60 joueurs) : environ 6 ms de Lua par seconde, en tranches de 1 ms au plus.
+- Elle suit aussi les missiles, les bombes et les salves de roquettes tirés pendant ce temps, 100 à la fois au plus.
+  Mesuré hors de DCS, avec 100 armes en vol : moins de 0,5 ms de Lua par seconde, sans compter le temps que DCS met à répondre.
 - La mission s'arrête d'elle-même une minute après la fermeture du dernier onglet.
 
 Une [campagne persistante](PERSISTENT_CAMPAIGN.md#realtime) en montre plus : les zones, la ligne de front, les convois, l'économie et l'historique des sauvegardes.

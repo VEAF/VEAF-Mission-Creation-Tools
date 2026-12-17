@@ -33,7 +33,7 @@ What each role can do, with its profile:
 | Tactical notes, on a server's map | read | yes | yes |
 | Illumination shells, artillery shelling | no | no | yes |
 | Tasks, on a campaign | no | no | yes |
-| Weapons in flight, on a campaign | their side's | their side's | all |
+| Weapons in flight | their side's | their side's | all |
 | Impacts, on a campaign | no | no | yes |
 | Undetected enemies | no | no | yes |
 
@@ -144,7 +144,7 @@ In nautical miles, the altitude is a flight level (`FL200`): the one the pilot r
 The mission works it out from the pressure and the temperature of the day.
 A mission built with an older version of VMCT does not send it: the level is then the altitude above sea level, about 300 feet off for 10 hPa.
 In kilometres, the altitude is in metres above sea level.
-On a campaign, it also gives its position from your side's bullseye.
+It also gives its position from your side's bullseye.
 
 | Button | Effect |
 |---|---|
@@ -230,7 +230,8 @@ To a symbol on the ground, it gives the flight time to it: "arrival in 5:30".
 
 - Between two symbols the map shows: aircraft, ground units, ships, airfields, markpoints.
 - On a server's map: the tactical notes too.
-- On a campaign: the campaign's zones and your side's bullseye too.
+- Your side's bullseye.
+- On a campaign: the campaign's zones too.
 
 A hidden symbol cannot be taken: tick its layer, or zoom in until you see it.
 
@@ -245,7 +246,8 @@ If you delete a markpoint or a note, its line goes away at once.
 To delete a line yourself, use the aircraft's radar sheet or the **BRAA** tab of the Radar panel.
 
 **The bullseye under the mouse.**
-On a campaign, while the radar is on, the bottom bar also gives the mouse's position from your side's bullseye: "B 037/42 NM".
+While the radar is on, the bottom bar also gives the mouse's position from your side's bullseye: "B 037/42 NM".
+On a server's map, the bullseye comes from the running mission (see [below](#server-weapons-bullseye)).
 
 ## Filling in a contact card {#contact-cards}
 
@@ -428,8 +430,7 @@ Good to know:
 
 ## Seeing the weapons in flight and the impacts {#weapons}
 
-On a campaign, two layers show the shots.
-The mission of a server without a campaign does not send its weapons: its map does not have these layers.
+Two layers show the shots: **Weapons in flight**, on every map, and **Impacts**, on a campaign only.
 
 - **Weapons in flight**: each missile, bomb or rocket salvo, in the shooter's colour, with a short trail.
   Real time must be on.
@@ -446,6 +447,18 @@ When it hits something, its impact shows under the name "Unknown weapon".
 !!! warning "An enemy missile does not show"
     A pilot and a controller never see an enemy weapon, even when it is aimed at them.
     It would give away a shooter nobody has detected.
+
+### On a server's map {#server-weapons-bullseye}
+
+A mission without a campaign sends its weapons in flight and each side's bullseye too.
+
+- You see your side's bullseye; the game master sees both sides'.
+- A weapon fired before anyone opens the map does not show: the mission follows the shots only while someone watches.
+- The mission follows 100 weapons at a time at most. A rocket salvo counts as one.
+- There are no impacts.
+
+The **Weapons in flight** layer is in the list of layers only while a weapon is flying.
+No **Bullseye** layer? Either the mission was built with too old a version of VMCT and must be rebuilt, or the server runs a campaign: the bullseye is then on the campaign's map.
 
 ## More for the game master {#game-master}
 

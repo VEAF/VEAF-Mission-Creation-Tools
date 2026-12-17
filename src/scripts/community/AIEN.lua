@@ -14286,9 +14286,9 @@ local function createIterator(t)
 end
 
 local function getNextKey(keys, currentKey)
-  for i, key in ipairs(keys) do
-    if key == currentKey then
-      return keys[i + 1]
+  for _, key in ipairs(keys) do -- sorted by createIterator
+    if key > currentKey then -- VEAF: upstream looks for currentKey itself, gone once its group is removed, and the pass ended there
+      return key
     end
   end
   return nil
@@ -14833,7 +14833,7 @@ local function update_ARTY()
                       end
                     end
                   end
-                else
+                elseif not gData.group:isExist() then -- VEAF: upstream also drops, for good, a living group not assessed yet
                   remove = true
                 end
               else

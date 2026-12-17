@@ -281,5 +281,97 @@ function TestAienVeafPatches:test_veaf_leaves_the_detailed_log_off()
   luaunit.assertFalse(AIEN.config.AIEN_debugProcessDetail)
 end
 
+--- A ground group the cycle can assess, which writes its name in `assessed` when it is (the assessment asks each unit's
+--- controller for its targets).
+local function _assessableGroup(name, assessed)
+  local unit, group = _unitInGroup(name, GROUND_UNIT, { ["Vehicles"] = true })
+  unit.getController = function()
+    assessed[name] = true
+    return {
+      getDetectedTargets = function()
+        return {}
+      end,
+    }
+  end
+  local answers = { getLife = 1, getLife0 = 1, getVelocity = { x = 0, y = 0, z = 0 }, getPosition = { p = { x = 0, y = 0, z = 0 } } }
+  for method, answer in pairs(answers) do
+    unit[method] = function()
+      return answer
+    end
+  end
+  unit.getAmmo = function() end
+  group.getSize = function()
+    return 1
+  end
+  group.getInitialSize = group.getSize
+  return unit, group
+end
+
+--- Start AIEN's cycle, in a copy of the script of its own (once started, it does not stop), over the groups of
+--- `groups`, then hand `body` a function that runs the cycle for a number of steps.
+function TestAienVeafPatches:_withTheCycle(groups, body)
+  local getGroups, mission, loaded, isExist = coalition.getGroups, env.mission, AIEN, Unit.isExist
+  Unit.isExist = function(unit)
+    return unit:isExist()
+  end
+  coalition.getGroups = function(side)
+    return side == coalition.side.BLUE and groups or {}
+  end
+  env.mission = { coalition = {} }
+  dcs_mocks.scheduledTasks = {}
+  local ok, problem = pcall(function()
+    dofile(_base .. "/../../src/scripts/community/AIEN.lua")
+    AIEN.performPhaseCycle()
+    body(function(steps)
+      for _ = 1, steps do
+        local due = dcs_mocks.scheduledTasks
+        dcs_mocks.scheduledTasks = {}
+        for _, task in pairs(due) do
+          if task.fn == AIEN.performPhaseCycle then
+            task.fn(task.args)
+          end
+        end
+      end
+    end)
+  end)
+  coalition.getGroups, env.mission, AIEN, Unit.isExist = getGroups, mission, loaded, isExist
+  luaunit.assertTrue(ok, problem)
+end
+
+function TestAienVeafPatches:test_a_group_gone_does_not_stop_the_pass()
+  -- in game, 2026-12-17: the Caucasus Open Training loses 142 groups at its start, each ended the pass it was found in,
+  -- and the groups listed after it were not assessed, so they never reacted
+  local assessed, groups = {}, {}
+  for index = 1, 3 do
+    local _, group = _assessableGroup("cycle-" .. index, assessed)
+    groups[index] = group
+  end
+  self:_withTheCycle(groups, function(run)
+    groups[1].isExist = function()
+      return false
+    end
+    run(3)
+  end)
+  luaunit.assertNil(assessed["cycle-1"])
+  luaunit.assertTrue(assessed["cycle-2"], "the pass stopped at the group that is gone")
+  luaunit.assertTrue(assessed["cycle-3"])
+end
+
+function TestAienVeafPatches:test_a_group_born_after_the_assessment_is_not_dropped()
+  -- in game, 2026-12-17: a group spawned between two assessments met the artillery pass first, which took it out of the
+  -- base for the rest of the mission
+  local assessed = {}
+  local _, first = _assessableGroup("first", assessed)
+  self:_withTheCycle({ first }, function(run)
+    run(2) -- the first group assessed, the assessment over
+    luaunit.assertTrue(assessed["first"])
+    local unit = _assessableGroup("born-later", assessed)
+    AIEN.eventHandler:onEvent({ id = world.event.S_EVENT_BIRTH, initiator = unit })
+    luaunit.assertNil(assessed["born-later"])
+    run(20) -- more than a whole cycle of two groups
+  end)
+  luaunit.assertTrue(assessed["born-later"], "the artillery pass dropped a living group")
+end
+
 local runner = luaunit.LuaUnit.new()
 os.exit(runner:runSuite())

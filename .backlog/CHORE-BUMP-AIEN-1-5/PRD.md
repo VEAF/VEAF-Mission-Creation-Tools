@@ -1,6 +1,6 @@
 # CHORE-BUMP-AIEN-1-5 — AIEN 1.5, and the drift watch stops watching Hercules
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 
 Issue #1442 (the vendored artifact drift watch, 2026-12-07) reports two things.
 

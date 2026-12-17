@@ -48,28 +48,52 @@ function TestAienGroupSA:test_a_false_sa_left_by_the_cycle_is_recomputed()
   luaunit.assertNil(AIEN.groupSA(og))
 end
 
-function TestAienGroupSA:test_no_direct_sa_field_read_is_left_on_a_db_entry()
-  -- Enumerated over the whole file: every `<entry>.sa.<field>` read must sit behind a guard. The
-  -- two that remain are inside `if ... db_group.sa then` / `if ... gData.sa then` blocks; any new
-  -- one fails here and has to be looked at.
-  local guarded = {
-    ["point = gData.sa.pos,"] = true,
-    ["o_cls = db_group.sa.cls"] = true,
-    ["local d = db_group.sa.rng or 1500"] = true,
+function TestAienGroupSA:test_every_sa_field_read_sits_under_a_check_of_that_sa()
+  -- Enumerated over the whole file: for each `<entry>.sa.<field>` read, one of the blocks around it (or
+  -- the line itself, before the read) has to test `<entry>.sa` or build it with `groupSA(<entry>)`.
+  local guardedElsewhere = {
+    nearest = true, -- update_INITIATIVE: only ever set to an `e` whose `e.sa.pos` was tested
   }
-  local unguarded = {}
-  local n = 0
+  local lines = {}
   for line in io.lines(_aienPath) do
-    n = n + 1
-    local code = line:gsub("%-%-.*$", "")
-    if code:match("[%w_]+%.sa%.[%w_]+") then
-      local trimmed = code:match("^%s*(.-)%s*$")
-      if not guarded[trimmed] then
-        table.insert(unguarded, n .. ": " .. trimmed)
+    table.insert(lines, (line:gsub("%-%-.*$", "")))
+  end
+  local function indentOf(line)
+    return #line:match("^%s*")
+  end
+  local function tests(line, entry)
+    return line:find(entry .. ".sa and", 1, true)
+      or line:find(entry .. ".sa then", 1, true)
+      or line:find("groupSA(" .. entry .. ")", 1, true)
+  end
+
+  local reads, unguarded = 0, {}
+  for n, line in ipairs(lines) do
+    for position, entry in line:gmatch("()([%w_]+)%.sa%.[%w_]+") do
+      reads = reads + 1
+      local guarded = guardedElsewhere[entry] or tests(line:sub(1, position - 1), entry)
+      local indent, at = indentOf(line), n - 1
+      while not guarded and indent > 0 and at > 0 do
+        if lines[at]:match("%S") and indentOf(lines[at]) < indent then
+          indent = indentOf(lines[at])
+          guarded = tests(lines[at], entry)
+        end
+        at = at - 1
+      end
+      if not guarded then
+        table.insert(unguarded, n .. ": " .. line:match("^%s*(.-)%s*$"))
       end
     end
   end
   luaunit.assertEquals(unguarded, {})
+  luaunit.assertTrue(reads > 10, "the pattern no longer matches anything: the check is blind")
+end
+
+function TestAienGroupSA:test_no_call_site_is_back_to_upstreams_own_check()
+  -- Upstream skips a group without `sa`; the five sites build it instead. The scan above accepts both.
+  for line in io.lines(_aienPath) do
+    luaunit.assertNil(line:find("og.sa and og.sa.pos", 1, true), line)
+  end
 end
 
 local runner = luaunit.LuaUnit.new()

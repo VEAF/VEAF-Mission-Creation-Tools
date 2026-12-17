@@ -59,6 +59,24 @@ R36 (the C-130 on Ramstein stand #111, 997 m out, reads `EQUIPMENT (AB_Ramstein)
 removed; GermanyCW turned out to have type-100 stands, so M2 was not needed. R4's answer — a C-130 on a
 `100` is moved up to 1 473 m away or seated inside a hangar — is in `known-limitations.yaml`.
 
+### R64. AIEN 1.5 loads and reacts — **no pilot needed, no flight**
+
+[`CHORE-BUMP-AIEN-1-5`](.backlog/CHORE-BUMP-AIEN-1-5/tickets/01-aien-1-5-and-drop-hercules.md) step 3. On the mocks only.
+
+**Prepare**: a copy of the Caucasus Open Training folder, with the scripts of the branch (`publish-local`). At the end of its `src/scripts/mission-script.lua`, add `AIEN.config.AIEN_debugProcessDetail = true`. Build it with the profile `LOCAL_TEST` (security off), and start it on a local server, in a game master slot.
+
+1. **It loads.** Read `dcs.log` once the mission runs. Deadline: t+1 min.
+   - **`AIEN: Loaded (BUT NOT INITIALIZED) 1.5.0201-VEAF-2026.12.17`, and no Lua error that names `AIEN.lua`**: it loads.
+   - **No such line**: the mission has the former scripts; rebuild.
+2. **It sees the hits.** On flat ground away from everything, place the marker `_spawn armorgroup, size 5, side red`, then `_spawn armorgroup, size 5, side blue` 1.5 km from it, in sight. Deadline: t+10 min.
+   - **The groups shoot at each other, and `dcs.log` shows `AIEN.event_hit, S_EVENT_HIT, coalition check return AI_consent true`**: AIEN handles the hits.
+   - **Hits and no such line**: the hit handler is broken in 1.5; the lot reopens.
+   - **Nobody shoots**: not a result; bring the groups closer.
+3. **It reacts, once started.** Add `AIEN.performPhaseCycle()` as the last line of the same file, rebuild, start again, and place the same two markers after one minute. Deadline: t+15 min.
+   - **`S_EVENT_HIT, available actions <n>` in `dcs.log`, and a group that was hit moves on the F10 map**: the cycle runs and the reactions work. Cover, flank and retreat do not show here: they need a high skill, which spawned groups do not have.
+   - **The log line and nobody moves**: note the groups' positions and what `AIEN` writes after the line.
+   - **A Lua error that names `AIEN.lua`**: copy it in the ticket; AIEN must not be started in the Open Trainings.
+
 ### R63. The game master's tasks, and acting in the mission from the website — **no pilot needed**
 
 [`FEAT-CAMPAIGN-SITAC-GAME-MASTER`](.backlog/FEAT-CAMPAIGN-SITAC-GAME-MASTER/PRD.md) 05 and 09. On the mocks only: `_task` posts, closes and restores the game master's tasks; `veafCampaignEconomy.websiteAction` runs a marker command at the role's level and a shop order, and answers the bot. What the mocks cannot show: the F10 marks, DCS's smoke at the website's point, the whole chain site → bot → mission → bot → site.

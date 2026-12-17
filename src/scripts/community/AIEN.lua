@@ -32,20 +32,24 @@ Usage informations:
 - you will be able to customize each of its "features", by enabling and disabling each option you want to use, here below  
 
 Purpose and limitations:
-The script does not want to provide a complete "automated ground war" thing: this is already in development by both ED and also by DSMC script by me. 
-In fact, this script is a part of the DSMC script, but still usable externally as standalone.
+- AIEN dismount feature (see below) can't be run along with CTLD or CSAR script, to avoid conflicts on on-board troop management. For this reason, you should disable the dismount option if you use CTLD or CSAR or both. If you don't, there's still an automated check that will disable AIEN dismount itself if you forgot it.
+- The script does not want to provide a complete "automated ground war" thing: this is already in development by both ED and also by DSMC 2 script by me. In fact, this script is also a part of the DSMC 2 script, but still usable externally as standalone.
+
+
 
 Suggestion, ideas:
 -- Please refer to the script GitHub project, you will find the project details to suggest modification, contribute with coding and else.
-
 
 --]]
 --
 
 --## GLOBAL GENERAL AIEN CONTENT TABLE
-AIEN = {}
+AIEN = {} -- don't change this
 
---## USER CUSTOMIZATION VARIABLES ##
+-- ############################################################################################################
+--## USER CUSTOMIZATION VARIABLES ## CHECK AIEN GITHUB PAGE FOR ISTRO AND FEEL FREE TO CUSTOMIZE BELOW ########
+-- ############################################################################################################
+
 AIEN.config = {}
 AIEN.config.dontInitialize = true -- if true, AIEN will not initialize; instead, you'll have to run it from your own code - it's useful when you want to override some functions/parameters before the initialization takes place
 
@@ -57,21 +61,28 @@ AIEN.config.redAI = true -- true/false. If true, the AI enhancement will be appl
 AIEN.config.firemissions = true -- true/false. If true, each artillery in the coalition will fire automatically at available targets provided by other ground units and drones
 AIEN.config.reactions = true -- true/false. If true, when a mover group gets an hit, it will react accordingly to its skills and to its situational awareness, not staying there taking hits without doing nothing
 AIEN.config.suppression = true -- true/false. If true, once a group take fire from arty or air and it's not armoured, it will be suppressed for 15-45 seconds and won't return fire. Require reactions to be set as 'true'
-AIEN.config.dismount = true -- true/false. //BEWARE: CAN AFFECT PERFORMANCES ON LOW END SYSTEMS // Thanks to MBot's original script, if true AI ground units with infantry transport capabilities (mainly APC/IFV/Trucks) will dismount soldiers with rifle, rpg and sometimes mandpads when appropriate
+AIEN.config.airsupport = false -- true/false. [AS] If true, a group hit by an armored ground enemy asks for air support: 2 attack helicopters take off from the nearest airbase/FARP of its coalition that has them in the warehouse, hunt armored vehicles around the enemy and come back. Handled in the main loop (update_AIRSUPPORT), not a reaction. It creates new groups, so it's off by default. Options: airSupport* below
+AIEN.config.dismount = false -- true/false. //BEWARE: CAN AFFECT PERFORMANCES ON LOW END SYSTEMS // Thanks to MBot's original script, if true AI ground units with infantry transport capabilities (mainly APC/IFV/Trucks) will dismount soldiers with rifle, rpg and sometimes mandpads when appropriate
+AIEN.config.initiative = true -- true/false. If true, the ground groups will take limited initiative of attack or advance if intel and terrain allow them
+--AIEN.config.conquer 		    = true 		-- true/false. If true, the ground groups will look for nearby towns or DCS ground markers and will try to move there if intel and terrain allow them (this is limited in space cause it's designed to work appropriately with DSMC 2)
 
 -- User advanced customization
 AIEN.config.AIEN_xcl_tag = "XCL" -- string, global, case sensitive. Can be dynamically changed by other script or triggers, since it's a global variable. used as a text format without spaces or special characters. only letters and numbers allowed. Any ground group with this 'tag' in its group name won't get AI enhancement behaviour, regardless of its coalition
-AIEN.config.AIEN_icl_tag = nil -- string, global, case sensitive. Can be dynamically changed by other script or triggers, since it's a global variable. used as a text format without spaces or special characters. only letters and numbers allowed. Any ground group with this 'tag' in its group name will get AI enhancement behaviour; setting this variable disables the automatic inclusion of all groups in the mission. This is useful if you want to have a specific group to be affected by AIEN script behaviours, regardless of its coalition. If set, it will override the coalition settings above.
+AIEN.config.AIEN_icl_tag = nil -- VEAF: string, case sensitive. If set, only the groups whose name contains this tag are handled by AIEN
 AIEN.config.AIEN_zoneFilter = "" -- string, global, case sensitive. Can be dynamically changed by other script or triggers, since it's a global variable. used as a text format without spaces or special characters. only letters and numbers allowed, i.e. "AIEN" will fit. If left nil, or void string like "", won't be used. Only groups inside the named trigger zone will be affected by AIEN script behaviors of reaction, dismount and suppression, and vice versa. If no trigger zone with the specific name is in the mission, then all the groups will use AIEN features.
 AIEN.config.message_feed = true -- true/false. If true, each relevant AI action starting will also create a trigger message feedback for its coalition
 AIEN.config.mark_on_f10_map = true -- true/false. If true, when an artillery fire mission is ongoing, a markpoint will appear on the map of the allied coalition to show the expected impact point
 AIEN.config.skill_action_const = false -- true/false. If true, AI available reactions types will be limited by the group average skill. If not, almost 2/3 of all available actions will be always be available regardless of the group skills
+AIEN.config.maxGroupInMovement = 10 -- number, used to limit the maximum number of groups that can be in movement at the same time. If more than this number are in movement, the script will not allow new movements until one of them is finished. This is useful to avoid too many groups moving at the same time and causing performance issues.
 
--- User bug report: prior to report a bug, please try reproducing it with this variable set to "debug" (uncomment the commented line below).
-AIEN.LogLevel = "info"
---AIEN.LogLevel = "trace"
+-- User bug report: prior to report a bug, please try reproducing it with this variable set to "true"
+AIEN.config.AIEN_debugProcessDetail = false
+AIEN.config.markerDebug = false -- [DBG] true: reactions and counter battery draw on the F10 map what they decided (labels start with the group name, marks disappear after 60 s). Set to false for normal missions
 
---## LOCAL HIGH LEVEL VARIABLES ##
+-- ############################################################################################################
+--## LOCAL HIGH LEVEL VARIABLES ###############################################################################
+-- ############################################################################################################
+
 -- changing the variable below is for fine customization, but it's not recommended cause it can change the code behaviour.
 -- If you do so, please revert to original value and retry before reporting bugs.
 
@@ -81,6 +92,9 @@ AIEN.config.inRoadSpeed = 15 -- do *3.6 for km/h, cause DCS thinks in m/s
 AIEN.config.infantrySpeed = 2 -- do *3.6 for km/h, cause DCS thinks in m/s
 AIEN.config.repositionDistance = 500 -- meters, radius to a specific destination point that will be randomized between 90% and 110% of this value. Used when a group is moved upon another group position: the other group position will be the destination.
 AIEN.config.rndFleeDistance = 2000 -- meters, reposition distance given to a group when a destination is not defined. The direction also will be totally random. Used, i.e., for "panic" reaction
+AIEN.config.tacticalRange = 15000 -- meters, define maximum distance allowed for each initiative movement
+AIEN.config.initiativeRange = 7000 -- meters, define maximum distance allowed for each initiative movement when a group is engaged in combat. If the group is not engaged, the distance will be 2000 meters
+AIEN.config.maxSlope = 25 -- degrees, maximum slope allowed for a group to move to a specific destination. If the slope is more than this value, the group will not move there.
 
 -- dismounted troops variables
 AIEN.config.droppedReposition = 80 -- if no enemy is identified, this is the distance where dismount group will reposition themselves
@@ -90,6 +104,7 @@ AIEN.config.infantrySearchDist = 2000 -- max distance from vehicle to troops to 
 
 -- informative calls variables
 AIEN.config.outAmmoLowLevel = 0.5 -- factor on total amount
+AIEN.config.densityRange = 5000 -- meters, used for the density calculation of a group. If a group is within this distance from another group, it will be considered "dense" and will not be able to perform some actions
 
 -- reactions and tasking variables
 AIEN.config.intelDbTimeout = 1200 -- seconds. Used to cancel intelDb entries for units (not static!), when the time of the contact gathering is more than this value
@@ -100,318 +115,63 @@ AIEN.config.disperseActionTime = 120 -- seconds
 AIEN.config.counterBatteryRadarRange = 50000 -- m, capable distance for a radar to perform counter battery calculations
 AIEN.config.counterBatteryPlanDelay = 240 -- s, will be also randomized on +-35%. Used to define the delay of the planned counter battery fire if available
 AIEN.config.smoke_source_num = 5 -- number, between 4 and 9. Generated smokes for each unit when smoke reaction is called in. Any number below 4 or above 9 will be converted in the nearest threshold
+AIEN.config.JTACasDrone = true -- if true any JTAC unit will be also added in the droneunitDb, and will be used as a drone for the artillery fire missions. If false, it will be treated as a normal JTAC unit.
 
 -- SA evaluation variables
 AIEN.config.proxyBuildingDistance = 4000 -- m, if buildings are within this distance value, they are considered "close"
 AIEN.config.proxyUnitsDistance = 5000 -- m, if units are within this distance value, they are considered "close"
 AIEN.config.supportDistance = 8000 -- m, maximum distance for evaluating support or cover movements when under attack
 AIEN.config.withrawDist = 15000 -- m, maximum distance for withdraw manoeuvre nearby a friendly support unit
+AIEN.config.withdrawAwayDist = 5000 -- m, [WD] withdraw when no friendly group is available in the right direction: the group moves about this far away from the shooter (randomized 80%-120%)
+AIEN.config.airSupportMinRange = 5000 -- m, [AS] airbases closer than this to the group under attack are not used
+AIEN.config.airSupportMaxRange = 60000 -- m, [AS] airbases farther than this are not used
+AIEN.config.airSupportCooldown = 1200 -- s, [AS] minimum time between two air support missions of the same coalition
+AIEN.config.airSupportRequestTimeout = 300 -- s, [AS] a request not served within this time (cooldown, no base available...) is dropped
+AIEN.config.airSupportMaxActive = 4 -- [AS] maximum number of air support missions (helicopter groups) alive at the same time for each coalition
+AIEN.config.airSupportZoneRadiusMin = 2000 -- m, [AS] the helicopters hunt armored vehicles within a radius around the shooter: a random value between Min and Max, new at every request
+AIEN.config.airSupportZoneRadiusMax = 4000 -- m, [AS] see airSupportZoneRadiusMin
+AIEN.config.airSupportDuration = 1200 -- s, [AS] hunting time, then the helicopters return to the airbase and land
+AIEN.config.airSupportUseNeutralBases = false -- [AS] true: neutral airbases and FARPs can be used too (the F10 test menu always uses them). An airbase with unlimited aircraft in its warehouse gets a standard list of attack helicopters of the right family
+AIEN.config.airSupportCopyPayload = true -- [AS] true: the helicopters get a copy of the loadout of a helicopter of the same type already in the mission file, if any. false (or none found): no loadout is set, DCS uses its default for the type
+AIEN.config.airSupportPayloads = {} -- [AS] optional loadouts by helicopter type, i.e. AIEN.config.airSupportPayloads["Mi-28N"] = { pylons = {...}, fuel = ..., flare = ..., chaff = ..., gun = 100 } (same format as the "payload" table of a unit in the mission file). Used before anything else
+AIEN.config.airSupportNeedWarehouse = true -- [AS] true: only helicopters present in the airbase warehouse are used. false: warehouse not checked (standard list of attack helicopters of the right family)
+AIEN.config.groundSupportMaxShooterDist = 5000 -- m, [GS] ground support is not called for a group that is hit by a known shooter farther than this (artillery and other long range fire don't call for ground support)
+
+-- [CB] Optional hook for mission designers. In your own mission script (loaded AFTER AIEN) define:
+--   function AIEN.onReaction(groupName, reactionName, coalitionSide, info) ... end
+-- AIEN calls it every time a group successfully performs a reaction (also from AIEN_testReactions). Example: start a QRF or a CAS when a convoy reports "under attack".
+--   groupName     string, name of the group that reacts
+--   reactionName  string, i.e. "ac_coverTerrain", "ac_flank", "ac_evadeSoft", "ac_retreat", "ac_panic", ...
+--   coalitionSide number, coalition.side of the group
+--   info          table {ownPos = vec3 of the hit unit, tgtPos = vec3 of the shooter (can be nil), group = the Group object}
+-- Errors inside your function are caught and written to dcs.log, they never stop AIEN. Leave AIEN.onReaction nil to disable it (default).
 
 --####################################################################################################
 --###### DO NOT CHANGE CODE BELOW HERE ###############################################################
 --####################################################################################################
 
---###### LOGGING ############################################################################
+--###### VEAF: LOGGING ##############################################################################
 
--- The code below is used to log the information in the script.
--- The log is saved in the DCS log folder, and it is possible to set the level of logging for each module.
--- The logging system is _pluggable_, meaning that you can use any logging system you want by registering a new logger instead of the default one
+-- VEAF: every `env.info/warning/error` below goes through the logger that veaf.lua puts in `AIEN.loggers`,
+-- which gives AIEN a level of its own and the "VEAF-AIEN|I|" prefix. Without it, DCS's own log is used.
+-- Upstream's messages are left as they are: this shadowing is the whole logging patch.
 AIEN.Id = "AIEN"
-
-AIEN.Logger = {
-  -- technical name
-  name = nil,
-  -- logging level
-  level = nil,
-}
-AIEN.Logger.__index = AIEN.Logger
-
-AIEN.Logger.LEVEL = {
-  ["error"] = 1,
-  ["warning"] = 2,
-  ["info"] = 3,
-  ["debug"] = 4,
-  ["trace"] = 5,
-}
-
-function AIEN.p(o, level, skip, includeMeta, dontRecurse)
-  if o and type(o) == "table" and (o.x and o.z and o.y and #o == 3) then
-    return string.format("{x=%s, z=%s, y=%s}", AIEN.p(o.x), AIEN.p(o.z), AIEN.p(o.y))
-  elseif o and type(o) == "table" and (o.x and o.y and #o == 2) then
-    return string.format("{x=%s, y=%s}", AIEN.p(o.x), AIEN.p(o.y))
-  end
-  local skip = skip
-  if skip and type(skip) == "table" then
-    for _, value in ipairs(skip) do
-      skip[value] = true
-    end
-  end
-  return AIEN._p(o, level, skip, includeMeta, dontRecurse)
-end
-
-function AIEN._p(o, level, skip, includeMeta, dontRecurse)
-  local MAX_LEVEL = 20
-  if level == nil then
-    level = 0
-  end
-  if level > MAX_LEVEL then
-    AIEN.loggers.get(AIEN.Id):error("max depth reached in AIEN.p : " .. tostring(MAX_LEVEL))
-    return ""
-  end
-  local text = ""
-  if o == nil then
-    text = "[nil]"
-  elseif (type(o) == "table") and not dontRecurse then
-    text = "\n"
-    local keys = {}
-    local values = {}
-    for key, value in pairs(o) do
-      local sKey = tostring(key)
-      table.insert(keys, sKey)
-      values[sKey] = value
-    end
-    table.sort(keys)
-    for _, key in pairs(keys) do
-      local value = values[key]
-      for i = 0, level do
-        text = text .. " "
-      end
-      if not (skip and skip[key]) then
-        text = text .. "." .. key .. "=" .. AIEN.p(value, level + 1, skip, includeMeta, dontRecurse) .. "\n"
-      else
-        text = text .. "." .. key .. "= [[SKIPPED]]\n"
-      end
-    end
-    if includeMeta then
-      local metatable = getmetatable(o)
-      if metatable then
-        text = "\n"
-        local keys = {}
-        local values = {}
-        for key, value in pairs(metatable) do
-          local sKey = tostring(key)
-          table.insert(keys, sKey)
-          values[sKey] = value
-        end
-        table.sort(keys)
-        for _, key in pairs(keys) do
-          local value = values[key]
-          for i = 0, level do
-            text = text .. " "
-          end
-          if not (skip and skip[key]) then
-            if key == "getID" then
-              value = o:getID()
-            elseif key == "getName" then
-              value = o:getName()
-            elseif key == "getTypeName" then
-              value = o:getTypeName()
-            elseif key == "getDesc" then
-              value = o:getDesc()
-            end
-            text = text .. "[META]." .. key .. "=" .. AIEN.p(value, level + 1, skip, includeMeta, true) .. "\n"
-          else
-            text = text .. "[META]." .. key .. "= [[SKIPPED]]\n"
-          end
-        end
-      end
-    end
-  elseif type(o) == "function" then
-    text = "[function]"
-  elseif type(o) == "boolean" then
-    if o == true then
-      text = "[true]"
+local dcsEnv = env
+local function veafLog(dcsMethod, loggerMethod)
+  return function(message)
+    if AIEN.loggers then
+      local logger = AIEN.loggers.get(AIEN.Id)
+      logger[loggerMethod](logger, "%s", message)
     else
-      text = "[false]"
-    end
-  else
-    text = tostring(o)
-  end
-  return text
-end
-
-function AIEN.Logger:new(name, level)
-  local self = setmetatable({}, AIEN.Logger)
-  self:setName(name)
-  self:setLevel(level)
-  return self
-end
-
-function AIEN.Logger:setName(value)
-  self.name = value
-  return self
-end
-
-function AIEN.Logger:getName()
-  return self.name
-end
-
-function AIEN.Logger:setLevel(value, force)
-  local level = value
-  if type(level) == "string" then
-    level = AIEN.Logger.LEVEL[level:lower()]
-  end
-  if not level then
-    level = AIEN.Logger.LEVEL["info"]
-  end
-  self.level = level
-  return self
-end
-
-function AIEN.Logger:getLevel()
-  return self.level
-end
-
-function AIEN.Logger.splitText(text)
-  local tbl = {}
-  while text:len() > 4000 do
-    local sub = text:sub(1, 4000)
-    text = text:sub(4001)
-    table.insert(tbl, sub)
-  end
-  table.insert(tbl, text)
-  return tbl
-end
-
-function AIEN.Logger.formatText(text, ...)
-  if not text then
-    return ""
-  end
-  if type(text) ~= "string" then
-    text = AIEN.p(text)
-  else
-    local args = ...
-    if args and args.n and args.n > 0 then
-      local pArgs = {}
-      for i = 1, args.n do
-        pArgs[i] = AIEN.p(args[i])
-      end
-      text = text:format(unpack(pArgs))
-    end
-  end
-  local fName = nil
-  local cLine = nil
-  if debug and debug.getinfo then
-    local dInfo = debug.getinfo(3)
-    fName = dInfo.name
-    cLine = dInfo.currentline
-    --local fsrc = dinfo.short_src
-    --local fLine = dInfo.linedefined
-  end
-  if fName and cLine then
-    return fName .. "|" .. cLine .. ": " .. text
-  elseif cLine then
-    return cLine .. ": " .. text
-  else
-    return " " .. text
-  end
-end
-
-function AIEN.Logger:print(level, text)
-  local texts = AIEN.Logger.splitText(text)
-  local levelChar = "E"
-  local logFunction = env.error
-  if level == AIEN.Logger.LEVEL["warning"] then
-    levelChar = "W"
-    logFunction = env.warning
-  elseif level == AIEN.Logger.LEVEL["info"] then
-    levelChar = "I"
-    logFunction = env.info
-  elseif level == AIEN.Logger.LEVEL["debug"] then
-    levelChar = "D"
-    logFunction = env.info
-  elseif level == AIEN.Logger.LEVEL["trace"] then
-    levelChar = "T"
-    logFunction = env.info
-  end
-  for i = 1, #texts do
-    if i == 1 then
-      logFunction(self.name .. "|" .. levelChar .. "|" .. texts[i])
-    else
-      logFunction(texts[i])
+      dcsEnv[dcsMethod](message)
     end
   end
 end
-
-function AIEN.Logger:error(text, ...)
-  if self.level >= 1 then
-    text = AIEN.Logger.formatText(text, arg)
-    local mText = text
-    if debug and debug.traceback then
-      mText = mText .. "\n" .. debug.traceback()
-    end
-    self:print(1, mText)
-  end
-end
-
-function AIEN.Logger:warn(text, ...)
-  if self.level >= 2 then
-    text = AIEN.Logger.formatText(text, arg)
-    self:print(2, text)
-  end
-end
-
-function AIEN.Logger:info(text, ...)
-  if self.level >= 3 then
-    text = AIEN.Logger.formatText(text, arg)
-    self:print(3, text)
-  end
-end
-
-function AIEN.Logger:debug(text, ...)
-  if self.level >= 4 then
-    text = AIEN.Logger.formatText(text, arg)
-    self:print(4, text)
-  end
-end
-
-function AIEN.Logger:trace(text, ...)
-  if self.level >= 5 then
-    text = AIEN.Logger.formatText(text, arg)
-    self:print(5, text)
-  end
-end
-
-function AIEN.Logger:wouldLogWarn()
-  return self.level >= 2
-end
-
-function AIEN.Logger:wouldLogInfo()
-  return self.level >= 3
-end
-
-function AIEN.Logger:wouldLogDebug()
-  return self.level >= 4
-end
-
-function AIEN.Logger:wouldLogTrace()
-  return self.level >= 5
-end
-
-AIEN.loggers = {}
-AIEN.loggers.dict = {}
-
-function AIEN.loggers.new(loggerId, level)
-  if not loggerId or #loggerId == 0 then
-    return nil
-  end
-  local result = AIEN.Logger:new(loggerId:upper(), level)
-  AIEN.loggers.dict[loggerId:lower()] = result
-  return result
-end
-
-function AIEN.loggers.get(loggerId)
-  local result = nil
-  if loggerId and #loggerId > 0 then
-    result = AIEN.loggers.dict[loggerId:lower()]
-  end
-  if not result then
-    result = AIEN.loggers.get("AIEN")
-  end
-  return result
-end
-
-AIEN.loggers.new(AIEN.Id, AIEN.LogLevel)
+local env = setmetatable({
+  info = veafLog("info", "info"),
+  warning = veafLog("warning", "warn"),
+  error = veafLog("error", "error"),
+}, { __index = dcsEnv })
 
 --###### CONFIG AND VARIABLES ########################################################################
 
@@ -422,27 +182,16 @@ local markIdStart = 12345000000
 
 -- DSMC version of the script check: if already there due to DSMC version, the script won't be loaded.
 if AIEN.performPhaseCycle then
-  env.error("AIEN already there in another way, stopping")
+  env.info("AIEN already there in another way, stopping")
   return
 end
 
 --## LOCAL GENERAL INFORMATIONS VARIABLES (mostly used for debug log and info)
 local ModuleName = "AIEN"
 local MainVersion = "1"
-local SubVersion = "0"
-local Build = "0154-VEAF-2025.04.29"
-local Date = "2025.04.13"
-
---## NOT USED (YET) / TO BE REMOVED
-local resumeRouteTimer = 300 -- seconds
-local supportDist = 20000 -- m of distance max between objective point and group
-local resupplyMaxDist = 200000 -- m of distance for the maximum allowed resupply route.
-local soldierWeight = 110 -- weight of a soldiers in kg
-local f10menuUpdateFreq = 10 -- F10 menù refresh rate
-local baseArtyRange = 15000 -- m when AIEN.tblThreatsRange is not available  - QUIIII
-local artilleryFrequencyFire = 10 * 60 -- time between two salvo fires
-local proxyVegetationDistance = 2000 -- m, if trees or vegetation are whitin this distance value, they are considered "close" -- // CURRENTLY NOT POSSIBLE IN DCS
-local infantryDismountRange = 1000 -- distance from enemy that trigger troops dismount
+local SubVersion = "5"
+local Build = "0201-VEAF-2026.12.17"
+local Date = "2026.12.07"
 
 --## LOCAL LOW LEVEL VARIABLES
 
@@ -461,6 +210,7 @@ local stupidIndex = 1 -- used to avoid infinite loops
 
 --AI processing timers
 local underAttack = {} -- used when a group has been attacked, it keeps "tactical" tasking off for 10 mins leaving room for "reaction" decision making
+local movingGroups = 0 -- used to keep track of groups that are currently moving, so that no initiative actions can be taken if the number is more than allowed by AIEN.config.maxGroupInMovement
 
 --Dynamic and_or linked to other code
 if not DSMC_baseGcounter then
@@ -475,6 +225,7 @@ end
 local groundgroupsDb = {} -- used for general purpose on groups command
 local droneunitDb = {} -- used mostly for artillery control
 local intelDb = {} -- used for any enemy assessment evaluation. The getSA function is used for populating the db
+local airSupportDb = {} -- [AS] air support requests, by group id, filled by event_hit and served by update_AIRSUPPORT
 local mountedDb = {} -- used for assign infantry teams to each capable vehicle or trucks
 local infcarrierDb = {} -- used for store infantry carriers informations (i.e. available space)
 
@@ -554,7 +305,7 @@ local skills = {
 
 -- used for define infantry teams carrier capacity by attribute. BEWARE: the table key are not "classes", are actual DCS attributes enum. Don't add "casual" things, stick to them. You can find a list here: https://wiki.hoggitworld.com/view/DCS_enum_attributes
 local dismountCarriers = {
-  ["Trucks"] = 16, -- this should be handled as a 3 teams of 4 each
+  ["Trucks"] = 16, -- this is handled as 4 teams of 4 each (floor(16/4))
   ["APC"] = 8, -- this should be handled as a 2 teams of 4 each
   ["IFV"] = 5, -- this should be handled as a 1 teams of 4 each
 }
@@ -647,15 +398,22 @@ local dismountTeamsEast = {
 if env.mission and env.mission.date and env.mission.date.Year then
   local y = tonumber(env.mission.date.Year)
 
-  AIEN.loggers.get(AIEN.Id):trace("AIEN mission date: %s", y)
+  if AIEN.config.AIEN_debugProcessDetail == true then
+    env.info(("AIEN mission date: " .. tostring(y)))
+  end
 
-  if y < 1980 then
-    dismountTeamsWest["manpads"] = nil
-    AIEN.loggers.get(AIEN.Id):trace("AIEN removed stinger")
-  elseif y < 1970 then
+  -- the most restrictive condition must be checked first, otherwise "y < 1980" would catch every year below 1970 too and the "all manpads" branch would never run
+  if y < 1970 then
     dismountTeamsEast["manpads"] = nil
     dismountTeamsWest["manpads"] = nil
-    AIEN.loggers.get(AIEN.Id):trace("AIEN removed all manpads")
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info("AIEN removed all manpads")
+    end
+  elseif y < 1980 then
+    dismountTeamsWest["manpads"] = nil
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info("AIEN removed stinger")
+    end
   end
 end
 
@@ -670,2362 +428,6502 @@ if EMBD then -- just for compatibility enhancement
   end
 end
 
-if DGWS then -- just for compatibility enhancement
-  tblThreatsRange = DSMC_tblThreatsRange
-  for tId, tData in pairs(tblThreatsRange) do
-    tData.attr = nil
-  end
-end
-
 if not tblThreatsRange then
   tblThreatsRange = {
     ["S-60_Type59_Artillery"] = {
-      ["detection"] = 5000,
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 26,
+        [4] = 259,
+        [5] = "AA_flak",
+        [6] = "Static AAA",
+        [7] = "NonAndLightArmoredUnits",
+        [8] = "NonArmoredUnits",
+        [9] = "Air Defence",
+        [10] = "Armed Air Defence",
+        [11] = "Rocket Attack Valid AirDefence",
+        [12] = "AAA",
+        [13] = "All",
+        [14] = "Ground Units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+      }, -- end of ["attr"]
       ["threat"] = 6000,
+      ["detection"] = 5000,
     }, -- end of ["S-60_Type59_Artillery"]
-    ["flak30"] = {
-      ["irsignature"] = 0.01,
-      ["detection"] = 0,
-      ["threat"] = 2500,
-    }, -- end of ["flak30"]
-    ["Daimler_AC"] = {
-      ["irsignature"] = 0.07,
-      ["detection"] = 0,
-      ["threat"] = 2000,
-    }, -- end of ["Daimler_AC"]
-    ["MTLB"] = {
-      ["irsignature"] = 0.09,
-      ["detection"] = 0,
-      ["threat"] = 1000,
-    }, -- end of ["MTLB"]
-    ["L-39ZA"] = {
-      ["irsignature"] = 0.2,
-    }, -- end of ["L-39ZA"]
-    ["Czech hedgehogs 2"] = {}, -- end of ["Czech hedgehogs 2"]
-    ["Horch_901_typ_40_kfz_21"] = {
-      ["irsignature"] = 0.065,
-      ["detection"] = 0,
+    ["SD10 Loadout"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 96,
+        [5] = "Missile",
+        [6] = "NonArmoredUnits",
+        [7] = "NonAndLightArmoredUnits",
+      }, -- end of ["attr"]
       ["threat"] = 0,
-    }, -- end of ["Horch_901_typ_40_kfz_21"]
-    ["uh1h_cargo"] = {}, -- end of ["uh1h_cargo"]
-    ["pipes_small_cargo"] = {}, -- end of ["pipes_small_cargo"]
-    ["Gepard"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 15000,
+      ["detection"] = 0,
+      ["irsignature"] = 0,
+    }, -- end of ["SD10 Loadout"]
+    ["CHAP_T64BV"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 357,
+        [5] = "Tanks",
+        [6] = "Modern Tanks",
+        [7] = "Datalink",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
       ["threat"] = 4000,
+      ["irsignature"] = 0.11,
+      ["detection"] = 5000,
+      ["threatmin"] = 100,
+    }, -- end of ["CHAP_T64BV"]
+    ["Silkworm_SR"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 263,
+        [5] = "DetectionByAWACS",
+        [6] = "Artillery",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Ground Units Non Airdefence",
+        [10] = "Armed ground units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "Armed vehicles",
+        [14] = "Indirect fire",
+        [15] = "NonAndLightArmoredUnits",
+        [16] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 200000,
+      ["irsignature"] = 0.05,
+    }, -- end of ["Silkworm_SR"]
+    ["SKP-11"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 6,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["SKP-11"]
+    ["Type_96_25mm_AA"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 26,
+        [4] = 376,
+        [5] = "AA_flak",
+        [6] = "Static AAA",
+        [7] = "NonAndLightArmoredUnits",
+        [8] = "NonArmoredUnits",
+        [9] = "Air Defence",
+        [10] = "Armed Air Defence",
+        [11] = "Rocket Attack Valid AirDefence",
+        [12] = "AAA",
+        [13] = "All",
+        [14] = "Ground Units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 3500,
+      ["detection"] = 10000,
+      ["irsignature"] = 0.01,
+    }, -- end of ["Type_96_25mm_AA"]
+    ["CHAP_TorM2"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 102,
+        [4] = 363,
+        [5] = "AA_missile",
+        [6] = "SR SAM",
+        [7] = "SAM SR",
+        [8] = "SAM TR",
+        [9] = "RADAR_BAND1_FOR_ARM",
+        [10] = "Datalink",
+        [11] = "All",
+        [12] = "Ground Units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "NonAndLightArmoredUnits",
+        [16] = "NonArmoredUnits",
+        [17] = "Air Defence",
+        [18] = "SAM related",
+        [19] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 16000,
+      ["irsignature"] = 0.09,
+      ["detection"] = 32000,
+      ["threatmin"] = 1500,
+    }, -- end of ["CHAP_TorM2"]
+    ["BMP-1"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 104,
+        [4] = 7,
+        [5] = "IFV",
+        [6] = "ATGM",
+        [7] = "Infantry carriers",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "NonAndLightArmoredUnits",
+        [18] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 3000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.085,
+    }, -- end of ["BMP-1"]
+    ["M-113"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 10,
+        [5] = "APC",
+        [6] = "Datalink",
+        [7] = "Infantry carriers",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "NonAndLightArmoredUnits",
+        [18] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 1200,
+      ["detection"] = 0,
+      ["irsignature"] = 0.09,
+    }, -- end of ["M-113"]
+    ["Gepard"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 105,
+        [4] = 38,
+        [5] = "AA_flak",
+        [6] = "Mobile AAA",
+        [7] = "SAM SR",
+        [8] = "SAM TR",
+        [9] = "RADAR_BAND1_FOR_ARM",
+        [10] = "NonAndLightArmoredUnits",
+        [11] = "NonArmoredUnits",
+        [12] = "Air Defence",
+        [13] = "Armed Air Defence",
+        [14] = "Rocket Attack Valid AirDefence",
+        [15] = "AAA",
+        [16] = "All",
+        [17] = "Ground Units",
+        [18] = "Vehicles",
+        [19] = "Ground vehicles",
+        [20] = "SAM related",
+        [21] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 4000,
+      ["detection"] = 15000,
+      ["irsignature"] = 0.1,
     }, -- end of ["Gepard"]
     ["M 818"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 6,
+        [5] = "Trucks",
+        [6] = "Datalink",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Vehicles",
+        [10] = "Ground vehicles",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Unarmed vehicles",
+      }, -- end of ["attr"]
       ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
     }, -- end of ["M 818"]
     ["Soldier RPG"] = {
-      ["irsignature"] = 0.004,
-      ["detection"] = 0,
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 90,
+        [5] = "Infantry",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "NonAndLightArmoredUnits",
+        [11] = "NonArmoredUnits",
+      }, -- end of ["attr"]
       ["threat"] = 500,
-    }, -- end of ["Soldier RPG"]
-    ["Container_watchtower_lights"] = {}, -- end of ["Container_watchtower_lights"]
-    ["FarpHide_Med"] = {}, -- end of ["FarpHide_Med"]
-    ["CV_59_MD3"] = {}, -- end of ["CV_59_MD3"]
-    ["CastleClass_01"] = {
-      ["detection"] = 25000,
-      ["threat"] = 3000,
-    }, -- end of ["CastleClass_01"]
-    ["Merkava_Mk4"] = {
-      ["irsignature"] = 0.12,
       ["detection"] = 0,
+      ["irsignature"] = 0.004,
+    }, -- end of ["Soldier RPG"]
+    ["rapier_fsa_launcher"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 260,
+        [5] = "AA_missile",
+        [6] = "SR SAM",
+        [7] = "SAM SR",
+        [8] = "SAM TR",
+        [9] = "SAM LL",
+        [10] = "RADAR_BAND1_FOR_ARM",
+        [11] = "RADAR_BAND2_FOR_ARM",
+        [12] = "All",
+        [13] = "Ground Units",
+        [14] = "Vehicles",
+        [15] = "Ground vehicles",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "NonArmoredUnits",
+        [18] = "Air Defence",
+        [19] = "SAM related",
+        [20] = "SAM elements",
+        [21] = "Armed Air Defence",
+      }, -- end of ["attr"]
+      ["threat"] = 6800,
+      ["detection"] = 30000,
+      ["irsignature"] = 0.03,
+    }, -- end of ["rapier_fsa_launcher"]
+    ["Type_94_Truck"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 6,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.075,
+    }, -- end of ["Type_94_Truck"]
+    ["CHAP_M142_ATACMS_M48"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 27,
+        [4] = 367,
+        [5] = "MLRS",
+        [6] = "Datalink",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Ground Units Non Airdefence",
+        [10] = "Armed ground units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "Armed vehicles",
+        [14] = "Indirect fire",
+        [15] = "NonAndLightArmoredUnits",
+        [16] = "LightArmoredUnits",
+        [17] = "Artillery",
+      }, -- end of ["attr"]
+      ["threat"] = 300000,
+      ["irsignature"] = 0.075,
+      ["detection"] = 0,
+      ["threatmin"] = 50000,
+    }, -- end of ["CHAP_M142_ATACMS_M48"]
+    ["L118_Unit"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 8,
+        [3] = 26,
+        [4] = 349,
+        [5] = "Artillery",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "Armed vehicles",
+        [13] = "Indirect fire",
+        [14] = "NonAndLightArmoredUnits",
+        [15] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 17200,
+      ["detection"] = 17500,
+    }, -- end of ["L118_Unit"]
+    ["S-300PS 5P85C ln"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 8,
+        [5] = "AA_missile",
+        [6] = "SAM LL",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Vehicles",
+        [10] = "Ground vehicles",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Air Defence",
+        [14] = "SAM related",
+        [15] = "SAM elements",
+        [16] = "Armed Air Defence",
+      }, -- end of ["attr"]
+      ["threat"] = 120000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["S-300PS 5P85C ln"]
+    ["Merkava_Mk4"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 16,
+        [5] = "Tanks",
+        [6] = "Modern Tanks",
+        [7] = "Datalink",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
       ["threat"] = 3500,
+      ["detection"] = 0,
+      ["irsignature"] = 0.12,
     }, -- end of ["Merkava_Mk4"]
     ["Patriot cp"] = {
-      ["irsignature"] = 0.05,
-      ["detection"] = 0,
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 36,
+        [5] = "Trucks",
+        [6] = "SAM CC",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Vehicles",
+        [10] = "Ground vehicles",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Unarmed vehicles",
+        [15] = "Air Defence",
+        [16] = "SAM related",
+        [17] = "SAM elements",
+      }, -- end of ["attr"]
       ["threat"] = 0,
-    }, -- end of ["Patriot cp"]
-    ["5p73 s-125 ln"] = {
-      ["irsignature"] = 0.02,
       ["detection"] = 0,
+      ["irsignature"] = 0.05,
+    }, -- end of ["Patriot cp"]
+    ["ATMZ-5"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 4,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["ATMZ-5"]
+    ["5p73 s-125 ln"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 74,
+        [5] = "AA_missile",
+        [6] = "MR SAM",
+        [7] = "SAM LL",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Air Defence",
+        [15] = "SAM related",
+        [16] = "SAM elements",
+        [17] = "Armed Air Defence",
+      }, -- end of ["attr"]
       ["threat"] = 18000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.02,
     }, -- end of ["5p73 s-125 ln"]
     ["house2arm"] = {
-      ["irsignature"] = 0.007,
-      ["detection"] = 0,
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 96,
+        [5] = "Fortifications",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "AntiAir Armed Vehicles",
+        [11] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
       ["threat"] = 800,
+      ["detection"] = 0,
+      ["irsignature"] = 0.007,
     }, -- end of ["house2arm"]
-    ["F-15E"] = {
-      ["irsignature"] = 0.91,
-    }, -- end of ["F-15E"]
-    ["M45_Quadmount"] = {
-      ["irsignature"] = 0.01,
+    ["ural_atz5_civil"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 386,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
       ["detection"] = 0,
-      ["threat"] = 1500,
-    }, -- end of ["M45_Quadmount"]
-    ["Churchill_VII"] = {
-      ["irsignature"] = 0.105,
-      ["detection"] = 0,
-      ["threat"] = 3000,
-    }, -- end of ["Churchill_VII"]
-    ["B-52H"] = {
-      ["irsignature"] = 4,
-    }, -- end of ["B-52H"]
-    ["AS32-p25"] = {}, -- end of ["AS32-p25"]
-    ["SturmPzIV"] = {
       ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 4500,
-    }, -- end of ["SturmPzIV"]
-    ["T155_Firtina"] = {
-      ["irsignature"] = 0.11,
-      ["detection"] = 0,
-      ["threat"] = 41000,
-    }, -- end of ["T155_Firtina"]
-    ["oiltank_cargo"] = {}, -- end of ["oiltank_cargo"]
-    ["Carrier LSO Personell 2"] = {}, -- end of ["Carrier LSO Personell 2"]
-    ["Freya_Shelter_Brick"] = {}, -- end of ["Freya_Shelter_Brick"]
-    ["Building04_PBR"] = {}, -- end of ["Building04_PBR"]
-    ["A-20G"] = {
-      ["irsignature"] = 0.1,
-    }, -- end of ["A-20G"]
-    ["r11_volvo"] = {}, -- end of ["r11_volvo"]
-    ["Container_40ft"] = {}, -- end of ["Container_40ft"]
-    ["Predator GCS"] = {
-      ["irsignature"] = 0.05,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Predator GCS"]
-    ["hy_launcher"] = {
-      ["irsignature"] = 0.01,
-      ["detection"] = 100000,
-      ["threat"] = 100000,
-    }, -- end of ["hy_launcher"]
-    ["Bf-109K-4"] = {
-      ["irsignature"] = 0.1,
-    }, -- end of ["Bf-109K-4"]
-    ["Seawise_Giant"] = {
-      ["irsignature"] = 0.4,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Seawise_Giant"]
-    ["LST_Mk2"] = {
-      ["irsignature"] = 0.3,
-      ["detection"] = 0,
-      ["threat"] = 4000,
-    }, -- end of ["LST_Mk2"]
-    ["m1_vla"] = {}, -- end of ["m1_vla"]
-    ["Mirage-F1BQ"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1BQ"]
-    ["ZU-23 Closed Insurgent"] = {
-      ["irsignature"] = 0.006,
-      ["detection"] = 5000,
-      ["threat"] = 2500,
-    }, -- end of ["ZU-23 Closed Insurgent"]
-    ["HQ-7_LN_P"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 8000,
-      ["threat"] = 12000,
-    }, -- end of ["HQ-7_LN_P"]
-    ["snr s-125 tr"] = {
-      ["irsignature"] = 0.06,
-      ["detection"] = 100000,
-      ["threat"] = 0,
-    }, -- end of ["snr s-125 tr"]
-    ["Siegfried Line"] = {}, -- end of ["Siegfried Line"]
-    ["SAU Msta"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 0,
-      ["threat"] = 23500,
-    }, -- end of ["SAU Msta"]
-    ["Tent02"] = {}, -- end of ["Tent02"]
-    ["outpost_road"] = {
-      ["irsignature"] = 0.007,
-      ["detection"] = 0,
-      ["threat"] = 800,
-    }, -- end of ["outpost_road"]
-    ["Vulcan"] = {
-      ["irsignature"] = 0.09,
-      ["detection"] = 5000,
-      ["threat"] = 2000,
-    }, -- end of ["Vulcan"]
-    ["Dragonteeth 2"] = {}, -- end of ["Dragonteeth 2"]
-    ["leopard-2A4_trs"] = {
-      ["irsignature"] = 0.12,
-      ["detection"] = 0,
-      ["threat"] = 3500,
-    }, -- end of ["leopard-2A4_trs"]
-    ["Sd_Kfz_7"] = {
-      ["irsignature"] = 0.075,
-      ["detection"] = 0,
-    }, -- end of ["Sd_Kfz_7"]
-    ["container_40ft"] = {}, -- end of ["container_40ft"]
-    ["TYPE-59"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 0,
-      ["threat"] = 2500,
-    }, -- end of ["TYPE-59"]
-    ["SpGH_Dana"] = {
-      ["irsignature"] = 0.09,
-      ["detection"] = 0,
-      ["threat"] = 18700,
-    }, -- end of ["SpGH_Dana"]
-    ["Ski Ramp"] = {}, -- end of ["Ski Ramp"]
-    ["BMP-2"] = {
-      ["irsignature"] = 0.09,
-      ["detection"] = 0,
-      ["threat"] = 3000,
-    }, -- end of ["BMP-2"]
-    ["santafe"] = {}, -- end of ["santafe"]
-    ["Allies_Director"] = {
-      ["irsignature"] = 0.03,
-      ["detection"] = 30000,
-      ["threat"] = 0,
-    }, -- end of ["Allies_Director"]
-    ["F-5E"] = {
-      ["irsignature"] = 0.4,
-    }, -- end of ["F-5E"]
-    ["VAB_Mephisto"] = {
-      ["irsignature"] = 0.085,
-      ["detection"] = 0,
-      ["threat"] = 3800,
-    }, -- end of ["VAB_Mephisto"]
-    ["Cargo06"] = {}, -- end of ["Cargo06"]
-    ["Stug_IV"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 0,
-      ["threat"] = 3000,
-    }, -- end of ["Stug_IV"]
-    ["F-4E"] = {
-      ["irsignature"] = 1,
-    }, -- end of ["F-4E"]
-    ["M-109"] = {
-      ["irsignature"] = 0.11,
-      ["detection"] = 0,
-      ["threat"] = 22000,
-    }, -- end of ["M-109"]
-    ["LAZ Bus"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["LAZ Bus"]
-    ["UH-60A"] = {
-      ["irsignature"] = 0.22,
-    }, -- end of ["UH-60A"]
-    ["Beer Bomb"] = {}, -- end of ["Beer Bomb"]
-    ["ATZ-10"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["ATZ-10"]
-    ["P20_01"] = {}, -- end of ["P20_01"]
-    ["Elefant_SdKfz_184"] = {
-      ["irsignature"] = 0.11,
-      ["detection"] = 0,
-      ["threat"] = 6000,
-    }, -- end of ["Elefant_SdKfz_184"]
-    ["M978 HEMTT Tanker"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["M978 HEMTT Tanker"]
-    ["Mirage-F1CE"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1CE"]
-    ["Marder"] = {
-      ["irsignature"] = 0.085,
-      ["detection"] = 0,
-      ["threat"] = 1500,
-    }, -- end of ["Marder"]
-    ["HarborTug"] = {
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["HarborTug"]
-    ["CVN_72"] = {
-      ["irsignature"] = 0.4,
-      ["detection"] = 50000,
-      ["threat"] = 25000,
-    }, -- end of ["CVN_72"]
-    ["Sandbag_11"] = {}, -- end of ["Sandbag_11"]
-    ["BRDM-2"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 1600,
-    }, -- end of ["BRDM-2"]
-    ["ATZ-5"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["ATZ-5"]
-    ["Tent01"] = {}, -- end of ["Tent01"]
-    ["An-26B"] = {
-      ["irsignature"] = 0.5,
-    }, -- end of ["An-26B"]
-    ["LiAZ Bus"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["LiAZ Bus"]
-    ["soldier_wwii_us"] = {
-      ["irsignature"] = 0.004,
-      ["detection"] = 0,
-      ["threat"] = 500,
-    }, -- end of ["soldier_wwii_us"]
-    ["trunks_small_cargo"] = {}, -- end of ["trunks_small_cargo"]
-    ["Tiger_II_H"] = {
-      ["irsignature"] = 0.105,
-      ["detection"] = 0,
-      ["threat"] = 6000,
-    }, -- end of ["Tiger_II_H"]
-    ["KC130"] = {
-      ["irsignature"] = 1,
-    }, -- end of ["KC130"]
-    ["LAV-25"] = {
-      ["irsignature"] = 0.085,
-      ["detection"] = 0,
-      ["threat"] = 2500,
-    }, -- end of ["LAV-25"]
-    ["SK_C_28_naval_gun"] = {
-      ["irsignature"] = 0.01,
-      ["detection"] = 0,
-      ["threat"] = 20000,
-    }, -- end of ["SK_C_28_naval_gun"]
-    ["Stug_III"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 0,
-      ["threat"] = 3000,
-    }, -- end of ["Stug_III"]
-    ["BoomBarrier_open"] = {}, -- end of ["BoomBarrier_open"]
-    ["tetrapod_cargo"] = {}, -- end of ["tetrapod_cargo"]
-    ["German_covered_wagon_G10"] = {
-      ["irsignature"] = 0.01,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["German_covered_wagon_G10"]
-    ["TugHarlan_drivable"] = {
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["TugHarlan_drivable"]
-    ["UAZ-469"] = {
-      ["irsignature"] = 0.07,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["UAZ-469"]
-    ["CV_59_NS60"] = {}, -- end of ["CV_59_NS60"]
-    ["FPS-117 Dome"] = {
-      ["irsignature"] = 0.07,
-      ["detection"] = 400000,
-      ["threat"] = 0,
-    }, -- end of ["FPS-117 Dome"]
-    ["Building03_PBR"] = {}, -- end of ["Building03_PBR"]
-    ["Mirage-F1DDA"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1DDA"]
-    ["CH-53E"] = {
-      ["irsignature"] = 1,
-    }, -- end of ["CH-53E"]
-    ["Mirage-F1CJ"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1CJ"]
-    ["FW-190A8"] = {
-      ["irsignature"] = 0.1,
-    }, -- end of ["FW-190A8"]
-    ["FuMG-401"] = {
-      ["irsignature"] = 0.05,
-      ["detection"] = 160000,
-      ["threat"] = 0,
-    }, -- end of ["FuMG-401"]
-    ["Ural-4320T"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Ural-4320T"]
-    ["HandyWind"] = {
-      ["irsignature"] = 0.35,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["HandyWind"]
-    ["Ka-50"] = {
-      ["irsignature"] = 0.3,
-    }, -- end of ["Ka-50"]
-    ["Tiger_I"] = {
-      ["irsignature"] = 0.105,
-      ["detection"] = 0,
-      ["threat"] = 3000,
-    }, -- end of ["Tiger_I"]
-    ["FireExtinguisher03"] = {}, -- end of ["FireExtinguisher03"]
-    ["Shelter01"] = {}, -- end of ["Shelter01"]
-    ["Kub 1S91 str"] = {
-      ["irsignature"] = 0.085,
-      ["detection"] = 70000,
-      ["threat"] = 0,
-    }, -- end of ["Kub 1S91 str"]
-    ["ALBATROS"] = {
-      ["irsignature"] = 0.35,
-      ["detection"] = 30000,
-      ["threat"] = 16000,
-    }, -- end of ["ALBATROS"]
-    ["M1126 Stryker ICV"] = {
-      ["irsignature"] = 0.085,
-      ["detection"] = 0,
-      ["threat"] = 1200,
-    }, -- end of ["M1126 Stryker ICV"]
-    ["E-3A"] = {
-      ["irsignature"] = 4,
-    }, -- end of ["E-3A"]
-    ["Soldier AK"] = {
-      ["irsignature"] = 0.004,
-      ["detection"] = 0,
-      ["threat"] = 500,
-    }, -- end of ["Soldier AK"]
-    ["SA-18 Igla-S manpad"] = {
-      ["irsignature"] = 0.004,
-      ["detection"] = 5000,
-      ["threat"] = 5200,
-    }, -- end of ["SA-18 Igla-S manpad"]
-    ["Kub 2P25 ln"] = {
-      ["irsignature"] = 0.085,
-      ["detection"] = 0,
-      ["threat"] = 25000,
-    }, -- end of ["Kub 2P25 ln"]
-    ["Cobra"] = {
-      ["irsignature"] = 0.07,
-      ["detection"] = 0,
-      ["threat"] = 1200,
-    }, -- end of ["Cobra"]
-    ["MLRS FDDM"] = {
-      ["irsignature"] = 0.075,
-      ["detection"] = 0,
-      ["threat"] = 1200,
-    }, -- end of ["MLRS FDDM"]
-    ["Mi-8MT"] = {
-      ["irsignature"] = 0.6,
-    }, -- end of ["Mi-8MT"]
-    ["bofors40"] = {
-      ["irsignature"] = 0.01,
-      ["detection"] = 0,
-      ["threat"] = 4000,
-    }, -- end of ["bofors40"]
-    ["ZU-23 Insurgent"] = {
-      ["irsignature"] = 0.006,
-      ["detection"] = 5000,
-      ["threat"] = 2500,
-    }, -- end of ["ZU-23 Insurgent"]
-    ["Ural-4320-31"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Ural-4320-31"]
-    ["Hawk tr"] = {
-      ["irsignature"] = 0.06,
-      ["detection"] = 90000,
-      ["threat"] = 0,
-    }, -- end of ["Hawk tr"]
-    ["TACAN_beacon"] = {
-      ["irsignature"] = 0.005,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["TACAN_beacon"]
-    ["SNR_75V"] = {
-      ["irsignature"] = 0.05,
-      ["detection"] = 100000,
-      ["threat"] = 0,
-    }, -- end of ["SNR_75V"]
-    ["Building08_PBR"] = {}, -- end of ["Building08_PBR"]
-    ["Stinger comm"] = {
-      ["irsignature"] = 0.004,
-      ["detection"] = 5000,
-      ["threat"] = 0,
-    }, -- end of ["Stinger comm"]
-    ["IL-76MD"] = {
-      ["irsignature"] = 4,
-    }, -- end of ["IL-76MD"]
-    ["Su-34"] = {
-      ["irsignature"] = 1,
-    }, -- end of ["Su-34"]
-    ["soldier_mauser98"] = {
-      ["irsignature"] = 0.004,
-      ["detection"] = 0,
-      ["threat"] = 500,
-    }, -- end of ["soldier_mauser98"]
-    ["AS32-36A"] = {}, -- end of ["AS32-36A"]
-    ["S-300PS 40B6MD sr_19J6"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 150000,
-      ["threat"] = 0,
-    }, -- end of ["S-300PS 40B6MD sr_19J6"]
-    ["MJ-1_02"] = {}, -- end of ["MJ-1_02"]
-    ["M1045 HMMWV TOW"] = {
-      ["irsignature"] = 0.75,
-      ["detection"] = 0,
-      ["threat"] = 3800,
-    }, -- end of ["M1045 HMMWV TOW"]
-    ["Mirage-F1B"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1B"]
-    ["LHD_LHA"] = {}, -- end of ["LHD_LHA"]
-    ["HQ-7_LN_SP"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 8000,
-      ["threat"] = 12000,
-    }, -- end of ["HQ-7_LN_SP"]
-    ["SAU Akatsia"] = {
-      ["irsignature"] = 0.095,
-      ["detection"] = 0,
-      ["threat"] = 17000,
-    }, -- end of ["SAU Akatsia"]
-    ["NASAMS_Radar_MPQ64F1"] = {
-      ["irsignature"] = 0.06,
-      ["detection"] = 50000,
-      ["threat"] = 0,
-    }, -- end of ["NASAMS_Radar_MPQ64F1"]
-    ["Haystack 4"] = {}, -- end of ["Haystack 4"]
-    ["HESCO_wallperimeter_5"] = {}, -- end of ["HESCO_wallperimeter_5"]
-    ["F/A-18A"] = {
-      ["irsignature"] = 0.73,
-    }, -- end of ["F/A-18A"]
-    ["Revetment_x8"] = {}, -- end of ["Revetment_x8"]
-    ["Tetrarch"] = {
-      ["irsignature"] = 0.085,
-      ["detection"] = 0,
-      ["threat"] = 2000,
-    }, -- end of ["Tetrarch"]
-    ["MiG-23MLD"] = {
-      ["irsignature"] = 0.69,
-    }, -- end of ["MiG-23MLD"]
-    ["M32-10C_04"] = {}, -- end of ["M32-10C_04"]
-    ["Jagdpanther_G1"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 0,
-      ["threat"] = 5000,
-    }, -- end of ["Jagdpanther_G1"]
-    ["Container_10ft"] = {}, -- end of ["Container_10ft"]
-    ["AV8BNA"] = {
-      ["irsignature"] = 0.7,
-    }, -- end of ["AV8BNA"]
-    ["Infantry AK Ins"] = {
-      ["irsignature"] = 0.004,
-      ["detection"] = 0,
-      ["threat"] = 500,
-    }, -- end of ["Infantry AK Ins"]
-    ["Coach cargo"] = {
-      ["irsignature"] = 0,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Coach cargo"]
-    ["M-2000C"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["M-2000C"]
-    ["Carrier LSO Personell 5"] = {}, -- end of ["Carrier LSO Personell 5"]
-    ["ZIL-131 KUNG"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["ZIL-131 KUNG"]
-    ["Container_20ft"] = {}, -- end of ["Container_20ft"]
-    ["ZiL-131 APA-80"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["ZiL-131 APA-80"]
-    ["BMP-3"] = {
-      ["irsignature"] = 0.095,
-      ["detection"] = 0,
-      ["threat"] = 4000,
-    }, -- end of ["BMP-3"]
-    ["P-47D-30bl1"] = {
-      ["irsignature"] = 0.1,
-    }, -- end of ["P-47D-30bl1"]
-    ["CVN_75"] = {
-      ["irsignature"] = 0.4,
-      ["detection"] = 50000,
-      ["threat"] = 25000,
-    }, -- end of ["CVN_75"]
-    ["UH-1H"] = {
-      ["irsignature"] = 0.2,
-    }, -- end of ["UH-1H"]
-    ["Hummer"] = {
-      ["irsignature"] = 0.075,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Hummer"]
-    ["Dragonteeth 1"] = {}, -- end of ["Dragonteeth 1"]
-    ["AH-64D_BLK_II"] = {
-      ["irsignature"] = 0.2,
-    }, -- end of ["AH-64D_BLK_II"]
-    ["leopard-2A4"] = {
-      ["irsignature"] = 0.12,
-      ["detection"] = 0,
-      ["threat"] = 3500,
-    }, -- end of ["leopard-2A4"]
-    ["RQ-1A Predator"] = {
-      ["irsignature"] = 0.01,
-    }, -- end of ["RQ-1A Predator"]
-    ["USS_Arleigh_Burke_IIa"] = {
-      ["irsignature"] = 0.4,
-      ["detection"] = 150000,
-      ["threat"] = 100000,
-    }, -- end of ["USS_Arleigh_Burke_IIa"]
-    ["Carrier LSO Personell 1"] = {}, -- end of ["Carrier LSO Personell 1"]
-    ["SA342L"] = {
-      ["irsignature"] = 0.2,
-    }, -- end of ["SA342L"]
-    ["Sandbag_02"] = {}, -- end of ["Sandbag_02"]
-    ["Ladder"] = {}, -- end of ["Ladder"]
-    ["f_bar_cargo"] = {}, -- end of ["f_bar_cargo"]
-    ["Tornado GR4"] = {
-      ["irsignature"] = 0.6,
-    }, -- end of ["Tornado GR4"]
-    ["Hawk pcp"] = {
-      ["irsignature"] = 0.05,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Hawk pcp"]
-    ["S-300PS 40B6M tr"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 160000,
-      ["threat"] = 0,
-    }, -- end of ["S-300PS 40B6M tr"]
-    ["ZU-23 Emplacement Closed"] = {
-      ["irsignature"] = 0.006,
-      ["detection"] = 5000,
-      ["threat"] = 2500,
-    }, -- end of ["ZU-23 Emplacement Closed"]
-    ["ZIL-135"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["ZIL-135"]
-    ["OH58D"] = {
-      ["irsignature"] = 0.07,
-    }, -- end of ["OH58D"]
-    ["Bunker"] = {
-      ["irsignature"] = 0.005,
-      ["detection"] = 0,
-      ["threat"] = 800,
-    }, -- end of ["Bunker"]
-    ["Container_office"] = {}, -- end of ["Container_office"]
-    ["GAZ-3308"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["GAZ-3308"]
-    ["flak41"] = {
-      ["irsignature"] = 0.01,
-      ["detection"] = 0,
-      ["threat"] = 5000,
-    }, -- end of ["flak41"]
-    ["SA-11 Buk LN 9A310M1"] = {
-      ["irsignature"] = 0.095,
-      ["detection"] = 50000,
-      ["threat"] = 35000,
-    }, -- end of ["SA-11 Buk LN 9A310M1"]
-    ["tt_B8M1"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 5000,
-      ["threat"] = 5000,
-    }, -- end of ["tt_B8M1"]
-    ["SON_9"] = {
-      ["irsignature"] = 0.05,
-      ["detection"] = 55000,
-      ["threat"] = 0,
-    }, -- end of ["SON_9"]
-    ["ZSU-23-4 Shilka"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 5000,
-      ["threat"] = 2500,
-    }, -- end of ["ZSU-23-4 Shilka"]
-    ["Freya_Shelter_Concrete"] = {}, -- end of ["Freya_Shelter_Concrete"]
-    ["Chieftain_mk3"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 0,
-      ["threat"] = 3500,
-    }, -- end of ["Chieftain_mk3"]
-    ["BTR-80"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 1600,
-    }, -- end of ["BTR-80"]
-    ["CV_1143_5"] = {
-      ["irsignature"] = 0.45,
-      ["detection"] = 25000,
-      ["threat"] = 12000,
-    }, -- end of ["CV_1143_5"]
-    ["r11_volvo_drivable"] = {
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["r11_volvo_drivable"]
-    ["AAV7"] = {
-      ["irsignature"] = 0.09,
-      ["detection"] = 0,
-      ["threat"] = 1200,
-    }, -- end of ["AAV7"]
-    ["Ka-27"] = {
-      ["irsignature"] = 0.5,
-    }, -- end of ["Ka-27"]
-    ["KC135MPRS"] = {
-      ["irsignature"] = 4,
-    }, -- end of ["KC135MPRS"]
-    ["FPS-117"] = {
-      ["irsignature"] = 0.07,
-      ["detection"] = 463000,
-      ["threat"] = 0,
-    }, -- end of ["FPS-117"]
-    ["HEMTT_C-RAM_Phalanx"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 10000,
-      ["threat"] = 2000,
-    }, -- end of ["HEMTT_C-RAM_Phalanx"]
-    ["Patriot ln"] = {
-      ["irsignature"] = 0.05,
-      ["detection"] = 0,
-      ["threat"] = 100000,
-    }, -- end of ["Patriot ln"]
-    ["H-6J"] = {
-      ["irsignature"] = 2.5,
-    }, -- end of ["H-6J"]
-    ["E-2C"] = {
-      ["irsignature"] = 0.5,
-    }, -- end of ["E-2C"]
-    ["offshore WindTurbine"] = {}, -- end of ["offshore WindTurbine"]
-    ["NASAMS_LN_B"] = {
-      ["irsignature"] = 0.05,
-      ["detection"] = 0,
-      ["threat"] = 15000,
-    }, -- end of ["NASAMS_LN_B"]
-    ["ZU-23 Emplacement"] = {
-      ["irsignature"] = 0.006,
-      ["detection"] = 5000,
-      ["threat"] = 2500,
-    }, -- end of ["ZU-23 Emplacement"]
-    ["tt_ZU-23"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 2500,
-    }, -- end of ["tt_ZU-23"]
-    ["Ural-4320 APA-5D"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Ural-4320 APA-5D"]
-    ["S-300PS 5P85D ln"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 120000,
-    }, -- end of ["S-300PS 5P85D ln"]
-    ["Coach a passenger"] = {
-      ["irsignature"] = 0.05,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Coach a passenger"]
-    ["Dry-cargo ship-1"] = {
-      ["irsignature"] = 0.2,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Dry-cargo ship-1"]
-    ["Mirage-F1C"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1C"]
-    ["Tu-22M3"] = {
-      ["irsignature"] = 4,
-    }, -- end of ["Tu-22M3"]
-    ["Boxcartrinity"] = {
-      ["irsignature"] = 0,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Boxcartrinity"]
-    ["M8_Greyhound"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 2000,
-    }, -- end of ["M8_Greyhound"]
-    ["us carrier tech"] = {}, -- end of ["us carrier tech"]
-    ["Mirage-F1BE"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1BE"]
-    ["M2A1_halftrack"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 1200,
-    }, -- end of ["M2A1_halftrack"]
-    ["DRG_Class_86"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["DRG_Class_86"]
-    ["MB-339APAN"] = {
-      ["irsignature"] = 0.2,
-    }, -- end of ["MB-339APAN"]
-    ["S-300PS 5H63C 30H6_tr"] = {
-      ["irsignature"] = 0.05,
-      ["detection"] = 120000,
-      ["threat"] = 0,
-    }, -- end of ["S-300PS 5H63C 30H6_tr"]
-    ["p-19 s-125 sr"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 160000,
-      ["threat"] = 0,
-    }, -- end of ["p-19 s-125 sr"]
-    ["Carrier LSO Personell 4"] = {}, -- end of ["Carrier LSO Personell 4"]
-    ["Infantry AK"] = {
-      ["irsignature"] = 0.004,
-      ["detection"] = 0,
-      ["threat"] = 500,
-    }, -- end of ["Infantry AK"]
-    ["APFC fuel"] = {}, -- end of ["APFC fuel"]
-    ["T-80UD"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 0,
-      ["threat"] = 5000,
-    }, -- end of ["T-80UD"]
-    ["Type_054A"] = {
-      ["detection"] = 160000,
-      ["threat"] = 45000,
-    }, -- end of ["Type_054A"]
-    ["Tu-160"] = {
-      ["irsignature"] = 4,
-    }, -- end of ["Tu-160"]
-    ["Dragonteeth 5"] = {}, -- end of ["Dragonteeth 5"]
-    ["Type_052B"] = {
-      ["detection"] = 100000,
-      ["threat"] = 30000,
-    }, -- end of ["Type_052B"]
-    ["A-10C_2"] = {
-      ["irsignature"] = 0.53,
-    }, -- end of ["A-10C_2"]
-    ["CH-47D"] = {
-      ["irsignature"] = 0.72,
-    }, -- end of ["CH-47D"]
-    ["AH-64A"] = {
-      ["irsignature"] = 0.2,
-    }, -- end of ["AH-64A"]
-    ["Challenger2"] = {
-      ["irsignature"] = 0.11,
-      ["detection"] = 0,
-      ["threat"] = 3500,
-    }, -- end of ["Challenger2"]
-    ["QF_37_AA"] = {
-      ["irsignature"] = 0.01,
-      ["detection"] = 0,
-      ["threat"] = 9000,
-    }, -- end of ["QF_37_AA"]
-    ["WingLoong-I"] = {
-      ["irsignature"] = 0.02,
-    }, -- end of ["WingLoong-I"]
-    ["Patriot EPP"] = {
-      ["irsignature"] = 0.05,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Patriot EPP"]
-    ["S-3B Tanker"] = {
-      ["irsignature"] = 0.53,
-    }, -- end of ["S-3B Tanker"]
-    ["Su-25T"] = {
-      ["irsignature"] = 0.7,
-    }, -- end of ["Su-25T"]
-    ["HESCO_watchtower_2"] = {}, -- end of ["HESCO_watchtower_2"]
-    ["ELNYA"] = {
-      ["irsignature"] = 0.3,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["ELNYA"]
-    ["Mirage-F1C-200"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1C-200"]
-    ["Ural-375 PBU"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Ural-375 PBU"]
-    ["Smerch_HE"] = {
-      ["irsignature"] = 0.09,
-      ["detection"] = 0,
-      ["threat"] = 70000,
-    }, -- end of ["Smerch_HE"]
-    ["M6 Linebacker"] = {
-      ["irsignature"] = 0.095,
-      ["detection"] = 8000,
-      ["threat"] = 4500,
-    }, -- end of ["M6 Linebacker"]
-    ["Mirage-F1CT"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1CT"]
-    ["Leopard-2A5"] = {
-      ["irsignature"] = 0.12,
-      ["detection"] = 0,
-      ["threat"] = 3500,
-    }, -- end of ["Leopard-2A5"]
-    ["P-51D"] = {
-      ["irsignature"] = 0.1,
-    }, -- end of ["P-51D"]
-    ["Mirage-F1EH"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1EH"]
-    ["WindTurbine"] = {}, -- end of ["WindTurbine"]
-    ["F-16C bl.52d"] = {
-      ["irsignature"] = 0.6,
-    }, -- end of ["F-16C bl.52d"]
-    ["PT_76"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 2000,
-    }, -- end of ["PT_76"]
-    ["ZWEZDNY"] = {
-      ["irsignature"] = 0.3,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["ZWEZDNY"]
-    ["MLRS"] = {
-      ["irsignature"] = 0.09,
-      ["detection"] = 0,
-      ["threat"] = 32000,
-    }, -- end of ["MLRS"]
-    ["Mirage-F1CG"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1CG"]
-    ["Infantry AK ver2"] = {
-      ["irsignature"] = 0.004,
-      ["detection"] = 0,
-      ["threat"] = 500,
-    }, -- end of ["Infantry AK ver2"]
-    ["J-11A"] = {
-      ["irsignature"] = 1,
-    }, -- end of ["J-11A"]
-    ["SpitfireLFMkIX"] = {
-      ["irsignature"] = 0.1,
-    }, -- end of ["SpitfireLFMkIX"]
-    ["Dog Ear radar"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 35000,
-      ["threat"] = 0,
-    }, -- end of ["Dog Ear radar"]
-    ["Revetment_x4"] = {}, -- end of ["Revetment_x4"]
-    ["HESCO_post_1"] = {}, -- end of ["HESCO_post_1"]
-    ["P-51D-30-NA"] = {
-      ["irsignature"] = 0.1,
-    }, -- end of ["P-51D-30-NA"]
-    ["M1043 HMMWV Armament"] = {
-      ["irsignature"] = 0.075,
-      ["detection"] = 0,
-      ["threat"] = 1200,
-    }, -- end of ["M1043 HMMWV Armament"]
-    ["S-300PS 40B6MD sr"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 60000,
-      ["threat"] = 0,
-    }, -- end of ["S-300PS 40B6MD sr"]
-    ["Mirage-F1EE"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1EE"]
-    ["Barrier A"] = {}, -- end of ["Barrier A"]
-    ["Tu-95MS"] = {
-      ["irsignature"] = 1.1,
-    }, -- end of ["Tu-95MS"]
-    ["HL_B8M1"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 5000,
-      ["threat"] = 5000,
-    }, -- end of ["HL_B8M1"]
-    ["KAMAZ Truck"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["KAMAZ Truck"]
-    ["Toolbox02"] = {}, -- end of ["Toolbox02"]
-    ["Mirage-F1CZ"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1CZ"]
-    ["Carrier LSO Personell"] = {}, -- end of ["Carrier LSO Personell"]
-    ["CV_59_Large_Forklift"] = {}, -- end of ["CV_59_Large_Forklift"]
-    ["Ju-88A4"] = {
-      ["irsignature"] = 0.1,
-    }, -- end of ["Ju-88A4"]
-    ["Silkworm_SR"] = {
-      ["irsignature"] = 0.05,
-      ["detection"] = 200000,
-      ["threat"] = 0,
-    }, -- end of ["Silkworm_SR"]
-    ["NEUSTRASH"] = {
-      ["irsignature"] = 0.35,
-      ["detection"] = 27000,
-      ["threat"] = 12000,
-    }, -- end of ["NEUSTRASH"]
-    ["SKP-11"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["SKP-11"]
-    ["FarpHide_Dmed"] = {}, -- end of ["FarpHide_Dmed"]
-    ["JagdPz_IV"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 0,
-      ["threat"] = 3000,
-    }, -- end of ["JagdPz_IV"]
-    ["USS_Samuel_Chase"] = {
-      ["irsignature"] = 0.4,
-      ["detection"] = 0,
-      ["threat"] = 7000,
-    }, -- end of ["USS_Samuel_Chase"]
-    ["BMP-1"] = {
-      ["irsignature"] = 0.085,
-      ["detection"] = 0,
-      ["threat"] = 3000,
-    }, -- end of ["BMP-1"]
-    ["T-55"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 0,
-      ["threat"] = 2500,
-    }, -- end of ["T-55"]
-    ["Su-17M4"] = {
-      ["irsignature"] = 0.69,
-    }, -- end of ["Su-17M4"]
-    ["rapier_fsa_launcher"] = {
-      ["irsignature"] = 0.03,
-      ["detection"] = 30000,
-      ["threat"] = 6800,
-    }, -- end of ["rapier_fsa_launcher"]
-    ["F-4E-45MC"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["F-4E-45MC"]
-    ["Log ramps 3"] = {}, -- end of ["Log ramps 3"]
-    ["HESCO_wallperimeter_3"] = {}, -- end of ["HESCO_wallperimeter_3"]
-    ["L118_Unit"] = {
-      ["detection"] = 500,
-      ["threat"] = 17200,
-    }, -- end of ["L118_Unit"]
-    ["DR_50Ton_Flat_Wagon"] = {
-      ["irsignature"] = 0,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["DR_50Ton_Flat_Wagon"]
-    ["Su-30"] = {
-      ["irsignature"] = 1,
-    }, -- end of ["Su-30"]
-    ["KILO"] = {
-      ["irsignature"] = 0.2,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["KILO"]
-    ["Leopard1A3"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 0,
-      ["threat"] = 2500,
-    }, -- end of ["Leopard1A3"]
-    ["M2A1-105"] = {
-      ["irsignature"] = 0.04,
-      ["detection"] = 0,
-      ["threat"] = 11500,
-    }, -- end of ["M2A1-105"]
-    ["Tu-142"] = {
-      ["irsignature"] = 1.1,
-    }, -- end of ["Tu-142"]
-    ["Twall_x6"] = {}, -- end of ["Twall_x6"]
-    ["Gas platform"] = {}, -- end of ["Gas platform"]
+    }, -- end of ["ural_atz5_civil"]
     ["B600_drivable"] = {
-      ["detection"] = 0,
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 38,
+        [5] = "Cars",
+        [6] = "human_vehicle",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Vehicles",
+        [10] = "Ground vehicles",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Unarmed vehicles",
+      }, -- end of ["attr"]
       ["threat"] = 0,
+      ["detection"] = 0,
     }, -- end of ["B600_drivable"]
     ["T-72B"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 0,
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 16,
+        [5] = "Tanks",
+        [6] = "Modern Tanks",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
       ["threat"] = 4000,
-    }, -- end of ["T-72B"]
-    ["NF-2_LightOff02"] = {}, -- end of ["NF-2_LightOff02"]
-    ["AJS37"] = {
-      ["irsignature"] = 0.62,
-    }, -- end of ["AJS37"]
-    ["55G6 EWR"] = {
-      ["irsignature"] = 0.07,
-      ["detection"] = 400000,
-      ["threat"] = 0,
-    }, -- end of ["55G6 EWR"]
-    ["MOLNIYA"] = {
-      ["irsignature"] = 0.35,
-      ["detection"] = 21000,
-      ["threat"] = 2000,
-    }, -- end of ["MOLNIYA"]
-    ["IL-78M"] = {
-      ["irsignature"] = 4,
-    }, -- end of ["IL-78M"]
-    ["MiG-15bis"] = {
-      ["irsignature"] = 0.26,
-    }, -- end of ["MiG-15bis"]
-    ["Log ramps 2"] = {}, -- end of ["Log ramps 2"]
-    ["MJ-1_01"] = {}, -- end of ["MJ-1_01"]
-    ["Haystack 1"] = {}, -- end of ["Haystack 1"]
-    ["ZSU_57_2"] = {
+      ["detection"] = 0,
       ["irsignature"] = 0.1,
-      ["detection"] = 5000,
-      ["threat"] = 7000,
-    }, -- end of ["ZSU_57_2"]
-    ["Invisible FARP"] = {}, -- end of ["Invisible FARP"]
+    }, -- end of ["T-72B"]
+    ["T155_Firtina"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 302,
+        [5] = "Artillery",
+        [6] = "Datalink",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Ground Units Non Airdefence",
+        [10] = "Armed ground units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "Armed vehicles",
+        [14] = "Indirect fire",
+        [15] = "NonAndLightArmoredUnits",
+        [16] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 41000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.11,
+    }, -- end of ["T155_Firtina"]
+    ["55G6 EWR"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 2,
+        [5] = "EWR",
+        [6] = "NonAndLightArmoredUnits",
+        [7] = "NonArmoredUnits",
+        [8] = "Air Defence",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "Air Defence vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 400000,
+      ["irsignature"] = 0.07,
+    }, -- end of ["55G6 EWR"]
+    ["Suidae"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 47,
+        [5] = "Cars",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.004,
+    }, -- end of ["Suidae"]
+    ["prmg_loc_beacon"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 385,
+        [5] = "PRMG_LOCALIZER",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.1,
+    }, -- end of ["prmg_loc_beacon"]
+    ["Predator GCS"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 6,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.05,
+    }, -- end of ["Predator GCS"]
+    ["hy_launcher"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 339,
+        [5] = "SS_missile",
+        [6] = "Artillery",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Ground Units Non Airdefence",
+        [10] = "Armed ground units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "Armed vehicles",
+        [14] = "Indirect fire",
+        [15] = "NonAndLightArmoredUnits",
+        [16] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 100000,
+      ["detection"] = 100000,
+      ["irsignature"] = 0.01,
+    }, -- end of ["hy_launcher"]
+    ["P20_drivable"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 38,
+        [5] = "Cars",
+        [6] = "human_vehicle",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Vehicles",
+        [10] = "Ground vehicles",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+    }, -- end of ["P20_drivable"]
     ["Uragan_BM-27"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 27,
+        [4] = 63,
+        [5] = "MLRS",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "Armed vehicles",
+        [13] = "Indirect fire",
+        [14] = "NonAndLightArmoredUnits",
+        [15] = "LightArmoredUnits",
+        [16] = "Artillery",
+      }, -- end of ["attr"]
+      ["threat"] = 35800,
       ["irsignature"] = 0.08,
       ["detection"] = 0,
-      ["threat"] = 35800,
+      ["threatmin"] = 11500,
     }, -- end of ["Uragan_BM-27"]
-    ["FarpHide_Dsmall"] = {}, -- end of ["FarpHide_Dsmall"]
-    ["MosquitoFBMkVI"] = {
-      ["irsignature"] = 0.1,
-    }, -- end of ["MosquitoFBMkVI"]
     ["houseA_arm"] = {
-      ["irsignature"] = 0.007,
-      ["detection"] = 0,
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 96,
+        [5] = "Fortifications",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "AntiAir Armed Vehicles",
+        [11] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
       ["threat"] = 800,
+      ["detection"] = 0,
+      ["irsignature"] = 0.007,
     }, -- end of ["houseA_arm"]
-    ["F-14A-135-GR"] = {
-      ["irsignature"] = 0.9,
-    }, -- end of ["F-14A-135-GR"]
     ["SAU Gvozdika"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 1,
+        [5] = "Artillery",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "Armed vehicles",
+        [13] = "Indirect fire",
+        [14] = "NonAndLightArmoredUnits",
+        [15] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 15000,
       ["irsignature"] = 0.09,
       ["detection"] = 0,
-      ["threat"] = 15000,
+      ["threatmin"] = 30,
     }, -- end of ["SAU Gvozdika"]
-    ["Type_071"] = {
-      ["detection"] = 300000,
-      ["threat"] = 150000,
-    }, -- end of ["Type_071"]
-    ["Sandbag_13"] = {}, -- end of ["Sandbag_13"]
-    ["Mirage-F1BD"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1BD"]
-    ["Tankcartrinity"] = {
-      ["irsignature"] = 0,
-      ["detection"] = 0,
+    ["HQ-7_LN_P"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 102,
+        [4] = 346,
+        [5] = "AA_missile",
+        [6] = "SR SAM",
+        [7] = "SAM SR",
+        [8] = "SAM TR",
+        [9] = "SAM LL",
+        [10] = "RADAR_BAND1_FOR_ARM",
+        [11] = "RADAR_BAND2_FOR_ARM",
+        [12] = "All",
+        [13] = "Ground Units",
+        [14] = "Vehicles",
+        [15] = "Ground vehicles",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "NonArmoredUnits",
+        [18] = "Air Defence",
+        [19] = "SAM related",
+        [20] = "SAM elements",
+        [21] = "Armed Air Defence",
+      }, -- end of ["attr"]
+      ["threat"] = 15000,
+      ["detection"] = 20000,
+      ["irsignature"] = 0.08,
+    }, -- end of ["HQ-7_LN_P"]
+    ["snr s-125 tr"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 73,
+        [5] = "MR SAM",
+        [6] = "SAM TR",
+        [7] = "RADAR_BAND1_FOR_ARM",
+        [8] = "RADAR_BAND2_FOR_ARM",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "NonAndLightArmoredUnits",
+        [14] = "NonArmoredUnits",
+        [15] = "Air Defence",
+        [16] = "SAM related",
+        [17] = "SAM elements",
+      }, -- end of ["attr"]
       ["threat"] = 0,
+      ["detection"] = 100000,
+      ["irsignature"] = 0.06,
+    }, -- end of ["snr s-125 tr"]
+    ["Predator TrojanSpirit"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 6,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.05,
+    }, -- end of ["Predator TrojanSpirit"]
+    ["CHAP_T90M"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 352,
+        [5] = "Tanks",
+        [6] = "Modern Tanks",
+        [7] = "Datalink",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 5000,
+      ["irsignature"] = 0.1,
+      ["detection"] = 8000,
+      ["threatmin"] = 100,
+    }, -- end of ["CHAP_T90M"]
+    ["SAU Msta"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 1,
+        [5] = "Artillery",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "Armed vehicles",
+        [13] = "Indirect fire",
+        [14] = "NonAndLightArmoredUnits",
+        [15] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 23500,
+      ["irsignature"] = 0.1,
+      ["detection"] = 0,
+      ["threatmin"] = 30,
+    }, -- end of ["SAU Msta"]
+    ["Stinger comm dsr"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 59,
+        [5] = "MANPADS AUX",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "NonAndLightArmoredUnits",
+        [11] = "NonArmoredUnits",
+        [12] = "Infantry",
+        [13] = "Rocket Attack Valid AirDefence",
+        [14] = "Vehicles",
+        [15] = "Ground vehicles",
+        [16] = "Air Defence",
+        [17] = "SAM related",
+        [18] = "SAM elements",
+        [19] = "SAM AUX",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.004,
+    }, -- end of ["Stinger comm dsr"]
+    ["Vulcan"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 105,
+        [4] = 46,
+        [5] = "AA_flak",
+        [6] = "SAM TR",
+        [7] = "Mobile AAA",
+        [8] = "Datalink",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "NonAndLightArmoredUnits",
+        [14] = "NonArmoredUnits",
+        [15] = "Air Defence",
+        [16] = "SAM related",
+        [17] = "SAM elements",
+        [18] = "Armed Air Defence",
+        [19] = "Rocket Attack Valid AirDefence",
+        [20] = "AAA",
+      }, -- end of ["attr"]
+      ["threat"] = 2000,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.09,
+    }, -- end of ["Vulcan"]
+    ["Tankcartrinity"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 8,
+        [3] = 100,
+        [4] = 51,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0,
     }, -- end of ["Tankcartrinity"]
     ["2S6 Tunguska"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 18000,
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 103,
+        [4] = 29,
+        [5] = "AA_missile",
+        [6] = "AA_flak",
+        [7] = "Mobile AAA",
+        [8] = "SR SAM",
+        [9] = "SAM SR",
+        [10] = "SAM TR",
+        [11] = "RADAR_BAND1_FOR_ARM",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Air Defence",
+        [15] = "Armed Air Defence",
+        [16] = "Rocket Attack Valid AirDefence",
+        [17] = "AAA",
+        [18] = "All",
+        [19] = "Ground Units",
+        [20] = "Vehicles",
+        [21] = "Ground vehicles",
+        [22] = "SAM related",
+        [23] = "SAM elements",
+      }, -- end of ["attr"]
       ["threat"] = 8000,
+      ["detection"] = 18000,
+      ["irsignature"] = 0.1,
     }, -- end of ["2S6 Tunguska"]
-    ["Hawk"] = {
-      ["irsignature"] = 0.62,
-    }, -- end of ["Hawk"]
-    ["Dry-cargo ship-2"] = {
-      ["irsignature"] = 0.3,
+    ["CHAP_IRISTSLM_LN"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 361,
+        [5] = "AA_missile",
+        [6] = "SAM LL",
+        [7] = "Datalink",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Air Defence",
+        [15] = "SAM related",
+        [16] = "SAM elements",
+        [17] = "Armed Air Defence",
+      }, -- end of ["attr"]
+      ["threat"] = 40000,
+      ["irsignature"] = 0.08,
       ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Dry-cargo ship-2"]
-    ["FuSe-65"] = {
-      ["irsignature"] = 0.05,
-      ["detection"] = 60000,
-      ["threat"] = 0,
-    }, -- end of ["FuSe-65"]
+      ["threatmin"] = 1000,
+    }, -- end of ["CHAP_IRISTSLM_LN"]
     ["tacr2a"] = {
-      ["detection"] = 0,
+      ["attr"] = {
+        [1] = 2,
+        [2] = 25,
+        [3] = 14,
+        [4] = 340,
+        [5] = "APC",
+        [6] = "Infantry carriers",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "LightArmoredUnits",
+      }, -- end of ["attr"]
       ["threat"] = 0,
+      ["detection"] = 0,
     }, -- end of ["tacr2a"]
     ["S_75M_Volhov"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 380,
+        [5] = "AA_missile",
+        [6] = "LR SAM",
+        [7] = "SAM LL",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Air Defence",
+        [15] = "SAM related",
+        [16] = "SAM elements",
+        [17] = "Armed Air Defence",
+      }, -- end of ["attr"]
+      ["threat"] = 43000,
       ["irsignature"] = 0.03,
       ["detection"] = 0,
-      ["threat"] = 43000,
+      ["threatmin"] = 7000,
     }, -- end of ["S_75M_Volhov"]
-    ["Pz_V_Panther_G"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 0,
+    ["BMP-2"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 104,
+        [4] = 7,
+        [5] = "IFV",
+        [6] = "ATGM",
+        [7] = "Infantry carriers",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "NonAndLightArmoredUnits",
+        [18] = "LightArmoredUnits",
+      }, -- end of ["attr"]
       ["threat"] = 3000,
-    }, -- end of ["Pz_V_Panther_G"]
-    ["Camouflage03"] = {}, -- end of ["Camouflage03"]
-    ["FW-190D9"] = {
-      ["irsignature"] = 0.1,
-    }, -- end of ["FW-190D9"]
-    ["Sandbag_16"] = {}, -- end of ["Sandbag_16"]
-    ["Su-27"] = {
-      ["irsignature"] = 1,
-    }, -- end of ["Su-27"]
-    ["Leopard-2"] = {
-      ["irsignature"] = 0.12,
       ["detection"] = 0,
+      ["irsignature"] = 0.09,
+    }, -- end of ["BMP-2"]
+    ["Leopard-2"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 299,
+        [5] = "Tanks",
+        [6] = "Modern Tanks",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
       ["threat"] = 3500,
+      ["detection"] = 0,
+      ["irsignature"] = 0.12,
     }, -- end of ["Leopard-2"]
     ["generator_5i57"] = {
-      ["irsignature"] = 0.07,
-      ["detection"] = 0,
+      ["attr"] = {
+        [1] = 2,
+        [2] = 9,
+        [3] = 25,
+        [4] = 293,
+        [5] = "AD Auxillary Equipment",
+        [6] = "NonAndLightArmoredUnits",
+        [7] = "NonArmoredUnits",
+        [8] = "Air Defence",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "Air Defence vehicles",
+      }, -- end of ["attr"]
       ["threat"] = 0,
-    }, -- end of ["generator_5i57"]
-    ["Sd_Kfz_2"] = {
-      ["irsignature"] = 0.065,
       ["detection"] = 0,
-    }, -- end of ["Sd_Kfz_2"]
-    ["Strela-10M3"] = {
+      ["irsignature"] = 0.07,
+    }, -- end of ["generator_5i57"]
+    ["VAB_Mephisto"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 104,
+        [4] = 80,
+        [5] = "IFV",
+        [6] = "ATGM",
+        [7] = "Datalink",
+        [8] = "Infantry carriers",
+        [9] = "Armored vehicles",
+        [10] = "All",
+        [11] = "Ground Units",
+        [12] = "Ground Units Non Airdefence",
+        [13] = "Armed ground units",
+        [14] = "Vehicles",
+        [15] = "Ground vehicles",
+        [16] = "Armed vehicles",
+        [17] = "AntiAir Armed Vehicles",
+        [18] = "NonAndLightArmoredUnits",
+        [19] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 3800,
+      ["detection"] = 0,
       ["irsignature"] = 0.085,
-      ["detection"] = 8000,
+    }, -- end of ["VAB_Mephisto"]
+    ["Strela-10M3"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 104,
+        [4] = 26,
+        [5] = "AA_missile",
+        [6] = "SR SAM",
+        [7] = "IR Guided SAM",
+        [8] = "SAM TR",
+        [9] = "NonAndLightArmoredUnits",
+        [10] = "NonArmoredUnits",
+        [11] = "Air Defence",
+        [12] = "SAM related",
+        [13] = "Armed Air Defence",
+        [14] = "All",
+        [15] = "Ground Units",
+        [16] = "Vehicles",
+        [17] = "Ground vehicles",
+        [18] = "SAM",
+        [19] = "SAM elements",
+      }, -- end of ["attr"]
       ["threat"] = 5000,
+      ["detection"] = 8000,
+      ["irsignature"] = 0.085,
     }, -- end of ["Strela-10M3"]
-    ["HESCO_wallperimeter_1"] = {}, -- end of ["HESCO_wallperimeter_1"]
-    ["S-3B"] = {
-      ["irsignature"] = 0.53,
-    }, -- end of ["S-3B"]
-    ["Camouflage06"] = {}, -- end of ["Camouflage06"]
+    ["M-109"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 1,
+        [5] = "Artillery",
+        [6] = "Datalink",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Ground Units Non Airdefence",
+        [10] = "Armed ground units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "Armed vehicles",
+        [14] = "Indirect fire",
+        [15] = "NonAndLightArmoredUnits",
+        [16] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 22000,
+      ["irsignature"] = 0.11,
+      ["detection"] = 0,
+      ["threatmin"] = 30,
+    }, -- end of ["M-109"]
+    ["LAZ Bus"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 58,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["LAZ Bus"]
     ["TZ-22_KrAZ"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 312,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.09,
+    }, -- end of ["TZ-22_KrAZ"]
+    ["MaxxPro_MRAP"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 347,
+        [5] = "APC",
+        [6] = "Datalink",
+        [7] = "Infantry carriers",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "NonAndLightArmoredUnits",
+        [18] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 1200,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["MaxxPro_MRAP"]
+    ["Paratrooper RPG-16"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 90,
+        [5] = "Infantry",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "NonAndLightArmoredUnits",
+        [11] = "NonArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 500,
+      ["detection"] = 0,
+      ["irsignature"] = 0.004,
+    }, -- end of ["Paratrooper RPG-16"]
+    ["Smerch"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 27,
+        [4] = 63,
+        [5] = "MLRS",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "Armed vehicles",
+        [13] = "Indirect fire",
+        [14] = "NonAndLightArmoredUnits",
+        [15] = "LightArmoredUnits",
+        [16] = "Artillery",
+      }, -- end of ["attr"]
+      ["threat"] = 70000,
       ["irsignature"] = 0.09,
       ["detection"] = 0,
+      ["threatmin"] = 20000,
+    }, -- end of ["Smerch"]
+    ["M978 HEMTT Tanker"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 6,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
       ["threat"] = 0,
-    }, -- end of ["TZ-22_KrAZ"]
-    ["BTR-82A"] = {
+      ["detection"] = 0,
       ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 2000,
-    }, -- end of ["BTR-82A"]
-    ["Paratrooper RPG-16"] = {
-      ["irsignature"] = 0.004,
-      ["detection"] = 0,
-      ["threat"] = 500,
-    }, -- end of ["Paratrooper RPG-16"]
-    ["Willys_MB"] = {
-      ["irsignature"] = 0.07,
-      ["detection"] = 0,
+    }, -- end of ["M978 HEMTT Tanker"]
+    ["Wellcarnsc"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 8,
+        [3] = 100,
+        [4] = 51,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
       ["threat"] = 0,
-    }, -- end of ["Willys_MB"]
-    ["AH-1W"] = {
-      ["irsignature"] = 0.2,
-    }, -- end of ["AH-1W"]
+      ["detection"] = 0,
+      ["irsignature"] = 0,
+    }, -- end of ["Wellcarnsc"]
+    ["Marder"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 7,
+        [5] = "IFV",
+        [6] = "ATGM",
+        [7] = "Infantry carriers",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "NonAndLightArmoredUnits",
+        [18] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 1500,
+      ["detection"] = 0,
+      ["irsignature"] = 0.085,
+    }, -- end of ["Marder"]
+    ["BRDM-2"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 10,
+        [5] = "APC",
+        [6] = "Infantry carriers",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 1600,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["BRDM-2"]
     ["Sd_Kfz_251"] = {
-      ["irsignature"] = 0.075,
-      ["detection"] = 0,
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 10,
+        [5] = "APC",
+        [6] = "Infantry carriers",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "LightArmoredUnits",
+      }, -- end of ["attr"]
       ["threat"] = 1100,
-    }, -- end of ["Sd_Kfz_251"]
-    ["ElevatedPlatform_down"] = {}, -- end of ["ElevatedPlatform_down"]
-    ["Container_watchtower"] = {}, -- end of ["Container_watchtower"]
-    ["Carrier Airboss"] = {}, -- end of ["Carrier Airboss"]
-    ["LeFH_18-40-105"] = {
-      ["irsignature"] = 0.04,
       ["detection"] = 0,
-      ["threat"] = 10500,
-    }, -- end of ["LeFH_18-40-105"]
-    ["ammo_cargo"] = {}, -- end of ["ammo_cargo"]
-    ["Tower Crane"] = {}, -- end of ["Tower Crane"]
-    ["Oil rig"] = {}, -- end of ["Oil rig"]
-    ["Tent05"] = {}, -- end of ["Tent05"]
-    ["Trolley bus"] = {
-      ["irsignature"] = 0.06,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Trolley bus"]
-    ["Su-25"] = {
-      ["irsignature"] = 0.7,
-    }, -- end of ["Su-25"]
-    ["FARP_SINGLE_01"] = {}, -- end of ["FARP_SINGLE_01"]
-    ["offshore WindTurbine2"] = {}, -- end of ["offshore WindTurbine2"]
-    ["Cargo01"] = {}, -- end of ["Cargo01"]
-    ["tt_KORD"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 5000,
-      ["threat"] = 1200,
-    }, -- end of ["tt_KORD"]
-    ["Orca"] = {}, -- end of ["Orca"]
-    ["Tigr_233036"] = {
       ["irsignature"] = 0.075,
-      ["detection"] = 0,
+    }, -- end of ["Sd_Kfz_251"]
+    ["LiAZ Bus"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 58,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
       ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["LiAZ Bus"]
+    ["Trolley bus"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 49,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.06,
+    }, -- end of ["Trolley bus"]
+    ["tt_KORD"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 324,
+        [5] = "APC",
+        [6] = "Infantry carriers",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 1200,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.08,
+    }, -- end of ["tt_KORD"]
+    ["Tigr_233036"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 10,
+        [5] = "APC",
+        [6] = "human_vehicle",
+        [7] = "Infantry carriers",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "NonAndLightArmoredUnits",
+        [18] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.075,
     }, -- end of ["Tigr_233036"]
     ["MAZ-6303"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 70,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
       ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
     }, -- end of ["MAZ-6303"]
-    ["M48 Chaparral"] = {
+    ["LAV-25"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 7,
+        [5] = "APC",
+        [6] = "Infantry carriers",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 2500,
+      ["detection"] = 0,
       ["irsignature"] = 0.085,
-      ["detection"] = 10000,
-      ["threat"] = 8500,
-    }, -- end of ["M48 Chaparral"]
-    ["1L13 EWR"] = {
+    }, -- end of ["LAV-25"]
+    ["GPS_Spoofer_Red"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 382,
+        [5] = "Trucks",
+        [6] = "Jammer",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Vehicles",
+        [10] = "Ground vehicles",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
       ["irsignature"] = 0.07,
-      ["detection"] = 300000,
+    }, -- end of ["GPS_Spoofer_Red"]
+    ["TugHarlan_drivable"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 38,
+        [5] = "Cars",
+        [6] = "human_vehicle",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Vehicles",
+        [10] = "Ground vehicles",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Unarmed vehicles",
+      }, -- end of ["attr"]
       ["threat"] = 0,
-    }, -- end of ["1L13 EWR"]
-    ["BDK-775"] = {
-      ["irsignature"] = 0.35,
-      ["detection"] = 25000,
-      ["threat"] = 6000,
-    }, -- end of ["BDK-775"]
-    ["fueltank_cargo"] = {}, -- end of ["fueltank_cargo"]
-    ["Haystack 3"] = {}, -- end of ["Haystack 3"]
-    ["SA-18 Igla manpad"] = {
-      ["irsignature"] = 0.004,
-      ["detection"] = 5000,
-      ["threat"] = 5200,
-    }, -- end of ["SA-18 Igla manpad"]
-    ["SA342M"] = {
-      ["irsignature"] = 0.2,
-    }, -- end of ["SA342M"]
-    ["S-300PS 5P85C ln"] = {
-      ["irsignature"] = 0.08,
       ["detection"] = 0,
-      ["threat"] = 120000,
-    }, -- end of ["S-300PS 5P85C ln"]
-    ["Ka-50_3"] = {
-      ["irsignature"] = 0.6,
-    }, -- end of ["Ka-50_3"]
-    ["Type_052C"] = {
-      ["detection"] = 260000,
-      ["threat"] = 100000,
-    }, -- end of ["Type_052C"]
-    ["Czech hedgehogs 1"] = {}, -- end of ["Czech hedgehogs 1"]
-    ["trunks_long_cargo"] = {}, -- end of ["trunks_long_cargo"]
-    ["Sandbag_12"] = {}, -- end of ["Sandbag_12"]
-    ["Cargo02"] = {}, -- end of ["Cargo02"]
-    ["Hemmkurvenhindernis"] = {}, -- end of ["Hemmkurvenhindernis"]
-    ["Sandbag_04"] = {}, -- end of ["Sandbag_04"]
-    ["leander-gun-condell"] = {
-      ["detection"] = 150000,
-      ["threat"] = 100000,
-    }, -- end of ["leander-gun-condell"]
-    ["Soldier M4"] = {
-      ["irsignature"] = 0.004,
-      ["detection"] = 0,
-      ["threat"] = 500,
-    }, -- end of ["Soldier M4"]
-    ["FA-18C_hornet"] = {
-      ["irsignature"] = 0.75,
-    }, -- end of ["FA-18C_hornet"]
-    ["AS32-32A"] = {}, -- end of ["AS32-32A"]
-    ["GAZ-3307"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
+    }, -- end of ["TugHarlan_drivable"]
+    ["UAZ-469"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 38,
+        [5] = "Cars",
+        [6] = "human_vehicle",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Vehicles",
+        [10] = "Ground vehicles",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Unarmed vehicles",
+      }, -- end of ["attr"]
       ["threat"] = 0,
-    }, -- end of ["GAZ-3307"]
+      ["detection"] = 0,
+      ["irsignature"] = 0.07,
+    }, -- end of ["UAZ-469"]
+    ["FPS-117 Dome"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 327,
+        [5] = "EWR",
+        [6] = "NonAndLightArmoredUnits",
+        [7] = "NonArmoredUnits",
+        [8] = "Air Defence",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "Air Defence vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 400000,
+      ["irsignature"] = 0.07,
+    }, -- end of ["FPS-117 Dome"]
     ["RD_75"] = {
-      ["irsignature"] = 0.05,
-      ["detection"] = 100000,
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 337,
+        [5] = "MR SAM",
+        [6] = "SAM TR",
+        [7] = "RADAR_BAND1_FOR_ARM",
+        [8] = "RADAR_BAND2_FOR_ARM",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "NonAndLightArmoredUnits",
+        [14] = "NonArmoredUnits",
+        [15] = "Air Defence",
+        [16] = "SAM related",
+        [17] = "SAM elements",
+      }, -- end of ["attr"]
       ["threat"] = 0,
+      ["detection"] = 100000,
+      ["irsignature"] = 0.05,
     }, -- end of ["RD_75"]
-    ["Yak-52"] = {
-      ["irsignature"] = 0.1,
-    }, -- end of ["Yak-52"]
-    ["container_20ft"] = {}, -- end of ["container_20ft"]
-    ["billboard_motorized"] = {}, -- end of ["billboard_motorized"]
     ["2B11 mortar"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 1,
+        [5] = "Artillery",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "Armed vehicles",
+        [13] = "Indirect fire",
+        [14] = "NonAndLightArmoredUnits",
+        [15] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 7000,
       ["irsignature"] = 0.005,
       ["detection"] = 0,
-      ["threat"] = 7000,
+      ["threatmin"] = 30,
     }, -- end of ["2B11 mortar"]
-    ["FarpHide_small"] = {}, -- end of ["FarpHide_small"]
     ["Soldier stinger"] = {
-      ["irsignature"] = 0.004,
-      ["detection"] = 5000,
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 56,
+        [5] = "MANPADS",
+        [6] = "IR Guided SAM",
+        [7] = "New infantry",
+        [8] = "NonAndLightArmoredUnits",
+        [9] = "NonArmoredUnits",
+        [10] = "Air Defence",
+        [11] = "SAM related",
+        [12] = "Armed Air Defence",
+        [13] = "All",
+        [14] = "Ground Units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+        [17] = "SAM",
+        [18] = "Ground Units Non Airdefence",
+        [19] = "Armed ground units",
+        [20] = "Infantry",
+        [21] = "Rocket Attack Valid AirDefence",
+      }, -- end of ["attr"]
       ["threat"] = 4500,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.004,
     }, -- end of ["Soldier stinger"]
-    ["Log posts 2"] = {}, -- end of ["Log posts 2"]
-    ["Cow"] = {}, -- end of ["Cow"]
-    ["LARC-V"] = {
-      ["detection"] = 500,
+    ["PL8 Loadout"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 96,
+        [5] = "Missile",
+        [6] = "NonArmoredUnits",
+        [7] = "NonAndLightArmoredUnits",
+      }, -- end of ["attr"]
       ["threat"] = 0,
-    }, -- end of ["LARC-V"]
-    ["P-47D-30"] = {
-      ["irsignature"] = 0.1,
-    }, -- end of ["P-47D-30"]
-    ["SA-18 Igla-S comm"] = {
-      ["irsignature"] = 0.004,
-      ["detection"] = 5000,
+      ["detection"] = 0,
+      ["irsignature"] = 0,
+    }, -- end of ["PL8 Loadout"]
+    ["Ural-4320T"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 75,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
       ["threat"] = 0,
-    }, -- end of ["SA-18 Igla-S comm"]
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["Ural-4320T"]
     ["RPC_5N62V"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 313,
+        [5] = "LR SAM",
+        [6] = "SAM TR",
+        [7] = "RADAR_BAND1_FOR_ARM",
+        [8] = "RADAR_BAND2_FOR_ARM",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "NonAndLightArmoredUnits",
+        [14] = "NonArmoredUnits",
+        [15] = "Air Defence",
+        [16] = "SAM related",
+        [17] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
       ["detection"] = 400000,
-      ["threat"] = 0,
     }, -- end of ["RPC_5N62V"]
-    ["Dragonteeth 4"] = {}, -- end of ["Dragonteeth 4"]
-    ["P-47D-40"] = {
-      ["irsignature"] = 0.1,
-    }, -- end of ["P-47D-40"]
     ["HL_ZU-23"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 5000,
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 26,
+        [4] = 325,
+        [5] = "AA_flak",
+        [6] = "Mobile AAA",
+        [7] = "NonAndLightArmoredUnits",
+        [8] = "NonArmoredUnits",
+        [9] = "Air Defence",
+        [10] = "Armed Air Defence",
+        [11] = "Rocket Attack Valid AirDefence",
+        [12] = "AAA",
+        [13] = "All",
+        [14] = "Ground Units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+      }, -- end of ["attr"]
       ["threat"] = 2500,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.04,
     }, -- end of ["HL_ZU-23"]
-    ["I-16"] = {
-      ["irsignature"] = 0.1,
-    }, -- end of ["I-16"]
-    ["BMD-1"] = {
-      ["irsignature"] = 0.08,
+    ["Infantry AK ver3"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 90,
+        [5] = "Infantry",
+        [6] = "New infantry",
+        [7] = "Skeleton_type_A",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 500,
       ["detection"] = 0,
-      ["threat"] = 3000,
-    }, -- end of ["BMD-1"]
-    ["Mirage-F1CH"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1CH"]
-    ["Camouflage07"] = {}, -- end of ["Camouflage07"]
-    ["S_75_ZIL"] = {
-      ["irsignature"] = 0.1,
+      ["irsignature"] = 0.004,
+    }, -- end of ["Infantry AK ver3"]
+    ["M-1 Abrams"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 16,
+        [5] = "Tanks",
+        [6] = "Modern Tanks",
+        [7] = "Datalink",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 3500,
       ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["S_75_ZIL"]
-    ["F-14B"] = {
-      ["irsignature"] = 0.9,
-    }, -- end of ["F-14B"]
-    ["M30_CC"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 1200,
-    }, -- end of ["M30_CC"]
-    ["Belgian gate"] = {}, -- end of ["Belgian gate"]
-    ["C-130"] = {
-      ["irsignature"] = 1,
-    }, -- end of ["C-130"]
-    ["Carrier Seaman"] = {}, -- end of ["Carrier Seaman"]
-    ["Mirage-F1JA"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1JA"]
-    ["GAZ-66"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["GAZ-66"]
-    ["Locomotive"] = {
       ["irsignature"] = 0.15,
-      ["detection"] = 0,
+    }, -- end of ["M-1 Abrams"]
+    ["Bedford_MWD"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 6,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
       ["threat"] = 0,
-    }, -- end of ["Locomotive"]
-    ["F-14A"] = {
-      ["irsignature"] = 0.97,
-    }, -- end of ["F-14A"]
-    ["HL_DSHK"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 5000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.07,
+    }, -- end of ["Bedford_MWD"]
+    ["Kub 1S91 str"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 21,
+        [5] = "MR SAM",
+        [6] = "SAM SR",
+        [7] = "SAM TR",
+        [8] = "RADAR_BAND1_FOR_ARM",
+        [9] = "RADAR_BAND2_FOR_ARM",
+        [10] = "All",
+        [11] = "Ground Units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "NonAndLightArmoredUnits",
+        [15] = "NonArmoredUnits",
+        [16] = "Air Defence",
+        [17] = "SAM related",
+        [18] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 70000,
+      ["irsignature"] = 0.085,
+    }, -- end of ["Kub 1S91 str"]
+    ["CHAP_TOS1A"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = "</WSTYPE>",
+        [4] = "MLRS",
+        [5] = "All",
+        [6] = "Ground Units",
+        [7] = "Ground Units Non Airdefence",
+        [8] = "Armed ground units",
+        [9] = "Vehicles",
+        [10] = "Ground vehicles",
+        [11] = "Armed vehicles",
+        [12] = "Indirect fire",
+        [13] = "NonAndLightArmoredUnits",
+        [14] = "LightArmoredUnits",
+        [15] = "Artillery",
+      }, -- end of ["attr"]
+      ["threat"] = 6000,
+      ["irsignature"] = 0.11,
+      ["detection"] = 0,
+      ["threatmin"] = 400,
+    }, -- end of ["CHAP_TOS1A"]
+    ["M1126 Stryker ICV"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 80,
+        [5] = "APC",
+        [6] = "Datalink",
+        [7] = "Infantry carriers",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "NonAndLightArmoredUnits",
+        [18] = "LightArmoredUnits",
+      }, -- end of ["attr"]
       ["threat"] = 1200,
-    }, -- end of ["HL_DSHK"]
-    ["CV_59_H60"] = {}, -- end of ["CV_59_H60"]
-    ["L-39C"] = {
-      ["irsignature"] = 0.2,
-    }, -- end of ["L-39C"]
-    ["S-300PS 64H6E sr"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 160000,
-      ["threat"] = 0,
-    }, -- end of ["S-300PS 64H6E sr"]
-    ["CVN_73"] = {
-      ["irsignature"] = 0.4,
-      ["detection"] = 50000,
-      ["threat"] = 25000,
-    }, -- end of ["CVN_73"]
-    ["HQ-7_STR_SP"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 30000,
-      ["threat"] = 0,
-    }, -- end of ["HQ-7_STR_SP"]
-    ["Mi-24P"] = {
-      ["irsignature"] = 0.5,
-    }, -- end of ["Mi-24P"]
-    ["SOM"] = {
-      ["irsignature"] = 0.2,
       ["detection"] = 0,
+      ["irsignature"] = 0.085,
+    }, -- end of ["M1126 Stryker ICV"]
+    ["GAZ-66"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 67,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
       ["threat"] = 0,
-    }, -- end of ["SOM"]
-    ["TugHarlan"] = {}, -- end of ["TugHarlan"]
-    ["Yak-40"] = {
-      ["irsignature"] = 0.5,
-    }, -- end of ["Yak-40"]
-    ["Igla manpad INS"] = {
-      ["irsignature"] = 0.004,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["GAZ-66"]
+    ["Type_98_So_Da"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 10,
+        [5] = "APC",
+        [6] = "Infantry carriers",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["Type_98_So_Da"]
+    ["HL_DSHK"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 321,
+        [5] = "APC",
+        [6] = "Infantry carriers",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 1200,
       ["detection"] = 5000,
-      ["threat"] = 5200,
-    }, -- end of ["Igla manpad INS"]
-    ["Sandbag_05"] = {}, -- end of ["Sandbag_05"]
-    ["HESCO_wallperimeter_2"] = {}, -- end of ["HESCO_wallperimeter_2"]
-    ["soldier_wwii_br_01"] = {
-      ["irsignature"] = 0.004,
-      ["detection"] = 0,
-      ["threat"] = 500,
-    }, -- end of ["soldier_wwii_br_01"]
-    ["Hawk sr"] = {
-      ["irsignature"] = 0.06,
-      ["detection"] = 90000,
-      ["threat"] = 0,
-    }, -- end of ["Hawk sr"]
-    ["v1_launcher"] = {
-      ["irsignature"] = 0.01,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["v1_launcher"]
-    ["Paratrooper AKS-74"] = {
-      ["irsignature"] = 0.004,
-      ["detection"] = 0,
-      ["threat"] = 500,
-    }, -- end of ["Paratrooper AKS-74"]
-    ["MOSCOW"] = {
-      ["irsignature"] = 0.4,
-      ["detection"] = 160000,
-      ["threat"] = 75000,
-    }, -- end of ["MOSCOW"]
-    ["Carrier LSO Personell 3"] = {}, -- end of ["Carrier LSO Personell 3"]
-    ["Mi-26"] = {
-      ["irsignature"] = 1,
-    }, -- end of ["Mi-26"]
-    ["Pile of Woods"] = {}, -- end of ["Pile of Woods"]
-    ["outpost"] = {
-      ["irsignature"] = 0.007,
-      ["detection"] = 0,
-      ["threat"] = 800,
-    }, -- end of ["outpost"]
-    ["JF-17"] = {
-      ["irsignature"] = 0.6,
-    }, -- end of ["JF-17"]
-    ["KUZNECOW"] = {
-      ["irsignature"] = 0.45,
-      ["detection"] = 25000,
-      ["threat"] = 12000,
-    }, -- end of ["KUZNECOW"]
-    ["Building07_PBR"] = {}, -- end of ["Building07_PBR"]
-    ["Ural-375"] = {
       ["irsignature"] = 0.08,
+    }, -- end of ["HL_DSHK"]
+    ["Soldier AK"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 90,
+        [5] = "Infantry",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "NonAndLightArmoredUnits",
+        [11] = "NonArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 500,
       ["detection"] = 0,
+      ["irsignature"] = 0.004,
+    }, -- end of ["Soldier AK"]
+    ["BMD-1"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 104,
+        [4] = 7,
+        [5] = "IFV",
+        [6] = "ATGM",
+        [7] = "Infantry carriers",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "NonAndLightArmoredUnits",
+        [18] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 3000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["BMD-1"]
+    ["Kub 2P25 ln"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 22,
+        [5] = "AA_missile",
+        [6] = "SAM LL",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Vehicles",
+        [10] = "Ground vehicles",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Air Defence",
+        [14] = "SAM related",
+        [15] = "SAM elements",
+        [16] = "Armed Air Defence",
+      }, -- end of ["attr"]
+      ["threat"] = 25000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.085,
+    }, -- end of ["Kub 2P25 ln"]
+    ["HQ-7_STR_SP"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 278,
+        [5] = "SR SAM",
+        [6] = "SAM CC",
+        [7] = "SAM SR",
+        [8] = "RADAR_BAND1_FOR_ARM",
+        [9] = "RADAR_BAND2_FOR_ARM",
+        [10] = "All",
+        [11] = "Ground Units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "NonAndLightArmoredUnits",
+        [15] = "NonArmoredUnits",
+        [16] = "Air Defence",
+        [17] = "SAM related",
+        [18] = "SAM elements",
+      }, -- end of ["attr"]
       ["threat"] = 0,
+      ["detection"] = 30000,
+      ["irsignature"] = 0.08,
+    }, -- end of ["HQ-7_STR_SP"]
+    ["Cobra"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 10,
+        [5] = "APC",
+        [6] = "Infantry carriers",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 1200,
+      ["detection"] = 0,
+      ["irsignature"] = 0.07,
+    }, -- end of ["Cobra"]
+    ["MLRS FDDM"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 14,
+        [5] = "APC",
+        [6] = "Datalink",
+        [7] = "Infantry carriers",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "NonAndLightArmoredUnits",
+        [18] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 1200,
+      ["detection"] = 0,
+      ["irsignature"] = 0.075,
+    }, -- end of ["MLRS FDDM"]
+    ["bofors40"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 26,
+        [4] = 47,
+        [5] = "AA_flak",
+        [6] = "Static AAA",
+        [7] = "NonAndLightArmoredUnits",
+        [8] = "NonArmoredUnits",
+        [9] = "Air Defence",
+        [10] = "Armed Air Defence",
+        [11] = "Rocket Attack Valid AirDefence",
+        [12] = "AAA",
+        [13] = "All",
+        [14] = "Ground Units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 4000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.01,
+    }, -- end of ["bofors40"]
+    ["ZU-23 Insurgent"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 26,
+        [4] = 70,
+        [5] = "AA_flak",
+        [6] = "Static AAA",
+        [7] = "NonAndLightArmoredUnits",
+        [8] = "NonArmoredUnits",
+        [9] = "Air Defence",
+        [10] = "Armed Air Defence",
+        [11] = "Rocket Attack Valid AirDefence",
+        [12] = "AAA",
+        [13] = "All",
+        [14] = "Ground Units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 2500,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.006,
+    }, -- end of ["ZU-23 Insurgent"]
+    ["Ural-4320-31"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 6,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["Ural-4320-31"]
+    ["Hawk sr"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 39,
+        [5] = "MR SAM",
+        [6] = "SAM SR",
+        [7] = "RADAR_BAND1_FOR_ARM",
+        [8] = "RADAR_BAND2_FOR_ARM",
+        [9] = "Datalink",
+        [10] = "All",
+        [11] = "Ground Units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "NonAndLightArmoredUnits",
+        [15] = "NonArmoredUnits",
+        [16] = "Air Defence",
+        [17] = "SAM related",
+        [18] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 90000,
+      ["irsignature"] = 0.06,
+    }, -- end of ["Hawk sr"]
+    ["TACAN_beacon"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 96,
+        [5] = "Fortifications",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "AntiAir Armed Vehicles",
+        [11] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.005,
+    }, -- end of ["TACAN_beacon"]
+    ["SNR_75V"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 256,
+        [5] = "MR SAM",
+        [6] = "SAM TR",
+        [7] = "RADAR_BAND1_FOR_ARM",
+        [8] = "RADAR_BAND2_FOR_ARM",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "NonAndLightArmoredUnits",
+        [14] = "NonArmoredUnits",
+        [15] = "Air Defence",
+        [16] = "SAM related",
+        [17] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 100000,
+      ["irsignature"] = 0.05,
+    }, -- end of ["SNR_75V"]
+    ["rsbn_beacon"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 383,
+        [5] = "RSBN",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.1,
+    }, -- end of ["rsbn_beacon"]
+    ["Stinger comm"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 57,
+        [5] = "MANPADS AUX",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "NonAndLightArmoredUnits",
+        [11] = "NonArmoredUnits",
+        [12] = "Infantry",
+        [13] = "Rocket Attack Valid AirDefence",
+        [14] = "Vehicles",
+        [15] = "Ground vehicles",
+        [16] = "Air Defence",
+        [17] = "SAM related",
+        [18] = "SAM elements",
+        [19] = "SAM AUX",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.004,
+    }, -- end of ["Stinger comm"]
+    ["outpost"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 96,
+        [5] = "Fortifications",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "AntiAir Armed Vehicles",
+        [11] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 800,
+      ["detection"] = 0,
+      ["irsignature"] = 0.007,
+    }, -- end of ["outpost"]
+    ["prmg_gp_beacon"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 384,
+        [5] = "PRMG_GLIDEPATH",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.1,
+    }, -- end of ["prmg_gp_beacon"]
+    ["Ural-375"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 40,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
     }, -- end of ["Ural-375"]
     ["Osa 9A33 ln"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 30000,
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 102,
+        [4] = 23,
+        [5] = "AA_missile",
+        [6] = "SR SAM",
+        [7] = "SAM SR",
+        [8] = "SAM TR",
+        [9] = "RADAR_BAND2_FOR_ARM",
+        [10] = "All",
+        [11] = "Ground Units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "NonAndLightArmoredUnits",
+        [15] = "NonArmoredUnits",
+        [16] = "Air Defence",
+        [17] = "SAM related",
+        [18] = "SAM elements",
+      }, -- end of ["attr"]
       ["threat"] = 10300,
-    }, -- end of ["Osa 9A33 ln"]
-    ["REZKY"] = {
-      ["irsignature"] = 0.35,
       ["detection"] = 30000,
-      ["threat"] = 16000,
-    }, -- end of ["REZKY"]
-    ["Cargo04"] = {}, -- end of ["Cargo04"]
-    ["Oil Barrel"] = {}, -- end of ["Oil Barrel"]
-    ["Bedford_MWD"] = {
-      ["irsignature"] = 0.07,
+      ["irsignature"] = 0.08,
+    }, -- end of ["Osa 9A33 ln"]
+    ["Paratrooper AKS-74"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 90,
+        [5] = "Infantry",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "NonAndLightArmoredUnits",
+        [11] = "NonArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 500,
       ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Bedford_MWD"]
-    ["Sandbag_10"] = {}, -- end of ["Sandbag_10"]
-    ["OH-58D"] = {
-      ["irsignature"] = 0.2,
-    }, -- end of ["OH-58D"]
-    ["l118"] = {}, -- end of ["l118"]
-    ["pipes_big_cargo"] = {}, -- end of ["pipes_big_cargo"]
-    ["B-17G"] = {
-      ["irsignature"] = 0.1,
-    }, -- end of ["B-17G"]
-    ["Land_Rover_109_S3"] = {
+      ["irsignature"] = 0.004,
+    }, -- end of ["Paratrooper AKS-74"]
+    ["Igla manpad INS"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 62,
+        [5] = "MANPADS",
+        [6] = "IR Guided SAM",
+        [7] = "New infantry",
+        [8] = "NonAndLightArmoredUnits",
+        [9] = "NonArmoredUnits",
+        [10] = "Air Defence",
+        [11] = "SAM related",
+        [12] = "Armed Air Defence",
+        [13] = "All",
+        [14] = "Ground Units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+        [17] = "SAM",
+        [18] = "Ground Units Non Airdefence",
+        [19] = "Armed ground units",
+        [20] = "Infantry",
+        [21] = "Rocket Attack Valid AirDefence",
+      }, -- end of ["attr"]
+      ["threat"] = 5200,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.004,
+    }, -- end of ["Igla manpad INS"]
+    ["M1045 HMMWV TOW"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 104,
+        [4] = 14,
+        [5] = "APC",
+        [6] = "ATGM",
+        [7] = "Datalink",
+        [8] = "Infantry carriers",
+        [9] = "Armored vehicles",
+        [10] = "All",
+        [11] = "Ground Units",
+        [12] = "Ground Units Non Airdefence",
+        [13] = "Armed ground units",
+        [14] = "Vehicles",
+        [15] = "Ground vehicles",
+        [16] = "Armed vehicles",
+        [17] = "AntiAir Armed Vehicles",
+        [18] = "NonAndLightArmoredUnits",
+        [19] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 3800,
+      ["detection"] = 0,
+      ["irsignature"] = 0.75,
+    }, -- end of ["M1045 HMMWV TOW"]
+    ["CHAP_M142_GMLRS_M31"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 27,
+        [4] = 365,
+        [5] = "MLRS",
+        [6] = "Datalink",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Ground Units Non Airdefence",
+        [10] = "Armed ground units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "Armed vehicles",
+        [14] = "Indirect fire",
+        [15] = "NonAndLightArmoredUnits",
+        [16] = "LightArmoredUnits",
+        [17] = "Artillery",
+      }, -- end of ["attr"]
+      ["threat"] = 70000,
       ["irsignature"] = 0.075,
       ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Land_Rover_109_S3"]
-    ["M32-10C_02"] = {}, -- end of ["M32-10C_02"]
-    ["C-101CC"] = {
-      ["irsignature"] = 0.2,
-    }, -- end of ["C-101CC"]
-    ["Smerch"] = {
-      ["irsignature"] = 0.09,
-      ["detection"] = 0,
-      ["threat"] = 70000,
-    }, -- end of ["Smerch"]
-    ["SAU 2-C9"] = {
-      ["irsignature"] = 0.09,
-      ["detection"] = 0,
-      ["threat"] = 7000,
-    }, -- end of ["SAU 2-C9"]
-    ["M32-10C_01"] = {}, -- end of ["M32-10C_01"]
-    ["fire_control"] = {
-      ["irsignature"] = 0.01,
-      ["detection"] = 0,
-      ["threat"] = 1100,
-    }, -- end of ["fire_control"]
-    ["M32-10C_03"] = {}, -- end of ["M32-10C_03"]
-    ["container_cargo"] = {}, -- end of ["container_cargo"]
-    ["Type_093"] = {
-      ["irsignature"] = 0.2,
-      ["detection"] = 40000,
-      ["threat"] = 40000,
-    }, -- end of ["Type_093"]
-    ["TICONDEROG"] = {
-      ["irsignature"] = 0.4,
-      ["detection"] = 150000,
-      ["threat"] = 100000,
-    }, -- end of ["TICONDEROG"]
-    ["FireExtinguisher02"] = {}, -- end of ["FireExtinguisher02"]
-    ["FPS-117 ECS"] = {
-      ["irsignature"] = 0.05,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["FPS-117 ECS"]
-    ["ara_vdm"] = {
-      ["detection"] = 18000,
-      ["threat"] = 5000,
-    }, -- end of ["ara_vdm"]
-    ["HESCO_watchtower_1"] = {}, -- end of ["HESCO_watchtower_1"]
-    ["AA8"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["AA8"]
-    ["MCV-80"] = {
-      ["irsignature"] = 0.09,
-      ["detection"] = 0,
-      ["threat"] = 2500,
-    }, -- end of ["MCV-80"]
-    ["Building06_PBR"] = {}, -- end of ["Building06_PBR"]
-    ["Log ramps 1"] = {}, -- end of ["Log ramps 1"]
-    ["KJ-2000"] = {
-      ["irsignature"] = 4,
-    }, -- end of ["KJ-2000"]
-    ["HESCO_generator"] = {}, -- end of ["HESCO_generator"]
-    ["Sandbag_17"] = {}, -- end of ["Sandbag_17"]
-    ["barrels_cargo"] = {}, -- end of ["barrels_cargo"]
-    ["M4_Sherman"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 0,
-      ["threat"] = 3000,
-    }, -- end of ["M4_Sherman"]
-    ["ES44AH"] = {
-      ["irsignature"] = 0.15,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["ES44AH"]
-    ["345 Excavator"] = {}, -- end of ["345 Excavator"]
-    ["Stanley_LightHouse"] = {}, -- end of ["Stanley_LightHouse"]
-    ["ATZ-60_Maz"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["ATZ-60_Maz"]
-    ["Electric locomotive"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Electric locomotive"]
-    ["FireExtinguisher01"] = {}, -- end of ["FireExtinguisher01"]
-    ["SA342Minigun"] = {
-      ["irsignature"] = 0.2,
-    }, -- end of ["SA342Minigun"]
-    ["Camouflage02"] = {}, -- end of ["Camouflage02"]
-    ["Wespe124"] = {
-      ["irsignature"] = 0.07,
-      ["detection"] = 0,
-      ["threat"] = 10500,
-    }, -- end of ["Wespe124"]
-    ["M12_GMC"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 18300,
-    }, -- end of ["M12_GMC"]
-    ["m117_cargo"] = {}, -- end of ["m117_cargo"]
-    ["VAZ Car"] = {
-      ["irsignature"] = 0.065,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["VAZ Car"]
-    ["Toolbox01"] = {}, -- end of ["Toolbox01"]
-    ["ElevatedPlatform_up"] = {}, -- end of ["ElevatedPlatform_up"]
-    ["Predator TrojanSpirit"] = {
-      ["irsignature"] = 0.05,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Predator TrojanSpirit"]
-    ["Mirage-F1EDA"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1EDA"]
-    ["ZIL-4331"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["ZIL-4331"]
-    ["AH-64D"] = {
-      ["irsignature"] = 0.2,
-    }, -- end of ["AH-64D"]
-    ["Dragonteeth 3"] = {}, -- end of ["Dragonteeth 3"]
-    ["P20_drivable"] = {
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["P20_drivable"]
-    ["Mirage-F1ED"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1ED"]
-    ["F-117A"] = {
-      ["irsignature"] = 0.15,
-    }, -- end of ["F-117A"]
-    ["Cone01"] = {}, -- end of ["Cone01"]
-    ["M10_GMC"] = {
-      ["irsignature"] = 0.09,
-      ["detection"] = 0,
-      ["threat"] = 6000,
-    }, -- end of ["M10_GMC"]
-    ["Suidae"] = {
-      ["irsignature"] = 0.004,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Suidae"]
-    ["flak36"] = {
-      ["irsignature"] = 0.01,
-      ["detection"] = 0,
-      ["threat"] = 5000,
-    }, -- end of ["flak36"]
-    ["RLS_19J6"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 150000,
-      ["threat"] = 0,
-    }, -- end of ["RLS_19J6"]
-    ["Tornado IDS"] = {
-      ["irsignature"] = 0.6,
-    }, -- end of ["Tornado IDS"]
-    ["rapier_fsa_blindfire_radar"] = {
-      ["irsignature"] = 0.03,
-      ["detection"] = 30000,
-      ["threat"] = 0,
-    }, -- end of ["rapier_fsa_blindfire_radar"]
-    ["SH-60B"] = {
-      ["irsignature"] = 0.35,
-    }, -- end of ["SH-60B"]
-    ["ZBD04A"] = {
-      ["irsignature"] = 0.09,
-      ["detection"] = 0,
-      ["threat"] = 4800,
-    }, -- end of ["ZBD04A"]
-    ["KS-19"] = {
-      ["irsignature"] = 0.01,
-      ["detection"] = 0,
-      ["threat"] = 20000,
-    }, -- end of ["KS-19"]
-    ["Strela-1 9P31"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 5000,
-      ["threat"] = 4200,
-    }, -- end of ["Strela-1 9P31"]
-    ["us carrier shooter"] = {}, -- end of ["us carrier shooter"]
-    ["M1128 Stryker MGS"] = {
-      ["irsignature"] = 0.085,
-      ["detection"] = 0,
-      ["threat"] = 4000,
-    }, -- end of ["M1128 Stryker MGS"]
-    ["leander-gun-lynch"] = {
-      ["detection"] = 180000,
-      ["threat"] = 140000,
-    }, -- end of ["leander-gun-lynch"]
-    ["MiG-25RBT"] = {
-      ["irsignature"] = 4,
-    }, -- end of ["MiG-25RBT"]
-    ["F-86F Sabre"] = {
-      ["irsignature"] = 0.25,
-    }, -- end of ["F-86F Sabre"]
-    ["C-17A"] = {
-      ["irsignature"] = 3,
-    }, -- end of ["C-17A"]
-    ["CVN_71"] = {
-      ["irsignature"] = 0.4,
-      ["detection"] = 50000,
-      ["threat"] = 25000,
-    }, -- end of ["CVN_71"]
-    ["VINSON"] = {
-      ["irsignature"] = 0.4,
-      ["detection"] = 30000,
+      ["threatmin"] = 15000,
+    }, -- end of ["CHAP_M142_GMLRS_M31"]
+    ["HQ-7_LN_SP"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 102,
+        [4] = 277,
+        [5] = "AA_missile",
+        [6] = "SR SAM",
+        [7] = "SAM TR",
+        [8] = "SAM LL",
+        [9] = "RADAR_BAND1_FOR_ARM",
+        [10] = "RADAR_BAND2_FOR_ARM",
+        [11] = "All",
+        [12] = "Ground Units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "NonAndLightArmoredUnits",
+        [16] = "NonArmoredUnits",
+        [17] = "Air Defence",
+        [18] = "SAM related",
+        [19] = "SAM elements",
+        [20] = "Armed Air Defence",
+      }, -- end of ["attr"]
       ["threat"] = 15000,
-    }, -- end of ["VINSON"]
-    ["Tent03"] = {}, -- end of ["Tent03"]
-    ["BoomBarrier_closed"] = {}, -- end of ["BoomBarrier_closed"]
-    ["Sandbag_06"] = {}, -- end of ["Sandbag_06"]
-    ["Mirage-F1EQ"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1EQ"]
-    ["Forrestal"] = {
-      ["detection"] = 50000,
-      ["threat"] = 25000,
-    }, -- end of ["Forrestal"]
-    ["PERRY"] = {
-      ["irsignature"] = 0.4,
-      ["detection"] = 150000,
-      ["threat"] = 100000,
-    }, -- end of ["PERRY"]
-    ["MiG-19P"] = {
-      ["irsignature"] = 0.34,
-    }, -- end of ["MiG-19P"]
-    ["MiG-25PD"] = {
-      ["irsignature"] = 4,
-    }, -- end of ["MiG-25PD"]
-    ["Building05_PBR"] = {}, -- end of ["Building05_PBR"]
-    ["TPZ"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 1000,
-    }, -- end of ["TPZ"]
-    ["C-101EB"] = {
-      ["irsignature"] = 0.2,
-    }, -- end of ["C-101EB"]
-    ["An-30M"] = {
-      ["irsignature"] = 0.5,
-    }, -- end of ["An-30M"]
-    ["S-200_Launcher"] = {
-      ["detection"] = 0,
-      ["threat"] = 255000,
-    }, -- end of ["S-200_Launcher"]
-    ["Mirage-F1M-EE"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1M-EE"]
-    ["Mirage-F1CR"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1CR"]
-    ["Cargo03"] = {}, -- end of ["Cargo03"]
-    ["Barrier D"] = {}, -- end of ["Barrier D"]
-    ["Barrier C"] = {}, -- end of ["Barrier C"]
-    ["Barrier B"] = {}, -- end of ["Barrier B"]
-    ["Fire Control Bunker"] = {}, -- end of ["Fire Control Bunker"]
-    ["rapier_fsa_optical_tracker_unit"] = {
-      ["irsignature"] = 0.03,
       ["detection"] = 20000,
-      ["threat"] = 0,
-    }, -- end of ["rapier_fsa_optical_tracker_unit"]
-    ["MJ-1_drivable"] = {
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["MJ-1_drivable"]
-    ["La_Combattante_II"] = {
-      ["irsignature"] = 0.35,
-      ["detection"] = 19000,
-      ["threat"] = 4000,
-    }, -- end of ["La_Combattante_II"]
-    ["KC-135"] = {
-      ["irsignature"] = 4,
-    }, -- end of ["KC-135"]
-    ["MQ-9 Reaper"] = {
-      ["irsignature"] = 0.1,
-    }, -- end of ["MQ-9 Reaper"]
-    ["Camouflage01"] = {}, -- end of ["Camouflage01"]
-    ["LHA_Tarawa"] = {
-      ["detection"] = 150000,
-      ["threat"] = 20000,
-    }, -- end of ["LHA_Tarawa"]
-    ["Scud_B"] = {
+      ["irsignature"] = 0.08,
+    }, -- end of ["HQ-7_LN_SP"]
+    ["SAU 2-C9"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 1,
+        [5] = "Artillery",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "Armed vehicles",
+        [13] = "Indirect fire",
+        [14] = "NonAndLightArmoredUnits",
+        [15] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 7000,
       ["irsignature"] = 0.09,
       ["detection"] = 0,
-      ["threat"] = 285000,
-    }, -- end of ["Scud_B"]
-    ["NASAMS_LN_C"] = {
-      ["irsignature"] = 0.05,
+      ["threatmin"] = 30,
+    }, -- end of ["SAU 2-C9"]
+    ["SAU Akatsia"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 1,
+        [5] = "Artillery",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "Armed vehicles",
+        [13] = "Indirect fire",
+        [14] = "NonAndLightArmoredUnits",
+        [15] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 17000,
+      ["irsignature"] = 0.095,
       ["detection"] = 0,
-      ["threat"] = 15000,
-    }, -- end of ["NASAMS_LN_C"]
-    ["B600"] = {}, -- end of ["B600"]
-    ["CCKW_353"] = {
-      ["irsignature"] = 0.08,
+      ["threatmin"] = 30,
+    }, -- end of ["SAU Akatsia"]
+    ["CHAP_M142_ATACMS_M39A1"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 27,
+        [4] = 366,
+        [5] = "MLRS",
+        [6] = "Datalink",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Ground Units Non Airdefence",
+        [10] = "Armed ground units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "Armed vehicles",
+        [14] = "Indirect fire",
+        [15] = "NonAndLightArmoredUnits",
+        [16] = "LightArmoredUnits",
+        [17] = "Artillery",
+      }, -- end of ["attr"]
+      ["threat"] = 300000,
+      ["irsignature"] = 0.075,
       ["detection"] = 0,
+      ["threatmin"] = 50000,
+    }, -- end of ["CHAP_M142_ATACMS_M39A1"]
+    ["MCV-80"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 10,
+        [5] = "APC",
+        [6] = "Infantry carriers",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 2500,
+      ["detection"] = 0,
+      ["irsignature"] = 0.09,
+    }, -- end of ["MCV-80"]
+    ["ES44AH"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 8,
+        [3] = 100,
+        [4] = 48,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
       ["threat"] = 0,
-    }, -- end of ["CCKW_353"]
-    ["SA-18 Igla comm"] = {
+      ["detection"] = 0,
+      ["irsignature"] = 0.15,
+    }, -- end of ["ES44AH"]
+    ["CHAP_MATV"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 354,
+        [5] = "APC",
+        [6] = "Datalink",
+        [7] = "Infantry carriers",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "NonAndLightArmoredUnits",
+        [18] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 1200,
+      ["detection"] = 0,
+      ["irsignature"] = 0.085,
+    }, -- end of ["CHAP_MATV"]
+    ["Type_3_80mm_AA"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 26,
+        [4] = 374,
+        [5] = "AA_flak",
+        [6] = "Static AAA",
+        [7] = "NonAndLightArmoredUnits",
+        [8] = "NonArmoredUnits",
+        [9] = "Air Defence",
+        [10] = "Armed Air Defence",
+        [11] = "Rocket Attack Valid AirDefence",
+        [12] = "AAA",
+        [13] = "All",
+        [14] = "Ground Units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 3200,
+      ["detection"] = 10000,
+      ["irsignature"] = 0.01,
+    }, -- end of ["Type_3_80mm_AA"]
+    ["VAZ Car"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 47,
+        [5] = "Cars",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.065,
+    }, -- end of ["VAZ Car"]
+    ["Infantry AK Ins"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 90,
+        [5] = "Infantry",
+        [6] = "New infantry",
+        [7] = "Skeleton_type_A",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 500,
+      ["detection"] = 0,
       ["irsignature"] = 0.004,
-      ["detection"] = 5000,
+    }, -- end of ["Infantry AK Ins"]
+    ["ATZ-60_Maz"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 310,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
       ["threat"] = 0,
-    }, -- end of ["SA-18 Igla comm"]
-    ["T-90"] = {
+      ["detection"] = 0,
       ["irsignature"] = 0.1,
-      ["detection"] = 0,
-      ["threat"] = 5000,
-    }, -- end of ["T-90"]
-    ["Patriot ECS"] = {
-      ["irsignature"] = 0.05,
-      ["detection"] = 0,
+    }, -- end of ["ATZ-60_Maz"]
+    ["ZIL-4331"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 71,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
       ["threat"] = 0,
-    }, -- end of ["Patriot ECS"]
-    ["A-10A"] = {
-      ["irsignature"] = 0.53,
-    }, -- end of ["A-10A"]
-    ["NF-2_LightOn"] = {}, -- end of ["NF-2_LightOn"]
-    ["Pak40"] = {
-      ["irsignature"] = 0.04,
       ["detection"] = 0,
-      ["threat"] = 3000,
-    }, -- end of ["Pak40"]
-    ["Coach cargo open"] = {
-      ["irsignature"] = 0,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Coach cargo open"]
-    ["IKARUS Bus"] = {
       ["irsignature"] = 0.08,
-      ["detection"] = 0,
+    }, -- end of ["ZIL-4331"]
+    ["ZIL-131 KUNG"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 79,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
       ["threat"] = 0,
-    }, -- end of ["IKARUS Bus"]
-    ["house1arm"] = {
-      ["irsignature"] = 0.007,
       ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["ZIL-131 KUNG"]
+    ["Patriot str"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 34,
+        [5] = "LR SAM",
+        [6] = "SAM SR",
+        [7] = "SAM TR",
+        [8] = "RADAR_BAND1_FOR_ARM",
+        [9] = "Datalink",
+        [10] = "All",
+        [11] = "Ground Units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "NonAndLightArmoredUnits",
+        [15] = "NonArmoredUnits",
+        [16] = "Air Defence",
+        [17] = "SAM related",
+        [18] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 160000,
+      ["irsignature"] = 0.07,
+    }, -- end of ["Patriot str"]
+    ["ZiL-131 APA-80"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 6,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["ZiL-131 APA-80"]
+    ["BMP-3"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 104,
+        [4] = 7,
+        [5] = "IFV",
+        [6] = "ATGM",
+        [7] = "Infantry carriers",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "NonAndLightArmoredUnits",
+        [18] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 4000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.095,
+    }, -- end of ["BMP-3"]
+    ["rapier_fsa_blindfire_radar"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 262,
+        [5] = "SR SAM",
+        [6] = "SAM TR",
+        [7] = "RADAR_BAND1_FOR_ARM",
+        [8] = "RADAR_BAND2_FOR_ARM",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "NonAndLightArmoredUnits",
+        [14] = "NonArmoredUnits",
+        [15] = "Air Defence",
+        [16] = "SAM related",
+        [17] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 30000,
+      ["irsignature"] = 0.03,
+    }, -- end of ["rapier_fsa_blindfire_radar"]
+    ["Hummer"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 14,
+        [5] = "APC",
+        [6] = "Datalink",
+        [7] = "human_vehicle",
+        [8] = "Infantry carriers",
+        [9] = "Armored vehicles",
+        [10] = "All",
+        [11] = "Ground Units",
+        [12] = "Ground Units Non Airdefence",
+        [13] = "Armed ground units",
+        [14] = "Vehicles",
+        [15] = "Ground vehicles",
+        [16] = "Armed vehicles",
+        [17] = "AntiAir Armed Vehicles",
+        [18] = "NonAndLightArmoredUnits",
+        [19] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.075,
+    }, -- end of ["Hummer"]
+    ["KS-19"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 26,
+        [4] = 334,
+        [5] = "AA_flak",
+        [6] = "Static AAA",
+        [7] = "NonAndLightArmoredUnits",
+        [8] = "NonArmoredUnits",
+        [9] = "Air Defence",
+        [10] = "Armed Air Defence",
+        [11] = "Rocket Attack Valid AirDefence",
+        [12] = "AAA",
+        [13] = "All",
+        [14] = "Ground Units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 20000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.01,
+    }, -- end of ["KS-19"]
+    ["leopard-2A4"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 300,
+        [5] = "Tanks",
+        [6] = "Modern Tanks",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 3500,
+      ["detection"] = 0,
+      ["irsignature"] = 0.12,
+    }, -- end of ["leopard-2A4"]
+    ["T-90"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 358,
+        [5] = "Tanks",
+        [6] = "Modern Tanks",
+        [7] = "Datalink",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 5000,
+      ["irsignature"] = 0.11,
+      ["detection"] = 6000,
+      ["threatmin"] = 100,
+    }, -- end of ["T-90"]
+    ["flak18"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 26,
+        [4] = 314,
+        [5] = "AA_flak",
+        [6] = "Static AAA",
+        [7] = "NonAndLightArmoredUnits",
+        [8] = "NonArmoredUnits",
+        [9] = "Air Defence",
+        [10] = "Armed Air Defence",
+        [11] = "Rocket Attack Valid AirDefence",
+        [12] = "AAA",
+        [13] = "All",
+        [14] = "Ground Units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 5000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.01,
+    }, -- end of ["flak18"]
+    ["CHAP_IRISTSLM_CP"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 25,
+        [4] = 362,
+        [5] = "Trucks",
+        [6] = "SAM CC",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Vehicles",
+        [10] = "Ground vehicles",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Unarmed vehicles",
+        [15] = "Air Defence",
+        [16] = "SAM related",
+        [17] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["CHAP_IRISTSLM_CP"]
+    ["Type_94_25mm_AA_Truck"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 26,
+        [4] = 377,
+        [5] = "AA_flak",
+        [6] = "Mobile AAA",
+        [7] = "NonAndLightArmoredUnits",
+        [8] = "NonArmoredUnits",
+        [9] = "Air Defence",
+        [10] = "Armed Air Defence",
+        [11] = "Rocket Attack Valid AirDefence",
+        [12] = "AAA",
+        [13] = "All",
+        [14] = "Ground Units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 3500,
+      ["detection"] = 10000,
+      ["irsignature"] = 0.08,
+    }, -- end of ["Type_94_25mm_AA_Truck"]
+    ["S-200_Launcher"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 381,
+        [5] = "AA_missile",
+        [6] = "LR SAM",
+        [7] = "SAM LL",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Air Defence",
+        [15] = "SAM related",
+        [16] = "SAM elements",
+        [17] = "Armed Air Defence",
+      }, -- end of ["attr"]
+      ["threat"] = 255000,
+      ["threatmin"] = 17000,
+      ["detection"] = 0,
+    }, -- end of ["S-200_Launcher"]
+    ["Hawk pcp"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 25,
+        [4] = 6,
+        [5] = "SAM CC",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "NonAndLightArmoredUnits",
+        [11] = "NonArmoredUnits",
+        [12] = "Air Defence",
+        [13] = "SAM related",
+        [14] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.05,
+    }, -- end of ["Hawk pcp"]
+    ["IKARUS Bus"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 46,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["IKARUS Bus"]
+    ["CHAP_FV101"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 351,
+        [5] = "Tanks",
+        [6] = "Datalink",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 5000,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.06,
+    }, -- end of ["CHAP_FV101"]
+    ["ZU-23 Emplacement Closed"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 26,
+        [4] = 48,
+        [5] = "AA_flak",
+        [6] = "Static AAA",
+        [7] = "NonAndLightArmoredUnits",
+        [8] = "NonArmoredUnits",
+        [9] = "Air Defence",
+        [10] = "Armed Air Defence",
+        [11] = "Rocket Attack Valid AirDefence",
+        [12] = "AAA",
+        [13] = "All",
+        [14] = "Ground Units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 2500,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.006,
+    }, -- end of ["ZU-23 Emplacement Closed"]
+    ["ZIL-135"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 311,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.1,
+    }, -- end of ["ZIL-135"]
+    ["MJ-1_drivable"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 38,
+        [5] = "Cars",
+        [6] = "human_vehicle",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Vehicles",
+        [10] = "Ground vehicles",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+    }, -- end of ["MJ-1_drivable"]
+    ["Soldier M4"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 90,
+        [5] = "Infantry",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "NonAndLightArmoredUnits",
+        [11] = "NonArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 500,
+      ["detection"] = 0,
+      ["irsignature"] = 0.004,
+    }, -- end of ["Soldier M4"]
+    ["Bunker"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 96,
+        [5] = "Fortifications",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "AntiAir Armed Vehicles",
+        [11] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
       ["threat"] = 800,
+      ["detection"] = 0,
+      ["irsignature"] = 0.005,
+    }, -- end of ["Bunker"]
+    ["GAZ-3308"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 69,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["GAZ-3308"]
+    ["SA-18 Igla comm"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 55,
+        [5] = "MANPADS AUX",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "NonAndLightArmoredUnits",
+        [11] = "NonArmoredUnits",
+        [12] = "Infantry",
+        [13] = "Rocket Attack Valid AirDefence",
+        [14] = "Vehicles",
+        [15] = "Ground vehicles",
+        [16] = "Air Defence",
+        [17] = "SAM related",
+        [18] = "SAM elements",
+        [19] = "SAM AUX",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.004,
+    }, -- end of ["SA-18 Igla comm"]
+    ["SA-11 Buk LN 9A310M1"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 102,
+        [4] = 19,
+        [5] = "AA_missile",
+        [6] = "MR SAM",
+        [7] = "SAM TR",
+        [8] = "SAM LL",
+        [9] = "RADAR_BAND1_FOR_ARM",
+        [10] = "RADAR_BAND2_FOR_ARM",
+        [11] = "All",
+        [12] = "Ground Units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "NonAndLightArmoredUnits",
+        [16] = "NonArmoredUnits",
+        [17] = "Air Defence",
+        [18] = "SAM related",
+        [19] = "SAM elements",
+        [20] = "Armed Air Defence",
+      }, -- end of ["attr"]
+      ["threat"] = 50000,
+      ["detection"] = 50000,
+      ["irsignature"] = 0.095,
+    }, -- end of ["SA-11 Buk LN 9A310M1"]
+    ["Patriot ECS"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 25,
+        [4] = 36,
+        [5] = "Trucks",
+        [6] = "SAM CC",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Vehicles",
+        [10] = "Ground vehicles",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Unarmed vehicles",
+        [15] = "Air Defence",
+        [16] = "SAM related",
+        [17] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.05,
+    }, -- end of ["Patriot ECS"]
+    ["CHAP_T84OplotM"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 356,
+        [5] = "Tanks",
+        [6] = "Modern Tanks",
+        [7] = "Datalink",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 5000,
+      ["irsignature"] = 0.08,
+      ["detection"] = 8000,
+      ["threatmin"] = 100,
+    }, -- end of ["CHAP_T84OplotM"]
+    ["tt_B8M1"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 27,
+        [4] = 63,
+        [5] = "</WSTYPE>",
+        [6] = "MLRS",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Ground Units Non Airdefence",
+        [10] = "Armed ground units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "Armed vehicles",
+        [14] = "Indirect fire",
+        [15] = "NonAndLightArmoredUnits",
+        [16] = "LightArmoredUnits",
+        [17] = "Artillery",
+      }, -- end of ["attr"]
+      ["threat"] = 5000,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.08,
+    }, -- end of ["tt_B8M1"]
+    ["SON_9"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 335,
+        [5] = "SAM SR",
+        [6] = "SAM TR",
+        [7] = "AAA",
+        [8] = "RADAR_BAND1_FOR_ARM",
+        [9] = "RADAR_BAND2_FOR_ARM",
+        [10] = "All",
+        [11] = "Ground Units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "NonAndLightArmoredUnits",
+        [15] = "NonArmoredUnits",
+        [16] = "Air Defence",
+        [17] = "SAM related",
+        [18] = "SAM elements",
+        [19] = "Armed Air Defence",
+        [20] = "Rocket Attack Valid AirDefence",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 55000,
+      ["irsignature"] = 0.05,
+    }, -- end of ["SON_9"]
+    ["CHAP_PantsirS1"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 103,
+        [4] = 355,
+        [5] = "AA_missile",
+        [6] = "AA_flak",
+        [7] = "Mobile AAA",
+        [8] = "SR SAM",
+        [9] = "SAM SR",
+        [10] = "SAM TR",
+        [11] = "RADAR_BAND1_FOR_ARM",
+        [12] = "Datalink",
+        [13] = "NonAndLightArmoredUnits",
+        [14] = "NonArmoredUnits",
+        [15] = "Air Defence",
+        [16] = "Armed Air Defence",
+        [17] = "Rocket Attack Valid AirDefence",
+        [18] = "AAA",
+        [19] = "All",
+        [20] = "Ground Units",
+        [21] = "Vehicles",
+        [22] = "Ground vehicles",
+        [23] = "SAM related",
+        [24] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 20000,
+      ["detection"] = 36000,
+      ["irsignature"] = 0.08,
+    }, -- end of ["CHAP_PantsirS1"]
+    ["house1arm"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 96,
+        [5] = "Fortifications",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "AntiAir Armed Vehicles",
+        [11] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 800,
+      ["detection"] = 0,
+      ["irsignature"] = 0.007,
     }, -- end of ["house1arm"]
     ["Hawk ln"] = {
-      ["irsignature"] = 0.05,
-      ["detection"] = 0,
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 41,
+        [5] = "AA_missile",
+        [6] = "SAM LL",
+        [7] = "Datalink",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Air Defence",
+        [15] = "SAM related",
+        [16] = "SAM elements",
+        [17] = "Armed Air Defence",
+      }, -- end of ["attr"]
       ["threat"] = 45000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.05,
     }, -- end of ["Hawk ln"]
-    ["SA Ski Ramp"] = {}, -- end of ["SA Ski Ramp"]
-    ["Mi-28N"] = {
-      ["irsignature"] = 0.3,
-    }, -- end of ["Mi-28N"]
-    ["Hawk cwar"] = {
-      ["irsignature"] = 0.05,
-      ["detection"] = 70000,
+    ["BTR-80"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 10,
+        [5] = "APC",
+        [6] = "Infantry carriers",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 1600,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["BTR-80"]
+    ["r11_volvo_drivable"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 6,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
       ["threat"] = 0,
-    }, -- end of ["Hawk cwar"]
-    ["F-16C bl.50"] = {
-      ["irsignature"] = 0.6,
-    }, -- end of ["F-16C bl.50"]
+      ["detection"] = 0,
+    }, -- end of ["r11_volvo_drivable"]
     ["SA-11 Buk SR 9S18M1"] = {
-      ["irsignature"] = 0.095,
-      ["detection"] = 100000,
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 18,
+        [5] = "MR SAM",
+        [6] = "SAM SR",
+        [7] = "RADAR_BAND1_FOR_ARM",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Air Defence",
+        [15] = "SAM related",
+        [16] = "SAM elements",
+      }, -- end of ["attr"]
       ["threat"] = 0,
+      ["detection"] = 100000,
+      ["irsignature"] = 0.095,
     }, -- end of ["SA-11 Buk SR 9S18M1"]
-    ["Sd_Kfz_234_2_Puma"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 2000,
-    }, -- end of ["Sd_Kfz_234_2_Puma"]
-    ["Schnellboot_type_S130"] = {
-      ["irsignature"] = 0.3,
-      ["detection"] = 10000,
-      ["threat"] = 4000,
-    }, -- end of ["Schnellboot_type_S130"]
-    ["AS32-31A"] = {}, -- end of ["AS32-31A"]
-    ["M1097 Avenger"] = {
-      ["irsignature"] = 0.075,
-      ["detection"] = 5200,
-      ["threat"] = 4500,
-    }, -- end of ["M1097 Avenger"]
-    ["flak38"] = {
-      ["irsignature"] = 0.01,
-      ["detection"] = 0,
-      ["threat"] = 2500,
-    }, -- end of ["flak38"]
-    ["WindTurbine_11"] = {}, -- end of ["WindTurbine_11"]
-    ["M4_Tractor"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
+    ["AAV7"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 10,
+        [5] = "APC",
+        [6] = "Infantry carriers",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "LightArmoredUnits",
+      }, -- end of ["attr"]
       ["threat"] = 1200,
-    }, -- end of ["M4_Tractor"]
-    ["JTAC"] = {
-      ["irsignature"] = 0.004,
       ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["JTAC"]
-    ["Mirage-F1M-CE"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1M-CE"]
-    ["M1_37mm"] = {
-      ["irsignature"] = 0.01,
-      ["detection"] = 0,
-      ["threat"] = 5700,
-    }, -- end of ["M1_37mm"]
-    ["KrAZ6322"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["KrAZ6322"]
-    ["Stinger comm dsr"] = {
-      ["irsignature"] = 0.004,
-      ["detection"] = 5000,
-      ["threat"] = 0,
-    }, -- end of ["Stinger comm dsr"]
-    ["Higgins_boat"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 3000,
-      ["threat"] = 1000,
-    }, -- end of ["Higgins_boat"]
-    ["Su-24MR"] = {
-      ["irsignature"] = 1.5,
-    }, -- end of ["Su-24MR"]
-    ["Jerrycan"] = {}, -- end of ["Jerrycan"]
-    ["warning_board_b"] = {}, -- end of ["warning_board_b"]
-    ["ATMZ-5"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["ATMZ-5"]
-    ["leander-gun-andromeda"] = {
-      ["detection"] = 180000,
-      ["threat"] = 140000,
-    }, -- end of ["leander-gun-andromeda"]
-    ["SA342Mistral"] = {
-      ["irsignature"] = 0.2,
-    }, -- end of ["SA342Mistral"]
-    ["SA-11 Buk CC 9S470M1"] = {
-      ["irsignature"] = 0.095,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["SA-11 Buk CC 9S470M1"]
-    ["German_tank_wagon"] = {
-      ["irsignature"] = 0.01,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["German_tank_wagon"]
-    ["Soldier M4 GRG"] = {
-      ["irsignature"] = 0.004,
-      ["detection"] = 0,
-      ["threat"] = 500,
-    }, -- end of ["Soldier M4 GRG"]
-    ["Mi-24V"] = {
-      ["irsignature"] = 0.5,
-    }, -- end of ["Mi-24V"]
-    ["MiG-31"] = {
-      ["irsignature"] = 3,
-    }, -- end of ["MiG-31"]
-    ["leander-gun-achilles"] = {
-      ["detection"] = 180000,
-      ["threat"] = 8000,
-    }, -- end of ["leander-gun-achilles"]
-    ["M-113"] = {
       ["irsignature"] = 0.09,
+    }, -- end of ["AAV7"]
+    ["FPS-117"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 329,
+        [5] = "EWR",
+        [6] = "NonAndLightArmoredUnits",
+        [7] = "NonArmoredUnits",
+        [8] = "Air Defence",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "Air Defence vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 463000,
+      ["irsignature"] = 0.07,
+    }, -- end of ["FPS-117"]
+    ["HEMTT_C-RAM_Phalanx"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 105,
+        [4] = 342,
+        [5] = "AA_flak",
+        [6] = "SAM TR",
+        [7] = "Mobile AAA",
+        [8] = "C-RAM",
+        [9] = "Datalink",
+        [10] = "All",
+        [11] = "Ground Units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "NonAndLightArmoredUnits",
+        [15] = "NonArmoredUnits",
+        [16] = "Air Defence",
+        [17] = "SAM related",
+        [18] = "SAM elements",
+        [19] = "Armed Air Defence",
+        [20] = "Rocket Attack Valid AirDefence",
+        [21] = "AAA",
+      }, -- end of ["attr"]
+      ["threat"] = 2000,
+      ["detection"] = 10000,
+      ["irsignature"] = 0.1,
+    }, -- end of ["HEMTT_C-RAM_Phalanx"]
+    ["JTAC"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 90,
+        [5] = "Infantry",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "NonAndLightArmoredUnits",
+        [11] = "NonArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
       ["detection"] = 0,
-      ["threat"] = 1200,
-    }, -- end of ["M-113"]
-    ["MB-339A"] = {
-      ["irsignature"] = 0.2,
-    }, -- end of ["MB-339A"]
-    ["Soldier M249"] = {
       ["irsignature"] = 0.004,
+    }, -- end of ["JTAC"]
+    ["Patriot ln"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 37,
+        [5] = "AA_missile",
+        [6] = "SAM LL",
+        [7] = "Datalink",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Air Defence",
+        [15] = "SAM related",
+        [16] = "SAM elements",
+        [17] = "Armed Air Defence",
+      }, -- end of ["attr"]
+      ["threat"] = 100000,
       ["detection"] = 0,
-      ["threat"] = 700,
-    }, -- end of ["Soldier M249"]
-    ["Mirage 2000-5"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage 2000-5"]
-    ["Tent04"] = {}, -- end of ["Tent04"]
-    ["flak18"] = {
-      ["irsignature"] = 0.01,
-      ["detection"] = 0,
-      ["threat"] = 5000,
-    }, -- end of ["flak18"]
-    ["Building02_PBR"] = {}, -- end of ["Building02_PBR"]
-    ["MiG-21Bis"] = {
-      ["irsignature"] = 0.6,
-    }, -- end of ["MiG-21Bis"]
-    ["Roland Radar"] = {
-      ["irsignature"] = 0.085,
-      ["detection"] = 35000,
-      ["threat"] = 0,
-    }, -- end of ["Roland Radar"]
-    ["MiG-29S"] = {
-      ["irsignature"] = 0.77,
-    }, -- end of ["MiG-29S"]
-    ["Ural ATsP-6"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Ural ATsP-6"]
-    ["Su-33"] = {
-      ["irsignature"] = 1,
-    }, -- end of ["Su-33"]
-    ["Coach a tank blue"] = {
-      ["irsignature"] = 0,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Coach a tank blue"]
-    ["Centaur_IV"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 0,
-      ["threat"] = 6000,
-    }, -- end of ["Centaur_IV"]
-    ["M4A4_Sherman_FF"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 0,
-      ["threat"] = 3000,
-    }, -- end of ["M4A4_Sherman_FF"]
-    ["Christen Eagle II"] = {
-      ["irsignature"] = 0.04,
-    }, -- end of ["Christen Eagle II"]
-    ["Sandbag_03"] = {}, -- end of ["Sandbag_03"]
-    ["BTR_D"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 3000,
-    }, -- end of ["BTR_D"]
-    ["Nodding_Donkey_Pump"] = {}, -- end of ["Nodding_Donkey_Pump"]
-    ["AM32a-60_01"] = {}, -- end of ["AM32a-60_01"]
-    ["AM32a-60_02"] = {}, -- end of ["AM32a-60_02"]
-    ["Kubelwagen_82"] = {
-      ["irsignature"] = 0.065,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Kubelwagen_82"]
-    ["flak37"] = {
-      ["irsignature"] = 0.01,
-      ["detection"] = 0,
-      ["threat"] = 5000,
-    }, -- end of ["flak37"]
-    ["Twall_x1"] = {}, -- end of ["Twall_x1"]
-    ["Sandbag_15"] = {}, -- end of ["Sandbag_15"]
-    ["M-2 Bradley"] = {
-      ["irsignature"] = 0.095,
-      ["detection"] = 0,
-      ["threat"] = 3800,
-    }, -- end of ["M-2 Bradley"]
-    ["M-1 Abrams"] = {
-      ["irsignature"] = 0.15,
-      ["detection"] = 0,
-      ["threat"] = 3500,
-    }, -- end of ["M-1 Abrams"]
-    ["Cromwell_IV"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 0,
-      ["threat"] = 3000,
-    }, -- end of ["Cromwell_IV"]
-    ["F-16C_50"] = {
-      ["irsignature"] = 0.6,
-    }, -- end of ["F-16C_50"]
-    ["PIOTR"] = {
-      ["irsignature"] = 0.4,
-      ["detection"] = 250000,
-      ["threat"] = 190000,
-    }, -- end of ["PIOTR"]
-    ["Wellcarnsc"] = {
-      ["irsignature"] = 0,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Wellcarnsc"]
-    ["Building01_PBR"] = {}, -- end of ["Building01_PBR"]
-    ["Cargo05"] = {}, -- end of ["Cargo05"]
-    ["Sandbag_01"] = {}, -- end of ["Sandbag_01"]
-    ["Camouflage04"] = {}, -- end of ["Camouflage04"]
-    ["SH-3W"] = {
-      ["irsignature"] = 0.72,
-    }, -- end of ["SH-3W"]
-    ["F-15ESE"] = {
-      ["irsignature"] = 0.91,
-    }, -- end of ["F-15ESE"]
-    ["SpitfireLFMkIXCW"] = {
-      ["irsignature"] = 0.1,
-    }, -- end of ["SpitfireLFMkIXCW"]
-    ["S-300PS 54K6 cp"] = {
       ["irsignature"] = 0.05,
-      ["detection"] = 0,
+    }, -- end of ["Patriot ln"]
+    ["KrAZ6322"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 6,
+        [5] = "Trucks",
+        [6] = "human_vehicle",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Vehicles",
+        [10] = "Ground vehicles",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Unarmed vehicles",
+      }, -- end of ["attr"]
       ["threat"] = 0,
-    }, -- end of ["S-300PS 54K6 cp"]
-    ["hms_invincible"] = {
-      ["detection"] = 100000,
-      ["threat"] = 74000,
-    }, -- end of ["hms_invincible"]
-    ["Tor 9A331"] = {
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["KrAZ6322"]
+    ["tt_DSHK"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 323,
+        [5] = "APC",
+        [6] = "Infantry carriers",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 1200,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.08,
+    }, -- end of ["tt_DSHK"]
+    ["GD-20"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 378,
+        [5] = "Trucks",
+        [6] = "Cars",
+        [7] = "human_vehicle",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "Ground Units Non Airdefence",
+        [13] = "NonAndLightArmoredUnits",
+        [14] = "NonArmoredUnits",
+        [15] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
       ["irsignature"] = 0.1,
-      ["detection"] = 25000,
+    }, -- end of ["GD-20"]
+    ["FPS-117 ECS"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 328,
+        [5] = "SAM CC",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "NonAndLightArmoredUnits",
+        [11] = "NonArmoredUnits",
+        [12] = "Air Defence",
+        [13] = "SAM related",
+        [14] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.05,
+    }, -- end of ["FPS-117 ECS"]
+    ["S-300PS 5H63C 30H6_tr"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 344,
+        [5] = "LR SAM",
+        [6] = "SAM TR",
+        [7] = "RADAR_BAND1_FOR_ARM",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Air Defence",
+        [15] = "SAM related",
+        [16] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 120000,
+      ["irsignature"] = 0.05,
+    }, -- end of ["S-300PS 5H63C 30H6_tr"]
+    ["HL_B8M1"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 27,
+        [4] = 63,
+        [5] = "</WSTYPE>",
+        [6] = "MLRS",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Ground Units Non Airdefence",
+        [10] = "Armed ground units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "Armed vehicles",
+        [14] = "Indirect fire",
+        [15] = "NonAndLightArmoredUnits",
+        [16] = "LightArmoredUnits",
+        [17] = "Artillery",
+      }, -- end of ["attr"]
+      ["threat"] = 5000,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.08,
+    }, -- end of ["HL_B8M1"]
+    ["NASAMS_LN_B"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 307,
+        [5] = "AA_missile",
+        [6] = "SAM LL",
+        [7] = "Datalink",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Air Defence",
+        [15] = "SAM related",
+        [16] = "SAM elements",
+        [17] = "Armed Air Defence",
+      }, -- end of ["attr"]
+      ["threat"] = 15000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.05,
+    }, -- end of ["NASAMS_LN_B"]
+    ["ZU-23 Emplacement"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 26,
+        [4] = 47,
+        [5] = "AA_flak",
+        [6] = "Static AAA",
+        [7] = "NonAndLightArmoredUnits",
+        [8] = "NonArmoredUnits",
+        [9] = "Air Defence",
+        [10] = "Armed Air Defence",
+        [11] = "Rocket Attack Valid AirDefence",
+        [12] = "AAA",
+        [13] = "All",
+        [14] = "Ground Units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 2500,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.006,
+    }, -- end of ["ZU-23 Emplacement"]
+    ["NASAMS_LN_C"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 308,
+        [5] = "AA_missile",
+        [6] = "SAM LL",
+        [7] = "Datalink",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Air Defence",
+        [15] = "SAM related",
+        [16] = "SAM elements",
+        [17] = "Armed Air Defence",
+      }, -- end of ["attr"]
+      ["threat"] = 15000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.05,
+    }, -- end of ["NASAMS_LN_C"]
+    ["SA-11 Buk CC 9S470M1"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 25,
+        [4] = 17,
+        [5] = "SAM CC",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "NonAndLightArmoredUnits",
+        [11] = "NonArmoredUnits",
+        [12] = "Air Defence",
+        [13] = "SAM related",
+        [14] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.095,
+    }, -- end of ["SA-11 Buk CC 9S470M1"]
+    ["tt_ZU-23"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 26,
+        [4] = 326,
+        [5] = "AA_flak",
+        [6] = "Mobile AAA",
+        [7] = "NonAndLightArmoredUnits",
+        [8] = "NonArmoredUnits",
+        [9] = "Air Defence",
+        [10] = "Armed Air Defence",
+        [11] = "Rocket Attack Valid AirDefence",
+        [12] = "AAA",
+        [13] = "All",
+        [14] = "Ground Units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 2500,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["tt_ZU-23"]
+    ["Soldier M4 GRG"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 90,
+        [5] = "Infantry",
+        [6] = "New infantry",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Ground Units Non Airdefence",
+        [10] = "Armed ground units",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 500,
+      ["detection"] = 0,
+      ["irsignature"] = 0.004,
+    }, -- end of ["Soldier M4 GRG"]
+    ["M4_Sherman"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 16,
+        [5] = "Tanks",
+        [6] = "Old Tanks",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 3000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.1,
+    }, -- end of ["M4_Sherman"]
+    ["Ural-4320 APA-5D"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 6,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["Ural-4320 APA-5D"]
+    ["S-300PS 5P85D ln"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 9,
+        [5] = "AA_missile",
+        [6] = "SAM LL",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Vehicles",
+        [10] = "Ground vehicles",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Air Defence",
+        [14] = "SAM related",
+        [15] = "SAM elements",
+        [16] = "Armed Air Defence",
+      }, -- end of ["attr"]
+      ["threat"] = 120000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["S-300PS 5P85D ln"]
+    ["Coach a passenger"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 8,
+        [3] = 100,
+        [4] = 54,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.05,
+    }, -- end of ["Coach a passenger"]
+    ["KAMAZ Truck"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 57,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["KAMAZ Truck"]
+    ["Soldier M249"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 90,
+        [5] = "Infantry",
+        [6] = "Prone",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Ground Units Non Airdefence",
+        [10] = "Armed ground units",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 700,
+      ["detection"] = 0,
+      ["irsignature"] = 0.004,
+    }, -- end of ["Soldier M249"]
+    ["M48 Chaparral"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 50,
+        [5] = "AA_missile",
+        [6] = "SR SAM",
+        [7] = "IR Guided SAM",
+        [8] = "Datalink",
+        [9] = "NonAndLightArmoredUnits",
+        [10] = "NonArmoredUnits",
+        [11] = "Air Defence",
+        [12] = "SAM related",
+        [13] = "Armed Air Defence",
+        [14] = "All",
+        [15] = "Ground Units",
+        [16] = "Vehicles",
+        [17] = "Ground vehicles",
+        [18] = "SAM",
+      }, -- end of ["attr"]
+      ["threat"] = 8500,
+      ["detection"] = 10000,
+      ["irsignature"] = 0.085,
+    }, -- end of ["M48 Chaparral"]
+    ["CHAP_IRISTSLM_STR"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 360,
+        [5] = "MR SAM",
+        [6] = "SAM SR",
+        [7] = "SAM TR",
+        [8] = "RADAR_BAND1_FOR_ARM",
+        [9] = "RADAR_BAND2_FOR_ARM",
+        [10] = "Datalink",
+        [11] = "All",
+        [12] = "Ground Units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "NonAndLightArmoredUnits",
+        [16] = "NonArmoredUnits",
+        [17] = "Air Defence",
+        [18] = "SAM related",
+        [19] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 250000,
+      ["irsignature"] = 0.09,
+    }, -- end of ["CHAP_IRISTSLM_STR"]
+    ["Patriot EPP"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 36,
+        [5] = "Trucks",
+        [6] = "SAM CC",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Vehicles",
+        [10] = "Ground vehicles",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Unarmed vehicles",
+        [15] = "Air Defence",
+        [16] = "SAM related",
+        [17] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.05,
+    }, -- end of ["Patriot EPP"]
+    ["Challenger2"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 16,
+        [5] = "Tanks",
+        [6] = "Modern Tanks",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 3500,
+      ["detection"] = 0,
+      ["irsignature"] = 0.11,
+    }, -- end of ["Challenger2"]
+    ["Boxcartrinity"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 8,
+        [3] = 100,
+        [4] = 51,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0,
+    }, -- end of ["Boxcartrinity"]
+    ["Roland Radar"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 32,
+        [5] = "SAM SR",
+        [6] = "RADAR_BAND1_FOR_ARM",
+        [7] = "RADAR_BAND2_FOR_ARM",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Air Defence",
+        [15] = "SAM related",
+        [16] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 35000,
+      ["irsignature"] = 0.085,
+    }, -- end of ["Roland Radar"]
+    ["Type_89_I_Go"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 16,
+        [5] = "Tanks",
+        [6] = "Old Tanks",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 3000,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.095,
+    }, -- end of ["Type_89_I_Go"]
+    ["Ural ATsP-6"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 6,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["Ural ATsP-6"]
+    ["Coach a tank blue"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 8,
+        [3] = 100,
+        [4] = 50,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0,
+    }, -- end of ["Coach a tank blue"]
+    ["Type_98_Ke_Ni"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 16,
+        [5] = "Tanks",
+        [6] = "Old Tanks",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 3000,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.09,
+    }, -- end of ["Type_98_Ke_Ni"]
+    ["ZU-23 Closed Insurgent"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 26,
+        [4] = 71,
+        [5] = "AA_flak",
+        [6] = "Static AAA",
+        [7] = "NonAndLightArmoredUnits",
+        [8] = "NonArmoredUnits",
+        [9] = "Air Defence",
+        [10] = "Armed Air Defence",
+        [11] = "Rocket Attack Valid AirDefence",
+        [12] = "AAA",
+        [13] = "All",
+        [14] = "Ground Units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 2500,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.006,
+    }, -- end of ["ZU-23 Closed Insurgent"]
+    ["M2A1_halftrack"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 10,
+        [5] = "APC",
+        [6] = "Infantry carriers",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 1200,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["M2A1_halftrack"]
+    ["1L13 EWR"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 1,
+        [5] = "EWR",
+        [6] = "NonAndLightArmoredUnits",
+        [7] = "NonArmoredUnits",
+        [8] = "Air Defence",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "Air Defence vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 300000,
+      ["irsignature"] = 0.07,
+    }, -- end of ["1L13 EWR"]
+    ["RLS_19J6"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 309,
+        [5] = "LR SAM",
+        [6] = "SAM SR",
+        [7] = "RADAR_BAND1_FOR_ARM",
+        [8] = "RADAR_BAND2_FOR_ARM",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "NonAndLightArmoredUnits",
+        [14] = "NonArmoredUnits",
+        [15] = "Air Defence",
+        [16] = "SAM related",
+        [17] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 150000,
+      ["irsignature"] = 0.08,
+    }, -- end of ["RLS_19J6"]
+    ["BTR_D"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 104,
+        [4] = 10,
+        [5] = "APC",
+        [6] = "ATGM",
+        [7] = "Infantry carriers",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "NonAndLightArmoredUnits",
+        [18] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 3000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["BTR_D"]
+    ["p-19 s-125 sr"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 75,
+        [5] = "MR SAM",
+        [6] = "SAM SR",
+        [7] = "RADAR_BAND1_FOR_ARM",
+        [8] = "RADAR_BAND2_FOR_ARM",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "NonAndLightArmoredUnits",
+        [14] = "NonArmoredUnits",
+        [15] = "Air Defence",
+        [16] = "SAM related",
+        [17] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 160000,
+      ["irsignature"] = 0.08,
+    }, -- end of ["p-19 s-125 sr"]
+    ["GPS_Spoofer_Blue"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 379,
+        [5] = "Trucks",
+        [6] = "Jammer",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Vehicles",
+        [10] = "Ground vehicles",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["irsignature"] = 0.07,
+    }, -- end of ["GPS_Spoofer_Blue"]
+    ["Infantry AK"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 90,
+        [5] = "Infantry",
+        [6] = "New infantry",
+        [7] = "Skeleton_type_A",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 500,
+      ["detection"] = 0,
+      ["irsignature"] = 0.004,
+    }, -- end of ["Infantry AK"]
+    ["HEMTT TFFT"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 6,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["HEMTT TFFT"]
+    ["Ural-375 ZU-23"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 26,
+        [4] = 49,
+        [5] = "AA_flak",
+        [6] = "Mobile AAA",
+        [7] = "NonAndLightArmoredUnits",
+        [8] = "NonArmoredUnits",
+        [9] = "Air Defence",
+        [10] = "Armed Air Defence",
+        [11] = "Rocket Attack Valid AirDefence",
+        [12] = "AAA",
+        [13] = "All",
+        [14] = "Ground Units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 2500,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.08,
+    }, -- end of ["Ural-375 ZU-23"]
+    ["Hawk tr"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 40,
+        [5] = "MR SAM",
+        [6] = "SAM TR",
+        [7] = "RADAR_BAND1_FOR_ARM",
+        [8] = "RADAR_BAND2_FOR_ARM",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "NonAndLightArmoredUnits",
+        [14] = "NonArmoredUnits",
+        [15] = "Air Defence",
+        [16] = "SAM related",
+        [17] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 90000,
+      ["irsignature"] = 0.06,
+    }, -- end of ["Hawk tr"]
+    ["NASAMS_Command_Post"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 25,
+        [4] = 306,
+        [5] = "Trucks",
+        [6] = "SAM CC",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Vehicles",
+        [10] = "Ground vehicles",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Unarmed vehicles",
+        [15] = "Air Defence",
+        [16] = "SAM related",
+        [17] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.05,
+    }, -- end of ["NASAMS_Command_Post"]
+    ["CHAP_9K720_Cluster"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 27,
+        [4] = 369,
+        [5] = "SS_missile",
+        [6] = "Artillery",
+        [7] = "Datalink",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "Indirect fire",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 400000,
+      ["irsignature"] = 0.085,
+      ["detection"] = 0,
+      ["threatmin"] = 75000,
+    }, -- end of ["CHAP_9K720_Cluster"]
+    ["T-80UD"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 16,
+        [5] = "Tanks",
+        [6] = "Modern Tanks",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 5000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.1,
+    }, -- end of ["T-80UD"]
+    ["rapier_fsa_optical_tracker_unit"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 261,
+        [5] = "SR SAM",
+        [6] = "SAM SR",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Vehicles",
+        [10] = "Ground vehicles",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Air Defence",
+        [14] = "SAM related",
+        [15] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 20000,
+      ["irsignature"] = 0.03,
+    }, -- end of ["rapier_fsa_optical_tracker_unit"]
+    ["SA-18 Igla-S comm"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 53,
+        [5] = "MANPADS AUX",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "NonAndLightArmoredUnits",
+        [11] = "NonArmoredUnits",
+        [12] = "Infantry",
+        [13] = "Rocket Attack Valid AirDefence",
+        [14] = "Vehicles",
+        [15] = "Ground vehicles",
+        [16] = "Air Defence",
+        [17] = "SAM related",
+        [18] = "SAM elements",
+        [19] = "SAM AUX",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.004,
+    }, -- end of ["SA-18 Igla-S comm"]
+    ["M1128 Stryker MGS"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 80,
+        [5] = "IFV",
+        [6] = "Tanks",
+        [7] = "Modern Tanks",
+        [8] = "Datalink",
+        [9] = "Infantry carriers",
+        [10] = "Armored vehicles",
+        [11] = "All",
+        [12] = "Ground Units",
+        [13] = "Ground Units Non Airdefence",
+        [14] = "Armed ground units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+        [17] = "Armed vehicles",
+        [18] = "AntiAir Armed Vehicles",
+        [19] = "NonAndLightArmoredUnits",
+        [20] = "LightArmoredUnits",
+        [21] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 4000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.085,
+    }, -- end of ["M1128 Stryker MGS"]
+    ["ZSU-23-4 Shilka"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 105,
+        [4] = 30,
+        [5] = "AA_flak",
+        [6] = "Mobile AAA",
+        [7] = "SAM TR",
+        [8] = "RADAR_BAND1_FOR_ARM",
+        [9] = "NonAndLightArmoredUnits",
+        [10] = "NonArmoredUnits",
+        [11] = "Air Defence",
+        [12] = "Armed Air Defence",
+        [13] = "Rocket Attack Valid AirDefence",
+        [14] = "AAA",
+        [15] = "All",
+        [16] = "Ground Units",
+        [17] = "Vehicles",
+        [18] = "Ground vehicles",
+        [19] = "SAM related",
+        [20] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 2500,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.08,
+    }, -- end of ["ZSU-23-4 Shilka"]
+    ["TYPE-59"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 16,
+        [5] = "Tanks",
+        [6] = "Old Tanks",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 2500,
+      ["detection"] = 0,
+      ["irsignature"] = 0.1,
+    }, -- end of ["TYPE-59"]
+    ["BTR-82A"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 258,
+        [5] = "APC",
+        [6] = "Infantry carriers",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 2000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["BTR-82A"]
+    ["M1043 HMMWV Armament"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 14,
+        [5] = "APC",
+        [6] = "Datalink",
+        [7] = "Infantry carriers",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "NonAndLightArmoredUnits",
+        [18] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 1200,
+      ["detection"] = 0,
+      ["irsignature"] = 0.075,
+    }, -- end of ["M1043 HMMWV Armament"]
+    ["LARC-V"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 10,
+        [3] = 26,
+        [4] = 333,
+        [5] = "APC",
+        [6] = "Infantry carriers",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 500,
+    }, -- end of ["LARC-V"]
+    ["S_75_ZIL"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 338,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.1,
+    }, -- end of ["S_75_ZIL"]
+    ["kamaz_tent_civil"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 57,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["kamaz_tent_civil"]
+    ["outpost_road"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 96,
+        [5] = "Fortifications",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "AntiAir Armed Vehicles",
+        [11] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 800,
+      ["detection"] = 0,
+      ["irsignature"] = 0.007,
+    }, -- end of ["outpost_road"]
+    ["Electric locomotive"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 8,
+        [3] = 100,
+        [4] = "Ground Units",
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Vehicles",
+        [8] = "Ground vehicles",
+        [9] = "Ground Units Non Airdefence",
+        [10] = "NonAndLightArmoredUnits",
+        [11] = "NonArmoredUnits",
+        [12] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.1,
+    }, -- end of ["Electric locomotive"]
+    ["M1A2C_SEP_V3"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 16,
+        [5] = "Tanks",
+        [6] = "Modern Tanks",
+        [7] = "Datalink",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 3500,
+      ["detection"] = 0,
+      ["irsignature"] = 0.15,
+    }, -- end of ["M1A2C_SEP_V3"]
+    ["Tor 9A331"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 102,
+        [4] = 28,
+        [5] = "AA_missile",
+        [6] = "SR SAM",
+        [7] = "SAM SR",
+        [8] = "SAM TR",
+        [9] = "RADAR_BAND1_FOR_ARM",
+        [10] = "All",
+        [11] = "Ground Units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "NonAndLightArmoredUnits",
+        [15] = "NonArmoredUnits",
+        [16] = "Air Defence",
+        [17] = "SAM related",
+        [18] = "SAM elements",
+      }, -- end of ["attr"]
       ["threat"] = 12000,
+      ["detection"] = 25000,
+      ["irsignature"] = 0.1,
     }, -- end of ["Tor 9A331"]
     ["Sandbox"] = {
-      ["irsignature"] = 0,
-      ["detection"] = 0,
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 96,
+        [5] = "Fortifications",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "AntiAir Armed Vehicles",
+        [11] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
       ["threat"] = 800,
+      ["detection"] = 0,
+      ["irsignature"] = 0,
     }, -- end of ["Sandbox"]
-    ["IMPROVED_KILO"] = {
-      ["irsignature"] = 0.2,
-      ["detection"] = 0,
+    ["Hawk cwar"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 42,
+        [5] = "MR SAM",
+        [6] = "SAM SR",
+        [7] = "RADAR_BAND1_FOR_ARM",
+        [8] = "RADAR_BAND2_FOR_ARM",
+        [9] = "Datalink",
+        [10] = "All",
+        [11] = "Ground Units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "NonAndLightArmoredUnits",
+        [15] = "NonArmoredUnits",
+        [16] = "Air Defence",
+        [17] = "SAM related",
+        [18] = "SAM elements",
+      }, -- end of ["attr"]
       ["threat"] = 0,
-    }, -- end of ["IMPROVED_KILO"]
-    ["Flakscheinwerfer_37"] = {
-      ["irsignature"] = 0.3,
-      ["detection"] = 15000,
-      ["threat"] = 15000,
-    }, -- end of ["Flakscheinwerfer_37"]
-    ["T-72B3"] = {
-      ["irsignature"] = 0.105,
-      ["detection"] = 0,
-      ["threat"] = 4000,
-    }, -- end of ["T-72B3"]
-    ["Ural-375 ZU-23"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 5000,
-      ["threat"] = 2500,
-    }, -- end of ["Ural-375 ZU-23"]
-    ["KDO_Mod40"] = {
-      ["irsignature"] = 0.03,
-      ["detection"] = 30000,
-      ["threat"] = 0,
-    }, -- end of ["KDO_Mod40"]
-    ["Patriot str"] = {
-      ["irsignature"] = 0.07,
-      ["detection"] = 160000,
-      ["threat"] = 0,
-    }, -- end of ["Patriot str"]
-    ["F-5E-3"] = {
-      ["irsignature"] = 0.4,
-    }, -- end of ["F-5E-3"]
-    ["HEMTT TFFT"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["HEMTT TFFT"]
-    ["Cone02"] = {}, -- end of ["Cone02"]
-    ["M-60"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 0,
-      ["threat"] = 8000,
-    }, -- end of ["M-60"]
-    ["Stennis"] = {
-      ["irsignature"] = 0.4,
-      ["detection"] = 50000,
-      ["threat"] = 25000,
-    }, -- end of ["Stennis"]
-    ["Shelter02"] = {}, -- end of ["Shelter02"]
-    ["Mirage-F1CK"] = {
-      ["irsignature"] = 0.8,
-    }, -- end of ["Mirage-F1CK"]
-    ["F-15C"] = {
-      ["irsignature"] = 0.85,
-    }, -- end of ["F-15C"]
-    ["Su-25TM"] = {
-      ["irsignature"] = 0.7,
-    }, -- end of ["Su-25TM"]
-    ["iso_container_small"] = {}, -- end of ["iso_container_small"]
-    ["Container_generator"] = {}, -- end of ["Container_generator"]
-    ["Maschinensatz_33"] = {
-      ["irsignature"] = 0.07,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Maschinensatz_33"]
-    ["TF-51D"] = {
-      ["irsignature"] = 0.1,
-    }, -- end of ["TF-51D"]
-    ["Leclerc"] = {
-      ["irsignature"] = 0.12,
-      ["detection"] = 0,
-      ["threat"] = 3500,
-    }, -- end of ["Leclerc"]
-    ["Blitz_36-6700A"] = {
-      ["irsignature"] = 0.75,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Blitz_36-6700A"]
-    ["NASAMS_Command_Post"] = {
+      ["detection"] = 70000,
       ["irsignature"] = 0.05,
-      ["detection"] = 0,
+    }, -- end of ["Hawk cwar"]
+    ["S-300PS 40B6MD sr_19J6"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 345,
+        [5] = "LR SAM",
+        [6] = "SAM SR",
+        [7] = "RADAR_BAND1_FOR_ARM",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Air Defence",
+        [15] = "SAM related",
+        [16] = "SAM elements",
+      }, -- end of ["attr"]
       ["threat"] = 0,
-    }, -- end of ["NASAMS_Command_Post"]
-    ["Infantry AK ver3"] = {
-      ["irsignature"] = 0.004,
-      ["detection"] = 0,
-      ["threat"] = 500,
-    }, -- end of ["Infantry AK ver3"]
-    ["MiG-27K"] = {
-      ["irsignature"] = 0.69,
-    }, -- end of ["MiG-27K"]
-    ["Camouflage05"] = {}, -- end of ["Camouflage05"]
-    ["Log posts 3"] = {}, -- end of ["Log posts 3"]
-    ["Coach a platform"] = {
-      ["irsignature"] = 0,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Coach a platform"]
-    ["iso_container"] = {}, -- end of ["iso_container"]
-    ["A-10C"] = {
-      ["irsignature"] = 0.53,
-    }, -- end of ["A-10C"]
-    ["Small_LightHouse"] = {}, -- end of ["Small_LightHouse"]
-    ["speedboat"] = {
-      ["irsignature"] = 0.05,
-      ["detection"] = 5000,
-      ["threat"] = 1000,
-    }, -- end of ["speedboat"]
-    ["Su-24M"] = {
-      ["irsignature"] = 1.5,
-    }, -- end of ["Su-24M"]
-    ["HESCO_wallperimeter_4"] = {}, -- end of ["HESCO_wallperimeter_4"]
-    ["HL_KORD"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 5000,
-      ["threat"] = 1200,
-    }, -- end of ["HL_KORD"]
-    ["MiG-29A"] = {
-      ["irsignature"] = 0.77,
-    }, -- end of ["MiG-29A"]
-    ["NF-2_LightOff01"] = {}, -- end of ["NF-2_LightOff01"]
-    ["Ural-375 ZU-23 Insurgent"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 5000,
-      ["threat"] = 2500,
-    }, -- end of ["Ural-375 ZU-23 Insurgent"]
-    ["ZTZ96B"] = {
-      ["irsignature"] = 0.12,
-      ["detection"] = 0,
-      ["threat"] = 5000,
-    }, -- end of ["ZTZ96B"]
-    ["Grad-URAL"] = {
-      ["irsignature"] = 0.08,
-      ["detection"] = 0,
-      ["threat"] = 19000,
-    }, -- end of ["Grad-URAL"]
-    ["Haystack 2"] = {}, -- end of ["Haystack 2"]
-    ["HESCO_watchtower_3"] = {}, -- end of ["HESCO_watchtower_3"]
-    ["Coach a tank yellow"] = {
-      ["irsignature"] = 0,
-      ["detection"] = 0,
-      ["threat"] = 0,
-    }, -- end of ["Coach a tank yellow"]
-    ["Uboat_VIIC"] = {
-      ["irsignature"] = 0.25,
-      ["detection"] = 20000,
-      ["threat"] = 4000,
-    }, -- end of ["Uboat_VIIC"]
-    ["Sandbag_09"] = {}, -- end of ["Sandbag_09"]
-    ["B-1B"] = {
-      ["irsignature"] = 3,
-    }, -- end of ["B-1B"]
-    ["Sandbag_07"] = {}, -- end of ["Sandbag_07"]
-    ["PLZ05"] = {
-      ["irsignature"] = 0.1,
-      ["detection"] = 0,
-      ["threat"] = 23500,
-    }, -- end of ["PLZ05"]
-    ["C-47"] = {
-      ["irsignature"] = 0.1,
-    }, -- end of ["C-47"]
-    ["F-16A"] = {
-      ["irsignature"] = 0.6,
-    }, -- end of ["F-16A"]
-    ["leander-gun-ariadne"] = {
       ["detection"] = 150000,
-      ["threat"] = 100000,
-    }, -- end of ["leander-gun-ariadne"]
-    ["F-16A MLU"] = {
-      ["irsignature"] = 0.6,
-    }, -- end of ["F-16A MLU"]
-    ["M1134 Stryker ATGM"] = {
-      ["irsignature"] = 0.085,
+      ["irsignature"] = 0.08,
+    }, -- end of ["S-300PS 40B6MD sr_19J6"]
+    ["T-72B3"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 16,
+        [5] = "Tanks",
+        [6] = "Modern Tanks",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 4000,
       ["detection"] = 0,
-      ["threat"] = 3800,
-    }, -- end of ["M1134 Stryker ATGM"]
-    ["FlagPole"] = {}, -- end of ["FlagPole"]
-    ["Roland ADS"] = {
-      ["irsignature"] = 0.085,
-      ["detection"] = 12000,
-      ["threat"] = 8000,
-    }, -- end of ["Roland ADS"]
-    ["MiG-29G"] = {
-      ["irsignature"] = 0.77,
-    }, -- end of ["MiG-29G"]
-    ["Twall_x6_3mts"] = {}, -- end of ["Twall_x6_3mts"]
-    ["F/A-18C"] = {
-      ["irsignature"] = 0.73,
-    }, -- end of ["F/A-18C"]
-    ["warning_board_a"] = {}, -- end of ["warning_board_a"]
-    ["Ship_Tilde_Supply"] = {
-      ["irsignature"] = 0.35,
-      ["detection"] = 0,
+      ["irsignature"] = 0.105,
+    }, -- end of ["T-72B3"]
+    ["ural_4230_civil_b"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 40,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
       ["threat"] = 0,
-    }, -- end of ["Ship_Tilde_Supply"]
-    ["Sandbag_08"] = {}, -- end of ["Sandbag_08"]
-    ["Land_Rover_101_FC"] = {
-      ["irsignature"] = 0.075,
       ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["ural_4230_civil_b"]
+    ["Ural-375 ZU-23 Insurgent"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 26,
+        [4] = 72,
+        [5] = "AA_flak",
+        [6] = "Mobile AAA",
+        [7] = "NonAndLightArmoredUnits",
+        [8] = "NonArmoredUnits",
+        [9] = "Air Defence",
+        [10] = "Armed Air Defence",
+        [11] = "Rocket Attack Valid AirDefence",
+        [12] = "AAA",
+        [13] = "All",
+        [14] = "Ground Units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 2500,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.08,
+    }, -- end of ["Ural-375 ZU-23 Insurgent"]
+    ["Type_88_75mm_AA"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 26,
+        [4] = 375,
+        [5] = "AA_flak",
+        [6] = "Static AAA",
+        [7] = "NonAndLightArmoredUnits",
+        [8] = "NonArmoredUnits",
+        [9] = "Air Defence",
+        [10] = "Armed Air Defence",
+        [11] = "Rocket Attack Valid AirDefence",
+        [12] = "AAA",
+        [13] = "All",
+        [14] = "Ground Units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 3500,
+      ["detection"] = 10000,
+      ["irsignature"] = 0.01,
+    }, -- end of ["Type_88_75mm_AA"]
+    ["S-300PS 64H6E sr"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 7,
+        [5] = "LR SAM",
+        [6] = "SAM SR",
+        [7] = "RADAR_BAND1_FOR_ARM",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Air Defence",
+        [15] = "SAM related",
+        [16] = "SAM elements",
+      }, -- end of ["attr"]
       ["threat"] = 0,
-    }, -- end of ["Land_Rover_101_FC"]
-    ["Pz_IV_H"] = {
+      ["detection"] = 160000,
+      ["irsignature"] = 0.08,
+    }, -- end of ["S-300PS 64H6E sr"]
+    ["MTLB"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 10,
+        [5] = "APC",
+        [6] = "Infantry carriers",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 1000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.09,
+    }, -- end of ["MTLB"]
+    ["ZBD04A"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 104,
+        [4] = 276,
+        [5] = "IFV",
+        [6] = "ATGM",
+        [7] = "Datalink",
+        [8] = "Infantry carriers",
+        [9] = "Armored vehicles",
+        [10] = "All",
+        [11] = "Ground Units",
+        [12] = "Ground Units Non Airdefence",
+        [13] = "Armed ground units",
+        [14] = "Vehicles",
+        [15] = "Ground vehicles",
+        [16] = "Armed vehicles",
+        [17] = "AntiAir Armed Vehicles",
+        [18] = "NonAndLightArmoredUnits",
+        [19] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 4800,
+      ["detection"] = 0,
+      ["irsignature"] = 0.09,
+    }, -- end of ["ZBD04A"]
+    ["AA8"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 295,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["AA8"]
+    ["Coach cargo"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 8,
+        [3] = 100,
+        [4] = 51,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0,
+    }, -- end of ["Coach cargo"]
+    ["CHAP_M1083"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 353,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.095,
+    }, -- end of ["CHAP_M1083"]
+    ["NASAMS_Radar_MPQ64F1"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 305,
+        [5] = "MR SAM",
+        [6] = "SAM SR",
+        [7] = "RADAR_BAND1_FOR_ARM",
+        [8] = "RADAR_BAND2_FOR_ARM",
+        [9] = "Datalink",
+        [10] = "All",
+        [11] = "Ground Units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "NonAndLightArmoredUnits",
+        [15] = "NonArmoredUnits",
+        [16] = "Air Defence",
+        [17] = "SAM related",
+        [18] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 50000,
+      ["irsignature"] = 0.06,
+    }, -- end of ["NASAMS_Radar_MPQ64F1"]
+    ["CHAP_BMPT"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 370,
+        [5] = "IFV",
+        [6] = "ATGM",
+        [7] = "Infantry carriers",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "NonAndLightArmoredUnits",
+        [18] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 6000,
       ["irsignature"] = 0.1,
+      ["detection"] = 7000,
+      ["threatmin"] = 800,
+    }, -- end of ["CHAP_BMPT"]
+    ["M1134 Stryker ATGM"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 104,
+        [4] = 80,
+        [5] = "IFV",
+        [6] = "ATGM",
+        [7] = "Datalink",
+        [8] = "Infantry carriers",
+        [9] = "Armored vehicles",
+        [10] = "All",
+        [11] = "Ground Units",
+        [12] = "Ground Units Non Airdefence",
+        [13] = "Armed ground units",
+        [14] = "Vehicles",
+        [15] = "Ground vehicles",
+        [16] = "Armed vehicles",
+        [17] = "AntiAir Armed Vehicles",
+        [18] = "NonAndLightArmoredUnits",
+        [19] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 3800,
       ["detection"] = 0,
-      ["threat"] = 3000,
-    }, -- end of ["Pz_IV_H"]
-    ["Grad_FDDM"] = {
+      ["irsignature"] = 0.085,
+    }, -- end of ["M1134 Stryker ATGM"]
+    ["Ural-375 PBU"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 41,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["Ural-375 PBU"]
+    ["Smerch_HE"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 27,
+        [4] = 63,
+        [5] = "MLRS",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "Armed vehicles",
+        [13] = "Indirect fire",
+        [14] = "NonAndLightArmoredUnits",
+        [15] = "LightArmoredUnits",
+        [16] = "Artillery",
+      }, -- end of ["attr"]
+      ["threat"] = 70000,
       ["irsignature"] = 0.09,
       ["detection"] = 0,
-      ["threat"] = 1000,
-    }, -- end of ["Grad_FDDM"]
-    ["Concertina wire"] = {}, -- end of ["Concertina wire"]
-    ["Tetrahydra"] = {}, -- end of ["Tetrahydra"]
-    ["Log posts 1"] = {}, -- end of ["Log posts 1"]
-    ["A-50"] = {
-      ["irsignature"] = 4,
-    }, -- end of ["A-50"]
-    ["Patriot AMG"] = {
-      ["irsignature"] = 0.05,
-      ["detection"] = 0,
+      ["threatmin"] = 20000,
+    }, -- end of ["Smerch_HE"]
+    ["Land_Rover_109_S3"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 6,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
       ["threat"] = 0,
-    }, -- end of ["Patriot AMG"]
-    ["tt_DSHK"] = {
+      ["detection"] = 0,
+      ["irsignature"] = 0.075,
+    }, -- end of ["Land_Rover_109_S3"]
+    ["T-55"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 16,
+        [5] = "Tanks",
+        [6] = "Old Tanks",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 2500,
+      ["detection"] = 0,
+      ["irsignature"] = 0.1,
+    }, -- end of ["T-55"]
+    ["Leclerc"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 16,
+        [5] = "Tanks",
+        [6] = "Modern Tanks",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 3500,
+      ["detection"] = 0,
+      ["irsignature"] = 0.12,
+    }, -- end of ["Leclerc"]
+    ["M6 Linebacker"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 104,
+        [4] = 51,
+        [5] = "AA_missile",
+        [6] = "AA_flak",
+        [7] = "SR SAM",
+        [8] = "IR Guided SAM",
+        [9] = "Datalink",
+        [10] = "NonAndLightArmoredUnits",
+        [11] = "NonArmoredUnits",
+        [12] = "Air Defence",
+        [13] = "SAM related",
+        [14] = "Armed Air Defence",
+        [15] = "All",
+        [16] = "Ground Units",
+        [17] = "Vehicles",
+        [18] = "Ground vehicles",
+        [19] = "SAM",
+      }, -- end of ["attr"]
+      ["threat"] = 4500,
+      ["detection"] = 8000,
+      ["irsignature"] = 0.095,
+    }, -- end of ["M6 Linebacker"]
+    ["M1097 Avenger"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 104,
+        [4] = 33,
+        [5] = "AA_missile",
+        [6] = "AA_flak",
+        [7] = "SR SAM",
+        [8] = "IR Guided SAM",
+        [9] = "Datalink",
+        [10] = "NonAndLightArmoredUnits",
+        [11] = "NonArmoredUnits",
+        [12] = "Air Defence",
+        [13] = "SAM related",
+        [14] = "Armed Air Defence",
+        [15] = "All",
+        [16] = "Ground Units",
+        [17] = "Vehicles",
+        [18] = "Ground vehicles",
+        [19] = "SAM",
+      }, -- end of ["attr"]
+      ["threat"] = 4500,
+      ["detection"] = 5200,
+      ["irsignature"] = 0.075,
+    }, -- end of ["M1097 Avenger"]
+    ["gaz-66_civil"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 67,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
       ["irsignature"] = 0.08,
-      ["detection"] = 5000,
+    }, -- end of ["gaz-66_civil"]
+    ["GAZ-3307"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 68,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["GAZ-3307"]
+    ["S-300PS 40B6M tr"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 4,
+        [5] = "LR SAM",
+        [6] = "SAM TR",
+        [7] = "RADAR_BAND1_FOR_ARM",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Air Defence",
+        [15] = "SAM related",
+        [16] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 160000,
+      ["irsignature"] = 0.08,
+    }, -- end of ["S-300PS 40B6M tr"]
+    ["Leopard-2A5"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 298,
+        [5] = "Tanks",
+        [6] = "Modern Tanks",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 3500,
+      ["detection"] = 0,
+      ["irsignature"] = 0.12,
+    }, -- end of ["Leopard-2A5"]
+    ["Coach a platform"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 8,
+        [3] = 100,
+        [4] = 53,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0,
+    }, -- end of ["Coach a platform"]
+    ["zil-131_civil"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 387,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.1,
+    }, -- end of ["zil-131_civil"]
+    ["CHAP_9K720_HE"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 27,
+        [4] = 368,
+        [5] = "SS_missile",
+        [6] = "Artillery",
+        [7] = "Datalink",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "Indirect fire",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 400000,
+      ["irsignature"] = 0.085,
+      ["detection"] = 0,
+      ["threatmin"] = 75000,
+    }, -- end of ["CHAP_9K720_HE"]
+    ["outpost_road_l"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 96,
+        [5] = "Fortifications",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "AntiAir Armed Vehicles",
+        [11] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.007,
+    }, -- end of ["outpost_road_l"]
+    ["Leopard1A3"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 16,
+        [5] = "Tanks",
+        [6] = "Old Tanks",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 2500,
+      ["detection"] = 0,
+      ["irsignature"] = 0.1,
+    }, -- end of ["Leopard1A3"]
+    ["TPZ"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 10,
+        [5] = "APC",
+        [6] = "Infantry carriers",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 1000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["TPZ"]
+    ["PT_76"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 296,
+        [5] = "Tanks",
+        [6] = "Armored vehicles",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Ground Units Non Airdefence",
+        [10] = "Armed ground units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "Armed vehicles",
+        [14] = "AntiAir Armed Vehicles",
+        [15] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 2000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["PT_76"]
+    ["HL_KORD"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 322,
+        [5] = "APC",
+        [6] = "Infantry carriers",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "LightArmoredUnits",
+      }, -- end of ["attr"]
       ["threat"] = 1200,
-    }, -- end of ["tt_DSHK"]
-  }
+      ["detection"] = 5000,
+      ["irsignature"] = 0.08,
+    }, -- end of ["HL_KORD"]
+    ["MLRS"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 27,
+        [4] = 63,
+        [5] = "MLRS",
+        [6] = "Datalink",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Ground Units Non Airdefence",
+        [10] = "Armed ground units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "Armed vehicles",
+        [14] = "Indirect fire",
+        [15] = "NonAndLightArmoredUnits",
+        [16] = "LightArmoredUnits",
+        [17] = "Artillery",
+      }, -- end of ["attr"]
+      ["threat"] = 32000,
+      ["irsignature"] = 0.09,
+      ["detection"] = 0,
+      ["threatmin"] = 10000,
+    }, -- end of ["MLRS"]
+    ["M-60"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 16,
+        [5] = "Tanks",
+        [6] = "Old Tanks",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 8000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.1,
+    }, -- end of ["M-60"]
+    ["Infantry AK ver2"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 90,
+        [5] = "Infantry",
+        [6] = "New infantry",
+        [7] = "Skeleton_type_A",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 500,
+      ["detection"] = 0,
+      ["irsignature"] = 0.004,
+    }, -- end of ["Infantry AK ver2"]
+    ["ZTZ96B"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 275,
+        [5] = "Tanks",
+        [6] = "Modern Tanks",
+        [7] = "Datalink",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 5000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.12,
+    }, -- end of ["ZTZ96B"]
+    ["Grad-URAL"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 27,
+        [4] = 63,
+        [5] = "MLRS",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "Armed vehicles",
+        [13] = "Indirect fire",
+        [14] = "NonAndLightArmoredUnits",
+        [15] = "LightArmoredUnits",
+        [16] = "Artillery",
+      }, -- end of ["attr"]
+      ["threat"] = 19000,
+      ["irsignature"] = 0.08,
+      ["detection"] = 0,
+      ["threatmin"] = 5000,
+    }, -- end of ["Grad-URAL"]
+    ["SA-18 Igla manpad"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 54,
+        [5] = "MANPADS",
+        [6] = "IR Guided SAM",
+        [7] = "New infantry",
+        [8] = "NonAndLightArmoredUnits",
+        [9] = "NonArmoredUnits",
+        [10] = "Air Defence",
+        [11] = "SAM related",
+        [12] = "Armed Air Defence",
+        [13] = "All",
+        [14] = "Ground Units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+        [17] = "SAM",
+        [18] = "Ground Units Non Airdefence",
+        [19] = "Armed ground units",
+        [20] = "Infantry",
+        [21] = "Rocket Attack Valid AirDefence",
+      }, -- end of ["attr"]
+      ["threat"] = 5200,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.004,
+    }, -- end of ["SA-18 Igla manpad"]
+    ["Strela-1 9P31"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 25,
+        [5] = "AA_missile",
+        [6] = "SR SAM",
+        [7] = "IR Guided SAM",
+        [8] = "NonAndLightArmoredUnits",
+        [9] = "NonArmoredUnits",
+        [10] = "Air Defence",
+        [11] = "SAM related",
+        [12] = "Armed Air Defence",
+        [13] = "All",
+        [14] = "Ground Units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+        [17] = "SAM",
+      }, -- end of ["attr"]
+      ["threat"] = 4200,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.08,
+    }, -- end of ["Strela-1 9P31"]
+    ["Coach a tank yellow"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 8,
+        [3] = 100,
+        [4] = 98,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0,
+    }, -- end of ["Coach a tank yellow"]
+    ["Chieftain_mk3"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 297,
+        [5] = "Tanks",
+        [6] = "Old Tanks",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 3500,
+      ["detection"] = 0,
+      ["irsignature"] = 0.1,
+    }, -- end of ["Chieftain_mk3"]
+    ["ZSU_57_2"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 26,
+        [4] = 257,
+        [5] = "AA_flak",
+        [6] = "Mobile AAA",
+        [7] = "NonAndLightArmoredUnits",
+        [8] = "NonArmoredUnits",
+        [9] = "Air Defence",
+        [10] = "Armed Air Defence",
+        [11] = "Rocket Attack Valid AirDefence",
+        [12] = "AAA",
+        [13] = "All",
+        [14] = "Ground Units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 7000,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.1,
+    }, -- end of ["ZSU_57_2"]
+    ["Dog Ear radar"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 27,
+        [5] = "SAM SR",
+        [6] = "RADAR_BAND1_FOR_ARM",
+        [7] = "RADAR_BAND2_FOR_ARM",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Air Defence",
+        [15] = "SAM related",
+        [16] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 35000,
+      ["irsignature"] = 0.08,
+    }, -- end of ["Dog Ear radar"]
+    ["S-300PS 54K6 cp"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 25,
+        [4] = 6,
+        [5] = "SAM CC",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "NonAndLightArmoredUnits",
+        [11] = "NonArmoredUnits",
+        [12] = "Air Defence",
+        [13] = "SAM related",
+        [14] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.05,
+    }, -- end of ["S-300PS 54K6 cp"]
+    ["PLZ05"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 279,
+        [5] = "Artillery",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "Armed vehicles",
+        [13] = "Indirect fire",
+        [14] = "NonAndLightArmoredUnits",
+        [15] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 23500,
+      ["irsignature"] = 0.1,
+      ["detection"] = 0,
+      ["threatmin"] = 60,
+    }, -- end of ["PLZ05"]
+    ["PL5EII Loadout"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 96,
+        [5] = "Missile",
+        [6] = "NonArmoredUnits",
+        [7] = "NonAndLightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0,
+    }, -- end of ["PL5EII Loadout"]
+    ["CHAP_M142_GMLRS_M30"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 27,
+        [4] = 364,
+        [5] = "MLRS",
+        [6] = "Datalink",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Ground Units Non Airdefence",
+        [10] = "Armed ground units",
+        [11] = "Vehicles",
+        [12] = "Ground vehicles",
+        [13] = "Armed vehicles",
+        [14] = "Indirect fire",
+        [15] = "NonAndLightArmoredUnits",
+        [16] = "LightArmoredUnits",
+        [17] = "Artillery",
+      }, -- end of ["attr"]
+      ["threat"] = 70000,
+      ["irsignature"] = 0.075,
+      ["detection"] = 0,
+      ["threatmin"] = 15000,
+    }, -- end of ["CHAP_M142_GMLRS_M30"]
+    ["SA-18 Igla-S manpad"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 27,
+        [4] = 52,
+        [5] = "MANPADS",
+        [6] = "IR Guided SAM",
+        [7] = "New infantry",
+        [8] = "NonAndLightArmoredUnits",
+        [9] = "NonArmoredUnits",
+        [10] = "Air Defence",
+        [11] = "SAM related",
+        [12] = "Armed Air Defence",
+        [13] = "All",
+        [14] = "Ground Units",
+        [15] = "Vehicles",
+        [16] = "Ground vehicles",
+        [17] = "SAM",
+        [18] = "Ground Units Non Airdefence",
+        [19] = "Armed ground units",
+        [20] = "Infantry",
+        [21] = "Rocket Attack Valid AirDefence",
+      }, -- end of ["attr"]
+      ["threat"] = 5200,
+      ["detection"] = 5000,
+      ["irsignature"] = 0.004,
+    }, -- end of ["SA-18 Igla-S manpad"]
+    ["outpost_road_r"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 96,
+        [5] = "Fortifications",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "AntiAir Armed Vehicles",
+        [11] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 800,
+      ["detection"] = 0,
+      ["irsignature"] = 0.007,
+    }, -- end of ["outpost_road_r"]
+    ["CHAP_FV107"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 350,
+        [5] = "APC",
+        [6] = "Datalink",
+        [7] = "Infantry carriers",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "NonAndLightArmoredUnits",
+        [18] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 2500,
+      ["detection"] = 6000,
+      ["irsignature"] = 0.06,
+    }, -- end of ["CHAP_FV107"]
+    ["Coach cargo open"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 8,
+        [3] = 100,
+        [4] = 51,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0,
+    }, -- end of ["Coach cargo open"]
+    ["Roland ADS"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 102,
+        [4] = 31,
+        [5] = "AA_missile",
+        [6] = "SR SAM",
+        [7] = "SAM SR",
+        [8] = "SAM TR",
+        [9] = "SAM LL",
+        [10] = "RADAR_BAND1_FOR_ARM",
+        [11] = "RADAR_BAND2_FOR_ARM",
+        [12] = "All",
+        [13] = "Ground Units",
+        [14] = "Vehicles",
+        [15] = "Ground vehicles",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "NonArmoredUnits",
+        [18] = "Air Defence",
+        [19] = "SAM related",
+        [20] = "SAM elements",
+        [21] = "Armed Air Defence",
+      }, -- end of ["attr"]
+      ["threat"] = 8000,
+      ["detection"] = 12000,
+      ["irsignature"] = 0.085,
+    }, -- end of ["Roland ADS"]
+    ["S-300PS 40B6MD sr"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 16,
+        [3] = 101,
+        [4] = 5,
+        [5] = "LR SAM",
+        [6] = "SAM SR",
+        [7] = "RADAR_BAND1_FOR_ARM",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Air Defence",
+        [15] = "SAM related",
+        [16] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 60000,
+      ["irsignature"] = 0.08,
+    }, -- end of ["S-300PS 40B6MD sr"]
+    ["leopard-2A4_trs"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 301,
+        [5] = "Tanks",
+        [6] = "Modern Tanks",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 3500,
+      ["detection"] = 0,
+      ["irsignature"] = 0.12,
+    }, -- end of ["leopard-2A4_trs"]
+    ["M-2 Bradley"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 104,
+        [4] = 7,
+        [5] = "IFV",
+        [6] = "ATGM",
+        [7] = "Datalink",
+        [8] = "Infantry carriers",
+        [9] = "Armored vehicles",
+        [10] = "All",
+        [11] = "Ground Units",
+        [12] = "Ground Units Non Airdefence",
+        [13] = "Armed ground units",
+        [14] = "Vehicles",
+        [15] = "Ground vehicles",
+        [16] = "Armed vehicles",
+        [17] = "AntiAir Armed Vehicles",
+        [18] = "NonAndLightArmoredUnits",
+        [19] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 3800,
+      ["detection"] = 0,
+      ["irsignature"] = 0.095,
+    }, -- end of ["M-2 Bradley"]
+    ["SpGH_Dana"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 1,
+        [5] = "Artillery",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Ground Units Non Airdefence",
+        [9] = "Armed ground units",
+        [10] = "Vehicles",
+        [11] = "Ground vehicles",
+        [12] = "Armed vehicles",
+        [13] = "Indirect fire",
+        [14] = "NonAndLightArmoredUnits",
+        [15] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 18700,
+      ["irsignature"] = 0.09,
+      ["detection"] = 0,
+      ["threatmin"] = 30,
+    }, -- end of ["SpGH_Dana"]
+    ["ATZ-5"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 294,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["ATZ-5"]
+    ["Locomotive"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 8,
+        [3] = 100,
+        [4] = 48,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.15,
+    }, -- end of ["Locomotive"]
+    ["Land_Rover_101_FC"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 6,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.075,
+    }, -- end of ["Land_Rover_101_FC"]
+    ["Pz_IV_H"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 16,
+        [5] = "Tanks",
+        [6] = "Old Tanks",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "HeavyArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 3000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.1,
+    }, -- end of ["Pz_IV_H"]
+    ["Grad_FDDM"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 10,
+        [5] = "APC",
+        [6] = "Infantry carriers",
+        [7] = "Armored vehicles",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "AntiAir Armed Vehicles",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 1000,
+      ["detection"] = 0,
+      ["irsignature"] = 0.09,
+    }, -- end of ["Grad_FDDM"]
+    ["CHAP_M1130"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 26,
+        [4] = 359,
+        [5] = "APC",
+        [6] = "Datalink",
+        [7] = "Infantry carriers",
+        [8] = "Armored vehicles",
+        [9] = "All",
+        [10] = "Ground Units",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "Armed ground units",
+        [13] = "Vehicles",
+        [14] = "Ground vehicles",
+        [15] = "Armed vehicles",
+        [16] = "AntiAir Armed Vehicles",
+        [17] = "NonAndLightArmoredUnits",
+        [18] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 1200,
+      ["detection"] = 0,
+      ["irsignature"] = 0.09,
+    }, -- end of ["CHAP_M1130"]
+    ["Blitz_36-6700A"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 6,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.75,
+    }, -- end of ["Blitz_36-6700A"]
+    ["ATZ-10"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 5,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["ATZ-10"]
+    ["ural_4230_civil_t"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 75,
+        [5] = "Trucks",
+        [6] = "All",
+        [7] = "Ground Units",
+        [8] = "Vehicles",
+        [9] = "Ground vehicles",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "NonAndLightArmoredUnits",
+        [12] = "NonArmoredUnits",
+        [13] = "Unarmed vehicles",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.08,
+    }, -- end of ["ural_4230_civil_t"]
+    ["Patriot AMG"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 25,
+        [4] = 36,
+        [5] = "Trucks",
+        [6] = "SAM CC",
+        [7] = "All",
+        [8] = "Ground Units",
+        [9] = "Vehicles",
+        [10] = "Ground vehicles",
+        [11] = "Ground Units Non Airdefence",
+        [12] = "NonAndLightArmoredUnits",
+        [13] = "NonArmoredUnits",
+        [14] = "Unarmed vehicles",
+        [15] = "Air Defence",
+        [16] = "SAM related",
+        [17] = "SAM elements",
+      }, -- end of ["attr"]
+      ["threat"] = 0,
+      ["detection"] = 0,
+      ["irsignature"] = 0.05,
+    }, -- end of ["Patriot AMG"]
+    ["Scud_B"] = {
+      ["attr"] = {
+        [1] = 2,
+        [2] = 17,
+        [3] = 27,
+        [4] = 63,
+        [5] = "SS_missile",
+        [6] = "Artillery",
+        [7] = "Datalink",
+        [8] = "All",
+        [9] = "Ground Units",
+        [10] = "Ground Units Non Airdefence",
+        [11] = "Armed ground units",
+        [12] = "Vehicles",
+        [13] = "Ground vehicles",
+        [14] = "Armed vehicles",
+        [15] = "Indirect fire",
+        [16] = "NonAndLightArmoredUnits",
+        [17] = "LightArmoredUnits",
+      }, -- end of ["attr"]
+      ["threat"] = 285000,
+      ["irsignature"] = 0.09,
+      ["detection"] = 0,
+      ["threatmin"] = 50000,
+    }, -- end of ["Scud_B"]
+  } -- end of EMBD.tblThreatsRange.lua
 end
 
 --###### UTIL FUNCTIONS ############################################################################
@@ -3033,7 +6931,6 @@ end
 -- all the below functions are basically elements used in other part of the code. Many of them are basically copy or modified copy of other useful code and script,
 -- the credits list would be quite long but mostly mist, MOOSE, CTLD. When able I kept the original name even if slightly modified.
 
--- revTODO the code below is not used; an error? -> Chromium: check this out -> nope will be used
 local function escape_string(str)
   local replacements = {
     ["%"] = "%%",
@@ -3091,31 +6988,31 @@ local function vec3Check(vec3)
       if vec3.x and vec3.y and vec3.z then
         return vec3
       elseif vec3.x and vec3.y and vec3.z == nil then
-        AIEN.loggers.get(AIEN.Id):info("vec3Check: vector is vec2, converting to vec3")
+        env.info((tostring(ModuleName) .. ", vec3Check: vector is vec2, converting to vec3"))
         local new_y = land.getHeight({ x = vec3.x, y = vec3.y })
 
         if new_y then
           local new_Vec3 = { x = vec3.x, y = new_y, z = vec3.y }
           return new_Vec3
         else
-          AIEN.loggers.get(AIEN.Id):info("vec3Check: vector is vec2, but no height found, returning nil")
+          env.info((tostring(ModuleName) .. ", vec3Check: vector is vec2, but no height found, returning nil"))
           return nil
         end
       else
-        AIEN.loggers.get(AIEN.Id):info("vec3Check: wrong vector format")
+        env.info((tostring(ModuleName) .. ", vec3Check: wrong vector format"))
         return nil
       end
     else
-      AIEN.loggers.get(AIEN.Id):info("vec3Check: wrong variable")
+      env.info((tostring(ModuleName) .. ", vec3Check: wrong variable"))
       return nil
     end
   else
-    AIEN.loggers.get(AIEN.Id):info("vec3Check: missing variable")
+    env.info((tostring(ModuleName) .. ", vec3Check: missing variable"))
     return nil
   end
 end
 
-local function getDist(point1, point2)
+local function getDist(point1, point2, rounded)
   local xUnit = point1.x
   local yUnit = nil
   local xZone = point2.x
@@ -3132,6 +7029,14 @@ local function getDist(point1, point2)
   end
   local xDiff = xUnit - xZone
   local yDiff = yUnit - yZone
+
+  local dist = math.sqrt(xDiff * xDiff + yDiff * yDiff)
+  if rounded == true then
+    return math.floor(dist)
+  else
+    return dist
+  end
+
   return math.sqrt(xDiff * xDiff + yDiff * yDiff)
 end
 
@@ -3152,11 +7057,11 @@ local function groupTableCheck(group)
     elseif type(group) == "table" then
       return group
     else
-      AIEN.loggers.get(AIEN.Id):info("groupTableCheck: wrong variable")
+      env.info((tostring(ModuleName) .. ", groupTableCheck: wrong variable"))
       return nil
     end
   else
-    AIEN.loggers.get(AIEN.Id):info("groupTableCheck: missing variable")
+    env.info((tostring(ModuleName) .. ", groupTableCheck: missing variable"))
     return nil
   end
 end
@@ -3319,7 +7224,7 @@ local function multyTypeMessage(var)
   local mexType = var[1]
   local mexText = var[2]
   local mexDuration = var[3]
-  local mexPos = var[4]
+  local mexPos = var[4] -- ral 7024
   local unitId = var[5]
   local groupId = var[6]
   local countryId = var[7]
@@ -3347,7 +7252,7 @@ local function multyTypeMessage(var)
         trigger.action.outText(mexText, t)
       end
     else
-      AIEN.loggers.get(AIEN.Id):info("multyTypeMessage, mexText is not a valid input")
+      env.info((tostring(ModuleName) .. " multyTypeMessage, mexText is not a valid input"))
     end
   end
 end
@@ -3371,7 +7276,64 @@ local function kmphToMps(kmph)
   return kmph / 3.6
 end
 
--- revTODO the code below is not used; an error? -> Chromium: check this out -> nope will be used
+local function pointBetween(p1, p2, d)
+  local dx = p2.x - p1.x
+  local dy = p2.y - p1.y
+  local dz = p2.z - p1.z
+
+  local dist = math.sqrt(dx * dx + dy * dy + dz * dz)
+
+  if d >= dist then
+    return { x = p2.x, y = p2.y, z = p2.z }
+  end
+
+  local scale = d / dist
+
+  return {
+    x = p1.x + dx * scale,
+    y = p1.y + dy * scale,
+    z = p1.z + dz * scale,
+  }
+end
+
+local function getTerrainSlopeAtPoint(p1, radius)
+  radius = radius or 5 -- raggio in metri per campionare il terreno
+
+  -- Punti attorno a p1
+  local offsets = {
+    { x = radius, z = 0 }, -- Est
+    { x = -radius, z = 0 }, -- Ovest
+    { x = 0, z = radius }, -- Nord
+    { x = 0, z = -radius }, -- Sud
+  }
+
+  local maxSlope = 0
+
+  for _, offset in ipairs(offsets) do
+    local p2 = {
+      x = p1.x + offset.x,
+      y = 0,
+      z = p1.z + offset.z,
+    }
+
+    local alt1 = land.getHeight({ x = p1.x, y = 0, z = p1.z })
+    local alt2 = land.getHeight(p2)
+
+    local dz = alt2 - alt1
+    local dxz = math.sqrt(offset.x ^ 2 + offset.z ^ 2)
+
+    local slopeRad = math.atan(dz / dxz)
+    local slopeDeg = math.deg(math.abs(slopeRad))
+
+    if slopeDeg > maxSlope then
+      maxSlope = slopeDeg
+    end
+  end
+
+  return maxSlope -- Ritorna l'inclinazione massima in gradi
+end
+
+-- NOTE: not called anywhere yet, kept on purpose for upcoming features
 local function getHeading(unit, rawHeading)
   local unitpos = unit:getPosition()
   if unitpos then
@@ -3569,7 +7531,52 @@ local function tostringMGRS(MGRS, acc)
   end
 end
 
--- revTODO the code below is not used; an error? -> Chromium: check this out -> nope will be used
+local function getCurveval(x, maxVal, maxDist, curveType)
+  if x < 0 then
+    x = 0
+  end
+  if x > maxDist then
+    x = maxDist
+  end
+
+  if not curveType then
+    curveType = "lin" -- default to linear if no curve type is specified
+  end
+
+  if curveType == "lin" then
+    return maxVal * (1 - x / maxDist)
+  elseif curveType == "sqr" then
+    local ratio = math.sqrt(x / maxDist)
+    return maxVal * (1 - ratio)
+  end
+end
+
+local function getCirclePoints(center, num)
+  local points = {}
+
+  -- correct num
+  if not num then
+    num = 8
+  elseif num < 4 then
+    num = 4
+  elseif num > 12 then
+    num = 12
+  end
+
+  -- define range
+  local range = (AIEN.config.densityRange / 2) / math.sin(math.pi / num * 2)
+
+  for i = 1, num do
+    local angle = math.rad(i * 45) -- 360° diviso 8 = 45°
+    local px = center.x + range * math.cos(angle)
+    local pz = center.z + range * math.sin(angle)
+    local py = center.y -- stesso livello in altezza
+
+    points[#points + 1] = { p = { x = px, y = py, z = pz } }
+  end
+  return points
+end
+
 local function zoneToVec3(zone)
   local new = {}
   if type(zone) == "table" then
@@ -3654,8 +7661,9 @@ local function getPayload(unitName)
       end
     end
   else
-    AIEN.loggers.get(AIEN.Id):trace("getPayload error, no gId or unitId")
-
+    if AIEN.config.AIEN_debugProcessDetail then
+      env.info(ModuleName .. " getPayload error, no gId or unitId")
+    end
     return false
   end
   return
@@ -3743,8 +7751,9 @@ local function dynAdd(ng)
   end
 
   if newCountry == "" then
-    AIEN.loggers.get(AIEN.Id):trace("dynAdd Country not found")
-
+    if AIEN.config.AIEN_debugProcessDetail then
+      env.info(ModuleName .. " dynAdd Country not found")
+    end
     return false
   end
 
@@ -3922,74 +7931,35 @@ local function genSmokePoints(pos, dist, n)
   return points
 end
 
---[[ old function temporary here
-local function pcallGetCategory(obj) -- done to avoid DCS errors 
-    local function effectiveCheck(obj)
-        if obj then
-           if obj:isExist() then
-                if obj:getPosition() then
-                    if Object.getCategory(obj) then
-                        return Object.getCategory(obj)
-                    else
-                        if AIEN.config.AIEN_debugProcessDetail == true then
-                            env.info(("AIEN pcallGetCategory, missing category"))
-                        end	
-                        return nil
-                    end
-                else
-                    if AIEN.config.AIEN_debugProcessDetail == true then
-                        env.info(("AIEN pcallGetCategory, missing pos"))
-                    end	
-                    return nil
-                end
-            else
-                if AIEN.config.AIEN_debugProcessDetail == true then
-                    env.info(("AIEN pcallGetCategory, isExist failed"))
-                end	
-                return nil 
-            end
-        else
+local function pcallGetCategory(obj) -- done to avoid DCS errors
+  local function effectiveCheck(obj)
+    if obj then
+      if obj.isExist and obj:isExist() then
+        if obj:getPosition() then
+          if Object.getCategory(obj) then
+            return Object.getCategory(obj)
+          else
             if AIEN.config.AIEN_debugProcessDetail == true then
-				env.info(("AIEN pcallGetCategory, missing obj"))
-			end	
-            return nil 
-        end
-    end
-    local noError, errorOrResult = pcall(effectiveCheck, obj)
-    if noError then
-        return errorOrResult
-    else
-        env.info(string.format("AIEN pcallGetCategory, error returned when calling the function: %s", errorOrResult or ""))
-    end
-end
---]]
---
-
-local function pcallGetCategory(obj) -- done to avoid DCS errors
-  local function effectiveCheck(obj)
-    if obj then
-      if obj.isExist and obj:isExist() then
-        if obj:getPosition() then
-          if Object.getCategory(obj) then
-            return Object.getCategory(obj)
-          else
-            AIEN.loggers.get(AIEN.Id):trace("pcallGetCategory, missing category")
-
+              env.info("AIEN pcallGetCategory, missing category")
+            end
             return nil
           end
         else
-          AIEN.loggers.get(AIEN.Id):trace("pcallGetCategory, missing pos")
-
+          if AIEN.config.AIEN_debugProcessDetail == true then
+            env.info("AIEN pcallGetCategory, missing pos")
+          end
           return nil
         end
       else
-        AIEN.loggers.get(AIEN.Id):trace("pcallGetCategory, isExist failed")
-
+        if AIEN.config.AIEN_debugProcessDetail == true then
+          env.info("AIEN pcallGetCategory, isExist failed")
+        end
         return nil
       end
     else
-      AIEN.loggers.get(AIEN.Id):trace("pcallGetCategory, missing obj")
-
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info("AIEN pcallGetCategory, missing obj")
+      end
       return nil
     end
   end
@@ -3997,44 +7967,7 @@ local function pcallGetCategory(obj) -- done to avoid DCS errors
   if noError then
     return errorOrResult
   else
-    AIEN.loggers.get(AIEN.Id):warn("pcallGetCategory, error returned when calling the function: %s", errorOrResult)
-  end
-end
---]]--
-
-local function pcallGetCategory(obj) -- done to avoid DCS errors
-  local function effectiveCheck(obj)
-    if obj then
-      if obj.isExist and obj:isExist() then
-        if obj:getPosition() then
-          if Object.getCategory(obj) then
-            return Object.getCategory(obj)
-          else
-            AIEN.loggers.get(AIEN.Id):trace("pcallGetCategory, missing category")
-
-            return nil
-          end
-        else
-          AIEN.loggers.get(AIEN.Id):trace("pcallGetCategory, missing pos")
-
-          return nil
-        end
-      else
-        AIEN.loggers.get(AIEN.Id):trace("pcallGetCategory, isExist failed")
-
-        return nil
-      end
-    else
-      AIEN.loggers.get(AIEN.Id):trace("pcallGetCategory, missing obj")
-
-      return nil
-    end
-  end
-  local noError, errorOrResult = pcall(effectiveCheck, obj)
-  if noError then
-    return errorOrResult
-  else
-    AIEN.loggers.get(AIEN.Id):warn("pcallGetCategory, error returned when calling the function: %s", errorOrResult)
+    env.info(string.format("AIEN pcallGetCategory, error returned when calling the function: %s", errorOrResult or ""))
   end
 end
 
@@ -4044,7 +7977,7 @@ end
 -- to print out tables of the databases created in it.
 
 if AIEN_io and AIEN_lfs then
-  AIEN.loggers.get(AIEN.Id):info("loading desanitized additional function")
+  env.info("AIEN loading desanitized additional function")
 
   function IntegratedbasicSerialize(s)
     if s == nil then
@@ -4248,7 +8181,7 @@ if AIEN_io and AIEN_lfs then
     end
   end
 
-  AIEN.loggers.get(AIEN.Id):info("desanitized additional function loaded")
+  env.info("AIEN desanitized additional function loaded")
 end
 
 local function round(num, idp)
@@ -4269,18 +8202,25 @@ end
 
 local function groupAllowedForAI(group)
   if group and group:isExist() and group:getUnits() and #group:getUnits() > 0 then
-    if contains(group:getName(), AIEN.config.AIEN_xcl_tag) then
-      return false
-    end
-    if AIEN.config.AIEN_icl_tag then
-      if contains(group:getName(), AIEN.config.AIEN_icl_tag) then
-        return true
-      else
+    if type(AIEN.config.AIEN_xcl_tag) == "string" then
+      if contains(group:getName(), AIEN.config.AIEN_xcl_tag) then
         return false
       end
+    elseif type(AIEN.config.AIEN_xcl_tag) == "table" then
+      for _, tag in ipairs(AIEN.config.AIEN_xcl_tag) do
+        if contains(group:getName(), tag) then
+          return false
+        end
+      end
+    else
+      env.info("AIEN groupAllowedForAI, AIEN_xcl_tag is not a string or table")
+      return true
     end
+    if AIEN.config.AIEN_icl_tag then -- VEAF
+      return contains(group:getName(), AIEN.config.AIEN_icl_tag)
+    end
+    return true
   end
-  return true
 end
 
 --###### GROUP AI QUERY FUNCTIONS ##################################################################
@@ -4290,7 +8230,7 @@ end
 -- so that these would be fastly accessibile during reactions or decision making.
 
 --## CAPABILITY CHECKS -- these exist to identify some key characteristics of the group.
--- revTODO the code below is not used; an error? -> Chromium: check this out -> nope will be used
+-- NOTE: not called anywhere yet, kept on purpose for upcoming features
 local function group_hasAttribute(group, attribute) -- group tbl, attribute string (reference on DCS attributes)
   if group then
     local units = group:getUnits()
@@ -4302,18 +8242,20 @@ local function group_hasAttribute(group, attribute) -- group tbl, attribute stri
       end
       return false
     else
-      AIEN.loggers.get(AIEN.Id):trace("group_hasAttribute, no units retrievable")
-
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info("AIEN group_hasAttribute, no units retrievable")
+      end
       return false
     end
   else
-    AIEN.loggers.get(AIEN.Id):trace("group_hasAttribute, missing variable")
-
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info("AIEN group_hasAttribute, missing variable")
+    end
     return false
   end
 end
 
--- revTODO the code below is not used; an error? -> Chromium: check this out -> nope will be used
+-- NOTE: not called anywhere yet, kept on purpose for upcoming features
 local function group_hasSensors(group, sensor) -- group tbl, attribute string (reference on DCS attributes)
   if group then
     local units = group:getUnits()
@@ -4357,13 +8299,15 @@ local function group_hasSensors(group, sensor) -- group tbl, attribute string (r
 
       return optic, ir, radar, irst
     else
-      AIEN.loggers.get(AIEN.Id):trace("hasSensors no units retrievable")
-
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", hasSensors no units retrievable"))
+      end
       return false
     end
   else
-    AIEN.loggers.get(AIEN.Id):trace("hasSensors missing variable")
-
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info((tostring(ModuleName) .. ", hasSensors missing variable"))
+    end
     return false
   end
 end
@@ -4413,11 +8357,11 @@ local function groupLowAmmo(group)
           end
         end
       else
-        AIEN.loggers.get(AIEN.Id):info("AIEN.groupLowAmmo, tblUnits is 0")
+        env.info("AIEN.groupLowAmmo, tblUnits is 0")
         return false
       end
     else
-      AIEN.loggers.get(AIEN.Id):info("AIEN.groupLowAmmo, missing tblUnits or groupSize")
+      env.info("AIEN.groupLowAmmo, missing tblUnits or groupSize")
       return false
     end
 
@@ -4429,7 +8373,7 @@ local function groupLowAmmo(group)
         return false
       end
     else
-      AIEN.loggers.get(AIEN.Id):info("AIEN.groupLowAmmo, error calculating fraction")
+      env.info("AIEN.groupLowAmmo, error calculating fraction")
       return false
     end
   end
@@ -4448,7 +8392,7 @@ local function groupHasLosses(group)
   end
 end
 
-local function hasTargets(group, report)
+local function groupHasTargets(group, report)
   if group and group:isExist() == true then
     local tblUnits = Group.getUnits(group)
 
@@ -4478,11 +8422,11 @@ local function hasTargets(group, report)
 
       return false
     else
-      AIEN.loggers.get(AIEN.Id):info("AIEN.hasTargets: tblUnits has 0 units")
+      env.info("AIEN.groupHasTargets: tblUnits has 0 units")
       return false
     end
   else
-    AIEN.loggers.get(AIEN.Id):info("AIEN.hasTargets: group is nil")
+    env.info("AIEN.groupHasTargets: group is nil")
     return false
   end
 end
@@ -4648,7 +8592,7 @@ local function getGroupClass(group)
       local mClass = nil
       local mVal = 2
       for class, num in pairs(clsCount) do
-        if num > mVal then -- at least 3 units
+        if num > mVal then
           mClass = class
           mVal = num
         end
@@ -4657,15 +8601,16 @@ local function getGroupClass(group)
         cls = mClass
       end
 
-      AIEN.loggers.get(AIEN.Id):trace("getGroupClass, group %s class %s", group and group:getName(), cls)
-
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", getGroupClass, group " .. tostring(group:getName()) .. " class: " .. tostring(cls)))
+      end
       return cls
     else
-      AIEN.loggers.get(AIEN.Id):info("getGroupClass, missing units")
+      env.info((tostring(ModuleName) .. ", getGroupClass, missing units"))
       return false
     end
   else
-    AIEN.loggers.get(AIEN.Id):info("getGroupClass, missing group")
+    env.info((tostring(ModuleName) .. ", getGroupClass, missing group"))
     return false
   end
 end
@@ -4718,22 +8663,20 @@ local function getUnitClass(unit)
         end
       end
 
-      AIEN.loggers.get(AIEN.Id):trace("getUnitClass, unit %s class %s", unit and unit:getName(), cls)
-
       return cls
     else
-      AIEN.loggers.get(AIEN.Id):info("getUnitClass, missing coa")
+      env.info((tostring(ModuleName) .. ", getUnitClass, missing coa"))
       return false
     end
   else
-    AIEN.loggers.get(AIEN.Id):info("getUnitClass, missing unit")
+    env.info((tostring(ModuleName) .. ", getUnitClass, missing unit"))
     return false
   end
 end
 
 local function getGroupSkillNum(g) -- important: this try to create an "average skill scoring number" that will be used a lot elsewhere, i.e. for defining reaction time or even the available reactions. AIEN does not handle well the "Random" skill value (cause DCS skill is not available in real time): for best purpose, you should define the skill value of your ground units in the ME.
   local id = g:getID()
-  --AIEN.loggers.get(AIEN.Id):info("getGroupSkillNum: skLevel %s", g and g:getName())
+  --env.info((tostring(ModuleName) .. ", getGroupSkillNum: skLevel " .. tostring(g:getName()) ))
   for _, coalition in pairs(env.mission["coalition"]) do
     for _, country in pairs(coalition["country"]) do
       for attrID, attr in pairs(country) do
@@ -4742,7 +8685,7 @@ local function getGroupSkillNum(g) -- important: this try to create an "average 
             for _, group in pairs(attr["group"]) do
               if group then
                 if group.groupId == id then
-                  --AIEN.loggers.get(AIEN.Id):info("getGroupSkillNum: skLevel %s group found", g and g:getName())
+                  --env.info((tostring(ModuleName) .. ", getGroupSkillNum: skLevel " .. tostring(g:getName()).. " group found" ))
                   local skLevel = 0
                   local unitsCount = 0
 
@@ -4755,14 +8698,15 @@ local function getGroupSkillNum(g) -- important: this try to create an "average 
                       end
                       skLevel = skLevel + val
                       unitsCount = unitsCount + 1
-                      --AIEN.loggers.get(AIEN.Id):info("getGroupSkillNum: skLevel %s, unit num %s", skLevel, unitsCount)
+                      --env.info((tostring(ModuleName) .. ", getGroupSkillNum: skLevel " .. tostring(skLevel) .. ", unit num " .. tostring(unitsCount) ))
                     end
                   end
 
                   if skLevel > 0 then
                     local k = math.floor((skLevel / unitsCount) * 10) / 10
-                    AIEN.loggers.get(AIEN.Id):trace("getGroupSkillNum: skLevel %s", k)
-
+                    if AIEN.config.AIEN_debugProcessDetail == true then
+                      env.info((tostring(ModuleName) .. ", getGroupSkillNum: skLevel " .. tostring(k)))
+                    end
                     return k
                   else
                     return 3
@@ -4775,7 +8719,7 @@ local function getGroupSkillNum(g) -- important: this try to create an "average 
       end
     end
   end
-  --AIEN.loggers.get(AIEN.Id):info("getGroupSkillNum: sklevel not retournable, going random")
+  --env.info((tostring(ModuleName) .. ", getGroupSkillNum: sklevel not retournable, going random"))
   return aie_random(2, 5)
 end
 
@@ -4784,8 +8728,14 @@ local function getRanges(group)
     local units = group:getUnits()
     local maxDec = 0
     local maxThr = 0
+    local minThr = 0
     for _, uData in pairs(units) do
       local t = uData:getTypeName()
+
+      if AIEN.config.AIEN_debugProcessDetail then
+        env.info((tostring(ModuleName) .. ", getRanges checking type : " .. tostring(t)))
+      end
+
       if t then
         local tData = tblThreatsRange[t]
         if tData then
@@ -4794,6 +8744,9 @@ local function getRanges(group)
           end
           if tData.threat and tData.threat > maxThr then
             maxThr = tData.threat
+          end
+          if tData.threatmin and tData.threatmin > minThr then
+            minThr = tData.threatmin
           end
         end
       end
@@ -4805,10 +8758,29 @@ local function getRanges(group)
     if maxThr == 0 then
       maxThr = nil
     end
+    if minThr == 0 then
+      minThr = nil
+    end
 
-    return maxDec, maxThr
+    if AIEN.config.AIEN_debugProcessDetail then
+      env.info(
+        (
+          tostring(ModuleName)
+          .. ", getRanges returning maxDec: "
+          .. tostring(maxDec)
+          .. ", maxThr: "
+          .. tostring(maxThr)
+          .. ", minThr: "
+          .. tostring(minThr)
+        )
+      )
+    end
+
+    return maxDec, maxThr, minThr
   else
-    AIEN.loggers.get(AIEN.Id):trace("getRanges failed, group variable is nil")
+    if AIEN.config.AIEN_debugProcessDetail then
+      env.info((tostring(ModuleName) .. ", getRanges failed, group variable is nil"))
+    end
   end
 end
 
@@ -4832,7 +8804,9 @@ local function getLeadPos(group)
       return leader:getPosition().p
     end
   else
-    AIEN.loggers.get(AIEN.Id):trace("getLeadPos failed, group variable is nil")
+    if AIEN.config.AIEN_debugProcessDetail then
+      env.info((tostring(ModuleName) .. ", getLeadPos failed, group variable is nil"))
+    end
   end
 end
 
@@ -4848,8 +8822,9 @@ local function getTroops(group)
       end
 
       if troopsTbl and next(troopsTbl) ~= nil then
-        AIEN.loggers.get(AIEN.Id):trace("AIEN.getTroops, returning troopstbl for: %s", group and group:getName())
-
+        if AIEN.config.AIEN_debugProcessDetail == true then
+          env.info(("AIEN.getTroops, returning troopstbl for: " .. tostring(group:getName())))
+        end
         return troopsTbl
       end
     end
@@ -4861,8 +8836,9 @@ local function getDangerClose(vec3, coa, range)
   if vec3 and type(vec3) == "table" and coa then
     if vec3.x and vec3.y and vec3.z then
       if not range or type(range) ~= "number" then
-        AIEN.loggers.get(AIEN.Id):trace("getDangerClose: range missing reverted to 500 m ")
-
+        if AIEN.config.AIEN_debugProcessDetail == true then
+          env.info((tostring(ModuleName) .. ", getDangerClose: range missing reverted to 500 m "))
+        end
         range = 500
       end
 
@@ -4881,8 +8857,9 @@ local function getDangerClose(vec3, coa, range)
         pcall(function()
           if _obj ~= nil and _obj:isExist() and Object.getCategory(_obj) == 1 and _obj:getCoalition() == coa then
             friendly = true
-            AIEN.loggers.get(AIEN.Id):trace("getDangerClose: found friendly unit")
-
+            if AIEN.config.AIEN_debugProcessDetail == true then
+              env.info((tostring(ModuleName) .. ", getDangerClose: found friendly unit"))
+            end
             return -- is this ok?
           end
         end)
@@ -4931,17 +8908,125 @@ local function groupInZone(group)
   end
 end
 
+local function getDensityValueAtPoint(vec3, coa, range) -- coa is optional, range is optional
+  -- return "density" value for units strenght at a specific point or each coalition or the specified one.
+  -- No intel required, mimic the fact that you should know that the enemies is there even if you don't have
+  -- detailed informations about it. Also used for initiative to command decision making.
+
+  -- check coa and accept both number and string
+  local c = nil
+  if coa and type(coa) ~= "number" then
+    c = coa
+  elseif coa and type(coa) == "string" then
+    if string.lower(coa) == "blue" then
+      c = 2
+    elseif string.lower(coa) == "red" then
+      c = 1
+    elseif string.lower(coa) == "neutral" then
+      c = 0
+    end
+  end
+
+  -- check range
+  local r = range or AIEN.config.densityRange
+
+  -- calculate density
+  local d_neu, d_red, d_blue, d_tot = 0, 0, 0, 0
+  local p = vec3Check(vec3)
+  if p then
+    local _volume = {
+      id = world.VolumeType.SPHERE,
+      params = {
+        point = p,
+        radius = r,
+      },
+    }
+
+    local _search = function(_obj)
+      pcall(function()
+        if _obj ~= nil and Object.getCategory(_obj) == 1 and _obj:isExist() then
+          if c then
+            if _obj:getCoalition() ~= c then
+              return -- skip this object
+            end
+          end
+
+          if _obj.getLife and _obj.getPoint then
+            local l = _obj:getLife()
+            local pz = _obj:getPoint()
+            if l and l > 0 then
+              local d = getDist(p, pz)
+              local v = getCurveval(d, l, r, "sqr")
+
+              d_tot = d_tot + v
+              if not c then
+                if _obj:getCoalition() == 1 then
+                  d_red = d_red + v
+                elseif _obj:getCoalition() == 2 then
+                  d_blue = d_blue + v
+                elseif _obj:getCoalition() == 0 then
+                  d_neu = d_neu + v
+                end
+              end
+            else
+              return -- skip this object, no life value
+            end
+          else
+            return -- skip this object, no life value
+          end
+        end
+      end)
+    end
+
+    world.searchObjects(Object.Category.UNIT, _volume, _search)
+
+    if c then
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", getDensityValueAtPoint: found " .. tostring(d_tot) .. " d_tot"))
+      end
+      return d_tot
+    else
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info(
+          (
+            tostring(ModuleName)
+            .. ", getDensityValueAtPoint: found "
+            .. tostring(d_red)
+            .. " red, "
+            .. tostring(d_blue)
+            .. " blue, "
+            .. tostring(d_neu)
+            .. " neutral, "
+            .. tostring(d_tot)
+            .. " d_tot"
+          )
+        )
+      end
+
+      local result = {}
+      result[0] = d_neu
+      result[1] = d_red
+      result[2] = d_blue
+      result["tot"] = d_tot
+      return result
+    end
+  else
+    env.info((tostring(ModuleName) .. ", getDensityValueAtPoint: vec3 is nil"))
+  end
+end
+
 --## AWARENESS CONSTRUCTION FOR FSM USE -- the core of the reaction decision making behaviour: this functions use the upper ones to try to built a virtual situational awareness, and also collect for faster access some key informations.
 
-local function getSA(group) -- built a situational awareness check
+local function getSA(group) -- built a situational awareness check and also populate intelDb
   if group and group:isExist() == true then
     local dbEntry = groundgroupsDb[group:getID()] or droneunitDb[group:getID()]
+    local dbGround = groundgroupsDb[group:getID()]
 
     if dbEntry then
       local sa = {}
 
       -- derivable functions
-      sa.enInContact, sa.targets = hasTargets(group)
+      sa.enInContact, sa.targets = groupHasTargets(group)
       sa.loss = groupHasLosses(group)
       sa.dmg, sa.life, sa.str = groupStatus(group) -- str must be added
       sa.low_ammo = groupLowAmmo(group)
@@ -4952,6 +9037,11 @@ local function getSA(group) -- built a situational awareness check
       sa.cls = dbEntry["class"]
       sa.nearAlly = nil -- table {n = amount, p = nearest position, s = strength as life count}
       sa.nearEnemy = nil -- table {n = amount, p = nearest position, s = strength as life count}
+      sa.moving = getGroupSpeed(group) -- will be set to true if the group is moving
+
+      if sa.moving and sa.moving > 0 and dbGround then
+        movingGroups = movingGroups + 1
+      end
 
       if sa.pos and sa.coa then
         -- fix potential det and range issue
@@ -4976,7 +9066,7 @@ local function getSA(group) -- built a situational awareness check
           elseif sa.cls == "ATGM" then
             sa.det = 4000
           elseif sa.cls == "UAV" then
-            sa.rng = 40000
+            sa.det = 40000
           else
             sa.det = 2000
           end
@@ -5045,7 +9135,7 @@ local function getSA(group) -- built a situational awareness check
                   t_type = "unknown"
                 end
 
-                local ob_cat = pcallGetCategory(initiator)
+                local ob_cat = pcallGetCategory(tgt)
                 local t_ucat = nil
                 local t_scat = nil
                 if ob_cat and ob_cat == 1 then
@@ -5111,21 +9201,23 @@ local function getSA(group) -- built a situational awareness check
         return false
       end
     else
-      AIEN.loggers.get(AIEN.Id):trace("group not in db")
-
+      if AIEN.config.AIEN_debugProcessDetail then
+        env.info((tostring(ModuleName) .. ", group not in db"))
+      end
       return false
     end
   else
-    AIEN.loggers.get(AIEN.Id):trace("group doesn't exist")
-
+    if AIEN.config.AIEN_debugProcessDetail then
+      env.info((tostring(ModuleName) .. ", group doesn't exist"))
+    end
     return false
   end
 end
 
--- VEAF: the SA of a group DB entry, computed on demand when the phase cycle has not filled it yet.
--- The cycle skips groups under attack (`underAttack`), so an artillery hit from the start never got
--- an `sa`, and every `og.sa.pos` read raised "attempt to index field 'sa'" (49 times in one evening,
--- the counter-battery never fired). Returns nil when no SA can be built.
+-- VEAF: the SA of a group DB entry, computed on demand when the phase cycle has not filled it.
+-- Upstream 1.5 no longer raises on a missing `sa`, it skips the group: an artillery hit from the start
+-- (the cycle skips the groups under attack), or any group while the cycle is not started, would never
+-- counter-battery nor support anybody. Returns nil when no SA can be built.
 local function groupSA(og)
   if not og.sa then
     og.sa = getSA(og.group)
@@ -5140,23 +9232,27 @@ AIEN.groupSA = groupSA -- VEAF: exposed for test_aienGroupSA.lua
 -- These functions are the core of the things that will be done by your units.
 
 --## BASIC STATE ACTION -- these are basic command for the group.
--- revTODO the code below is not used; an error? -> Chromium: check this out -> nope will be used
+-- NOTE: not called anywhere yet, kept on purpose for upcoming features
 local function groupGoQuiet(group)
   if group and group:isExist() == true then
     local gController = group:getController()
     gController:setOption(AI.Option.Ground.id.ALARM_STATE, 1) -- green -- Ground or GROUND?
     gController:setOption(AI.Option.Ground.id.ROE, 3) -- return fire -- Ground or GROUND?
-    AIEN.loggers.get(AIEN.Id):trace("AIEN.groupGoQuiet status quiet")
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info("AIEN.groupGoQuiet status quiet")
+    end
   end
 end
 
--- revTODO the code below is not used; an error? -> Chromium: check this out -> nope will be used
+-- NOTE: not called anywhere yet, kept on purpose for upcoming features
 local function groupGoActive(group)
   if group and group:isExist() == true then
     local gController = group:getController()
     gController:setOption(AI.Option.Ground.id.ALARM_STATE, 2) -- red -- Ground or GROUND?
     gController:setOption(AI.Option.Ground.id.ROE, 3) -- return fire -- Ground or GROUND?
-    AIEN.loggers.get(AIEN.Id):trace("AIEN.groupGoActive status active and return fire")
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info("AIEN.groupGoActive status active and return fire")
+    end
   end
 end
 
@@ -5165,7 +9261,9 @@ local function groupGoShoot(group)
     local gController = group:getController()
     gController:setOption(AI.Option.Ground.id.ALARM_STATE, 2) -- red -- Ground or GROUND?
     gController:setOption(AI.Option.Ground.id.ROE, 2) -- open fire -- Ground or GROUND?
-    AIEN.loggers.get(AIEN.Id):trace("AIEN.groupGoShoot status fire at will")
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info("AIEN.groupGoShoot status fire at will")
+    end
   end
 end
 
@@ -5174,12 +9272,14 @@ local function groupAllowDisperse(group)
     local gController = group:getController()
     if gController then
       gController:setOption(AI.Option.Ground.id.DISPERSE_ON_ATTACK, AIEN.config.disperseActionTime) -- Ground or GROUND?
-      AIEN.loggers.get(AIEN.Id):trace("AIEN.groupAllowDisperse will allow dispersal")
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info("AIEN.groupAllowDisperse will allow dispersal")
+      end
     else
-      AIEN.loggers.get(AIEN.Id):info("AIEN.groupAllowDisperse, missing controller for: %s", group and group:getName())
+      env.info(("AIEN.groupAllowDisperse, missing controller for: " .. tostring(group:getName())))
     end
   else
-    AIEN.loggers.get(AIEN.Id):info("AIEN.groupAllowDisperse, missing group")
+    env.info("AIEN.groupAllowDisperse, missing group")
   end
 end
 
@@ -5188,12 +9288,14 @@ local function groupPreventDisperse(group)
     local gController = group:getController()
     if gController then
       gController:setOption(AI.Option.Ground.id.DISPERSE_ON_ATTACK, false) -- Ground or GROUND?
-      AIEN.loggers.get(AIEN.Id):trace("AIEN.groupPreventDisperse will prevent dispersal")
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info("AIEN.groupPreventDisperse will prevent dispersal")
+      end
     else
-      AIEN.loggers.get(AIEN.Id):info("AIEN.groupPreventDisperse, missing controller for: %s", group and group:getName())
+      env.info(("AIEN.groupPreventDisperse, missing controller for: " .. tostring(group:getName())))
     end
   else
-    AIEN.loggers.get(AIEN.Id):info("AIEN.groupPreventDisperse, missing group")
+    env.info("AIEN.groupPreventDisperse, missing group")
   end
 end
 
@@ -5205,8 +9307,9 @@ local function groupSuppress(group) -- quite important: provide random "suppress
       local st = getReactionTime(s) * 2
 
       c:setOption(AI.Option.Ground.id.ROE, 4)
-      AIEN.loggers.get(AIEN.Id):trace("AIEN.groupSuppress group has been suppressed %s", group and group:getName())
-
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info(("AIEN.groupSuppress group has been suppressed " .. tostring(group:getName())))
+      end
       local back = function()
         c:setOption(AI.Option.Ground.id.ROE, 2)
       end
@@ -5220,20 +9323,24 @@ end
 --## MISSION ACTION -- these are more advanced command for groups
 local function groupfireAtPoint(var)
   local group = var[1] -- groupTableCheck(var[1])
-  AIEN.loggers.get(AIEN.Id):trace("groupfireAtPoint group check")
-
+  if AIEN.config.AIEN_debugProcessDetail == true then
+    env.info((tostring(ModuleName) .. ", groupfireAtPoint group check"))
+  end
   if group and group:isExist() then
-    AIEN.loggers.get(AIEN.Id):trace("groupfireAtPoint group name: %s", group and group:getName())
-
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info((tostring(ModuleName) .. ", groupfireAtPoint group name: " .. tostring(group:getName())))
+    end
     local gController = group:getController()
     local vec3 = vec3Check(var[2])
     local qty = var[3]
     local desc = var[4]
     local radi = var[5]
+    local skmsg = var[6]
 
     if gController and vec3 then
-      AIEN.loggers.get(AIEN.Id):trace("groupfireAtPoint controller and vec3 identified")
-
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", groupfireAtPoint controller and vec3 identified"))
+      end
       local expd = true
 
       if not var[3] then
@@ -5257,13 +9364,17 @@ local function groupfireAtPoint(var)
         },
       }
 
-      AIEN.loggers.get(AIEN.Id):trace("groupfireAtPoint variables set")
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", groupfireAtPoint variables set"))
+      end
 
       gController:pushTask(_task)
-      AIEN.loggers.get(AIEN.Id):trace("groupfireAtPoint fire mission planned")
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", groupfireAtPoint fire mission planned"))
+      end
 
       -- message feedback
-      if AIEN.config.message_feed == true then
+      if AIEN.config.message_feed == true and skmsg ~= true then -- VEAF: upstream's `== false` mutes every fire mission
         local lat, lon = coord.LOtoLL(vec3)
         local MGRS = coord.LLtoMGRS(coord.LOtoLL(vec3))
         if lat and lon then
@@ -5304,10 +9415,10 @@ local function groupfireAtPoint(var)
         end
       end
     else
-      AIEN.loggers.get(AIEN.Id):info("groupfireAtPoint, missing controller or for: %s", group and group:getName())
+      env.info((tostring(ModuleName) .. ", groupfireAtPoint, missing controller or for: " .. tostring(group:getName())))
     end
   else
-    AIEN.loggers.get(AIEN.Id):info("groupfireAtPoint, missing group")
+    env.info((tostring(ModuleName) .. ", groupfireAtPoint, missing group"))
   end
 end
 
@@ -5320,24 +9431,31 @@ local function checkValidTerrainSurface(vec3)
         local l = land.getSurfaceType({ x = vec3.x, y = vec3.z })
         if l then
           if l == 1 or l == 4 or l == 5 then
-            return true, l
+            -- check slope
+            local slope = getTerrainSlopeAtPoint(vec3, 20)
+            if slope and slope < AIEN.config.maxSlope then
+              return true, l
+            else
+              env.info((tostring(ModuleName) .. ", checkValidDestination: terrain slope more than max!"))
+              return false, l
+            end
           else
             return false, l
           end
         else
-          AIEN.loggers.get(AIEN.Id):info("checkValidDestination: l not identified!")
+          env.info((tostring(ModuleName) .. ", checkValidDestination: l not identified!"))
           return false
         end
       else
-        AIEN.loggers.get(AIEN.Id):info("checkValidDestination: wrong vector format")
+        env.info((tostring(ModuleName) .. ", checkValidDestination: wrong vector format"))
         return false
       end
     else
-      AIEN.loggers.get(AIEN.Id):info("checkValidDestination: wrong variable")
+      env.info((tostring(ModuleName) .. ", checkValidDestination: wrong variable"))
       return false
     end
   else
-    AIEN.loggers.get(AIEN.Id):info("checkValidDestination: missing variable")
+    env.info((tostring(ModuleName) .. ", checkValidDestination: missing variable"))
     return false
   end
 end
@@ -5410,13 +9528,16 @@ local function groupRoadOnly(group)
     local units = group:getUnits()
     for _, uData in pairs(units) do
       if uData:hasAttribute("Trucks") or uData:hasAttribute("Cars") or uData:hasAttribute("Unarmed vehicles") then
-        AIEN.loggers.get(AIEN.Id):trace("AIEN.groupRoadOnly found at least one road only unit!")
-
+        if AIEN.config.AIEN_debugProcessDetail then
+          env.info("AIEN.groupRoadOnly found at least one road only unit!")
+        end
         return true
       end
     end
   end
-  AIEN.loggers.get(AIEN.Id):trace("AIEN.groupRoadOnly no road only unit found, or no group")
+  if AIEN.config.AIEN_debugProcessDetail then
+    env.info("AIEN.groupRoadOnly no road only unit found, or no group")
+  end
 
   return false
 end
@@ -5452,20 +9573,19 @@ local function moveToPoint(
   issuedByClient,
   clientCoa,
   groupSpeed
-) -- move the group to a point or, if the point is missing, to a random position at about 2 km
-  AIEN.loggers.get(AIEN.Id):trace("moveToPoint Vec3destination x = %s", Vec3destination.x)
-  AIEN.loggers.get(AIEN.Id):trace("moveToPoint Vec3destination y = %s", Vec3destination.y)
-  AIEN.loggers.get(AIEN.Id):trace("moveToPoint Vec3destination z = %s", Vec3destination.z)
+) -- move the group to a point or, if the point is missing, to a random position at about 2 km. Need to make haltContact to work
   if Vec3destination then
     local vt, vv = checkValidTerrainSurface(Vec3destination)
     if vt == false then
       local newX, newZ = land.getClosestPointOnRoads("roads", Vec3destination.x, Vec3destination.z)
       local newY = land.getHeight({ x = newX, y = newZ })
       Vec3destination = { x = newX, y = newY, z = newZ }
-      AIEN.loggers.get(AIEN.Id):trace("moveToPoint Vec3destination corrected for land, was type %s", vv)
+      env.info((tostring(ModuleName) .. ", moveToPoint Vec3destination corrected for land, was type " .. tostring(vv)))
     else
-      AIEN.loggers.get(AIEN.Id):trace("moveToPoint Vec3destination is identified as land, type %s", vv)
+      env.info((tostring(ModuleName) .. ", moveToPoint Vec3destination is identified as land, type " .. tostring(vv)))
     end
+  else
+    env.info((tostring(ModuleName) .. ", moveToPoint Vec3destination is nil, will use random point"))
   end
 
   if group and group:isExist() == true then
@@ -5603,22 +9723,143 @@ local function moveToPoint(
 
             if issuedByClient == true and clientCoa then
               trigger.action.outTextForCoalition(clientCoa, msg, 30)
-              AIEN.loggers.get(AIEN.Id):trace("AIEN.moveToPoint msg %s", msg)
+              if AIEN.config.AIEN_debugProcessDetail then
+                env.info(("AIEN.moveToPoint msg " .. tostring(msg)))
+              end
             end
 
             return
           end
         else
-          AIEN.loggers.get(AIEN.Id):info("moveToPoint failed, no valid coord available")
+          env.info((tostring(ModuleName) .. ", moveToPoint failed, no valid coord available"))
         end
       else
-        AIEN.loggers.get(AIEN.Id):info("moveToPoint failed, no valid destination available")
+        env.info((tostring(ModuleName) .. ", moveToPoint failed, no valid destination available"))
       end
     else
-      AIEN.loggers.get(AIEN.Id):info("moveToPoint failed, unit1 not available")
+      env.info((tostring(ModuleName) .. ", moveToPoint failed, unit1 not available"))
     end
   end
 end
+
+-- [DBG-BEGIN] map marks used by the markerDebug variable of the reactions (branch claude/aien-work). Marks are kept per name, a new drawing with the same name replaces the old marks.
+-- Used only when AIEN.config.markerDebug is true (see the config area). To remove the visual debug: set it to false, or delete the "[DBG]" lines and this block.
+local ctMarks = {}
+local ctMarkId = 771000
+local function ctClearMarks(gName) -- no argument: removes all the marks
+  for name, ids in pairs(ctMarks) do
+    if gName == nil or gName == name then
+      for _, id in ipairs(ids) do
+        pcall(trigger.action.removeMark, id)
+      end
+      ctMarks[name] = nil
+    end
+  end
+end
+AIEN.ctClearMarks = ctClearMarks
+
+local dbgMarkLife = 60 -- s, the marks disappear after this time (a new drawing for the same name replaces them earlier)
+local function dbgExpire(gName, ids) -- removes the marks after dbgMarkLife, unless they have already been replaced by a newer drawing
+  timer.scheduleFunction(function()
+    if ctMarks[gName] == ids then
+      ctClearMarks(gName)
+    end
+    return nil
+  end, nil, timer.getTime() + dbgMarkLife)
+end
+
+local function dbgName(group) -- group name, or a default if the group can't be read
+  local ok, n = pcall(function()
+    return group:getName()
+  end)
+  if ok and n then
+    return n
+  end
+  return "group"
+end
+
+-- draws a list of simple shapes on the F10 map
+-- shapes: {t="line", a=vec3, b=vec3, c=color, lt=lineType}, {t="circle", p=vec3, r=radius, c=color, nofill=true}, {t="text", p=vec3, s=text, c=color}
+local function dbgDrawShapes(gName, shapes)
+  ctClearMarks(gName)
+  local ids = {}
+  ctMarks[gName] = ids
+  local function nid()
+    ctMarkId = ctMarkId + 1
+    ids[#ids + 1] = ctMarkId
+    return ctMarkId
+  end
+  for _, sh in ipairs(shapes) do
+    local c = sh.c or { 1, 1, 1, 1 }
+    if sh.t == "line" then
+      pcall(trigger.action.lineToAll, -1, nid(), { x = sh.a.x, y = 0, z = sh.a.z }, { x = sh.b.x, y = 0, z = sh.b.z }, c, sh.lt or 1, true)
+    elseif sh.t == "circle" then
+      local fill = { c[1], c[2], c[3], 0.3 }
+      if sh.nofill then
+        fill = { 0, 0, 0, 0 }
+      end
+      pcall(trigger.action.circleToAll, -1, nid(), { x = sh.p.x, y = 0, z = sh.p.z }, sh.r, c, fill, sh.lt or 1, true)
+    elseif sh.t == "text" then
+      pcall(
+        trigger.action.textToAll,
+        -1,
+        nid(),
+        { x = sh.p.x, y = 0, z = sh.p.z },
+        c,
+        { 0, 0, 0, 0.35 },
+        12,
+        true,
+        tostring(gName) .. ": " .. tostring(sh.s)
+      ) -- group name first, so it is clear who does what
+    end
+  end
+  dbgExpire(gName, ids)
+end
+-- [DBG-END]
+
+-- [HX-BEGIN] helper getAwayPoint, shared by ac_withdraw, ac_retreat and ac_evadeSoft (branch claude/aien-work). Needed as long as one of them uses it.
+-- looks for a point that is away from tgtPos, in a fan of +-50 degrees around the direction "from the shooter through the group".
+-- dist: wanted distance in m (randomized 80%-120%). preferRoad: when true, candidate points snap to a road within 300 m, and road points are preferred.
+-- returns the best point (vec3) and a boolean (true if it is on a road), or nil if no valid land point was found.
+local function getAwayPoint(ownPos, tgtPos, dist, preferRoad)
+  local dx = ownPos.x - tgtPos.x
+  local dz = ownPos.z - tgtPos.z
+  local len = math.sqrt(dx * dx + dz * dz)
+  if len < 1 then
+    local a = 2 * math.pi * math.random()
+    dx, dz = math.cos(a), math.sin(a)
+  else
+    dx, dz = dx / len, dz / len
+  end
+  local best, bestRoad, bestScore = nil, false, nil
+  for i = 0, 11 do
+    local off = math.rad(-50 + 100 * i / 11)
+    local ca, sa = math.cos(off), math.sin(off)
+    local rx = dx * ca - dz * sa
+    local rz = dx * sa + dz * ca
+    local d = dist * (0.8 + 0.4 * math.random())
+    local x = ownPos.x + rx * d
+    local z = ownPos.z + rz * d
+    local onRoad = false
+    if preferRoad == true then
+      local okR, qx, qz = pcall(land.getClosestPointOnRoads, "roads", x, z)
+      if okR and qx and qz and math.sqrt((qx - x) ^ 2 + (qz - z) ^ 2) < 300 then
+        x, z = qx, qz
+        onRoad = true
+      end
+    end
+    local st = land.getSurfaceType({ x = x, y = z })
+    if st == 1 or st == 4 then
+      local p = { x = x, y = land.getHeight({ x = x, y = z }), z = z }
+      local score = math.sqrt((p.x - tgtPos.x) ^ 2 + (p.z - tgtPos.z) ^ 2) + (onRoad and 1500 or 0)
+      if not bestScore or score > bestScore then
+        best, bestRoad, bestScore = p, onRoad, score
+      end
+    end
+  end
+  return best, bestRoad
+end
+-- [HX-END]
 
 --###### COUNTER BATTERY FIRE ######################################################################
 
@@ -5639,16 +9880,16 @@ local function counterBattery(hitPos, tgtPos, coa) -- this function emulates cou
         for _, og in pairs(groundgroupsDb) do
           if og.coa == coa and og.tasked == false then
             if og.class == "ARTY" or og.class == "MLRS" then --  or og.class == "MLRS" -- not considering MLRS as they're intended for more area or tactical fire
-              if og.group and og.group:isExist() == true then
-                local p = (groupSA(og) or {}).pos -- VEAF: og.sa may not be built yet
-                local d = p and getDist(p, tgtPos)
-                if d and d < og.threat * 0.9 then
+              if og.group and og.group:isExist() == true and (groupSA(og) or {}).pos then
+                local d = getDist(og.sa.pos, tgtPos)
+                if d < og.threat * 0.9 then
                   og.tasked = true
                   og.taskTime = timer.getTime()
                   og.firePoint = tgtPos
 
-                  AIEN.loggers.get(AIEN.Id):trace("counterBattery artillery potentially available")
-
+                  if AIEN.config.AIEN_debugProcessDetail == true then
+                    env.info((tostring(ModuleName) .. ", counterBattery artillery potentially available"))
+                  end
                   arty = og.group
                   break
                 end
@@ -5660,6 +9901,7 @@ local function counterBattery(hitPos, tgtPos, coa) -- this function emulates cou
         if arty then
           -- check for near radar within 50 km, if there, return closer distance
           local closestRange = AIEN.config.counterBatteryRadarRange
+          local radarPos = nil -- [DBG]
           local _volume = {
             id = world.VolumeType.SPHERE,
             params = {
@@ -5675,12 +9917,58 @@ local function counterBattery(hitPos, tgtPos, coa) -- this function emulates cou
                   local d = getDist(_obj:getPoint(), hitPos)
                   if d < closestRange then
                     closestRange = d
+                    radarPos = _obj:getPoint() -- [DBG]
                   end
                 end
               end
             end)
           end
           world.searchObjects(Object.Category.UNIT, _volume, _search)
+
+          -- [DBG] drawing of the evaluation. note: result is a short text, extra is the aim point and its error radius when the fire is planned
+          local function dbgCB(result, aim, errRadius)
+            if AIEN.config.markerDebug ~= true then
+              return
+            end
+            local okA, aPos = pcall(function()
+              return arty:getUnit(1):getPoint()
+            end)
+            local shapes = {
+              { t = "circle", p = hitPos, r = 12, c = { 1, 1, 1, 1 } },
+              { t = "text", p = { x = hitPos.x + 20, z = hitPos.z }, s = "COUNTERBATTERY: " .. result, c = { 1, 1, 1, 1 } },
+              { t = "circle", p = tgtPos, r = 25, c = { 1, 0.3, 0.3, 1 } },
+              { t = "text", p = { x = tgtPos.x + 30, z = tgtPos.z }, s = "posizione reale del tiratore", c = { 1, 0.3, 0.3, 1 } },
+            }
+            if okA and aPos then
+              shapes[#shapes + 1] = { t = "circle", p = aPos, r = 40, c = { 0.3, 1, 0.3, 1 } }
+              shapes[#shapes + 1] =
+                { t = "text", p = { x = aPos.x + 50, z = aPos.z }, s = "artiglieria disponibile", c = { 0.3, 1, 0.3, 1 } }
+            end
+            if radarPos then
+              shapes[#shapes + 1] = { t = "circle", p = radarPos, r = 40, c = { 0.3, 0.9, 0.9, 1 } }
+              shapes[#shapes + 1] = {
+                t = "text",
+                p = { x = radarPos.x + 50, z = radarPos.z },
+                s = "radar (" .. tostring(math.floor(closestRange)) .. " m dal punto colpito)",
+                c = { 0.3, 0.9, 0.9, 1 },
+              }
+              shapes[#shapes + 1] = { t = "line", a = radarPos, b = hitPos, c = { 0.3, 0.9, 0.9, 1 }, lt = 2 }
+            end
+            if aim then
+              shapes[#shapes + 1] = { t = "circle", p = aim, r = math.max(errRadius or 20, 20), c = { 1, 0.55, 0, 1 }, nofill = true }
+              shapes[#shapes + 1] = {
+                t = "text",
+                p = { x = aim.x + 30, z = aim.z },
+                s = "punto di tiro (errore " .. tostring(math.floor(errRadius or 0)) .. " m)",
+                c = { 1, 0.55, 0, 1 },
+              }
+            end
+            pcall(dbgDrawShapes, dbgName(arty), shapes)
+          end
+
+          if closestRange >= AIEN.config.counterBatteryRadarRange then
+            dbgCB("nessun radar entro " .. tostring(math.floor(AIEN.config.counterBatteryRadarRange)) .. " m")
+          end
 
           if closestRange < AIEN.config.counterBatteryRadarRange then
             local f = math.floor((1 - (closestRange / AIEN.config.counterBatteryRadarRange) ^ 2) * 100)
@@ -5689,6 +9977,7 @@ local function counterBattery(hitPos, tgtPos, coa) -- this function emulates cou
               local a = math.floor(((closestRange / AIEN.config.counterBatteryRadarRange) ^ 1.5) * 300)
               local fpos = getRandTerrainPointInCircle(tgtPos, a, 1)
               if fpos then
+                dbgCB("tiro pianificato (probabilita " .. tostring(f) .. "%, tirato " .. tostring(r) .. ")", fpos, a)
                 local t =
                   aie_random(math.floor(AIEN.config.counterBatteryPlanDelay * 0.65), math.floor(AIEN.config.counterBatteryPlanDelay * 1.35))
 
@@ -5715,34 +10004,41 @@ local function counterBattery(hitPos, tgtPos, coa) -- this function emulates cou
                 end
                 timer.scheduleFunction(func, nil, timer.getTime() + t)
               else
-                AIEN.loggers.get(AIEN.Id):trace("counterBattery failed fpos calculation")
-
+                if AIEN.config.AIEN_debugProcessDetail == true then
+                  env.info((tostring(ModuleName) .. ", counterBattery failed fpos calculation"))
+                end
                 return false
               end
             else
-              AIEN.loggers.get(AIEN.Id):trace("counterBattery f=%s, r=%s failed", f, r)
-
+              dbgCB("non pianificato (probabilita " .. tostring(f) .. "%, tirato " .. tostring(r) .. ")")
+              if AIEN.config.AIEN_debugProcessDetail == true then
+                env.info((tostring(ModuleName) .. ", counterBattery f=" .. tostring(f) .. ", r=" .. tostring(r) .. " failed"))
+              end
               return false
             end
           end
         else
-          AIEN.loggers.get(AIEN.Id):trace("counterBattery artillery not available")
-
+          if AIEN.config.AIEN_debugProcessDetail == true then
+            env.info((tostring(ModuleName) .. ", counterBattery artillery not available"))
+          end
           return false
         end
       else
-        AIEN.loggers.get(AIEN.Id):trace("counterBattery variable x and z missing")
-
+        if AIEN.config.AIEN_debugProcessDetail == true then
+          env.info((tostring(ModuleName) .. ", counterBattery variable x and z missing"))
+        end
         return false
       end
     else
-      AIEN.loggers.get(AIEN.Id):trace("counterBattery variables wrong format")
-
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", counterBattery variables wrong format"))
+      end
       return false
     end
   else
-    AIEN.loggers.get(AIEN.Id):trace("ac_fireMissionOnShooter return false due to missing variable")
-
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info((tostring(ModuleName) .. ", ac_fireMissionOnShooter return false due to missing variable"))
+    end
     return false
   end
 end
@@ -5822,6 +10118,38 @@ local function findNearestEnemy(_side, _point, _searchDistance, _reposition)
   end
 end
 
+local function getEnemyStrInrange(_side, _point, _searchDistance)
+  local _enemySide = nil
+  if _side == 1 then
+    _enemySide = 2
+  elseif _side == 2 then
+    _enemySide = 1
+  end
+
+  local volS = {
+    id = world.VolumeType.SPHERE,
+    params = {
+      point = _point,
+      radius = _searchDistance,
+    },
+  }
+
+  local _count = 0
+  local _search = function(_obj)
+    pcall(function()
+      if _obj then
+        if _obj:getLife() > 0 and _obj:getCoalition() == _enemySide then
+          _count = _count + _obj:getLife()
+        end
+      end
+    end)
+    return true
+  end
+  world.searchObjects(Object.Category.UNIT, volS, _search)
+
+  return _count
+end
+
 local function getAliveGroup(_group)
   if _group and _group:isExist() == true and #_group:getUnits() > 0 then
     return _group
@@ -5856,11 +10184,15 @@ local function orderInfantryToMoveToPoint(_group, _destination)
   end
   world.searchObjects(Object.Category.SCENERY, volS, _search)
 
-  AIEN.loggers.get(AIEN.Id):trace("AIEN.orderInfantryToMoveToPoint buildings _count = %s", _count)
+  if AIEN.config.AIEN_debugProcessDetail == true then
+    env.info(("AIEN.orderInfantryToMoveToPoint buildings _count = " .. tostring(_count)))
+  end
 
   if _count > 5 then
     routing = "on_road"
-    AIEN.loggers.get(AIEN.Id):trace("AIEN.orderInfantryToMoveToPoint buildings identified, moving on road")
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info("AIEN.orderInfantryToMoveToPoint buildings identified, moving on road")
+    end
   end
 
   local _dTbl
@@ -5915,6 +10247,60 @@ local function defineTroopsNumber(unit)
   return 0
 end
 
+-- loads the pre-assigned infantry teams on a single carrier unit (IFV, APC, Trucks). It follows the same logic used at mission start in populate_Db,
+-- and it is used for the carriers that appear later in the mission (see event_birth)
+local function loadDismountTeams(un, coa)
+  if un and un:isExist() then
+    local people = defineTroopsNumber(un)
+    if people > 0 then
+      local uId = un:getID()
+      infcarrierDb[uId] = people
+
+      local refTbl = dismountTeamsWest
+      if coa == 1 then
+        refTbl = dismountTeamsEast
+      end
+
+      local function loadTeam()
+        local r = aie_random(1, 100)
+        local c = nil
+        local lim = 0
+        for _, tData in pairs(refTbl) do
+          if r > tData.p and tData.p > lim then
+            c = tData.c
+            lim = tData.p
+          end
+        end
+
+        if c then
+          local curMount = mountedDb[uId] or {}
+          curMount[#curMount + 1] = c
+          mountedDb[uId] = curMount
+          infcarrierDb[uId] = infcarrierDb[uId] - #c
+        end
+      end
+
+      for i = 1, math.floor(people / 4) do
+        if infcarrierDb[uId] >= 4 then
+          loadTeam()
+        end
+      end
+
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info(
+          (
+            tostring(ModuleName)
+            .. ", loadDismountTeams: loaded "
+            .. tostring(un:getName())
+            .. ", free places "
+            .. tostring(infcarrierDb[uId])
+          )
+        )
+      end
+    end
+  end
+end
+
 local function deployTroops(unit, exactPos)
   local _point = unit:getPoint()
   local _onboard = mountedDb[unit:getID()]
@@ -5964,7 +10350,9 @@ local function deployTroops(unit, exactPos)
           end
 
           mountedDb[unit:getID()] = nil
-          AIEN.loggers.get(AIEN.Id):trace("AIEN.deployTroops units deployed for unit %s", unit and unit:getName())
+          if AIEN.config.AIEN_debugProcessDetail == true then
+            env.info(("AIEN.deployTroops units deployed for unit " .. tostring(unit:getName())))
+          end
         end
         return _spawnedGroup
       end
@@ -6056,22 +10444,32 @@ local function extractTroops(unit)
             local loadedGroups = mountedDb[unit:getID()] or {}
             loadedGroups[#loadedGroups + 1] = typ
             mountedDb[unit:getID()] = loadedGroups
-            AIEN.loggers
-              .get(AIEN.Id)
-              :trace("AIEN.groupExtractTroop unit %s, extracted %s, people: %s", unit and unit:getName(), gtbl and gtbl:getName(), people)
-
+            if AIEN.config.AIEN_debugProcessDetail == true then
+              env.info(
+                (
+                  "AIEN.groupExtractTroop unit "
+                  .. tostring(unit:getName())
+                  .. ", extracted "
+                  .. tostring(gtbl:getName())
+                  .. ", people: "
+                  .. tostring(people)
+                )
+              )
+            end
             done[gtbl:getID()] = true
             gtbl:destroy()
           else
-            AIEN.loggers.get(AIEN.Id):trace("AIEN.groupExtractTroop extraction found anything")
-
+            if AIEN.config.AIEN_debugProcessDetail == true then
+              env.info("AIEN.groupExtractTroop extraction found anything")
+            end
             foundAnything = false
           end
         end
 
         while people >= 4 and foundAnything == true do
-          AIEN.loggers.get(AIEN.Id):trace("AIEN.groupExtractTroop unit %s, launching loadTeam, people %s", unit and unit:getName(), people)
-
+          if AIEN.config.AIEN_debugProcessDetail == true then
+            env.info(("AIEN.groupExtractTroop unit " .. tostring(unit:getName()) .. ", launching loadTeam, people " .. tostring(people)))
+          end
           loadTeam()
         end
 
@@ -6089,8 +10487,9 @@ local function groupExtractTroop(group)
     local units = group:getUnits()
     for _, uData in pairs(units) do
       if mountedDb[uData:getID()] == nil then
-        AIEN.loggers.get(AIEN.Id):trace("AIEN.groupExtractTroop units extracting troops %s", uData and uData:getName())
-
+        if AIEN.config.AIEN_debugProcessDetail == true then
+          env.info(("AIEN.groupExtractTroop units extracting troops " .. tostring(uData:getName())))
+        end
         extractTroops(uData)
       end
     end
@@ -6126,8 +10525,9 @@ local function mountTeam(unit)
   local groupMoving = 0
   local ifFound = function(foundItem, val)
     if contains(foundItem:getName(), uName) then
-      AIEN.loggers.get(AIEN.Id):trace("groupMountTeam, %s recognized for %s", foundItem and foundItem:getName(), uName)
-
+      if AIEN.config.AIEN_debugProcessDetail then
+        env.info((tostring(ModuleName) .. ", groupMountTeam, " .. tostring(foundItem:getName()) .. " recognized for " .. tostring(uName)))
+      end
       local foundg = foundItem:getGroup()
       if not commandIssued[foundg:getID()] then
         if foundg and foundg:isExist() == true and #foundg:getUnits() > 0 then
@@ -6140,7 +10540,17 @@ local function mountTeam(unit)
   end
   world.searchObjects(Object.Category.UNIT, volS, ifFound)
 
-  AIEN.loggers.get(AIEN.Id):trace("groupMountTeam, %s groups have been ordered to move nearby %s", groupMoving, uName)
+  if AIEN.config.AIEN_debugProcessDetail then
+    env.info(
+      (
+        tostring(ModuleName)
+        .. ", groupMountTeam, "
+        .. tostring(groupMoving)
+        .. " groups have been ordered to move nearby "
+        .. tostring(uName)
+      )
+    )
+  end
 
   if groupMoving > 0 then
     timer.scheduleFunction(extractTroops, unit, timer.getTime() + 600)
@@ -6152,7 +10562,7 @@ local function groupMountTeam(group)
   -- the original vehicle is defined in a very "stupid" way: by searching unit name in the others groups nearby, which should be there
   -- in the dismounted group name. It's a very "hardcoded" convetion, I know, but still less complicated than many other solutions
   -- and does not require to track troops in another separated db (which already are too many to me)
-  -- timing of 7 mins (420 s) seems reasonable to me for the regrouping of the dismounted troops, given the 2 km range.
+  -- timing: the dismounted troops are called back after AIEN.config.remountTime (600 s by default). Once they have been ordered to move (2 km range), mountTeam waits a further 600 s before extractTroops loads them back on board.
 
   if group and group:isExist() == true and #group:getUnits() > 0 then
     for _, uData in pairs(group:getUnits()) do
@@ -6186,15 +10596,17 @@ local function groupCheckForManpad(group)
   if group and group:isExist() then
     local unitsWithTroops = getTroops(group)
     if unitsWithTroops and next(unitsWithTroops) ~= nil then
-      AIEN.loggers.get(AIEN.Id):trace("AIEN.groupCheckForManpad, unitsWithTroops available")
-
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info("AIEN.groupCheckForManpad, unitsWithTroops available")
+      end
       local manpadTeams = {}
       for uId, uData in pairs(unitsWithTroops) do
         for _, teams in pairs(uData.t) do
           for _, soldier in pairs(teams) do
             if contains(soldier, "manpad") then
-              AIEN.loggers.get(AIEN.Id):trace("AIEN.groupCheckForManpad, has manpads")
-
+              if AIEN.config.AIEN_debugProcessDetail == true then
+                env.info("AIEN.groupCheckForManpad, has manpads")
+              end
               manpadTeams[uId] = uData.u
             end
           end
@@ -6207,14 +10619,16 @@ local function groupCheckForManpad(group)
   return nil
 end
 
-local function groupDeployManpad(group) -- this won't trigger the deploy of any kind of troops, but only for the manpad team (if there)
+local function groupDeployManpad(group) -- only vehicles carrying a manpad team are considered, but deployTroops then dismounts ALL the teams loaded on that vehicle, not only the manpad one
   if group and group:isExist() then
     local manpadTeams = groupCheckForManpad(group)
-    AIEN.loggers.get(AIEN.Id):trace("AIEN.groupDeployManpad, manpadTeams: %s", manpadTeams)
-
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info(("AIEN.groupDeployManpad, manpadTeams: " .. tostring(manpadTeams)))
+    end
     if manpadTeams and next(manpadTeams) ~= nil then
-      AIEN.loggers.get(AIEN.Id):trace("AIEN.groupDeployManpad, confirmed deployable manpads team")
-
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info("AIEN.groupDeployManpad, confirmed deployable manpads team")
+      end
       for _, manpads in pairs(manpadTeams) do
         deployTroops(manpads)
         timer.scheduleFunction(groupMountTeam, group, timer.getTime() + AIEN.config.remountTime)
@@ -6238,8 +10652,8 @@ end
 
 --[[ Reactions is probably the most important behaviour change you will notice using this scripts. Reactions are (currently) triggered only by an hit event on one of the group unit. 
     Obvioulsy optimizable, the code structure basically works this way:
-    1. when the hit event happen, some info are gathered in the event function event_hit that will launch executeActions
-    2. the function executeActions basically will "try" to execute each of the below actions, in a priority order defined in the event_hit
+    1. when the hit event happen, some info are gathered in the event function event_hit that will launch executeReactions
+    2. the function executeReactions basically will "try" to execute each of the below actions, in a priority order defined in the event_hit
     3. before defining priorities, all these functions are "filtered" by group skills (less skilleg group won't have the most refined solutions) and prioritized by conditions and available informations
     4. the first function that return as a "success" is then executed, and the behaviour take place.
 
@@ -6249,7 +10663,9 @@ end
 
 local function ac_accelerate(group, ownPos, tgtPos, resume, sa, skill) -- self-explanatory
   -- doesn't stop a moving group, it simply set its speed as fast as possible. If the group is stationary, it does nothing
-  AIEN.loggers.get(AIEN.Id):debug("%s - ac_accelerate launched", group and group:getName())
+  if AIEN.config.AIEN_debugProcessDetail then
+    env.info((tostring(ModuleName) .. ", ac_accelerate launched"))
+  end
 
   if group then
     local s, ms = getGroupSpeed(group)
@@ -6257,16 +10673,24 @@ local function ac_accelerate(group, ownPos, tgtPos, resume, sa, skill) -- self-e
       local c = group:getController()
       if c then
         c:setSpeed(30, true) -- 30 m/s = 108 km/h
+        if AIEN.config.markerDebug == true and ownPos then -- [DBG]
+          pcall(dbgDrawShapes, dbgName(group), {
+            { t = "circle", p = ownPos, r = 40, c = { 1, 0.9, 0, 1 } },
+            { t = "text", p = { x = ownPos.x + 50, z = ownPos.z }, s = "ACCELERATE", c = { 1, 0.9, 0, 1 } },
+          })
+        end
         return true
       else
-        AIEN.loggers.get(AIEN.Id):trace("ac_accelerate controller not found")
-
+        if AIEN.config.AIEN_debugProcessDetail then
+          env.info((tostring(ModuleName) .. ", ac_accelerate controller not found"))
+        end
         return false
       end
     else
-      AIEN.loggers.get(AIEN.Id):trace("ac_accelerate failed to get speed, returning true assuming stationary")
-
-      return true
+      if AIEN.config.AIEN_debugProcessDetail then
+        env.info((tostring(ModuleName) .. ", ac_accelerate failed to get speed, group is stationary calling false"))
+      end
+      return false
     end
   end
   return false
@@ -6277,10 +10701,18 @@ local function ac_disperse(group, ownPos, tgtPos, resume, sa, skill) -- basicall
   -- pos is, when needed, the reference position for the actions, or own position
   -- resume is a boolean. If true, after some time the group will resume it's previous condition, else no.
   -- sa is the SA table passed from the group DB, which hold some useful information for addressing the action
-  AIEN.loggers.get(AIEN.Id):debug("%s - ac_disperse launched, move randomly", group and group:getName())
+  if AIEN.config.AIEN_debugProcessDetail then
+    env.info((tostring(ModuleName) .. ", ac_disperse launched, move randomly"))
+  end
 
   if group then
     groupAllowDisperse(group)
+    if AIEN.config.markerDebug == true and ownPos then -- [DBG]
+      pcall(dbgDrawShapes, dbgName(group), {
+        { t = "circle", p = ownPos, r = 40, c = { 0.3, 0.9, 0.9, 1 } },
+        { t = "text", p = { x = ownPos.x + 50, z = ownPos.z }, s = "DISPERSE", c = { 0.3, 0.9, 0.9, 1 } },
+      })
+    end
     return true
   else
     return false
@@ -6292,7 +10724,9 @@ local function ac_panic(group, ownPos, tgtPos, resume, sa, skill) -- this will m
   -- pos is, when needed, the reference position for the actions, or own position
   -- resume is a boolean. If true, after some time the group will resume it's previous condition, else no.
   -- sa is the SA table passed from the group DB, which hold some useful information for addressing the action
-  AIEN.loggers.get(AIEN.Id):debug("%s - ac_panic launched, move randomly", group and group:getName())
+  if AIEN.config.AIEN_debugProcessDetail then
+    env.info((tostring(ModuleName) .. ", ac_panic launched, move randomly"))
+  end
 
   if group and group:isExist() and ownPos then
     if AIEN.config.dismount == true then
@@ -6304,15 +10738,25 @@ local function ac_panic(group, ownPos, tgtPos, resume, sa, skill) -- this will m
         local np = nil
         local maxTries = 1000
         while not np do
-          AIEN.loggers.get(AIEN.Id):trace("ac_panic creating point...")
-
+          if AIEN.config.AIEN_debugProcessDetail then
+            env.info((tostring(ModuleName) .. ", ac_panic creating point..."))
+          end
           maxTries = maxTries - 1
           if maxTries < 0 then
             break
           end
-          np = getRandTerrainPointInCircle(ownPos, AIEN.config.repositionDistance * 10, AIEN.config.repositionDistance * 5, true)
+          np = getRandTerrainPointInCircle(ownPos, AIEN.config.repositionDistance * 6, AIEN.config.repositionDistance * 3, true)
         end
 
+        if AIEN.config.markerDebug == true and np then -- [DBG]
+          pcall(dbgDrawShapes, dbgName(group), {
+            { t = "line", a = ownPos, b = np, c = { 1, 0.9, 0, 1 } },
+            { t = "circle", p = ownPos, r = AIEN.config.repositionDistance * 3, c = { 1, 1, 1, 0.8 }, nofill = true, lt = 2 },
+            { t = "circle", p = ownPos, r = AIEN.config.repositionDistance * 6, c = { 1, 1, 1, 0.8 }, nofill = true, lt = 2 },
+            { t = "circle", p = np, r = 50, c = { 1, 0.3, 0.3, 1 } },
+            { t = "text", p = { x = np.x + 60, z = np.z }, s = "PANIC (punto casuale)", c = { 1, 0.3, 0.3, 1 } },
+          })
+        end
         moveToPoint(group, np, 50, 5)
       end
     end
@@ -6330,7 +10774,9 @@ local function ac_panic(group, ownPos, tgtPos, resume, sa, skill) -- this will m
     timer.scheduleFunction(funcDoAction, nil, timer.getTime() + delay)
     timer.scheduleFunction(funcSetParameters, nil, timer.getTime() + delay + 5)
 
-    AIEN.loggers.get(AIEN.Id):trace("ac_panic group planned reaction")
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info((tostring(ModuleName) .. ", ac_panic group planned reaction"))
+    end
 
     return true
   end
@@ -6342,7 +10788,9 @@ local function ac_dropSmoke(group, ownPos, tgtPos, resume, sa, skill) -- basical
   -- pos is, when needed, the reference position for the actions, or own position
   -- resume is a boolean. If true, after some time the group will resume it's previous condition, else no.
   -- sa is the SA table passed from the group DB, which hold some useful information for addressing the action
-  AIEN.loggers.get(AIEN.Id):debug("%s - ac_dropSmoke launched", group and group:getName())
+  if AIEN.config.AIEN_debugProcessDetail then
+    env.info((tostring(ModuleName) .. ", ac_dropSmoke launched"))
+  end
 
   if group and group:isExist() and ownPos and sa then
     local units = group:getUnits()
@@ -6358,8 +10806,9 @@ local function ac_dropSmoke(group, ownPos, tgtPos, resume, sa, skill) -- basical
       end
       if numTot > 0 then
         if numSmk / numTot < 0.5 then
-          AIEN.loggers.get(AIEN.Id):trace("ac_dropSmoke dropped cause less than 50% units can do that")
-
+          if AIEN.config.AIEN_debugProcessDetail == true then
+            env.info((tostring(ModuleName) .. ", ac_dropSmoke dropped cause less than 50% units can do that"))
+          end
           return false
         end
       end
@@ -6375,6 +10824,7 @@ local function ac_dropSmoke(group, ownPos, tgtPos, resume, sa, skill) -- basical
 
         local units = group:getUnits()
         local smoked = false
+        local dbgShapes = {} -- [DBG]
         if units then
           -- plan smoke
           for _, uData in pairs(units) do
@@ -6384,10 +10834,13 @@ local function ac_dropSmoke(group, ownPos, tgtPos, resume, sa, skill) -- basical
               local points = genSmokePoints(uPos, aie_random(15, 30), AIEN.config.smoke_source_num)
 
               if points and #points > 0 then
-                AIEN.loggers.get(AIEN.Id):trace("ac_dropSmoke points %s", #points)
+                if AIEN.config.AIEN_debugProcessDetail == true then
+                  env.info((tostring(ModuleName) .. ", ac_dropSmoke points " .. tostring(#points)))
+                end
 
                 --phase 1 generate smoke
                 for _, pPos in pairs(points) do
+                  dbgShapes[#dbgShapes + 1] = { t = "circle", p = pPos, r = 6, c = { 0.8, 0.8, 0.8, 1 } } -- [DBG]
                   local f = function()
                     trigger.action.smoke(pPos, 2)
                   end
@@ -6397,8 +10850,9 @@ local function ac_dropSmoke(group, ownPos, tgtPos, resume, sa, skill) -- basical
                 --phase 2 move in a random point very near (20-30 mt)
                 smoked = true
               else
-                AIEN.loggers.get(AIEN.Id):trace("ac_dropSmoke unable to define smoke points")
-
+                if AIEN.config.AIEN_debugProcessDetail then
+                  env.info((tostring(ModuleName) .. ", ac_dropSmoke unable to define smoke points"))
+                end
                 --return false
               end
             end
@@ -6406,8 +10860,15 @@ local function ac_dropSmoke(group, ownPos, tgtPos, resume, sa, skill) -- basical
         end
 
         if smoked == true then
+          if AIEN.config.markerDebug == true then -- [DBG]
+            dbgShapes[#dbgShapes + 1] = { t = "circle", p = ownPos, r = 12, c = { 1, 1, 1, 1 } }
+            dbgShapes[#dbgShapes + 1] = { t = "text", p = { x = ownPos.x + 40, z = ownPos.z }, s = "DROPSMOKE", c = { 0.8, 0.8, 0.8, 1 } }
+            pcall(dbgDrawShapes, dbgName(group), dbgShapes)
+          end
           moveToPoint(group, ownPos, 5, 14)
-          AIEN.loggers.get(AIEN.Id):trace("ac_dropSmoke group planned reaction")
+          if AIEN.config.AIEN_debugProcessDetail == true then
+            env.info((tostring(ModuleName) .. ", ac_dropSmoke group planned reaction"))
+          end
         end
       end
     end
@@ -6416,8 +10877,9 @@ local function ac_dropSmoke(group, ownPos, tgtPos, resume, sa, skill) -- basical
     timer.scheduleFunction(funcDoAction, nil, timer.getTime() + delay)
     return true
   else
-    AIEN.loggers.get(AIEN.Id):trace("ac_dropSmoke missing variables")
-
+    if AIEN.config.AIEN_debugProcessDetail then
+      env.info((tostring(ModuleName) .. ", ac_dropSmoke missing variables"))
+    end
     return false
   end
 end
@@ -6427,23 +10889,39 @@ local function ac_withdraw(group, ownPos, tgtPos, resume, sa, skill) -- this wil
   -- pos is, when needed, the reference position for the actions, or own position
   -- resume is a boolean. If true, after some time the group will resume it's previous condition, else no.
   -- sa is the SA table passed from the group DB, which hold some useful information for addressing the action
-  AIEN.loggers.get(AIEN.Id):debug("%s - ac_withdraw launched, withdraw", group and group:getName())
+  if AIEN.config.AIEN_debugProcessDetail then
+    env.info((tostring(ModuleName) .. ", ac_withdraw launched, withdraw"))
+  end
 
   if group and ownPos then
     local bestPos = nil
+    local awayKind = false -- [WD] true when the destination is just a point away from the shooter
     local maxDist = AIEN.config.withrawDist
     for _, og in pairs(groundgroupsDb) do
       if og.coa == group:getCoalition() then
         if og.n ~= group:getName() then
-          if og.group and og.group:isExist() == true then
-            local p = (groupSA(og) or {}).pos -- VEAF: og.sa may not be built yet
+          if og.group and og.group:isExist() == true and (groupSA(og) or {}).pos then
+            local p = og.sa.pos
             --local td    = og.threat
             if p then -- and td
               -- within range
               local d = getDist(p, ownPos)
-              AIEN.loggers.get(AIEN.Id):trace("ac_withdraw d %s", d)
-
-              if d and d < maxDist and d > 2000 then
+              if AIEN.config.AIEN_debugProcessDetail == true then
+                env.info((tostring(ModuleName) .. ", ac_withdraw d " .. tostring(d)))
+              end
+              -- [WD] a friendly group is a destination only if going there doesn't mean moving toward the shooter (angle of at least 90 degrees from the shooter direction) and it isn't nearer to the shooter than we are now
+              if
+                d
+                and d < maxDist
+                and d > 2000
+                and (
+                  not tgtPos
+                  or (
+                    (p.x - ownPos.x) * (tgtPos.x - ownPos.x) + (p.z - ownPos.z) * (tgtPos.z - ownPos.z) <= 0
+                    and getDist(p, tgtPos) >= getDist(ownPos, tgtPos)
+                  )
+                )
+              then
                 bestPos = p
                 maxDist = d
                 --break -- just the first one available
@@ -6454,14 +10932,37 @@ local function ac_withdraw(group, ownPos, tgtPos, resume, sa, skill) -- this wil
       end
     end
 
+    -- [WD] no friendly group available in the right direction: just move away from the shooter
+    if not bestPos and tgtPos then
+      local ap = getAwayPoint(ownPos, tgtPos, AIEN.config.withdrawAwayDist, true)
+      if ap then
+        bestPos = ap
+        awayKind = true
+      end
+    end
+
     if bestPos then
+      if AIEN.config.markerDebug == true then -- [DBG]
+        pcall(dbgDrawShapes, dbgName(group), {
+          { t = "line", a = ownPos, b = bestPos, c = { 1, 0.9, 0, 1 } },
+          { t = "circle", p = bestPos, r = AIEN.config.repositionDistance * 1.5, c = { 0.3, 0.6, 1, 1 }, nofill = true },
+          {
+            t = "text",
+            p = { x = bestPos.x + 60, z = bestPos.z },
+            s = awayKind and "WITHDRAW (lontano dal nemico)" or "WITHDRAW (gruppo amico)",
+            c = { 0.3, 0.6, 1, 1 },
+          },
+          { t = "circle", p = ownPos, r = 12, c = { 1, 1, 1, 1 } },
+        })
+      end
       local funcDoAction = function()
         if group:isExist() then
           moveToPoint(group, bestPos, AIEN.config.repositionDistance * 1.5, AIEN.config.repositionDistance * 0.5, false)
         end
       end
-      AIEN.loggers.get(AIEN.Id):trace("ac_withdraw group planned reaction")
-
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", ac_withdraw group planned reaction"))
+      end
       local delay = getReactionTime(skill)
       timer.scheduleFunction(funcDoAction, nil, timer.getTime() + delay)
 
@@ -6485,21 +10986,24 @@ local function ac_withdraw(group, ownPos, tgtPos, resume, sa, skill) -- this wil
               moveToPoint(group, destination, 200, 10)
             end
           end
-          AIEN.loggers.get(AIEN.Id):trace("ac_withdraw group planning coming back")
-
+          if AIEN.config.AIEN_debugProcessDetail == true then
+            env.info((tostring(ModuleName) .. ", ac_withdraw group planning coming back"))
+          end
           timer.scheduleFunction(funcresumeRoute, nil, timer.getTime() + aie_random(600, 900))
         end
       end
 
       return true
     else
-      AIEN.loggers.get(AIEN.Id):trace("ac_withdraw return false due to missing widraw opportunities")
-
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", ac_withdraw return false due to missing widraw opportunities"))
+      end
       return false
     end
   else
-    AIEN.loggers.get(AIEN.Id):trace("ac_withdraw return false due to missing variable")
-
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info((tostring(ModuleName) .. ", ac_withdraw return false due to missing variable"))
+    end
     return false
   end
 end
@@ -6509,9 +11013,32 @@ local function ac_attack(group, ownPos, tgtPos, resume, sa, skill) -- this will 
   -- pos is, when needed, the reference position for the actions, or own position
   -- resume is a boolean. If true, after some time the group will resume it's previous condition, else no.
   -- sa is the SA table passed from the group DB, which hold some useful information for addressing the action
-  AIEN.loggers.get(AIEN.Id):debug("%s - ac_attack launched, move toward enemy", group and group:getName())
+  if AIEN.config.AIEN_debugProcessDetail then
+    env.info((tostring(ModuleName) .. ", ac_attack launched, move toward enemy"))
+  end
 
   if group and tgtPos then
+    -- check for enemies nearby
+    local enemyForce = getEnemyStrInrange(group:getCoalition(), tgtPos, 8000)
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info((tostring(ModuleName) .. ", ac_attack enemyForce " .. tostring(enemyForce)))
+    end
+
+    if enemyForce and enemyForce > 20 then
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", ac_attack enemy seems too strong for 1 group, abort action"))
+      end
+      return false
+    end
+
+    if AIEN.config.markerDebug == true and ownPos then -- [DBG]
+      pcall(dbgDrawShapes, dbgName(group), {
+        { t = "line", a = ownPos, b = tgtPos, c = { 1, 0.55, 0, 1 } },
+        { t = "circle", p = tgtPos, r = 300, c = { 1, 0.55, 0, 1 }, nofill = true },
+        { t = "text", p = { x = tgtPos.x + 60, z = tgtPos.z }, s = "ATTACK (verso il nemico)", c = { 1, 0.55, 0, 1 } },
+        { t = "circle", p = ownPos, r = 12, c = { 1, 1, 1, 1 } },
+      })
+    end
     local funcDoAction = function()
       if group:isExist() then
         local speed = 10
@@ -6525,8 +11052,9 @@ local function ac_attack(group, ownPos, tgtPos, resume, sa, skill) -- this will 
         moveToPoint(group, tgtPos, 300, 500, false, "cone", nil, nil, nil, speed)
       end
     end
-    AIEN.loggers.get(AIEN.Id):trace("ac_attack group planned reaction")
-
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info((tostring(ModuleName) .. ", ac_attack group planned reaction"))
+    end
     local delay = getReactionTime(skill)
     timer.scheduleFunction(funcDoAction, nil, timer.getTime() + delay)
     groupGoShoot(group)
@@ -6550,15 +11078,17 @@ local function ac_attack(group, ownPos, tgtPos, resume, sa, skill) -- this will 
           moveToPoint(group, destination, 200, 10, false)
         end
       end
-      AIEN.loggers.get(AIEN.Id):trace("ac_attack group planning coming back")
-
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", ac_attack group planning coming back"))
+      end
       timer.scheduleFunction(funcresumeRoute, nil, timer.getTime() + aie_random(900, 1200))
     end
 
     return true
   else
-    AIEN.loggers.get(AIEN.Id):trace("ac_attack return false due to missing variable")
-
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info((tostring(ModuleName) .. ", ac_attack return false due to missing variable"))
+    end
     return false
   end
 end
@@ -6568,7 +11098,9 @@ local function ac_coverBuildings(group, ownPos, tgtPos, resume, sa, skill) -- th
   -- pos is, when needed, the reference position for the actions, or own position
   -- resume is a boolean. If true, after some time the group will resume it's previous condition, else no.
   -- sa is the SA table passed from the group DB, which hold some useful information for addressing the action
-  AIEN.loggers.get(AIEN.Id):debug("%s - ac_coverBuildings launched", group and group:getName())
+  if AIEN.config.AIEN_debugProcessDetail then
+    env.info((tostring(ModuleName) .. ", ac_coverBuildings launched"))
+  end
 
   if group and ownPos and sa then
     -- nearby building (within AIEN.config.proxyBuildingDistance)
@@ -6616,12 +11148,14 @@ local function ac_coverBuildings(group, ownPos, tgtPos, resume, sa, skill) -- th
           pcall(function()
             if _obj ~= nil then
               local o_coa = _obj:getCoalition()
-              AIEN.loggers.get(AIEN.Id):trace("ac_coverBuildings o_coa: %s", o_coa)
-
+              if AIEN.config.AIEN_debugProcessDetail then
+                env.info((tostring(ModuleName) .. ", ac_coverBuildings o_coa: " .. tostring(o_coa)))
+              end
               if o_coa then
                 if o_coa ~= gCoa then
-                  AIEN.loggers.get(AIEN.Id):trace("ac_coverBuildings enemies true! %s", enemies)
-
+                  if AIEN.config.AIEN_debugProcessDetail then
+                    env.info((tostring(ModuleName) .. ", ac_coverBuildings enemies true! " .. tostring(enemies)))
+                  end
                   enemies = true
                 end
               end
@@ -6629,32 +11163,41 @@ local function ac_coverBuildings(group, ownPos, tgtPos, resume, sa, skill) -- th
           end)
         end
 
-        AIEN.loggers.get(AIEN.Id):trace("ac_coverBuildings enemies: %s", enemies)
+        if AIEN.config.AIEN_debugProcessDetail then
+          env.info((tostring(ModuleName) .. ", ac_coverBuildings enemies: " .. tostring(enemies)))
+        end
 
         world.searchObjects(Object.Category.SCENERY, _volume, _searchB)
         world.searchObjects(Object.Category.UNIT, _volume, _searchU)
 
         if count > 3 and #tblPos > 3 and enemies == false then
-          AIEN.loggers.get(AIEN.Id):trace("ac_coverBuildings adding point, count: %s", count)
-
+          if AIEN.config.AIEN_debugProcessDetail then
+            env.info((tostring(ModuleName) .. ", ac_coverBuildings adding point, count: " .. tostring(count)))
+          end
           local bestPos = avgVec3(tblPos)
           return count, bestPos
         end
       end
 
-      AIEN.loggers.get(AIEN.Id):trace("ac_coverBuildings starting c1p1")
-
+      if AIEN.config.AIEN_debugProcessDetail then
+        env.info((tostring(ModuleName) .. ", ac_coverBuildings starting c1p1"))
+      end
       local _, p1 = countBld(pos1)
-      AIEN.loggers.get(AIEN.Id):trace("ac_coverBuildings starting c2p2")
-
+      if AIEN.config.AIEN_debugProcessDetail then
+        env.info((tostring(ModuleName) .. ", ac_coverBuildings starting c2p2"))
+      end
       local _, p2 = countBld(pos2)
-      AIEN.loggers.get(AIEN.Id):trace("ac_coverBuildings starting c3p3")
-
+      if AIEN.config.AIEN_debugProcessDetail then
+        env.info((tostring(ModuleName) .. ", ac_coverBuildings starting c3p3"))
+      end
       local _, p3 = countBld(pos3)
-      AIEN.loggers.get(AIEN.Id):trace("ac_coverBuildings starting c4p4")
-
+      if AIEN.config.AIEN_debugProcessDetail then
+        env.info((tostring(ModuleName) .. ", ac_coverBuildings starting c4p4"))
+      end
       local _, p4 = countBld(pos4)
-      AIEN.loggers.get(AIEN.Id):trace("ac_coverBuildings done all P's")
+      if AIEN.config.AIEN_debugProcessDetail then
+        env.info((tostring(ModuleName) .. ", ac_coverBuildings done all P's"))
+      end
 
       if p1 or p2 or p3 or p4 then -- at least one should exist
         local function findNearestPoint(p0, ...)
@@ -6676,14 +11219,38 @@ local function ac_coverBuildings(group, ownPos, tgtPos, resume, sa, skill) -- th
         end
         local dest = findNearestPoint(ownPos, p1, p2, p3, p4)
 
+        if AIEN.config.markerDebug == true then -- [DBG]
+          local shapes = {}
+          local centers = { pos1, pos2, pos3, pos4 }
+          local found = { p1, p2, p3, p4 }
+          for i = 1, 4 do
+            shapes[#shapes + 1] =
+              { t = "circle", p = centers[i], r = AIEN.config.proxyBuildingDistance, c = { 0.6, 0.6, 0.6, 0.8 }, nofill = true, lt = 2 }
+            if found[i] then
+              shapes[#shapes + 1] = { t = "circle", p = found[i], r = 120, c = { 0.9, 0.7, 0.3, 1 } }
+              shapes[#shapes + 1] =
+                { t = "text", p = { x = found[i].x + 130, z = found[i].z }, s = "EDIFICI (area " .. i .. ")", c = { 0.9, 0.7, 0.3, 1 } }
+            end
+          end
+          if dest then
+            shapes[#shapes + 1] = { t = "line", a = ownPos, b = dest, c = { 1, 0.9, 0, 1 } }
+            shapes[#shapes + 1] = { t = "circle", p = dest, r = AIEN.config.repositionDistance, c = { 0, 1, 0.2, 1 }, nofill = true }
+            shapes[#shapes + 1] =
+              { t = "text", p = { x = dest.x + 130, z = dest.z + 60 }, s = "COVERBUILDINGS (scelto)", c = { 0, 1, 0.2, 1 } }
+          end
+          shapes[#shapes + 1] = { t = "circle", p = ownPos, r = 12, c = { 1, 1, 1, 1 } }
+          pcall(dbgDrawShapes, dbgName(group), shapes)
+        end
+
         if dest then
           local funcDoAction = function()
             if group:isExist() then
               moveToPoint(group, dest, AIEN.config.repositionDistance, AIEN.config.repositionDistance * 0.2)
             end
           end
-          AIEN.loggers.get(AIEN.Id):trace("ac_coverBuildings group planned reaction")
-
+          if AIEN.config.AIEN_debugProcessDetail == true then
+            env.info((tostring(ModuleName) .. ", ac_coverBuildings group planned reaction"))
+          end
           local delay = getReactionTime(skill)
           timer.scheduleFunction(funcDoAction, nil, timer.getTime() + delay)
 
@@ -6703,8 +11270,9 @@ local function ac_coverBuildings(group, ownPos, tgtPos, resume, sa, skill) -- th
             end
             local funcresumeRoute = function()
               if group:isExist() then
-                AIEN.loggers.get(AIEN.Id):trace("ac_coverBuildings group planning coming back to original destination")
-
+                if AIEN.config.AIEN_debugProcessDetail == true then
+                  env.info((tostring(ModuleName) .. ", ac_coverBuildings group planning coming back to original destination"))
+                end
                 moveToPoint(group, destination, 200, 10)
               end
             end
@@ -6713,23 +11281,43 @@ local function ac_coverBuildings(group, ownPos, tgtPos, resume, sa, skill) -- th
 
           return true
         else
-          AIEN.loggers.get(AIEN.Id):trace("ac_coverBuildings return false due to missing buildings area")
-
+          if AIEN.config.AIEN_debugProcessDetail == true then
+            env.info((tostring(ModuleName) .. ", ac_coverBuildings return false due to missing buildings area"))
+          end
           return false
         end
       else
-        AIEN.loggers.get(AIEN.Id):trace("ac_coverBuildings didn't found a suitable place")
-
+        if AIEN.config.markerDebug == true then -- [DBG] nothing found: show the areas that were searched
+          local shapes = {
+            { t = "circle", p = ownPos, r = 12, c = { 1, 1, 1, 1 } },
+            {
+              t = "text",
+              p = { x = ownPos.x + 20, z = ownPos.z },
+              s = "COVERBUILDINGS: nessun gruppo di edifici libero dal nemico",
+              c = { 1, 0.3, 0.3, 1 },
+            },
+          }
+          for _, c in ipairs({ pos1, pos2, pos3, pos4 }) do
+            shapes[#shapes + 1] =
+              { t = "circle", p = c, r = AIEN.config.proxyBuildingDistance, c = { 0.6, 0.6, 0.6, 0.8 }, nofill = true, lt = 2 }
+          end
+          pcall(dbgDrawShapes, dbgName(group), shapes)
+        end
+        if AIEN.config.AIEN_debugProcessDetail == true then
+          env.info((tostring(ModuleName) .. ", ac_coverBuildings didn't found a suitable place"))
+        end
         return false
       end
     else
-      AIEN.loggers.get(AIEN.Id):trace("ac_coverBuildings return false due wrong math around the starting point")
-
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", ac_coverBuildings return false due wrong math around the starting point"))
+      end
       return false
     end
   else
-    AIEN.loggers.get(AIEN.Id):trace("ac_coverBuildings return false due to missing variable")
-
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info((tostring(ModuleName) .. ", ac_coverBuildings return false due to missing variable"))
+    end
     return false
   end
 end
@@ -6739,25 +11327,29 @@ local function ac_groundSupport(group, ownPos, tgtPos, resume, sa, skill) -- thi
   -- pos is, when needed, the reference position for the actions, or own position
   -- resume is a boolean. If true, after some time the group will resume it's previous condition, else no.
   -- sa is the SA table passed from the group DB, which hold some useful information for addressing the action
-  AIEN.loggers.get(AIEN.Id):debug("%s - ac_groundSupport launched, move randomly", group and group:getName())
+  if AIEN.config.AIEN_debugProcessDetail then
+    env.info((tostring(ModuleName) .. ", ac_groundSupport launched, move randomly"))
+  end
 
   if group and ownPos and sa then
     local bestVal = 0
     local bestTd = 1000
     local AllyGroup = nil
+    local AllyPos = nil -- [DBG]
     for _, og in pairs(groundgroupsDb) do
       if og.coa == group:getCoalition() and og.n ~= group:getName() then
         if og.group and og.group:isExist() == true then
-          if supportGroundClasses[og.class] and supportGroundClasses[og.class] > bestVal then
-            local p = (groupSA(og) or {}).pos -- VEAF: og.sa may not be built yet
+          if supportGroundClasses[og.class] and supportGroundClasses[og.class] > bestVal and (groupSA(og) or {}).pos then
+            local p = og.sa.pos
             local td = og.threat
             if p and td then
               -- within range
               local d = getDist(p, ownPos)
-              if d and d < AIEN.config.supportDistance and d > 4000 then
+              if d and d < AIEN.config.supportDistance and d > 3000 then
                 bestTd = td / 2
                 bestVal = supportGroundClasses[og.class]
                 AllyGroup = og.group
+                AllyPos = p -- [DBG]
               end
             end
           end
@@ -6766,25 +11358,37 @@ local function ac_groundSupport(group, ownPos, tgtPos, resume, sa, skill) -- thi
     end
 
     if AllyGroup and bestTd then
+      if AIEN.config.markerDebug == true and AllyPos then -- [DBG]
+        pcall(dbgDrawShapes, dbgName(group), {
+          { t = "line", a = AllyPos, b = ownPos, c = { 0.3, 1, 0.3, 1 } },
+          { t = "circle", p = AllyPos, r = 40, c = { 0.3, 1, 0.3, 1 } },
+          { t = "text", p = { x = AllyPos.x + 60, z = AllyPos.z }, s = "SUPPORTO: parte da qui", c = { 0.3, 1, 0.3, 1 } },
+          { t = "circle", p = ownPos, r = bestTd * 0.5, c = { 1, 1, 1, 1 }, nofill = true },
+          { t = "text", p = { x = ownPos.x + 60, z = ownPos.z }, s = "GROUNDSUPPORT (arrivo)", c = { 1, 1, 1, 1 } },
+        })
+      end
       local funcDoAction = function()
         if group:isExist() then
           moveToPoint(AllyGroup, ownPos, bestTd * 0.5, bestTd * 0.3)
         end
       end
-      AIEN.loggers.get(AIEN.Id):trace("ac_groundSupport group planned reaction")
-
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", ac_groundSupport group planned reaction"))
+      end
       local delay = getReactionTime(skill)
       timer.scheduleFunction(funcDoAction, nil, timer.getTime() + delay)
 
       return true
     else
-      AIEN.loggers.get(AIEN.Id):trace("ac_groundSupport return false due to missing widraw opportunities")
-
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", ac_groundSupport return false due to missing widraw opportunities"))
+      end
       return false
     end
   else
-    AIEN.loggers.get(AIEN.Id):trace("ac_groundSupport return false due to missing variable")
-
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info((tostring(ModuleName) .. ", ac_groundSupport return false due to missing variable"))
+    end
     return false
   end
 end
@@ -6794,7 +11398,9 @@ local function ac_coverADS(group, ownPos, tgtPos, resume, sa, skill) -- this wil
   -- pos is, when needed, the reference position for the actions, or own position
   -- resume is a boolean. If true, after some time the group will resume it's previous condition, else no.
   -- sa is the SA table passed from the group DB, which hold some useful information for addressing the action
-  AIEN.loggers.get(AIEN.Id):debug("%s - ac_coverADS launched", group and group:getName())
+  if AIEN.config.AIEN_debugProcessDetail then
+    env.info((tostring(ModuleName) .. ", ac_coverADS launched"))
+  end
 
   if group and ownPos and sa then
     local bestPos = nil
@@ -6803,8 +11409,8 @@ local function ac_coverADS(group, ownPos, tgtPos, resume, sa, skill) -- this wil
     for _, og in pairs(groundgroupsDb) do
       if og.coa == group:getCoalition() and og.n ~= group:getName() then
         if og.group and og.group:isExist() == true then
-          if supportCounterAirClasses[og.class] and supportCounterAirClasses[og.class] > bestVal then
-            local p = (groupSA(og) or {}).pos -- VEAF: og.sa may not be built yet
+          if supportCounterAirClasses[og.class] and supportCounterAirClasses[og.class] > bestVal and (groupSA(og) or {}).pos then
+            local p = og.sa.pos
             local td = og.threat
             if p and td then
               -- within range
@@ -6821,13 +11427,22 @@ local function ac_coverADS(group, ownPos, tgtPos, resume, sa, skill) -- this wil
     end
 
     if bestPos and bestTd then
+      if AIEN.config.markerDebug == true then -- [DBG]
+        pcall(dbgDrawShapes, dbgName(group), {
+          { t = "line", a = ownPos, b = bestPos, c = { 0.7, 0.4, 1, 1 } },
+          { t = "circle", p = bestPos, r = bestTd * 0.3, c = { 0.7, 0.4, 1, 1 }, nofill = true },
+          { t = "text", p = { x = bestPos.x + 60, z = bestPos.z }, s = "COVERADS (difesa aerea amica)", c = { 0.7, 0.4, 1, 1 } },
+          { t = "circle", p = ownPos, r = 12, c = { 1, 1, 1, 1 } },
+        })
+      end
       local funcDoAction = function()
         if group:isExist() then
           moveToPoint(group, bestPos, bestTd * 0.3, bestTd * 0.05)
         end
       end
-      AIEN.loggers.get(AIEN.Id):trace("ac_coverADS group planned reaction")
-
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", ac_coverADS group planned reaction"))
+      end
       local delay = getReactionTime(skill)
       timer.scheduleFunction(funcDoAction, nil, timer.getTime() + delay)
 
@@ -6850,20 +11465,23 @@ local function ac_coverADS(group, ownPos, tgtPos, resume, sa, skill) -- this wil
             moveToPoint(group, destination, 200, 10)
           end
         end
-        AIEN.loggers.get(AIEN.Id):trace("ac_coverADS group planning coming back")
-
+        if AIEN.config.AIEN_debugProcessDetail == true then
+          env.info((tostring(ModuleName) .. ", ac_coverADS group planning coming back"))
+        end
         timer.scheduleFunction(funcresumeRoute, nil, timer.getTime() + aie_random(900, 1200))
       end
 
       return true
     else
-      AIEN.loggers.get(AIEN.Id):trace("ac_coverADS return false due to missing widraw opportunities")
-
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", ac_coverADS return false due to missing widraw opportunities"))
+      end
       return false
     end
   else
-    AIEN.loggers.get(AIEN.Id):trace("ac_coverADS return false due to missing variable")
-
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info((tostring(ModuleName) .. ", ac_coverADS return false due to missing variable"))
+    end
     return false
   end
 end
@@ -6873,52 +11491,1410 @@ local function ac_fireMissionOnShooter(group, ownPos, tgtPos, resume, sa, skill)
   -- pos is, when needed, the reference position for the actions, or own position
   -- resume is a boolean. If true, after some time the group will resume it's previous condition, else no.
   -- sa is the SA table passed from the group DB, which hold some useful information for addressing the action
-  AIEN.loggers.get(AIEN.Id):debug("%s - ac_fireMissionOnShooter launched, planning", group and group:getName())
+  if AIEN.config.AIEN_debugProcessDetail then
+    env.info((tostring(ModuleName) .. ", ac_fireMissionOnShooter launched, planning"))
+  end
 
   if tgtPos then
     for _, og in pairs(groundgroupsDb) do
-      if og.coa == group:getCoalition() and og.tasked == false then
-        if og.class == "ARTY" then --  or og.class == "MLRS" -- not considering MLRS as they're intended for more area or tactical fire
+      if og.coa and og.coa == group:getCoalition() and og.tasked == false then
+        if og.class and og.class == "ARTY" then --  or og.class == "MLRS" -- not considering MLRS as they're intended for more area or tactical fire
           if og.group and og.group:isExist() == true then
-            local p = (groupSA(og) or {}).pos -- VEAF: og.sa may not be built yet
-            local d = p and getDist(p, tgtPos)
-            if d and d < og.threat * 0.8 then
-              og.tasked = true
-              og.taskTime = timer.getTime()
-              og.firePoint = tgtPos
-              groupfireAtPoint({ og.group, tgtPos, 20, "Immediate suppression" })
-              AIEN.loggers.get(AIEN.Id):trace("ac_fireMissionOnShooter return true, planning the fire mission")
+            if (groupSA(og) or {}).pos and og.threat then
+              local d = getDist(og.sa.pos, tgtPos)
+              if d < og.threat * 0.8 then
+                og.tasked = true
+                og.taskTime = timer.getTime()
+                og.firePoint = tgtPos
+                groupfireAtPoint({ og.group, tgtPos, 20, "Immediate suppression" })
+                if AIEN.config.markerDebug == true then -- [DBG]
+                  pcall(dbgDrawShapes, dbgName(group), {
+                    { t = "line", a = og.sa.pos, b = tgtPos, c = { 1, 0.3, 0.3, 1 }, lt = 2 },
+                    { t = "circle", p = og.sa.pos, r = 40, c = { 0.3, 1, 0.3, 1 } },
+                    {
+                      t = "text",
+                      p = { x = og.sa.pos.x + 50, z = og.sa.pos.z },
+                      s = "ARTIGLIERIA: " .. tostring(og.n),
+                      c = { 0.3, 1, 0.3, 1 },
+                    },
+                    { t = "circle", p = tgtPos, r = 60, c = { 1, 0.3, 0.3, 1 } },
+                    { t = "text", p = { x = tgtPos.x + 70, z = tgtPos.z }, s = "FIREMISSION (bersaglio)", c = { 1, 0.3, 0.3, 1 } },
+                  })
+                end
+                if AIEN.config.AIEN_debugProcessDetail == true then
+                  env.info((tostring(ModuleName) .. ", ac_fireMissionOnShooter return true, planning the fire mission"))
+                end
 
-              return true
+                return true
+              end
             end
           end
         end
       end
     end
-    AIEN.loggers.get(AIEN.Id):trace("ac_fireMissionOnShooter return false being unable to plan the fire mission")
-
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info((tostring(ModuleName) .. ", ac_fireMissionOnShooter return false being unable to plan the fire mission"))
+    end
     return false
   else
-    AIEN.loggers.get(AIEN.Id):trace("ac_fireMissionOnShooter return false due to missing variable")
-
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info((tostring(ModuleName) .. ", ac_fireMissionOnShooter return false due to missing variable"))
+    end
     return false
   end
 end
+
+-- [CT-BEGIN] ac_coverTerrain, added on branch claude/aien-work. To remove it: delete this block, the [11] entry in reactionsDb and the two "[CT]" lines in event_hit (or revert the commit). Search for "[CT" to find all of them.
+local function ctDrawMarks(gName, info)
+  ctClearMarks(gName)
+  local ids = {}
+  ctMarks[gName] = ids
+  local function nid()
+    ctMarkId = ctMarkId + 1
+    ids[#ids + 1] = ctMarkId
+    return ctMarkId
+  end
+  local function circle(x, z, radius, line, fill, lineType)
+    pcall(trigger.action.circleToAll, -1, nid(), { x = x, y = 0, z = z }, radius, line, fill, lineType or 1, true)
+  end
+  local function text(x, z, txt, color, size)
+    pcall(trigger.action.textToAll, -1, nid(), { x = x, y = 0, z = z }, color, { 0, 0, 0, 0.35 }, size or 12, true, txt)
+  end
+  local colors = {
+    surface = { 0.5, 0.5, 0.5, 1 },
+    closer = { 1, 0.55, 0, 1 },
+    slope = { 1, 0.9, 0, 1 },
+    visible = { 1, 0, 0, 1 },
+    hidden = { 0, 0.85, 0.2, 1 },
+  }
+  local labels = { surface = "TERRENO", closer = "PIU' VICINO", slope = "PENDENZA", visible = "VISIBILE", hidden = "NASCOSTO" }
+  local o, s = info.own, info.shooter
+  pcall(trigger.action.lineToAll, -1, nid(), { x = s.x, y = 0, z = s.z }, { x = o.x, y = 0, z = o.z }, { 1, 0, 0, 0.8 }, 2, true)
+  circle(o.x, o.z, info.tune.ringMin, { 1, 1, 1, 0.8 }, { 0, 0, 0, 0 }, 2)
+  circle(o.x, o.z, info.tune.ringMax, { 1, 1, 1, 0.8 }, { 0, 0, 0, 0 }, 2)
+  circle(o.x, o.z, 12, { 1, 1, 1, 1 }, { 1, 1, 1, 0.5 }, 1)
+  text(o.x + 15, o.z, gName, { 1, 1, 1, 1 }, 14)
+  circle(s.x, s.z, 25, { 1, 0, 0, 1 }, { 1, 0, 0, 0.5 }, 1)
+  text(s.x + 30, s.z, "NEMICO", { 1, 0.3, 0.3, 1 }, 14)
+  for i, c in ipairs(info.cands) do
+    local col = colors[c.why] or colors.surface
+    circle(c.x, c.z, 8, col, { col[1], col[2], col[3], 0.6 }, 1)
+    local txt = i .. " " .. (labels[c.why] or c.why)
+    if c.why == "slope" and c.slope then
+      txt = txt .. " " .. math.floor(c.slope) .. "gr"
+    elseif c.why == "surface" and c.st then
+      txt = txt .. " tipo " .. tostring(c.st)
+    end
+    text(c.x + 10, c.z, txt, col, 10)
+  end
+  if info.chosen then
+    circle(info.chosen.x, info.chosen.z, 20, { 0, 1, 0, 1 }, { 0, 1, 0, 0.3 }, 1)
+    text(info.chosen.x + 25, info.chosen.z, gName .. ": SCELTO", { 0, 1, 0, 1 }, 16)
+  end
+  dbgExpire(gName, ids)
+end
+
+local function ac_coverTerrain(group, ownPos, tgtPos, resume, sa, skill) -- this will make the group move to a nearby point that the shooter can't see, because of the terrain relief
+  -- group is the group subject of the action
+  -- ownPos is the position of the unit that has been hit, tgtPos is the position of the shooter
+  -- resume is a boolean. If true, after some time the group will resume it's previous condition, else no.
+  -- sa is the SA table passed from the group DB (not used here)
+
+  -- tuning values
+  local ringMin = 100 -- m, minimum distance of the candidate points from the group
+  local ringMax = 1500 -- m, maximum distance of the candidate points from the group
+  local candidates = 32 -- number of candidate points that are evaluated
+  local eyeOwn = 2.5 -- m, height above ground used for the group side of the line of sight
+  local eyeShooter = 3 -- m, height above ground used for the shooter side of the line of sight
+  local maxSlope = 15 -- degrees, steeper candidate points are discarded
+  local noCloser = 20 -- m, a candidate point can't be closer to the shooter than the group is now, minus this value
+  local destRadius = 15 -- m, randomization of the final destination (kept small, the exact point matters)
+
+  -- optional overrides, used only by test scripts: AIEN.ctTune = {ringMin=, ringMax=, candidates=, maxSlope=, noCloser=}
+  if type(AIEN.ctTune) == "table" then
+    ringMin = tonumber(AIEN.ctTune.ringMin) or ringMin
+    ringMax = tonumber(AIEN.ctTune.ringMax) or ringMax
+    candidates = tonumber(AIEN.ctTune.candidates) or candidates
+    maxSlope = tonumber(AIEN.ctTune.maxSlope) or maxSlope
+    noCloser = tonumber(AIEN.ctTune.noCloser) or noCloser
+  end
+  -- optional test hook: AIEN.ctDebug(info) receives every candidate point with the reason it was kept or discarded. AIEN.ctDryRun = true: analyse only, nobody moves
+  local dbgRecords = {}
+  local function dbgReport(result, chosen)
+    if AIEN.config.markerDebug == true then
+      local okn, gName = pcall(function()
+        return group:getName()
+      end)
+      pcall(ctDrawMarks, okn and gName or "group", {
+        own = ownPos,
+        shooter = tgtPos,
+        cands = dbgRecords,
+        chosen = chosen,
+        tune = { ringMin = ringMin, ringMax = ringMax, candidates = candidates, maxSlope = maxSlope, noCloser = noCloser },
+      })
+    end
+    if type(AIEN.ctDebug) == "function" then
+      pcall(AIEN.ctDebug, {
+        own = ownPos,
+        shooter = tgtPos,
+        cands = dbgRecords,
+        chosen = chosen,
+        result = result,
+        tune = { ringMin = ringMin, ringMax = ringMax, candidates = candidates, maxSlope = maxSlope, noCloser = noCloser },
+      })
+    end
+  end
+
+  if AIEN.config.AIEN_debugProcessDetail then
+    env.info((tostring(ModuleName) .. ", ac_coverTerrain launched"))
+  end
+
+  if group and group:isExist() and ownPos and ownPos.x and ownPos.z and tgtPos and tgtPos.x and tgtPos.z then
+    -- max slope around a point, sampled in the 4 directions. land.getHeight wants a vec2 (x, y where y is the world z)
+    local function slopeAt(x, z, d)
+      local h0 = land.getHeight({ x = x, y = z })
+      local m = 0
+      for _, o in ipairs({ { d, 0 }, { -d, 0 }, { 0, d }, { 0, -d } }) do
+        local s = math.abs(math.deg(math.atan((land.getHeight({ x = x + o[1], y = z + o[2] }) - h0) / d)))
+        if s > m then
+          m = s
+        end
+      end
+      return m
+    end
+
+    local shooterEye = { x = tgtPos.x, y = land.getHeight({ x = tgtPos.x, y = tgtPos.z }) + eyeShooter, z = tgtPos.z }
+    local dOwn = getDist(ownPos, tgtPos)
+    local best = nil
+    local bestR = nil
+    local apiFailed = false
+
+    for i = 1, candidates do
+      local theta = 2 * math.pi * math.random()
+      local r = ringMin + (ringMax - ringMin) * math.random()
+      local cx = ownPos.x + math.cos(theta) * r
+      local cz = ownPos.z + math.sin(theta) * r
+
+      local rec = { x = cx, z = cz, r = r, why = "surface" } -- [CT] why: surface, closer, slope, visible, hidden
+      dbgRecords[#dbgRecords + 1] = rec
+      local st = land.getSurfaceType({ x = cx, y = cz })
+      rec.st = st
+      if st == 1 or st == 4 then -- land or road, same filter used elsewhere in this script
+        local cy = land.getHeight({ x = cx, y = cz })
+        local cand = { x = cx, y = cy, z = cz }
+        rec.y = cy
+
+        -- don't get closer to the shooter, and avoid steep terrain
+        if getDist(cand, tgtPos) < dOwn - noCloser then
+          rec.why = "closer"
+        else
+          local sl = slopeAt(cx, cz, 5)
+          rec.slope = sl
+          if sl > maxSlope then
+            rec.why = "slope"
+          else
+            local ok, visible = pcall(land.isVisible, shooterEye, { x = cx, y = cy + eyeOwn, z = cz })
+            if not ok then
+              apiFailed = true
+              break
+            end
+            if visible == false then
+              rec.why = "hidden"
+            else
+              rec.why = "visible"
+            end
+            -- keep the nearest point that the shooter can't see
+            if visible == false and (not bestR or r < bestR) then
+              best = cand
+              bestR = r
+            end
+          end
+        end
+      end
+    end
+
+    if apiFailed then
+      dbgReport("apiFailed", nil)
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", ac_coverTerrain return false, land.isVisible raised an error"))
+      end
+      return false
+    end
+
+    dbgReport(best and "found" or "none", best)
+
+    if best and AIEN.ctDryRun == true then
+      return true -- analysis only, no movement
+    end
+
+    if best then
+      local dest = best
+      local funcDoAction = function()
+        if group:isExist() then
+          moveToPoint(group, dest, destRadius, 1)
+        end
+      end
+
+      local delay = getReactionTime(skill)
+      timer.scheduleFunction(funcDoAction, nil, timer.getTime() + delay)
+
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", ac_coverTerrain group planned reaction, point at " .. tostring(math.floor(bestR)) .. " m"))
+      end
+
+      if resume then
+        -- check if there's a route to be followed once action end
+        local destination = nil
+        local points = getMEroute(group)
+        if points and #points > 1 then
+          local data = points[#points]
+          if data and type(data) == "table" then
+            destination = { x = data.x, y = land.getHeight({ x = data.x, y = data.y }), z = data.y }
+          end
+        end
+        if not destination then
+          destination = ownPos
+        end
+        local funcresumeRoute = function()
+          if group:isExist() then
+            if AIEN.config.AIEN_debugProcessDetail == true then
+              env.info((tostring(ModuleName) .. ", ac_coverTerrain group planning coming back to original destination"))
+            end
+            moveToPoint(group, destination, 200, 10)
+          end
+        end
+        timer.scheduleFunction(funcresumeRoute, nil, timer.getTime() + aie_random(420, 900))
+      end
+
+      return true
+    else
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", ac_coverTerrain return false, no hidden point found"))
+      end
+      return false
+    end
+  else
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info((tostring(ModuleName) .. ", ac_coverTerrain return false due to missing variable"))
+    end
+    return false
+  end
+end
+-- [CT-END]
+
+-- [ES-BEGIN] ac_evadeSoft, added on branch claude/aien-work. Unarmed vehicles (class LOGI) drive away from the shooter, preferably along a road. To remove it: delete this block, the [13] entry in reactionsDb and the "[ES]" lines in event_hit. Search for "[ES" to find all of them.
+local function ac_evadeSoft(group, ownPos, tgtPos, resume, sa, skill) -- this will make the group to run away from the shooter, on a road if there is one close
+  -- group is the group subject of the action
+  -- ownPos is the position of the unit that has been hit, tgtPos is the position of the shooter
+  -- resume is a boolean. If true, after some time the group will resume it's previous condition, else no.
+  -- sa is the SA table passed from the group DB (not used here)
+
+  local fleeDist = AIEN.config.rndFleeDistance * 0.75 -- m, wanted distance from the current position
+
+  if AIEN.config.AIEN_debugProcessDetail then
+    env.info((tostring(ModuleName) .. ", ac_evadeSoft launched"))
+  end
+
+  if group and group:isExist() and ownPos and ownPos.x and ownPos.z and tgtPos and tgtPos.x and tgtPos.z then
+    local dest, onRoad = getAwayPoint(ownPos, tgtPos, fleeDist, true)
+
+    if dest then
+      local funcDoAction = function()
+        if group:isExist() then
+          moveToPoint(group, dest, 60, 1, onRoad)
+        end
+      end
+      local delay = getReactionTime(skill)
+      timer.scheduleFunction(funcDoAction, nil, timer.getTime() + delay)
+
+      if AIEN.config.markerDebug == true then
+        local okn, gName = pcall(function()
+          return group:getName()
+        end)
+        local col = onRoad and { 0, 1, 0, 1 } or { 1, 1, 1, 1 }
+        pcall(dbgDrawShapes, okn and gName or "group", {
+          { t = "line", a = ownPos, b = dest, c = { 1, 0.9, 0, 1 } },
+          { t = "line", a = tgtPos, b = ownPos, c = { 1, 0, 0, 0.8 }, lt = 2 },
+          { t = "circle", p = dest, r = 40, c = col },
+          { t = "text", p = { x = dest.x + 45, z = dest.z }, s = onRoad and "FUGA (strada)" or "FUGA (fuori strada)", c = col },
+          { t = "circle", p = tgtPos, r = 25, c = { 1, 0, 0, 1 } },
+        })
+      end
+
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", ac_evadeSoft group planned reaction, on road " .. tostring(onRoad)))
+      end
+
+      if resume then
+        local destination = nil
+        local points = getMEroute(group)
+        if points and #points > 1 then
+          local data = points[#points]
+          if data and type(data) == "table" then
+            destination = { x = data.x, y = land.getHeight({ x = data.x, y = data.y }), z = data.y }
+          end
+        end
+        if not destination then
+          destination = ownPos
+        end
+        local funcresumeRoute = function()
+          if group:isExist() then
+            moveToPoint(group, destination, 200, 10)
+          end
+        end
+        timer.scheduleFunction(funcresumeRoute, nil, timer.getTime() + aie_random(600, 900))
+      end
+
+      return true
+    else
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", ac_evadeSoft return false, no valid point found"))
+      end
+      return false
+    end
+  else
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info((tostring(ModuleName) .. ", ac_evadeSoft return false due to missing variable"))
+    end
+    return false
+  end
+end
+-- [ES-END]
+
+-- [RT-BEGIN] ac_retreat, added on branch claude/aien-work. The group pulls back (to its mission starting point, or away from the shooter) when low on ammo or with heavy losses. To remove it: delete this block, the [12] entry in reactionsDb and the "[RT]" lines in event_hit. Search for "[RT" to find all of them.
+local function ac_retreat(group, ownPos, tgtPos, resume, sa, skill) -- this will make the group to fall back to the rear, whatever the reason (the condition low ammo / losses is checked in event_hit)
+  -- group is the group subject of the action
+  -- ownPos is the position of the unit that has been hit, tgtPos is the position of the shooter
+  -- resume is a boolean. If true, after some time the group will resume it's previous condition, else no (this action uses false: the group stays in the rear)
+  -- sa is the SA table passed from the group DB (not used here)
+
+  local minStartDist = 1000 -- m, the starting point of the ME route is used only if it is farther than this from the group
+  local fleeDist = AIEN.config.rndFleeDistance * 1.2 -- m, distance used when there is no good starting point
+
+  if AIEN.config.AIEN_debugProcessDetail then
+    env.info((tostring(ModuleName) .. ", ac_retreat launched"))
+  end
+
+  if group and group:isExist() and ownPos and ownPos.x and ownPos.z and tgtPos and tgtPos.x and tgtPos.z then
+    local dest = nil
+    local kind = "away"
+
+    -- first choice: where the group started, if it is far enough and not nearer to the shooter than the group is now
+    local points = getMEroute(group)
+    if points and points[1] and type(points[1]) == "table" and points[1].x and points[1].y then
+      local sp = { x = points[1].x, y = land.getHeight({ x = points[1].x, y = points[1].y }), z = points[1].y }
+      if getDist(sp, ownPos) > minStartDist and getDist(sp, tgtPos) >= getDist(ownPos, tgtPos) then
+        dest = sp
+        kind = "start"
+      end
+    end
+    -- second choice: away from the shooter
+    if not dest then
+      dest = getAwayPoint(ownPos, tgtPos, fleeDist, true)
+    end
+
+    if dest then
+      local funcDoAction = function()
+        if group:isExist() then
+          moveToPoint(group, dest, AIEN.config.repositionDistance * 0.5, 1, false)
+        end
+      end
+      local delay = getReactionTime(skill)
+      timer.scheduleFunction(funcDoAction, nil, timer.getTime() + delay)
+
+      if AIEN.config.markerDebug == true then
+        local okn, gName = pcall(function()
+          return group:getName()
+        end)
+        local col = (kind == "start") and { 0, 1, 1, 1 } or { 1, 1, 1, 1 }
+        pcall(dbgDrawShapes, okn and gName or "group", {
+          { t = "line", a = ownPos, b = dest, c = { 1, 0.9, 0, 1 } },
+          { t = "line", a = tgtPos, b = ownPos, c = { 1, 0, 0, 0.8 }, lt = 2 },
+          { t = "circle", p = dest, r = 40, c = col },
+          {
+            t = "text",
+            p = { x = dest.x + 45, z = dest.z },
+            s = (kind == "start") and "RITIRATA (punto di partenza)" or "RITIRATA (lontano dal nemico)",
+            c = col,
+          },
+          { t = "circle", p = tgtPos, r = 25, c = { 1, 0, 0, 1 } },
+        })
+      end
+
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", ac_retreat group planned reaction, destination: " .. kind))
+      end
+
+      if resume then
+        -- not used by default (reactionsDb has resume = false for this action), kept for consistency with the other reactions
+        local funcresumeRoute = function()
+          if group:isExist() then
+            moveToPoint(group, ownPos, 200, 10)
+          end
+        end
+        timer.scheduleFunction(funcresumeRoute, nil, timer.getTime() + aie_random(900, 1200))
+      end
+
+      return true
+    else
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", ac_retreat return false, no valid point found"))
+      end
+      return false
+    end
+  else
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info((tostring(ModuleName) .. ", ac_retreat return false due to missing variable"))
+    end
+    return false
+  end
+end
+-- [RT-END]
+
+-- [FL-BEGIN] ac_flank, added on branch claude/aien-work. Instead of driving straight at the shooter (ac_attack), the group first moves sideways, 60-90 degrees off the line to the shooter, then engages. To remove it: delete this block, the [14] entry in reactionsDb and the "[FL]" line in event_hit. Search for "[FL" to find all of them.
+local function ac_flank(group, ownPos, tgtPos, resume, sa, skill) -- this will make the group to move to a side point and then run toward the shooting enemy and open fire
+  -- group is the group subject of the action
+  -- ownPos is the position of the unit that has been hit, tgtPos is the position of the shooter
+  -- resume is a boolean. If true, after some time the group will resume it's previous condition, else no.
+  -- sa is the SA table passed from the group DB (not used here)
+
+  local angMin = 60 -- degrees, minimum angle between the line to the shooter and the side move
+  local angMax = 90 -- degrees, maximum angle
+  local legMin = 400 -- m, minimum length of the side move
+  local legMax = 1500 -- m, maximum length of the side move
+  local minDist = 500 -- m, closer shooters are not flanked, the group is already in the fight
+  local arriveDist = 150 -- m, the side point counts as reached within this distance
+  local pollEvery = 10 -- s, how often the arrival is checked
+  local stageMax = 420 -- s, after this time the second stage starts anyway
+
+  if AIEN.config.AIEN_debugProcessDetail then
+    env.info((tostring(ModuleName) .. ", ac_flank launched"))
+  end
+
+  if group and group:isExist() and ownPos and ownPos.x and ownPos.z and tgtPos and tgtPos.x and tgtPos.z then
+    local dist = getDist(ownPos, tgtPos)
+    if dist < minDist then
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", ac_flank return false, shooter too close to flank it"))
+      end
+      return false
+    end
+
+    -- same safety check of ac_attack
+    local enemyForce = getEnemyStrInrange(group:getCoalition(), tgtPos, 8000)
+    if enemyForce and enemyForce > 20 then
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", ac_flank enemy seems too strong for 1 group, abort action"))
+      end
+      return false
+    end
+
+    -- side point: from the group, along the direction to the shooter rotated by 60-90 degrees, on a random side. The other side is tried if the first is not valid land.
+    local dx = (tgtPos.x - ownPos.x) / dist
+    local dz = (tgtPos.z - ownPos.z) / dist
+    local leg = math.min(legMax, math.max(legMin, dist * 0.6))
+    local ang = math.rad(angMin + (angMax - angMin) * math.random())
+    local side = 1
+    if math.random() < 0.5 then
+      side = -1
+    end
+    local fp = nil
+    for _ = 1, 2 do
+      local ca, sa2 = math.cos(ang * side), math.sin(ang * side)
+      local rx = dx * ca - dz * sa2
+      local rz = dx * sa2 + dz * ca
+      local x = ownPos.x + rx * leg
+      local z = ownPos.z + rz * leg
+      local st = land.getSurfaceType({ x = x, y = z })
+      if st == 1 or st == 4 then
+        fp = { x = x, y = land.getHeight({ x = x, y = z }), z = z }
+        break
+      end
+      side = -side
+    end
+
+    if not fp then
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", ac_flank return false, no valid side point on either side"))
+      end
+      return false
+    end
+
+    -- stage 2: attack, same movement of ac_attack
+    local function stage2()
+      if group:isExist() then
+        local speed = 10
+        if AIEN.config.dismount == true then
+          local deployed = groupDeployTroop(group, false, tgtPos)
+          if deployed == true then
+            speed = 4
+          end
+        end
+        moveToPoint(group, tgtPos, 300, 500, false, "cone", nil, nil, nil, speed)
+        groupGoShoot(group)
+        if AIEN.config.AIEN_debugProcessDetail == true then
+          env.info((tostring(ModuleName) .. ", ac_flank stage 2, attacking"))
+        end
+      end
+    end
+
+    -- stage 1: move to the side point, then wait for the arrival (or the time limit) and go to stage 2
+    local t0 = timer.getTime()
+    local function poll(_, time)
+      if not group:isExist() then
+        return nil
+      end
+      local u = group:getUnit(1)
+      local arrived = false
+      if u and u:isExist() then
+        local p = u:getPoint()
+        arrived = getDist(p, fp) < arriveDist
+      end
+      if arrived or (timer.getTime() - t0) > stageMax then
+        stage2()
+        return nil
+      end
+      return time + pollEvery
+    end
+    local funcDoAction = function()
+      if group:isExist() then
+        moveToPoint(group, fp, 60, 1, false)
+        t0 = timer.getTime()
+        timer.scheduleFunction(poll, nil, timer.getTime() + pollEvery)
+      end
+    end
+    local delay = getReactionTime(skill)
+    timer.scheduleFunction(funcDoAction, nil, timer.getTime() + delay)
+    groupGoShoot(group)
+
+    if AIEN.config.markerDebug == true then
+      local okn, gName = pcall(function()
+        return group:getName()
+      end)
+      pcall(dbgDrawShapes, okn and gName or "group", {
+        { t = "line", a = ownPos, b = fp, c = { 1, 0.9, 0, 1 } },
+        { t = "line", a = fp, b = tgtPos, c = { 1, 0.55, 0, 1 }, lt = 2 },
+        { t = "circle", p = fp, r = 40, c = { 1, 0.9, 0, 1 } },
+        { t = "text", p = { x = fp.x + 45, z = fp.z }, s = "AGGIRAMENTO (punto laterale)", c = { 1, 0.9, 0, 1 } },
+        { t = "circle", p = tgtPos, r = 25, c = { 1, 0, 0, 1 } },
+      })
+    end
+
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info(
+        (tostring(ModuleName) .. ", ac_flank group planned reaction, side point at " .. tostring(math.floor(getDist(ownPos, fp))) .. " m")
+      )
+    end
+
+    if resume then
+      local destination = nil
+      local points = getMEroute(group)
+      if points and #points > 1 then
+        local data = points[#points]
+        if data and type(data) == "table" then
+          destination = { x = data.x, y = land.getHeight({ x = data.x, y = data.y }), z = data.y }
+        end
+      end
+      if not destination then
+        destination = ownPos
+      end
+      local funcresumeRoute = function()
+        if group:isExist() then
+          moveToPoint(group, destination, 200, 10, false)
+        end
+      end
+      timer.scheduleFunction(funcresumeRoute, nil, timer.getTime() + aie_random(1200, 1500)) -- longer than ac_attack (900-1200): the flank takes more time
+    end
+
+    return true
+  else
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info((tostring(ModuleName) .. ", ac_flank return false due to missing variable"))
+    end
+    return false
+  end
+end
+-- [FL-END]
+
+-- [AS-BEGIN] air support, added on branch claude/aien-airsupport. Not a reaction: event_hit stores a request in airSupportDb, update_AIRSUPPORT (phase F of the main loop) serves it with airSupportSpawn. A group under attack by an armored ground shooter calls for two attack helicopters, that take off from the nearest airbase of the coalition
+-- (airdrome or FARP on the ground, not ships; between airSupportMinRange and airSupportMaxRange from the group) that has them in its warehouse, then hunt armored vehicles around the shooter and come back to land.
+-- The group task is "Ground Attack" (needed to allow the engage tasks, "Nothing" makes them ignored); the helicopters get "search and engage in zone" (EngageTargetsInZone) from a task point before the entry point, and at the hunting area an AttackGroup on the enemy group that fired, then an orbit.
+-- Loadout, first found: AIEN.config.airSupportPayloads[type], a helicopter of the same type placed in the mission, the asPayloads table below (light anti-armor presets of the Mission Editor), cannon only.
+-- It is OFF by default (AIEN.config.airsupport = false): it creates new groups in the mission. To remove it: delete this block, update_AIRSUPPORT, the phase F lines in changePhase/performPhaseCycle, the "[AS]" block in event_hit, AIEN_testAirSupport and the airsupport/airSupport* lines in the config area. Search for "[AS" to find all of them.
+local airSupportSpawn
+do
+  -- countries that fly eastern helicopters (Mi-xx, Ka-xx); every other country gets western ones (AH-xx, OH-xx, SA342...). Helicopters of the other family are never picked.
+  local asEast = {}
+  for _, n in ipairs({
+    "RUSSIA",
+    "UKRAINE",
+    "BELARUS",
+    "ABKHAZIA",
+    "SOUTH_OSETIA",
+    "GEORGIA",
+    "KAZAKHSTAN",
+    "CHINA",
+    "SYRIA",
+    "IRAN",
+    "IRAQ",
+    "NORTH_KOREA",
+    "INSURGENTS",
+    "CUBA",
+    "SERBIA",
+    "BULGARIA",
+    "CZECH_REPUBLIC",
+    "HUNGARY",
+    "SLOVAKIA",
+    "POLAND",
+  }) do
+    if country and country.id and country.id[n] then
+      asEast[country.id[n]] = true
+    end
+  end
+  -- preference between the helicopters available in the warehouse (higher = preferred), unknown types get 3
+  local asRank = {
+    ["Mi-28N"] = 10,
+    ["AH-64D_BLK_II"] = 10,
+    ["Ka-50_3"] = 9,
+    ["Ka-50"] = 8,
+    ["AH-64A"] = 8,
+    ["Mi-24P"] = 7,
+    ["AH-1W"] = 7,
+    ["Mi-24V"] = 6,
+    ["SA342M"] = 5,
+    ["OH-58D"] = 4,
+  }
+  -- used when the warehouse is not checked or is unlimited for aircraft: the helicopter types to try (types not installed in DCS are skipped)
+  local asFallback =
+    { east = { "Mi-28N", "Ka-50_3", "Ka-50", "Mi-24P", "Mi-24V" }, west = { "AH-64D_BLK_II", "AH-64D", "AH-1W", "AH-64A", "SA342M" } }
+
+  -- light anti-armor loadouts, generated from the Mission Editor presets (db_planes.lua dump of DCS). Pylon CLSIDs are the real ones of the preset; some presets are reduced to fewer pylons.
+  -- AH-64 and Mi-28N: max 8 ATGM. gun = 100 (%), fuel/flare/chaff/ammo_type from the standard loadout of the type.
+  local asPayloads = {
+    ["Mi-28N"] = { -- 8x9M120 on pylon 1 + 20xS-8 pod on pylon 4 to balance it (from the presets "16x9M120, 40xS-8" and "80xS-8")
+      pylons = {
+        [1] = { CLSID = "{CHAP_8x9M120_Ataka_V}" }, -- weapons.missiles.Ataka_9M120
+        [4] = { CLSID = "{6A4B9E69-64FE-439a-9163-3A87FB6A4D81}" }, -- weapons.nurs.C_8
+      },
+      fuel = 1500,
+      flare = 128,
+      chaff = 64,
+      gun = 100,
+      ammo_type = 3,
+    },
+    ["AH-64D_BLK_II"] = { -- 2 * M261: M151 (6PD), 2 * Hellfire station: 4*AGM-114K (reduced: pylons 2,3,5,6)
+      pylons = {
+        [2] = { CLSID = "{88D18A5E-99C8-4B04-B40B-1C02F2018B6E}" }, -- weapons.missiles.AGM_114K
+        [3] = { CLSID = "{88D18A5E-99C8-4B04-B40B-1C02F2018B6E}" }, -- weapons.missiles.AGM_114K
+        [5] = { CLSID = "{IAFS_ComboPak_100}" }, -- weapons.droptanks.{IAFS_ComboPak_100}
+        [6] = { CLSID = "{AN_APG_78}" }, -- weapons.containers.ah-64d_radar
+      },
+      fuel = 1140,
+      flare = 60,
+      chaff = 30,
+      gun = 100,
+      ammo_type = 1,
+    },
+    ["AH-64D"] = { -- 8xAGM-114
+      pylons = {
+        [1] = { CLSID = "{88D18A5E-99C8-4B04-B40B-1C02F2018B6E}" }, -- weapons.missiles.AGM_114K
+        [4] = { CLSID = "{88D18A5E-99C8-4B04-B40B-1C02F2018B6E}" }, -- weapons.missiles.AGM_114K
+      },
+      fuel = 1157,
+      flare = 30,
+      chaff = 30,
+      gun = 100,
+    },
+    ["AH-64A"] = { -- 8xAGM-114
+      pylons = {
+        [1] = { CLSID = "{88D18A5E-99C8-4B04-B40B-1C02F2018B6E}" }, -- weapons.missiles.AGM_114K
+        [4] = { CLSID = "{88D18A5E-99C8-4B04-B40B-1C02F2018B6E}" }, -- weapons.missiles.AGM_114K
+      },
+      fuel = 1157,
+      flare = 30,
+      chaff = 30,
+      gun = 100,
+    },
+    ["Ka-50_3"] = { -- 12x9A4172, 40xS-8KOM, 4xIgla (reduced: pylons 1,4)
+      pylons = {
+        [1] = { CLSID = "{A6FD14D3-6D30-4C85-88A7-8D17BEE120E2}" }, -- weapons.missiles.Vikhr_M
+        [4] = { CLSID = "{A6FD14D3-6D30-4C85-88A7-8D17BEE120E2}" }, -- weapons.missiles.Vikhr_M
+      },
+      fuel = 1450,
+      flare = 128,
+      chaff = 0,
+      gun = 100,
+    },
+    ["Ka-50"] = { -- 12x9A4172
+      pylons = {
+        [1] = { CLSID = "{A6FD14D3-6D30-4C85-88A7-8D17BEE120E2}" }, -- weapons.missiles.Vikhr_M
+        [4] = { CLSID = "{A6FD14D3-6D30-4C85-88A7-8D17BEE120E2}" }, -- weapons.missiles.Vikhr_M
+      },
+      fuel = 1450,
+      flare = 128,
+      chaff = 0,
+      gun = 100,
+    },
+    ["Mi-24P"] = { -- 2xB8V20 ( S-8KOM)+4xATGM 9M114
+      pylons = {
+        [1] = { CLSID = "{B919B0F4-7C25-455E-9A02-CEA51DB895E3}" }, -- weapons.missiles.AT_6
+        [3] = { CLSID = "{6A4B9E69-64FE-439a-9163-3A87FB6A4D81}" }, -- weapons.nurs.C_8
+        [4] = { CLSID = "{6A4B9E69-64FE-439a-9163-3A87FB6A4D81}" }, -- weapons.nurs.C_8
+        [6] = { CLSID = "{B919B0F4-7C25-455E-9A02-CEA51DB895E3}" }, -- weapons.missiles.AT_6
+      },
+      fuel = 1701,
+      flare = 192,
+      chaff = 0,
+      gun = 100,
+      ammo_type = 1,
+    },
+    ["Mi-24V"] = { -- 4x9M114
+      pylons = {
+        [1] = { CLSID = "{B919B0F4-7C25-455E-9A02-CEA51DB895E3}" }, -- weapons.missiles.AT_6
+        [6] = { CLSID = "{B919B0F4-7C25-455E-9A02-CEA51DB895E3}" }, -- weapons.missiles.AT_6
+      },
+      fuel = 1704,
+      flare = 192,
+      chaff = 0,
+      gun = 100,
+    },
+    ["AH-1W"] = { -- 8xBGM-71
+      pylons = {
+        [1] = { CLSID = "{3EA17AB0-A805-4D9E-8732-4CE00CB00F17}" }, -- weapons.missiles.TOW
+        [4] = { CLSID = "{3EA17AB0-A805-4D9E-8732-4CE00CB00F17}" }, -- weapons.missiles.TOW
+      },
+      fuel = 1250,
+      flare = 30,
+      chaff = 30,
+      gun = 100,
+    },
+    ["SA342M"] = { -- 2x HOT3, IR Deflector, Sand Filter
+      pylons = {
+        [1] = { CLSID = "{HOT3_R1_M}" }, -- weapons.missiles.HOT3_MBDA
+        [2] = { CLSID = "{HOT3_L1_M}" }, -- weapons.missiles.HOT3_MBDA
+        [3] = { CLSID = "FAS}" }, -- nil
+        [4] = { CLSID = "{IR_Deflector}" }, -- weapons.containers.IRDeflector
+      },
+      fuel = 416.33,
+      flare = 32,
+      chaff = 0,
+      gun = 100,
+    },
+    ["OH58D"] = { -- 2x Hellfire, Gun
+      pylons = {
+        [1] = { CLSID = "OH58D_M3P_L500" }, -- weapons.containers.{CHAP_HMP400LC}
+        [5] = { CLSID = "OH58D_AGM_114_R" }, -- weapons.missiles.AGM_114K
+      },
+      fuel = 333.69,
+      flare = 30,
+      chaff = 0,
+      gun = 100,
+    },
+    ["OH-58D"] = { -- 4xAGM-114
+      pylons = {
+        [1] = { CLSID = "AGM114x2_OH_58" }, -- weapons.missiles.AGM_114K
+        [2] = { CLSID = "AGM114x2_OH_58" }, -- weapons.missiles.AGM_114K
+      },
+      fuel = 454,
+      flare = 30,
+      chaff = 30,
+      gun = 100,
+    },
+  }
+
+  local function family(typeName)
+    if string.match(typeName, "^Mi%-") or string.match(typeName, "^Ka%-") then
+      return "east"
+    end
+    return "west"
+  end
+
+  -- attack helicopter types in a warehouse inventory, with at least 2 available, only of the family of the country, best first
+  local function isAttackHeli(tn) -- true if DCS knows the type as an attack helicopter. If the check itself is not possible, the type is accepted
+    if type(Unit.getDescByName) ~= "function" then
+      return true
+    end
+    local okd, desc = pcall(Unit.getDescByName, tn)
+    return okd and type(desc) == "table" and type(desc.attributes) == "table" and desc.attributes["Attack helicopters"] and true or false
+  end
+
+  local function heliTypes(inv, countryId, unlimited)
+    local fam = asEast[countryId] and "east" or "west"
+    local out = {}
+    if AIEN.config.airSupportNeedWarehouse == false or unlimited == true then
+      for _, tn in ipairs(asFallback[fam]) do
+        if isAttackHeli(tn) then
+          out[#out + 1] = { t = tn, n = 1000000, r = asRank[tn] or 3 }
+        end
+      end
+    elseif inv and type(inv.aircraft) == "table" then
+      for tn, cnt in pairs(inv.aircraft) do
+        if type(tn) == "string" and type(cnt) == "number" and cnt >= 2 and family(tn) == fam and isAttackHeli(tn) then
+          out[#out + 1] = { t = tn, n = cnt, r = asRank[tn] or 3 }
+        end
+      end
+    end
+    table.sort(out, function(a, b)
+      return a.r > b.r
+    end)
+    return out
+  end
+
+  -- unlimitedAircrafts flag of a base in the mission "warehouses" file: true, false, or nil when it can't be read
+  local function whUnlimited(e)
+    local ok, r = pcall(function()
+      local W = env.warehouses
+      if type(W) ~= "table" then
+        return nil
+      end
+      local t = e.helipad and W.warehouses or W.airports
+      local rec = type(t) == "table" and t[e.ab:getID()]
+      if type(rec) == "table" then
+        return rec.unlimitedAircrafts
+      end
+      return nil
+    end)
+    if ok then
+      return r
+    end
+    return nil
+  end
+
+  -- weapons loadout: DCS needs it in the group table, so it is copied from a helicopter of the same type that is already in the mission file (same coalition first)
+  local function findPayload(typeName, coaName)
+    local other = nil
+    if env.mission and env.mission.coalition then
+      for coa_name, coa_data in pairs(env.mission.coalition) do
+        if type(coa_data) == "table" and type(coa_data.country) == "table" then
+          for _, cd in pairs(coa_data.country) do
+            if type(cd) == "table" and type(cd.helicopter) == "table" and type(cd.helicopter.group) == "table" then
+              for _, gd in pairs(cd.helicopter.group) do
+                for _, ud in pairs(gd.units or {}) do
+                  if
+                    ud.type == typeName
+                    and type(ud.payload) == "table"
+                    and type(ud.payload.pylons) == "table"
+                    and next(ud.payload.pylons)
+                  then
+                    if coa_name == coaName then
+                      return ud.payload
+                    end
+                    other = other or ud.payload
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+    return other
+  end
+
+  airSupportSpawn = function(group, ownPos, tgtPos, tgtGroupId) -- this will call for 2 attack helicopters from the nearest suitable airbase. Returns true if they are spawned; the reason is in AIEN.airSupportLastReason. tgtGroupId (optional): id of the enemy group that fired, attacked directly
+    -- group is the group subject of the action
+    -- ownPos is the position of the unit that has been hit, tgtPos is the position of the shooter (the helicopters hunt armored vehicles around it)
+    local cfg = AIEN.config
+    AIEN.airSupportState = AIEN.airSupportState or { last = {}, active = {}, counter = 0 }
+    local st = AIEN.airSupportState
+    local force = (AIEN.airSupportTestForce == true) -- test only: ignores cooldown and maximum active missions
+
+    local function fail(reason)
+      AIEN.airSupportLastReason = reason
+      if cfg.AIEN_debugProcessDetail == true then
+        env.info((tostring(ModuleName) .. ", airSupportSpawn return false: " .. tostring(reason)))
+      end
+      return false
+    end
+
+    if not (group and group:isExist() and ownPos and ownPos.x and ownPos.z and tgtPos and tgtPos.x and tgtPos.z) then
+      return fail("missing variables")
+    end
+
+    local coa = group:getCoalition()
+    local coaName = (coa == coalition.side.RED) and "red" or "blue"
+    local now = timer.getTime()
+    -- radius of the hunting area around the shooter: a new random value every time
+    local zoneRadius = math.floor(cfg.airSupportZoneRadiusMin + math.random() * (cfg.airSupportZoneRadiusMax - cfg.airSupportZoneRadiusMin))
+
+    -- forget the finished missions
+    local alive = {}
+    for _, gn in ipairs(st.active[coa] or {}) do
+      local g = Group.getByName(gn)
+      if g and g:isExist() then
+        alive[#alive + 1] = gn
+      end
+    end
+    st.active[coa] = alive
+    if not force then
+      if st.last[coa] and (now - st.last[coa]) < cfg.airSupportCooldown then
+        return fail("cooldown, next request possible in " .. tostring(math.floor(cfg.airSupportCooldown - (now - st.last[coa]))) .. " s")
+      end
+      if #alive >= cfg.airSupportMaxActive then
+        return fail("already " .. tostring(#alive) .. " air support missions active for this coalition")
+      end
+    end
+
+    -- countries to try: the one of the group under attack first, then the other ones of the coalition
+    local hitCountry = nil
+    local okc, cid = pcall(function()
+      return group:getUnit(1):getCountry()
+    end)
+    if okc and cid then
+      hitCountry = cid
+    end
+    local countries = {}
+    if hitCountry then
+      countries[1] = hitCountry
+    end
+    local okl, clist = pcall(coalition.getCountries, coa)
+    if okl and type(clist) == "table" then
+      for _, c in ipairs(clist) do
+        if c ~= hitCountry then
+          countries[#countries + 1] = c
+        end
+      end
+    end
+    if #countries == 0 then
+      return fail("no country found for the coalition")
+    end
+
+    -- airbases of the coalition, nearest first
+    local okb, bases = pcall(coalition.getAirbases, coa)
+    if not okb or type(bases) ~= "table" then
+      bases = {}
+    end
+    local nOwn = #bases
+    -- neutral airbases too, when allowed (always during the F10 tests)
+    if cfg.airSupportUseNeutralBases == true or force then
+      local okn, nb = pcall(coalition.getAirbases, coalition.side.NEUTRAL)
+      if okn and type(nb) == "table" then
+        for _, ab in ipairs(nb) do
+          bases[#bases + 1] = ab
+        end
+      end
+    end
+    if #bases == 0 then
+      return fail(
+        "no airbase or FARP owned by the coalition (in the Mission Editor all of them are neutral or of the other side). Set airSupportUseNeutralBases = true to use the neutral ones"
+      )
+    end
+    local list = {}
+    local shapes = {}
+    for _, ab in ipairs(bases) do
+      if ab and ab:isExist() then
+        local pt = ab:getPoint()
+        local d = math.sqrt((pt.x - ownPos.x) ^ 2 + (pt.z - ownPos.z) ^ 2)
+        local desc = ab:getDesc()
+        local cat = desc and desc.category
+        local entry = { ab = ab, pt = pt, d = d, name = ab:getName(), neutral = (_ > nOwn) }
+        entry.helipad = (cat == 1) -- FARP on the ground: its waypoints use helipadId instead of airdromeId
+        if cat ~= nil and cat ~= 0 and cat ~= 1 then
+          entry.why = "non e' un aeroporto o un FARP (navi escluse)"
+        elseif d < cfg.airSupportMinRange then
+          entry.why = "troppo vicino (< " .. tostring(math.floor(cfg.airSupportMinRange / 1000)) .. " km)"
+        elseif d > cfg.airSupportMaxRange then
+          entry.why = "troppo lontano (> " .. tostring(math.floor(cfg.airSupportMaxRange / 1000)) .. " km)"
+        end
+        list[#list + 1] = entry
+      end
+    end
+    table.sort(list, function(a, b)
+      return a.d < b.d
+    end)
+
+    local chosen = nil
+    for _, e in ipairs(list) do
+      if not e.why and not chosen then
+        -- warehouse
+        local inv = nil
+        local unlimited = false
+        if cfg.airSupportNeedWarehouse ~= false then
+          local okw, wh = pcall(function()
+            return e.ab:getWarehouse()
+          end)
+          if okw and wh then
+            local oki, i = pcall(function()
+              return wh:getInventory()
+            end)
+            if oki and type(i) == "table" then
+              inv = i
+              e.wh = wh
+            end
+          end
+          -- no aircraft listed: the warehouse is unlimited (or can't be read). Only a warehouse that the mission file marks as limited is taken as really empty
+          local listed = inv and type(inv.aircraft) == "table" and next(inv.aircraft) ~= nil
+          if not listed and whUnlimited(e) ~= false then
+            unlimited = true
+          end
+        end
+        e.unlimited = unlimited
+        -- country and helicopter type
+        local pickC, pickT = nil, nil
+        for _, c in ipairs(countries) do
+          local types = heliTypes(inv, c, unlimited)
+          if #types > 0 then
+            pickC, pickT = c, types[1]
+            break
+          end
+        end
+        if not pickC then
+          e.why = "nessun elicottero d'attacco adatto in magazzino"
+        else
+          -- free parking spots: getParking(true) already returns only the free ones (the TO_AC field is not used)
+          local okp, park = pcall(function()
+            return e.ab:getParking(true)
+          end)
+          local spots = {}
+          local nPark = 0
+          if okp and type(park) == "table" then
+            for _, p in pairs(park) do
+              nPark = nPark + 1
+              if type(p) == "table" and p.vTerminalPos and p.Term_Index and #spots < 2 then
+                spots[#spots + 1] = p
+              end
+            end
+          end
+          -- a FARP that doesn't list enough spots: the helicopters start on the FARP position, 40 m apart, without a parking index
+          if #spots < 2 and e.helipad then
+            spots = {}
+            for k = 1, 2 do
+              spots[k] = { vTerminalPos = { x = e.pt.x + (k - 1) * 40, y = e.pt.y, z = e.pt.z } }
+            end
+            e.noParking = true
+          end
+          if #spots < 2 then
+            e.why = "meno di 2 parcheggi liberi (getParking ne ha restituiti " .. tostring(nPark) .. ")"
+          else
+            e.country, e.type, e.spots = pickC, pickT, spots
+            chosen = e
+          end
+        end
+      end
+    end
+
+    -- debug drawing: every airbase with the reason, the chosen one in green
+    if cfg.markerDebug == true then
+      for _, e in ipairs(list) do
+        if e == chosen or e.d <= cfg.airSupportMaxRange * 1.5 then -- far away bases are not drawn
+          local col = (e == chosen) and { 0, 1, 0.2, 1 } or { 1, 0.5, 0.5, 1 }
+          local label = (e == chosen)
+              and ("AIRSUPPORT: base scelta (" .. tostring(math.floor(e.d / 1000)) .. " km" .. (e.neutral and ", neutrale" or "") .. (e.unlimited and ", magazzino illimitato" or "") .. "), " .. tostring(
+                e.type.t
+              ) .. " x2")
+            or ("AIRSUPPORT: " .. tostring(e.name) .. ": " .. tostring(e.why or "ok"))
+          shapes[#shapes + 1] = { t = "circle", p = e.pt, r = 500, c = col }
+          shapes[#shapes + 1] = { t = "text", p = { x = e.pt.x + 550, z = e.pt.z }, s = label, c = col }
+        end
+      end
+      shapes[#shapes + 1] = { t = "circle", p = ownPos, r = 12, c = { 1, 1, 1, 1 } }
+      shapes[#shapes + 1] = { t = "circle", p = ownPos, r = cfg.airSupportMinRange, c = { 1, 1, 1, 0.8 }, nofill = true, lt = 2 }
+      shapes[#shapes + 1] = { t = "circle", p = ownPos, r = cfg.airSupportMaxRange, c = { 1, 1, 1, 0.8 }, nofill = true, lt = 2 }
+      shapes[#shapes + 1] = { t = "circle", p = tgtPos, r = zoneRadius, c = { 1, 0.3, 0.3, 1 }, nofill = true }
+      shapes[#shapes + 1] = {
+        t = "text",
+        p = { x = tgtPos.x + 60, z = tgtPos.z },
+        s = "AIRSUPPORT: zona di caccia ai mezzi corazzati (raggio " .. tostring(zoneRadius) .. " m)",
+        c = { 1, 0.3, 0.3, 1 },
+      }
+      if chosen then
+        shapes[#shapes + 1] = { t = "line", a = chosen.pt, b = tgtPos, c = { 0, 1, 0.2, 1 } }
+      end
+      pcall(dbgDrawShapes, "airSupport-" .. coaName, shapes)
+    end
+
+    if not chosen then
+      local why = {}
+      for _, e in ipairs(list) do
+        why[#why + 1] = tostring(e.name) .. ": " .. tostring(e.why or "?")
+      end
+      return fail("no suitable airbase. " .. table.concat(why, "; "))
+    end
+
+    -- the group
+    st.counter = st.counter + 1
+    local gName = "AIEN-AIR-" .. coaName .. "-" .. tostring(st.counter)
+    local typeName = chosen.type.t
+    -- loadout: kept simple on purpose. A copy of a loadout already in the mission file for the same helicopter type; if there is none (or anything goes wrong reading it, or airSupportCopyPayload is false) no loadout is set and DCS uses its own default for the type.
+    local payload = nil
+    local payloadSrc = "base"
+    -- 1) a loadout written by the mission designer in AIEN.config.airSupportPayloads[typeName]
+    if type(cfg.airSupportPayloads) == "table" and type(cfg.airSupportPayloads[typeName]) == "table" then
+      payload = cfg.airSupportPayloads[typeName]
+      payloadSrc = "config"
+    end
+    -- 2) a copy of a helicopter of the same type placed in the mission (a late activation group that is never activated is fine)
+    if not payload and cfg.airSupportCopyPayload ~= false then
+      local okpl, pl = pcall(findPayload, typeName, coaName)
+      if okpl and type(pl) == "table" then
+        payload = pl
+        payloadSrc = "mission"
+      end
+    end
+    -- 3) the light anti-armor loadout of the AIEN table (asPayloads)
+    if not payload and asPayloads[typeName] then
+      payload = asPayloads[typeName]
+      payloadSrc = "table"
+    end
+    -- 4) nothing found: no pylons, but full internal fuel and full gun ammo, so at least the cannon works
+    if not payload then
+      local fuel = 1500
+      local okd, desc = pcall(Unit.getDescByName, typeName)
+      if okd and type(desc) == "table" and type(desc.fuelMassMax) == "number" and desc.fuelMassMax > 0 then
+        fuel = desc.fuelMassMax
+      end
+      payload = { pylons = {}, fuel = fuel, flare = 0, chaff = 0, gun = 100 }
+    end
+    local units = {}
+    for i = 1, 2 do
+      local sp = chosen.spots[i]
+      local u = {
+        name = gName .. "-" .. tostring(i),
+        type = typeName,
+        x = sp.vTerminalPos.x,
+        y = sp.vTerminalPos.z,
+        alt = sp.vTerminalPos.y,
+        alt_type = "BARO",
+        speed = 0,
+        heading = 0,
+        skill = "High",
+        parking = sp.Term_Index, -- nil on a FARP without listed spots
+        onboard_num = string.format("%03d", st.counter * 10 + i),
+      }
+      if payload then
+        local okcp, cp = pcall(deepCopy, payload)
+        if okcp and type(cp) == "table" then
+          u.payload = cp
+        end
+      end
+      units[i] = u
+    end
+
+    local bx, bz = chosen.pt.x, chosen.pt.z
+    -- staging point: 5 km before the hunting zone, on the side of the base
+    local dxb, dzb = bx - tgtPos.x, bz - tgtPos.z
+    local lenb = math.max(1, math.sqrt(dxb * dxb + dzb * dzb))
+    local back = math.min(5000, lenb)
+    local sx, sz = tgtPos.x + dxb / lenb * back, tgtPos.z + dzb / lenb * back
+    -- task point: 5 km before the staging point (never beyond 90% of the way back to the base). Here the search and engage task starts
+    local back2 = math.min(back + 5000, lenb * 0.9)
+    if back2 < back then
+      back2 = back
+    end
+    local ex, ez = tgtPos.x + dxb / lenb * back2, tgtPos.z + dzb / lenb * back2
+    -- targets: armored vehicles first, then the other ground vehicles
+    local targetTypes = { "Armored vehicles", "Tanks", "IFV", "APC", "Ground vehicles" }
+    local engageTask = function(n)
+      return {
+        number = n,
+        auto = false,
+        enabled = true,
+        id = "EngageTargetsInZone",
+        params = {
+          x = tgtPos.x,
+          y = tgtPos.z,
+          point = { x = tgtPos.x, y = tgtPos.z },
+          zoneRadius = zoneRadius,
+          targetTypes = targetTypes,
+          priority = 0,
+        },
+      }
+    end
+    local orbitAlt = 150
+    pcall(function()
+      orbitAlt = land.getHeight({ x = tgtPos.x, y = tgtPos.z }) + 150
+    end)
+    local roeAction = {
+      number = 1,
+      auto = false,
+      enabled = true,
+      id = "WrappedAction",
+      params = { action = { id = "Option", params = { name = 0, value = 0 } } },
+    } -- ROE: weapons free
+    local points = {
+      {
+        type = "TakeOffParking",
+        action = "From Parking Area",
+        x = bx,
+        y = bz,
+        alt = chosen.spots[1].vTerminalPos.y,
+        alt_type = "BARO",
+        speed = 0,
+        ETA = 0,
+        ETA_locked = true,
+        formation_template = "",
+        task = { id = "ComboTask", params = { tasks = { roeAction } } },
+      },
+      {
+        -- task point: the search and engage task (en-route) starts here and stays active
+        type = "Turning Point",
+        action = "Turning Point",
+        x = ex,
+        y = ez,
+        alt = 60,
+        alt_type = "RADIO",
+        speed = 55,
+        ETA = 0,
+        ETA_locked = false,
+        formation_template = "",
+        task = { id = "ComboTask", params = { tasks = { engageTask(1) } } },
+      },
+      {
+        -- entry point, 5 km before the hunting area
+        type = "Turning Point",
+        action = "Turning Point",
+        x = sx,
+        y = sz,
+        alt = 60,
+        alt_type = "RADIO",
+        speed = 45,
+        ETA = 0,
+        ETA_locked = false,
+        formation_template = "",
+        task = { id = "ComboTask", params = { tasks = {} } },
+      },
+      {
+        -- hunting area: orbit over it for airSupportDuration (it keeps the helicopters there), the search and engage task stays active
+        type = "Turning Point",
+        action = "Turning Point",
+        x = tgtPos.x,
+        y = tgtPos.z,
+        alt = 60,
+        alt_type = "RADIO",
+        speed = 40,
+        ETA = 0,
+        ETA_locked = false,
+        formation_template = "",
+        task = {
+          id = "ComboTask",
+          params = {
+            tasks = {
+              engageTask(1),
+              {
+                number = 3,
+                auto = false,
+                enabled = true,
+                id = "ControlledTask",
+                params = {
+                  task = {
+                    id = "Orbit",
+                    params = { pattern = "Circle", point = { x = tgtPos.x, y = tgtPos.z }, altitude = orbitAlt, speed = 30 },
+                  },
+                  stopCondition = { duration = cfg.airSupportDuration },
+                },
+              },
+            },
+          },
+        },
+      },
+      {
+        type = "Land",
+        action = "Landing",
+        x = bx,
+        y = bz,
+        alt = chosen.spots[1].vTerminalPos.y,
+        alt_type = "BARO",
+        speed = 0,
+        ETA = 0,
+        ETA_locked = false,
+        formation_template = "",
+        task = { id = "ComboTask", params = { tasks = {} } },
+      },
+    }
+    -- the enemy group that fired: attacked directly at the hunting area, before the orbit
+    if tgtGroupId then
+      table.insert(
+        points[4].task.params.tasks,
+        2,
+        { number = 2, auto = false, enabled = true, id = "AttackGroup", params = { groupId = tgtGroupId } }
+      )
+    end
+    -- the base the waypoints refer to: airdromeId for an airbase, helipadId for a FARP
+    for _, wpi in ipairs({ 1, #points }) do
+      if chosen.helipad then
+        points[wpi].helipadId = chosen.ab:getID()
+      else
+        points[wpi].airdromeId = chosen.ab:getID()
+      end
+    end
+    local gTable = {
+      name = gName,
+      task = "Ground Attack",
+      hidden = false,
+      visible = false,
+      start_time = 0,
+      communication = true,
+      frequency = 124,
+      modulation = 0,
+      uncontrolled = false,
+      x = units[1].x,
+      y = units[1].y,
+      units = units,
+      route = { points = points },
+    }
+
+    local oka, err = pcall(coalition.addGroup, chosen.country, Group.Category.HELICOPTER, gTable)
+    local spawned = Group.getByName(gName)
+    if not oka or not spawned then
+      return fail("spawn failed: " .. tostring(err))
+    end
+
+    st.last[coa] = now
+    st.active[coa][#st.active[coa] + 1] = gName
+    AIEN.airSupportLastReason = "ok, "
+      .. gName
+      .. " ("
+      .. typeName
+      .. " x2, country "
+      .. tostring(chosen.country)
+      .. ") from "
+      .. tostring(chosen.name)
+      .. ", "
+      .. tostring(math.floor(chosen.d / 1000))
+      .. " km"
+      .. (
+        (payloadSrc == "config" and ", loadout from AIEN.config.airSupportPayloads")
+        or (payloadSrc == "mission" and ", loadout copied from the mission")
+        or (payloadSrc == "table" and ", light loadout of the AIEN table")
+        or ", ONLY CANNON: no loadout for this type in the mission (place a late activation "
+          .. typeName
+          .. " with weapons) or in AIEN.config.airSupportPayloads"
+      )
+
+    -- warehouse: take the two helicopters out, when the stock is limited and the API allows it
+    if chosen.wh and cfg.airSupportNeedWarehouse ~= false and not chosen.unlimited then
+      pcall(function()
+        local cnt = chosen.type.n
+        if type(chosen.wh.removeItem) == "function" then
+          chosen.wh:removeItem(typeName, 2)
+        elseif type(chosen.wh.setItem) == "function" and cnt <= 10000 then
+          chosen.wh:setItem(typeName, cnt - 2)
+        end
+      end)
+    end
+
+    if cfg.AIEN_debugProcessDetail == true then
+      env.info((tostring(ModuleName) .. ", airSupportSpawn " .. tostring(AIEN.airSupportLastReason)))
+    end
+    return true
+  end
+end
+-- [AS-END]
 
 -- summary tablem holds the "scoring model points" for each condition. This can be seen as a decision matrix for evaluate best reaction available.
 -- used for fast-filtering actions availability based on group leader skill.
 -- It basically is an array, where the actions are listed in order of complexity.
 -- This way, the skill could be converted into a number, and that number will became the maximum index available.
 -- The higher the skill, the higher the index, the higher the actions that could be evaluated
-local actionsDb = {
+local reactionsDb = {
   [1] = { -- ac_accelerate
     ["name"] = "ac_accelerate",
     ["ac_function"] = ac_accelerate,
     ["message"] = "",
     ["resume"] = true,
     ["w_cat"] = { -- weapon category
-      [0] = 0, -- shell
-      [1] = 1, -- missile
+      [0] = 2, -- shell
+      [1] = 2, -- missile
       [2] = 1, -- rocket
       [3] = 0, -- bomb
     },
@@ -6983,20 +12959,20 @@ local actionsDb = {
     ["message"] = "We're trying to escape fire%!",
     ["resume"] = true,
     ["w_cat"] = { -- weapon category
-      [0] = 0.3, -- shell
-      [1] = 2, -- missile
+      [0] = 0.45, -- shell
+      [1] = 2.5, -- missile
       [2] = 0.5, -- rocket
       [3] = 0, -- bomb
     },
     ["s_cat"] = { -- unit category
-      [0] = 2, -- airplane
-      [1] = 2.5, -- helicopter
-      [2] = 1, -- ground unit
+      [0] = 1, -- airplane
+      [1] = 1, -- helicopter
+      [2] = 0.5, -- ground unit
       [3] = 1.5, -- ship
       [4] = 0, -- structure
     },
     ["s_indirect"] = { -- unit category
-      [0] = 0, -- not an indirect fire unit
+      [0] = 0.5, -- not an indirect fire unit
       [1] = 0.5, -- is an indirect fire unit
     },
     ["s_close"] = { -- shooter is within wpn range
@@ -7004,8 +12980,8 @@ local actionsDb = {
       [1] = 0, -- close
     },
     ["s_fireMis"] = { -- shooter position and speed
-      [0] = 2, -- detailed shooter position not known
-      [1] = 0, -- detailed shooter position known
+      [0] = 0, -- detailed shooter position not known
+      [1] = 1, -- detailed shooter position known
     },
     ["o_cls"] = {
       ["MBT"] = 1.5,
@@ -7025,22 +13001,22 @@ local actionsDb = {
       ["UNKN"] = 0.1,
     },
     ["s_cls"] = {
-      ["MBT"] = 1.7,
-      ["ATGM"] = 1.6,
+      ["MBT"] = 1.3,
+      ["ATGM"] = 0.5,
       ["MLRS"] = 1.3,
-      ["ARTY"] = 1,
-      ["MISSILE"] = 0.5,
+      ["ARTY"] = 0.3,
+      ["MISSILE"] = 0.2,
       ["MANPADS"] = 0,
       ["SHORAD"] = 0,
       ["AAA"] = 0,
       ["SAM"] = 0,
-      ["IFV"] = 1.4,
+      ["IFV"] = 0.7,
       ["APC"] = 0.9,
       ["RECCE"] = 0.3,
       ["LOGI"] = 0.2,
       ["INF"] = 0.1,
       ["UNKN"] = 1,
-      ["ARBN"] = 1.8,
+      ["ARBN"] = 0.5,
     },
   },
   [3] = { -- ac_disperse
@@ -7049,25 +13025,25 @@ local actionsDb = {
     ["message"] = "We're stuck here, we ask support if available",
     ["resume"] = true,
     ["w_cat"] = { -- weapon category
-      [0] = 1, -- shell
-      [1] = 2, -- missile
+      [0] = 0, -- shell
+      [1] = 0, -- missile
       [2] = 1, -- rocket
-      [3] = 2, -- bomb
+      [3] = 1, -- bomb
     },
     ["s_cat"] = { -- unit category
       [0] = 0, -- airplane
       [1] = 0, -- helicopter
       [2] = 2, -- ground unit
-      [3] = 3, -- ship
+      [3] = 2, -- ship
       [4] = 0, -- structure
     },
     ["s_indirect"] = { -- unit category
-      [0] = 0, -- not an indirect fire unit
-      [1] = 2, -- is an indirect fire unit
+      [0] = 1, -- not an indirect fire unit
+      [1] = 0, -- is an indirect fire unit
     },
     ["s_close"] = { -- shooter is within wpn range
-      [0] = 1, -- not so close
-      [1] = 0, -- close
+      [0] = 0, -- not so close
+      [1] = 1, -- close
     },
     ["s_fireMis"] = { -- shooter position and speed
       [0] = 0, -- detailed shooter position not known
@@ -7093,9 +13069,9 @@ local actionsDb = {
     ["s_cls"] = {
       ["MBT"] = 1,
       ["ATGM"] = 1.2,
-      ["MLRS"] = 2.5,
-      ["ARTY"] = 2.5,
-      ["MISSILE"] = 2.8,
+      ["MLRS"] = 1,
+      ["ARTY"] = 0,
+      ["MISSILE"] = 0,
       ["MANPADS"] = 0.3,
       ["SHORAD"] = 1.5,
       ["AAA"] = 0.6,
@@ -7116,13 +13092,13 @@ local actionsDb = {
     ["resume"] = true,
     ["w_cat"] = { -- weapon category
       [0] = 0, -- shell
-      [1] = 5, -- missile
+      [1] = 3, -- missile
       [2] = 1, -- rocket
       [3] = 2, -- bomb
     },
     ["s_cat"] = { -- unit category
-      [0] = 3, -- airplane
-      [1] = 5, -- helicopter
+      [0] = 2, -- airplane
+      [1] = 1, -- helicopter
       [2] = 1, -- ground unit
       [3] = 0, -- ship
       [4] = 0, -- structure
@@ -7140,7 +13116,7 @@ local actionsDb = {
       [1] = 0, -- detailed shooter position known
     },
     ["o_cls"] = {
-      ["MBT"] = 3,
+      ["MBT"] = 1.5,
       ["ATGM"] = 2,
       ["MLRS"] = 0,
       ["ARTY"] = 0,
@@ -7150,7 +13126,7 @@ local actionsDb = {
       ["AAA"] = 0,
       ["SAM"] = 0,
       ["IFV"] = 2,
-      ["APC"] = 2.2,
+      ["APC"] = 1.1,
       ["RECCE"] = 0,
       ["LOGI"] = 0,
       ["INF"] = 0,
@@ -7184,11 +13160,11 @@ local actionsDb = {
       [0] = 3, -- shell
       [1] = 2, -- missile
       [2] = 1, -- rocket
-      [3] = 1, -- bomb
+      [3] = 2, -- bomb
     },
     ["s_cat"] = { -- unit category
-      [0] = 0, -- airplane
-      [1] = 0, -- helicopter
+      [0] = 1, -- airplane
+      [1] = 1, -- helicopter
       [2] = 2, -- ground unit
       [3] = 2, -- ship
       [4] = 1, -- structure
@@ -7247,9 +13223,9 @@ local actionsDb = {
     ["message"] = "We're going to ambush the enemy",
     ["resume"] = true,
     ["w_cat"] = { -- weapon category
-      [0] = 2, -- shell
-      [1] = 0, -- missile
-      [2] = 1, -- rocket
+      [0] = 1, -- shell
+      [1] = 1, -- missile
+      [2] = 0, -- rocket
       [3] = 0, -- bomb
     },
     ["s_cat"] = { -- unit category
@@ -7316,7 +13292,7 @@ local actionsDb = {
       [0] = 2, -- shell
       [1] = 2, -- missile
       [2] = 2, -- rocket
-      [3] = 2, -- bomb
+      [3] = 1, -- bomb
     },
     ["s_cat"] = { -- unit category
       [0] = 2, -- airplane
@@ -7386,7 +13362,7 @@ local actionsDb = {
     },
     ["s_cat"] = { -- unit category
       [0] = 0, -- airplane
-      [1] = 0, -- helicopter
+      [1] = 1, -- helicopter
       [2] = 4, -- ground unit
       [3] = 0, -- ship
       [4] = 2, -- structure
@@ -7572,7 +13548,245 @@ local actionsDb = {
       ["ARBN"] = 5,
     },
   },
-  -- revTODO interesting, does this mean that you planned the "call for air support" feature? -> Chromium: check this out -> yes, it will be added as a client request
+  -- [CT-BEGIN] ac_coverTerrain scoring. Index 11 on purpose: event_hit removes actions by number, so new ones go at the end.
+  -- With the default config (skill_action_const = false) the limit is skill*2: Average (4) sees up to 8, so it does NOT get this action; Good and above do.
+  -- Indexes 12, 13 and 14 are taken by ac_retreat, ac_evadeSoft and ac_flank. Air support is no longer a reaction (see AIEN.config.airsupport and update_AIRSUPPORT): the commented ac_airSupport block below is obsolete.
+  [11] = { -- ac_coverTerrain
+    ["name"] = "ac_coverTerrain",
+    ["ac_function"] = ac_coverTerrain,
+    ["message"] = "We're moving to a nearby spot hidden from the enemy by the terrain.",
+    ["resume"] = true,
+    ["w_cat"] = { -- weapon category
+      [0] = 1.5, -- shell
+      [1] = 1.5, -- missile
+      [2] = 1, -- rocket
+      [3] = 0, -- bomb
+    },
+    ["s_cat"] = { -- unit category
+      [0] = 0, -- airplane
+      [1] = 0, -- helicopter
+      [2] = 2.5, -- ground unit
+      [3] = 1, -- ship
+      [4] = 1.5, -- structure
+    },
+    ["s_indirect"] = {
+      [0] = 1.5, -- not an indirect fire unit
+      [1] = 0, -- is an indirect fire unit
+    },
+    ["s_close"] = { -- shooter is within wpn range
+      [0] = 3, -- not so close: can't shoot back, hiding makes sense
+      [1] = 0.5, -- close: the group can answer, other actions fit better
+    },
+    ["s_fireMis"] = { -- shooter position and speed
+      [0] = 0, -- detailed shooter position not known
+      [1] = 0, -- detailed shooter position known
+    },
+    ["o_cls"] = {
+      ["MBT"] = 1.5,
+      ["ATGM"] = 2,
+      ["MLRS"] = 0.5,
+      ["ARTY"] = 0.5,
+      ["MISSILE"] = 0.5,
+      ["MANPADS"] = 1,
+      ["SHORAD"] = 1,
+      ["AAA"] = 0.5,
+      ["SAM"] = 0,
+      ["IFV"] = 1.5,
+      ["APC"] = 1.5,
+      ["RECCE"] = 1.5,
+      ["LOGI"] = 1.5,
+      ["INF"] = 0.5,
+      ["UNKN"] = 0.5,
+    },
+    ["s_cls"] = {
+      ["MBT"] = 1.5,
+      ["ATGM"] = 1.5,
+      ["MLRS"] = 0,
+      ["ARTY"] = 0,
+      ["MISSILE"] = 0,
+      ["MANPADS"] = 0,
+      ["SHORAD"] = 0.5,
+      ["AAA"] = 0.5,
+      ["SAM"] = 0,
+      ["IFV"] = 1.5,
+      ["APC"] = 1,
+      ["RECCE"] = 1,
+      ["LOGI"] = 0.5,
+      ["INF"] = 0.5,
+      ["UNKN"] = 0.5,
+      ["ARBN"] = 0,
+    },
+  },
+  -- [CT-END]
+  -- [RT-BEGIN] ac_retreat scoring. Index 12. Flat high value: the action is only offered when the group is low on ammo or has lost half of its units (see the [RT] lines in event_hit), and then it must win.
+  -- The best score of the older actions is 28 (fireMissionOnShooter), this one is 35.
+  [12] = { -- ac_retreat
+    ["name"] = "ac_retreat",
+    ["ac_function"] = ac_retreat,
+    ["message"] = "We're pulling back: low on ammunition or heavy losses.",
+    ["resume"] = false,
+    ["w_cat"] = { [0] = 5, [1] = 5, [2] = 5, [3] = 5 },
+    ["s_cat"] = { [0] = 5, [1] = 5, [2] = 5, [3] = 5, [4] = 5 },
+    ["s_indirect"] = { [0] = 5, [1] = 5 },
+    ["s_close"] = { [0] = 5, [1] = 5 },
+    ["s_fireMis"] = { [0] = 5, [1] = 5 },
+    ["o_cls"] = {
+      ["MBT"] = 5,
+      ["ATGM"] = 5,
+      ["MLRS"] = 5,
+      ["ARTY"] = 5,
+      ["MISSILE"] = 5,
+      ["MANPADS"] = 5,
+      ["SHORAD"] = 5,
+      ["AAA"] = 5,
+      ["SAM"] = 5,
+      ["IF5"] = 5,
+      ["APC"] = 5,
+      ["RECCE"] = 5,
+      ["LOGI"] = 5,
+      ["INF"] = 5,
+      ["UNKN"] = 5,
+      ["ARBN"] = 5,
+    },
+    ["s_cls"] = {
+      ["MBT"] = 5,
+      ["ATGM"] = 5,
+      ["MLRS"] = 5,
+      ["ARTY"] = 5,
+      ["MISSILE"] = 5,
+      ["MANPADS"] = 5,
+      ["SHORAD"] = 5,
+      ["AAA"] = 5,
+      ["SAM"] = 5,
+      ["IF5"] = 5,
+      ["APC"] = 5,
+      ["RECCE"] = 5,
+      ["LOGI"] = 5,
+      ["INF"] = 5,
+      ["UNKN"] = 5,
+      ["ARBN"] = 5,
+    },
+  },
+  -- [RT-END]
+  -- [ES-BEGIN] ac_evadeSoft scoring. Index 13. Flat high value: the action is only offered to LOGI groups (see the [ES] lines in event_hit), and for them it must win. It is also exempt from the skill filter.
+  [13] = { -- ac_evadeSoft
+    ["name"] = "ac_evadeSoft",
+    ["ac_function"] = ac_evadeSoft,
+    ["message"] = "Unarmed vehicles are leaving the area, away from the shooter.",
+    ["resume"] = true,
+    ["w_cat"] = { [0] = 5.5, [1] = 5.5, [2] = 5.5, [3] = 5.5 },
+    ["s_cat"] = { [0] = 5.5, [1] = 5.5, [2] = 5.5, [3] = 5.5, [4] = 5.5 },
+    ["s_indirect"] = { [0] = 5.5, [1] = 5.5 },
+    ["s_close"] = { [0] = 5.5, [1] = 5.5 },
+    ["s_fireMis"] = { [0] = 5.5, [1] = 5.5 },
+    ["o_cls"] = {
+      ["MBT"] = 5.5,
+      ["ATGM"] = 5.5,
+      ["MLRS"] = 5.5,
+      ["ARTY"] = 5.5,
+      ["MISSILE"] = 5.5,
+      ["MANPADS"] = 5.5,
+      ["SHORAD"] = 5.5,
+      ["AAA"] = 5.5,
+      ["SAM"] = 5.5,
+      ["IF5.5"] = 5.5,
+      ["APC"] = 5.5,
+      ["RECCE"] = 5.5,
+      ["LOGI"] = 5.5,
+      ["INF"] = 5.5,
+      ["UNKN"] = 5.5,
+      ["ARBN"] = 5.5,
+    },
+    ["s_cls"] = {
+      ["MBT"] = 5.5,
+      ["ATGM"] = 5.5,
+      ["MLRS"] = 5.5,
+      ["ARTY"] = 5.5,
+      ["MISSILE"] = 5.5,
+      ["MANPADS"] = 5.5,
+      ["SHORAD"] = 5.5,
+      ["AAA"] = 5.5,
+      ["SAM"] = 5.5,
+      ["IF5.5"] = 5.5,
+      ["APC"] = 5.5,
+      ["RECCE"] = 5.5,
+      ["LOGI"] = 5.5,
+      ["INF"] = 5.5,
+      ["UNKN"] = 5.5,
+      ["ARBN"] = 5.5,
+    },
+  },
+  -- [ES-END]
+  -- [FL-BEGIN] ac_flank scoring. Index 14 (most complex, so only High and Excellent groups can pick it with the default skill filter). Offered only to MBT and IFV groups against a detected direct-fire ground shooter (see the [FL] line in event_hit).
+  [14] = { -- ac_flank
+    ["name"] = "ac_flank",
+    ["ac_function"] = ac_flank,
+    ["message"] = "We're flanking the enemy before engaging.",
+    ["resume"] = true,
+    ["w_cat"] = { -- weapon category
+      [0] = 1, -- shell
+      [1] = 1, -- missile
+      [2] = 0, -- rocket
+      [3] = 0, -- bomb
+    },
+    ["s_cat"] = { -- unit category
+      [0] = 0, -- airplane
+      [1] = 0, -- helicopter
+      [2] = 3, -- ground unit
+      [3] = 0, -- ship
+      [4] = 0, -- structure
+    },
+    ["s_indirect"] = {
+      [0] = 1, -- not an indirect fire unit
+      [1] = 0, -- is an indirect fire unit
+    },
+    ["s_close"] = { -- shooter is within wpn range
+      [0] = 1, -- not so close
+      [1] = 2, -- close: the group can fight, flanking makes sense
+    },
+    ["s_fireMis"] = { -- shooter position and speed
+      [0] = 0, -- detailed shooter position not known
+      [1] = 1, -- detailed shooter position known
+    },
+    ["o_cls"] = {
+      ["MBT"] = 3,
+      ["ATGM"] = 1,
+      ["MLRS"] = 0,
+      ["ARTY"] = 0,
+      ["MISSILE"] = 0,
+      ["MANPADS"] = 0,
+      ["SHORAD"] = 0,
+      ["AAA"] = 0,
+      ["SAM"] = 0,
+      ["IFV"] = 2.5,
+      ["APC"] = 1,
+      ["RECCE"] = 1,
+      ["LOGI"] = 0,
+      ["INF"] = 1,
+      ["UNKN"] = 0,
+      ["ARBN"] = 0,
+    },
+    ["s_cls"] = {
+      ["MBT"] = 3,
+      ["ATGM"] = 2,
+      ["MLRS"] = 0,
+      ["ARTY"] = 0,
+      ["MISSILE"] = 0,
+      ["MANPADS"] = 0,
+      ["SHORAD"] = 0.5,
+      ["AAA"] = 0.5,
+      ["SAM"] = 0,
+      ["IFV"] = 3,
+      ["APC"] = 2,
+      ["RECCE"] = 2,
+      ["LOGI"] = 1,
+      ["INF"] = 1,
+      ["UNKN"] = 0.5,
+      ["ARBN"] = 0,
+    },
+  },
+  -- [FL-END]
+  -- NOTE: obsolete reaction stub. Air support is implemented in update_AIRSUPPORT ([AS], AIEN.config.airsupport), not as a reaction
   --[[
     [11] 	= {
         ["name"] = "ac_airSupport",
@@ -7642,20 +13856,35 @@ local actionsDb = {
   --
 }
 
+-- [CB-BEGIN] user hook AIEN.onReaction, see the comment in the config area. To remove it: delete this block and the two "[CB]" calls (executeReactions and AIEN_testReactions).
+local function callOnReaction(gr, reactionName, ownPos, tgtPos)
+  if type(AIEN.onReaction) == "function" then
+    local ok, err = pcall(function()
+      AIEN.onReaction(gr:getName(), reactionName, gr:getCoalition(), { ownPos = ownPos, tgtPos = tgtPos, group = gr })
+    end)
+    if not ok then
+      env.info((tostring(ModuleName) .. ", AIEN.onReaction raised an error: " .. tostring(err)))
+    end
+  end
+end
+-- [CB-END]
+
 -- the functions that handles the reactions, using priorities
-local function executeActions(gr, ownPos, tgtPos, actTbl, saTbl, skill)
+local function executeReactions(gr, ownPos, tgtPos, actTbl, saTbl, skill)
   if gr and gr:isExist() and ownPos and tgtPos and actTbl and saTbl and skill then
     if actTbl and #actTbl > 0 then
       for _, aData in pairs(actTbl) do
-        for _, dbActData in pairs(actionsDb) do
+        for _, dbActData in pairs(reactionsDb) do
           if aData.name == dbActData.name then
             local f = dbActData.ac_function
             if f then
               trigger.action.groupContinueMoving(gr)
               local success = f(gr, ownPos, tgtPos, dbActData.resume, saTbl, skill)
-              AIEN.loggers.get(AIEN.Id):trace("AIEN.executeActions, action success = %s", success)
-
+              if AIEN.config.AIEN_debugProcessDetail == true then
+                env.info(("AIEN.executeReactions, action success = " .. tostring(success)))
+              end
               if success and success == true then
+                callOnReaction(gr, dbActData.name, ownPos, tgtPos) -- [CB]
                 -- message feedback
                 if AIEN.config.message_feed == true then
                   local lat, lon = coord.LOtoLL(ownPos)
@@ -7687,18 +13916,21 @@ local function executeActions(gr, ownPos, tgtPos, actTbl, saTbl, skill)
         end
       end
     else
-      AIEN.loggers.get(AIEN.Id):trace("AIEN.executeActions, actTbl missing or void")
-
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info("AIEN.executeReactions, actTbl missing or void")
+      end
       return false
     end
   else
-    AIEN.loggers.get(AIEN.Id):trace("AIEN.executeActions error, missing one or more variables:")
-    AIEN.loggers.get(AIEN.Id):trace("AIEN.executeActions error: %s", gr)
-    AIEN.loggers.get(AIEN.Id):trace("AIEN.executeActions error: %s", ownPos)
-    AIEN.loggers.get(AIEN.Id):trace("AIEN.executeActions error: %s", tgtPos)
-    AIEN.loggers.get(AIEN.Id):trace("AIEN.executeActions error: %s", actTbl)
-    AIEN.loggers.get(AIEN.Id):trace("AIEN.executeActions error: %s", saTbl)
-    AIEN.loggers.get(AIEN.Id):trace("AIEN.executeActions error: %s", skill)
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info("AIEN.executeReactions error, missing one or more variables:")
+      env.info(("AIEN.executeReactions error: " .. tostring(gr)))
+      env.info(("AIEN.executeReactions error: " .. tostring(ownPos)))
+      env.info(("AIEN.executeReactions error: " .. tostring(tgtPos)))
+      env.info(("AIEN.executeReactions error: " .. tostring(actTbl)))
+      env.info(("AIEN.executeReactions error: " .. tostring(saTbl)))
+      env.info(("AIEN.executeReactions error: " .. tostring(skill)))
+    end
     return false
   end
 end
@@ -7707,7 +13939,7 @@ end
 -- for those action where the shooter is required for evaluation, the test function will look for the nearest target within 20 km.
 -- if data are not gathered, it will print an advice
 
-function AIEN_testActions(groupName, actionName)
+function AIEN_testReactions(groupName, actionName)
   if groupName and type(groupName) == "string" and actionName and type(actionName) == "string" then
     --local gr = Group.getByName(groupName)
 
@@ -7731,7 +13963,7 @@ function AIEN_testActions(groupName, actionName)
     local actionFunc = nil
     local actionResume = nil
     local actionMess = nil
-    for _, aData in pairs(actionsDb) do
+    for _, aData in pairs(reactionsDb) do
       if actionName == aData.name then
         actionFunc = aData.ac_function
         actionResume = aData.resume
@@ -7770,9 +14002,11 @@ function AIEN_testActions(groupName, actionName)
 
       -- tgtPos might be unnecessary, therefore I don't check it.
       local success = actionFunc(gr, ownPos, tgtPos, actionResume, saTbl, skill)
-      AIEN.loggers.get(AIEN.Id):trace("AIEN.AIEN_testActions, result %s", success)
-
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info(("AIEN.AIEN_testReactions, result " .. tostring(success)))
+      end
       if success and success == true then
+        callOnReaction(gr, actionName, ownPos, tgtPos) -- [CB]
         -- message feedback
         if AIEN.config.message_feed == true then
           local lat, lon = coord.LOtoLL(ownPos)
@@ -7799,6 +14033,27 @@ function AIEN_testActions(groupName, actionName)
     return nil
   end
 end
+
+--###### MISSION TACTICAL ACTIONS ##################################################################
+
+--[[ Tactical actions are tasks that are issued by C2, given intel and own forces informations, in real time, to reposition ground units at medium ranges (up to 15 km unless you change AIEN.config.tacticalRange) 
+    While initiative is up to the single group with only it's own informations and targets detected, tactical actions are issued by C2 to reposition MBT, IFV, APC and ATGM groups in a more effective way, using the information available to the coalition
+
+    While optimizable, the code structure basically works this way:
+    1. For each non-tasked and not under attack group entry, it looks for intel contact within the tactical range, choosing the closest 5 of them. On each, it will evaluate them as units assemblies (not DCS groups) by proximity of 1 km each. For each assembly, it will consider units type total strenght.
+    2. After evaluation, different solutions are considered if enemies are within 8 km range:
+        - If an enemy units assemblies is significantly stronger than the group, it won't intervene or, if own group is arty, it will consider repositioning away from them (80% threat range or 15 km, the lesser).
+        - If an enemy units assemblies is significantly weaker than the group or non-threatening type (i.e. arty, air defences), and the group is a mover, it will plan a route to attack them and exploit the weakness.
+        - If an enemy units assemblies is similar in strength and the group is a mover or recce and the enemy is in arty range (but not suitable target), it will reposition to have a direct LOS on enemy.
+        These actions are executed by the executeActions function..
+    
+    3. if enemies are from 8 to 15 km away: 
+        - If an enemy units assemblies is significantly weaker or similar strenght than the group or non-threatening type (i.e. arty, air defences), and the group is a mover, it will get closer up to 6 km.
+
+    4. in any case where enemies are not attacked or engaged, C2 will open a task in the F10 menù for clients with relevant informations: target position, number & type, enemy known air defences within 50 km (bearing and range from tgt)
+
+--]]
+--
 
 --###### DB CONSTRUCTION & HANDLING ################################################################
 
@@ -7839,15 +14094,85 @@ local function populate_Db() -- this one is launched once at mission start and c
         -- UNKN
 
         local s = getGroupSkillNum(gp)
-        AIEN.loggers.get(AIEN.Id):info("populate_Db: s %s", s)
-        local det, thr = getRanges(gp)
+        env.info((tostring(ModuleName) .. ", populate_Db: s " .. tostring(s)))
+        local det, thr, thrmin = getRanges(gp)
+        local hasRoute = false
+        for coa_name, coa_data in pairs(env.mission.coalition) do
+          if type(coa_data) == "table" then
+            if coa_data.country then --there is a country table
+              for cntry_id, cntry_data in pairs(coa_data.country) do
+                for obj_type_name, obj_type_data in pairs(cntry_data) do
+                  if obj_type_name == "vehicle" then -- only these types have points
+                    if
+                      (type(obj_type_data) == "table")
+                      and obj_type_data.group
+                      and (type(obj_type_data.group) == "table")
+                      and (#obj_type_data.group > 0)
+                    then --there's a group!
+                      for group_num, group_data in pairs(obj_type_data.group) do
+                        if group_data and group_data.name == gp:getName() then -- this is the group we are looking for
+                          if group_data.route and group_data.route.points and #group_data.route.points > 1 then
+                            hasRoute = true
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+
         if c then
-          --local r = getMEroute(gp)
-          groundgroupsDb[gp:getID()] =
-            { group = gp, class = c, n = gp:getName(), coa = gpcoa, detection = det, threat = thr, tasked = false, skill = s } --, route = r
-          AIEN.loggers.get(AIEN.Id):info("populate_Db: adding to groundgroupsDb %s, class %s", gp and gp:getName(), c)
+          --
+          local foundGuidance = 0
+          if c == "MLRS" then
+            local units = gp:getUnits()
+            for _, uData in pairs(units) do
+              local ammoTbl = uData:getAmmo()
+              if ammoTbl then
+                for aId, aData in pairs(ammoTbl) do
+                  if aData.desc then
+                    if aData.desc.guidance then
+                      foundGuidance = aData.desc.guidance
+                      env.info(
+                        (
+                          tostring(ModuleName)
+                          .. ", populate_Db: adding to groundgroupsDb "
+                          .. tostring(gp:getName() .. ", can shoot MLRS with guidance")
+                        )
+                      )
+                    end
+                  end
+                end
+              end
+            end
+
+            env.info(
+              (tostring(ModuleName) .. ", populate_Db: MLRS guidance " .. tostring(gp:getName() .. ", class " .. tostring(foundGuidance)))
+            )
+          end
+          --]]--
+
+          groundgroupsDb[gp:getID()] = {
+            group = gp,
+            class = c,
+            n = gp:getName(),
+            coa = gpcoa,
+            detection = det,
+            threat = thr,
+            threatmin = thrmin,
+            tasked = false,
+            skill = s,
+            hasMeRoute = hasRoute,
+            artyWpnGuidance = foundGuidance,
+          } --, route = r
+          env.info(
+            (tostring(ModuleName) .. ", populate_Db: adding to groundgroupsDb " .. tostring(gp:getName() .. ", class " .. tostring(c)))
+          )
         else
-          AIEN.loggers.get(AIEN.Id):info("populate_Db: skipping group due to unable to identify class %s", gp and gp:getName())
+          env.info((tostring(ModuleName) .. ", populate_Db: skipping group due to unable to identify class " .. tostring(gp:getName())))
         end
 
         -- dismount dbs
@@ -7867,7 +14192,7 @@ local function populate_Db() -- this one is launched once at mission start and c
                   end
 
                   local r = aie_random(1, 100)
-                  --AIEN.loggers.get(AIEN.Id):info("populate_Db: random for %s: %s", unit and unit:getName(), r)
+                  --env.info((tostring(ModuleName) .. ", populate_Db: random for " .. tostring(unit:getName()) .. ": " .. tostring(r) ))
                   local c = nil
                   local i = nil
                   local lim = 0
@@ -7876,13 +14201,13 @@ local function populate_Db() -- this one is launched once at mission start and c
                       c = tData.c
                       i = tData.id
                       lim = tData.p
-                      --AIEN.loggers.get(AIEN.Id):info("populate_Db: found %s", i)
+                      --env.info((tostring(ModuleName) .. ", populate_Db: found " .. tostring(i) ))
                     end
                   end
 
                   if c then
                     local curMount = mountedDb[unit:getID()] or {}
-                    AIEN.loggers.get(AIEN.Id):info("populate_Db: adding %s to %s", i, unit and unit:getName())
+                    env.info((tostring(ModuleName) .. ", populate_Db: adding " .. tostring(i) .. " to " .. tostring(unit:getName())))
                     curMount[#curMount + 1] = c
                     mountedDb[unit:getID()] = curMount
 
@@ -7923,7 +14248,7 @@ local function populate_Db() -- this one is launched once at mission start and c
           end
         end
         if c then
-          AIEN.loggers.get(AIEN.Id):info("populate_Db: adding to droneunitDb %s", gp and gp:getName())
+          env.info((tostring(ModuleName) .. ", populate_Db: adding to droneunitDb " .. tostring(gp:getName())))
           droneunitDb[gp:getID()] = { group = gp, class = c, n = gp:getName(), coa = gp:getCoalition() }
         end
       end
@@ -7982,7 +14307,9 @@ local function update_GROUND()
         if AIEN.config.AIEN_debugProcessDetail and AIEN_io and AIEN_lfs then
           dumpTableAIEN("groundgroupsDb.lua", groundgroupsDb, "int")
         end
-        AIEN.loggers.get(AIEN.Id):trace("update_GROUND: phase A completed")
+        if AIEN.config.AIEN_debugProcessDetail then
+          env.info((tostring(ModuleName) .. ", update_GROUND: phase A completed"))
+        end
       else
         local gData = groundgroupsDb[phase_index]
         if gData then
@@ -7997,8 +14324,11 @@ local function update_GROUND()
                 -- check tasked
                 if gData.tasked == true and gData.taskTime then
                   if timer.getTime() - gData.taskTime >= AIEN.config.taskTimeout then
-                    AIEN.loggers.get(AIEN.Id):trace("update_GROUND, group name %s is still tasked. Removing it", gData.n)
-
+                    if AIEN.config.AIEN_debugProcessDetail then
+                      env.info(
+                        (tostring(ModuleName) .. ", update_GROUND, group name " .. tostring(gData.n) .. " is still tasked. Removing it")
+                      )
+                    end
                     gData.tasked = false
                     gData.taskTime = nil
                   end
@@ -8007,25 +14337,48 @@ local function update_GROUND()
                 local t = timer.getTime() - underAttack[phase_index]
                 if t > AIEN.config.taskTimeout * 2 then
                   underAttack[phase_index] = nil
-                  AIEN.loggers.get(AIEN.Id):trace("update_GROUND, group name %s removed from the under attack table", gData.n)
+                  if AIEN.config.AIEN_debugProcessDetail then
+                    env.info(
+                      (
+                        tostring(ModuleName)
+                        .. ", update_GROUND, group name "
+                        .. tostring(gData.n)
+                        .. " removed from the under attack table"
+                      )
+                    )
+                  end
                 else
-                  AIEN.loggers.get(AIEN.Id):trace("update_GROUND, group name %s is still under attack", gData.n)
+                  if AIEN.config.AIEN_debugProcessDetail then
+                    env.info((tostring(ModuleName) .. ", update_GROUND, group name " .. tostring(gData.n) .. " is still under attack"))
+                  end
                 end
               end
             else
-              AIEN.loggers.get(AIEN.Id):trace("update_GROUND, group name %s other variables does not exist, remove true", gData.n)
-
+              if AIEN.config.AIEN_debugProcessDetail then
+                env.info(
+                  (
+                    tostring(ModuleName)
+                    .. ", update_GROUND, group name "
+                    .. tostring(gData.n)
+                    .. " other variables does not exist, remove true"
+                  )
+                )
+              end
               remove = true
             end
           else
-            AIEN.loggers.get(AIEN.Id):trace("update_GROUND, group name %s gData.group does not exist, remove true", gData.n)
-
+            if AIEN.config.AIEN_debugProcessDetail then
+              env.info(
+                (tostring(ModuleName) .. ", update_GROUND, group name " .. tostring(gData.n) .. " gData.group does not exist, remove true")
+              )
+            end
             remove = true
           end
 
           if remove == true then
-            AIEN.loggers.get(AIEN.Id):trace("update_GROUND, group name %s missing. Removing it", gData.n)
-
+            if AIEN.config.AIEN_debugProcessDetail then
+              env.info((tostring(ModuleName) .. ", update_GROUND, group name " .. tostring(gData.n) .. " missing. Removing it"))
+            end
             groundgroupsDb[phase_index] = nil
             phase_keys = createIterator(groundgroupsDb)
           end
@@ -8035,15 +14388,30 @@ local function update_GROUND()
       end
     else
       PHASE = "Initialization"
-      AIEN.loggers.get(AIEN.Id):trace("update_GROUND, reinizializzazione dei DB, poiché groundgroupsDb sembra vuoto o inesistente!")
-
+      if AIEN.config.AIEN_debugProcessDetail then
+        env.info((tostring(ModuleName) .. ", update_GROUND, reinizializzazione dei DB, poiché groundgroupsDb sembra vuoto o inesistente!"))
+      end
       timer.scheduleFunction(AIEN.performPhaseCycle, {}, timer.getTime() + phaseCycleTimer)
     end
   end
 end
 
--- ISR update, PHASE "B"
+local function check_CTLD_CSAR()
+  if AIEN.config.dismount == true then
+    if ctld or csar then
+      AIEN.config.dismount = false
+      env.info("AIEN.check_CTLD_CSAR, identified CTLD or CSAR script being active, disabling AIEN dismount feature to prevent issues")
+      mountedDb = {}
+      infcarrierDb = {}
+      trigger.action.outText(
+        "AIEN information: identified CTLD or CSAR script being active, disabling AIEN dismount feature to prevent issues",
+        20
+      )
+    end
+  end
+end
 
+-- ISR update, PHASE "B"
 local function update_ISR() -- basically clean old ISR data
   if PHASE == "B" then -- confirm correct PHASE of performPhaseCycle
     if intelDb and next(intelDb) ~= nil then -- check that table exist and that it's not void
@@ -8054,22 +14422,28 @@ local function update_ISR() -- basically clean old ISR data
         if AIEN.config.AIEN_debugProcessDetail and AIEN_io and AIEN_lfs then
           dumpTableAIEN("intelDb.lua", intelDb, "int")
         end
-        AIEN.loggers.get(AIEN.Id):trace("update_ISR: fase B completed")
+        if AIEN.config.AIEN_debugProcessDetail then
+          env.info((tostring(ModuleName) .. ", update_ISR: fase B completed"))
+        end
       else
         local tData = intelDb[phase_index]
         if tData then
           --local remove = false
           if not tData.obj or tData.obj:isExist() == false then
-            AIEN.loggers.get(AIEN.Id):trace("update_ISR, target id %s missing. Removing it", phase_index)
-
+            if AIEN.config.AIEN_debugProcessDetail then
+              env.info((tostring(ModuleName) .. ", update_ISR, target id " .. tostring(phase_index) .. " missing. Removing it"))
+            end
             intelDb[phase_index] = nil
             phase_keys = createIterator(intelDb)
           else
             if tData.targeted then
               if type(tData.targeted) == "number" then
                 if timer.getTime() - tData.targeted >= AIEN.config.targetedTimeout then
-                  AIEN.loggers.get(AIEN.Id):trace("update_ISR, target id %s is still targeted. Removing it", phase_index)
-
+                  if AIEN.config.AIEN_debugProcessDetail then
+                    env.info(
+                      (tostring(ModuleName) .. ", update_ISR, target id " .. tostring(phase_index) .. " is still targeted. Removing it")
+                    )
+                  end
                   intelDb[phase_index].targeted = nil
                 end
               end
@@ -8086,7 +14460,9 @@ local function update_ISR() -- basically clean old ISR data
       if AIEN.config.AIEN_debugProcessDetail and AIEN_io and AIEN_lfs then
         dumpTableAIEN("intelDb.lua", intelDb, "int")
       end
-      AIEN.loggers.get(AIEN.Id):trace("update_ISR: fase B skipped")
+      if AIEN.config.AIEN_debugProcessDetail then
+        env.info((tostring(ModuleName) .. ", update_ISR: fase B skipped"))
+      end
     end
   end
 end
@@ -8102,7 +14478,9 @@ local function update_DRONE()
         if AIEN.config.AIEN_debugProcessDetail and AIEN_io and AIEN_lfs then
           dumpTableAIEN("droneunitDb.lua", droneunitDb, "int")
         end
-        AIEN.loggers.get(AIEN.Id):trace("update_DRONE: fase B completata")
+        if AIEN.config.AIEN_debugProcessDetail then
+          env.info((tostring(ModuleName) .. ", update_DRONE: fase B completata"))
+        end
       else
         local dData = droneunitDb[phase_index]
         if dData then
@@ -8110,8 +14488,9 @@ local function update_DRONE()
           if dData.group then
             if dData.group and dData.group:isExist() == true then
               -- update/create sa
-              AIEN.loggers.get(AIEN.Id):trace("update_DRONE, add SA %s", dData.n)
-
+              if AIEN.config.AIEN_debugProcessDetail then
+                env.info((tostring(ModuleName) .. ", update_DRONE, add SA " .. tostring(dData.n)))
+              end
               dData.sa = getSA(dData.group)
             else
               remove = true
@@ -8121,8 +14500,9 @@ local function update_DRONE()
           end
 
           if remove == true then
-            AIEN.loggers.get(AIEN.Id):trace("update_DRONE, group name %s missing. Removing it", dData.n)
-
+            if AIEN.config.AIEN_debugProcessDetail then
+              env.info((tostring(ModuleName) .. ", update_DRONE, group name " .. tostring(dData.n) .. " missing. Removing it"))
+            end
             droneunitDb[phase_index] = nil
             phase_keys = createIterator(droneunitDb)
           end
@@ -8131,11 +14511,14 @@ local function update_DRONE()
         timer.scheduleFunction(AIEN.performPhaseCycle, {}, timer.getTime() + phaseCycleTimer)
       end
     else
-      AIEN.loggers.get(AIEN.Id):trace("update_DRONE, no drone available!")
-
+      if AIEN.config.AIEN_debugProcessDetail then
+        env.info((tostring(ModuleName) .. ", update_DRONE, no drone available!"))
+      end
       AIEN.changePhase()
       timer.scheduleFunction(AIEN.performPhaseCycle, {}, timer.getTime() + phaseCycleTimer)
-      AIEN.loggers.get(AIEN.Id):trace("update_DRONE: fase B completata")
+      if AIEN.config.AIEN_debugProcessDetail then
+        env.info((tostring(ModuleName) .. ", update_DRONE: fase B completata"))
+      end
     end
   end
 end
@@ -8147,7 +14530,9 @@ local function update_ARTY()
       if not phase_index or AIEN.config.firemissions == false then -- escape condition from the 2nd loop!
         AIEN.changePhase()
         timer.scheduleFunction(AIEN.performPhaseCycle, {}, timer.getTime() + phaseCycleTimer)
-        AIEN.loggers.get(AIEN.Id):trace("update_ARTY: phase D completed or skipped")
+        if AIEN.config.AIEN_debugProcessDetail then
+          env.info((tostring(ModuleName) .. ", update_ARTY: phase D completed or skipped"))
+        end
       else
         if not underAttack[phase_index] then
           local gData = groundgroupsDb[phase_index]
@@ -8163,10 +14548,10 @@ local function update_ARTY()
 
             if AI_consent == true and groupAllowedForAI(gData.group) == true then -- both coalition AI should be on and group exclusion tag shouldn't be there
               if gData.group then
-                if gData.group and gData.group:isExist() == true and gData.sa then
+                if gData.group and gData.group:isExist() == true and gData.sa and gData.sa.pos then
                   if not underAttack[phase_index] and gData.tasked == false then
                     if gData.class == "MLRS" or gData.class == "ARTY" then
-                      if gData.threat then
+                      if gData.threat then -- necessary to understand available firing range
                         -- check ammo
                         local ammoAvail = 0
                         local units = gData.group:getUnits()
@@ -8189,77 +14574,262 @@ local function update_ARTY()
                           roundsToFire = ammoAvail
                         end
 
-                        if roundsToFire > 0 then
-                          -- check targets
-                          local firePoint = nil
-                          local targetId = nil
-                          local _volume = {
-                            id = world.VolumeType.SPHERE,
-                            params = {
-                              point = gData.sa.pos,
-                              radius = gData.threat * 0.85,
-                            },
-                          }
+                        if roundsToFire > 0 then -- add different behaviour for precision guided MLRS
+                          if gData.artyWpnGuidance and gData.artyWpnGuidance > 0 then
+                            -- check targets, precision fire method, multiple points for multiple targets (guided missiles)
+                            if AIEN.config.AIEN_debugProcessDetail then
+                              env.info(
+                                (
+                                  tostring(ModuleName)
+                                  .. ", update_ARTY, group "
+                                  .. gData.n
+                                  .. " is capable of precision fire, using multiple targets method"
+                                )
+                              )
+                            end
 
-                          local curPri = 0
-                          local _search = function(_obj)
-                            -- revTODO warning with "pcall", it's a costly feature -> Chromium: check this out  -> wanted to avoid risk of weirdness over DCS bugs
-                            pcall(function()
-                              if _obj ~= nil and Object.getCategory(_obj) == 1 and _obj:isExist() and _obj:getCoalition() ~= gData.coa then
-                                local _obj_id = _obj:getID()
-                                local report = intelDb[_obj_id]
-                                if report and report.speed < 1 and report.targeted == nil then
-                                  local lastContact = (timer.getTime() - report.record)
-                                  if lastContact < AIEN.config.artyFireLastContactThereshold then
-                                    local timeFactor = (AIEN.config.artyFireLastContactThereshold - lastContact)
-                                      / AIEN.config.artyFireLastContactThereshold
-                                    local pri = classPriority[report.cls]
-                                    if not pri then
-                                      pri = 0.5
+                            local firePoints = {}
+                            local _volume = {
+                              id = world.VolumeType.SPHERE,
+                              params = {
+                                point = gData.sa.pos,
+                                radius = gData.threat * 0.85,
+                              },
+                            }
+
+                            local _search = function(_obj)
+                              -- NOTE: pcall is costly, but it is kept on purpose: DCS objects found by searchObjects can become invalid mid-check
+                              pcall(function()
+                                if
+                                  _obj ~= nil
+                                  and Object.getCategory(_obj) == 1
+                                  and _obj:isExist()
+                                  and _obj:getCoalition() ~= gData.coa
+                                then
+                                  local _obj_id = _obj:getID()
+
+                                  -- dist check by Leka
+                                  if AIEN.config.AIEN_debugProcessDetail then
+                                    env.info(
+                                      (
+                                        tostring(ModuleName)
+                                        .. ", update_ARTY, checking _obj_id "
+                                        .. tostring(_obj_id)
+                                        .. " for group "
+                                        .. tostring(gData.n)
+                                        .. ", threat min: "
+                                        .. tostring(gData.threatmin)
+                                        .. ", threat max: "
+                                        .. tostring(gData.threat)
+                                        .. ", dist "
+                                        .. tostring(getDist(gData.sa.pos, _obj:getPoint()))
+                                      )
+                                    )
+                                  end
+                                  if getDist(gData.sa.pos, _obj:getPoint()) > gData.threat * 0.85 then
+                                    return
+                                  end
+                                  if gData.threatmin then
+                                    if getDist(gData.sa.pos, _obj:getPoint()) < gData.threatmin * 1.05 then
+                                      return
                                     end
-                                    pri = pri * timeFactor
-                                    if pri > curPri then
+                                  end
+
+                                  local report = intelDb[_obj_id]
+                                  if report and report.speed < 1 and report.targeted == nil then
+                                    local lastContact = (timer.getTime() - report.record)
+                                    if lastContact < AIEN.config.artyFireLastContactThereshold then
+                                      local timeFactor = (AIEN.config.artyFireLastContactThereshold - lastContact)
+                                        / AIEN.config.artyFireLastContactThereshold
+                                      local pri = classPriority[report.cls]
+                                      if not pri then
+                                        pri = 0.5
+                                      end
+                                      pri = pri * timeFactor
                                       local go = getDangerClose(report.pos, gData.coa)
                                       if go == false then
-                                        curPri = pri
-                                        firePoint = report.pos
-                                        targetId = report.cls
-                                        report.targeted = timer.getTime()
+                                        firePoints[#firePoints + 1] =
+                                          { o = _obj_id, id = report.cls, p = report.pos, l = pri, t = timer.getTime() }
                                       else
-                                        AIEN.loggers.get(AIEN.Id):trace("update_ARTY, target skipped for danger close")
+                                        if AIEN.config.AIEN_debugProcessDetail then
+                                          env.info((tostring(ModuleName) .. ", update_ARTY, target skipped for danger close"))
+                                        end
                                       end
                                     end
                                   end
                                 end
-                              end
-                            end)
-                          end
-                          world.searchObjects(Object.Category.UNIT, _volume, _search)
-
-                          -- issuing mission
-                          if firePoint then
-                            AIEN.loggers
-                              .get(AIEN.Id)
-                              :trace(
-                                "update_ARTY, suitable target found for : %s: %s, will fire %s rounds",
-                                gData.n,
-                                targetId,
-                                roundsToFire
-                              )
-
-                            gData.tasked = true
-                            gData.taskTime = timer.getTime()
-                            gData.firePoint = firePoint
-                            local description = nil
-                            if targetId then
-                              description = "Target is " .. tostring(targetId)
+                              end)
                             end
+                            world.searchObjects(Object.Category.UNIT, _volume, _search)
 
-                            groupfireAtPoint({ gData.group, firePoint, roundsToFire, description })
+                            -- issuing mission
+                            if firePoints and #firePoints > 0 then
+                              -- sort by priority
+                              table.sort(firePoints, function(a, b)
+                                return a.l > b.l
+                              end)
+
+                              local shotLimit = roundsToFire
+                              if shotLimit > 4 then
+                                shotLimit = 4
+                              end
+                              if #firePoints > shotLimit then
+                                -- limit number of targets to max 4
+                                local limitedFirePoints = {}
+                                for i = 1, shotLimit do
+                                  limitedFirePoints[i] = firePoints[i]
+                                end
+                                firePoints = limitedFirePoints
+                              end
+
+                              if AIEN.config.AIEN_debugProcessDetail then
+                                env.info(
+                                  (
+                                    tostring(ModuleName)
+                                    .. ", update_ARTY, suitable targets found for precision fire : "
+                                    .. tostring(gData.n)
+                                    .. ", will fire "
+                                    .. tostring(#firePoints)
+                                    .. " rounds, guided"
+                                  )
+                                )
+                              end
+
+                              for fId, fData in pairs(firePoints) do
+                                gData.tasked = true
+                                gData.taskTime = timer.getTime()
+                                gData.firePoint = fData.p
+                                local description = nil
+                                if fData.id then
+                                  description = "Target is " .. tostring(fData.id)
+                                end
+
+                                local skip = nil
+                                if fId > 1 then -- VEAF: announce the first round, not all the others
+                                  skip = true
+                                end
+
+                                groupfireAtPoint({ gData.group, fData.p, 1, description, nil, skip })
+
+                                if intelDb[fData.o] then
+                                  intelDb[fData.o].targeted = timer.getTime()
+                                end
+                              end
+                            end
+                          else
+                            -- check targets, normal fire method, one point with radius (non guided missiles or shells)
+                            local firePoint = nil
+                            local targetId = nil
+                            local _volume = {
+                              id = world.VolumeType.SPHERE,
+                              params = {
+                                point = gData.sa.pos,
+                                radius = gData.threat * 0.85,
+                              },
+                            }
+
+                            local curPri = 0
+                            local _search = function(_obj)
+                              -- NOTE: pcall is costly, but it is kept on purpose: DCS objects found by searchObjects can become invalid mid-check
+                              pcall(function()
+                                if
+                                  _obj ~= nil
+                                  and Object.getCategory(_obj) == 1
+                                  and _obj:isExist()
+                                  and _obj:getCoalition() ~= gData.coa
+                                then
+                                  local _obj_id = _obj:getID()
+
+                                  -- dist check by Leka
+                                  if AIEN.config.AIEN_debugProcessDetail then
+                                    env.info(
+                                      (
+                                        tostring(ModuleName)
+                                        .. ", update_ARTY, checking _obj_id "
+                                        .. tostring(_obj_id)
+                                        .. " for group "
+                                        .. tostring(gData.n)
+                                        .. ", threat min: "
+                                        .. tostring(gData.threatmin)
+                                        .. ", threat max: "
+                                        .. tostring(gData.threat)
+                                        .. ", dist "
+                                        .. tostring(getDist(gData.sa.pos, _obj:getPoint()))
+                                      )
+                                    )
+                                  end
+                                  if getDist(gData.sa.pos, _obj:getPoint()) > gData.threat * 0.85 then
+                                    return
+                                  end
+                                  if gData.threatmin then
+                                    if getDist(gData.sa.pos, _obj:getPoint()) < gData.threatmin * 1.05 then
+                                      return
+                                    end
+                                  end
+
+                                  local report = intelDb[_obj_id]
+                                  if report and report.speed < 1 and report.targeted == nil then
+                                    local lastContact = (timer.getTime() - report.record)
+                                    if lastContact < AIEN.config.artyFireLastContactThereshold then
+                                      local timeFactor = (AIEN.config.artyFireLastContactThereshold - lastContact)
+                                        / AIEN.config.artyFireLastContactThereshold
+                                      local pri = classPriority[report.cls]
+                                      if not pri then
+                                        pri = 0.5
+                                      end
+                                      pri = pri * timeFactor
+                                      if pri > curPri then
+                                        local go = getDangerClose(report.pos, gData.coa)
+                                        if go == false then
+                                          curPri = pri
+                                          firePoint = report.pos
+                                          targetId = report.cls
+                                          report.targeted = timer.getTime()
+                                        else
+                                          if AIEN.config.AIEN_debugProcessDetail then
+                                            env.info((tostring(ModuleName) .. ", update_ARTY, target skipped for danger close"))
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end)
+                            end
+                            world.searchObjects(Object.Category.UNIT, _volume, _search)
+
+                            -- issuing mission
+                            if firePoint then
+                              if AIEN.config.AIEN_debugProcessDetail then
+                                env.info(
+                                  (
+                                    tostring(ModuleName)
+                                    .. ", update_ARTY, suitable target found for : "
+                                    .. tostring(gData.n)
+                                    .. ": "
+                                    .. tostring(targetId)
+                                    .. ", will fire "
+                                    .. tostring(roundsToFire)
+                                    .. " rounds, unguided"
+                                  )
+                                )
+                              end
+                              gData.tasked = true
+                              gData.taskTime = timer.getTime()
+                              gData.firePoint = firePoint
+                              local description = nil
+                              if targetId then
+                                description = "Target is " .. tostring(targetId)
+                              end
+
+                              groupfireAtPoint({ gData.group, firePoint, roundsToFire, description })
+                            end
                           end
                         end
                       else
-                        AIEN.loggers.get(AIEN.Id):trace("update_ARTY, threat range not available")
+                        if AIEN.config.AIEN_debugProcessDetail then
+                          env.info((tostring(ModuleName) .. ", update_ARTY, threat range not available"))
+                        end
                       end
                     end
                   end
@@ -8272,8 +14842,9 @@ local function update_ARTY()
             end
 
             if remove == true then
-              AIEN.loggers.get(AIEN.Id):trace("update_ARTY, group name %s missing. Removing it", gData.n)
-
+              if AIEN.config.AIEN_debugProcessDetail then
+                env.info((tostring(ModuleName) .. ", update_ARTY, group name " .. tostring(gData.n) .. " missing. Removing it"))
+              end
               groundgroupsDb[phase_index] = nil
               phase_keys = createIterator(groundgroupsDb)
             end
@@ -8284,11 +14855,406 @@ local function update_ARTY()
       end
     else
       PHASE = "Initialization"
-      AIEN.loggers.get(AIEN.Id):trace("update_ARTY, reinizializzazione dei DB, poiché groundgroupsDb sembra vuoto o inesistente!")
-
+      if AIEN.config.AIEN_debugProcessDetail then
+        env.info((tostring(ModuleName) .. ", update_ARTY, reinizializzazione dei DB, poiché groundgroupsDb sembra vuoto o inesistente!"))
+      end
       timer.scheduleFunction(AIEN.performPhaseCycle, {}, timer.getTime() + phaseCycleTimer)
     end
   end
+end
+
+-- INITIATIVE update, PHASE "E"
+local function update_TACTICAL()
+  if PHASE == "E" then -- confirm correct PHASE of performPhaseCycle
+    AIEN.changePhase()
+    timer.scheduleFunction(AIEN.performPhaseCycle, {}, timer.getTime() + phaseCycleTimer)
+    if AIEN.config.AIEN_debugProcessDetail then
+      env.info(
+        (
+          tostring(ModuleName)
+          .. ", update_INITIATIVE: phase E completed or skipped. movingGroups: "
+          .. tostring(movingGroups)
+          .. ", max allowed: "
+          .. tostring(AIEN.config.maxGroupInMovement)
+        )
+      )
+    end
+  end
+end
+
+-- INITIATIVE update, PHASE "F"
+local function update_INITIATIVE()
+  if PHASE == "E" then -- confirm correct PHASE of performPhaseCycle
+    if groundgroupsDb and next(groundgroupsDb) ~= nil then -- check that table exist and that it's not void
+      if not phase_index or AIEN.config.initiative == false or movingGroups >= AIEN.config.maxGroupInMovement then -- escape condition from the 2nd loop!
+        if AIEN.config.AIEN_debugProcessDetail then
+          env.info(
+            (
+              tostring(ModuleName)
+              .. ", update_INITIATIVE: phase F completed or skipped. movingGroups: "
+              .. tostring(movingGroups)
+              .. ", max allowed: "
+              .. tostring(AIEN.config.maxGroupInMovement)
+            )
+          )
+        end
+        AIEN.changePhase()
+        timer.scheduleFunction(AIEN.performPhaseCycle, {}, timer.getTime() + phaseCycleTimer)
+      else
+        if not underAttack[phase_index] then -- skip if group is under attack
+          local gData = groundgroupsDb[phase_index]
+          if gData then
+            if gData.hasMeRoute == false then
+              local otherCoa = nil
+              local AI_consent = true
+              if gData.coa == 2 and AIEN.config.blueAI == false then
+                AI_consent = false
+                otherCoa = 1
+              end
+              if gData.coa == 1 and AIEN.config.redAI == false then
+                AI_consent = false
+                otherCoa = 2
+              end
+              local remove = false
+
+              if AI_consent == true then -- both coalition AI should be on and group exclusion tag shouldn't be there
+                if groupAllowedForAI(gData.group) == true then
+                  if gData.group then
+                    if gData.group and gData.group:isExist() == true then
+                      if gData.sa and gData.sa.pos then
+                        if gData.tasked == false then
+                          if gData.class == "MBT" or gData.class == "ATGM" or gData.class == "IFV" or gData.class == "APC" then
+                            --if AIEN.config.AIEN_debugProcessDetail then
+                            --    env.info((tostring(ModuleName) .. ", update_INITIATIVE: group " .. tostring(gData.n) .. " is in contact with enemy, evaluating direct threat"))
+                            --end
+
+                            if gData.sa and gData.sa.str > 3 then
+                              if gData.sa.targets and gData.sa.targets ~= {} then
+                                local nearestDist = AIEN.config.initiativeRange or 10000 -- default value
+                                local nearest = nil -- data of the group in groundgroupsDb, not the object
+
+                                for tId, tData in pairs(gData.sa.targets) do
+                                  if AIEN.config.AIEN_debugProcessDetail then
+                                    env.info(
+                                      (
+                                        tostring(ModuleName)
+                                        .. ", update_INITIATIVE: group "
+                                        .. tostring(gData.n)
+                                        .. "  check target: "
+                                        .. tostring(tData.object:getName())
+                                      )
+                                    )
+                                  end
+
+                                  if tData.object and tData.object:isExist() == true then
+                                    local g = tData.object:getGroup()
+                                    local g_id = g:getID()
+                                    local e = groundgroupsDb[g_id]
+
+                                    if e and e.sa and e.sa.pos then
+                                      local d = getDist(gData.sa.pos, e.sa.pos, true)
+                                      if AIEN.config.AIEN_debugProcessDetail then
+                                        env.info((tostring(ModuleName) .. ", update_INITIATIVE: tgt distance " .. tostring(d) .. " meters"))
+                                      end
+
+                                      local d = getDist(gData.sa.pos, e.sa.pos)
+                                      if d < nearestDist then
+                                        nearest = e
+                                        nearestDist = d
+                                        if AIEN.config.AIEN_debugProcessDetail then
+                                          env.info((tostring(ModuleName) .. ", update_INITIATIVE: defined as nearest"))
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+
+                                if nearest then
+                                  local en_str = nearest.sa.str or 5 -- default value
+                                  local ow_str = gData.sa.str
+
+                                  if AIEN.config.AIEN_debugProcessDetail then
+                                    env.info(
+                                      (
+                                        tostring(ModuleName)
+                                        .. ", update_INITIATIVE: group "
+                                        .. tostring(gData.n)
+                                        .. ":  nearest enemy group "
+                                        .. tostring(nearest.n)
+                                        .. " strength: "
+                                        .. tostring(en_str)
+                                        .. ", own strength: "
+                                        .. tostring(ow_str)
+                                      )
+                                    )
+                                  end
+
+                                  if ow_str > en_str then
+                                    local vec3 = pointBetween(gData.sa.pos, nearest.sa.pos, 5000)
+                                    if AIEN.config.AIEN_debugProcessDetail then
+                                      env.info(
+                                        (
+                                          tostring(ModuleName)
+                                          .. ", update_INITIATIVE: group "
+                                          .. tostring(gData.n)
+                                          .. "  found suitable destination for movement"
+                                        )
+                                      )
+                                    end
+
+                                    -- message feedback
+                                    if AIEN.config.message_feed == true then
+                                      local lat, lon = coord.LOtoLL(vec3)
+                                      local MGRS = coord.LLtoMGRS(coord.LOtoLL(vec3))
+                                      if lat and lon then
+                                        local LL_string = tostringLL(lat, lon, 0, true)
+                                        local MGRS_string = tostringMGRS(MGRS, 4)
+
+                                        local txt = ""
+                                        txt = txt .. tostring(gData.n) .. ", C2, " .. ", we're moving to engage hasty targets, coordinates:"
+                                        txt = txt .. "\n" .. tostring(MGRS_string) .. "\n" .. tostring(LL_string)
+                                        txt = txt .. "\n" .. "target is " .. tostring(nearest.class)
+
+                                        local vars = { "text", txt, 20, nil, nil, nil, gData.coa }
+
+                                        multyTypeMessage(vars)
+                                      end
+                                    end
+
+                                    gData.tasked = true
+                                    gData.taskTime = timer.getTime()
+                                    moveToPoint(gData.group, vec3, 300, 100, false, "cone", true, false, false, nil)
+                                  else
+                                    if AIEN.config.AIEN_debugProcessDetail then
+                                      env.info(
+                                        (
+                                          tostring(ModuleName)
+                                          .. ", update_INITIATIVE: group "
+                                          .. tostring(gData.n)
+                                          .. " is weaker than the nearest enemy, skip initiative"
+                                        )
+                                      )
+                                    end
+                                  end
+                                else
+                                  --if AIEN.config.AIEN_debugProcessDetail then
+                                  --env.info((tostring(ModuleName) .. ", update_INITIATIVE: group " .. tostring(gData.n) .. " no suitable enemy within " .. tostring(AIEN.config.initiativeRange/1000) .. " km, skip initiative"))
+                                  --end
+                                end
+                              else
+                                if AIEN.config.AIEN_debugProcessDetail then
+                                  env.info(
+                                    (
+                                      tostring(ModuleName)
+                                      .. ", update_INITIATIVE: group "
+                                      .. tostring(gData.n)
+                                      .. " no targets identified in targets table, skip initiative"
+                                    )
+                                  )
+                                end
+                              end
+                            else
+                              if AIEN.config.AIEN_debugProcessDetail then
+                                env.info(
+                                  (
+                                    tostring(ModuleName)
+                                    .. ", update_INITIATIVE: group "
+                                    .. tostring(gData.n)
+                                    .. " gData sa not available or strenght not available, skip initiative"
+                                  )
+                                )
+                              end
+                            end
+                          end
+                        else
+                          if AIEN.config.AIEN_debugProcessDetail then
+                            env.info(
+                              (
+                                tostring(ModuleName)
+                                .. ", update_INITIATIVE: group "
+                                .. tostring(gData.n)
+                                .. " is already tasked, skip initiative"
+                              )
+                            )
+                          end
+                        end
+                      else
+                        if AIEN.config.AIEN_debugProcessDetail then
+                          env.info((tostring(ModuleName) .. ", update_INITIATIVE: group " .. tostring(gData.n) .. " SA not available"))
+                        end
+                      end
+                    else
+                      if AIEN.config.AIEN_debugProcessDetail then
+                        env.info((tostring(ModuleName) .. ", update_INITIATIVE: group " .. tostring(gData.n) .. " not available"))
+                      end
+                    end
+                  else
+                    if AIEN.config.AIEN_debugProcessDetail then
+                      env.info(
+                        (tostring(ModuleName) .. ", update_INITIATIVE: group " .. tostring(gData.n) .. " missing group info in the db")
+                      )
+                    end
+                  end
+                else
+                  if AIEN.config.AIEN_debugProcessDetail then
+                    env.info(
+                      (
+                        tostring(ModuleName)
+                        .. ", update_INITIATIVE: group "
+                        .. tostring(gData.n)
+                        .. " specific group not allowed for AI, skipping"
+                      )
+                    )
+                  end
+                end
+              end
+            else
+              if AIEN.config.AIEN_debugProcessDetail then
+                env.info(
+                  (
+                    tostring(ModuleName)
+                    .. ", update_INITIATIVE: group "
+                    .. tostring(gData.n)
+                    .. " already has a planned route from ME, skipping"
+                  )
+                )
+              end
+            end
+          end
+        else
+          if AIEN.config.AIEN_debugProcessDetail then
+            env.info((tostring(ModuleName) .. ", update_INITIATIVE: group is under attack, skip initiative"))
+          end
+        end
+        phase_index = getNextKey(phase_keys, phase_index)
+        timer.scheduleFunction(AIEN.performPhaseCycle, {}, timer.getTime() + phaseCycleTimer)
+      end
+    else
+      PHASE = "Initialization"
+      if AIEN.config.AIEN_debugProcessDetail then
+        env.info((tostring(ModuleName) .. ", update_ARTY, reinizializzazione dei DB, poiché groundgroupsDb sembra vuoto o inesistente!"))
+      end
+      timer.scheduleFunction(AIEN.performPhaseCycle, {}, timer.getTime() + phaseCycleTimer)
+    end
+  end
+end
+
+-- [AS] AIR SUPPORT update, PHASE "F": serves the requests stored by event_hit, one per cycle step
+local function update_AIRSUPPORT()
+  if PHASE == "F" then -- confirm correct PHASE of performPhaseCycle
+    if not phase_index or AIEN.config.airsupport ~= true or not airSupportDb or next(airSupportDb) == nil then -- escape condition from the 2nd loop!
+      -- remove the requests already served or dropped (all of them if the feature is off)
+      for k, r in pairs(airSupportDb) do
+        if r.done == true or AIEN.config.airsupport ~= true then
+          airSupportDb[k] = nil
+        end
+      end
+      AIEN.changePhase()
+      timer.scheduleFunction(AIEN.performPhaseCycle, {}, timer.getTime() + phaseCycleTimer)
+      if AIEN.config.AIEN_debugProcessDetail then
+        env.info((tostring(ModuleName) .. ", update_AIRSUPPORT: phase F completed or skipped"))
+      end
+    else
+      local rData = airSupportDb[phase_index]
+      if rData and rData.done ~= true then
+        if timer.getTime() - rData.time > AIEN.config.airSupportRequestTimeout then
+          rData.done = true
+          if AIEN.config.AIEN_debugProcessDetail then
+            env.info((tostring(ModuleName) .. ", update_AIRSUPPORT: request of " .. tostring(rData.n) .. " too old, dropped"))
+          end
+        elseif not rData.group or rData.group:isExist() ~= true then
+          rData.done = true
+        else
+          local ok, res = pcall(airSupportSpawn, rData.group, rData.ownPos, rData.tgtPos, rData.tgtGroupId)
+          local reason = tostring(AIEN.airSupportLastReason)
+          if ok and res == true then
+            rData.done = true
+            callOnReaction(rData.group, "airSupport", rData.ownPos, rData.tgtPos)
+            if AIEN.config.message_feed == true then
+              local txt = tostring(rData.n)
+                .. ", C2, we're under attack by armored vehicles, air support is on the way: two attack helicopters are taking off."
+              multyTypeMessage({ "text", txt, 20, nil, nil, nil, rData.coa })
+            end
+          elseif ok and (string.find(reason, "^cooldown") or string.find(reason, "^already")) then
+            -- temporary limit: the request waits for the next cycles, until airSupportRequestTimeout
+          else
+            rData.done = true
+            if not ok then
+              env.info((tostring(ModuleName) .. ", update_AIRSUPPORT: error " .. tostring(res)))
+            end
+          end
+          if AIEN.config.AIEN_debugProcessDetail then
+            env.info(
+              (
+                tostring(ModuleName)
+                .. ", update_AIRSUPPORT: request of "
+                .. tostring(rData.n)
+                .. ", result "
+                .. tostring(res)
+                .. ", "
+                .. reason
+              )
+            )
+          end
+        end
+      end
+      phase_index = getNextKey(phase_keys, phase_index)
+      timer.scheduleFunction(AIEN.performPhaseCycle, {}, timer.getTime() + phaseCycleTimer)
+    end
+  end
+end
+
+-- [AS] test function, used by the F10 test menu of the demo mission: air support for a group, with the nearest enemy unit within 20 km as the target. Ignores AIEN.config.airsupport, the cooldown and the maximum of missions
+function AIEN_testAirSupport(groupName)
+  local g = Group.getByName(groupName)
+  if not g or not g:isExist() then
+    AIEN.airSupportLastReason = "group not found"
+    return false
+  end
+  local u = g:getUnit(1)
+  if not u then
+    AIEN.airSupportLastReason = "group without units"
+    return false
+  end
+  local ownPos = u:getPoint()
+  local coa = g:getCoalition()
+  local tgtPos = nil
+  local tgtGroupId = nil
+  local maxDist = 20000
+  local _search = function(_obj)
+    pcall(function()
+      if
+        _obj ~= nil
+        and Object.getCategory(_obj) == 1
+        and _obj:isExist()
+        and _obj:getCoalition() ~= coa
+        and _obj:hasAttribute("Ground Units")
+      then
+        local d = getDist(_obj:getPoint(), ownPos)
+        if d and d < maxDist then
+          maxDist = d
+          tgtPos = _obj:getPoint()
+          tgtGroupId = _obj:getGroup():getID()
+        end
+      end
+    end)
+  end
+  world.searchObjects(Object.Category.UNIT, { id = world.VolumeType.SPHERE, params = { point = ownPos, radius = 20000 } }, _search)
+  if not tgtPos then
+    AIEN.airSupportLastReason = "no enemy ground unit within 20 km"
+    return false
+  end
+  AIEN.airSupportTestForce = true
+  local ok, res = pcall(airSupportSpawn, g, ownPos, tgtPos, tgtGroupId)
+  AIEN.airSupportTestForce = nil
+  if not ok then
+    AIEN.airSupportLastReason = "error: " .. tostring(res)
+    return false
+  end
+  if res == true then
+    callOnReaction(g, "airSupport", ownPos, tgtPos)
+  end
+  return res
 end
 
 -- 1ST LEVEL CYCLE FUNCTIONS
@@ -8296,34 +15262,84 @@ end
 function AIEN.changePhase()
   if PHASE == "Initialization" then -- udpate terrain data
     PHASE = "A"
-    AIEN.loggers.get(AIEN.Id):trace("AIEN.changePhase, new PHASE: %s", PHASE)
+    if AIEN.config.AIEN_debugProcessDetail then
+      env.info((tostring(ModuleName) .. ", AIEN.changePhase, new PHASE: " .. tostring(PHASE)))
+    end
   elseif PHASE == "A" then -- udpate terrain data
     PHASE = "B"
     phase_keys = nil
-    phase_keys = createIterator(intelDb) -- focus phase_keys on groundgroupsDb
+    phase_keys = createIterator(intelDb) -- focus phase_keys on intelDb
     phase_index = phase_keys[1]
-    AIEN.loggers.get(AIEN.Id):trace("AIEN.changePhase, new PHASE: %s", PHASE)
+    if AIEN.config.AIEN_debugProcessDetail then
+      env.info((tostring(ModuleName) .. ", AIEN.changePhase, new PHASE: " .. tostring(PHASE)))
+    end
   elseif PHASE == "B" then
     PHASE = "C"
     phase_keys = nil
-    phase_keys = createIterator(droneunitDb) -- focus phase_keys on groundgroupsDb
+    phase_keys = createIterator(droneunitDb) -- focus phase_keys on droneunitDb
     phase_index = phase_keys[1]
-    AIEN.loggers.get(AIEN.Id):trace("AIEN.changePhase, new PHASE: %s", PHASE)
+    if AIEN.config.AIEN_debugProcessDetail then
+      env.info((tostring(ModuleName) .. ", AIEN.changePhase, new PHASE: " .. tostring(PHASE)))
+    end
   elseif PHASE == "C" then
     PHASE = "D"
     phase_keys = nil
     phase_keys = createIterator(groundgroupsDb) -- focus phase_keys on groundgroupsDb
     phase_index = phase_keys[1]
-    AIEN.loggers.get(AIEN.Id):trace("AIEN.changePhase, new PHASE: %s", PHASE)
+    if AIEN.config.AIEN_debugProcessDetail then
+      env.info((tostring(ModuleName) .. ", AIEN.changePhase, new PHASE: " .. tostring(PHASE)))
+    end
   elseif PHASE == "D" then
+    PHASE = "E"
+    phase_keys = nil
+    phase_keys = createIterator(groundgroupsDb) -- focus phase_keys on groundgroupsDb -- QUESTO?!?!?!?!
+    phase_index = phase_keys[1]
+    if AIEN.config.AIEN_debugProcessDetail then
+      env.info((tostring(ModuleName) .. ", AIEN.changePhase, new PHASE: " .. tostring(PHASE)))
+    end
+
+    --[[ elseif PHASE == "E" then
+        PHASE = "F"
+        phase_keys = nil
+        phase_keys = createIterator(groundgroupsDb) -- focus phase_keys on groundgroupsDb
+        phase_index = phase_keys[1]
+        if AIEN.config.AIEN_debugProcessDetail then
+            env.info((tostring(ModuleName) .. ", AIEN.changePhase, new PHASE: " .. tostring(PHASE)))
+        end  
+    --]]
+    --
+  elseif PHASE == "E" then
+    PHASE = "F" -- [AS] air support requests
+    phase_keys = nil
+    phase_keys = createIterator(airSupportDb) -- focus phase_keys on airSupportDb
+    phase_index = phase_keys[1]
+    if AIEN.config.AIEN_debugProcessDetail then
+      env.info((tostring(ModuleName) .. ", AIEN.changePhase, new PHASE: " .. tostring(PHASE)))
+    end
+  elseif PHASE == "F" then
     PHASE = "Z" -- LAST STEP
     AIEN.changePhase()
   elseif PHASE == "Z" then
+    if AIEN.config.AIEN_debugProcessDetail then
+      env.info(
+        (
+          tostring(ModuleName)
+          .. ", AIEN.changePhase: movingGroups reset. Value was: "
+          .. tostring(movingGroups)
+          .. ", max allowed: "
+          .. tostring(AIEN.config.maxGroupInMovement)
+        )
+      )
+    end
+    movingGroups = 0 -- reset movingGroups counter
+
     PHASE = "A"
     phase_keys = nil
     phase_keys = createIterator(groundgroupsDb) -- focus phase_keys on groundgroupsDb
     phase_index = phase_keys[1]
-    AIEN.loggers.get(AIEN.Id):trace("AIEN.changePhase, new PHASE: %s", PHASE)
+    if AIEN.config.AIEN_debugProcessDetail then
+      env.info((tostring(ModuleName) .. ", AIEN.changePhase, new PHASE: " .. tostring(PHASE)))
+    end
   end
 end
 
@@ -8336,6 +15352,7 @@ function AIEN.performPhaseCycle()
     AIEN.changePhase()
     timer.scheduleFunction(AIEN.performPhaseCycle, {}, timer.getTime() + phaseCycleTimer)
   elseif PHASE == "A" then
+    check_CTLD_CSAR()
     update_GROUND()
   elseif PHASE == "B" then
     update_ISR()
@@ -8343,6 +15360,14 @@ function AIEN.performPhaseCycle()
     update_DRONE()
   elseif PHASE == "D" then
     update_ARTY()
+  elseif PHASE == "E" then
+    update_INITIATIVE()
+  elseif PHASE == "F" then
+    update_AIRSUPPORT() -- [AS]
+    --update_TACTICAL()
+
+    --elseif PHASE == "F" then
+    --update_INITIATIVE()
   end
 end
 
@@ -8351,81 +15376,163 @@ end
 -- I believe this is self explanatory. Still, the event_hit function holds a lot on reactions and decision making. I'm sorry if it appear confuse, but currently it fits my condition XD.
 
 local function event_hit(unit, shooter, weapon) -- this functions run eacht time a unit gets an hit. Unit only, no statics. That's basically the core for reactions
-  if AIEN.config.reactions == true then
-    local unitCat = pcallGetCategory(unit)
-    local shooterCat = pcallGetCategory(shooter)
+  if not unit and not shooter then
+    env.info("AIEN.event_hit: both unit and shooter nil")
+    return
+  end
 
-    if unitCat == 1 and shooterCat == 1 then
-      local vehicle = unit:hasAttribute("Vehicles")
-      local infantry = unit:hasAttribute("Infantry")
-      local armoured = unit:hasAttribute("Armored vehicles")
-      local position = unit:getPoint()
+  --if AIEN.config.reactions == true then
+  local ugrp = nil
+  local unitCat = nil
 
-      local ground_unit = nil
-      if vehicle == true then --  or infantry == true
-        ground_unit = true
+  if unit then
+    local ok, g = pcall(Unit.getGroup, unit)
+    if ok and g and g:isExist() then
+      ugrp = g
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info("AIEN.event_hit: group from unit ok -> " .. tostring(g:getName()))
+        env.info("AIEN.event_hit: group from unit g -> " .. tostring(g:getName()))
       end
+    end
+  end
 
-      if ground_unit then
-        local group = unit:getGroup()
+  if ugrp then
+    local ok, c, c2 = pcall(Group.getCategory, ugrp)
+    if ok and c then
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info("AIEN.event_hit: category from group ok -> " .. tostring(ok))
+        env.info("AIEN.event_hit: category from group c -> " .. tostring(c))
+      end
+      unitCat = c
+    end
+  end
 
-        if group and group:isExist() and groupAllowedForAI(group) == true then -- filtering both for existance and for exclusion tag being not there
-          local AI_consent = true
+  if not unitCat then
+    return
+  end
 
-          -- filter for coalition
-          if group:getCoalition() == 2 and AIEN.config.blueAI == false then
-            AI_consent = false
+  local shooterCat = pcallGetCategory(shooter)
+  if AIEN.config.AIEN_debugProcessDetail == true then
+    env.info("AIEN.event_hit: shooterCat -> " .. tostring(shooterCat))
+  end
+
+  if unitCat == 2 and shooterCat == 1 then
+    local vehicle = unit:hasAttribute("Vehicles")
+    local infantry = unit:hasAttribute("Infantry")
+    local armoured = unit:hasAttribute("Armored vehicles")
+    local position = unit:getPoint()
+
+    local ground_unit = nil
+    if vehicle == true then --  or infantry == true
+      ground_unit = true
+    end
+
+    if ground_unit then
+      local group = unit:getGroup()
+
+      if group and group:isExist() and groupAllowedForAI(group) == true then -- filtering both for existance and for exclusion tag being not there
+        local AI_consent = true
+
+        -- filter for coalition
+        if group:getCoalition() == 2 and AIEN.config.blueAI == false then
+          AI_consent = false
+        end
+        if group:getCoalition() == 1 and AIEN.config.redAI == false then
+          AI_consent = false
+        end
+
+        if AIEN.config.AIEN_debugProcessDetail == true then
+          env.info(("AIEN.event_hit, S_EVENT_HIT, coalition check return AI_consent " .. tostring(AI_consent)))
+        end
+
+        if AI_consent == true then
+          if AIEN.config.AIEN_zoneFilter and AIEN.config.AIEN_zoneFilter ~= "" then
+            AI_consent = groupInZone(group)
+            if AIEN.config.AIEN_debugProcessDetail == true then
+              env.info(("AIEN.event_hit, S_EVENT_HIT, group zone check return AI_consent " .. tostring(AI_consent)))
+            end
           end
-          if group:getCoalition() == 1 and AIEN.config.redAI == false then
-            AI_consent = false
-          end
+        end
 
-          AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, coalition check return AI_consent %s", AI_consent)
+        if AI_consent == true then
+          trigger.action.groupStopMoving(group)
 
-          if AI_consent == true then
-            if AIEN.config.AIEN_zoneFilter and AIEN.config.AIEN_zoneFilter ~= "" then
-              AI_consent = groupInZone(group)
-              AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, group zone check return AI_consent %s", AI_consent)
+          -- suppression part
+          if AIEN.config.suppression == true and armoured then
+            local suppressEffects = false
+            if shooter:hasAttribute("Air") or shooter:hasAttribute("Ships") or shooter:hasAttribute("Indirect fire") then
+              suppressEffects = true
+            end
+            if suppressEffects == true then
+              if AIEN.config.AIEN_debugProcessDetail == true then
+                env.info(("AIEN.event_hit, S_EVENT_HIT, group is suppressed: " .. tostring(group:getName())))
+              end
+              groupSuppress(group)
             end
           end
 
-          if AI_consent == true then
-            trigger.action.groupStopMoving(group)
-
-            -- suppression part
-            if AIEN.config.suppression == true and armoured then
-              local suppressEffects = false
-              if shooter:hasAttribute("Air") or shooter:hasAttribute("Ships") or shooter:hasAttribute("Indirect fire") then
-                suppressEffects = true
-              end
-              if suppressEffects == true then
-                AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, group is suppressed: %s", group and group:getName())
-
-                groupSuppress(group)
-              end
-            end
-
-            -- dismount part
-            if AIEN.config.dismount == true then
-              if not underAttack[group:getID()] then
-                if shooter:hasAttribute("Air") then
-                  timer.scheduleFunction(groupDeployManpad, group, timer.getTime() + aie_random(8, 15))
-                  AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, shooter is airborne, manpad dismount happens")
-                elseif shooter:hasAttribute("Ground Units") then
-                  local d = AIEN.config.infantrySearchDist
-                  local dist = getDist(shooter:getPoint(), position)
-                  if dist < d then
-                    timer.scheduleFunction(groupDeployTroop, group, timer.getTime() + aie_random(8, 15))
-                    AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, distance is close, infantry dismount happens")
+          -- dismount part
+          if AIEN.config.dismount == true then
+            if not underAttack[group:getID()] then
+              if shooter:hasAttribute("Air") then
+                timer.scheduleFunction(groupDeployManpad, group, timer.getTime() + aie_random(8, 15))
+                if AIEN.config.AIEN_debugProcessDetail == true then
+                  env.info("AIEN.event_hit, S_EVENT_HIT, shooter is airborne, manpad dismount happens")
+                end
+              elseif shooter:hasAttribute("Ground Units") then
+                local d = AIEN.config.infantrySearchDist
+                local dist = getDist(shooter:getPoint(), position)
+                if dist < d then
+                  timer.scheduleFunction(groupDeployTroop, group, timer.getTime() + aie_random(8, 15))
+                  if AIEN.config.AIEN_debugProcessDetail == true then
+                    env.info("AIEN.event_hit, S_EVENT_HIT, distance is close, infantry dismount happens")
                   end
                 end
               end
             end
+          end
 
-            -- reaction part
-            local choosenAct = nil
+          -- [AS] air support part: independent from reactions, it only stores a request that the main loop (update_AIRSUPPORT) will serve
+          if AIEN.config.airsupport == true then
+            pcall(function()
+              if shooter:hasAttribute("Ground Units") and shooter:hasAttribute("Armored vehicles") then
+                local detected = true
+                local con = group:getController()
+                if con then
+                  local okd, det = pcall(con.isTargetDetected, con, shooter)
+                  if okd then
+                    detected = (det == true)
+                  end
+                end
+                if detected then
+                  local sgId = nil
+                  pcall(function()
+                    sgId = shooter:getGroup():getID()
+                  end)
+                  airSupportDb[group:getID()] = {
+                    group = group,
+                    n = group:getName(),
+                    coa = group:getCoalition(),
+                    ownPos = position,
+                    tgtPos = shooter:getPoint(),
+                    tgtGroupId = sgId,
+                    time = timer.getTime(),
+                  }
+                  if AIEN.config.AIEN_debugProcessDetail == true then
+                    env.info(("AIEN.event_hit, S_EVENT_HIT, air support request stored for " .. tostring(group:getName())))
+                  end
+                end
+              end
+            end)
+          end
+
+          -- reaction part
+          local choosenAct = nil
+          if AIEN.config.reactions == true then
             if not underAttack[group:getID()] then -- if a group has already been identified as "attacked", it won't repeat all the whole process every time or it could became a freaking mess in case of multiple hits
-              AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, group %s", group and group:getName())
+              if AIEN.config.AIEN_debugProcessDetail == true then
+                env.info(("AIEN.event_hit, S_EVENT_HIT, group " .. tostring(group:getName())))
+              end
 
               -- retrieve SA & Controller
               local con = group:getController()
@@ -8446,18 +15553,22 @@ local function event_hit(unit, shooter, weapon) -- this functions run eacht time
                 if weapon and weapon:isExist() then
                   w_cat = weapon:getDesc().category
                   --[[-- 
-                                        Weapon.Category
-                                        SHELL     0
-                                        MISSILE   1
-                                        ROCKET    2
-                                        BOMB      3
-                                    --]]
+                                            Weapon.Category
+                                            SHELL     0
+                                            MISSILE   1
+                                            ROCKET    2
+                                            BOMB      3
+                                        --]]
                   --
-                  AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, group %s, w_cat: %s", group and group:getName(), w_cat)
+                  if AIEN.config.AIEN_debugProcessDetail == true then
+                    env.info(("AIEN.event_hit, S_EVENT_HIT, group " .. tostring(group:getName()) .. ", w_cat: " .. tostring(w_cat)))
+                  end
                 end
 
                 if shooter and con then
-                  AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, shooter known")
+                  if AIEN.config.AIEN_debugProcessDetail == true then
+                    env.info("AIEN.event_hit, S_EVENT_HIT, shooter known")
+                  end
 
                   -- revise a_pos
                   a_pos = shooter:getPoint()
@@ -8469,22 +15580,22 @@ local function event_hit(unit, shooter, weapon) -- this functions run eacht time
                   s_cls = getUnitClass(shooter)
 
                   --[[ o_cat: 
-                                        UNIT    1
-                                        WEAPON  2
-                                        STATIC  3
-                                        BASE    4
-                                        SCENERY 5
-                                        Cargo   6
-                                    --]]
+                                            UNIT    1
+                                            WEAPON  2
+                                            STATIC  3
+                                            BASE    4
+                                            SCENERY 5
+                                            Cargo   6
+                                        --]]
                   --
 
                   --[[ s_cat: 
-                                        AIRPLANE      = 0,
-                                        HELICOPTER    = 1,
-                                        GROUND_UNIT   = 2,
-                                        SHIP          = 3,
-                                        STRUCTURE     = 4
-                                    --]]
+                                            AIRPLANE      = 0,
+                                            HELICOPTER    = 1,
+                                            GROUND_UNIT   = 2,
+                                            SHIP          = 3,
+                                            STRUCTURE     = 4
+                                        --]]
                   --
 
                   -- shooter is indirect fire
@@ -8503,74 +15614,123 @@ local function event_hit(unit, shooter, weapon) -- this functions run eacht time
 
                   -- position and speed
                   --[[ removed cause of issues with isTargetDetected function returned variables
-                                    if a_pos and s_lastVel and s_lastTime then
-                                        if timer.getTime() - s_lastTime < 30 and s_lastVel < 1 then
-                                            s_fireMis = 1
+                                        if a_pos and s_lastVel and s_lastTime then
+                                            if timer.getTime() - s_lastTime < 30 and s_lastVel < 1 then
+                                                s_fireMis = 1
+                                            end
                                         end
-                                    end
-                                    --]]
+                                        --]]
                   --
                   local rnd = math.random(1, 100)
                   if rnd > 70 then
                     s_fireMis = 1
                   end
                 else -- try to address things when the shooter is unknown, based on weapon and effects
-                  AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, shooter unknown")
+                  if AIEN.config.AIEN_debugProcessDetail == true then
+                    env.info("AIEN.event_hit, S_EVENT_HIT, shooter unknown")
+                  end
 
                   if w_cat then
                     --[[-- 
-                                            Weapon.Category
-                                            SHELL     0
-                                            MISSILE   1
-                                            ROCKET    2
-                                            BOMB      3
-                                        --]]
+                                                Weapon.Category
+                                                SHELL     0
+                                                MISSILE   1
+                                                ROCKET    2
+                                                BOMB      3
+                                            --]]
                     --
                     if w_cat == 0 or w_cat == 2 then -- shooter is unknown, and the weapon is a shell or a rocket: artillery is possibile
                       s_indirect = 1
-                      AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, shooter unknown but arty fire possibile")
+                      if AIEN.config.AIEN_debugProcessDetail == true then
+                        env.info("AIEN.event_hit, S_EVENT_HIT, shooter unknown but arty fire possibile")
+                      end
                     elseif w_cat == 1 or w_cat == 3 then -- shooter is unknown, and the weapon is a missile or a bomb: airborne threat is possibile
                       s_cls = "ARBN"
-                      AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, shooter unknown but airborne fire possibile")
+                      if AIEN.config.AIEN_debugProcessDetail == true then
+                        env.info("AIEN.event_hit, S_EVENT_HIT, shooter unknown but airborne fire possibile")
+                      end
                     end
                   end
                 end
 
-                AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, group %s, w_cat: %s", group and group:getName(), w_cat)
-                AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, group %s, s_cat: %s", group and group:getName(), s_cat)
-                AIEN.loggers
-                  .get(AIEN.Id)
-                  :trace("AIEN.event_hit, S_EVENT_HIT, group %s, s_indirect: %s", group and group:getName(), s_indirect)
-                AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, group %s, s_close: %s", group and group:getName(), s_close)
-                AIEN.loggers
-                  .get(AIEN.Id)
-                  :trace("AIEN.event_hit, S_EVENT_HIT, group %s, s_fireMis: %s", group and group:getName(), s_fireMis)
-                AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, group %s, o_cls: %s", group and group:getName(), o_cls)
-                AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, group %s, s_cls: %s", group and group:getName(), s_cls)
-                AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, group %s, a_pos: %s", group and group:getName(), a_pos)
+                if AIEN.config.AIEN_debugProcessDetail == true then
+                  env.info(("AIEN.event_hit, S_EVENT_HIT, group " .. tostring(group:getName()) .. ", w_cat: " .. tostring(w_cat)))
+                  env.info(("AIEN.event_hit, S_EVENT_HIT, group " .. tostring(group:getName()) .. ", s_cat: " .. tostring(s_cat)))
+                  env.info(("AIEN.event_hit, S_EVENT_HIT, group " .. tostring(group:getName()) .. ", s_indirect: " .. tostring(s_indirect)))
+                  env.info(("AIEN.event_hit, S_EVENT_HIT, group " .. tostring(group:getName()) .. ", s_close: " .. tostring(s_close)))
+                  env.info(("AIEN.event_hit, S_EVENT_HIT, group " .. tostring(group:getName()) .. ", s_fireMis: " .. tostring(s_fireMis)))
+                  env.info(("AIEN.event_hit, S_EVENT_HIT, group " .. tostring(group:getName()) .. ", o_cls: " .. tostring(o_cls)))
+                  env.info(("AIEN.event_hit, S_EVENT_HIT, group " .. tostring(group:getName()) .. ", s_cls: " .. tostring(s_cls)))
+                  env.info(("AIEN.event_hit, S_EVENT_HIT, group " .. tostring(group:getName()) .. ", a_pos: " .. tostring(a_pos)))
+                end
 
-                local av_ac = deepCopy(actionsDb)
+                local av_ac = deepCopy(reactionsDb)
 
                 -- remove not doable actions due to missin informations
                 if s_fireMis < 1 or AI_consent == false then -- shooter position is not sufficiently recent
-                  AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, s_fireMis is 0, won't be able to call fire support")
-
-                  av_ac[9] = nil
+                  if AIEN.config.AIEN_debugProcessDetail == true then
+                    env.info("AIEN.event_hit, S_EVENT_HIT, s_fireMis is 0, won't be able to call fire support")
+                  end
+                  av_ac[10] = nil -- remove fireMissionOnShooter (index 9 is coverADS, which is handled separately below)
                 end
                 if not a_pos or not s_detected then -- enemy position unknown
-                  AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, enemy not detected, won't be able to move toward the enemy")
-
-                  av_ac[5] = nil
+                  if AIEN.config.AIEN_debugProcessDetail == true then
+                    env.info("AIEN.event_hit, S_EVENT_HIT, enemy not detected, won't be able to move toward the enemy")
+                  end
+                  av_ac[6] = nil -- remove attack (index 5 is withdraw)
+                end
+                if db_group.class == "ARTY" or db_group.class == "MISSILE" or db_group.class == "MLRS" then -- group is an arty or mlrs
+                  if AIEN.config.AIEN_debugProcessDetail == true then
+                    env.info("AIEN.event_hit, S_EVENT_HIT, ally is an arty or mlrs, won't be able to move toward the enemy")
+                  end
+                  av_ac[6] = nil -- remove attack (index 5 is withdraw)
                 end
                 if s_cat == 0 or s_cat == 1 or s_cls == "ARBN" then -- shooter is airborne
-                  AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, shooter is airborne, removing less sensed decision")
-
-                  av_ac[5] = nil -- remove attack
-                  av_ac[7] = nil -- remove ground support
+                  if AIEN.config.AIEN_debugProcessDetail == true then
+                    env.info("AIEN.event_hit, S_EVENT_HIT, shooter is airborne, removing less sensed decision")
+                  end
+                  av_ac[6] = nil -- remove attack
+                  av_ac[8] = nil -- remove ground support
                   av_ac[3] = nil -- remove disperse
+                  av_ac[11] = nil -- [CT] remove coverTerrain, terrain line of sight is meaningless against an airborne shooter
                 end
                 if s_cls ~= "ARBN" then -- shooter is not airborne
-                  av_ac[8] = nil -- remove counter ADS
+                  av_ac[9] = nil -- remove cover ADS
+                end
+                if s_indirect == 1 then -- [CT] shooter is indirect fire: the line of sight to it is not what matters
+                  av_ac[11] = nil -- remove coverTerrain
+                end
+                do -- [RT] retreat is offered only to a group that is low on ammo, or that has lost half or more of its units
+                  local rtLoss = false
+                  local rtIni = group:getInitialSize()
+                  if rtIni and rtIni > 0 and group:getSize() / rtIni <= 0.5 then
+                    rtLoss = true
+                  end
+                  if not (db_group.sa and db_group.sa.low_ammo == true) and not rtLoss then
+                    av_ac[12] = nil -- remove retreat
+                  end
+                end
+                if a_pos and position and getDist(a_pos, position) > AIEN.config.groundSupportMaxShooterDist then -- [GS] the shooter is too far for a ground group to answer: remove ground support
+                  if AIEN.config.AIEN_debugProcessDetail == true then
+                    env.info("AIEN.event_hit, S_EVENT_HIT, shooter farther than groundSupportMaxShooterDist, ground support removed")
+                  end
+                  av_ac[8] = nil -- remove ground support
+                end
+                if
+                  not (db_group.class == "MBT" or db_group.class == "IFV")
+                  or s_indirect == 1
+                  or s_cat == 0
+                  or s_cat == 1
+                  or s_cls == "ARBN"
+                  or not a_pos
+                  or not s_detected
+                then -- [FL] flank: only strong classes, only against a detected direct-fire ground shooter
+                  av_ac[14] = nil -- remove flank
+                end
+                if db_group.class == "LOGI" then -- [ES] unarmed logistic groups run away, they don't attack
+                  av_ac[6] = nil -- remove attack
+                else
+                  av_ac[13] = nil -- remove evadeSoft, only for logistic groups
                 end
                 if not unit:hasAttribute("Armored vehicles") then
                   av_ac[4] = nil -- remove drop smoke
@@ -8583,11 +15743,13 @@ local function event_hit(unit, shooter, weapon) -- this functions run eacht time
                 end
 
                 for aSk, action in pairs(av_ac) do
-                  if aSk > filter then
+                  if aSk > filter and aSk ~= 13 then -- [ES] evadeSoft (13) is not limited by skill
                     av_ac[aSk] = nil
                   end
                 end
-                AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, available actions %s", #av_ac)
+                if AIEN.config.AIEN_debugProcessDetail == true then
+                  env.info(("AIEN.event_hit, S_EVENT_HIT, available actions " .. tostring(#av_ac)))
+                end
 
                 -- calculate points for each remaining actions
                 local bc_ac = {}
@@ -8602,13 +15764,16 @@ local function event_hit(unit, shooter, weapon) -- this functions run eacht time
                   local px7 = aData["s_cls"][s_cls] or 0
 
                   points = px1 + px2 + px3 + px4 + px5 + px6 + px7
-                  --AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, %s, points for w_cat: %s", aData.name, aData["w_cat"][w_cat])
-                  --AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, %s, points for s_cat: %s", aData.name, aData["s_cat"][s_cat])
-                  --AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, %s, points for s_indirect: %s", aData.name, aData["s_indirect"][s_indirect])
-                  --AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, %s, points for s_close: %s", aData.name, aData["s_close"][s_close])
-                  --AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, %s, points for s_fireMis: %s", aData.name, aData["s_fireMis"][s_fireMis])
-                  --AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, %s, points for o_cls: %s", aData.name, aData["o_cls"][o_cls])
-                  --AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, %s, points for s_cls: %s", aData.name, aData["s_cls"][s_cls])
+                  if AIEN.config.AIEN_debugProcessDetail == true then
+                    --env.info(("AIEN.event_hit, S_EVENT_HIT," .. tostring(aData.name) ..  ", points for w_cat: " .. tostring(aData["w_cat"][w_cat])))
+                    --env.info(("AIEN.event_hit, S_EVENT_HIT," .. tostring(aData.name) ..  ", points for s_cat: " .. tostring(aData["s_cat"][s_cat])))
+                    --env.info(("AIEN.event_hit, S_EVENT_HIT," .. tostring(aData.name) ..  ", points for s_indirect: " .. tostring(aData["s_indirect"][s_indirect])))
+                    --env.info(("AIEN.event_hit, S_EVENT_HIT," .. tostring(aData.name) ..  ", points for s_close: " .. tostring(aData["s_close"][s_close])))
+                    --env.info(("AIEN.event_hit, S_EVENT_HIT," .. tostring(aData.name) ..  ", points for s_fireMis: " .. tostring(aData["s_fireMis"][s_fireMis])))
+                    --env.info(("AIEN.event_hit, S_EVENT_HIT," .. tostring(aData.name) ..  ", points for o_cls: " .. tostring(aData["o_cls"][o_cls])))
+                    --env.info(("AIEN.event_hit, S_EVENT_HIT," .. tostring(aData.name) ..  ", points for s_cls: " .. tostring(aData["s_cls"][s_cls])))
+                    env.info(("AIEN.event_hit, S_EVENT_HIT," .. tostring(aData.name) .. ", points total: " .. tostring(points)))
+                  end
 
                   bc_ac[#bc_ac + 1] = { name = aData.name, action = aData.action, rank = points }
                 end
@@ -8621,29 +15786,36 @@ local function event_hit(unit, shooter, weapon) -- this functions run eacht time
                 -- record the attack, for preventing phases to act for 10 mins
                 underAttack[group:getID()] = timer.getTime()
 
-                choosenAct = executeActions(group, o_pos, a_pos, bc_ac, db_group.sa, db_group.skill)
+                choosenAct = executeReactions(group, o_pos, a_pos, bc_ac, db_group.sa, db_group.skill)
               end
             end
+          end
 
-            -- counter battery part
-            if choosenAct ~= "ac_fireMissionOnShooter" then
-              if AIEN.config.firemissions == true then
-                if shooter:getPoint() and position then
-                  counterBattery(position, shooter:getPoint(), group:getCoalition())
-                end
+          -- counter battery part
+          if choosenAct ~= "ac_fireMissionOnShooter" then
+            if AIEN.config.firemissions == true then
+              if shooter:getPoint() and position then
+                counterBattery(position, shooter:getPoint(), group:getCoalition())
               end
             end
-          else
-            AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, S_EVENT_HIT, AI consent is false")
+          end
+        else
+          if AIEN.config.AIEN_debugProcessDetail == true then
+            env.info("AIEN.event_hit, S_EVENT_HIT, AI consent is false")
           end
         end
-      else
-        AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, missing unit")
       end
     else
-      AIEN.loggers.get(AIEN.Id):trace("AIEN.event_hit, either shooter or unit are not valid units")
+      if AIEN.config.AIEN_debugProcessDetail == true then
+        env.info("AIEN.event_hit, missing unit")
+      end
+    end
+  else
+    if AIEN.config.AIEN_debugProcessDetail == true then
+      env.info("AIEN.event_hit, either shooter or unit are not valid units")
     end
   end
+  --end
 end
 
 local function event_birth(initiator)
@@ -8654,7 +15826,17 @@ local function event_birth(initiator)
     local subCat = nil
     objCat, subCat = initiator:getCategory()
     if objCat == 1 and subCat == 2 then -- unit, ground unit
+      local passFilter = false
+
       if not initiator:hasAttribute("Infantry") then
+        passFilter = true
+      else
+        if AIEN.config.JTACasDrone == true and initiator:getTypeName() == "JTAC" then
+          passFilter = true
+        end
+      end
+
+      if passFilter == true then
         local gp = initiator:getGroup()
         if gp then
           if not groundgroupsDb[gp:getID()] then -- since event is launched for each unit, this prevent re-adding the same group multiple times
@@ -8662,28 +15844,40 @@ local function event_birth(initiator)
             local det, thr = getRanges(gp)
             local s = getGroupSkillNum(gp)
             groupPreventDisperse(gp)
-            --AIEN.loggers.get(AIEN.Id):info("event_birth: s %s", s)
+            --env.info((tostring(ModuleName) .. ", event_birth: s " .. tostring(s)))
             groundgroupsDb[gp:getID()] =
               { group = gp, class = c, n = gp:getName(), coa = gp:getCoalition(), detection = det, threat = thr, tasked = false, skill = s }
-            --AIEN.loggers.get(AIEN.Id):info("event_birth: adding to groundgroupsDb %s", gp and gp:getName())
+            --env.info((tostring(ModuleName) .. ", event_birth: adding to groundgroupsDb " .. tostring(gp:getName() )))
           end
-        end
-      elseif objCat == 1 and subCat == 0 then -- unit, plane unit (drone)
-        local gp = initiator:getGroup()
-        if gp then
-          local c = nil
-          if gp:getUnits() and #gp:getUnits() > 0 then
-            for _, un in pairs(gp:getUnits()) do
-              if un:hasAttribute("UAVs") then -- drone only
-                c = "UAV"
+
+          -- dismount: carriers that appear after mission start get their infantry teams too. Never when CTLD or CSAR are active, and never twice on the same unit (populate_Db already filled the ones present at start)
+          -- VEAF: and not before the cycle is started, whose populate_Db loads the carriers already there
+          if AIEN.config.dismount == true and not ctld and not csar and PHASE ~= "Initialization" then
+            if initiator:hasAttribute("IFV") or initiator:hasAttribute("APC") or initiator:hasAttribute("Trucks") then
+              if infcarrierDb[initiator:getID()] == nil then
+                loadDismountTeams(initiator, gp:getCoalition())
               end
             end
           end
-          if c then
-            AIEN.loggers.get(AIEN.Id):trace("event_birth: adding to droneunitDb %s", un and un:getName())
-
-            droneunitDb[gp:getID()] = { group = gp, class = c, n = gp:getName(), coa = gp:getCoalition() }
+        end
+      end
+    elseif objCat == 1 and subCat == 0 then -- unit, plane unit (drone)
+      local gp = initiator:getGroup()
+      if gp then
+        local c = nil
+        if gp:getUnits() and #gp:getUnits() > 0 then
+          for _, un in pairs(gp:getUnits()) do
+            if un:hasAttribute("UAVs") then -- drone only
+              c = "UAV"
+            end
           end
+        end
+        if c then
+          if AIEN.config.AIEN_debugProcessDetail == true then
+            env.info((tostring(ModuleName) .. ", event_birth: adding to droneunitDb " .. tostring(gp:getName()))) -- VEAF: upstream reads `un`, nil here
+          end
+
+          droneunitDb[gp:getID()] = { group = gp, class = c, n = gp:getName(), coa = gp:getCoalition() }
         end
       end
     end
@@ -8691,7 +15885,7 @@ local function event_birth(initiator)
 end
 
 local function event_dead(initiator)
-  -- revTODO why do this twice (once below and then calling Object.getCategory lower)? -> Chromium: check this out -> cause pcallGetCategory only return the objCat and not subCat
+  -- NOTE: pcallGetCategory is a safe existence check and returns only objCat; Object.getCategory below is needed for subCat
   local check = pcallGetCategory(initiator)
 
   if check then
@@ -8733,10 +15927,10 @@ world.addEventHandler(AIEN.eventHandler)
 
 --## INIT SCRIPT
 if AIEN.config.dontInitialize then
-  AIEN.loggers.get(AIEN.Id):info("Loaded (BUT NOT INITIALIZED) %s.%s.%s, released %s", MainVersion, SubVersion, Build, Date)
+  env.info((ModuleName .. ": Loaded (BUT NOT INITIALIZED) " .. MainVersion .. "." .. SubVersion .. "." .. Build .. ", released " .. Date))
 else
   AIEN.performPhaseCycle()
-  AIEN.loggers.get(AIEN.Id):info("Loaded %s.%s.%s, released %s", MainVersion, SubVersion, Build, Date)
+  env.info((ModuleName .. ": Loaded " .. MainVersion .. "." .. SubVersion .. "." .. Build .. ", released " .. Date))
 end
 
 --~=

@@ -5717,8 +5717,11 @@ veaf.destroyBuildPlaceholders()
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 -- changes to AIEN
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
--- Our AIEN_xcl_tag (VEAF version) does not autoinitialize. It's also set to log messages using the VEAF logging functions
+-- Our AIEN (VEAF version) does not autoinitialize. It's also set to log messages using the VEAF logging functions
 -- Instead, we count on the mission makers to call AIEN.performPhaseCycle() from mission-script.lua
+-- Until then only its event handler runs: a group that is hit stops, is suppressed, and gets counter-battery fire from
+-- the artillery of its side. The automatic fire missions, the dismounts and the initiative need the cycle; so do the
+-- reactions, but for the few groups the counter-battery has assessed (see `groupSA` in AIEN.lua).
 -- Here, we're upgrading the vanilla AIEN configuration to adapt it to our preferred defaults
 
 if AIEN then
@@ -5746,8 +5749,11 @@ if AIEN then
   AIEN.config.mark_on_f10_map = true -- true/false. If true, when an artillery fire mission is ongoing, a markpoint will appear on the map of the allied coalition to show the expected impact point
   AIEN.config.skill_action_const = false -- true/false. If true, AI available reactions types will be limited by the group average skill. If not, almost 2/3 of all available actions will be always be available regardless of the group skills
 
+  AIEN.config.initiative = false -- true/false. New in 1.5, where it is true by default: tanks and IFVs go on their own toward the weaker enemies around them. Off, so that a group stays where the mission maker put it
+
   -- User bug report: prior to report a bug, please try reproducing it with this variable set to "true"
-  AIEN.config.AIEN_debugProcessDetail = true
+  -- Since 1.5 it writes lines at the info level at each step of the cycle, every 0.2 seconds
+  AIEN.config.AIEN_debugProcessDetail = false
 
   -- movement variables
   AIEN.config.outRoadSpeed = 8 -- do *3.6 for km/h, cause DCS thinks in m/s

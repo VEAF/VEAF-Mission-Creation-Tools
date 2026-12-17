@@ -86,6 +86,13 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Radio presets: an aircraft keeps its v5 preset in `presets.yaml` when the simplified plan would empty one of its radios, change its band or give it a frequency it cannot tune (Bf 109, Mosquito, TF-51D, but also A-4E-C, AV-8B, F-4E and CH-47F).
   The `mapResource` entries of the removed v5 triggers go with them, at every build that migrates a v5 mission, and no empty `dynamic-slot-templates.yaml` is written.
 
+- **AIEN goes from its April 2025 code to upstream 1.5.0.0201** (CHORE-BUMP-AIEN-1-5, #1442).
+  In a mission that starts it (`AIEN.performPhaseCycle()` in `mission-script.lua`), a group under fire never withdraws toward the enemy, and has three more reactions: cover behind the terrain, flank and retreat.
+  These three need a high skill, so only groups placed in the Mission Editor get them, not those spawned in game.
+  Two of its settings are ours: `initiative` is off, so tanks do not leave on their own toward the enemy, and the detailed log is off.
+  `AIEN: true` alone still starts nothing, which is now a known limitation.
+  The drift watch takes AIEN from its upstream, and no longer watches the Hercules cargo script, removed in #843.
+
 ## [6.43.0] — 2026-12-08
 
 - **The `sitac` block carries the territory borders, like the F10 map** (FEAT-CAMPAIGN-SITAC-BORDERS, David, 2026-12-05): `front` lists the front-line segments and `territory` each zone's cell with its owner, all as `[lat, lon]` points, from the same geometry the F10 map draws (no second computation). Public-safe: owners and geometry only. The drawing is a follow-up in `foothold-sitac`.

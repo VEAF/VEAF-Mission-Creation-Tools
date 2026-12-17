@@ -30,6 +30,10 @@ David's first evening on the live map of the Open Training Syria (2026-12-15): t
 
 The SITAC's real time (radar, contact cards, transponder, BRAA, radio, actions) on any VEAF server running a VMCT mission, not only the campaign: the live feed moves out of `veafCampaign` into a module every mission loads, the bot serves it per server, the website gets a live map per server. Real time only, no `sitac` block (David, 2026-12-14). Starts by measuring the feed's cost on a full Open Training mission. Started on 2026-12-15: ticket 01 (the measurement) first, then a checkpoint with David.
 
+### [FIX-CHATBOT-INDEX-PARTIAL-PROGRESS](FIX-CHATBOT-INDEX-PARTIAL-PROGRESS/PRD.md) · 🧑
+
+The documentation assistant's index had not been rebuilt since 2026-12-08: the job's 10-minute timeout killed every large rebuild, which lost all its embeddings, and the missing chunks then outgrew Gemini's 1000 a day. The progress is now saved after every batch and a daily run goes on from there. Merged on David's go (2026-12-17, #1516); waiting for a green daily run, expected on 2026-12-19.
+
 ### [CHORE-WEBSITE-CI-AND-TAILWIND](CHORE-WEBSITE-CI-AND-TAILWIND/PRD.md) · 🧑
 
 The website's CI builds the images and runs no test, no ruff, no linter; 4 ruff errors sit on `main`, eslint is not installed; and tailwind 4 was held back from the Dependabot batch (#305). Found on 2026-12-15; implementation started the same day. VEAF/website-2026#306 merged and deployed on 2026-12-15: the CI runs ruff, pytest, eslint, vue-tsc and vitest, the four checks are required on `main`, and tailwind 4 showed no visible change on 30 pages and the campaign map. Waiting for David's look at hover states and phone widths, which the bench did not measure.

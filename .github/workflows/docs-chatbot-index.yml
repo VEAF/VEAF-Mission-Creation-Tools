@@ -18,6 +18,11 @@ on:
       # than wait for the next documentation edit to prove it still catches an empty upload.
       - "poc/doc-chatbot/worker/scripts/verify-index-upload.mjs"
       - ".github/workflows/docs-chatbot-index.yml"
+  # Once a day, just after the Gemini quota resets (midnight Pacific: 07:00 or 08:00 UTC). A rebuild
+  # stopped by that quota needs another day to go on, and nothing else would start it: the next
+  # documentation merge may be days away. With nothing missing it costs four KV writes.
+  schedule:
+    - cron: "17 8 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -28,7 +33,9 @@ jobs:
   reindex:
     name: Build & upsert the chatbot index
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # A day's quota is 1000 embeddings, sent by 50 with 61 s between batches: about 20 minutes. At 10
+    # minutes every large rebuild was killed halfway, from 2026-12-08 to 2026-12-15.
+    timeout-minutes: 30
     if: github.repository == 'VEAF/VEAF-Mission-Creation-Tools'
     permissions:
       contents: read
@@ -51,18 +58,18 @@ jobs:
         run: npm test
 
       # Persist the content-addressed embedding cache across runs so a doc edit only re-embeds the
-      # changed chunks (stays well under the free-tier 1000 embeds/day). restore-keys falls back to
-      # the most recent cache when the exact (docs-hash) key misses; the updated cache is saved
-      # post-job under the new key.
+      # changed chunks (stays well under the free-tier 1000 embeds/day). The key is this run's own,
+      # so it never hits: restore-keys picks the most recent cache. It is saved by a step of its own
+      # below, because the one-piece action only saves when the job succeeds.
       #
       # This guards the GEMINI quota. The Cloudflare KV write quota — also 1000/day, also free tier,
       # and account-wide — is guarded by the index layout instead: two keys per language, so the
       # upload below is four writes whether one heading changed or the whole documentation did.
       - name: Restore embeddings cache
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: poc/doc-chatbot/worker/.embed-cache.json
-          key: doc-embeddings-${{ hashFiles('doc/**/*.md') }}
+          key: doc-embeddings-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             doc-embeddings-
 
@@ -70,6 +77,16 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: node scripts/build-index.mjs
+
+      # Also after a failed or timed-out build: the script saves after every batch, and the next run
+      # goes on from there. The key must be new each time, since a cache key is written only once.
+      # The upload below has no such condition, so an incomplete index never reaches KV.
+      - name: Save embeddings cache
+        if: always() && hashFiles('poc/doc-chatbot/worker/.embed-cache.json') != ''
+        uses: actions/cache/save@v5
+        with:
+          path: poc/doc-chatbot/worker/.embed-cache.json
+          key: doc-embeddings-${{ github.run_id }}-${{ github.run_attempt }}
 
       # `--remote` is not optional decoration: without it wrangler 4 writes to its **local**
       # Miniflare store — here, a directory inside this runner — and still prints `Success!`. That

@@ -204,6 +204,7 @@ poc/doc-chatbot/worker/remote-*.bin
 poc/doc-chatbot/worker/remote-*.json
 poc/doc-chatbot/worker/kv-write-cost.txt
 poc/doc-chatbot/worker/.embed-cache.json
+poc/doc-chatbot/worker/.embed-cache.json.tmp
 poc/doc-chatbot/worker/.wrangler/
 
 # dcs-bridge local configuration — dcs-serve writes an API key into these when it is

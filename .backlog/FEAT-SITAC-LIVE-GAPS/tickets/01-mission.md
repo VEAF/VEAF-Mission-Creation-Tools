@@ -27,5 +27,5 @@ Script: [measure/weapons-measure.lua](../measure/weapons-measure.lua), run on 20
 | 100 (the cap), 500 or 1,000 fired | 0.29 to 0.45 ms, worst batch of 10 runs 0.5 ms each | 700 | about 25.6 KB |
 
 - The tick runs once a second. A shot beyond the cap costs 0.0015 ms, a shot while nobody watches 0.00005 ms.
-- With 60 players (about 21 KB), the message still fits one 65,000-byte datagram.
+- The message also carries the players (about 21 KB for 60) and the AI aircraft in flight. Up to 65,000 bytes it is one datagram; beyond, which a busy evening can reach, `sendBotTable` splits it, and the bot puts it back together.
 - **What it does not cover:** the mocks are not DCS. It counts our Lua, not the time DCS takes to answer the 700 calls. `DCS-SESSION-TODO.md` R65 measures that.

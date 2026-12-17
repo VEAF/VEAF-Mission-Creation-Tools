@@ -75,7 +75,7 @@ Each item has a deadline in game time; past it, stop, note where the units are a
 2. **Nothing runs with nobody watching.** Let the 300 s pass, the SAM still firing. Deadline: 6 min after the lease.
    - **`return tostring(veafLive.loop) .. " " .. #veafLive.weaponsInFlight` gives `nil 0`**: the feed and the weapons stopped.
    - **Anything else**: the lease does not end; the lot reopens.
-3. **The cost in DCS.** With a lease open and a fight of several rocket and missile batteries, time `veafLive.liveWeapons()` 100 times in a row with `os.clock` through the bridge, and note the number of weapons. Deadline: t+15 min.
+3. **The cost in DCS.** With a lease open and a fight of several rocket and missile batteries, time `veafLive.liveWeapons()` 100 times in a row with `os.clock` through the bridge, and note the number of weapons, of players and of AI aircraft in flight. Deadline: t+15 min.
    - **Under 2 ms a call at 50 weapons or more**: the cap of 100 holds.
    - **More**: lower `veafLive.SHOTS.max_in_flight`, and write the figure in ticket 01.
 4. **Each reader sees his side's.** Open the server's live map as a game master, with the radar on, while a red SAM fires. Deadline: t+10 min.

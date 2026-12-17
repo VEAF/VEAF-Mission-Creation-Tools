@@ -357,6 +357,23 @@ function TestCampaignLosses:test_the_last_save_s_radar_pass_counts_but_not_an_ol
   luaunit.assertFalse(convoyWreckAt(1500).detected)
 end
 
+function TestCampaignLosses:test_the_first_of_two_vehicles_destroyed_together_does_not_hide_the_second()
+  -- GIVEN the last radar pass, half a save old, saw the second vehicle of two, and one made now would see neither
+  local record = redConvoy()
+  veafCampaign.radarDetection = { at = 1470, names = { ["Red convoy #2"] = true }, groups = 1 }
+  timer.setTime(1500)
+  -- WHEN a bomb kills both, the unseen one first
+  for index = 1, 2 do
+    local name = "Red convoy #" .. index
+    veafCampaign.onUnitDead(deathOf(objectOf(name, "Ural-375", coalition.side.RED, Unit.Category.GROUND_UNIT, record.name, 1000 * index, 0)))
+  end
+  -- THEN the second keeps its wreck
+  local losses = lossesOf("convoy")
+  luaunit.assertEquals(#losses, 2)
+  luaunit.assertFalse(losses[1].detected)
+  luaunit.assertTrue(losses[2].detected)
+end
+
 function TestCampaignLosses:test_an_enemy_aircraft_shot_down_by_an_ai_stays_hidden_though_a_radar_saw_it()
   veafCampaign.radarDetection = { at = 1000, names = { ["Red CAP-1"] = true }, groups = 1 }
   local mig = objectOf("Red CAP-1", "MiG-29A", coalition.side.RED, Unit.Category.AIRPLANE, "Red CAP", 120000, 300)

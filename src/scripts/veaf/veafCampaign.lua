@@ -7441,8 +7441,8 @@ end
 
 --- Whether the players' side saw an enemy convoy's vehicle as it died (FEAT-SITAC-LIVE-GAPS): the convoy detected by a
 --- low pass, or the vehicle seen by a radar. The radars were last asked by the live feed, or by the save when nobody
---- watches: that pass is what the map showed, and it counts up to a save's interval. A pass made now is asked too,
---- but may no longer give a dead vehicle.
+--- watches: that pass is what the map showed, and it counts up to a save's interval. None is made now: it would not give
+--- a dead vehicle, and would replace the pass that saw the next one, destroyed by the same bomb.
 --- @param record table the convoy
 --- @param name string the vehicle's name
 --- @return boolean
@@ -7451,10 +7451,7 @@ local function convoyVehicleDetected(record, name)
     return true
   end
   local last = veafCampaign.radarDetection
-  if last and last.names[name] and timer.getTime() - last.at <= veafCampaign.writeInterval() then
-    return true
-  end
-  return veafCampaign.radarDetectedNames()[name] == true
+  return last ~= nil and last.names[name] == true and timer.getTime() - last.at <= veafCampaign.writeInterval()
 end
 
 --- Record the death of a convoy vehicle or of an enemy AI aircraft in the running mission's losses

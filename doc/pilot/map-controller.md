@@ -166,7 +166,7 @@ Si vous avez choisi les kilomètres dans les réglages, elles la donnent en mèt
 
 ### La liste et les filtres {#filters}
 
-Le bouton **Radar** de la colonne de droite ouvre un panneau à trois onglets.
+Le bouton **Radar** de la colonne de droite ouvre un panneau à trois onglets, et un quatrième si vous avez les fiches de contact.
 
 - **Contacts** : la liste des avions.
   Cherchez un nom ou un type, triez en cliquant sur le titre d'une colonne.
@@ -175,6 +175,7 @@ Le bouton **Radar** de la colonne de droite ouvre un panneau à trois onglets.
   Ce qui est hors du filtre est **Estompé**, ou **Masqué** si vous le choisissez.
   **Tout afficher** enlève les filtres.
 - **BRAA** : la liste de vos lignes (voir [Mesurer un BRAA](#braa)).
+- **Fiches** : un réglage pour toutes vos fiches de contact (voir [Régler toutes les fiches d'un coup](#common-card-settings)).
 
 !!! warning "Un filtre oublié cache des contacts"
     Avec **Masqué**, un avion hors du filtre disparaît de la carte.
@@ -254,7 +255,7 @@ Les autres contrôleurs la lisent aussi, donc vous pouvez vous relayer.
 3. Choisissez ou tapez la **Mission** : CAP, SEAD, CAS…
 4. Tapez la **Zone** où il travaille.
    Le champ propose les noms de vos [zones de contrôle](#control-zones).
-5. Vérifiez la **Distance de compte rendu** et le format des **Coordonnées** : ils sont déjà remplis selon l'appareil.
+5. Vérifiez la **Distance de compte rendu** et le format des **Coordonnées** : ils sont déjà remplis, selon l'appareil ou selon [votre réglage commun](#common-card-settings).
 6. Cliquez sur **Enregistrer**.
 
 Ce qui se passe ensuite :
@@ -266,7 +267,7 @@ Ce qui se passe ensuite :
 - La position du pilote s'affiche sur la fiche de contact dans le format choisi, prête à lire à la radio.
 
 **Le cercle de compte rendu** trace autour de l'avion un cercle jaune en pointillés, à la distance de compte rendu.
-Cocher la case enregistre la fiche de contact tout de suite.
+Cocher ou décocher la case enregistre la fiche de contact tout de suite.
 
 Les valeurs proposées au départ :
 
@@ -277,9 +278,41 @@ Les valeurs proposées au départ :
 | F-14, F-15, F-16, F/A-18, M-2000 | 20 NM | degrés, minutes décimales |
 | les autres | 20 NM | degrés, minutes, secondes |
 
+### Régler toutes les fiches d'un coup {#common-card-settings}
+
+Vous voulez 40 NM pour tous les avions de la soirée ?
+Réglez-le une seule fois.
+
+1. Le radar allumé, cliquez sur le bouton **Radar** de la colonne de droite.
+2. Ouvrez l'onglet **Fiches**.
+3. Réglez la **Distance de compte rendu**, les **Coordonnées** ou le **Cercle de compte rendu**.
+   Réglez seulement ce dont vous avez besoin : le reste suit l'appareil.
+
+Le réglage s'applique tout de suite à tous les pilotes de votre camp, même sans fiche enregistrée.
+Les avions qui arrivent plus tard le prennent aussi.
+Pour l'enlever, cliquez sur **Revenir aux valeurs des avions**.
+
+**Ce réglage est à vous.**
+Votre navigateur le retient, pour toutes les campagnes et tous les serveurs.
+Les autres contrôleurs ne le voient pas, et rien ne change sur leur carte.
+
+**Quelle valeur l'emporte ?**
+Pour chacun des trois réglages, la fiche prend la première valeur qui existe :
+
+1. la valeur réglée à la main sur cette fiche, partagée avec les autres contrôleurs ;
+2. votre réglage commun ;
+3. la valeur de l'appareil, dans le tableau ci-dessus.
+
+La fiche dit d'où vient chaque valeur : « à la main », « réglage commun » ou « selon l'avion ».
+Pour enlever une valeur réglée à la main, cliquez sur la flèche à côté de « à la main ».
+La fiche reprend alors votre réglage commun, et le changement vaut pour tous les contrôleurs.
+
+### Quand un pilote respawn ou s'en va {#card-respawn}
+
 **Quand un pilote respawn**, sa fiche de contact pose la question : « Reprendre sa fiche » ou « Repartir de zéro ».
 La première réponse vaut pour tous les contrôleurs.
 Pour vos notes personnelles, seule votre réponse compte.
+Une fiche reprise garde ses valeurs réglées à la main ; le reste suit votre réglage commun.
 
 **Quand un pilote part**, sa fiche de contact reste dans la liste **Pilotes partis**.
 Toutes les fiches de contact s'effacent au redémarrage de la mission.
@@ -463,5 +496,6 @@ Pour terminer une de vos tâches, cliquez sur son icône : le panneau **Missions
 | Pas de bouton **Radar** à droite | le radar est éteint | cliquez sur la parabole de la barre du haut |
 | « Temps réel : cette mission n'envoie rien. » | les scripts VEAF de la mission sont sans doute trop anciens | prévenez l'auteur de la mission |
 | « Temps réel : rien reçu de la mission depuis quelques secondes. » | la mission n'envoie plus rien | attendez ; vérifiez que le serveur n'est pas en pause |
+| Le réglage commun ne change pas une fiche | une valeur y est réglée à la main | cliquez sur la flèche à côté de « à la main » |
 | Pas de fiche de contact pour un avion | c'est un avion de l'IA, ou un pilote de l'autre camp | vérifiez le camp choisi |
 | « Cette mission ne dit pas quand elle a démarré… » | la mission est trop ancienne pour les fiches de contact | prévenez l'auteur de la mission |

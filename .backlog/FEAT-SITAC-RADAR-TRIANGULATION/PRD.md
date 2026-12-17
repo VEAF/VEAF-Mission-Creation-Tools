@@ -33,6 +33,19 @@ The order of the tickets is David's (2026-12-17). The rest is proposed by the co
 | D8 | No leak | The true position never leaves the mission with an ellipse: the bot and the browser only get the estimate. A radar already detected by other means keeps its symbol, and its ellipse goes |
 | D9 | Which radars | Ground and ships. An aircraft moves too much between two readings |
 | D10 | Cost | Nothing runs while nobody has the real time open, as for the weapons (FEAT-SITAC-LIVE-GAPS). The fixes start from nothing when the first reader comes |
+| D11 | The limit | **2 ms a tick at most, one tick a second, on a full Open Training** (David, 2026-12-17: « attention à ne pas péter les performances de la mission »). It is the limit of the weapons in flight, and the two can run together: measured together too. Over it, the fixes get slower, never the mission |
+| D12 | The switch | A setting of the mission turns the module off, and it is off by itself where nobody can see its result |
+
+## Performance
+
+The danger is the number of pairs: 60 radars and 60 aircraft are 3,600 of them, each with a terrain check (`land.isVisible`), the dearest call.
+
+1. **Cheap tests first**: the radar is on, the distance, the radar horizon. The terrain is asked last, for what is left.
+2. **A slice at each tick**: a fixed number of pairs, the pass going on at the next tick, as the ground units are sent today. A pass may take 10 to 20 s: a fix is built over minutes.
+3. **A ceiling** on the aircraft kept for one radar: those with the widest angles between them, the only ones that make the ellipse smaller.
+4. **A memory**: a terrain check stays good for a pair that hardly moved; the list of the radars is read again every minute or so, not at each tick.
+5. **Light geometry**: a fix is updated with each new bearing, never computed again from all the old ones.
+6. **It slows down by itself**: the module times its slices, and takes smaller ones when they go over the limit.
 
 D10 has a price: whoever opens the map late sees the ellipses only build up from then on.
 To weigh again once ticket 01 has measured the cost.

@@ -660,6 +660,8 @@ class MissionBuilderWorker(BaseWorker):
         self.mission_folder = mission_folder
         # dynamic_mode is resolved below (CLI override > build.dynamic_loading > default)
         self.migrate_from_v5: bool = migrate_from_v5
+        #: Scripts the removed v5 triggers loaded that neither v6 nor ``custom_scripts`` loads: they no longer run.
+        self.v5_scripts_not_carried: list[str] = []
         self.no_veaf_triggers: bool = no_veaf_triggers
         self.dcs_mission: DcsMission | None = None
         self.collected_community_script_files: dict[str, bytes] | None = None
@@ -1759,6 +1761,38 @@ class MissionBuilderWorker(BaseWorker):
         if not silent:
             logger.detail(t("builder.forced_options_applied", options=", ".join(block)))
 
+    def _drop_orphaned_map_resources(self, removed: list[object]) -> None:
+        """Remove the ``mapResource`` entries only the removed v5 triggers used, and report the scripts lost.
+
+        v5 declared each script it loaded in ``mapResource``. The triggers went, the entries stayed, and DCS
+        carried on naming nine files the ``.miz`` does not hold (FIX-CONVERT-V5-CHANNEL defect 7).
+
+        Args:
+            removed: The trigger parts and ``trigrules`` that were just removed from the mission.
+        """
+        if not (removed and self.dcs_mission and self.dcs_mission.map_resource_content):
+            return
+        resources = self.dcs_mission.map_resource_content
+        removed_tokens = set(re.findall(r"\w+", str(removed)))
+        candidates = [key for key in resources if key in removed_tokens]
+        if not candidates:
+            return
+        remaining = str(self.dcs_mission.mission_content) + str(self.dcs_mission.dictionary_content)
+        used_elsewhere = set(re.findall(r"\w+", remaining))
+        shipped = {Path(script["path"]).name for script in get_community_script_files()}
+        shipped |= {"veaf-scripts.lua", "missionConfig.lua", "mission-script.lua", "veafDynamicConfig.lua"}
+        shipped |= {name for names in get_community_sound_files().values() for name in names}
+        declared = {script.path for script in self.custom_scripts}
+        for key in candidates:
+            if key in used_elsewhere:
+                continue
+            name = str(resources.pop(key))
+            logger.debug(f"Removing key {key}={name} from the mapResource: only removed triggers used it")
+            if name not in shipped | declared and name not in self.v5_scripts_not_carried:
+                self.v5_scripts_not_carried.append(name)
+        if self.v5_scripts_not_carried:
+            logger.warning(t("builder.v5_scripts_not_carried", files=", ".join(self.v5_scripts_not_carried)))
+
     def clear_veaf_triggers(self) -> None:
         """
         Clears all the VEAF triggers from the current mission
@@ -1871,15 +1905,18 @@ class MissionBuilderWorker(BaseWorker):
             trigger_indexes_to_remove = list(set(trigger_indexes_to_remove))
 
             # and now remove the triggers
+            removed: list[object] = []
             for trigger_category_index, trigger_category_value in mission_triggers.items():
                 for trigger_index in trigger_indexes_to_remove:
                     if trigger_category_value.get(trigger_index):
-                        del trigger_category_value[trigger_index]
+                        removed.append(trigger_category_value.pop(trigger_index))
 
             # and now remove the trigrules
             for trigger_index in trigger_indexes_to_remove:
                 if self.dcs_mission.mission_content["trigrules"].get(trigger_index):
-                    del self.dcs_mission.mission_content["trigrules"][trigger_index]
+                    removed.append(self.dcs_mission.mission_content["trigrules"].pop(trigger_index))
+            if self.migrate_from_v5:
+                self._drop_orphaned_map_resources(removed)
 
         # DEPRECATION (FEAT-MIGRATE-MISSION-V6): migrate_from_v5 had to neutralise legacy
         # v5 triggers in memory. Once src/mission/ is promoted to v6 on disk (convert-v5),

@@ -40,6 +40,7 @@ def init_field_defaults() -> dict[str, Any]:
         "mission_folder": None,
         "output_mission": None,
         "migrate_from_v5": True,
+        "v5_scripts_not_carried": [],
         "no_veaf_triggers": False,
         # Mission content, filled in during work()
         "dcs_mission": None,

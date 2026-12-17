@@ -237,10 +237,10 @@ DCS du type (`KNEEBOARD/<type>/IMAGES/`).
 
 Depuis [ADR 0010](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/docs/adr/0010-per-type-radio-preset-projection.md), `convert-v5` produit **deux** fichiers de préréglages :
 
-- **`presets.yaml` — plan simplifié (par défaut, chargé par le build)** : `channel_lists` seul (plus, le cas échéant, les rares surcharges que le packer ne peut pas projeter du tout). Le build reporte automatiquement les canaux du plan sur chaque aéronef, warbirds compris (radios compatibles VHF/FM), en écartant les canaux hors bande. C'est le fichier qui exploite pleinement le modèle preset-plan.
+- **`presets.yaml` — plan simplifié (par défaut, chargé par le build)** : `channel_lists`, plus le préréglage v5 des aéronefs que le plan rendrait inutilisables sur une radio (voir ci-dessous). Le build reporte automatiquement les canaux du plan sur chaque aéronef, warbirds compris (radios compatibles VHF/FM), en écartant les canaux hors bande. C'est le fichier qui exploite pleinement le modèle preset-plan.
 - **`presets.v5.yaml` — copie fidèle (référence / repli, non chargée par le build)** : la conversion iso-fonctionnelle complète (`channel_lists` + un préréglage dédié `{coalition}_{aéronef}` par agencement sur mesure, reproduisant exactement la carte canal → fréquence et les `mod`, voir ADR 0003).
 
-**Attention** : le plan peut faire **diverger** certaines fréquences de la mission v5 d'origine — les warbirds passent sur les canaux de la coalition, et les radios fusionnées/à modulations des jets (F-14, AV8B…) sont projetées au mieux (partiellement) tant qu'aucune entrée `dcs-radio-layouts.yaml` dédiée n'existe pour leur type. `convert-v5` indique quels aéronefs sont projetés au mieux. **Vérifiez et éditez `presets.yaml`** ; en cas de doute, la reproduction exacte du v5 reste dans `presets.v5.yaml` (à copier dans `presets.yaml` pour revenir au comportement iso-fonctionnel).
+**Attention** : le plan peut faire **diverger** certaines fréquences de la mission v5 d'origine — les radios fusionnées ou à modulations de certains jets et hélicoptères (AJS37, F-15E, AH-64D…) sont projetées au mieux (partiellement) tant qu'aucune entrée `dcs-radio-layouts.yaml` dédiée n'existe pour leur type. `convert-v5` indique quels aéronefs sont projetés au mieux. Un aéronef garde en revanche son préréglage v5 dans `presets.yaml` quand le plan viderait une de ses radios, la remplirait d'une autre bande ou lui donnerait une fréquence qu'elle ne sait pas régler : le FuG 16 du Bf 109 reste entre 38 et 42 MHz, le Mosquito garde sa radio HF. Le rapport donne aussi cette liste. **Vérifiez et éditez `presets.yaml`** ; en cas de doute, la reproduction exacte du v5 reste dans `presets.v5.yaml` (à copier dans `presets.yaml` pour revenir au comportement iso-fonctionnel).
 
 ### Validation des fréquences
 
@@ -383,7 +383,7 @@ Deux **usages distincts** de groupes d'aéronefs injectés, gérés par deux ét
 <dossier-mission>/src/dynamic-slot-templates.yaml  # (C) dynamic_slot_templates
 ```
 
-> **Rupture v6** : les anciens noms `src/aircraft-templates.yaml` / `src/templates.yaml` et l'étape `aircraft_groups` ne sont plus utilisés. `convert-v5` produit directement les deux nouveaux fichiers.
+> **Rupture v6** : les anciens noms `src/aircraft-templates.yaml` / `src/templates.yaml` et l'étape `aircraft_groups` ne sont plus utilisés. `convert-v5` produit directement les nouveaux fichiers, celui des templates de slots dynamiques seulement quand la mission v5 en avait.
 
 #### Repli sur le catalogue livré {#shipped-catalogue-fallback}
 

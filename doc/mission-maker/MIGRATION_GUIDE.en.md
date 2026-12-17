@@ -122,7 +122,17 @@ This single command handles everything in one pass:
 > `mission.language` is always written, and `silence_all` is kept even with no QRA in YAML.
 > The report lists these lines under "Behaviour kept from v5": set one to `true` to get the v6 feature.
 
-If your pipeline contains `realweather` weather versions, supply the ICAO airport code via the `--icao` option to embed it in the generated config. If you omit it, the conversion still succeeds: the tool writes `airport_icao: TODO` into the generated config (`versions.yaml`) and prints a warning. Set it afterwards either by editing the `TODO` in `versions.yaml`, or by re-running `convert-v5 --icao UGGG --force`:
+> **Read the report's warnings before you delete `backup_v5/`.** They name, with its line or its name, what the converter recognises in the v5 mission and cannot translate: a QRA, a combat mission, a setting, a script.
+> It does not recognise everything: a call or a function of `missionConfig.lua` it does not know is not converted, and the report says nothing of it.
+> So compare your former `missionConfig.lua`, kept in `backup_v5/`, with the resulting `mission.yaml`.
+> A community script (CTLD, CSAR, Skynet, STTS) is enabled only when the v5 mission loaded or used it; the report names the ones that stay off.
+> Code that v5 never ran (`if false then … end`) is not converted, and the report gives its lines.
+> A mission on The Channel, Normandy or Marianas WWII gets `mission.era: WW2`.
+> On a WW2 mission, CARRIER, CTLD, CSAR and SKYNET stay off when the mission has no carrier, no helicopter and no radar; the report says so.
+> `mission.name` takes the `MISSION_NAME` of `build.cmd`, because that is what named the `.miz`.
+> A script that only the v5 triggers loaded and that v6 does not ship (`WeatherMark.lua`, for instance) is listed: declare it under `custom_scripts:` if the mission needs it.
+
+If your pipeline contains `realweather` weather versions and the mission name in `build.cmd` carries an ICAO code (`…_ICAO_EGLL`), that code is used. Otherwise, or to set another one, supply the ICAO airport code via the `--icao` option to embed it in the generated config. If you omit it, the conversion still succeeds: the tool writes `airport_icao: TODO` into the generated config (`versions.yaml`) and prints a warning. Set it afterwards either by editing the `TODO` in `versions.yaml`, or by re-running `convert-v5 --icao UGGG --force`:
 
 ```powershell
 .\veaf-tools.exe convert v5 . --icao UGGG

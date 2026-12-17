@@ -106,6 +106,13 @@ Once every type had a count, a build from the shipped defaults warned 29 times, 
 The per-radio line is now debug, and the build logs **one warning** listing every truncated type and radio with its capacity and dropped count.
 A preset assigned through `presets_assignments` — the manual override — is cut the same way, by slot, on a copy so the shared collection is left alone; a preset that fits is written as it is. The shipped blue CH-47F gets 20 of `radio_fm_30`'s 30 FM presets.
 
+## Amendment (FIX-CONVERT-V5-CHANNEL) — the conversion keeps the v5 preset of an aircraft the plan breaks
+
+`convert v5` used to keep in `presets.yaml` only the aircraft the packer projects to nothing.
+It now also keeps, through `presets_assignments`, the v5 preset of an aircraft whose projection leaves a radio that v5 had set empty, on another band, or on a frequency the aircraft cannot tune: the Bf 109's FuG 16 received the VHF list in place of its 38-42 MHz.
+The report names these aircraft.
+The packer itself does not change.
+
 ## Alternatives rejected
 
 - **Replace the old layers** — breaks existing missions and convert-v5.

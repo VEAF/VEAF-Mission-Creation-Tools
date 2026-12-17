@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import shutil
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from veaf_libs.i18n import t
@@ -46,6 +46,9 @@ class PromotionResult:
 
     reason: str = ""
     """Human-readable reason the promotion was skipped/failed (empty on success)."""
+
+    scripts_not_carried: list[str] = field(default_factory=list)
+    """Scripts the v5 triggers loaded that the promoted mission no longer loads."""
 
 
 def promote_mission_to_v6(
@@ -90,13 +93,14 @@ def promote_mission_to_v6(
             # 1. Base build to a throwaway .miz. Non-blocking: on failure src/mission
             #    is left exactly as it was.
             try:
-                MissionBuilderWorker(
+                builder = MissionBuilderWorker(
                     mission_folder=mission_folder,
                     output_mission=temp_miz,
                     dynamic_mode=None,
                     scripts_path_override=scripts_path_override,
                     migrate_from_v5=True,
-                ).work(silent=silent)
+                )
+                builder.work(silent=silent)
             except Exception as exc:  # noqa: BLE001 - promotion must never abort the caller
                 logger.warning(t("promote.build_failed", error=exc))
                 return PromotionResult(promoted=False, reason=t("promote.build_failed", error=exc))
@@ -130,4 +134,6 @@ def promote_mission_to_v6(
     finally:
         logger.console = saved_console
 
-    return PromotionResult(promoted=True, backup_path=backup_dest)
+    return PromotionResult(
+        promoted=True, backup_path=backup_dest, scripts_not_carried=list(builder.v5_scripts_not_carried)
+    )

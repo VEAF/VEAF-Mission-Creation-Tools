@@ -27,7 +27,7 @@ If players miss one of them, it goes into `veafGroundAI`.
 
 ## Out of scope
 
-- Foothold ships its own AIEN as a custom script: nothing changes there.
+- Foothold ships its own AIEN as a custom script: nothing changes in game. Its ten missions keep an `aien: false` line, which now gives a warning at the build until it is deleted.
 - The log viewer keeps its AIEN rule: Foothold and older logs still write these lines.
 
 Tickets: [01](tickets/01-remove-aien.md).

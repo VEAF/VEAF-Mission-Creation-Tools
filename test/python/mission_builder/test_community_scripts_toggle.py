@@ -109,6 +109,14 @@ class TestCommunityScriptsToggleParsing(unittest.TestCase):
         self.assertIsNone(worker.enabled_community_script_ids)
 
 
+class TestRetiredModule(unittest.TestCase):
+    """A module no build ships any more is warned about, then left out (CHORE-REMOVE-AIEN)."""
+
+    def test_aien_is_not_listed_among_the_active_modules(self) -> None:
+        worker = _make_worker("modules:\n  SPAWN: true\n  AIEN: true\n")
+        self.assertEqual({"SPAWN": True}, worker.lua_modules)
+
+
 class TestMistIsOptIn(unittest.TestCase):
     """MiST is opt-in since DROP-MIST ticket 08 — it used to be forced into every mission.
 

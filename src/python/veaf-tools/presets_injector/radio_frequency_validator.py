@@ -78,6 +78,11 @@ def get_valid_ranges(unit_type: str) -> list[FrequencyRange] | None:
     return ranges
 
 
+def known_unit_types() -> frozenset[str]:
+    """Return the DCS unit types whose radios are in the specs database."""
+    return frozenset(_load_specs())
+
+
 @dataclass(frozen=True)
 class RadioSpec:
     """One physical radio's frequency ranges, in the aircraft's `.miz` order.

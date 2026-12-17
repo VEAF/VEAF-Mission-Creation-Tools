@@ -12,6 +12,8 @@ import pytest
 import yaml
 from mission_builder.config_migrator import ConfigMigrator
 from mission_builder.v5_converter import ConversionReport, V5Converter, icao_from_build_script
+from mission_builder.v5_pipeline_converters import _projection_unusable, convert_presets
+from presets_injector.presets_manager import Channel, PresetDefinition, PresetsManager, RadioDefinition
 
 QRA_CHAINS = """
 veafQraManager.initialize()
@@ -396,3 +398,119 @@ def test_the_named_points_warning_is_not_lost(tmp_path: Path) -> None:
     source = 'if veafNamedPoints then\n  veafNamedPoints.initialize({{name="RANGE", point={x=1,y=0,z=2}}})\nend\n'
     _, report = convert(make_v5(tmp_path, source))
     assert any("custom_points" in w for w in report.warnings)
+
+
+# ── 6. Radio presets ─────────────────────────────────────────────────────────
+
+
+def _radio_entry(aircraft: str, slots: dict[int, list[str]], key: str = "type") -> str:
+    """Write one blue ``radioSettings`` entry, its channels as Lua expressions."""
+    radios = "\n".join(
+        f'[{n}] = {{\n["channels"] = {{\n'
+        + "\n".join(f"[{i}] = {value}," for i, value in enumerate(values, 1))
+        + "\n},\n},"
+        for n, values in slots.items()
+    )
+    return f'["blue {aircraft}"] = {{\n{key} = "{aircraft}",\ncoalition = "blue",\n["Radio"] = {{\n{radios}\n}},\n}},'
+
+
+def _preset_table(name: str, values: dict[str, float]) -> str:
+    return f"{name} = {{\n" + "\n".join(f'["{k}"] = {v},' for k, v in values.items()) + "\n}\n"
+
+
+UHF = [f'radioPresetsBlue["##RADIO1_0{i}##"]' for i in (1, 2, 3)]
+VHF = [f'radioPresetsBlue["##RADIO2_0{i}##"]' for i in (1, 2, 3)]
+FUG16 = [f'radioPresetsWarbirdBlue["##RADIO_FuG16_0{i}##"]' for i in (1, 2)]
+
+
+@pytest.fixture
+def radio_settings(tmp_path: Path) -> Path:
+    blue = {f"##RADIO1_0{i}##": 242.0 + i for i in (1, 2, 3)} | {f"##RADIO2_0{i}##": 120.0 + i for i in (1, 2, 3)}
+    entries = [
+        _radio_entry("Bf-109K-4", {1: FUG16}),
+        _radio_entry("P[-]51D.*", {1: VHF}, key="typePattern"),
+        _radio_entry("F-16C_50", {1: UHF, 2: VHF}),
+    ]
+    source = tmp_path / "radioSettings.lua"
+    source.write_text(
+        _preset_table("radioPresetsBlue", blue)
+        + _preset_table("radioPresetsWarbirdBlue", {"##RADIO_FuG16_01##": 38.4, "##RADIO_FuG16_02##": 39.0})
+        + "radioSettings = {\n"
+        + "\n".join(entries)
+        + "\n}\n",
+        encoding="utf-8",
+    )
+    return source
+
+
+class TestRadioPresets:
+    def _radios(self, folder: Path, unit_type: str) -> list[list[float]]:
+        manager = PresetsManager()
+        manager.read_yaml(folder / "presets.yaml")
+        preset = manager.get_radios_for("blue", "plane", unit_type)
+        assert preset is not None
+        return [[channel.freq for channel in radio.channels] for radio in preset.radios.values()]
+
+    def test_a_radio_keeps_its_band(self, tmp_path: Path, radio_settings: Path) -> None:
+        warnings = convert_presets(radio_settings, tmp_path / "presets.yaml")
+        assert self._radios(tmp_path, "Bf-109K-4") == [[38.4, 39.0]]
+        assert any("Bf-109K-4" in w and "presets.yaml" in w for w in warnings)
+
+    def test_what_the_plan_does_well_stays_in_the_plan(self, tmp_path: Path, radio_settings: Path) -> None:
+        warnings = convert_presets(radio_settings, tmp_path / "presets.yaml")
+        assert self._radios(tmp_path, "F-16C_50") == [[243.0, 244.0, 245.0], [121.0, 122.0, 123.0]]
+        plan = yaml.safe_load((tmp_path / "presets.yaml").read_text(encoding="utf-8"))
+        assert list(plan["presets_assignments"]["blue"]["plane"]) == ["Bf-109K-4"]
+        assert "F-16C_50" not in "\n".join(warnings)
+
+    @pytest.mark.parametrize(
+        ("v5", "packed", "unusable"),
+        [
+            ({1: {1: 38.4}}, {1: [120.0]}, True),  # another band
+            ({1: {1: 120.0}, 2: {1: 121.0}}, {1: [120.0]}, True),  # a radio lost
+            ({1: {1: 120.0}}, {1: [243.0]}, True),  # a frequency it cannot tune
+            ({1: {1: 120.0}}, {1: [121.0]}, False),  # same band, another frequency: the plan's choice
+            ({1: {1: 300.0}}, {1: [120.0]}, False),  # v5's own was out of range: nothing lost
+        ],
+    )
+    def test_what_makes_a_projection_unusable(self, v5: dict, packed: dict, unusable: bool) -> None:
+        preset = PresetDefinition(name="p")
+        for number, freqs in packed.items():
+            radio = RadioDefinition(name=f"radio_{number}", radio_type="vhf")
+            for i, freq in enumerate(freqs, 1):
+                radio.add_channel(Channel(name_or_number=i, freq=freq))
+            preset.add_radio(radio)
+        assert _projection_unusable(v5, preset, "Bf-109K-4") is unusable
+
+
+# ── 9. No empty template file ────────────────────────────────────────────────
+
+
+def _aircraft_settings(*groups: str) -> str:
+    body = "\n".join(
+        f'["{g}"] = {{ ["name"] = "{g}", {extra} }},' for g, _, extra in (x.partition("|") for x in groups)
+    )
+    return (
+        'settings = { ["categories"] = { ["plane"] = { ["coalitions"] = { ["blue"] = { ["countries"] = '
+        f'{{ ["usa"] = {{ ["groups"] = {{\n{body}\n}} }} }} }} }} }} }} }}\n'
+    )
+
+
+class TestDynamicSlotTemplates:
+    def _mission(self, folder: Path, *groups: str) -> Path:
+        make_v5(folder)
+        settings = folder / "src" / "spawnableAircrafts" / "settings.lua"
+        settings.parent.mkdir()
+        settings.write_text(_aircraft_settings(*groups), encoding="utf-8")
+        return folder
+
+    def test_no_template_no_file(self, tmp_path: Path) -> None:
+        data, _ = convert(self._mission(tmp_path, "veafSpawn-f16|"))
+        assert not (tmp_path / "src" / "dynamic-slot-templates.yaml").exists()
+        assert (tmp_path / "src" / "spawnables.yaml").is_file()
+        assert data["pipeline"]["dynamic_slot_templates"] is False
+
+    def test_a_template_is_converted_and_the_step_is_on(self, tmp_path: Path) -> None:
+        data, _ = convert(self._mission(tmp_path, "veafSpawn-f16|", 'tpl|["dynSpawnTemplate"] = true'))
+        assert (tmp_path / "src" / "dynamic-slot-templates.yaml").is_file()
+        assert data["pipeline"]["dynamic_slot_templates"] is True

@@ -12,10 +12,6 @@ The map of veaf.org is slow to draw: it clears and builds every symbol again at 
 
 Three things the map misses: the wrecks of a detected convoy that an AI destroyed, and, on a server with no campaign, the bullseye and the weapons in flight. Asked by David (2026-12-17); starts after PERF-SITAC-MAP-RENDERING.
 
-### [FIX-CONVERT-V5-CHANNEL](FIX-CONVERT-V5-CHANNEL/PRD.md) · ⬜
-
-`convert-v5` run on The Channel Open Training (2026-12-15) silently dropped the QRA and a combat mission, kept dead code, enabled modules v5 never loaded, gave warbirds radio presets their radios cannot tune, and four smaller defects. Each fixed by hand in the Channel repository, which is the reference. Asked by David (2026-12-15).
-
 ### [CHORE-BUMP-AIEN-1-5](CHORE-BUMP-AIEN-1-5/PRD.md) · ⬜
 
 Issue #1442: bump AIEN from 1.4.0191 to 1.5.0.0201 (on in seven Open Training missions), and drop the `hercules` entry of `vendored.yaml`, which watches a `Hercules_Cargo.lua` VMCT no longer ships. Decided by David (2026-12-15).

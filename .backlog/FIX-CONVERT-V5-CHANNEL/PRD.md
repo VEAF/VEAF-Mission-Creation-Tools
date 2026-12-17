@@ -1,6 +1,6 @@
 # FIX-CONVERT-V5-CHANNEL — convert-v5 silently drops or changes nine things
 
-Status: ⬜ ready
+Status: ✅ done
 
 ## What
 

@@ -1,6 +1,6 @@
 # 01 — The nine defects
 
-Status: ⬜ ready
+Status: ✅ done
 
 ### 1. QRA chains without assignment are lost
 
@@ -65,3 +65,18 @@ Status: ⬜ ready
 ---
 
 Not defects (for the record): `src/versions.yaml` is kept with `pipeline.weather: false`, which is the Open Training policy (the server sets the weather). The converter writes `weather: true`, as it should for a generic mission.
+
+## Outcome
+
+Converting `f19121f` gives the `mission.yaml` of the hand-fixed mission for defects 1–5 and 8, with two differences that are not the converter's to write: `weather: false` (see above) and the `LOCAL_TEST` profile.
+Every client type that had a v5 radio entry gets the same channels from `presets.yaml` as from the v5 file; the F4U-1D had none.
+`mapResource` holds only the four v6 entries, and there is no `dynamic-slot-templates.yaml`.
+
+Choices:
+
+- Defect 2: v6 only generates `AddMissionsWithSkillAndScale`, so a v5 `AddMission` is offered at every skill and scale. The hand fix does the same; the report says it.
+- Defect 5: "nothing to act on" turns a module off only on a WW2 mission. Elsewhere the module stays on, as in v5, and the report says it: a script can spawn at run time what the mission file does not hold.
+- Defect 6: the override is per aircraft, so the simplified plan stays the default file.
+- Defect 7: the clean-up runs at each build that migrates a v5 mission, not only at the promotion.
+
+Not covered: a call of `missionConfig.lua` that no extractor knows (`veafSkynet.addCommandCenterOfCoalition`, a function of the mission's own) is still dropped without a word. A generic net for those would be its own lot.

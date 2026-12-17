@@ -7,10 +7,12 @@ mission is converted, or the report names it.
 from __future__ import annotations
 
 from pathlib import Path
+from unittest import mock
 
 import pytest
 import yaml
 from mission_builder.config_migrator import ConfigMigrator
+from mission_builder.mission_promoter import PromotionResult
 from mission_builder.v5_converter import ConversionReport, V5Converter, icao_from_build_script
 from mission_builder.v5_pipeline_converters import _projection_unusable, convert_presets
 from presets_injector.presets_manager import Channel, PresetDefinition, PresetsManager, RadioDefinition
@@ -514,3 +516,40 @@ class TestDynamicSlotTemplates:
         data, _ = convert(self._mission(tmp_path, "veafSpawn-f16|", 'tpl|["dynSpawnTemplate"] = true'))
         assert (tmp_path / "src" / "dynamic-slot-templates.yaml").is_file()
         assert data["pipeline"]["dynamic_slot_templates"] is True
+
+
+# ── The command ──────────────────────────────────────────────────────────────
+
+
+class TestTheCommand:
+    """What only the command knows: the ICAO code it passes on, and the scripts the promotion lost."""
+
+    def _run(self, folder: Path, *options: str) -> str:
+        import veaf_tools.commands  # noqa: F401  — side effect: registers every command on `app`
+        from typer.testing import CliRunner
+        from veaf_tools.app import app
+
+        weather = folder / "src" / "weatherAndTime"
+        weather.mkdir()
+        (weather / "versions.json").write_text(
+            '{"targets": [{"version": "real", "realweather": true}]}', encoding="utf-8"
+        )
+        promotion = PromotionResult(promoted=True, scripts_not_carried=["WeatherMark.lua"])
+        with (
+            mock.patch("veaf_libs.user_config.get_check_updates", return_value=False),
+            mock.patch("veaf_tools.commands.convert_v5.promote_mission_to_v6", return_value=promotion),
+        ):
+            result = CliRunner().invoke(app, ["convert-v5", str(folder), "--force", *options])
+        assert result.exit_code == 0, result.output
+        versions = yaml.safe_load((folder / "src" / "versions.yaml").read_text(encoding="utf-8"))
+        return versions["versions"][0]["airport_icao"]
+
+    def test_the_icao_code_comes_from_the_build_script(self, tmp_path: Path) -> None:
+        assert self._run(make_v5(tmp_path, build_cmd=BUILD_CMD)) == "EGLL"
+
+    def test_the_option_wins(self, tmp_path: Path) -> None:
+        assert self._run(make_v5(tmp_path, build_cmd=BUILD_CMD), "--icao", "lfac") == "LFAC"
+
+    def test_the_lost_scripts_are_in_the_report(self, tmp_path: Path) -> None:
+        self._run(make_v5(tmp_path))
+        assert "WeatherMark.lua" in (tmp_path / "backup_v5" / "convert-v5-report.md").read_text(encoding="utf-8")

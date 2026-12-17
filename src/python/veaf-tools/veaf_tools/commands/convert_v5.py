@@ -2,7 +2,7 @@ from pathlib import Path
 
 import typer
 from mission_builder import PIPELINE_CANDIDATES, ConversionReport, V5Converter, promote_mission_to_v6
-from mission_builder.v5_converter import PathTooLongError
+from mission_builder.v5_converter import PathTooLongError, icao_from_build_script
 from rich.table import Table
 from veaf_libs.paths import resolve_path
 
@@ -83,6 +83,9 @@ def convert_v5(
     # Build ICAO callback for realweather steps.
     # No interactive prompt — use --icao on the command line, or edit the generated file manually.
     _icao_value = icao.strip().upper()
+    if not _icao_value and not no_convert_pipeline and (named := icao_from_build_script(p_folder)):
+        _icao_value = named
+        console.print(t("convert_v5.command.icao_from_name", icao=named))
 
     def icao_cb(version_name: str) -> str:
         if not _icao_value:
@@ -248,6 +251,10 @@ def convert_v5(
             report.promotion_done = True
             report.promotion_backup = str(backup_rel).replace("\\", "/")
             console.print(f"  [green]✓[/green] {t('convert_v5.promote.done', backup=report.promotion_backup)}")
+            if promotion.scripts_not_carried:
+                lost = t("builder.v5_scripts_not_carried", files=", ".join(promotion.scripts_not_carried))
+                report.warnings.append(lost)
+                console.print(f"  [yellow]•[/yellow] {lost}")
         else:
             report.promotion_reason = promotion.reason
             console.print(f"  [yellow]⚠[/yellow] {promotion.reason}")

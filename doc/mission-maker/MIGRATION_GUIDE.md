@@ -118,10 +118,18 @@ Cette commande unique gère tout en une seule passe :
 > Les templates de slots dynamiques et les entrepôts sont à `false`, sauf si l'éditeur donnait déjà des slots dynamiques.
 > Sur une étape convertie, les planchettes des préréglages et le waypoint BULLSEYE sont à `false`.
 > AIEN et REMOTE ne sont activés que si la mission v5 les chargeait ou les démarrait.
+> Un script communautaire (CTLD, CSAR, Skynet, STTS) n'est activé que si les triggers de la mission v5 le chargeaient.
 > `mission.language` est toujours écrit, et `silence_all` est gardé même sans QRA en YAML.
 > Le rapport liste ces lignes dans « Comportement gardé de la v5 » : mettez-en une à `true` pour avoir la fonctionnalité v6.
 
-Si votre pipeline contient des versions météo `realweather`, fournissez le code ICAO de l'aéroport via l'option `--icao` pour l'intégrer dans la config générée. Si vous l'omettez, la conversion réussit quand même : l'outil écrit `airport_icao: TODO` dans la config générée (`versions.yaml`) et affiche un avertissement. Renseignez-le ensuite, au choix, en éditant le `TODO` dans `versions.yaml`, ou en relançant `convert-v5 --icao UGGG --force` :
+> **Rien ne se perd sans être dit.** Un élément de la mission v5 que le convertisseur ne sait pas traduire est nommé dans le rapport, avec sa ligne ou son nom : lisez la liste des avertissements avant de supprimer `backup_v5/`.
+> Le code que v5 n'exécutait jamais (`if false then … end`) n'est pas converti, et le rapport donne ses lignes.
+> Une mission sur The Channel, Normandy ou Marianas WWII reçoit `mission.era: WW2`.
+> Sur une mission WW2, CARRIER, CTLD, CSAR et SKYNET restent coupés quand la mission n'a ni porte-avions, ni hélicoptère, ni radar ; le rapport le dit.
+> `mission.name` reprend le `MISSION_NAME` de `build.cmd`, car c'est lui qui nommait le `.miz`.
+> Un script que seuls les triggers v5 chargeaient et que la v6 ne fournit pas (`WeatherMark.lua`, par exemple) est listé : déclarez-le sous `custom_scripts:` si la mission en a besoin.
+
+Si votre pipeline contient des versions météo `realweather` et que le nom de mission de `build.cmd` se termine par un code ICAO (`…_ICAO_EGLL`), ce code est utilisé. Sinon, ou pour en imposer un autre, fournissez le code ICAO de l'aéroport via l'option `--icao` pour l'intégrer dans la config générée. Si vous l'omettez, la conversion réussit quand même : l'outil écrit `airport_icao: TODO` dans la config générée (`versions.yaml`) et affiche un avertissement. Renseignez-le ensuite, au choix, en éditant le `TODO` dans `versions.yaml`, ou en relançant `convert-v5 --icao UGGG --force` :
 
 ```powershell
 .\veaf-tools.exe convert v5 . --icao UGGG

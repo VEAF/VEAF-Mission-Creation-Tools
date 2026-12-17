@@ -12,6 +12,10 @@ The weather on a server's live map, outside a campaign: the « Météo » panel 
 
 Choose with checkboxes what the aircraft show on the map: the label's common checkboxes move to the « Fiches » tab, and the sheet that opens on a click gets its own. Also one colour per radio, worn on the map by the pilot who talks. Site and documentation only. Asked by David (2026-12-17).
 
+### [FEAT-SITAC-RADAR-TRIANGULATION](FEAT-SITAC-RADAR-TRIANGULATION/PRD.md) · ⬜
+
+Locate the enemy radars from the RWRs that hear them: an ellipse on the live map, smaller with more aircraft, wider angles and time, and a better bearing for the aircraft being tracked. Measurements in DCS first (needs a pilot in a cockpit), then an RWR simulated by the mission, then the pilots' real RWR as an option. Asked by David (2026-12-17).
+
 ### [FIX-DOC-REVIEW-CODE-DEFECTS](FIX-DOC-REVIEW-CODE-DEFECTS/PRD.md) · ⬜
 
 Twelve code defects the 6.43.0 doc review found, where the doc now describes the code: `_move` speed in m/s, a QRA that never takes off without `enemy_coalitions`, `/weather fog` from the chat unchecked, the build freezing the aircraft catalogue, the updater installing `-rc1` blindly, and seven more. Asked by David (2026-12-08).

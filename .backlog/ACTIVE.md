@@ -8,7 +8,7 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ### [FEAT-SITAC-LIVE-GAPS](FEAT-SITAC-LIVE-GAPS/PRD.md) · 🧑
 
-Three things the map missed: the wrecks of a detected convoy that an AI destroyed, and, on a server with no campaign, the bullseye and the weapons in flight. Asked by David (2026-12-17). Coded in the mission, the bot and the site; waiting for the merge, the deployment, and the checks in game (R65).
+Three things the map missed: the wrecks of a detected convoy that an AI destroyed, and, on a server with no campaign, the bullseye and the weapons in flight. Asked by David (2026-12-17). Coded in the mission, the bot and the site; the mission's part passed in DCS on 2026-12-17. Waiting for the deployment, the rebuilt missions, and the last check, what each reader sees on the website (R65 item 4).
 
 ### [FEAT-SITAC-CARD-COMMON-SETTINGS](FEAT-SITAC-CARD-COMMON-SETTINGS/PRD.md) · 🧑
 
@@ -58,7 +58,7 @@ The map of veaf.org draws only what changed: a live update takes 15 to 20 ms of 
 
 ### [CHORE-BUMP-AIEN-1-5](CHORE-BUMP-AIEN-1-5/PRD.md) · 🧑
 
-Issue #1442: AIEN goes to upstream 1.5.0.0201, with a few small VEAF patches, tested; the drift watch no longer watches Hercules, which VMCT stopped shipping. Found on the way: AIEN is on in seven Open Trainings and started in none. Waits for its in-game check, R64 of DCS-SESSION-TODO.md, and for David's decision on `VEAF/AIEN`.
+Issue #1442: AIEN goes to upstream 1.5.0.0201, with a few small VEAF patches, tested; the drift watch no longer watches Hercules, which VMCT stopped shipping. Found on the way: AIEN is on in seven Open Trainings and started in none. Checked in DCS on 2026-12-17 (R64): it loads, and once started it reacts, with the two upstream bugs fixed by #1527. Waits for that merge, and for David's decisions: start AIEN in an Open Training or not, archive `VEAF/AIEN` or not.
 
 ### [FEAT-SITAC-ATC-OWN-SIDE](FEAT-SITAC-ATC-OWN-SIDE/PRD.md) · 🧑
 

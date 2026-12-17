@@ -28,5 +28,6 @@ Asked by David on 2026-12-17: « les épaves + bullseye et armes hors campagne �
 
 Starts after PERF-SITAC-MAP-RENDERING: both change how the site draws. The Open Trainings are rebuilt once it is merged.
 
-Waiting for: the merge and the deployment of the three parts, then the checks in game of `DCS-SESSION-TODO.md` R65.
+Checked in DCS on 2026-12-17: R65 items 1, 2, 3 and 5 passed (ticket 01).
+Waiting for: the deployment of the three parts, the rebuild of the missions, then item 4 of `DCS-SESSION-TODO.md` R65, what each reader sees on the website.
 The three parts work in any order: a mission, a bot or a site that does not know the weapons or the bullseye leaves the map as it was.

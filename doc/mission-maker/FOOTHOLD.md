@@ -133,7 +133,7 @@ Trois ajustements, tous **config-only** (on ne touche jamais aux scripts upstrea
 
 Foothold embarque **ses propres** bibliothèques (Moose, sa CTLD, AIEN, EWRS,
 Splash…) en `custom_scripts`. Les community scripts VEAF doivent donc rester OFF —
-sinon, par exemple, l'AIEN de VEAF écrase celui de Foothold et la mission plante.
+sinon la mission charge deux versions d'une même bibliothèque, et la seconde écrase la première.
 Le profil `foothold` **scaffolde déjà** ces désactivations **dans le bloc `modules:`**
 (et pas dans un bloc `community_scripts:` séparé, qui serait *ignoré* dès que
 `modules:` existe) — rien à faire, vérifiez juste leur présence :
@@ -144,7 +144,6 @@ modules:
   # ── Community scripts OFF ──
   stts: false
   ctld: false
-  aien: false
   csar: false
   skynet: false
   tum: false

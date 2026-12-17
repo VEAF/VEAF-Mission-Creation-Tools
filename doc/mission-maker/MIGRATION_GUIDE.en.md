@@ -118,9 +118,14 @@ This single command handles everything in one pass:
 > A `pipeline:` step with no file in the v5 mission is `false`: presets, waypoints, aircraft groups, weather.
 > Dynamic slot templates and warehouses are `false`, unless the editor already granted dynamic slots.
 > On a converted step, the presets' kneeboard pages and the BULLSEYE waypoint are `false`.
-> AIEN and REMOTE are enabled only when the v5 mission loaded or started them.
+> REMOTE is enabled only when the v5 mission started it.
 > `mission.language` is always written, and `silence_all` is kept even with no QRA in YAML.
 > The report lists these lines under "Behaviour kept from v5": set one to `true` to get the v6 feature.
+
+> **v6 no longer ships AIEN** (since 6.44.0).
+> If the v5 mission used it, the report says so: the artillery no longer fires on its own, and a ground group that is hit no longer reacts.
+> To keep it, put your own `AIEN.lua` in `src/scripts/` and list it under [`custom_scripts:`](concepts/custom-scripts.en.md).
+> An `AIEN:` line left under `modules:` is ignored, and the build asks you to delete it.
 
 > **Read the report's warnings before you delete `backup_v5/`.** They name, with its line or its name, what the converter recognises in the v5 mission and cannot translate: a QRA, a combat mission, a setting, a script.
 > It does not recognise everything: a call or a function of `missionConfig.lua` it does not know is not converted, and the report says nothing of it.

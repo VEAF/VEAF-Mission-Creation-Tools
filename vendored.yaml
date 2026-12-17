@@ -90,20 +90,6 @@ artifacts:
       - { kind: github-file, repo: VEAF/DCS-CSAR, ref: master, pinned: "dd9eaa3aa245" }
       - { kind: github-release, repo: ciribob/DCS-CSAR, pinned: "1.9.1", role: upstream-ref }
 
-  # Taken from upstream, not from VEAF/AIEN: that fork never held a VEAF commit (checked 2026-12-15), our
-  # changes were only in the vendored copy, and the pin named a release we did not have. They are now a
-  # short list of patches marked `VEAF` in the file, each with a test in `test/lua/test_aienVeafPatches.lua`
-  # or `test/lua/test_aienGroupSA.lua`: the tests fail when a bump forgets one.
-  - id: aien
-    source: https://github.com/Chromium18/AIEN
-    upstream: https://github.com/Chromium18/AIEN
-    pinned: "0201-VEAF-2026.12.17"
-    vendoring: patched
-    path: src/scripts/community/AIEN.lua
-    manual_steps: "Take AIEN.lua at the upstream release tag and read what changed. Run stylua on it, and on our copy's own upstream release: the diff between the latter and our copy is the list of VEAF patches, all marked `VEAF` -- dontInitialize = true, AIEN_icl_tag, the local `env` that sends the messages to the VEAF logger, groupSA in place of og.sa, `skmsg` in groupfireAtPoint and update_ARTY, the drone name and the PHASE test of the dismount in event_birth, the '-VEAF-<date>' build suffix. Re-apply them, run `poetry run test-lua`, and compare the new AIEN.config keys with the AIEN block of src/scripts/veaf/veaf.lua."
-    watch:
-      - { kind: github-release, repo: Chromium18/AIEN, pinned: "v1.5.0.0201" }
-
   # Two traps, both met while syncing v0.1 -> v0.3 (#618, 2026-09-12).
   #
   # 1. **There is no `TheUniversalMission.lua` asset.** A release ships `.miz` files and PDFs, nothing

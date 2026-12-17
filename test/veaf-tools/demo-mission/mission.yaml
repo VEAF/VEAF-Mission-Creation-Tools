@@ -259,7 +259,6 @@ modules:
   MIST: false
   STTS: false
   CTLD: false
-  AIEN: false
   CSAR: false
   SKYNET:
     enabled: true

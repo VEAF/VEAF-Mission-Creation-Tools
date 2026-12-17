@@ -86,24 +86,6 @@ Each item has a deadline in game time; past it, stop, note where the units are a
    - **The wreck shows with the profile « Pilote », and still does 12 min after the pass**: the wreck keeps what was known at its death.
    - **It leaves the map with the living vehicles**: `loss.detected` was not written; read `veafCampaign.missionLosses` through the bridge.
 
-### R64. AIEN 1.5 loads and reacts — **no pilot needed, no flight**
-
-[`CHORE-BUMP-AIEN-1-5`](.backlog/CHORE-BUMP-AIEN-1-5/tickets/01-aien-1-5-and-drop-hercules.md) step 3. On the mocks only.
-
-**Prepare**: a copy of the Caucasus Open Training folder, with the scripts of the branch (`publish-local`). At the end of its `src/scripts/mission-script.lua`, add `AIEN.config.AIEN_debugProcessDetail = true`. Build it with the profile `LOCAL_TEST` (security off), and start it on a local server, in a game master slot.
-
-1. **It loads.** Read `dcs.log` once the mission runs. Deadline: t+1 min.
-   - **`AIEN: Loaded (BUT NOT INITIALIZED) 1.5.0201-VEAF-2026.12.17`, and no Lua error that names `AIEN.lua`**: it loads.
-   - **No such line**: the mission has the former scripts; rebuild.
-2. **It sees the hits.** On flat ground away from everything, place the marker `_spawn armorgroup, size 5, side red`, then `_spawn armorgroup, size 5, side blue` 1.5 km from it, in sight. Deadline: t+10 min.
-   - **The groups shoot at each other, and `dcs.log` shows `AIEN.event_hit, S_EVENT_HIT, coalition check return AI_consent true`**: AIEN handles the hits.
-   - **Hits and no such line**: the hit handler is broken in 1.5; the lot reopens.
-   - **Nobody shoots**: not a result; bring the groups closer.
-3. **It reacts, once started.** Add `AIEN.performPhaseCycle()` as the last line of the same file, rebuild, start again, and place the same two markers after one minute. Deadline: t+15 min.
-   - **`S_EVENT_HIT, available actions <n>` in `dcs.log`, and a group that was hit moves on the F10 map**: the cycle runs and the reactions work. Cover, flank and retreat do not show here: they need a high skill, which spawned groups do not have.
-   - **The log line and nobody moves**: note the groups' positions and what `AIEN` writes after the line.
-   - **A Lua error that names `AIEN.lua`**: copy it in the ticket; AIEN must not be started in the Open Trainings.
-
 ### R63. The game master's tasks, and acting in the mission from the website — **no pilot needed**
 
 [`FEAT-CAMPAIGN-SITAC-GAME-MASTER`](.backlog/FEAT-CAMPAIGN-SITAC-GAME-MASTER/PRD.md) 05 and 09. On the mocks only: `_task` posts, closes and restores the game master's tasks; `veafCampaignEconomy.websiteAction` runs a marker command at the role's level and a shop order, and answers the bot. What the mocks cannot show: the F10 marks, DCS's smoke at the website's point, the whole chain site → bot → mission → bot → site.
@@ -291,18 +273,14 @@ On the mocks: each event becomes a line, a burst's rounds are counted from the s
 4. `.\veaf-tools.exe mission combat-log <the file>`: the recap names both pilots, the AIM-120, the Hellfire, the gun rounds and the kills.
    - **Verified**: close ticket 03, and FEAT-COMBAT-LOG with it.
 
-### R53. AIEN's counter-battery, and *Marteau du Golan* in training — **no pilot for item 1, one for item 2**
+### R53. *Marteau du Golan* in training — **one pilot**
 
-[`FIX-MARTEAU-PLAY-FINDINGS`](.backlog/FIX-MARTEAU-PLAY-FINDINGS/PRD.md), tickets 01 and 06.
-On the mocks: the SA is built on demand and no unguarded read is left. What the mocks cannot show: a real artillery group answering a hit with counter-battery fire.
+[`FIX-MARTEAU-PLAY-FINDINGS`](.backlog/FIX-MARTEAU-PLAY-FINDINGS/PRD.md), ticket 06.
+Ticket 01, AIEN's counter-battery, has nothing left to check: AIEN is no longer shipped (CHORE-REMOVE-AIEN).
 
-**Prepare**: *Marteau du Golan* (a copy, never the live one) rebuilt from the lot's merge with `--profile LOCAL_TEST`, and once with `--profile TRAINING`.
+**Prepare**: *Marteau du Golan* (a copy, never the live one) rebuilt from the lot's merge with `--profile TRAINING`.
 
-1. LOCAL_TEST, game master slot: from the start, spawn a blue `-2s1` battery 10 km from Kanaker and let it shell the 2S1s of `ArtiKanaker` (or hit them from a slot).
-   - **Verified**: within a few minutes Kanaker's guns fire back at the blue battery, and `dcs.log` has no `attempt to index field 'sa'`.
-   - **Re-opened, still the error**: the mission carries older scripts — the VEAF build stamp in `dcs.log`.
-   - **Re-opened, no error and no fire**: counter-battery needs a red radar within 50 km of the impact (`SAM SR`, `SAM TR` or `EWR`): check one is alive before concluding.
-2. TRAINING, a blue slot: F10 menus.
+1. A blue slot: F10 menus.
    - **Verified**: no QRA ever scrambles; the SA-6 and SA-11 zones are listed inactive and can be activated; the zones offer their training entries.
 
 ### R52. Enforced options, the F10 view per role, the deck lights, and three editor actions — **one pilot for items 2 and 3**

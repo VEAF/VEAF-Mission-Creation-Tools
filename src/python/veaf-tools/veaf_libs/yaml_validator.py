@@ -13,7 +13,7 @@ _REMOVED_SECTIONS: tuple[str, ...] = ("external_modules", "qra")
 
 #: ``modules:`` keys that existed and were withdrawn, with the release that withdrew them. A
 #: mission written before keeps the line; telling its maker the line is dead beats failing on it.
-_RETIRED_MODULES: dict[str, str] = {"HERCULES": "6.18.0"}
+_RETIRED_MODULES: dict[str, str] = {"HERCULES": "6.18.0", "AIEN": "6.44.0"}
 
 
 def _hint_key(problem: str) -> str:

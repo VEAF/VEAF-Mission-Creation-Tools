@@ -65,7 +65,7 @@ globals = {
   -- engine from one still parked on ctld.dontInitialize
   "CTLDConfig",
   "AirWaveZone", "ArtilleryUnitHandler", "ConvoyUnitHandler", "DcsDataExport", "dcsUnits", "veafCities", "veafAirfieldFrequencies",
-  "GroundUnitHandler", "sha1", "STTS", "AIEN", "weathermark", "dcsbot",
+  "GroundUnitHandler", "sha1", "STTS", "weathermark", "dcsbot",
   "SkynetIADSAbstractRadarElement",
   -- VEAF module namespaces (camelCase — the module-level table, e.g. veafCombatMission = {})
   "veaf", "veafAircraftSpawn", "veafAirbase", "veafAirbaseRunway", "veafAirbases",

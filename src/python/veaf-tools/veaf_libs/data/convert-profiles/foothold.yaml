@@ -36,7 +36,6 @@ incompatible_modules:
 disabled_community_scripts:
   - stts
   - ctld
-  - aien
   - csar
   - skynet
   - tum

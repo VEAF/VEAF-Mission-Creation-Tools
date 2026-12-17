@@ -528,7 +528,7 @@ modules:
 
 **Community scripts** are listed in the same block, using their IDs (case does not matter: `CTLD:` and `ctld:` are equivalent). When a script is absent from `modules:`, it keeps its default state — included for the *opt-out* scripts, excluded for the two *opt-in* ones (`MIST` and `TUM`, see below). Set a script to `false` to exclude it:
 
-Because that default is easy to misread, generated files (`prepare --template`, `convert-v5`) and the shipped `mission.yaml` **always** write the five *opt-out* scripts (`STTS`, `CTLD`, `AIEN`, `CSAR`, `SKYNET`) out, at `true` or `false`: the state of a community script is never inferred from silence.
+Because that default is easy to misread, generated files (`prepare --template`, `convert-v5`) and the shipped `mission.yaml` **always** write the four *opt-out* scripts (`STTS`, `CTLD`, `CSAR`, `SKYNET`) out, at `true` or `false`: the state of a community script is never inferred from silence.
 
 ```yaml
 modules:
@@ -542,7 +542,6 @@ modules:
 | `MIST` | MIST (Mission Scripting Tools) — **opt-in**, and auto-enabled when one of your own scripts calls `mist.` |
 | `STTS` | DCS-SimpleTextToSpeech |
 | `CTLD` | CTLD (Combat Transport & Logistics Dispatcher) |
-| `AIEN` | AIEN (AI Enhancement) |
 | `CSAR` | CSAR (Combat Search and Rescue) |
 | `SKYNET` | Skynet IADS |
 | `TUM` | The Universal Mission (TUM) |

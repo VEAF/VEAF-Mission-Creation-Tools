@@ -30,7 +30,6 @@ modules:
   STTS: false
   CTLD: false         # configured in ctld-config.yaml, beside this file
   CSAR: false
-  AIEN: false
   SKYNET: false
 ```
 
@@ -74,8 +73,8 @@ thing. For a VEAF module the first is "infrastructure, active"; the second is "o
 mission wants.
 One exception: if one of your scripts calls `mist.`, the build puts MiST back by itself.
 
-**The five *opt-out* community scripts work the other way round from VEAF modules.** `STTS`, `CTLD`,
-`AIEN`, `CSAR` and `SKYNET` are **active when you do not mention them**: their absence from the
+**The four *opt-out* community scripts work the other way round from VEAF modules.** `STTS`, `CTLD`,
+`CSAR` and `SKYNET` are **active when you do not mention them**: their absence from the
 `modules:` block means "keep your default state", and their default is on. An absent VEAF module, by
 contrast, is not shipped. That is why every scaffold (`prepare --template`, `convert-v5`, the shipped
 `mission.yaml`) writes them out **explicitly**, `true` or `false`: a `false` can be read, an omission

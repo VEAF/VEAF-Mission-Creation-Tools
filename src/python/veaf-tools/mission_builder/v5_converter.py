@@ -858,31 +858,6 @@ def _v5_text_that_loads(folder: Path) -> str:
     return "\n".join(parts)
 
 
-def _v5_mission_names(folder: Path, name: str) -> bool:
-    """Tell whether a v5 mission names a script where it loads scripts from.
-
-    Looks in the mission's own files under ``src/mission/`` (its triggers, its ``mapResource``) and in
-    its scripts under ``src/scripts/``. The ``published/`` bundle is not one of them: v5 copied every
-    community script there, loaded or not.
-
-    Args:
-        folder: The v5 mission folder.
-        name: The text to find, e.g. ``"AIEN"``.
-
-    Returns:
-        ``True`` when one of those files contains ``name``.
-    """
-    roots = [folder / "src" / "mission", folder / "src" / "scripts"]
-    for root in roots:
-        if not root.is_dir():
-            continue
-        for path in root.rglob("*"):
-            if path.is_file() and path.suffix in ("", ".lua") and path.stat().st_size < 50_000_000:
-                if name in path.read_text(encoding="utf-8", errors="ignore"):
-                    return True
-    return False
-
-
 #: The v6 pipeline steps a v5 mission never had, with the file each takes (#1300).
 _PIPELINE_STEPS_BY_V5_CANDIDATE: dict[str, str] = {
     "presets": "presets",
@@ -1385,12 +1360,10 @@ class V5Converter:
             report.mist_callers = mission_scripts_referencing_mist(folder / "src" / "scripts")
             if not report.mist_callers:
                 report.detected_community_script_ids.discard("mist")
-        # AIEN, the same way (#1300): v5 copied it into published/ whether the mission loaded it or not,
-        # and v6 leaves it off unless asked. Kept only when the v5 mission names it somewhere it loads
-        # scripts from — its triggers, its resource map, its own scripts.
-        if "aien" in report.detected_community_script_ids and not _v5_mission_names(folder, "AIEN"):
-            report.detected_community_script_ids.discard("aien")
-            report.warnings.append(t("convert_v5.warning.aien_not_loaded"))
+        # v6 stopped shipping AIEN (CHORE-REMOVE-AIEN). Its file in published/ proves nothing: v5 copied it
+        # there whether the mission loaded it or not.
+        if "AIEN" in _v5_text_that_loads(folder):
+            report.warnings.append(t("convert_v5.warning.aien_not_shipped"))
         self._scan_loaded_community_scripts(report)
 
         for step, v6_candidates in V6_PIPELINE_CANDIDATES.items():
@@ -1454,8 +1427,8 @@ class V5Converter:
         loaded_from = _v5_text_that_loads(report.mission_folder)
         if not any(name in loaded_from for name in ("veaf-scripts.lua", *file_names.values())):
             return
-        # MiST and AIEN have just been decided on better evidence, and an opt-in script stays off anyway.
-        decided = {"mist", "aien"} | set(get_optin_community_script_ids())
+        # MiST has just been decided on better evidence, and an opt-in script stays off anyway.
+        decided = {"mist"} | set(get_optin_community_script_ids())
         for script_id, name in file_names.items():
             if script_id not in decided and name not in loaded_from:
                 report.detected_community_script_ids.discard(script_id)

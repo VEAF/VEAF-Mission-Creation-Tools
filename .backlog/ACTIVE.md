@@ -56,10 +56,6 @@ Missiles, bombs and rocket salvos (one icon per salvo) on the game master's real
 
 The map of veaf.org draws only what changed: a live update takes 15 to 20 ms of browser work instead of 109 to 165, with no task over 50 ms. Asked by David and deployed on 2026-12-17 (VEAF/website-2026#324); waits for his eye on his own screen.
 
-### [CHORE-BUMP-AIEN-1-5](CHORE-BUMP-AIEN-1-5/PRD.md) · 🧑
-
-Issue #1442: AIEN goes to upstream 1.5.0.0201, with a few small VEAF patches, tested; the drift watch no longer watches Hercules, which VMCT stopped shipping. Found on the way: AIEN is on in seven Open Trainings and started in none. Waits for its in-game check, R64 of DCS-SESSION-TODO.md, and for David's decision on `VEAF/AIEN`.
-
 ### [FEAT-SITAC-ATC-OWN-SIDE](FEAT-SITAC-ATC-OWN-SIDE/PRD.md) · 🧑
 
 The controller's view of the SITAC shows only the selected side's airfields and their control zones (CTR, TMA…), not the enemy's. R, P and D areas stay visible to everyone (David, 2026-12-14). Asked by David (2026-12-14). Implementation: VEAF/website-2026#304, doc VMCT #1507, waiting for the review and the check on veaf.org.

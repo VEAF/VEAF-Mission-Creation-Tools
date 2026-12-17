@@ -6,6 +6,14 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [CHORE-REMOVE-AIEN](CHORE-REMOVE-AIEN/PRD.md) · ✅
+
+AIEN leaves VMCT: loaded without being started it did little, and started it works against the VEAF modules. Asked by David and done on 2026-12-17; the ten missions that load it lose it when they are rebuilt.
+
+### [CHORE-BUMP-AIEN-1-5](CHORE-BUMP-AIEN-1-5/PRD.md) · ✅
+
+Issue #1442: AIEN went to upstream 1.5.0.0201, and the drift watch stopped watching Hercules. Superseded the same day by CHORE-REMOVE-AIEN, 2026-12-17.
+
 ### [FIX-CONVERT-V5-CHANNEL](FIX-CONVERT-V5-CHANNEL/PRD.md) · ✅
 
 `convert v5` dropped or changed nine things on The Channel Open Training without saying so, two of them gameplay (the QRA and the combat mission). Each is now converted or named in the report; done on 2026-12-17.

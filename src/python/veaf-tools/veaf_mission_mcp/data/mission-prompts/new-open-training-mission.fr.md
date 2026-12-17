@@ -44,8 +44,8 @@ Une par une :
    - `standard` — le cœur, plus CTLD et CSAR, déplacement des ravitailleurs, météo, points nommés,
      missions CAS et transport ; les zones de combat et les QRA y sont en **exemples commentés**, que
      `create_combat_zone` et `create_qra` activent à leur premier appel. **Reco** : c'est la base
-     d'une Open Training ; on y ajoute ce qu'il manque (assets, missions CAP, Skynet, AIEN).
-   - `full` — tout, dont Skynet, AIEN, assets, missions CAP, sanctuaires, vagues aériennes, TUM,
+     d'une Open Training ; on y ajoute ce qu'il manque (assets, missions CAP, Skynet).
+   - `full` — tout, dont Skynet, assets, missions CAP, sanctuaires, vagues aériennes, TUM,
      avec la configuration avancée en exemples commentés. Plus lourd à relire.
    (Vérifie ces contenus dans le `mission.yaml` généré : ils peuvent avoir évolué.)
 4. **Une mission existante dont s'inspirer ?** Si oui, section 3.
@@ -415,7 +415,7 @@ Règles :
 ### 4.11 Modules
 
 `COMBATZONE`, `QRA`, `COMBATMISSION` (CAP, missions scénarisées), `ASSETS`, `MOVE`, `CTLD`, `CSAR`,
-`AIEN`, `STTS`, et **`SKYNET` avec le réseau de guetteurs** (`spotter_network: true`, vue F10 désactivée :
+`STTS`, et **`SKYNET` avec le réseau de guetteurs** (`spotter_network: true`, vue F10 désactivée :
 `spotter_view: "off"`, ni affichage ni interrupteur radio). Selon les options retenues : `SANCTUARY`
 (4.1), `CARRIER` (4.3). Un son cité dans les réglages CSAR / CTLD doit exister dans la mission.
 

@@ -530,7 +530,7 @@ modules:
 
 **Les scripts communautaires** se déclarent dans le même bloc, via leurs IDs (la casse est indifférente : `CTLD:` et `ctld:` sont équivalents). Lorsqu'un script est absent de `modules:`, il garde son état par défaut — inclus pour les scripts *opt-out*, exclu pour les deux *opt-in* (`MIST` et `TUM`, voir plus bas). Mettez un script à `false` pour l'exclure :
 
-Comme ce défaut se lit mal, les fichiers générés (`prepare --template`, `convert-v5`) et le `mission.yaml` livré écrivent **toujours** les cinq scripts *opt-out* (`STTS`, `CTLD`, `AIEN`, `CSAR`, `SKYNET`), à `true` ou à `false` : l'état d'un script communautaire ne se déduit jamais d'un silence.
+Comme ce défaut se lit mal, les fichiers générés (`prepare --template`, `convert-v5`) et le `mission.yaml` livré écrivent **toujours** les quatre scripts *opt-out* (`STTS`, `CTLD`, `CSAR`, `SKYNET`), à `true` ou à `false` : l'état d'un script communautaire ne se déduit jamais d'un silence.
 
 ```yaml
 modules:
@@ -544,7 +544,6 @@ modules:
 | `MIST` | MIST (Mission Scripting Tools) — **opt-in**, et activé tout seul si l'un de vos scripts appelle `mist.` |
 | `STTS` | DCS-SimpleTextToSpeech |
 | `CTLD` | CTLD (Combat Transport & Logistics Dispatcher) |
-| `AIEN` | AIEN (AI Enhancement) |
 | `CSAR` | CSAR (Combat Search and Rescue) |
 | `SKYNET` | Skynet IADS |
 | `TUM` | The Universal Mission (TUM) |

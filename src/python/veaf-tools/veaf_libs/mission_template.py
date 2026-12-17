@@ -140,7 +140,6 @@ _CTLD_OFF = """\
                              #   manage_airbase_logistics: true, airbase_logistics_radius: 250,
                              #   airbase_occupation_radius: 2000, airbase_logistics_tick: 30 }"""
 _CSAR_OFF = "  CSAR: false                # extended: CSAR -> { enabled: true, settings: { enableAllslots: true } }"
-_AIEN_OFF = "  AIEN: false"
 _SKYNET_OFF = (
     "  SKYNET: false              "
     "# extended: SKYNET -> { enabled: true, include_red_in_radio: false, dynamic_spawn: false, ... }"
@@ -238,7 +237,7 @@ _CATALOG: tuple[Module, ...] = (
     Module(
         "MIST", FEATURE, "Community", comment="MiST community lib — only if your own scripts call it", tiers=frozenset()
     ),
-    # The five opt-out scripts below all carry a `disabled_block`: a tier that leaves one out
+    # The four opt-out scripts below all carry a `disabled_block`: a tier that leaves one out
     # has to say so in the file, because saying nothing would turn it on.
     Module("STTS", FEATURE, "Community", disabled_block=_STTS_OFF, tiers=frozenset({"standard", "full"})),
     Module(
@@ -250,7 +249,6 @@ _CATALOG: tuple[Module, ...] = (
         tiers=frozenset({"standard", "full"}),
     ),
     Module("CSAR", FEATURE, "Community", disabled_block=_CSAR_OFF, tiers=frozenset({"standard", "full"})),
-    Module("AIEN", FEATURE, "Community", disabled_block=_AIEN_OFF, tiers=frozenset({"full"})),
     # SKYNET used to be emitted as a commented example even by `full`, which enables it: the
     # module ran on the opt-out default while the file only showed a comment. Live flag now,
     # with the extended form kept as the trailing hint.

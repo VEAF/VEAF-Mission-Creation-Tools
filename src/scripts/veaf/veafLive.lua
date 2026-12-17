@@ -103,6 +103,29 @@ local function elevationAt(x, z)
   return math.floor(land.getHeight({ x = x, y = z }) + 0.5)
 end
 
+--- The pressure altitude at a point, in whole metres: what an altimeter set to 1013.25 hPa reads there, hence the flight
+--- level (FEAT-CAMPAIGN-SITAC-WEAPONS 06). From the static pressure DCS gives at that very place, so the pressure and the
+--- temperature of the day both count, in the standard atmosphere: its troposphere, then above 11,000 m (22,632 Pa) its
+--- isothermal layer. Nil when DCS gives no pressure, or one no aircraft flies in (the bounds are 1,100 m below sea level
+--- and some 45,000 m above it).
+--- @param point table the aircraft's point, `y` its altitude above sea level
+--- @return number|nil
+local function pressureAltitude(point)
+  local ok, _, pascals = pcall(function()
+    return atmosphere.getTemperatureAndPressure({ x = point.x, y = point.y, z = point.z })
+  end)
+  if not ok or type(pascals) ~= "number" or not (pascals > 100 and pascals < 115000) then
+    return nil
+  end
+  local metres
+  if pascals >= 22632 then
+    metres = 44330.8 * (1 - (pascals / 101325) ^ 0.190263)
+  else
+    metres = 11000 + 6341.6 * math.log(22632 / pascals)
+  end
+  return math.floor(metres + 0.5)
+end
+
 --- A position in the sitac's Foothold shape: `latitude`, `longitude`, `altitude` (metres above sea level).
 local function placed(entry, point)
   local latitude, longitude = coord.LOtoLL(point)
@@ -414,6 +437,7 @@ veafLive.attributesOf = attributesOf
 veafLive.pointOf = pointOf
 veafLive.elevationAt = elevationAt
 veafLive.placed = placed
+veafLive.pressureAltitude = pressureAltitude
 veafLive.trueHeadingOf = trueHeadingOf
 veafLive.motionOf = motionOf
 veafLive.weaponsOf = weaponsOf
@@ -600,7 +624,7 @@ end
 
 --- The players' aircraft of both sides: the state file's `players` shape (`coalition`, `unitType`, `playerName`,
 --- `latitude`, `longitude`, `altitude`), plus the unit's `name`, its `heading` (degrees true, 0 to 360) and its ground
---- `speed` (m/s); a player of `own` also his `fuel` (`fuelOf`) and `weapons` (`weaponsOf`), what LotATC calls datalink
+--- `speed` (m/s), and its `pressure_altitude` (`pressureAltitude`); a player of `own` also his `fuel` (`fuelOf`) and `weapons` (`weaponsOf`), what LotATC calls datalink
 --- data, and every player when `own` is nil; and, for the contact card (FEAT-CAMPAIGN-SITAC-CONTROLLER 16), the slot's
 --- `callsign`, the player's `spawnedAt` and the unit's `objectId`.
 --- @param own string|nil the players' side, nil for every side
@@ -619,6 +643,7 @@ function veafLive.livePlayers(own)
         local heading
         heading, entry.speed = motionOf(unit)
         entry.heading = trueHeadingOf(point, heading)
+        entry.pressure_altitude = pressureAltitude(point)
         entry.callsign, entry.spawnedAt, entry.objectId = callsignOf(unit), spawnedAtOf(unit, name), objectIdOf(unit)
         if own == nil or side == own then
           entry.fuel, entry.weapons = fuelOf(unit), weaponsOf(unit)
@@ -644,7 +669,7 @@ local function detectedBy(side, name)
 end
 
 --- A live DCS unit in the sitac's `units` shape (the campaign's `sitacUnitOf`): `side`, `kind`, `type`, `role`, `group`,
---- `name`, `lat`, `lon`, `mgrs`, `detected`, `heading` (degrees true) and `speed`; an aircraft its `altitude`, any other
+--- `name`, `lat`, `lon`, `mgrs`, `detected`, `heading` (degrees true) and `speed`; an aircraft its `altitude` and `pressure_altitude`, any other
 --- unit its terrain `elevation` and, for an air defence unit, its `threat`. Nil when the unit cannot be read.
 --- @param unit table a DCS unit
 --- @param side string `blue` or `red`
@@ -674,6 +699,7 @@ function veafLive.unitEntry(unit, side, kind, group)
     mgrs = mgrsOf(lat, lon),
     detected = detectedBy(side, name),
     altitude = aircraft and point.y or nil,
+    pressure_altitude = aircraft and pressureAltitude(point) or nil,
     elevation = not aircraft and elevationAt(point.x, point.z) or nil,
     heading = trueHeadingOf(point, heading),
     speed = speed,

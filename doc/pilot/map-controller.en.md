@@ -19,7 +19,10 @@ The map speaks French or English: pick **EN** in the top bar to get the labels t
   A touch screen works too: a long press replaces the right click.
 - **To talk to the pilots, a microphone** (see [Talking to the pilots](#radio)).
 
-What each role can do:
+Your tools are in a **profile** of the map: **Controller** for a controller, **Game master** for a game master.
+The Controller profile shows the same information as the Pilot profile: the tools and the settings at opening are what differs.
+
+What each role can do, with its profile:
 
 | Feature | Pilot | Controller | Game master |
 |---|---|---|---|
@@ -30,6 +33,8 @@ What each role can do:
 | Tactical notes, on a server's map | read | yes | yes |
 | Illumination shells, artillery shelling | no | no | yes |
 | Tasks, on a campaign | no | no | yes |
+| Weapons in flight, on a campaign | their side's | their side's | all |
+| Impacts, on a campaign | no | no | yes |
 | Undetected enemies | no | no | yes |
 
 ## First steps {#first-steps}
@@ -42,17 +47,41 @@ What each role can do:
    The map opens, centred on the theatre's airfields.
 4. Look at the antenna, in the top bar: it is red when the mission sends its positions.
 5. Choose your side (see [Choosing your side](#side)).
-6. Click the satellite dish of the top bar, just right of the antenna: the radar comes on.
+6. If you are a game master, click the satellite dish of the top bar, just right of the antenna: the radar comes on.
    The browser remembers it for the next time.
+   With the **Controller** profile, the radar is already on.
 
 ### On a campaign {#open-campaign}
 
 1. Sign in to the website.
 2. Open <https://www.veaf.org/campaign>, then click the campaign.
-   The map opens on the Public profile.
-3. In the **Profile** list of the top bar, pick **Pilot** if you are a controller, **Game master** if you are a game master.
-4. Click the antenna: real time comes on, and the antenna turns red.
-5. Click the satellite dish, just right of it: the radar comes on.
+
+**If you are a controller**, the map opens on the **Controller** profile, with real time and the radar on: you can start working.
+
+**If you are a game master**, the map opens on the **Game master** profile, with all your tools:
+
+1. Click the antenna: real time comes on, and the antenna turns red.
+2. Click the satellite dish, just right of it: the radar comes on.
+
+!!! warning "Game master: do not share your screen before you open the map"
+    A campaign's map shows at once the enemies nobody has detected.
+    Pick **Pilot** or **Public** in the **Profile** list first, then share your screen.
+    Do it again at each opening: that choice is not remembered.
+
+### The Controller profile {#controller-profile}
+
+When the map opens on this profile:
+
+- real time comes on by itself, unless the campaign's server is stopped;
+- the radar is on;
+- the **Territory**, **Connections** and **Supply** layers are hidden, and the **Airfields** layer is shown.
+
+You change all of it as usual, with the same buttons.
+The browser remembers your layers and your radar for this profile, apart from those of the other profiles.
+
+You can pick **Pilot** or **Public** in the **Profile** list.
+The contact cards, drawing zones, writing notes and the choice of side then go away: pick **Controller** to get them back.
+A controller's browser remembers the last profile picked, and the map opens on it the next time.
 
 !!! tip "Give the map some room"
     The last button of the top bar widens the map to the whole window, under the site menu.
@@ -64,7 +93,10 @@ What each role can do:
 ## Choosing your side {#side}
 
 On a server's map, the **Side** list, in the top bar, offers **Blue** and **Red**.
-It is on Blue each time you open the map.
+It is there with the **Controller** and **Game master** profiles.
+It is on Blue each time you open the map, whatever your slot.
+
+A pilot does not have this list: their map follows [the side of their slot](../mission-maker/persistent-campaign/site-map.en.md#map-side).
 
 The chosen side decides what you see:
 
@@ -90,7 +122,7 @@ The radar draws each aircraft and each helicopter of real time:
 - the **icon** points along the heading, in the side's colour;
 - the **speed vector**, ahead of the icon, shows where the aircraft will be in 60 seconds if it keeps its heading and its speed;
 - the **trail**, behind the icon, shows the last 60 seconds;
-- the **data block** gives the name and the altitude.
+- the **data block** gives the name and the altitude, as a flight level (see [An aircraft's altitude](#flight-level)).
 
 Hover over the aircraft: the data block also gives the ground speed, the heading, the transponder, the fuel and the weapons.
 Two lines can turn red:
@@ -108,6 +140,10 @@ An enemy aircraft flown by the AI carries the name of its type, never its group'
 Click an aircraft: its radar sheet opens at the top left of the map.
 
 It gives its name, its type, its side, its altitude, its speed, its heading, then its fuel and its weapons when your view holds them.
+In nautical miles, the altitude is a flight level (`FL200`): the one the pilot reads on an altimeter set to 1013.
+The mission works it out from the pressure and the temperature of the day.
+A mission built with an older version of VMCT does not send it: the level is then the altitude above sea level, about 300 feet off for 10 hPa.
+In kilometres, the altitude is in metres above sea level.
 On a campaign, it also gives its position from your side's bullseye.
 
 | Button | Effect |
@@ -120,9 +156,21 @@ On a campaign, it also gives its position from your side's bullseye.
 
 For a pilot of your side, the radar sheet also holds a [contact card](#contact-cards), which you fill in.
 
+### An aircraft's altitude {#flight-level}
+
+The data block, the radar sheet and the **Contacts** list give the altitude as a flight level: FL100 for 10,000 feet, FL045 for 4,500 feet.
+If you chose kilometres in the settings, they give it in metres.
+
+- It is what an altimeter set to 1013 hPa (29.92) reads, with the pressure and the temperature of the day.
+  A pilot with another setting reads another value.
+- A mission built with an older version of VMCT does not send this measure.
+  The level then comes from the altitude above sea level, so it can differ from the altimeter.
+- An aircraft on the ground shows its field's altitude: FL002 at Incirlik.
+- The BRAA lines and the filters stay in feet.
+
 ### The list and the filters {#filters}
 
-The **Radar** button of the right column opens a panel with three tabs.
+The **Radar** button of the right column opens a panel with three tabs, and a fourth if you have the contact cards.
 
 - **Contacts**: the list of aircraft.
   Search a name or a type, sort with a click on a column's title.
@@ -131,6 +179,7 @@ The **Radar** button of the right column opens a panel with three tabs.
   What is outside the filter is **Faded**, or **Hidden** if you choose so.
   **Show everything** removes the filters.
 - **BRAA**: the list of your lines (see [Measuring a BRAA](#braa)).
+- **Cards**: one setting for all your contact cards (see [Setting all the cards at once](#common-card-settings)).
 
 !!! warning "A forgotten filter hides contacts"
     With **Hidden**, an aircraft outside the filter disappears from the map.
@@ -161,22 +210,29 @@ The browser remembers these settings.
 
 ## Measuring a BRAA {#braa}
 
-A BRAA line gives the bearing and the range from one point to another, and it follows both aircraft.
+A BRAA line gives the bearing and the range from one symbol of the map to another, and it follows them as they move.
 
 1. Switch the radar on, if it is not.
-2. Put the mouse on the first aircraft, the one you are guiding.
+2. Put the mouse on the first symbol, for instance the aircraft you are guiding.
+   A ring and a name show the symbol the line will take.
 3. Hold the **Ctrl** key and the **right button** of the mouse.
-4. Drag to the target aircraft, then release.
+4. Drag to the target symbol, then release.
 
-On a touch screen: keep your finger pressed on the first aircraft, then drag to the second.
+On a touch screen: keep your finger pressed on the first symbol, then drag to the second.
+If you let go without dragging, the map's menu opens instead.
 
-The line shows the bearing, the range and the target's altitude.
+The line shows the bearing, the range and, for a target aircraft, its altitude, in feet or metres above sea level.
+Under 10 NM, the range is given to the tenth.
 If the first aircraft can catch the second in less than an hour, it also gives the time it needs: "intercept in 3:20".
+To a symbol on the ground, it gives the flight time to it: "arrival in 5:30".
 
 **From where to where?**
 
-- On a server's map: from one aircraft to another.
-- On a campaign: also from or to an airfield of the campaign, or your side's bullseye.
+- Between two symbols the map shows: aircraft, ground units, ships, airfields, markpoints.
+- On a server's map: the tactical notes too.
+- On a campaign: the campaign's zones and your side's bullseye too.
+
+A hidden symbol cannot be taken: tick its layer, or zoom in until you see it.
 
 !!! warning "Magnetic or true: read the letter after the bearing"
     **M** means magnetic, **T** means true (**V**, *vrai*, when the map is in French).
@@ -184,7 +240,8 @@ If the first aircraft can catch the second in less than an hour, it also gives t
     On a server's map, they are always **true**: the map does not know the variation there.
     When you read **T**, apply the theatre's variation before you give a heading to a pilot.
 
-If one of the aircraft disappears, the line turns dashed with "contact lost", then goes away after a minute.
+If an aircraft or a unit disappears, the line turns dashed with "contact lost", then goes away after a minute.
+If you delete a markpoint or a note, its line goes away at once.
 To delete a line yourself, use the aircraft's radar sheet or the **BRAA** tab of the Radar panel.
 
 **The bullseye under the mouse.**
@@ -202,7 +259,7 @@ The other controllers read it too, so you can relieve each other.
 3. Pick or type the **Mission**: CAP, SEAD, CAS…
 4. Type the **Zone** where the pilot works.
    The field suggests the names of your [control zones](#control-zones).
-5. Check the **Report distance** and the format of the **Coordinates**: they are already filled in from the aircraft type.
+5. Check the **Report distance** and the format of the **Coordinates**: they are already filled in, from the aircraft type or from [your common setting](#common-card-settings).
 6. Click **Save**.
 
 What happens next:
@@ -214,7 +271,7 @@ What happens next:
 - The pilot's position shows on the contact card in the chosen format, ready to read on the radio.
 
 **The report circle** draws a yellow dotted circle around the aircraft, at the report distance.
-Ticking the box saves the contact card at once.
+Ticking or unticking the box saves the contact card at once.
 
 The values offered at first:
 
@@ -225,9 +282,41 @@ The values offered at first:
 | F-14, F-15, F-16, F/A-18, M-2000 | 20 NM | degrees, decimal minutes |
 | the others | 20 NM | degrees, minutes, seconds |
 
+### Setting all the cards at once {#common-card-settings}
+
+Do you want 40 NM for every aircraft tonight?
+Set it once.
+
+1. With the radar on, click the **Radar** button of the right column.
+2. Open the **Cards** tab.
+3. Set the **Report distance**, the **Coordinates** or the **Report circle**.
+   Set only what you need: the rest follows the aircraft type.
+
+The setting applies at once to every pilot of your side, even without a saved card.
+The aircraft that arrive later take it too.
+To remove it, click **Back to the aircraft's own values**.
+
+**This setting is yours.**
+Your browser remembers it, for every campaign and every server.
+The other controllers do not see it, and nothing changes on their map.
+
+**Which value wins?**
+For each of the three settings, the card takes the first value that exists:
+
+1. the value set by hand on this card, shared with the other controllers;
+2. your common setting;
+3. the aircraft type's value, in the table above.
+
+The card says where each value comes from: "set by hand", "common setting" or "by aircraft".
+To remove a value set by hand, click the arrow beside "set by hand".
+The card then takes your common setting again, and the change holds for every controller.
+
+### When a pilot respawns or leaves {#card-respawn}
+
 **When a pilot respawns**, the contact card asks: "Take his card back" or "Start afresh".
 The first answer holds for every controller.
 For your own notes, only your answer counts.
+A card taken back keeps its values set by hand; the rest follows your common setting.
 
 **When a pilot leaves**, the contact card stays in the **Pilots gone** list.
 Every contact card goes away when the mission restarts.
@@ -266,7 +355,7 @@ The **Control zones** tool is at the bottom middle of the map.
 
 The zone shows in violet, dashed, with its name.
 Pilots see it too; visitors do not.
-On a server's map, only controllers and game masters see a red zone.
+On a server's map, a pilot sees only the zones of their side.
 
 **Changing a zone.**
 Click it: the tool, at the bottom of the map, says who drew it and offers **Rename**, **Move** and **Delete**.
@@ -312,13 +401,17 @@ It exists on a server's map; on a campaign, the [game master's tasks](../mission
 5. Read the answer: it says whether the note is on the F10 map too.
 
 Your side's pilots read the note on the F10 map.
-A blue note is read on the website too.
-A red one is not: on the website, a pilot has only the blue side's map.
+They read it on the website too, as long as they hold a slot on that side.
+With no slot, a pilot gets the blue side's map, so they read the blue notes.
 The AI does nothing with it: an "Attack" note sends nobody.
 
 **If the answer says the note is on the website only**, the mission cannot show it: the server is stopped or must be restarted, the mission is too old, or a campaign is running.
-Then check that the note is in the **Notes** panel.
-If it is not, it is not saved: do it again when the server runs.
+The note is saved all the same.
+It will show on the F10 map the next time a recent mission starts on this theatre, outside a campaign.
+
+**If the answer says the note is not saved**, you opened the page while no mission was running on the server.
+Leave the menu open until a mission is started, then click **Another command**: your text is still there.
+Click **Save** again.
 
 **Changing or deleting a note.**
 Open the **Notes** panel, on the right: the pencil edits, the bin deletes.
@@ -332,6 +425,27 @@ Good to know:
   If the server loads a mission on another map, the note no longer shows; it comes back with its theatre.
 - A side has 50 notes at most per server and per theatre.
 - The other open pages get a new note within about ten seconds.
+
+## Seeing the weapons in flight and the impacts {#weapons}
+
+On a campaign, two layers show the shots.
+The mission of a server without a campaign does not send its weapons: its map does not have these layers.
+
+- **Weapons in flight**: each missile, bomb or rocket salvo, in the shooter's colour, with a short trail.
+  Real time must be on.
+  A pilot and a controller see the weapons their side fired; the game master sees both sides'.
+- **Impacts**, for the game master only: where each weapon came down, in the shooter's colour.
+  This layer comes from the save, so it is about a minute late.
+  The [Losses and impacts since](../mission-maker/persistent-campaign/site-map.en.md#losses) slider keeps only the most recent ones.
+
+A click gives the side, the kind of weapon and the shooter; for an impact, what it hit and how long ago.
+
+A weapon of a mod the server does not have never shows in flight, since DCS does not tell the server about its shot.
+When it hits something, its impact shows under the name "Unknown weapon".
+
+!!! warning "An enemy missile does not show"
+    A pilot and a controller never see an enemy weapon, even when it is aimed at them.
+    It would give away a shooter nobody has detected.
 
 ## More for the game master {#game-master}
 
@@ -356,28 +470,24 @@ With this profile, you always have in addition:
 
 ### Seeing what the others see {#preview}
 
-Pick **Pilot** or **Public** in the **Profile** list: the map shows that level's units and airfields.
-The preview is not perfect: the human pilots stay on the map, with everything you know of them.
-A "Preview: … profile" banner recalls it.
+Pick **Controller**, **Pilot** or **Public** in the **Profile** list: the map shows that level's units and airfields.
+It also offers only that level's tools and commands: illumination shells, artillery shelling and tasks exist with **Game master** only.
+With **Pilot** and **Public**, you have no contact cards, no zone drawing, no note writing and no choice of side.
+The map keeps the side you had chosen, and the top bar tells it.
+The human pilots of both sides stay on the map.
+With **Controller** and **Pilot**, an enemy pilot has no fuel, weapons nor transponder, as for a real pilot.
+With **Public**, no pilot has them.
+With **Controller** and **Pilot**, you see only the weapons in flight of the players' side, and no impact.
+The preview keeps the real time, which a real visitor does not have.
 
 ### Firing and giving tasks {#fires-and-tasks}
 
-The right-click menu has more entries:
+With the **Game master** profile, the right-click menu has more entries:
 
 - **Fires**: **Illumination shells** and **Artillery shelling**, after a confirmation;
 - **Tasks**, on a campaign only: attack, capture, resupply or defence of the nearest zone, and a free task (see [The game master's tasks](../mission-maker/persistent-campaign/admin.en.md#game-master-tasks)).
 
-### Weapons in flight and impacts {#weapons}
-
-On a campaign, with the **Game master** profile, two more layers show the shots:
-
-- **Weapons in flight**: each missile, bomb or rocket salvo, in the shooter's colour, with a short trail.
-  Real time must be on.
-- **Impacts**: where each weapon came down, in the shooter's colour.
-  This layer comes from the save, so it is about a minute late.
-
-A click gives the side, the kind of weapon and the shooter; for an impact, what it hit and how long ago.
-Pilots and controllers do not have these layers: a visible shot would give away a shooter nobody has detected.
+To end one of your tasks, click its icon: the **Missions** panel opens on it, with **Delete** and **End and pay** (see [Ending a task from the map](../mission-maker/persistent-campaign/admin.en.md#close-from-map)).
 
 ## When something is missing {#trouble}
 
@@ -387,8 +497,10 @@ Pilots and controllers do not have these layers: a visible shot would give away 
 | No antenna in the top bar | your account has only the public view | sign in, or check your role with an administrator |
 | No **Side** list | you are neither a controller nor a game master, or this is a campaign's map | ask an administrator for the role |
 | No satellite dish in the top bar | real time is off | click the antenna |
+| The contact cards, the zone drawing or the **Side** list are gone | the map is on another profile | pick **Controller** (or **Game master**) in the **Profile** list |
 | No **Radar** button on the right | the radar is off | click the satellite dish of the top bar |
 | "Real time: this mission sends nothing." | the mission's VEAF scripts are probably too old | tell the mission's author |
 | "Real time: nothing from the mission for a few seconds." | the mission no longer sends anything | wait; check that the server is not paused |
+| The common setting does not change a card | a value is set by hand on it | click the arrow beside "set by hand" |
 | No contact card for an aircraft | it is an AI aircraft, or a pilot of the other side | check the chosen side |
 | "This mission does not say when it started…" | the mission is too old for contact cards | tell the mission's author |

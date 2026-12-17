@@ -237,6 +237,17 @@ class TestValidation:
         parse_dynamic({"intel_close_km": 0}, issues)
         assert issues
 
+    @pytest.mark.parametrize("key", ["convoy_range", "convoy_seconds"])
+    def test_the_overflight_of_a_convoy_is_set_by_two_settings(self, key: str) -> None:
+        # FEAT-CAMPAIGN-CONVOY-OVERFLIGHT: the runtime reads dynamic.intel.convoy_range and convoy_seconds
+        issues: list[ValidationIssue] = []
+        assert parse_dynamic({"intel": {key: 900}}, issues)["intel"][key] == 900
+        assert issues == []
+        for bad in (0, -1, "far", 2.5):
+            issues = []
+            parse_dynamic({"intel": {key: bad}}, issues)
+            assert issues, bad
+
 
 def _result(tmp_path: Path, mission: int, factories: list[str]) -> Path:
     names = ",".join(f'"{name}"' for name in factories)

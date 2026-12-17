@@ -512,14 +512,14 @@ sitac = {
   `kind` is `garrison` (a living unit of the garrison of a zone held by a side, at its **current** position in the world when its zone is awake; at its recorded point when the zone sleeps or the unit is not in the world yet; a neutral zone has none) or `convoy` (a vehicle of a convoy under way; `zone` is its destination, `route` the two ends of the axis the F10 map draws, as `[lat, lon]` pairs) or `aircraft` (an enemy AI aircraft in flight, [below](#sitac-aircraft)).
   A destroyed unit is no longer there: it moves to `losses` ([below](#sitac-losses)).
   `role` is the unit's family, which the website's map draws as an icon: `sam` (any piece of a surface-to-air missile system: launcher, radar, command post, and the MANPADS soldier), `aaa` (anti-aircraft artillery), `heavy_armor` (tanks), `light_vehicle` (light armour, armed vehicle, truck, car), `infantry` (soldiers) or `other` (artillery, early-warning radar, train, unknown type). The mission reads it from the type's DCS attributes: a new type is classified with nothing to update.
-  `detected` is true for the players' side; for the other side it is the zone's reveal at the time of the save (garrison) or whether the players were told of the convoy. The file is not public: the bot filters by access level.
+  `detected` is true for the players' side; for the other side it is the zone's reveal at the time of the save (garrison) or a convoy [detected](#convoy-intel) by an overflight; an enemy unit a radar of the players' side sees is detected too. The file is not public: the bot filters by access level.
   `heading` is where the unit points, in degrees from the **true** north (0 to 360), and `speed` its ground speed in m/s: a unit at its recorded point (a sleeping zone) stands still, `speed = 0`, facing the way it was placed.
   The mission turns the map's heading into a true one: the DCS map's north is off the true north by a degree or two over a theatre, which a web map would draw as a skewed vector.
   `threat` is an air defence unit's engagement range in metres (role `sam` or `aaa`): the longest maximum range of the missiles its type carries (`getAmmo`, `rangeMaxAltMax`), read once on a live unit of that type; a gun-only unit gets 3 000 m (`veafCampaign.GUN_THREAT`, an estimation: DCS gives a shell no range).
   A radar, a command post, and a launcher whose type no unit was read awake of during the mission carry no `threat`.
 - `mgrs`, on every unit and every entry of `zones`, is the string DCS computes with `coord.LLtoMGRS` to 1 m (grid zone, 100 km square, then easting and northing as 5 + 5 digits), for example `37S BV 12345 67890`: the site displays it without converting anything.
 - `elevation` is the terrain elevation, in whole metres above sea level, as DCS gives it (`land.getHeight`) and the F10 map shows it under the cursor. It is on every zone (at its centre, read once per mission: a zone does not move), on every unit that is not an aircraft, on every loss (where the wreck lies) and on every ejected pilot (under him, besides his `altitude`).
-  An aircraft has its `altitude` only, in metres above sea level. The live feed carries `elevation` with the ground units it moves.
+  An aircraft has no `elevation`: it has its `altitude`, in metres above sea level, and its [`pressure_altitude`](#sitac-aircraft). The live feed carries `elevation` with the ground units it moves.
   For any other point of the map, the website asks the bot for the terrain elevation, which the bot reads in DCS (route `/campaign/point` of the `campaign` plugin).
 - `supply` gives, **per side** (`blue`, `red`), the supply network: `{ stock, per_hour, factories, routes, deliveries }`.
   `stock` and `per_hour` are the ground stock's points and its production per hour, `air_stock` and `air_per_hour` the air stock's; `sides[side].resources` stays as it is for the other readers.
@@ -548,6 +548,7 @@ The friendly AI aircraft are not listed.
 | `lat`, `lon` | number | degrees (WGS 84) |
 | `mgrs` | string | as for any unit, e.g. `"37S BV 12345 67890"` |
 | `altitude` | number | metres above sea level |
+| `pressure_altitude` | number | the pressure altitude, in whole metres: what an altimeter set to 1013.25 hPa reads, hence the flight level. The mission works it out from the pressure DCS gives where the aircraft flies: the pressure and the temperature of the day both count. Absent when DCS gives no pressure |
 | `heading` | number | degrees from the true north, 0 to 360, the players' aircraft's field in the live feed |
 | `speed` | number | ground speed in m/s (the climb left out), the players' aircraft's field in the live feed |
 | `detected` | boolean | true when a radar of the players' side sees it now, directly or by datalink |
@@ -563,7 +564,7 @@ A radar switched off sees nothing: a SAM Skynet IADS keeps dark until it is cued
 Even switched on, a SAM radar may report nothing: measured on 2026-12-12, a Patriot search radar alone, then with its command post, reported no fighter 100 km away for 5 min, when an EWR in the same place saw it.
 In a campaign, a blue SAM may therefore add nothing to what the pilot sees; with no blue EWR (Northern Syria), the map shows no enemy aircraft once the AWACS is down.
 
-Which view sees it, as the bot will filter it: the **game master** (`full`) sees every enemy aircraft; the **pilot** (`advanced`) and the controller see only those with `detected = true`, with their `altitude`, `heading` and `speed`; the **public** view carries no `units`.
+Which view sees it, as the bot will filter it: the **game master** (`full`) sees every enemy aircraft; the **pilot** (`advanced`) and the controller see only those with `detected = true`, with their `altitude`, `pressure_altitude`, `heading` and `speed`; the **public** view carries no `units`.
 
 #### A destroyed unit {#sitac-losses}
 
@@ -603,10 +604,10 @@ A weapon ends when DCS no longer has it: it hit something, reached the ground, o
 | `elevation` | number | the terrain elevation at that place, in metres |
 | `at` | number | the simulation time the mission saw the weapon gone, in seconds |
 | `time` | number | the real time of the impact, in seconds since 1970 (UTC); absent when the DCS scripting environment gives no `os` |
-| `firedAt` | number | the simulation time of the shot, in seconds |
-| `type` | string | the weapon's DCS type (`AGM_88`) |
+| `firedAt` | number | the simulation time of the shot, in seconds; absent for an [unknown weapon](#unknown-weapons) |
+| `type` | string | the weapon's DCS type (`AGM_88`); absent for an unknown weapon |
 | `name` | string | its display name (`AGM-88C HARM`); absent when DCS gives none |
-| `category` | string | `missile`, `bomb` or `rocket` |
+| `category` | string | `missile`, `bomb`, `rocket`, or `unknown` for an unknown weapon |
 | `shooter` | string | the name of the player who fired, else the name of the unit |
 | `shooterType` | string | the shooter's type (`F-16C_50`) |
 | `side` | string | the shooter's side, `blue` or `red` |
@@ -615,7 +616,7 @@ A weapon ends when DCS no longer has it: it hit something, reached the ground, o
 
 What the mission follows:
 
-- Missiles, bombs and rockets. Shells, gun bursts and torpedoes are left out. Cluster submunitions raise no event: only the dispenser shows.
+- Missiles, bombs and rockets. Shells, gun bursts and torpedoes are left out. Cluster submunitions are not followed: only the dispenser shows, and it keeps the first target they hit.
 - The rockets one aircraft fires less than `shots.salvo_seconds` (1 s) apart are one salvo: one weapon, the first rocket, with their `count`. A pod of 19 rockets is one impact.
 - The mission looks at the weapons in flight every `shots.poll_seconds` (1 s). A weapon that hit nothing ends where it was last seen, up to one look before its end: a fast missile can end some hundred metres further.
 - At most `shots.max_in_flight` (100) weapons are followed at once: a new one beyond that is not followed. At most `shots.max_impacts` (300) impacts are kept, the latest.
@@ -623,10 +624,25 @@ What the mission follows:
 
 Which view sees it, as the bot filters it: the **game master** (`full`) only; the pilot's and the public views carry no `impacts`.
 
+##### An unknown weapon {#unknown-weapons}
+
+A pilot can fire a weapon of a mod the server does not have, an AGM-88F for example.
+DCS then does not tell the server about the shot: the mission cannot follow the weapon, and the map does not show it in flight.
+DCS only tells of the hits, without saying which weapon made them.
+The mission records them as an impact of category `unknown`, at the place of the target hit.
+
+- The hits of one shooter less than 2 s and 150 m apart are one impact.
+- An unknown weapon that hits nothing leaves no impact: DCS says nothing of it.
+- DCS also leaves out the weapon of some hits of a player's stock weapons: a missile, submunitions, the shells of their gun. The mission gives them to the missile or the bomb it follows, and leaves out those of the gun.
+- A hit with no shooter, or whose shooter is of no side (an explosion nearby), and a collision give no impact. The mission takes a shooter less than 100 m from what it hits for a collision.
+- An unknown weapon that hits while its shooter fires their gun, or less than 5 s after, passes for shells: it leaves no impact.
+- An unknown weapon that hits less than 2 km from a bomb of the same shooter, within the next 30 s, passes for that bomb's submunitions. It does not when DCS named what the bomb hit.
+- Beyond `shots.max_in_flight` weapons in flight, the mission follows no new one: a hit DCS does not name is then an unknown weapon's, even for a stock weapon.
+
 The next five lists use the **field names of Foothold's save**, so that the sitac shows them as it shows Foothold's.
 They are as fresh as the save: one every `save_seconds` (60 s) of simulation, and none while the server is paused.
 
-- `players`: each player in a slot, both sides, with his side, aircraft and position (`altitude` in metres).
+- `players`: each player in a slot, both sides, with his side, aircraft and position (`altitude` in metres), and his [`pressure_altitude`](#sitac-aircraft).
   `callsign` is his slot's callsign as DCS gives it (`Unit.getCallsign`, "Enfield11"), absent when DCS gives none.
   `spawnedAt` is the mission time, in whole seconds, of his birth in that aircraft: a respawn in the same slot gives a new one. The website's contact card belongs to the pair "player + spawn". When the script did not see his birth, it is the time it first saw him.
 - `playerStats`: the ranking, by pilot name. `Points` is the total of the credits he earned; `Air`, `Helo`, `SAM` (all the ground-based air defence), `Ground Units`, `Infantry` and `Structure` count what he destroyed; `Deaths` his deaths, `Warehouse delivery` his weapon deliveries.
@@ -634,7 +650,7 @@ They are as fresh as the save: one every `save_seconds` (60 s) of simulation, an
   A pilot of the players' side is in it as soon as he takes a slot, at zero if he has earned nothing yet.
 - `ejectedPilots`: the players' side's pilots on the ground the CSAR waits to rescue, AI included; `lostCredits` gives the credits he carried, lost at the ejection (a rescue does not give them back); `elevation` the terrain elevation under him. A pilot picked up leaves the list.
 - `missions`: the [task board](#tasks), with the title the F10 menu gives; `description` gives an air superiority task's progress; `kind`, `zone` and `reward` on top of Foothold's.
-- `support`: the players' side's [AWACS and tankers](#support), where they fly, with their kind (`awacs`, `tanker_boom`, `tanker_basket`, `tanker_both`, `tanker`), their frequency in MHz and their TACAN; one destroyed has only its name and `alive = false`.
+- `support`: the players' side's [AWACS and tankers](#support), where they fly, with their kind (`awacs`, `tanker_boom`, `tanker_basket`, `tanker_both`, `tanker`), their frequency in MHz, their TACAN and their [`pressure_altitude`](#sitac-aircraft); one destroyed has only its name and `alive = false`.
   One in flight also carries `route`, its waypoints **as planned** in the editor (`latitude`, `longitude`, `altitude` in metres, `speed` in m/s), and `orbit` when a waypoint holds an Orbit task: `pattern` (`Race-Track` or `Circle`), `altitude`, `speed` and `points`, one point for a `Circle`, two for a `Race-Track` (the waypoint holding the task and the next one: DCS flies the leg between the two). This is the editor's plan, static: it follows neither the aircraft nor an orbit the support module moved. It is read once per aircraft, capped at 40 waypoints, and absent when the mission has none.
 - `bullseye`: the bullseye of each side the mission declares one for, `{ latitude, longitude }`; a side with none is absent.
 
@@ -652,7 +668,7 @@ The website takes the level from the campaign's DCS server, as in game: a campai
 | Level | Who | What is shown |
 |---|---|---|
 | Visitor | everyone; on a private campaign, an account neither cadet nor member | zones, front, territory, links, convoys, credits, players, support (tankers and AWACS, with their racetrack), and only the players' side resources |
-| Pilot | a cadet or a member on a private campaign, any signed-in account on a public one, the controller | also: the detected units (`units` with `detected`), their losses and the detected enemy losses (`losses`), and the supply network (`supply`) of the players' side |
+| Pilot | a cadet or a member on a private campaign, any signed-in account on a public one, the controller (same view, with their tools, in a **Controller** profile) | also: the detected units (`units` with `detected`), their losses and the detected enemy losses (`losses`), and the supply network (`supply`) of the players' side |
 | Game master | `ROLE_CAMPAIGN_GAMEMASTER` | everything: undetected enemy units, every loss, and the resources and supply of both sides |
 
 The filter works twice: the bot gives `units`, `losses` and `supply` only to the levels entitled to them, and the website removes again whatever the user's level does not allow, whatever the bot answered.
@@ -664,9 +680,10 @@ The filter works twice: the bot gives `units`, `losses` and `supply` only to the
 - A button in the top bar enlarges the map in the same tab; the [map page](persistent-campaign/site-map.en.md) describes everything the pilot sees.
 - Base maps are Satellite, Plan, Relief and, depending on the block's theatre, Olympus; the layers (zones, convoys, players, support, and, for the levels that see them, units and supply) can be ticked.
   The browser remembers the base map and the unticked layers from one visit to the next.
-- A **profile** selector (Public, Pilot, Game master) shows what a lower level sees, up to the user's real level.
-  The page always opens on Public, and the **Personnalisation** menu unticks capability by capability (units, supply, the other side's resources…).
+- A **profile** selector (Public, Pilot, Controller, Game master) shows what a lower level sees, up to the user's real level.
+  The page opens on Public (on Controller for a controller, on Game master for a game master), and the **Personnalisation** menu unticks capability by capability (units, supply, the other side's resources…).
   A profile grants nothing more: it only filters what the server sent.
+  The bot does not know the Controller profile: it gives the controller the `advanced` view, as it does the pilot.
 - At pilot level, the **Ravitaillement** layer draws each delivery along its `route`, and the panel lists the routes with their delay, and the deliveries with their mode (`convoy`, `staged`, `helicopter`, `timer`), phase, cost and time left: these are the `supply` fields described above, and the rules of the [network](#network) (static convoy visible for `network.staging_seconds`, a factory building rebuilt after at least `factory.rebuild_seconds`, an attacked zone not supplied).
 
 **For the website administrator.**
@@ -684,7 +701,7 @@ To follow the aircraft closely, the mission also sends positions straight to the
   The website renews the lease while a pilot, a controller or the game master keeps the "Temps réel" (real-time) switch on; with no renewal, the mission stops by itself when the lease runs out.
   The website reads the positions once a second for everyone watching the same campaign, and forwards the lease to the bot once every 20 s: ten open browsers make as many reads as one.
 - During the lease, the mission sends the bot the players' aircraft every `realtime.players_seconds` (1 s): position, heading, altitude and speed; the enemy AI aircraft go with them, at the same rate, with their `detected` flag.
-- The missiles, bombs and rocket salvos in flight go with the players' aircraft, at the same rate (the message's `weapons`, below). The bot gives them to the game master only.
+- The missiles, bombs and rocket salvos in flight go with the players' aircraft, at the same rate (the message's `weapons`, below). The bot gives them all to the game master; to a pilot and a controller, it gives only those of their side.
 - It also sends the ground units every `realtime.ground_seconds` (3 s), in batches of `realtime.batch_units` (50) per tick, so that no tick walks every unit.
 - With no lease, the mission sends nothing. Without DCSServerBot, it sends nothing either and reports no error.
 - At each capture, the mission starts a save and, once the file is written, asks the bot to read it again (`campaignRefresh`): the zone changes colour on the map without waiting for the next read. This push goes out with or without a lease.
@@ -693,7 +710,7 @@ The messages sent to the bot, through `dcsbot.sendBotTable`:
 
 | `command` | Content |
 |---|---|
-| `campaignLivePlayers` | `time`, `started` (when the mission run started, in real time), `side` (the players' side; absent outside a campaign, where both sides play), `players`: the shape of `players` in the `sitac` block (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`), plus `name` (the unit), `heading` (degrees from the true north) and `speed` (ground speed, m/s), `callsign` and `spawnedAt` as in the block, and `objectId`, the aircraft's DCS object id, the one SRS gives its clients as `unitId`; a players' side aircraft also carries `fuel` (its internal fuel, a fraction of a full internal tank, above 1 with external tanks) and `weapons` (a list of `{ name, count, kind }`, `kind` one of `missile`, `rocket`, `bomb`, `torpedo`, guns left out; an empty list when it carries nothing), never an enemy one; `aircraft`: the enemy AI aircraft in flight, each [an enemy aircraft record](#sitac-aircraft) with its `name`; `weapons` (the message's own, not a player's): the missiles, bombs and rocket salvos in flight, each with `id` (the same through its flight), `latitude`, `longitude`, `altitude`, `heading` (degrees from the true north), `speed` (m/s), and `type`, `name`, `category`, `shooter`, `shooterType`, `side` and `count` as in [an impact](#sitac-impacts) |
+| `campaignLivePlayers` | `time`, `started` (when the mission run started, in real time), `side` (the players' side; absent outside a campaign, where both sides play), `players`: the shape of `players` in the `sitac` block (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`, `pressure_altitude`), plus `name` (the unit), `heading` (degrees from the true north) and `speed` (ground speed, m/s), `callsign` and `spawnedAt` as in the block, and `objectId`, the aircraft's DCS object id, the one SRS gives its clients as `unitId`; a players' side aircraft also carries `fuel` (its internal fuel, a fraction of a full internal tank, above 1 with external tanks) and `weapons` (a list of `{ name, count, kind }`, `kind` one of `missile`, `rocket`, `bomb`, `torpedo`, guns left out; an empty list when it carries nothing), never an enemy one; `aircraft`: the enemy AI aircraft in flight, each [an enemy aircraft record](#sitac-aircraft) with its `name`; `weapons` (the message's own, not a player's): the missiles, bombs and rocket salvos in flight, each with `id` (the same through its flight), `latitude`, `longitude`, `altitude`, `heading` (degrees from the true north), `speed` (m/s), and `type`, `name`, `category`, `shooter`, `shooterType`, `side` and `count` as in [an impact](#sitac-impacts) |
 | `campaignLiveUnits` | `time`, `pass` (the pass number), `first` (rank of the batch's first unit in the pass), `count`, `total` (units in the pass), `last` (true on the batch that ends the pass), `units`: the shape of `units` in the `sitac` block, plus `name`; no aircraft (they go with `campaignLivePlayers`) |
 | `campaignRefresh` | `time`, `captures`: the list of `{ zone, side }` the save just written holds |
 
@@ -944,6 +961,7 @@ What the simulator does not play is written in `test/lua/campaign_sim.lua`: the 
 ## The task board {#tasks}
 
 F10 → Other → VEAF → Campaign → **Tasks**: `tasks.count` (3) tasks at once, drawn from the situation and filled up every `tasks.refresh_seconds` (300 s), each marked on our side's map.
+The same menu then lists the known [enemy convoys](#convoy-intel), which are not tasks.
 
 | Task | Done when | Reward |
 |---|---|---|
@@ -965,6 +983,26 @@ An enemy zone's garrison is **unknown** to the players ("strength unknown" on th
 
 A reconnoitred zone shows its strength on the map, and F10 → Other → VEAF → Campaign → **Intel** gives its composition, air defence first.
 `intel.hidden: false` shows every garrison to everyone.
+
+### Enemy convoys {#convoy-intel}
+
+An enemy convoy on the road is **informed** as soon as its departure is announced: its route is known, not its vehicles.
+
+It becomes **detected** when a player passes within `intel.convoy_range` (3,000 m) of one of its vehicles, less than `intel.overflight_altitude` (1,500 m) above the ground.
+All its vehicles then show on the website map, at their real position, for `intel.convoy_seconds` (600 s) after the last pass.
+A new pass starts that time again.
+The side gets one message, when the convoy becomes detected.
+The pass is judged on the aircraft's whole path, so a fast pass counts too.
+A player on the ground near the convoy counts as well, as in a zone's circle.
+
+A radar of the players' side also detects a convoy vehicle, for as long as it sees it.
+
+F10 → Other → VEAF → Campaign → **Tasks** lists the informed enemy convoys under the tasks: kind, departure, destination and distance left, as in the reminder an arriving pilot gets.
+For a detected convoy, it adds its vehicles by type, the position of the first one (bullseye and MGRS) and, after an overflight, the minutes left.
+They are not tasks: they bring no extra reward.
+
+With `intel.hidden: false`, an overflight does not detect convoys, and the menu gives only their reminder line, unless a radar sees a vehicle.
+A convoy on the road does not survive a mission restart, and neither does its detection.
 
 ## Factories and depots {#zone-kinds}
 
@@ -1433,7 +1471,7 @@ garrison_types:
 | `air` | see [enemy air](#air) and [the air stock](#air-stock) | `strike_seconds` (900), `max_flights` (6), `cap_per_players` (1), `cap_helicopter_chance` (25), `sweep_chance` (20), `sweep_cooldown_seconds` (1800), `skill` (`Excellent`), `start` (computed), `per_base_per_hour` (120), `stock_max` (computed), `concentrate_horizon_minutes` (15), and each side's aircraft (`cap`, `cas`, `sead`, `bomber`, `sweep`) |
 | `economy` | see [the shop](#shop) | `start_credits`, `kill_ground`, `kill_sam` (30), `kill_air` (50), `kill_building` (100), `rescue` (200), `capture`, `delivery`, `prices`, `tanker`, `credits_per_point` (6), `demolition` (100), `warehouse_delivery` (50), `landing_share` (50), `upgrades_per_zone` (2) |
 | `tasks` | see [the tasks](#tasks) | `count`, `refresh_seconds`, `air_kills`, `rewards` (`attack`, `capture`, `resupply`, `air`, `intercept`) |
-| `intel` | see [intelligence](#intel) | `hidden`, `seconds`, `overflight_altitude`, `spy_troops`, `spy_range` |
+| `intel` | see [intelligence](#intel) | `hidden`, `seconds`, `overflight_altitude`, `convoy_range` (3000 m), `convoy_seconds` (600), `spy_troops`, `spy_range` |
 | `resources` | see [the resources](#resources) | `enabled` (true), `start` (1000), `background_per_hour` (60), `reserve` (100), `auto_share` (25), `air_share` (40), `prices` |
 | `factory` | see [the factories](#zone-kinds) | `buildings` (3), `per_hour` (180), `types`, `rebuild_seconds` (1800) |
 | `network` | see [the network](#network) | `hop_seconds` (600), `convoy_units` (6), `isolated_seconds` (absent), `depot_store` (4), `max_deliveries` (3), `under_fire_seconds` (300), `damaged_factory_seconds` (300), `staging_seconds` (120), `threat_radius` (5000), `depot_buildings` (3), `depot_types`, `depot_rebuild_seconds` (2700) |

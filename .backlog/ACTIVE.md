@@ -6,6 +6,22 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
+### [FEAT-SITAC-CARD-COMMON-SETTINGS](FEAT-SITAC-CARD-COMMON-SETTINGS/PRD.md) · 🧑
+
+A controller sets the report distance, the coordinate format and the report circle of all the contact cards at once, for the aircraft on the map and those that arrive later. The setting is their own, in their browser; a card set by hand keeps its value. Decided by David and deployed on 2026-12-17 (VEAF/website-2026#323); waiting for his check on a live server.
+
+### [FEAT-SITAC-CONTROLLER-PROFILE](FEAT-SITAC-CONTROLLER-PROFILE/PRD.md) · 🧑
+
+The map gets a « Contrôleur » profile between Pilote and Maître de jeu: the same data as a pilot, with the controlling tools, its own layers, and real time and radar on at opening. Nothing is taken from the pilots. Decided by David (2026-12-16). Deployed the same day (VEAF/website-2026#320); waiting for David's check on a live server.
+
+### [FEAT-CAMPAIGN-CONVOY-OVERFLIGHT](FEAT-CAMPAIGN-CONVOY-OVERFLIGHT/PRD.md) · 🧑
+
+A player who passes within 3 km of an enemy convoy, under 1,500 m above the ground, detects it for ten minutes: its vehicles show at their real position on the website map. A low pass detected the zones only. The in-game tasks menu lists the enemy convoys too. Decided by David (2026-12-16). Coded and documented (tickets 01 and 03, step 1 of 02); the Campagne was rebuilt and restarted the same day; the check in game remains.
+
+### [FEAT-SITAC-PILOT-SIDE-BY-SLOT](FEAT-SITAC-PILOT-SIDE-BY-SLOT/PRD.md) · 🧑
+
+On a server's live map, a pilot in a red slot gets the red side's map instead of blue's: the bot gives the side of each slot by UCID, the website's backend imposes it. Option B, decided by David (2026-12-16). VEAF/DCSServerBot#29 and VEAF/website-2026#314 merged 2026-12-16, with no new route, no Lua hook change and no DCS restart. Waiting for David's check in game, once deployed.
+
 ### [FEAT-SITAC-LIVE-FEEDBACK](FEAT-SITAC-LIVE-FEEDBACK/PRD.md) · 🧑
 
 David's first evening on the live map of the Open Training Syria (2026-12-15): the side and the profile to choose, enemies named by their type only, the airfields shown in their side's colour, airspaces in green, orange and white, commands that say what they did, and tactical notes in place of the tasks outside a campaign. Written and reviewed in the three repositories on 2026-12-15; waits for the deployment and David's check in game.
@@ -16,7 +32,7 @@ The SITAC's real time (radar, contact cards, transponder, BRAA, radio, actions) 
 
 ### [FIX-CHATBOT-INDEX-PARTIAL-PROGRESS](FIX-CHATBOT-INDEX-PARTIAL-PROGRESS/PRD.md) · 🧑
 
-The documentation assistant's index had not been rebuilt since 2026-12-08: the job's 10-minute timeout killed every large rebuild, which lost all its embeddings, and the missing chunks then outgrew Gemini's 1000 a day. The progress is now saved after every batch and a daily run goes on from there. Waiting for David's go to merge, then for two daily runs.
+The documentation assistant's index had not been rebuilt since 2026-12-08: the job's 10-minute timeout killed every large rebuild, which lost all its embeddings, and the missing chunks then outgrew Gemini's 1000 a day. The progress is now saved after every batch and a daily run goes on from there. Merged on David's go (2026-12-17, #1516); waiting for a green daily run, expected on 2026-12-19.
 
 ### [CHORE-WEBSITE-CI-AND-TAILWIND](CHORE-WEBSITE-CI-AND-TAILWIND/PRD.md) · 🧑
 
@@ -28,7 +44,7 @@ A table from DCS air defence types to their NATO names (« SA-11 Gadfly »), sho
 
 ### [FEAT-CAMPAIGN-SITAC-WEAPONS](FEAT-CAMPAIGN-SITAC-WEAPONS/PRD.md) · 🧑
 
-Missiles, bombs and rocket salvos (one icon per salvo) on the game master's real-time SITAC, and their impacts kept on a hideable layer for the running mission. Three tickets over VMCT, the bot plugin and the website. Decided by David (2026-12-10, options a + b); its precondition was met on 2026-12-14, David having used the real time on the Campagne server, and the implementation started that day.
+Missiles, bombs and rocket salvos (one icon per salvo) on the game master's real-time SITAC, and their impacts kept on a hideable layer for the running mission. Three tickets over VMCT, the bot plugin and the website. Decided by David (2026-12-10, options a + b); its precondition was met on 2026-12-14, David having used the real time on the Campagne server, and the implementation started that day. Ticket 05 (2026-12-16) adds the impacts of the weapons DCS cannot name, « Arme inconnue » on the map: waits on the next Campagne republication, then an AGM-88F of the mod fired on a site. Ticket 06 (2026-12-16) sends each aircraft's pressure altitude, for a true flight level on the contact cards: waits on the same republication, the bot and the website, then a level flight with the altimeter on 1013.
 
 ## 🧑 Waiting for a human
 

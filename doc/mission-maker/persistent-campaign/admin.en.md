@@ -214,9 +214,30 @@ A zone that does not suit is refused, with the reason.
 | Defence, without `minutes` | an enemy attack targeted the zone, then no enemy convoy targets it any more | 300 |
 | Free, on an enemy group | the group is destroyed | 200 |
 | Free, on a friendly group (an escort) | the game master closes it by hand: losing the group pays nothing | 200 |
-| Free, at a point | the game master closes it with `_task close, id <n>, paid` | 200 |
+| Free, at a point | the game master closes it with `_task close, id <n>, paid`, or [from the map](#close-from-map) | 200 |
 
 The reward goes to the players' side, like the other tasks' rewards.
+
+### Ending a task from the map {#close-from-map}
+
+The game master also ends their tasks from the website's map, without a marker.
+
+1. Choose the **Game master** profile.
+2. Click the task's icon: the **Missions** panel opens on it.
+   A task with no place, such as air superiority, has no icon: open the panel yourself.
+3. Click **Delete** to cancel it and pay nothing, or **End and pay** to pay its reward.
+4. Confirm.
+
+The mission ends the task at once.
+On the map, the task stays greyed until the next save, two minutes at most while the server runs.
+If the server is paused or stopped, it stays greyed until it runs again.
+"Maybe closed already" means that the mission refused or did not answer: wait for the next save.
+If the task is still open, its buttons come back.
+
+Only the game master's tasks have these buttons, never those the campaign draws by itself.
+
+### What becomes of the tasks {#task-life}
+
 A defence whose zone is lost is withdrawn, with no reward.
 The marker of a task on a group follows the group when it moves more than a kilometre away.
 

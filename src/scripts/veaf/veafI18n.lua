@@ -2100,6 +2100,12 @@ veaf.i18nCatalog = {
   ["campaign.convoy_kind.assault"] = { fr = "assaut", en = "assault" },
   ["campaign.convoy_kind.supply"] = { fr = "ravitaillement", en = "supply" },
   ["campaign.convoy_distance_left"] = { fr = ", à %d km", en = ", %d km out" },
+  ["campaign.convoy_position"] = { fr = "\n  position : %s", en = "\n  position: %s" },
+  ["campaign.convoy_bullseye"] = { fr = "%03d pour %d km /%d nm du bullseye, ", en = "%03d for %dkm /%dnm from the bullseye, " },
+  ["campaign.convoy_time_left"] = {
+    fr = "\n  repérée par survol, encore %d min",
+    en = "\n  spotted by overflight, %d more min",
+  },
   ["campaign.convoy_close_in"] = {
     fr = "Une colonne ennemie est à %d km de %s.",
     en = "An enemy column is %d km from %s.",
@@ -2254,6 +2260,10 @@ veaf.i18nCatalog = {
   ["campaign.intel.detected"] = {
     fr = "Renseignement : les unités de %s sont repérées (%s), chacune à sa position sur la carte du site.",
     en = "Intelligence: %s's units are spotted (%s), each where it stands on the website map.",
+  },
+  ["campaign.intel.convoy_detected"] = {
+    fr = "Renseignement : colonne ennemie de %s vers %s : ses véhicules sont repérés (%s), chacun à sa position sur la carte du site.",
+    en = "Intelligence: enemy column from %s to %s: its vehicles are spotted (%s), each where it stands on the website map.",
   },
   ["campaign.intel.by_overflight"] = { fr = "survol", en = "overflight" },
   ["campaign.intel.by_jtac"] = { fr = "drone JTAC", en = "JTAC drone" },

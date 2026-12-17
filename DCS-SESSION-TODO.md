@@ -59,50 +59,16 @@ R36 (the C-130 on Ramstein stand #111, 997 m out, reads `EQUIPMENT (AB_Ramstein)
 removed; GermanyCW turned out to have type-100 stands, so M2 was not needed. R4's answer — a C-130 on a
 `100` is moved up to 1 473 m away or seated inside a hangar — is in `known-limitations.yaml`.
 
-### R65. The weapons and the bullseye on a server's live map, and a detected convoy's wrecks — **no pilot needed**
+### R65. Each reader sees his side's weapons on a server's live map — **no pilot needed**
 
-[`FEAT-SITAC-LIVE-GAPS`](.backlog/FEAT-SITAC-LIVE-GAPS/PRD.md). On the mocks only.
+[`FEAT-SITAC-LIVE-GAPS`](.backlog/FEAT-SITAC-LIVE-GAPS/PRD.md). Items 1, 2, 3 and 5 passed in DCS on 2026-12-17, the results are in [ticket 01](.backlog/FEAT-SITAC-LIVE-GAPS/tickets/01-mission.md); item 4 stays, the only one that needs the website.
 
-**Prepare**: for items 1 to 4, an Open Training built from `develop` with the bridge, in a game master slot, security off. Item 4 also needs the bot's and the site's parts deployed, and the mission on a server the bot runs. For item 5, a copy of the Campagne mission with the bridge.
+**Prepare**: an Open Training built from `develop`, on a server the bot runs, with the bot's and the site's parts deployed, in a game master slot.
 
-Each item has a deadline in game time; past it, stop, note where the units are and what `dcs.log` says, and look for the cause in the code.
-
-1. **The weapons are followed.** Through the bridge, `return veafLive.lease(300)`. On flat ground, place `_spawn samgroup, side red`, then an enemy aircraft that flies to it (`-cap`, side blue). Every 10 s, read `return #veafLive.weaponsInFlight`. Deadline: t+10 min.
-   - **1 or more while a missile flies on the F10 map, then 0 once it ended**: the shots are followed and forgotten.
-   - **Always 0 while a missile flies**: the shot's event does not reach `veafLive.onWeaponShot`; read `return tostring(veafLive.shotsListened)`.
-   - **The count never comes down**: DCS still says `isExist` of a weapon that ended; note the weapon's type.
-   - **Nobody fires**: not a result; bring the aircraft closer.
-2. **Nothing runs with nobody watching.** Let the 300 s pass, the SAM still firing. Deadline: 6 min after the lease.
-   - **`return tostring(veafLive.loop) .. " " .. #veafLive.weaponsInFlight` gives `nil 0`**: the feed and the weapons stopped.
-   - **Anything else**: the lease does not end; the lot reopens.
-3. **The cost in DCS.** With a lease open and a fight of several rocket and missile batteries, time `veafLive.liveWeapons()` 100 times in a row with `os.clock` through the bridge, and note the number of weapons, of players and of AI aircraft in flight. Deadline: t+15 min.
-   - **Under 2 ms a call at 50 weapons or more**: the cap of 100 holds.
-   - **More**: lower `veafLive.SHOTS.max_in_flight`, and write the figure in ticket 01.
-4. **Each reader sees his side's.** Open the server's live map as a game master, with the radar on, while a red SAM fires. Deadline: t+10 min.
+4. **Each reader sees his side's.** Open the server's live map as a game master, with the radar on, while a red SAM fires: `-sa11, side red` on flat ground, then `-cap F-15C - FOX3 - Radar OFF - ECM OFF - HARD X1, side blue, alt 15000, capradius 10` about 15 km from it. Not `_spawn samgroup`: it can draw short-range vehicles only, and nobody fires. Deadline: t+10 min.
    - **« Maître de jeu »: both bullseyes and the red missile. « Contrôleur », blue: the blue bullseye alone and no red missile. « Contrôleur », red: the red ones**: the cut holds.
    - **A red missile or the red bullseye under « Contrôleur », blue**: the cut leaks; the lot reopens at once.
    - **The bullseye away from the F10 map's**: the conversion is wrong; note both positions.
-5. **A detected convoy's wreck stays.** On the Campagne, fly or teleport a blue aircraft within 3 km of an enemy convoy, under 1,500 m above the ground, then have an AI destroy one of its vehicles. Deadline: the kill within 10 min of the pass, the last look 12 min after the pass.
-   - **The wreck shows with the profile « Pilote », and still does 12 min after the pass**: the wreck keeps what was known at its death.
-   - **It leaves the map with the living vehicles**: `loss.detected` was not written; read `veafCampaign.missionLosses` through the bridge.
-
-### R64. AIEN 1.5 loads and reacts — **no pilot needed, no flight**
-
-[`CHORE-BUMP-AIEN-1-5`](.backlog/CHORE-BUMP-AIEN-1-5/tickets/01-aien-1-5-and-drop-hercules.md) step 3. On the mocks only.
-
-**Prepare**: a copy of the Caucasus Open Training folder, with the scripts of the branch (`publish-local`). At the end of its `src/scripts/mission-script.lua`, add `AIEN.config.AIEN_debugProcessDetail = true`. Build it with the profile `LOCAL_TEST` (security off), and start it on a local server, in a game master slot.
-
-1. **It loads.** Read `dcs.log` once the mission runs. Deadline: t+1 min.
-   - **`AIEN: Loaded (BUT NOT INITIALIZED) 1.5.0201-VEAF-2026.12.17`, and no Lua error that names `AIEN.lua`**: it loads.
-   - **No such line**: the mission has the former scripts; rebuild.
-2. **It sees the hits.** On flat ground away from everything, place the marker `_spawn armorgroup, size 5, side red`, then `_spawn armorgroup, size 5, side blue` 1.5 km from it, in sight. Deadline: t+10 min.
-   - **The groups shoot at each other, and `dcs.log` shows `AIEN.event_hit, S_EVENT_HIT, coalition check return AI_consent true`**: AIEN handles the hits.
-   - **Hits and no such line**: the hit handler is broken in 1.5; the lot reopens.
-   - **Nobody shoots**: not a result; bring the groups closer.
-3. **It reacts, once started.** Add `AIEN.performPhaseCycle()` as the last line of the same file, rebuild, start again, and place the same two markers after one minute. Deadline: t+15 min.
-   - **`S_EVENT_HIT, available actions <n>` in `dcs.log`, and a group that was hit moves on the F10 map**: the cycle runs and the reactions work. Cover, flank and retreat do not show here: they need a high skill, which spawned groups do not have.
-   - **The log line and nobody moves**: note the groups' positions and what `AIEN` writes after the line.
-   - **A Lua error that names `AIEN.lua`**: copy it in the ticket; AIEN must not be started in the Open Trainings.
 
 ### R63. The game master's tasks, and acting in the mission from the website — **no pilot needed**
 

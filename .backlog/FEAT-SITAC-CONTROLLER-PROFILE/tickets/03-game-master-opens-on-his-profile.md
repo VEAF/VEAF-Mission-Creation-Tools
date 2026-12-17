@@ -1,6 +1,6 @@
 # 03 — A game master's campaign opens on Maître de jeu
 
-Status: ⬜ ready
+Status: ✅ done
 Type: feature
 Repositories: `VEAF/website-2026`, then VMCT for the page of the controller
 

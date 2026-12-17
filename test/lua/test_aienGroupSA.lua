@@ -89,5 +89,12 @@ function TestAienGroupSA:test_every_sa_field_read_sits_under_a_check_of_that_sa(
   luaunit.assertTrue(reads > 10, "the pattern no longer matches anything: the check is blind")
 end
 
+function TestAienGroupSA:test_no_call_site_is_back_to_upstreams_own_check()
+  -- Upstream skips a group without `sa`; the five sites build it instead. The scan above accepts both.
+  for line in io.lines(_aienPath) do
+    luaunit.assertNil(line:find("og.sa and og.sa.pos", 1, true), line)
+  end
+end
+
 local runner = luaunit.LuaUnit.new()
 os.exit(runner:runSuite())

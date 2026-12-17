@@ -81,7 +81,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The documentation assistant's index rebuild no longer loses its progress** (FIX-CHATBOT-INDEX-PARTIAL-PROGRESS, 2026-12-15). Since 2026-12-08 no rebuild had finished, so the assistant answered from the documentation of that day: the job's 10-minute timeout killed every rebuild of more than about 500 passages, and nothing it had computed was kept. The embeddings are now saved after every batch, even when the job fails, the timeout leaves room for a whole day of Gemini's free quota, and a daily run at 08:17 UTC goes on where the last one stopped. An incomplete index is never uploaded.
 
 - **AIEN goes from its April 2025 code to upstream 1.5.0.0201** (CHORE-BUMP-AIEN-1-5, #1442).
-  In a mission that starts it (`AIEN.performPhaseCycle()` in `mission-script.lua`), a group under fire has more reactions (cover behind the terrain, flank, retreat), never withdraws toward the enemy, and no more than ten groups move at once.
+  In a mission that starts it (`AIEN.performPhaseCycle()` in `mission-script.lua`), a group under fire never withdraws toward the enemy, and has three more reactions: cover behind the terrain, flank and retreat.
+  These three need a high skill, so only groups placed in the Mission Editor get them, not those spawned in game.
   Two of its settings are ours: `initiative` is off, so tanks do not leave on their own toward the enemy, and the detailed log is off.
   `AIEN: true` alone still starts nothing, which is now a known limitation.
   The drift watch takes AIEN from its upstream, and no longer watches the Hercules cargo script, removed in #843.

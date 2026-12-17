@@ -50,7 +50,7 @@ Missiles, bombs and rocket salvos (one icon per salvo) on the game master's real
 
 ### [CHORE-BUMP-AIEN-1-5](CHORE-BUMP-AIEN-1-5/PRD.md) · 🧑
 
-Issue #1442: AIEN goes to upstream 1.5.0.0201, with six small VEAF patches, each tested; the drift watch no longer watches Hercules, which VMCT stopped shipping. Found on the way: AIEN is on in seven Open Trainings and started in none. Waits for its in-game check, R64 of DCS-SESSION-TODO.md, and for David's decision on `VEAF/AIEN`.
+Issue #1442: AIEN goes to upstream 1.5.0.0201, with a few small VEAF patches, tested; the drift watch no longer watches Hercules, which VMCT stopped shipping. Found on the way: AIEN is on in seven Open Trainings and started in none. Waits for its in-game check, R64 of DCS-SESSION-TODO.md, and for David's decision on `VEAF/AIEN`.
 
 ### [FEAT-SITAC-ATC-OWN-SIDE](FEAT-SITAC-ATC-OWN-SIDE/PRD.md) · 🧑
 

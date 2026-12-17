@@ -5719,8 +5719,9 @@ veaf.destroyBuildPlaceholders()
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 -- Our AIEN (VEAF version) does not autoinitialize. It's also set to log messages using the VEAF logging functions
 -- Instead, we count on the mission makers to call AIEN.performPhaseCycle() from mission-script.lua
--- Until then only its event handler runs: a group that is hit stops, is suppressed, and calls counter-battery fire.
--- The reactions, the artillery fire missions, the dismounts and the initiative all need the cycle.
+-- Until then only its event handler runs: a group that is hit stops, is suppressed, and gets counter-battery fire from
+-- the artillery of its side. The automatic fire missions, the dismounts and the initiative need the cycle; so do the
+-- reactions, but for the few groups the counter-battery has assessed (see `groupSA` in AIEN.lua).
 -- Here, we're upgrading the vanilla AIEN configuration to adapt it to our preferred defaults
 
 if AIEN then

@@ -100,7 +100,7 @@ artifacts:
     pinned: "0201-VEAF-2026.12.17"
     vendoring: patched
     path: src/scripts/community/AIEN.lua
-    manual_steps: "Take AIEN.lua at the upstream release tag and read what changed. Run stylua on it, and on our copy's own upstream release: the diff between the latter and our copy is the list of VEAF patches, all marked `VEAF` -- dontInitialize = true, AIEN_icl_tag, the local `env` that sends the messages to the VEAF logger, groupSA in place of og.sa, the drone name and the PHASE test of the dismount in event_birth, the '-VEAF-<date>' build suffix. Re-apply them, run `poetry run test-lua`, and compare the new AIEN.config keys with the AIEN block of src/scripts/veaf/veaf.lua."
+    manual_steps: "Take AIEN.lua at the upstream release tag and read what changed. Run stylua on it, and on our copy's own upstream release: the diff between the latter and our copy is the list of VEAF patches, all marked `VEAF` -- dontInitialize = true, AIEN_icl_tag, the local `env` that sends the messages to the VEAF logger, groupSA in place of og.sa, `skmsg` in groupfireAtPoint and update_ARTY, the drone name and the PHASE test of the dismount in event_birth, the '-VEAF-<date>' build suffix. Re-apply them, run `poetry run test-lua`, and compare the new AIEN.config keys with the AIEN block of src/scripts/veaf/veaf.lua."
     watch:
       - { kind: github-release, repo: Chromium18/AIEN, pinned: "v1.5.0.0201" }
 

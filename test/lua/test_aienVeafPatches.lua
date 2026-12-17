@@ -14,9 +14,13 @@ dofile(_base .. "/../../src/scripts/veaf/veaf.lua")
 local GROUND_UNIT = 2
 local AIRPLANE = 0
 
+local _lastId = 0
+
 --- A unit and its group, as the AIEN event handlers read them.
 local function _unitInGroup(groupName, unitCategory, attributes)
+  _lastId = _lastId + 1
   local unit = {
+    _id = _lastId,
     _attributes = attributes,
     getTypeName = function()
       return "M-113"
@@ -27,6 +31,7 @@ local function _unitInGroup(groupName, unitCategory, attributes)
   }
   dcs_mocks.addUnit(groupName .. "-1", unit)
   local group = {
+    _id = _lastId,
     getUnits = function()
       return { unit }
     end,
@@ -165,6 +170,106 @@ function TestAienVeafPatches:test_no_infantry_is_loaded_while_the_cycle_is_not_s
   for _, entry in ipairs(dcs_mocks.logs) do
     luaunit.assertNotStrContains(entry.text, "loadDismountTeams")
   end
+end
+
+--- A vehicle is hit while the cycle is not started, with an artillery group in range and a radar near:
+--- the fire orders the artillery gets, and the texts its side reads.
+function TestAienVeafPatches:_counterBattery()
+  local orders, texts = 0, {}
+  local arty, artyGroup = _unitInGroup("arty", GROUND_UNIT, { ["Ground Units"] = true, ["Indirect fire"] = true, ["Artillery"] = true })
+  arty.getTypeName = function()
+    return "M-109"
+  end
+  local controller = {
+    setOption = function() end,
+    getDetectedTargets = function()
+      return {}
+    end,
+    pushTask = function()
+      orders = orders + 1
+    end,
+  }
+  arty.getController = function()
+    return controller
+  end
+  artyGroup.getController = arty.getController
+  arty.getLife = function()
+    return 10
+  end
+  arty.getLife0 = arty.getLife
+  arty.getAmmo = function()
+    return { { count = 10, desc = {} } }
+  end
+  arty.getVelocity = function()
+    return { x = 0, y = 0, z = 0 }
+  end
+  arty.getDesc = function()
+    return { life = 10, speedMaxOffRoad = 10 }
+  end
+  artyGroup.getSize = function()
+    return 1
+  end
+  artyGroup.getInitialSize = artyGroup.getSize
+  local radar = _unitInGroup("radar", GROUND_UNIT, { ["EWR"] = true })
+  local target = _unitInGroup("truck", GROUND_UNIT, { ["Vehicles"] = true })
+  local shooter = _unitInGroup("tank", GROUND_UNIT, { ["Ground Units"] = true })
+  shooter.getPoint = function()
+    return { x = 3000, y = 0, z = 0 }
+  end
+
+  -- DCS's `Unit.isExist(unit)` is `unit:isExist()`
+  local unitMeta, groupMeta = getmetatable(Unit), getmetatable(Group)
+  local asMethods = {
+    __index = function(_, method)
+      return function(object, ...)
+        return object[method](object, ...)
+      end
+    end,
+  }
+  setmetatable(Unit, asMethods)
+  setmetatable(Group, asMethods)
+  local random, searchObjects, outText = math.random, world.searchObjects, trigger.action.outTextForCoalition
+  math.random = function(low, high)
+    if low == 100 and not high then
+      return 10 -- the draw of aie_random(1, 100): the radar always works the shooter's position out
+    end
+    if high then
+      return random(low, high)
+    end
+    return low and random(low) or random()
+  end
+  world.searchObjects = function(_, _, handler)
+    handler(radar)
+  end
+  trigger.action.outTextForCoalition = function(_, text)
+    table.insert(texts, text)
+  end
+  dcs_mocks.scheduledTasks = {}
+  local ok, problem = pcall(function()
+    AIEN.eventHandler:onEvent({ id = world.event.S_EVENT_BIRTH, initiator = arty })
+    AIEN.eventHandler:onEvent({ id = world.event.S_EVENT_HIT, target = target, initiator = shooter })
+    for _, task in pairs(dcs_mocks.scheduledTasks) do
+      task.fn(task.args)
+    end
+  end)
+  setmetatable(Unit, unitMeta)
+  setmetatable(Group, groupMeta)
+  math.random, world.searchObjects, trigger.action.outTextForCoalition = random, searchObjects, outText
+  luaunit.assertTrue(ok, problem)
+  return orders, table.concat(texts, "\n")
+end
+
+function TestAienVeafPatches:test_counter_battery_without_the_cycle()
+  -- the artillery has no `sa` then: upstream skips it
+  local orders = self:_counterBattery()
+  luaunit.assertEquals(orders, 1)
+end
+
+function TestAienVeafPatches:test_a_fire_mission_is_announced()
+  -- upstream 1.5 tests `skmsg == false`, which no caller passes: no fire mission was announced any more
+  luaunit.assertTrue(AIEN.config.message_feed)
+  local _, texts = self:_counterBattery()
+  luaunit.assertStrContains(texts, "request fire mission, fire for Effect")
 end
 
 function TestAienVeafPatches:test_veaf_keeps_the_ground_groups_from_moving_on_their_own()

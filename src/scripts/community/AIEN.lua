@@ -9374,7 +9374,7 @@ local function groupfireAtPoint(var)
       end
 
       -- message feedback
-      if AIEN.config.message_feed == true and skmsg == false then
+      if AIEN.config.message_feed == true and skmsg ~= true then -- VEAF: upstream's `== false` mutes every fire mission
         local lat, lon = coord.LOtoLL(vec3)
         local MGRS = coord.LLtoMGRS(coord.LOtoLL(vec3))
         if lat and lon then
@@ -14705,7 +14705,7 @@ local function update_ARTY()
                                 end
 
                                 local skip = nil
-                                if fId == 1 then
+                                if fId > 1 then -- VEAF: announce the first round, not all the others
                                   skip = true
                                 end
 

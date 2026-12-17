@@ -73,7 +73,7 @@ removed; GermanyCW turned out to have type-100 stands, so M2 was not needed. R4'
    - **Hits and no such line**: the hit handler is broken in 1.5; the lot reopens.
    - **Nobody shoots**: not a result; bring the groups closer.
 3. **It reacts, once started.** Add `AIEN.performPhaseCycle()` as the last line of the same file, rebuild, start again, and place the same two markers after one minute. Deadline: t+15 min.
-   - **`S_EVENT_HIT, available actions <n>` in `dcs.log`, and a group that was hit moves on the F10 map**: the reactions of 1.5 work.
+   - **`S_EVENT_HIT, available actions <n>` in `dcs.log`, and a group that was hit moves on the F10 map**: the cycle runs and the reactions work. Cover, flank and retreat do not show here: they need a high skill, which spawned groups do not have.
    - **The log line and nobody moves**: note the groups' positions and what `AIEN` writes after the line.
    - **A Lua error that names `AIEN.lua`**: copy it in the ticket; AIEN must not be started in the Open Trainings.
 

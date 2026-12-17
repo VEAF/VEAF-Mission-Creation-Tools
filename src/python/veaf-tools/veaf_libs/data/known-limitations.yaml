@@ -2009,6 +2009,22 @@ limitations:
     Declare the shortcut in `mission-script.lua` with `VeafAlias:new()…:setBypassSecurity(true)
     :setAllowedOptions({ laser = "laser" })`, or leave it under the password.
 
+- id: convert-v5-drops-unknown-calls
+  kind: tool
+  area: pipeline
+  title: "convert v5 says nothing of the calls of missionConfig.lua it does not know"
+  symptom: |
+    `convert v5` reads the assignments and the builder chains it knows (QRA, combat missions, zones,
+    aliases, assets…), and reports what it recognises and cannot translate. Any other call of
+    `missionConfig.lua` is left out of `mission.yaml` and of the report:
+    `veafSkynet.addCommandCenterOfCoalition(…)`, `veafCombatMission.ActivateMission(…)`,
+    `veafRadio.addCommand(…)`, or a function the mission defines itself.
+  workaround: |
+    Read the former `missionConfig.lua`, kept in `backup_v5/`, next to the `mission.yaml` it gave, and
+    copy the calls that are missing into a script declared under `custom_scripts:`.
+  cost: |
+    Measured 2026-12-17 on three such calls in a small v5 mission: no warning, no line in the report.
+
 - id: convert-v5-reads-module-starts-by-name
   kind: tool
   area: pipeline

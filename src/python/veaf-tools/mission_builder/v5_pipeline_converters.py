@@ -35,6 +35,7 @@ from presets_injector.presets_manager import (
     pack_preset_for_type,
     parse_channel_lists,
 )
+from presets_injector.radio_frequency_validator import known_unit_types, validate_frequencies
 from veaf_libs.i18n import t, tn
 from veaf_libs.logger import logger
 
@@ -1110,14 +1111,61 @@ def _dedicated_matches_packed(
     return True
 
 
+def _frequency_band(freq_mhz: float) -> str:
+    """Return the band of a frequency.
+
+    Args:
+        freq_mhz: The frequency, in MHz.
+
+    Returns:
+        ``hf``, ``fm``, ``vhf`` or ``uhf``.
+    """
+    if freq_mhz < 30:
+        return "hf"
+    if freq_mhz < 108:
+        return "fm"
+    return "vhf" if freq_mhz < 225 else "uhf"
+
+
+def _projection_unusable(
+    dedicated_slots: dict[int, dict[int, Any]], packed_preset: PresetDefinition | None, unit_type: str
+) -> bool:
+    """Tell whether the packer's projection leaves a radio unusable that v5 had set.
+
+    The simplified plan may move frequencies around within a radio; it may not take a radio away, nor fill one
+    with another band's: the Bf 109's FuG 16, at 38-42 MHz in v5, received the VHF list, and DCS's own specs do
+    not tell since they give it 38-156 MHz (FIX-CONVERT-V5-CHANNEL defect 6).
+
+    Args:
+        dedicated_slots: The exact v5 channel maps, per radio slot (:func:`_resolve_dedicated_channels`).
+        packed_preset: The packer's projection for this aircraft, or ``None``.
+        unit_type: The DCS unit type.
+
+    Returns:
+        ``True`` when a radio v5 set holds no channel, holds none of v5's bands, or holds a frequency the
+        aircraft cannot tune. A v5 radio that was itself out of the aircraft's range is not looked at.
+    """
+    for slot_idx, v6_channels in dedicated_slots.items():
+        v5_freqs = [_normalize_channel(value)[0] for value in v6_channels.values()]
+        if len(validate_frequencies(unit_type, v5_freqs)) == len(v5_freqs):
+            continue
+        radio = packed_preset.radios.get(f"radio_{slot_idx}") if packed_preset else None
+        freqs = [channel.freq for channel in radio.channels if channel.freq is not None] if radio else []
+        if not freqs or validate_frequencies(unit_type, freqs):
+            return True
+        if not {_frequency_band(f) for f in freqs} & {_frequency_band(f) for f in v5_freqs}:
+            return True
+    return False
+
+
 def _add_plan_overrides(
     plan: dict[str, Any], faithful: dict[str, Any], irreducible: dict[tuple[str, str], str]
 ) -> None:
     """Copy the *irreducible* per-aircraft overrides from *faithful* into *plan*.
 
     The plan file trusts the packer for everything the crystallisation can
-    project; only aircraft the packer projects to nothing (``irreducible``) keep
-    their dedicated override. This copies just those aircraft's assignment, their
+    project; only aircraft it projects to nothing, or to a radio they cannot use
+    (:func:`_projection_unusable`), keep their dedicated override. This copies just those aircraft's assignment, their
     preset definition, and every radio that preset references — nothing else of
     the faithful copy's standard scaffolding leaks into the plan.
 
@@ -1176,6 +1224,7 @@ def _emit_preset_files(
     channel_lists_yaml: dict[str, Any],
     plan_irreducible: dict[tuple[str, str], str],
     plan_best_effort: list[str],
+    plan_kept: list[str],
     warnings: list[str],
 ) -> None:
     """Write the faithful and (when applicable) plan preset files, appending warnings.
@@ -1193,9 +1242,11 @@ def _emit_preset_files(
             per-aircraft output assembled by :func:`convert_presets`.
         channel_lists_yaml: The generated ``channel_lists`` block (may be empty).
         plan_irreducible: ``{(coalition, aircraft): preset_name}`` overrides the
-            packer cannot project, kept in the plan too.
+            packer cannot project, or projects to an unusable radio, kept in the plan too.
         plan_best_effort: Aircraft the packer projects at best effort (for the
             summary warning).
+        plan_kept: Aircraft whose v5 preset stays in the plan because the packer
+            would leave one of their radios unusable (for the summary warning).
         warnings: Warning list, mutated in place.
     """
     # Faithful, iso-functional copy (reference / rollback).
@@ -1216,7 +1267,7 @@ def _emit_preset_files(
         return
 
     # Plan (default, build-loaded) — channel_lists projected by the packer, plus
-    # only the irreducible overrides the packer cannot reproduce at all.
+    # only the overrides the packer cannot reproduce at all or makes unusable.
     plan: dict[str, Any] = {"channel_lists": channel_lists_yaml}
     _add_plan_overrides(plan, faithful, plan_irreducible)
     # FEAT-CONVERTV5-FREQ-ALIASING: replace the plan's hardcoded frequencies with
@@ -1232,6 +1283,15 @@ def _emit_preset_files(
     _yaml_dump(plan, v6_path, header=t("v5convert.presets.plan_header", faithful=faithful_path.name))
     logger.info(t("v5convert.presets_done", source=v5_path.name, target=v6_path.name))
     warnings.append(t("convert_v5.warn.preset_plan_default", plan=v6_path.name, faithful=faithful_path.name))
+    if plan_kept:
+        warnings.append(
+            tn(
+                "convert_v5.warn.preset_plan_kept",
+                len(plan_kept),
+                aircraft=", ".join(sorted(plan_kept)),
+                plan=v6_path.name,
+            )
+        )
     if plan_best_effort:
         warnings.append(
             tn(
@@ -1374,7 +1434,7 @@ def convert_presets(v5_path: Path, v6_path: Path) -> list[str]:
     # Dual output (FEAT-CONVERTV5-PLAN-PRESETS): the faithful, iso-functional
     # copy assembled here goes to ``presets.v5.yaml``; the build-loaded
     # ``presets.yaml`` is a leaner *plan* that keeps only ``channel_lists`` plus
-    # the overrides the packer cannot reproduce at all. ``plan_irreducible``
+    # the overrides the packer cannot reproduce at all or makes unusable. ``plan_irreducible``
     # collects the (coalition, aircraft) -> dedicated preset name of those
     # keep-in-plan overrides; ``plan_best_effort`` collects the aircraft whose
     # faithful override is dropped from the plan (the packer projects them from
@@ -1382,10 +1442,24 @@ def convert_presets(v5_path: Path, v6_path: Path) -> list[str]:
     token_resolver = _build_token_resolver(content)
     plan_irreducible: dict[tuple[str, str], str] = {}
     plan_best_effort: list[str] = []
+    plan_kept: list[str] = []
     capacity_warned: CapacityTruncations = set()  # summed up in one warning after the loop
     for entry in _parse_radio_settings_entries(content):
         if not entry.radio_sources or entry.coalition not in presets_assignments:
             continue
+
+        dedicated_slots, _dropped = _resolve_dedicated_channels(entry, token_resolver)
+        concrete_types = (
+            [unit for unit in sorted(known_unit_types()) if _safe_fullmatch(entry.aircraft, unit)]
+            if entry.is_pattern
+            else [entry.aircraft]
+        )
+        unusable = any(
+            _projection_unusable(
+                dedicated_slots, pack_preset_for_type(channel_lists, entry.coalition, unit, set()), unit
+            )
+            for unit in concrete_types
+        )
 
         # Bespoke radio layouts (rotations, offsets, hardcoded specials, active
         # modulations, extra radios) cannot be expressed by a shared preset —
@@ -1393,7 +1467,6 @@ def convert_presets(v5_path: Path, v6_path: Path) -> list[str]:
         # UNLESS the preset-plan packer already reproduces it exactly (ticket
         # 08), in which case the plan alone covers this aircraft.
         if not _entry_is_standard(entry):
-            dedicated_slots, _dropped = _resolve_dedicated_channels(entry, token_resolver)
             packed = pack_preset_for_type(channel_lists, entry.coalition, entry.aircraft, capacity_warned)
             if _dedicated_matches_packed(dedicated_slots, packed):
                 continue
@@ -1412,6 +1485,9 @@ def convert_presets(v5_path: Path, v6_path: Path) -> list[str]:
                     # The packer projects nothing for this aircraft — keep its
                     # faithful override in the plan too (zero-loss guard).
                     plan_irreducible[key] = dedicated_name
+                elif unusable:
+                    plan_irreducible[key] = dedicated_name
+                    plan_kept.append(f"{entry.aircraft} ({entry.coalition})")
                 else:
                     # The packer projects it from the crystallisation; the plan
                     # trusts the packer and drops this override (option (a)).
@@ -1420,11 +1496,12 @@ def convert_presets(v5_path: Path, v6_path: Path) -> list[str]:
 
         radio1_source = entry.radio_sources.get(1)
 
-        # Aircraft whose radio [1] is UHF are covered by the "all: standard" fallback
+        # Aircraft whose radio [1] is UHF are covered by the "all: standard" fallback, which the plan does not have
         if radio1_source == "uhf":
-            continue
-
-        if radio1_source == "warbird":
+            if not unusable:
+                continue
+            target_preset = f"{entry.coalition}_standard"
+        elif radio1_source == "warbird":
             target_preset = f"{entry.coalition}_warbird"
             if target_preset not in presets_collection.get(f"{entry.coalition}_presets", {}):
                 continue
@@ -1453,6 +1530,9 @@ def convert_presets(v5_path: Path, v6_path: Path) -> list[str]:
 
         for cat in _detect_category(entry.aircraft, entry.is_pattern, helicopter_types):
             presets_assignments[entry.coalition].setdefault(cat, {})[entry.aircraft] = target_preset
+        if unusable:
+            plan_irreducible[(entry.coalition, entry.aircraft)] = target_preset
+            plan_kept.append(f"{entry.aircraft} ({entry.coalition})")
 
     log_capacity_truncations(capacity_warned)
 
@@ -1471,6 +1551,7 @@ def convert_presets(v5_path: Path, v6_path: Path) -> list[str]:
         channel_lists_yaml,
         plan_irreducible,
         plan_best_effort,
+        plan_kept,
         warnings,
     )
     return warnings
@@ -1494,7 +1575,7 @@ def convert_aircraft_groups(v5_path: Path, v6_path: Path) -> list[str]:
     - **spawnable aircraft groups** (name prefix ``veafSpawn-``) → *v6_path*
       (``src/spawnables.yaml``);
     - **dynamic-slot templates** (``dynSpawnTemplate == true``, flag wins) →
-      the sibling ``src/dynamic-slot-templates.yaml``.
+      the sibling ``src/dynamic-slot-templates.yaml``, written only when there is one.
 
     Groups that are neither are ignored (ordinary mission groups). DCS group data
     (routes, tasks, units, …) is preserved as-is.
@@ -1576,10 +1657,15 @@ def convert_aircraft_groups(v5_path: Path, v6_path: Path) -> list[str]:
                 if isinstance(name, str) and name:
                     _route(v6_cat_flat, coalition, country, name, group)
 
-    dynamic_path = v6_path.parent / _DYNAMIC_TEMPLATES_FILENAME
+    targets = [v6_path.name]
     _yaml_dump(outputs[KIND_SPAWNABLE], v6_path)
-    _yaml_dump(outputs[KIND_DYNAMIC_TEMPLATE], dynamic_path)
-    logger.info(t("v5convert.aircraft_done", source=v5_path.name, target=f"{v6_path.name} + {dynamic_path.name}"))
+    # A file of empty categories is not written: the step is off, and the file only raised the question of what
+    # it was for (FIX-CONVERT-V5-CHANNEL defect 9).
+    if any(family["coalitions"] for family in outputs[KIND_DYNAMIC_TEMPLATE].values()):
+        dynamic_path = v6_path.parent / _DYNAMIC_TEMPLATES_FILENAME
+        _yaml_dump(outputs[KIND_DYNAMIC_TEMPLATE], dynamic_path)
+        targets.append(dynamic_path.name)
+    logger.info(t("v5convert.aircraft_done", source=v5_path.name, target=" + ".join(targets)))
     warnings.append(t("convert_v5.warn.aircraft_review", filename=v5_path.name))
     return warnings
 

@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-CONVERT-V5-CHANNEL](FIX-CONVERT-V5-CHANNEL/PRD.md) · ✅
+
+`convert v5` dropped or changed nine things on The Channel Open Training without saying so, two of them gameplay (the QRA and the combat mission). Each is now converted or named in the report; done on 2026-12-17.
+
 ### [DOC-SITAC-MAP](DOC-SITAC-MAP/PRD.md) · ✅
 
 The map of veaf.org (SITAC) documented as it is today: `site-map` covers a campaign's map and the live map of any server for the pilot, a new page `pilot/map-controller` teaches controllers and game masters step by step, and the mission maker's `GUIDE` keeps only its own facts. Merged on 2026-12-15 (VMCT #1515).

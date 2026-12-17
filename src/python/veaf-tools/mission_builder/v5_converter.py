@@ -35,6 +35,7 @@ from mission_tools.mission_constants import (
     get_optin_community_script_ids,
     mission_scripts_referencing_mist,
 )
+from veaf_libs.dcs_units_data import get_unit_attributes, get_unit_category
 from veaf_libs.i18n import current_language, t, tn
 from veaf_libs.lua_config_generator import (
     INITIALIZED_BY_MISSION_KEY,
@@ -46,7 +47,8 @@ from veaf_libs.lua_config_generator import (
 )
 from veaf_libs.lua_module_scanner import get_modules
 
-from mission_builder.config_migrator import ConfigMigrator, MigrationResult, _strip_lua_comments
+from mission_builder.config_migrator import WW2_THEATRES, ConfigMigrator, MigrationResult, _strip_lua_comments
+from mission_builder.era_detector import WW2_UNIT_TYPES
 from mission_builder.presets_schema_migrator import is_v5_schema as _presets_is_v5_schema
 from mission_builder.presets_schema_migrator import migrate as migrate_presets_schema
 from mission_builder.v5_pipeline_converters import convert_pipeline_file
@@ -68,6 +70,56 @@ _COMMUNITY_USE: dict[str, tuple[re.Pattern[str], re.Pattern[str]]] = {
 
 #: The ``scriptsToLoad = { … }`` table of a v5 ``veafDynamicConfig.lua``.
 _SCRIPTS_TO_LOAD_RE = re.compile(r"\bscriptsToLoad\s*=\s*\{(?P<body>[^}]*)\}")
+
+
+#: The theatres whose missions are WW2 ones, as DCS names them in the mission file.
+#: What each of these modules takes off with it: the modules that cannot run without it, and the settings of
+#: ``missionConfig.lua`` that configure it.
+_MODULES_TAKEN_OFF_WITH: dict[str, tuple[frozenset[str], tuple[str, ...]]] = {
+    "CARRIER": (frozenset(), ("veafCarrierOperations.",)),
+    "SKYNET": (frozenset({"SKYNET_MONITOR"}), ("veafSkynet.", "veafSkynetMonitor.")),
+}
+
+#: The transport planes CTLD loads: without one, and without a helicopter, it has nobody to serve.
+_CTLD_PLANES = frozenset({"C-130J-30", "Hercules"})
+
+_MISSION_THEATRE_RE = re.compile(r'\["theatre"\]\s*=\s*"([^"]+)"')
+_MISSION_UNIT_TYPE_RE = re.compile(r'\["type"\]\s*=\s*"([^"]+)"')
+
+#: ``set MISSION_NAME=…`` in a v5 ``build.cmd``, quoted or not. A name computed by the script (``%1``) is not one.
+_BUILD_MISSION_NAME_RE = re.compile(
+    r'^[ \t@]*set[ \t]+"?MISSION_NAME=([^"\r\n%]+?)"?[ \t]*$', re.IGNORECASE | re.MULTILINE
+)
+_NAME_ICAO_RE = re.compile(r"_ICAO_([A-Z]{4})(?![A-Z])", re.IGNORECASE)
+
+
+def mission_name_from_build_script(mission_folder: Path) -> str | None:
+    """Return the name a v5 ``build.cmd`` gives the ``.miz``.
+
+    Args:
+        mission_folder: The v5 mission folder.
+
+    Returns:
+        The name, or ``None`` when there is no script, or none that sets it outright.
+    """
+    script = mission_folder / "build.cmd"
+    if not script.is_file():
+        return None
+    m = _BUILD_MISSION_NAME_RE.search(script.read_text(encoding="utf-8", errors="ignore"))
+    return m.group(1) if m else None
+
+
+def icao_from_build_script(mission_folder: Path) -> str | None:
+    """Return the ICAO code a v5 mission's name carries (``…_ICAO_EGLL``), the airport its real weather comes from.
+
+    Args:
+        mission_folder: The v5 mission folder.
+
+    Returns:
+        The code in upper case, or ``None``.
+    """
+    m = _NAME_ICAO_RE.search(mission_name_from_build_script(mission_folder) or "")
+    return m.group(1).upper() if m else None
 
 
 def _scripts_to_load(dynamic_config: str) -> list[str]:
@@ -294,6 +346,18 @@ class ConversionReport:
     #: Mission scripts found calling MiST, so the conversion can keep it enabled for them.
     mist_callers: list[str] = field(default_factory=list)
     """IDs of community scripts found in ``published/src/scripts/community/``."""
+
+    # ── What the v5 mission says of itself (FIX-CONVERT-V5-CHANNEL) ────────
+    build_script_name: str | None = None
+    """The name ``build.cmd`` gives the ``.miz``, which wins over ``missionConfig.lua``'s."""
+    theatre: str = ""
+    """The mission's theatre, as DCS names it."""
+    unit_types: set[str] = field(default_factory=set)
+    """Every ``type`` the mission file holds: its units, and a few values that are not one."""
+    community_not_loaded: dict[str, str] = field(default_factory=dict)
+    """Community script ID -> file name, for the scripts v6 ships that the v5 mission never loaded."""
+    modules_taken_off: set[str] = field(default_factory=set)
+    """Module IDs (upper case) left off though ``missionConfig.lua`` starts them."""
 
     # ── missionConfig.lua migration ────────────────────────────────────────
     migration_result: MigrationResult | None = None
@@ -772,6 +836,28 @@ def _longest_backup_path(folder: Path) -> tuple[Path, int] | None:
     return longest
 
 
+def _v5_text_that_loads(folder: Path) -> str:
+    """Return the text a v5 mission can load a script from: its triggers, its ``mapResource``, its own scripts.
+
+    The comments of the scripts are left out, so that a file only mentioned there is not taken for a loaded one.
+
+    Args:
+        folder: The v5 mission folder.
+
+    Returns:
+        The files of ``src/mission/`` that have no extension, then the Lua files of ``src/scripts/``.
+    """
+    parts: list[str] = []
+    mission = folder / "src" / "mission"
+    if mission.is_dir():
+        files = (p for p in mission.rglob("*") if p.is_file() and not p.suffix and p.stat().st_size < 50_000_000)
+        parts += [p.read_text(encoding="utf-8", errors="ignore") for p in files]
+    scripts = folder / "src" / "scripts"
+    if scripts.is_dir():
+        parts += [_strip_lua_comments(p.read_text(encoding="utf-8", errors="ignore")) for p in scripts.rglob("*.lua")]
+    return "\n".join(parts)
+
+
 def _v5_mission_names(folder: Path, name: str) -> bool:
     """Tell whether a v5 mission names a script where it loads scripts from.
 
@@ -807,16 +893,15 @@ _PIPELINE_STEPS_BY_V5_CANDIDATE: dict[str, str] = {
 
 
 def _yaml_holds_entries(path: Path) -> bool:
-    """Tell whether a YAML file holds at least one list entry, at any depth.
+    """Tell whether a YAML file holds at least one entry, at any depth: a list item, or a value under its keys.
 
-    A converted ``dynamic-slot-templates.yaml`` with no template is written as empty categories,
-    which says the v5 mission had none.
+    An empty one, or one of empty categories, says the v5 mission had nothing for the step to do.
 
     Args:
         path: The file to read.
 
     Returns:
-        ``True`` when the file exists, parses and holds a non-empty list somewhere.
+        ``True`` when the file exists, parses and holds something else than empty lists and mappings.
     """
     if not path.is_file():
         return False
@@ -832,6 +917,8 @@ def _yaml_holds_entries(path: Path) -> bool:
                 return True
         elif isinstance(node, dict):
             stack.extend(node.values())
+        elif node is not None:
+            return True
     return False
 
 
@@ -1046,6 +1133,7 @@ class V5Converter:
         report = ConversionReport(mission_folder=mission_folder, version=self._version)
 
         # Step 1 — Scan
+        self._scan_mission_facts(report)
         self._scan(report)
         self._scan_script_layer(report)
 
@@ -1303,6 +1391,7 @@ class V5Converter:
         if "aien" in report.detected_community_script_ids and not _v5_mission_names(folder, "AIEN"):
             report.detected_community_script_ids.discard("aien")
             report.warnings.append(t("convert_v5.warning.aien_not_loaded"))
+        self._scan_loaded_community_scripts(report)
 
         for step, v6_candidates in V6_PIPELINE_CANDIDATES.items():
             # Check v6-format files first (already converted or freshly created)
@@ -1336,6 +1425,141 @@ class V5Converter:
                             )
                         )
                         break
+
+    def _scan_mission_facts(self, report: ConversionReport) -> None:
+        """Read what the v5 mission says of itself outside ``missionConfig.lua``: name, theatre, unit types.
+
+        Args:
+            report: Filled in place.
+        """
+        report.build_script_name = mission_name_from_build_script(report.mission_folder)
+        mission_file = report.mission_folder / "src" / "mission" / "mission"
+        if mission_file.is_file():
+            mission = mission_file.read_text(encoding="utf-8", errors="ignore")
+            theatre = _MISSION_THEATRE_RE.search(mission)
+            report.theatre = theatre.group(1) if theatre else ""
+            report.unit_types = set(_MISSION_UNIT_TYPE_RE.findall(mission))
+
+    def _scan_loaded_community_scripts(self, report: ConversionReport) -> None:
+        """Keep, among the bundled community scripts, the ones the v5 mission loaded.
+
+        v5 copied them all into ``published/``; the mission's triggers load the ones it uses, each by its file name.
+        A mission that names none of them, nor ``veaf-scripts.lua``, says nothing of what it loads: the bundle is
+        then what there is to go by (FIX-CONVERT-V5-CHANNEL defect 5).
+
+        Args:
+            report: ``detected_community_script_ids`` and ``community_not_loaded`` are updated in place.
+        """
+        file_names = {script["id"]: Path(script["path"]).name for script in get_community_script_files()}
+        loaded_from = _v5_text_that_loads(report.mission_folder)
+        if not any(name in loaded_from for name in ("veaf-scripts.lua", *file_names.values())):
+            return
+        # MiST and AIEN have just been decided on better evidence, and an opt-in script stays off anyway.
+        decided = {"mist", "aien"} | set(get_optin_community_script_ids())
+        for script_id, name in file_names.items():
+            if script_id not in decided and name not in loaded_from:
+                report.detected_community_script_ids.discard(script_id)
+                report.community_not_loaded[script_id] = name
+
+    def _settle_modules_off(self, report: ConversionReport, result: MigrationResult) -> None:
+        """Choose the modules that stay off though ``missionConfig.lua`` starts them, and report them.
+
+        Two reasons (FIX-CONVERT-V5-CHANNEL defect 5): v5 never loaded the community script, so its guard never
+        held; or the mission has nothing for the module to act on. v5 loaded them all the same in that second case,
+        so only a WW2 mission, where a carrier or a SAM network makes no sense, has them off: elsewhere they stay
+        on, since a script can spawn at run time what the mission file does not hold.
+
+        Args:
+            report: ``modules_taken_off`` and ``warnings`` are updated in place.
+            result: The migration of the mission's configuration, its era settled.
+        """
+        in_use = report.mission_initialized | report.mission_used
+        for script_id in list(report.community_not_loaded):
+            if script_id in report.detected_community_script_ids or script_id.upper() in in_use:
+                del report.community_not_loaded[script_id]  # the mission's own scripts call it
+        not_loaded = {script_id.upper() for script_id in report.community_not_loaded}
+        report.modules_taken_off |= not_loaded
+        if report.community_not_loaded:
+            report.warnings.append(
+                t(
+                    "convert_v5.warning.community_not_loaded",
+                    files=", ".join(sorted(report.community_not_loaded.values())),
+                    modules=", ".join(sorted(not_loaded)),
+                )
+            )
+        if not report.unit_types:
+            return  # no mission file to read: nothing to say of what it lacks
+        attributes = set().union(*(get_unit_attributes(unit) for unit in report.unit_types))
+        has_transport = bool(report.unit_types & _CTLD_PLANES) or any(
+            get_unit_category(unit) == "Helicopter" for unit in report.unit_types
+        )
+        on = set(result.enabled_modules) | {script_id.upper() for script_id in report.detected_community_script_ids}
+        idle = {
+            "CARRIER": "AircraftCarrier" not in attributes,
+            "CSAR": not has_transport,
+            "CTLD": not has_transport,
+            "SKYNET": not attributes & {"EWR", "SAM SR", "SAM TR"},
+        }
+        idle_modules = [m for m, nothing in idle.items() if nothing and m in on and m not in in_use | not_loaded]
+        if not idle_modules:
+            return
+        reasons = "; ".join(f"{module} ({t(f'convert_v5.idle.{module.lower()}')})" for module in idle_modules)
+        if result.mission_era == "WW2":
+            report.modules_taken_off |= set(idle_modules)
+            report.warnings.append(t("convert_v5.warning.idle_modules_off", modules=reasons))
+        else:
+            report.warnings.append(t("convert_v5.warning.idle_modules_on", modules=reasons))
+
+    @staticmethod
+    def _settle_identity(report: ConversionReport, result: MigrationResult) -> None:
+        """Give the mission the name its ``build.cmd`` gives it, and its era.
+
+        Args:
+            report: The conversion in progress, its scan done.
+            result: The migration to complete in place.
+        """
+        if report.build_script_name:
+            result.mission_name = report.build_script_name
+        # An explicit `veaf.config.era` wins; otherwise the map, or the script's own `ww2 = true`.
+        if result.mission_era:
+            return
+        if report.theatre in WW2_THEATRES or result.ww2_flag:
+            result.mission_era = "WW2"
+        elif result.ww2_flag is False and report.unit_types & WW2_UNIT_TYPES:
+            # v5 was not a WW2 mission; without an era, the build would infer one from the warbirds.
+            result.mission_era = "MODERN"
+            report.warnings.append(t("convert_v5.warning.warbirds_not_ww2"))
+
+    @staticmethod
+    def _take_modules_off(report: ConversionReport, result: MigrationResult) -> None:
+        """Remove from a migration the modules chosen to stay off, with the settings that configure them.
+
+        Args:
+            report: Holds ``modules_taken_off``; its ``warnings`` name the settings that go with them.
+            result: Updated in place.
+        """
+        off = set(report.modules_taken_off)
+        dropped: dict[str, object] = {}
+        prefixes: tuple[str, ...] = ()
+        for module in report.modules_taken_off & _MODULES_TAKEN_OFF_WITH.keys():
+            dependents, settings = _MODULES_TAKEN_OFF_WITH[module]
+            off |= dependents
+            prefixes += settings
+        result.enabled_modules = [module for module in result.enabled_modules if module not in off]
+        if prefixes:
+            dropped |= {key: value for key, value in result.module_settings.items() if key.startswith(prefixes)}
+            result.module_settings = {
+                key: value for key, value in result.module_settings.items() if not key.startswith(prefixes)
+            }
+        if "SKYNET" in off:
+            result.skynet_config = None
+        for module in ("CTLD", "CSAR"):
+            if module in off:
+                dropped |= {f"{module.lower()}.{k}": v for k, v in _ctld_csar_settings(result, module).items()}
+        if dropped:
+            listed = ", ".join(f"{k} = {str(v).lower() if isinstance(v, bool) else v}" for k, v in dropped.items())
+            report.warnings.append(t("convert_v5.warning.settings_of_modules_off", settings=listed))
+        report.detected_community_script_ids -= {module.lower() for module in off}
 
     def _scan_script_layer(self, report: ConversionReport) -> None:
         """Read a mission's own script layer: its load order, the modules it starts, the community scripts it uses.
@@ -1394,6 +1618,21 @@ class V5Converter:
         result = self._migrator.migrate(original_content)
         report.migration_result = result
         report.missionconfig_source = original_content
+        configured_name = result.mission_name
+        configured_era = result.mission_era
+        self._settle_identity(report, result)
+        if configured_name and configured_name != result.mission_name:
+            report.actions.append(
+                t("convert_v5.action.name_from_build_script", name=result.mission_name, other=configured_name)
+            )
+        if not configured_era and result.mission_era == "WW2" and result.ww2_flag is False and not result.ww2_by_map:
+            report.warnings.append(t("convert_v5.warning.ww2_map_says_no", theatre=report.theatre))
+        if result.dead_code:
+            report.actions.append(
+                t("convert_v5.action.dead_code_ignored", lines=", ".join(result.dead_code), count=len(result.dead_code))
+            )
+        self._settle_modules_off(report, result)
+        self._take_modules_off(report, result)
 
         mission_folder = report.mission_folder
 
@@ -1556,10 +1795,15 @@ class V5Converter:
 
         # Build the de-commented mission.yaml with the same report context.
         saved_deps = list(report.auto_resolved_deps)
-        report.migration_result = self._migrator.migrate(decommented)
+        saved_warnings = list(report.warnings)  # what v5 had commented out loses nothing
+        recovered_result = self._migrator.migrate(decommented)
+        self._settle_identity(report, recovered_result)
+        self._take_modules_off(report, recovered_result)
+        report.migration_result = recovered_result
         decommented_yaml = self._build_mission_yaml(report)
         report.migration_result = active_mr
         report.auto_resolved_deps = saved_deps
+        report.warnings = saved_warnings
 
         # Lines present only in the de-commented YAML are the recovered elements.
         # Only ``insert`` opcodes are taken: a ``replace`` could carry lines that

@@ -681,7 +681,7 @@ The filter works twice: the bot gives `units`, `losses` and `supply` only to the
 - Base maps are Satellite, Plan, Relief and, depending on the block's theatre, Olympus; the layers (zones, convoys, players, support, and, for the levels that see them, units and supply) can be ticked.
   The browser remembers the base map and the unticked layers from one visit to the next.
 - A **profile** selector (Public, Pilot, Controller, Game master) shows what a lower level sees, up to the user's real level.
-  The page opens on Public (on Controller for a controller), and the **Personnalisation** menu unticks capability by capability (units, supply, the other side's resources…).
+  The page opens on Public (on Controller for a controller, on Game master for a game master), and the **Personnalisation** menu unticks capability by capability (units, supply, the other side's resources…).
   A profile grants nothing more: it only filters what the server sent.
   The bot does not know the Controller profile: it gives the controller the `advanced` view, as it does the pilot.
 - At pilot level, the **Ravitaillement** layer draws each delivery along its `route`, and the panel lists the routes with their delay, and the deliveries with their mode (`convoy`, `staged`, `helicopter`, `timer`), phase, cost and time left: these are the `supply` fields described above, and the rules of the [network](#network) (static convoy visible for `network.staging_seconds`, a factory building rebuilt after at least `factory.rebuild_seconds`, an attacked zone not supplied).

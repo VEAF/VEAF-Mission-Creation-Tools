@@ -580,7 +580,8 @@ The control tools are the contact cards, the control zones, and, on a server's m
 A controller has them with the **Controller** profile, a game master with **Controller** and **Game master**.
 The old "advanced pilot" role is no longer used: being a cadet or a member is enough.
 
-**A campaign's map opens on the Public profile**, even for a pilot or a game master.
+**A campaign's map opens on the Public profile**, even for a pilot.
+For a game master, it opens on **Game master** and shows the undetected enemies at once: be careful if you share your screen.
 A server's map opens on your role's profile.
 For a controller, both open on the **Controller** profile, or on the last profile they picked in the list.
 To see more, pick your profile in the **Profile** list of the top bar.

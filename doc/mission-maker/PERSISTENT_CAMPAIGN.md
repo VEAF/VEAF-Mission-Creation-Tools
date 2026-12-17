@@ -681,7 +681,7 @@ Le filtre est double : le bot ne donne `units`, `losses` et `supply` qu'aux nive
 - Les fonds de carte sont Satellite, Plan, Relief et, selon le théâtre du bloc, Olympus ; les couches (zones, convois, joueurs, soutien, et pour les niveaux qui les voient, unités et ravitaillement) se cochent.
   Le navigateur retient le fond et les couches décochées, d'une visite à l'autre.
 - Un sélecteur de **profil** (Public, Pilote, Contrôleur, Maître de jeu) permet de voir ce que voit un niveau plus bas, jusqu'au niveau réel de l'utilisateur.
-  La page s'ouvre sur Public (sur Contrôleur pour un contrôleur), et le menu **Personnalisation** décoche capacité par capacité (unités, ravitaillement, ressources de l'autre camp…).
+  La page s'ouvre sur Public (sur Contrôleur pour un contrôleur, sur Maître de jeu pour un game master), et le menu **Personnalisation** décoche capacité par capacité (unités, ravitaillement, ressources de l'autre camp…).
   Le profil ne donne aucun droit de plus : il ne fait que filtrer ce que le serveur a envoyé.
   Le bot ne connaît pas le profil Contrôleur : il donne au contrôleur la vue `advanced`, comme au pilote.
 - Avec le niveau pilote, la couche **Ravitaillement** trace chaque livraison le long de sa `route`, et le panneau liste les routes avec leur délai, et les livraisons avec leur mode (`convoy`, `staged`, `helicopter`, `timer`), leur phase, leur coût et leur durée restante : ce sont les champs de `supply` décrits plus haut, et les règles du [réseau](#network) (convoi statique visible `network.staging_seconds`, bâtiment d'usine relevé après au moins `factory.rebuild_seconds`, zone attaquée non ravitaillée).

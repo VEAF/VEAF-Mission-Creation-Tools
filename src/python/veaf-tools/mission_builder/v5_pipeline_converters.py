@@ -1112,7 +1112,14 @@ def _dedicated_matches_packed(
 
 
 def _frequency_band(freq_mhz: float) -> str:
-    """Return the band of a frequency: ``hf``, ``fm``, ``vhf`` or ``uhf``."""
+    """Return the band of a frequency.
+
+    Args:
+        freq_mhz: The frequency, in MHz.
+
+    Returns:
+        ``hf``, ``fm``, ``vhf`` or ``uhf``.
+    """
     if freq_mhz < 30:
         return "hf"
     if freq_mhz < 108:
@@ -1157,8 +1164,8 @@ def _add_plan_overrides(
     """Copy the *irreducible* per-aircraft overrides from *faithful* into *plan*.
 
     The plan file trusts the packer for everything the crystallisation can
-    project; only aircraft the packer projects to nothing (``irreducible``) keep
-    their dedicated override. This copies just those aircraft's assignment, their
+    project; only aircraft it projects to nothing, or to a radio they cannot use
+    (:func:`_projection_unusable`), keep their dedicated override. This copies just those aircraft's assignment, their
     preset definition, and every radio that preset references — nothing else of
     the faithful copy's standard scaffolding leaks into the plan.
 
@@ -1235,7 +1242,7 @@ def _emit_preset_files(
             per-aircraft output assembled by :func:`convert_presets`.
         channel_lists_yaml: The generated ``channel_lists`` block (may be empty).
         plan_irreducible: ``{(coalition, aircraft): preset_name}`` overrides the
-            packer cannot project, kept in the plan too.
+            packer cannot project, or projects to an unusable radio, kept in the plan too.
         plan_best_effort: Aircraft the packer projects at best effort (for the
             summary warning).
         plan_kept: Aircraft whose v5 preset stays in the plan because the packer
@@ -1260,7 +1267,7 @@ def _emit_preset_files(
         return
 
     # Plan (default, build-loaded) — channel_lists projected by the packer, plus
-    # only the irreducible overrides the packer cannot reproduce at all.
+    # only the overrides the packer cannot reproduce at all or makes unusable.
     plan: dict[str, Any] = {"channel_lists": channel_lists_yaml}
     _add_plan_overrides(plan, faithful, plan_irreducible)
     # FEAT-CONVERTV5-FREQ-ALIASING: replace the plan's hardcoded frequencies with
@@ -1427,7 +1434,7 @@ def convert_presets(v5_path: Path, v6_path: Path) -> list[str]:
     # Dual output (FEAT-CONVERTV5-PLAN-PRESETS): the faithful, iso-functional
     # copy assembled here goes to ``presets.v5.yaml``; the build-loaded
     # ``presets.yaml`` is a leaner *plan* that keeps only ``channel_lists`` plus
-    # the overrides the packer cannot reproduce at all. ``plan_irreducible``
+    # the overrides the packer cannot reproduce at all or makes unusable. ``plan_irreducible``
     # collects the (coalition, aircraft) -> dedicated preset name of those
     # keep-in-plan overrides; ``plan_best_effort`` collects the aircraft whose
     # faithful override is dropped from the plan (the packer projects them from

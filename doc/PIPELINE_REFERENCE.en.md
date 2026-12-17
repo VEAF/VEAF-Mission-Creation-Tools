@@ -382,7 +382,7 @@ At extraction (`extract-aircraft-groups`), each group is routed to one of the tw
 <mission-folder>/src/dynamic-slot-templates.yaml  # (C) dynamic_slot_templates
 ```
 
-> **v6 hard break**: the old `src/aircraft-templates.yaml` / `src/templates.yaml` names and the `aircraft_groups` step are gone. `convert-v5` produces the two new files directly.
+> **v6 hard break**: the old `src/aircraft-templates.yaml` / `src/templates.yaml` names and the `aircraft_groups` step are gone. `convert-v5` produces the new files directly, the dynamic slot templates one only when the v5 mission had some.
 
 #### Falling back to the shipped catalogue {#shipped-catalogue-fallback}
 

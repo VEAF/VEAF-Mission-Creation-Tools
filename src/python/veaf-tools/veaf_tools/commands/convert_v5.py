@@ -83,11 +83,16 @@ def convert_v5(
     # Build ICAO callback for realweather steps.
     # No interactive prompt — use --icao on the command line, or edit the generated file manually.
     _icao_value = icao.strip().upper()
+    icao_from_name = False
     if not _icao_value and not no_convert_pipeline and (named := icao_from_build_script(p_folder)):
         _icao_value = named
-        console.print(t("convert_v5.command.icao_from_name", icao=named))
+        icao_from_name = True
 
     def icao_cb(version_name: str) -> str:
+        nonlocal icao_from_name
+        if icao_from_name:  # said once, and only when a weather version uses it
+            console.print(t("convert_v5.command.icao_from_name", icao=_icao_value))
+            icao_from_name = False
         if not _icao_value:
             console.print(
                 f"\n[yellow]{t('convert_v5.command.realweather_notice', name=version_name)}[/yellow]\n"

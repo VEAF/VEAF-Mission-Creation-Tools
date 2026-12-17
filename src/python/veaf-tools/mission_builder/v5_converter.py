@@ -47,7 +47,8 @@ from veaf_libs.lua_config_generator import (
 )
 from veaf_libs.lua_module_scanner import get_modules
 
-from mission_builder.config_migrator import ConfigMigrator, MigrationResult, _strip_lua_comments
+from mission_builder.config_migrator import WW2_THEATRES, ConfigMigrator, MigrationResult, _strip_lua_comments
+from mission_builder.era_detector import WW2_UNIT_TYPES
 from mission_builder.presets_schema_migrator import is_v5_schema as _presets_is_v5_schema
 from mission_builder.presets_schema_migrator import migrate as migrate_presets_schema
 from mission_builder.v5_pipeline_converters import convert_pipeline_file
@@ -72,8 +73,6 @@ _SCRIPTS_TO_LOAD_RE = re.compile(r"\bscriptsToLoad\s*=\s*\{(?P<body>[^}]*)\}")
 
 
 #: The theatres whose missions are WW2 ones, as DCS names them in the mission file.
-_WW2_THEATRES = frozenset({"TheChannel", "Normandy", "MarianasWWII"})
-
 #: What each of these modules takes off with it: the modules that cannot run without it, and the settings of
 #: ``missionConfig.lua`` that configure it.
 _MODULES_TAKEN_OFF_WITH: dict[str, tuple[frozenset[str], tuple[str, ...]]] = {
@@ -356,7 +355,7 @@ class ConversionReport:
     unit_types: set[str] = field(default_factory=set)
     """Every ``type`` the mission file holds: its units, and a few values that are not one."""
     community_not_loaded: dict[str, str] = field(default_factory=dict)
-    """Community script ID -> file name, for the bundled scripts the v5 mission never loaded."""
+    """Community script ID -> file name, for the scripts v6 ships that the v5 mission never loaded."""
     modules_taken_off: set[str] = field(default_factory=set)
     """Module IDs (upper case) left off though ``missionConfig.lua`` starts them."""
 
@@ -896,8 +895,7 @@ _PIPELINE_STEPS_BY_V5_CANDIDATE: dict[str, str] = {
 def _yaml_holds_entries(path: Path) -> bool:
     """Tell whether a YAML file holds at least one entry, at any depth: a list item, or a value under its keys.
 
-    A converted ``dynamic-slot-templates.yaml`` with no template is written as empty categories,
-    which says the v5 mission had none.
+    An empty one, or one of empty categories, says the v5 mission had nothing for the step to do.
 
     Args:
         path: The file to read.
@@ -1523,18 +1521,25 @@ class V5Converter:
         if report.build_script_name:
             result.mission_name = report.build_script_name
         # An explicit `veaf.config.era` wins; otherwise the map, or the script's own `ww2 = true`.
-        if not result.mission_era and (report.theatre in _WW2_THEATRES or result.ww2_flag):
+        if result.mission_era:
+            return
+        if report.theatre in WW2_THEATRES or result.ww2_flag:
             result.mission_era = "WW2"
+        elif result.ww2_flag is False and report.unit_types & WW2_UNIT_TYPES:
+            # v5 was not a WW2 mission; without an era, the build would infer one from the warbirds.
+            result.mission_era = "MODERN"
+            report.warnings.append(t("convert_v5.warning.warbirds_not_ww2"))
 
     @staticmethod
     def _take_modules_off(report: ConversionReport, result: MigrationResult) -> None:
         """Remove from a migration the modules chosen to stay off, with the settings that configure them.
 
         Args:
-            report: Holds ``modules_taken_off``.
+            report: Holds ``modules_taken_off``; its ``warnings`` name the settings that go with them.
             result: Updated in place.
         """
         off = set(report.modules_taken_off)
+        dropped: dict[str, object] = {}
         prefixes: tuple[str, ...] = ()
         for module in report.modules_taken_off & _MODULES_TAKEN_OFF_WITH.keys():
             dependents, settings = _MODULES_TAKEN_OFF_WITH[module]
@@ -1542,11 +1547,18 @@ class V5Converter:
             prefixes += settings
         result.enabled_modules = [module for module in result.enabled_modules if module not in off]
         if prefixes:
+            dropped |= {key: value for key, value in result.module_settings.items() if key.startswith(prefixes)}
             result.module_settings = {
                 key: value for key, value in result.module_settings.items() if not key.startswith(prefixes)
             }
         if "SKYNET" in off:
             result.skynet_config = None
+        for module in ("CTLD", "CSAR"):
+            if module in off:
+                dropped |= {f"{module.lower()}.{k}": v for k, v in _ctld_csar_settings(result, module).items()}
+        if dropped:
+            listed = ", ".join(f"{k} = {str(v).lower() if isinstance(v, bool) else v}" for k, v in dropped.items())
+            report.warnings.append(t("convert_v5.warning.settings_of_modules_off", settings=listed))
         report.detected_community_script_ids -= {module.lower() for module in off}
 
     def _scan_script_layer(self, report: ConversionReport) -> None:
@@ -1613,7 +1625,7 @@ class V5Converter:
             report.actions.append(
                 t("convert_v5.action.name_from_build_script", name=result.mission_name, other=configured_name)
             )
-        if not configured_era and result.mission_era and result.ww2_flag is False:
+        if not configured_era and result.mission_era == "WW2" and result.ww2_flag is False and not result.ww2_by_map:
             report.warnings.append(t("convert_v5.warning.ww2_map_says_no", theatre=report.theatre))
         if result.dead_code:
             report.actions.append(
@@ -1783,6 +1795,7 @@ class V5Converter:
 
         # Build the de-commented mission.yaml with the same report context.
         saved_deps = list(report.auto_resolved_deps)
+        saved_warnings = list(report.warnings)  # what v5 had commented out loses nothing
         recovered_result = self._migrator.migrate(decommented)
         self._settle_identity(report, recovered_result)
         self._take_modules_off(report, recovered_result)
@@ -1790,6 +1803,7 @@ class V5Converter:
         decommented_yaml = self._build_mission_yaml(report)
         report.migration_result = active_mr
         report.auto_resolved_deps = saved_deps
+        report.warnings = saved_warnings
 
         # Lines present only in the de-commented YAML are the recovered elements.
         # Only ``insert`` opcodes are taken: a ``replace`` could carry lines that

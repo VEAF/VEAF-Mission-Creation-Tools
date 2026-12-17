@@ -119,11 +119,13 @@ This single command handles everything in one pass:
 > Dynamic slot templates and warehouses are `false`, unless the editor already granted dynamic slots.
 > On a converted step, the presets' kneeboard pages and the BULLSEYE waypoint are `false`.
 > AIEN and REMOTE are enabled only when the v5 mission loaded or started them.
-> A community script (CTLD, CSAR, Skynet, STTS) is enabled only when the v5 mission's triggers loaded it.
 > `mission.language` is always written, and `silence_all` is kept even with no QRA in YAML.
 > The report lists these lines under "Behaviour kept from v5": set one to `true` to get the v6 feature.
 
-> **Nothing is lost without being said.** An element of the v5 mission that the converter cannot translate is named in the report, with its line or its name: read the list of warnings before you delete `backup_v5/`.
+> **Read the report's warnings before you delete `backup_v5/`.** They name, with its line or its name, what the converter recognises in the v5 mission and cannot translate: a QRA, a combat mission, a setting, a script.
+> It does not recognise everything: a call or a function of `missionConfig.lua` it does not know is not converted, and the report says nothing of it.
+> So compare your former `missionConfig.lua`, kept in `backup_v5/`, with the resulting `mission.yaml`.
+> A community script (CTLD, CSAR, Skynet, STTS) is enabled only when the v5 mission loaded or used it; the report names the ones that stay off.
 > Code that v5 never ran (`if false then … end`) is not converted, and the report gives its lines.
 > A mission on The Channel, Normandy or Marianas WWII gets `mission.era: WW2`.
 > On a WW2 mission, CARRIER, CTLD, CSAR and SKYNET stay off when the mission has no carrier, no helicopter and no radar; the report says so.

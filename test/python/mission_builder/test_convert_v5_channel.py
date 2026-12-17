@@ -189,6 +189,68 @@ class TestQraWithoutAssignment:
         assert "whatever" not in warning
         assert "setReactOnHelicopters" not in warning
 
+    def test_a_chain_without_a_start_leaves_what_follows_alone(self) -> None:
+        """The chain ran up to the next `:start()`, whoever it belonged to."""
+        source = (
+            'VeafQRA:new():setName("A"):setTriggerZone("Z"):addGroup("g1")\n'
+            "veafSkynet.DelayForStartup = 85\n"
+            'AirWaveZone:new():setName("AW"):setTriggerZone("AWZ"):addWave("w1"):start()\n'
+        )
+        result = ConfigMigrator().migrate(source)
+        assert [(d["name"], d["start"]) for d in result.qra_definitions] == [("A", False)]
+        assert result.module_settings == {"veafSkynet.DelayForStartup": 85}
+        assert [w for w in result.warnings if "QRA" in w] == []
+
+    def test_only_the_variable_that_is_started_is_armed(self) -> None:
+        source = (
+            'q1 = VeafQRA:new():setName("A"):setTriggerZone("A")\n'
+            'q2 = VeafQRA:new():setName("B"):setTriggerZone("B")\nq1:start()\n'
+        )
+        result = ConfigMigrator().migrate(source)
+        assert [(d["name"], d["start"]) for d in result.qra_definitions] == [("A", True), ("B", False)]
+        # q1 no longer exists: its start has to go with it
+        assert [line for line in result.new_content.splitlines() if "q1:start()" in line and "--" not in line] == []
+
+    def test_a_start_that_is_a_comment_arms_nothing(self) -> None:
+        """BFR writes its 77 QRAs this way and arms none of them; they all came out armed."""
+        source = (
+            'A = VeafQRA:new():setName("A"):setTriggerZone("A")\n--if A then A:start() end\n'
+            'B = VeafQRA:new():setName("B"):setTriggerZone("B")\n--if B then B:start() end\n'
+        )
+        assert [d["start"] for d in ConfigMigrator().migrate(source).qra_definitions] == [False, False]
+
+    def test_the_calls_made_on_the_variable_belong_to_the_chain(self) -> None:
+        source = 'q = VeafQRA:new()\nq:setName("A")\nq:setTriggerZone("Z")\nq:start()\nother:setName("X")\n'
+        result = ConfigMigrator().migrate(source)
+        assert result.qra_definitions == [{"name": "A", "trigger_zone": "Z", "start": True}]
+        assert 'other:setName("X")' in result.new_content.splitlines()
+
+    def test_what_shares_the_line_of_the_start_stays_code(self) -> None:
+        result = ConfigMigrator().migrate('if veaf then VeafQRA:new():setName("A"):setTriggerZone("Z"):start() end\n')
+        assert result.new_content.rstrip().splitlines()[-1].strip() == "end"
+
+    def test_a_computed_name_is_reported_not_invented(self) -> None:
+        source = (
+            'for _, n in ipairs({"a","b"}) do VeafQRA:new():setName(n):setCoalition(coalition.side.RED):start() end\n'
+        )
+        result = ConfigMigrator().migrate(source)
+        assert result.qra_definitions == []
+        assert any("VeafQRA" in w for w in result.warnings)
+
+    @pytest.mark.parametrize("names", ['{ a1, "G2" }', "{ unpack(list) }", '{ "G" .. n }'])
+    def test_a_group_list_that_is_not_all_names_is_reported(self, names: str) -> None:
+        source = f'VeafQRA:new():setName("A"):setGroupsToDeployByEnemyQuantity(1, {names}):start()\n'
+        result = ConfigMigrator().migrate(source)
+        assert any("setGroupsToDeployByEnemyQuantity" in w for w in result.warnings)
+
+    def test_single_quotes_are_read(self) -> None:
+        source = "VeafQRA:new():setName('A'):setRandomGroupsToDeployByEnemyQuantity(2, { 'S1', 'S2' }, 1):start()\n"
+        result = ConfigMigrator().migrate(source)
+        (qra,) = result.qra_definitions
+        assert qra["name"] == "A"
+        assert qra["groups_by_enemy_count"] == [{"enemy_count": 2, "groups": ["S1", "S2"], "random_pick": 1}]
+        assert result.warnings == []
+
 
 # ── 2. veafCombatMission.AddMission ──────────────────────────────────────────
 
@@ -227,12 +289,48 @@ class TestAddMission:
         assert result.combat_missions_extracted == []
         assert any("AddMission" in w and "3" in w for w in result.warnings)
 
+    def test_the_report_says_the_name_changed(self) -> None:
+        result = ConfigMigrator().migrate('veafCombatMission.AddMission(VeafCombatMission:new():setName("M"))\n')
+        assert any("M/Good/1" in w and "ActivateMission" in w for w in result.warnings)
+
+    @pytest.mark.parametrize(
+        ("call", "named"),
+        [
+            (":addElement(e)", "addElement"),
+            (":setBriefing(briefingText)", "setBriefing"),
+            (':setBriefing("Hello " .. callsign .. " go")', "setBriefing"),
+            (':addElement(VeafCombatMissionElement:new():setName("e"):setGroups({"g1", G2}))', "setGroups"),
+        ],
+    )
+    def test_what_cannot_be_read_whole_is_named(self, call: str, named: str) -> None:
+        source = f'veafCombatMission.AddMission(VeafCombatMission:new():setName("M"){call}:initialize())\n'
+        result = ConfigMigrator().migrate(source)
+        assert any(named in w for w in result.warnings)
+
+    @pytest.mark.parametrize(
+        ("briefing", "text"),
+        [("'Kill them'", "Kill them"), ('[=[say "go"]=]', 'say "go"'), ('"a\\n" .. "b"', "a\nb")],
+    )
+    def test_a_literal_briefing_is_read_and_not_reported(self, briefing: str, text: str) -> None:
+        source = f'veafCombatMission.AddMission(VeafCombatMission:new():setName("M"):setBriefing({briefing}))\n'
+        result = ConfigMigrator().migrate(source)
+        assert result.combat_missions_extracted[0]["briefing"] == text
+        assert not any("setBriefing" in w for w in result.warnings)
+
+    def test_a_parenthesis_in_an_element_name(self) -> None:
+        source = (
+            'veafCombatMission.AddMission(VeafCombatMission:new():setName("M")'
+            ':addElement(VeafCombatMissionElement:new():setName("1) SEAD"):setGroups({"g1"})))\n'
+        )
+        (mission,) = ConfigMigrator().migrate(source).combat_missions_extracted
+        assert mission["elements"] == [{"name": "1) SEAD", "groups": ["g1"]}]
+
 
 # ── 3. The era ───────────────────────────────────────────────────────────────
 
 
 class TestEra:
-    @pytest.mark.parametrize("theatre", ["TheChannel", "Normandy", "MarianasWWII"])
+    @pytest.mark.parametrize("theatre", ["TheChannel", "Normandy", "MarianaIslandsWWII"])
     def test_a_ww2_theatre(self, tmp_path: Path, theatre: str) -> None:
         data, _ = convert(make_v5(tmp_path, WW2_BY_THEATRE, theatre=theatre))
         assert data["mission"]["era"] == "WW2"
@@ -251,6 +349,28 @@ class TestEra:
         data, report = convert(make_v5(tmp_path, "veaf.config.ww2 = false\n", theatre="Normandy"))
         assert data["mission"]["era"] == "WW2"
         assert any("veaf.config.ww2" in w for w in report.warnings)
+
+    def test_the_template_is_not_contradicted_by_its_own_map(self, tmp_path: Path) -> None:
+        _, report = convert(make_v5(tmp_path, WW2_BY_THEATRE, theatre="Normandy"))
+        assert "ww2" not in "\n".join(report.warnings)
+
+    def test_warbirds_do_not_make_a_mission_that_said_no_a_ww2_one(self, tmp_path: Path) -> None:
+        """The build infers the era from the units when `mission.yaml` gives none."""
+        data, report = convert(make_v5(tmp_path, "veaf.config.ww2 = false\n", unit_types=("Bf-109K-4",)))
+        assert data["mission"]["era"] == "MODERN"
+        assert any("veaf.config.ww2" in w for w in report.warnings)
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "veaf.config.ww2 = isWW2Mission()\n",
+            'if env.mission.theatre == "Caucasus" then veaf.config.ww2 = true end\n',
+        ],
+    )
+    def test_what_it_cannot_read_is_reported(self, source: str) -> None:
+        result = ConfigMigrator().migrate(source)
+        assert result.ww2_flag is None
+        assert any("veaf.config.ww2" in line for line in result.not_migrated)
 
     def test_an_explicit_era_wins(self, tmp_path: Path) -> None:
         data, _ = convert(make_v5(tmp_path, "veaf.config.era = veaf.ERA.MODERN\n", theatre="Normandy"))
@@ -343,6 +463,18 @@ class TestCommunityScripts:
             assert not data["modules"].get(module), module
         assert "module_settings" not in data
         assert any("CARRIER" in w and "CTLD" in w and "SKYNET" in w for w in report.warnings)
+
+    def test_the_settings_of_a_module_left_off_are_named(self, tmp_path: Path) -> None:
+        config = "ctld.hoverPickup = false\nveafCarrierOperations.Foo = 3\n"
+        _, report = convert(make_v5(tmp_path, config, theatre="Normandy", loaded=("veaf-scripts.lua",)))
+        (warning,) = [w for w in report.warnings if "ctld.hoverPickup" in w]
+        assert "ctld.hoverPickup = false" in warning
+
+    def test_a_commented_setting_of_a_module_left_off_is_not_named(self, tmp_path: Path) -> None:
+        config = "ctld.hoverPickup = false\n--ctld.slingLoad = true\n"
+        _, report = convert(make_v5(tmp_path, config, theatre="Normandy", loaded=("veaf-scripts.lua",)))
+        assert "slingLoad" not in said(report)
+        assert said(report).count("hoverPickup") == 1
 
     def test_ww2_keeps_what_the_mission_uses(self, tmp_path: Path) -> None:
         folder = make_v5(

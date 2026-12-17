@@ -79,7 +79,11 @@ def get_valid_ranges(unit_type: str) -> list[FrequencyRange] | None:
 
 
 def known_unit_types() -> frozenset[str]:
-    """Return the DCS unit types whose radios are in the specs database."""
+    """List the DCS unit types whose radios are in the specs database.
+
+    Returns:
+        Their type identifiers.
+    """
     return frozenset(_load_specs())
 
 

@@ -383,7 +383,7 @@ Deux **usages distincts** de groupes d'aéronefs injectés, gérés par deux ét
 <dossier-mission>/src/dynamic-slot-templates.yaml  # (C) dynamic_slot_templates
 ```
 
-> **Rupture v6** : les anciens noms `src/aircraft-templates.yaml` / `src/templates.yaml` et l'étape `aircraft_groups` ne sont plus utilisés. `convert-v5` produit directement les deux nouveaux fichiers.
+> **Rupture v6** : les anciens noms `src/aircraft-templates.yaml` / `src/templates.yaml` et l'étape `aircraft_groups` ne sont plus utilisés. `convert-v5` produit directement les nouveaux fichiers, celui des templates de slots dynamiques seulement quand la mission v5 en avait.
 
 #### Repli sur le catalogue livré {#shipped-catalogue-fallback}
 

@@ -8,7 +8,7 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ### [FEAT-SITAC-LIVE-GAPS](FEAT-SITAC-LIVE-GAPS/PRD.md) · 🧑
 
-Three things the map missed: the wrecks of a detected convoy that an AI destroyed, and, on a server with no campaign, the bullseye and the weapons in flight. Asked by David (2026-12-17). Coded in the mission, the bot and the site; the mission's part passed in DCS on 2026-12-17. Waiting for the deployment, the rebuilt missions, and the last check, what each reader sees on the website (R65 item 4).
+Three things the map missed: the wrecks of a detected convoy that an AI destroyed, and, on a server with no campaign, the bullseye and the weapons in flight. Asked by David (2026-12-17). Coded in the mission, the bot and the site; the mission's part passed in DCS on 2026-12-17. The three parts are deployed and the Open Trainings and the Campagne rebuilt since 2026-12-17. Waiting for the last check, what each reader sees on the website (R65 item 4).
 
 ### [FEAT-SITAC-CARD-COMMON-SETTINGS](FEAT-SITAC-CARD-COMMON-SETTINGS/PRD.md) · 🧑
 

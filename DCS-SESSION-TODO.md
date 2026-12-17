@@ -59,6 +59,20 @@ R36 (the C-130 on Ramstein stand #111, 997 m out, reads `EQUIPMENT (AB_Ramstein)
 removed; GermanyCW turned out to have type-100 stands, so M2 was not needed. R4's answer — a C-130 on a
 `100` is moved up to 1 473 m away or seated inside a hangar — is in `known-limitations.yaml`.
 
+### R66. A combat zone of destroyed buildings announces its end — **no pilot needed**
+
+[`FIX-COMBATZONE-BUILDING-COMPLETION`](.backlog/FIX-COMBATZONE-BUILDING-COMPLETION/PRD.md). On 2026-12-17, six buildings destroyed according to DCS, and no end message from the zone or its operation.
+
+**Prepare**: a small Caucasus mission with the bridge and VEAF diagnostics on, holding one combat zone with the same six statics (`.Ammunition depot` twice, `Tank`, `Tank 2`, `Tank 3`, `Warehouse`) and one operation whose only tasking order is that zone. On a server, only when it is empty, and put its mission back afterwards.
+
+1. **Read the six before.** Through the bridge, for each name of `veafCombatZone.GetZone("<zone>"):getSpawnedGroups()`: `StaticObject.getByName(name)`, its `isExist()` and `getLife()`.
+2. **Destroy them** with `trigger.action.explosion` on each (power 2000), and check that each has its `dead` event. Read the same values 10 s and 70 s later. Deadline: t+5 min.
+   - **One still answers `isExist=true` with life above 0, and the zone stays open**: the hypothesis holds; go to ticket 02.
+   - **All six answer gone, and both end messages come**: not reproduced. Do it again with real bombs (an AI strike, GBU-31 or Mk-84), as the flight did.
+   - **All six answer gone, and a message is missing**: the fault is in the zone's or the operation's watchdog; read the `watchdog` diagnostic lines.
+   - **No `dead` event for one**: the explosion was too weak; raise the power.
+3. **Look at the buildings** on the F10 map and in the external view: note any that still looks intact.
+
 ### R65. Each reader sees his side's weapons on a server's live map — **no pilot needed**
 
 [`FEAT-SITAC-LIVE-GAPS`](.backlog/FEAT-SITAC-LIVE-GAPS/PRD.md). Items 1, 2, 3 and 5 passed in DCS on 2026-12-17, the results are in [ticket 01](.backlog/FEAT-SITAC-LIVE-GAPS/tickets/01-mission.md); item 4 stays, the only one that needs the website.

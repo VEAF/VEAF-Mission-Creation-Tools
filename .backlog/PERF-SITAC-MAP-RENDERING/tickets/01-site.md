@@ -1,6 +1,6 @@
 # 01 — Measure, then draw only what changed
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 Type: perf
 Repository: `VEAF/website-2026`
 
@@ -13,3 +13,25 @@ Repository: `VEAF/website-2026`
 ## Done when
 
 The targets are met or explained, the existing tests pass, and the map was compared on screen before and after in the four profiles.
+
+## Outcome
+
+VEAF/website-2026#324, merged and deployed on 2026-12-17 (d481a3ed4).
+What is left: David says whether the map still lags on his screen.
+
+Milliseconds of browser work, production builds, fake local server, game master's view, radar and real time on:
+
+| | Campaign, before | Campaign, after | 1,000 units, before | 1,000 units, after |
+|---|---|---|---|---|
+| Live update, median | 108.6 | 15.2 | 165.1 | 19.9 |
+| Live update, worst of 20 | 149.2 | 19.7 | 249.9 | 23.6 |
+| Tasks over 50 ms during these 20 updates | 23 | 0 | 24 | 0 |
+| Radar filter | 122.3 | 13.5 | 225.6 | 19.2 |
+| Work per frame of a pan, median | 10.5 | 6.6 | 19.9 | 9.6 |
+| Longest task of a zoom | 99 | 62 | 194 | 98 |
+| Memory after 10 min (MB) | not measured | not measured | 16 | 12 |
+
+- **Where the time went**: every symbol of the map built again each second; one page layout per aircraft in the radar layer; Vue watching the inside of every unit received.
+- **What blocks the zoom target**: Leaflet moves every symbol at once, then the browser paints everything. Going further needs another rendering engine, which decision 4 excludes.
+- **Not measured**: the images per second (the test tab was not on screen). `bench.run()` in a visible window gives them; the bench is in `frontend/bench`.
+- **Not compared element by element**: a server's map with 1,000 units. The campaign's map is identical in the four profiles. Touch screens and a real DCS server were not tried.

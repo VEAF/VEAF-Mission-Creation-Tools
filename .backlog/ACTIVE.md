@@ -48,6 +48,10 @@ Missiles, bombs and rocket salvos (one icon per salvo) on the game master's real
 
 ## 🧑 Waiting for a human
 
+### [PERF-SITAC-MAP-RENDERING](PERF-SITAC-MAP-RENDERING/PRD.md) · 🧑
+
+The map of veaf.org draws only what changed: a live update takes 15 to 20 ms of browser work instead of 109 to 165, with no task over 50 ms. Asked by David and deployed on 2026-12-17 (VEAF/website-2026#324); waits for his eye on his own screen.
+
 ### [CHORE-BUMP-AIEN-1-5](CHORE-BUMP-AIEN-1-5/PRD.md) · 🧑
 
 Issue #1442: AIEN goes to upstream 1.5.0.0201, with a few small VEAF patches, tested; the drift watch no longer watches Hercules, which VMCT stopped shipping. Found on the way: AIEN is on in seven Open Trainings and started in none. Waits for its in-game check, R64 of DCS-SESSION-TODO.md, and for David's decision on `VEAF/AIEN`.

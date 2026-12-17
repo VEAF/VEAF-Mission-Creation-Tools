@@ -161,8 +161,10 @@ For a pilot of your side, the radar sheet also holds a [contact card](#contact-c
 The data block, the radar sheet and the **Contacts** list give the altitude as a flight level: FL100 for 10,000 feet, FL045 for 4,500 feet.
 If you chose kilometres in the settings, they give it in metres.
 
-- It is the altitude above sea level, not a pressure altitude.
-  The pilot's altimeter may therefore read something else, depending on its setting.
+- It is what an altimeter set to 1013 hPa (29.92) reads, with the pressure and the temperature of the day.
+  A pilot with another setting reads another value.
+- A mission built with an older version of VMCT does not send this measure.
+  The level then comes from the altitude above sea level, so it can differ from the altimeter.
 - An aircraft on the ground shows its field's altitude: FL002 at Incirlik.
 - The BRAA lines and the filters stay in feet.
 

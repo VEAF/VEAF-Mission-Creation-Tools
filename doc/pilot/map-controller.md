@@ -159,8 +159,10 @@ Pour un pilote de votre camp, la fiche radar contient aussi une [fiche de contac
 L'étiquette, la fiche radar et la liste **Contacts** donnent l'altitude en niveau de vol : FL100 pour 10 000 pieds, FL045 pour 4 500 pieds.
 Si vous avez choisi les kilomètres dans les réglages, elles la donnent en mètres.
 
-- C'est l'altitude au-dessus du niveau de la mer, pas une altitude-pression.
-  L'altimètre du pilote peut donc lire autre chose, selon son calage.
+- C'est ce que lit un altimètre calé sur 1013 hPa (29.92), avec la pression et la température du jour.
+  Si le pilote a un autre calage, il lit une autre valeur.
+- Une mission construite avec une version plus ancienne de VMCT n'envoie pas cette mesure.
+  Le niveau vient alors de l'altitude au-dessus de la mer, donc il peut s'écarter de l'altimètre.
 - Un avion au sol affiche l'altitude de son terrain : FL002 à Incirlik.
 - Les lignes BRAA et les filtres restent en pieds.
 

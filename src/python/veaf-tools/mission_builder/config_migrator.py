@@ -71,6 +71,13 @@ class MigrationResult:
     qra_silence_all: bool | None = None
     qra_definitions: list[dict] = field(default_factory=list)
 
+    # ── FIX-CONVERT-V5-CHANNEL ─────────────────────────────────────────────────
+    ww2_flag: bool | None = None
+    """What the script sets ``veaf.config.ww2`` to whatever the map; ``None`` when it says nothing or tests the map."""
+
+    dead_code: list[str] = field(default_factory=list)
+    """Line ranges (``"12-15"``) of the branches v5 never ran (``if false then``), left out of the conversion."""
+
     # ── YAML-012: CAP / combat missions ───────────────────────────────────────
     cap_missions_extracted: list[dict] = field(default_factory=list)
     combat_missions_extracted: list[dict] = field(default_factory=list)
@@ -292,6 +299,122 @@ def _strip_lua_comments(content: str) -> str:
 
 
 # ---------------------------------------------------------------------------
+# Reading the structure of the source (FIX-CONVERT-V5-CHANNEL)
+# ---------------------------------------------------------------------------
+
+_LUA_ANY_STRING_RE = re.compile(
+    r"""(?P<open>"|')(?:[^"'\\\n]|\\.|(?!(?P=open))["'])*(?P=open)|\[(?P<level>=*)\[.*?\](?P=level)\]""", re.DOTALL
+)
+
+
+def _mask_lua_strings(code: str) -> str:
+    """Return *code* with the content of every string replaced by spaces, offsets and lines kept.
+
+    Args:
+        code: A comment-masked source (see :func:`_strip_lua_comments`).
+
+    Returns:
+        The masked source: what is left of a parenthesis, a colon or a keyword is code.
+    """
+    return _LUA_ANY_STRING_RE.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), code)
+
+
+#: The keywords that open, split or close a Lua block. ``for`` and ``while`` are left out: their ``do`` opens it.
+_BLOCK_TOKEN_RE = re.compile(r"\b(if|elseif|else|then|function|do|repeat|end|until)\b")
+
+
+@dataclass
+class _Branch:
+    """One branch of an ``if``: its condition, and where its body sits in the source."""
+
+    condition: str
+    start: int
+    end: int
+
+
+def _if_branches(masked: str) -> list[_Branch]:
+    """Return the ``if`` and ``elseif`` branches of a source, the ``else`` ones left out.
+
+    Args:
+        masked: The source with its comments and its strings masked.
+
+    Returns:
+        The branches; one whose block is never closed is not returned.
+    """
+    branches: list[_Branch] = []
+    # Each open block: its current branch (None outside an `if`), and where the condition being read starts.
+    stack: list[tuple[_Branch | None, int | None]] = []
+    for token in _BLOCK_TOKEN_RE.finditer(masked):
+        word = token.group(1)
+        if word == "if":
+            stack.append((None, token.end()))
+        elif word in ("function", "do", "repeat"):
+            stack.append((None, None))
+        elif not stack:
+            continue
+        elif word == "then":
+            _, condition_start = stack[-1]
+            if condition_start is not None:
+                stack[-1] = (_Branch(masked[condition_start : token.start()].strip(), token.end(), -1), None)
+        else:  # elseif, else, end, until: the current branch ends here
+            branch, _ = stack.pop()
+            if branch is not None:
+                branch.end = token.start()
+                branches.append(branch)
+            if word == "elseif":
+                stack.append((None, token.end()))
+            elif word == "else":
+                stack.append((None, None))
+    return branches
+
+
+def _never_holds(condition: str) -> bool:
+    """Tell whether an ``if`` condition is always false: ``false``, ``(false)``, ``X and false``, ``false and X``.
+
+    Args:
+        condition: The condition, comments and strings masked.
+
+    Returns:
+        ``True`` only when it can be read for sure: an ``or`` or a ``not`` anywhere answers ``False``.
+    """
+    if re.search(r"\b(?:or|not)\b", condition):
+        return False
+    terms = re.split(r"\band\b", condition)
+    return any(term.strip(" \t\n()") == "false" for term in terms)
+
+
+def _line_of(content: str, offset: int) -> int:
+    """Return the 1-based line number of an offset."""
+    return content.count("\n", 0, offset) + 1
+
+
+def _unconverted_calls(chain: str, converted: tuple[re.Pattern[str], ...], ignored: frozenset[str]) -> list[str]:
+    """Return the builder calls of a chain that the conversion does not carry, in order, each once.
+
+    Args:
+        chain: The chain, comments masked.
+        converted: The calls the conversion reads, arguments included: one written another way stays in the list.
+        ignored: The calls that carry no setting (``new``, ``start``…).
+
+    Returns:
+        The method names. A call inside an argument (a callback's body, an element) is not one of the chain's.
+    """
+    for pattern in converted:
+        chain = pattern.sub(" ", chain)
+    masked = _mask_lua_strings(chain)
+    names: list[str] = []
+    depth = 0
+    for m in re.finditer(r":\s*(\w+)\s*\(|[()]", masked):
+        if m.group(0) == ")":
+            depth -= 1
+            continue
+        if depth == 0 and (name := m.group(1)) and name not in ignored and name not in names:
+            names.append(name)
+        depth += 1
+    return names
+
+
+# ---------------------------------------------------------------------------
 # Migrator
 # ---------------------------------------------------------------------------
 
@@ -402,6 +525,9 @@ class ConfigMigrator:
 
     def migrate(self, content: str) -> MigrationResult:
         """Transform *content* and return a :class:`MigrationResult`."""
+        dead_code: list[str] = []
+        content = self._comment_out_dead_code(content, dead_code)
+
         # FIX-CONVERT-V5-COMMENTS: module IDs whose body is genuinely active in
         # the *original* source (computed on a comment-masked copy). A guard whose
         # entire body sits inside a ``--[[ ]]`` / ``--`` comment is excluded, so a
@@ -411,7 +537,7 @@ class ConfigMigrator:
         # Phase 0 — Pre-extract YAML-transferable data (YAML-009 – YAML-012)
         # Creates a partial result to collect extracted fields, then run the
         # existing line-by-line pass on the pre-processed content.
-        partial = MigrationResult(new_content="")
+        partial = MigrationResult(new_content="", dead_code=dead_code)
         content = self.pre_extract(content, partial)
 
         lines = content.splitlines()
@@ -423,7 +549,7 @@ class ConfigMigrator:
         enabled_modules: list[str] = []
         removed_dofiles: list[str] = []
         wrapped_calls: list[str] = []
-        warnings: list[str] = []
+        warnings: list[str] = list(partial.warnings)
 
         depth = 0  # overall Lua nesting depth (0 = file top-level)
         block_comment_depth = 0  # depth of ``--[[ … ]]`` nesting
@@ -570,7 +696,41 @@ class ConfigMigrator:
             not_migrated_computed=partial.not_migrated_computed,
             module_settings=partial.module_settings,
             password_hashes=partial.password_hashes,
+            ww2_flag=partial.ww2_flag,
+            dead_code=partial.dead_code,
         )
+
+    def _comment_out_dead_code(self, content: str, dead_code: list[str]) -> str:
+        """Comment out the branches whose condition is always false, so that nothing is read from them.
+
+        v5 missions switch a block off with ``if false then`` or ``if veafSanctuary and false then``; what sits
+        inside never ran, and was converted as if it had (FIX-CONVERT-V5-CHANNEL defect 4).
+
+        Args:
+            content: The missionConfig.lua content.
+            dead_code: Filled in place with the line range of each branch, in source order.
+
+        Returns:
+            The content with those branches commented out.
+        """
+        masked = _mask_lua_strings(_strip_lua_comments(content))
+        spans: list[tuple[int, int]] = []
+        for branch in sorted(_if_branches(masked), key=lambda b: b.start):
+            inside_another = bool(spans) and branch.start < spans[-1][1]
+            if _never_holds(branch.condition) and masked[branch.start : branch.end].strip() and not inside_another:
+                spans.append((branch.start, branch.end))
+        original = content
+        for start, end in reversed(spans):
+            body = content[start:end]
+            first = start + len(body) - len(body.lstrip())
+            dead_code.insert(0, f"{_line_of(original, first)}-{_line_of(original, start + len(body.rstrip()))}")
+            commented = "\n".join(
+                f"-- [v6 migration] never runs: {line}" if line.strip() else line for line in body.split("\n")
+            )
+            opening = "" if body.lstrip(" \t").startswith("\n") else "\n"
+            closing = "\n" if body.split("\n")[-1].strip() else ""
+            content = content[:start] + opening + commented + closing + content[end:]
+        return content
 
     def _build_yaml_snippet(self, enabled_modules: list[str]) -> str:
         """Generate a ``modules:`` YAML block for ``mission.yaml``."""
@@ -660,6 +820,7 @@ class ConfigMigrator:
         Returns the modified content ready for the line-by-line migration pass.
         """
         content = self._extract_identity_and_security(content, result)
+        self._read_ww2_flag(content, result)
         content = self._extract_skynet(content, result)
         content = self._extract_ctld_csar(content, result)
         content = self._extract_assets(content, result)
@@ -726,6 +887,8 @@ class ConfigMigrator:
         re.MULTILINE,
     )
 
+    _WW2_TARGET = "veaf.config.ww2"
+
     #: Targets another extractor already owns. Carrying them here too would write the same setting
     #: twice, from two places that can disagree — the defect `FIX-CONVERT-V5-DUPLICATE-SKYNET`
     #: fixed for the SKYNET module key.
@@ -733,6 +896,7 @@ class ConfigMigrator:
         "veaf.config.MISSION_NAME",
         "veaf.config.MISSION_EXPORT_PATH",
         "veaf.config.era",
+        _WW2_TARGET,
         "veaf.SecurityDisabled",
         "veafSecurity.SecurityDisabled",
         "veaf.ForcedLogLevel",
@@ -797,7 +961,7 @@ class ConfigMigrator:
         code = _strip_lua_comments(content)
         for m in self._VEAF_ASSIGNMENT_RE.finditer(code):
             target = m.group(1)
-            if target.startswith(self._GENERICALLY_CARRIED_PREFIXES):
+            if target == self._WW2_TARGET or target.startswith(self._GENERICALLY_CARRIED_PREFIXES):
                 continue
             line_start = content.rfind("\n", 0, m.start()) + 1
             line_end = content.find("\n", m.start())
@@ -965,6 +1129,32 @@ class ConfigMigrator:
 
         return content
 
+    _WW2_RE = re.compile(r"(?<![\w.])veaf\.config\.ww2\s*=(?!=)\s*(?:(true|false)\b)?")
+    #: A presence check (``if veaf then``): what it guards always runs.
+    _PRESENCE_CHECK_RE = re.compile(r"\(*\s*veaf\w*(?:\.\w+)*\s*\)*")
+
+    def _read_ww2_flag(self, content: str, result: MigrationResult) -> None:
+        """Read what the script sets ``veaf.config.ww2`` to, which becomes ``mission.era``.
+
+        The v5 template sets it to ``false``, then to ``true`` when the map is The Channel or Normandy. The first
+        line alone was carried, as a setting, and turned the WW2 behaviour off on those very maps
+        (FIX-CONVERT-V5-CHANNEL defect 3). An assignment under a condition says nothing by itself: the map decides.
+
+        Args:
+            content: The missionConfig.lua content, left as it is.
+            result: Mutated in place: ``ww2_flag``.
+        """
+        code = _strip_lua_comments(content)
+        branches = _if_branches(_mask_lua_strings(code))
+        flag: bool | None = None
+        for m in self._WW2_RE.finditer(code):
+            conditions = [b.condition for b in branches if b.start <= m.start() < b.end]
+            if m.group(1) is None or not all(self._PRESENCE_CHECK_RE.fullmatch(c) for c in conditions):
+                result.ww2_flag = None
+                return
+            flag = m.group(1) == "true"
+        result.ww2_flag = flag
+
     # ── Skynet ──────────────────────────────────────────────────────────────
 
     _SKYNET_INIT_RE = re.compile(
@@ -1105,7 +1295,10 @@ class ConfigMigrator:
 
     # ── QRA chains ──────────────────────────────────────────────────────────
 
-    _QRA_START_RE = re.compile(r"(?:local\s+)?(\w+)\s*=\s*VeafQRA:new\(\)")
+    #: ``x = VeafQRA:new()``, or the chain alone: v5 registers the QRA by its name, so the variable is optional.
+    _QRA_START_RE = re.compile(r"(?:(?:\blocal\s+)?\b(\w+)\s*=\s*)?\bVeafQRA:new\(\)")
+    #: The start of another builder chain, which a QRA's cannot reach.
+    _ANY_BUILDER_RE = re.compile(r"\bVeaf\w+[:.]new\s*\(")
     _QRA_SILENCE_ALL_RE = re.compile(r"VeafQRA\.ToggleAllSilence\((true|false)\)")
 
     def _extract_qra_chains(self, content: str, result: MigrationResult) -> str:
@@ -1124,28 +1317,39 @@ class ConfigMigrator:
             original_line = content[line_start:line_end]
             commented = f"-- [v6 extracted to mission.yaml] {original_line.strip()}"
             content = content[:line_start] + commented + content[line_end:]
+            # The line grew: the offsets below have to be those of the new content.
+            code = _strip_lua_comments(content)
 
-        # Find all QRA chains: from `xxx = VeafQRA:new()` to `:start()`
-        _START_RE = re.compile(r"(?:local\s+)?(\w+)\s*=\s*VeafQRA:new\(\)")
+        # Find all QRA chains: from `VeafQRA:new()` to `:start()`
         replacements: list[tuple[int, int, dict]] = []
 
-        for m in list(_START_RE.finditer(code)):
+        for m in self._QRA_START_RE.finditer(code):
             chain_start = m.start()
+            next_builder = self._ANY_BUILDER_RE.search(code, m.end())
+            limit = next_builder.start() if next_builder else len(content)
             # Find the next :start() after this point — also match commented-out --:start()
-            start_end_m = re.search(r"(--\s*)?:start\s*\(\s*\)", content[m.end() :])
-            if not start_end_m:
-                continue
-            abs_start_end = m.end() + start_end_m.end()
-            # Find end of that line
-            line_end = content.find("\n", abs_start_end)
-            chain_end = line_end + 1 if line_end != -1 else len(content)
-            chain_text = content[chain_start:chain_end]
+            start_end_m = re.compile(r"(--\s*)?:start\s*\(\s*\)").search(content, m.end(), limit)
+            if start_end_m:
+                # Find end of that line
+                line_end = content.find("\n", start_end_m.end())
+                chain_end = line_end + 1 if line_end != -1 else len(content)
+                started = start_end_m.group(1) is None  # True if not commented
+            else:
+                # Started further down through its variable, or only declared.
+                chain_end = self._builder_chain_end(code, m.end())
+                var = m.group(1)
+                started = bool(var and re.search(rf"\b{re.escape(var)}\s*:\s*start\s*\(", code[chain_end:]))
 
-            qra_def = self._parse_qra_chain(chain_text, m.group(1))
-            if qra_def:
-                # Record whether :start() was active or commented out
-                qra_def["start"] = start_end_m.group(1) is None  # True if not commented
-                replacements.append((chain_start, chain_end, qra_def))
+            qra_def = self._parse_qra_chain(code[chain_start:chain_end], m.group(1) or "")
+            if qra_def is None:
+                result.warnings.append(t("convert_v5.warn.qra_unreadable", line=_line_of(code, m.start())))
+                continue
+            qra_def["start"] = started
+            replacements.append((chain_start, chain_end, qra_def))
+            if calls := _unconverted_calls(code[m.end() : chain_end], self._QRA_CONVERTED, self._QRA_NOT_SETTINGS):
+                result.warnings.append(
+                    t("convert_v5.warn.qra_calls_not_converted", name=qra_def["name"], calls=", ".join(calls))
+                )
 
         # Apply replacements in reverse order to preserve positions
         for start, end, qra_def in reversed(replacements):
@@ -1158,13 +1362,42 @@ class ConfigMigrator:
 
         return content
 
+    @staticmethod
+    def _builder_chain_end(code: str, position: int) -> int:
+        """Return where the ``:call(…):call(…)`` chain that starts at *position* ends.
+
+        Args:
+            code: The comment-masked source.
+            position: The offset just past the chain's ``new()``.
+
+        Returns:
+            The offset just past its last call.
+        """
+        while m := re.compile(r"\s*:\s*\w+\s*\(").match(code, position):
+            position = min(_find_matching_paren(code, m.end()) + 1, len(code))
+        return position
+
+    #: The calls :meth:`_parse_qra_chain` reads. One whose arguments are written another way (a variable, a fourth
+    #: argument) matches none of these, and is reported.
+    _QRA_CONVERTED: tuple[re.Pattern[str], ...] = (
+        re.compile(r':setName\s*\(\s*"[^"]+"\s*\)'),
+        re.compile(r":(?:setCoalition|addEnnemyCoalition)\s*\(\s*coalition\.side\.\w+\s*\)"),
+        re.compile(r':(?:setTriggerZone|addGroup|setAirportLink)\s*\(\s*"[^"]+"\s*\)'),
+        re.compile(r":setRandomGroupsToDeployByEnemyQuantity\s*\(\s*\d+\s*,\s*\{[^}]+\}\s*,\s*\d+\s*\)"),
+        re.compile(r":setGroupsToDeployByEnemyQuantity\s*\(\s*\d+\s*,\s*\{[^}]+\}\s*\)"),
+        re.compile(r":(?:setZoneRadius|setDelayBeforeRearming|setDelayBeforeActivating)\s*\(\s*\d+\s*\)"),
+        re.compile(r":setReactOnHelicopters\s*\(\s*(?:true|false)?\s*\)"),
+        re.compile(r":setNoNeedToLeaveZoneBeforeRearming\s*\(\s*\)"),
+    )
+    _QRA_NOT_SETTINGS = frozenset({"start"})
+
     def _parse_qra_chain(self, chain_text: str, default_var: str) -> dict | None:
         """Parse a VeafQRA builder chain text into a dict."""
         qra: dict = {}
 
         # Name
         m = re.search(r':setName\s*\(\s*"([^"]+)"\s*\)', chain_text)
-        qra["name"] = m.group(1) if m else default_var
+        qra["name"] = m.group(1) if m else default_var or "QRA"
 
         # Coalition
         m = re.search(r":setCoalition\s*\(\s*coalition\.side\.(\w+)\s*\)", chain_text)
@@ -1217,7 +1450,7 @@ class ConfigMigrator:
         if m:
             qra["delay_before_activating"] = int(m.group(1))
 
-        if re.search(r":setReactOnHelicopters\s*\(\s*\)", chain_text):
+        if re.search(r":setReactOnHelicopters\s*\(\s*(?:true)?\s*\)", chain_text):
             qra["react_on_helicopters"] = True
 
         if re.search(r":setNoNeedToLeaveZoneBeforeRearming\s*\(\s*\)", chain_text):
@@ -1260,20 +1493,31 @@ class ConfigMigrator:
 
     # ── Combat missions ─────────────────────────────────────────────────────
 
-    _ADD_MISSIONS_RE = re.compile(r"veafCombatMission\.AddMissionsWithSkillAndScale\s*\(")
+    _ADD_MISSIONS_RE = re.compile(r"\bveafCombatMission\.(AddMission|AddMissionsWithSkillAndScale)\s*\(")
 
     def _extract_combat_missions(self, content: str, result: MigrationResult) -> str:
         replacements: list[tuple[int, int, dict]] = []
 
         code = _strip_lua_comments(content)
+        masked = _mask_lua_strings(code)  # a briefing may hold a lone parenthesis
         for m in list(self._ADD_MISSIONS_RE.finditer(code)):
             call_start = m.start()
             open_pos = m.end() - 1  # position of `(`
-            close_pos = self._find_matching_close(code, open_pos, "(", ")")
-            call_text = content[call_start:close_pos]
-            cm = self._parse_combat_mission(call_text)
-            if cm:
-                replacements.append((call_start, close_pos, cm))
+            close_pos = self._find_matching_close(masked, open_pos, "(", ")")
+            cm = self._parse_combat_mission(code[call_start:close_pos])
+            if cm is None:
+                result.warnings.append(
+                    t("convert_v5.warn.combat_mission_unreadable", call=m.group(1), line=_line_of(code, call_start))
+                )
+                continue
+            replacements.append((call_start, close_pos, cm))
+            name = cm.get("name", "")
+            if m.group(1) == "AddMission":
+                result.warnings.append(t("convert_v5.warn.combat_mission_single", name=name))
+            if calls := self._combat_mission_calls_left(code[m.end() : close_pos - 1]):
+                result.warnings.append(
+                    t("convert_v5.warn.combat_mission_calls_not_converted", name=name, calls=", ".join(calls))
+                )
 
         for start, end, cm in reversed(replacements):
             result.combat_missions_extracted.insert(0, cm)
@@ -1284,6 +1528,34 @@ class ConfigMigrator:
             content = content[:start] + commented + content[end:]
 
         return content
+
+    #: The calls :meth:`_parse_combat_mission` reads, on the mission and on its elements.
+    _COMBAT_MISSION_CONVERTED: tuple[re.Pattern[str], ...] = (
+        re.compile(r':(?:setName|setFriendlyName)\s*\(\s*"[^"]+"\s*\)'),
+        re.compile(r":(?:setSecured|setRadioMenuEnabled|setScalable)\s*\(\s*(?:true|false)\s*\)"),
+        re.compile(r":setGroups\s*\(\s*\{[^}]*\}\s*\)"),
+    )
+    _COMBAT_MISSION_NOT_SETTINGS = frozenset({"new", "initialize", "addElement", "setBriefing"})
+
+    def _combat_mission_calls_left(self, chain: str) -> list[str]:
+        """Return the calls of a combat mission's chain, and of its elements', that the conversion does not carry.
+
+        Args:
+            chain: What ``AddMission(…)`` holds, comments masked.
+
+        Returns:
+            The method names, each once.
+        """
+        parts = [chain]
+        masked = _mask_lua_strings(chain)
+        for m in re.finditer(r":addElement\s*\(", masked):
+            parts.append(chain[m.end() : self._find_matching_close(masked, m.end() - 1, "(", ")") - 1])
+        left = [
+            name
+            for part in parts
+            for name in _unconverted_calls(part, self._COMBAT_MISSION_CONVERTED, self._COMBAT_MISSION_NOT_SETTINGS)
+        ]
+        return list(dict.fromkeys(left))
 
     def _parse_combat_mission(self, text: str) -> dict | None:
         """Parse a VeafCombatMission builder chain into a dict."""
@@ -1312,12 +1584,12 @@ class ConfigMigrator:
 
         # Elements
         elements = []
+        add_elem_re = re.compile(r":addElement\s*\(")
         for elem_m in re.finditer(r"VeafCombatMissionElement:new\(\)", text):
             elem_start = elem_m.start()
             # Find the close paren of addElement() that contains this element
-            add_elem_re = re.compile(r":addElement\s*\(")
-            ae_m = add_elem_re.search(text, max(0, elem_start - 100))
-            if ae_m:
+            # the nearest one before it: the first found 100 characters back was the previous element's
+            if ae_m := next(reversed(list(add_elem_re.finditer(text, 0, elem_start))), None):
                 ae_open = ae_m.end() - 1
                 ae_close = self._find_matching_close(text, ae_open, "(", ")")
                 elem_text = text[ae_m.start() : ae_close]

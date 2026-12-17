@@ -1,0 +1,398 @@
+"""What convert-v5 dropped or changed on The Channel Open Training (FIX-CONVERT-V5-CHANNEL).
+
+Each snippet is the one of that mission's v5 sources. The rule every test checks: an element of the v5
+mission is converted, or the report names it.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+import yaml
+from mission_builder.config_migrator import ConfigMigrator
+from mission_builder.v5_converter import ConversionReport, V5Converter, icao_from_build_script
+
+QRA_CHAINS = """
+veafQraManager.initialize()
+VeafQRA.ToggleAllSilence(false) --this will set all QRA messages ON if the argument is "true"
+if veaf then
+\tVeafQRA:new()
+    :setName("QRA_Saint_Omer")
+    :setCoalition(coalition.side.RED)
+    :addEnnemyCoalition(coalition.side.BLUE)
+    :setTriggerZone("QRA_Saint_Omer")
+\t:setRandomGroupsToDeployByEnemyQuantity(1, { "Omer_Bf109", "Omer_Fw190A8", "Omer_Fw190D9" }, 1) -- 1 human
+\t:setRandomGroupsToDeployByEnemyQuantity(3, { "Omer_Bf109", "Omer_Fw190A8", "Omer_Fw190D9" }, 2) -- 1 human
+    --:setReactOnHelicopters() -- reacts when helicopters enter the zone
+    :setDelayBeforeRearming(600) -- 15 seconds before the QRA is rearmed
+\t:setDelayBeforeActivating(60) -- 15 seconds before the QRA is activated
+\t--:setNoNeedToLeaveZoneBeforeRearming()
+    :start()
+
+\tVeafQRA:new()
+    :setName("QRA_Etaples")
+    :setCoalition(coalition.side.RED)
+    :addEnnemyCoalition(coalition.side.BLUE)
+    :setTriggerZone("QRA_Etaples")
+    :addGroup("Etaples_Bf109")
+    :start()
+end
+"""
+
+COMBAT_MISSION = """
+if veafCombatMission then
+    veafCombatMission.AddMission(
+        VeafCombatMission:new()
+        :setSecured(true)
+        :setRadioMenuEnabled(true)
+        :setName("Escort-B17-raid-Etaples")
+        :setFriendlyName("Escort B17 on a raid to Etaples")
+        :setBriefing([[
+We will escorting a raid of B17 on a factory of Etaples.
+Make sure that any B17 isn't intercepted :( by the Luftwaffe !
+]]
+)
+        :addElement(
+            VeafCombatMissionElement:new()
+            :setName("B17")
+            :setGroups({
+                "B17_raid_Etaples_Leader",
+                "B17_raid_Etaples_Droite" })
+        )
+        :initialize()
+    )
+    veafCombatMission.initialize()
+end
+"""
+
+WW2_BY_THEATRE = """
+local theatre = string.lower(env.mission.theatre)
+veaf.config.ww2 = false
+if theatre == "thechannel" then
+    veaf.config.ww2 = true
+elseif theatre == "normandy" then
+    veaf.config.ww2 = true
+end
+"""
+
+V5_SCRIPTS = (
+    "mist.lua",
+    "DCS-SimpleTextToSpeech.lua",
+    "CTLD.lua",
+    "WeatherMark.lua",
+    "skynet-iads-compiled.lua",
+    "veaf-scripts.lua",
+    "missionConfig.lua",
+)
+BUNDLE = ("mist.lua", "DCS-SimpleTextToSpeech.lua", "CTLD.lua", "CSAR.lua", "skynet-iads-compiled.lua")
+
+
+def make_v5(
+    folder: Path,
+    config: str = "-- nothing\n",
+    theatre: str = "Caucasus",
+    unit_types: tuple[str, ...] = (),
+    loaded: tuple[str, ...] = V5_SCRIPTS,
+    build_cmd: str | None = None,
+) -> Path:
+    """Write a small v5 mission folder whose triggers load ``loaded``."""
+    (folder / "src" / "scripts").mkdir(parents=True)
+    (folder / "src" / "scripts" / "missionConfig.lua").write_text(config, encoding="utf-8")
+    mission = folder / "src" / "mission"
+    (mission / "l10n" / "DEFAULT").mkdir(parents=True)
+    units = "\n".join(f'["type"] = "{u}",' for u in unit_types)
+    (mission / "mission").write_text(f'mission = {{\n["theatre"] = "{theatre}",\n{units}\n}}\n', encoding="utf-8")
+    entries = "\n".join(f'    ["DictKey_ActionText_{i}"] = "{name}",' for i, name in enumerate(loaded, 10202))
+    (mission / "l10n" / "DEFAULT" / "mapResource").write_text(f"mapResource = {{\n{entries}\n}}\n", encoding="utf-8")
+    community = folder / "published" / "src" / "scripts" / "community"
+    community.mkdir(parents=True)
+    for name in BUNDLE:
+        (community / name).write_text("-- stub\n", encoding="utf-8")
+    if build_cmd is not None:
+        (folder / "build.cmd").write_text(build_cmd, encoding="utf-8")
+    return folder
+
+
+def convert(folder: Path) -> tuple[dict, ConversionReport]:
+    report = V5Converter().convert(folder, backup=False)
+    return yaml.safe_load((folder / "mission.yaml").read_text(encoding="utf-8")), report
+
+
+def said(report: ConversionReport) -> str:
+    return "\n".join(report.warnings + report.actions)
+
+
+# ── 1. QRA chains ────────────────────────────────────────────────────────────
+
+
+class TestQraWithoutAssignment:
+    def test_both_chains_are_converted(self, tmp_path: Path) -> None:
+        data, _ = convert(make_v5(tmp_path, QRA_CHAINS))
+        qra = data["modules"]["QRA"]
+        assert qra["silence_all"] is False
+        groups = ["Omer_Bf109", "Omer_Fw190A8", "Omer_Fw190D9"]
+        assert qra["definitions"][0] == {
+            "name": "QRA_Saint_Omer",
+            "coalition": "RED",
+            "enemy_coalitions": ["BLUE"],
+            "trigger_zone": "QRA_Saint_Omer",
+            "groups_by_enemy_count": [
+                {"enemy_count": 1, "groups": groups, "random_pick": 1},
+                {"enemy_count": 3, "groups": groups, "random_pick": 2},
+            ],
+            "delay_before_rearming": 600,
+            "delay_before_activating": 60,
+        }
+        assert [d["name"] for d in qra["definitions"]] == ["QRA_Saint_Omer", "QRA_Etaples"]
+
+    def test_the_lines_around_the_chains_stay_code(self) -> None:
+        """The spans were computed before ToggleAllSilence's line grew, so they started 34 characters early."""
+        result = ConfigMigrator().migrate(QRA_CHAINS)
+        assert "\nif veaf then\n" in result.new_content
+        assert [line for line in result.new_content.splitlines() if "VeafQRA:new()" in line and "--" not in line] == []
+
+    def test_a_chain_that_is_never_started_is_declared_unarmed(self) -> None:
+        source = (
+            'Q1 = VeafQRA:new():setName("A"):setTriggerZone("A")\nVeafQRA:new():setName("B"):addGroup("g"):start()\n'
+        )
+        definitions = ConfigMigrator().migrate(source).qra_definitions
+        assert [(d["name"], d["start"]) for d in definitions] == [("A", False), ("B", True)]
+        assert "simple_groups" not in definitions[0]
+
+    def test_a_chain_started_after_the_next_one_is_armed(self) -> None:
+        source = (
+            'Q1 = VeafQRA:new():setName("A"):setTriggerZone("A")\n'
+            'Q2 = VeafQRA:new():setName("B"):setTriggerZone("B")\nQ1:start()\nQ2:start()\n'
+        )
+        definitions = ConfigMigrator().migrate(source).qra_definitions
+        assert [(d["name"], d["start"]) for d in definitions] == [("A", True), ("B", True)]
+
+    def test_an_unreadable_chain_is_reported(self) -> None:
+        result = ConfigMigrator().migrate("\nlocal q = VeafQRA:new()\nconfigureMyQra(q)\n")
+        assert result.qra_definitions == []
+        assert any("VeafQRA" in w and "2" in w for w in result.warnings)
+
+    def test_a_setter_with_no_key_is_reported(self) -> None:
+        source = (
+            'VeafQRA:new():setName("A"):setTriggerZone("A")'
+            ":setOnDeploy(function(q) q:whatever() end):setReactOnHelicopters(false):setDrawZone(true):start()\n"
+        )
+        result = ConfigMigrator().migrate(source)
+        assert "react_on_helicopters" not in result.qra_definitions[0]
+        (warning,) = [w for w in result.warnings if "setOnDeploy" in w]
+        assert "setDrawZone" in warning
+        assert "whatever" not in warning
+        assert "setReactOnHelicopters" not in warning
+
+
+# ── 2. veafCombatMission.AddMission ──────────────────────────────────────────
+
+
+class TestAddMission:
+    def test_it_is_converted(self, tmp_path: Path) -> None:
+        data, report = convert(make_v5(tmp_path, COMBAT_MISSION))
+        (mission,) = data["combat_missions"]
+        assert mission["name"] == "Escort-B17-raid-Etaples"
+        assert mission["friendly_name"] == "Escort B17 on a raid to Etaples"
+        assert mission["secured"] is True
+        assert mission["radio_menu_enabled"] is True
+        assert mission["briefing"].splitlines() == [
+            "We will escorting a raid of B17 on a factory of Etaples.",
+            "Make sure that any B17 isn't intercepted :( by the Luftwaffe !",
+        ]
+        (element,) = mission["elements"]
+        assert element["name"] == "B17"
+        assert element["groups"] == ["B17_raid_Etaples_Leader", "B17_raid_Etaples_Droite"]
+        # v6 offers it at every skill and scale, v5 offered it once: said, since it shows in the menu
+        assert "Escort-B17-raid-Etaples" in said(report)
+
+    def test_each_element_keeps_its_own_groups(self) -> None:
+        source = (
+            'veafCombatMission.AddMission(VeafCombatMission:new():setName("M")'
+            ':addElement(VeafCombatMissionElement:new():setName("a"):setGroups({"ga"}))'
+            ':addElement(VeafCombatMissionElement:new():setName("b"):setGroups({"gb"}):setSkill("High")))\n'
+        )
+        result = ConfigMigrator().migrate(source)
+        (mission,) = result.combat_missions_extracted
+        assert mission["elements"] == [{"name": "a", "groups": ["ga"]}, {"name": "b", "groups": ["gb"]}]
+        assert any("setSkill" in w for w in result.warnings)
+
+    def test_a_mission_passed_by_variable_is_reported(self) -> None:
+        result = ConfigMigrator().migrate("\n\nveafCombatMission.AddMission(myMission)\n")
+        assert result.combat_missions_extracted == []
+        assert any("AddMission" in w and "3" in w for w in result.warnings)
+
+
+# ── 3. The era ───────────────────────────────────────────────────────────────
+
+
+class TestEra:
+    @pytest.mark.parametrize("theatre", ["TheChannel", "Normandy", "MarianasWWII"])
+    def test_a_ww2_theatre(self, tmp_path: Path, theatre: str) -> None:
+        data, _ = convert(make_v5(tmp_path, WW2_BY_THEATRE, theatre=theatre))
+        assert data["mission"]["era"] == "WW2"
+        assert "veaf.config.ww2" not in (data.get("module_settings") or {})
+
+    def test_the_same_script_elsewhere_is_not_ww2(self, tmp_path: Path) -> None:
+        data, report = convert(make_v5(tmp_path, WW2_BY_THEATRE, theatre="Caucasus"))
+        assert "era" not in data["mission"]
+        assert "ww2" not in "\n".join(report.warnings)
+
+    def test_a_script_that_says_ww2(self, tmp_path: Path) -> None:
+        data, _ = convert(make_v5(tmp_path, "if veaf then\n  veaf.config.ww2 = true\nend\n"))
+        assert data["mission"]["era"] == "WW2"
+
+    def test_a_script_that_says_not_ww2_on_a_ww2_map_is_reported(self, tmp_path: Path) -> None:
+        data, report = convert(make_v5(tmp_path, "veaf.config.ww2 = false\n", theatre="Normandy"))
+        assert data["mission"]["era"] == "WW2"
+        assert any("veaf.config.ww2" in w for w in report.warnings)
+
+    def test_an_explicit_era_wins(self, tmp_path: Path) -> None:
+        data, _ = convert(make_v5(tmp_path, "veaf.config.era = veaf.ERA.MODERN\n", theatre="Normandy"))
+        assert data["mission"]["era"] == "MODERN"
+
+
+# ── 4. Code that never runs ──────────────────────────────────────────────────
+
+
+class TestDeadCode:
+    @pytest.mark.parametrize("condition", ["false", "(false)", "veafSecurity and false", "( false and veaf )"])
+    def test_it_is_not_converted(self, condition: str) -> None:
+        source = (
+            f"if veafSecurity then\n  if {condition} then\n    veaf.SecurityDisabled = true\n"
+            "    for i = 1, 2 do\n      veafSecurity.authenticated = false\n    end\n  end\n"
+            "  veafSecurity.kept = 5\nend\n"
+        )
+        result = ConfigMigrator().migrate(source)
+        assert result.module_settings == {"veafSecurity.kept": 5}
+        assert result.security_disabled is None
+        assert result.not_migrated == []
+        assert result.dead_code == ["3-6"]
+
+    def test_the_else_branch_is_alive(self) -> None:
+        result = ConfigMigrator().migrate(
+            "if false then\n  veafA.x = 1\nelseif veaf then\n  veafA.y = 2\nelse\n  veafA.z = 3\nend\n"
+        )
+        assert result.module_settings == {"veafA.y": 2, "veafA.z": 3}
+
+    @pytest.mark.parametrize("condition", ["veaf or false", "not false", "x == false", 'name == "and false"'])
+    def test_a_condition_that_can_hold_is_alive(self, condition: str) -> None:
+        result = ConfigMigrator().migrate(f"if {condition} then\n  veafA.x = 1\nend\n")
+        assert result.module_settings == {"veafA.x": 1}
+
+    def test_on_one_line(self) -> None:
+        result = ConfigMigrator().migrate("if false then veafSpawn.initialize() end\nveafA.x = 1\n")
+        assert result.enabled_modules == []
+        assert result.module_settings == {"veafA.x": 1}
+
+    def test_the_report_gives_the_lines(self, tmp_path: Path) -> None:
+        _, report = convert(make_v5(tmp_path, "if false then\n  veafA.x = 1\nend\n"))
+        assert "if false" in said(report)
+
+
+# ── 5. Community scripts ─────────────────────────────────────────────────────
+
+ALL_GUARDS = """
+if veafCarrierOperations then
+    veafCarrierOperations.initialize(true)
+end
+if ctld then ctld.initialize() end
+if csar then csar.initialize() end
+if veafSkynet then
+    veafSkynet.DynamicSpawn = true
+    veafSkynet.initialize(false, false, false, false)
+end
+"""
+
+
+class TestCommunityScripts:
+    def test_a_script_v5_never_loaded_is_off_and_reported(self, tmp_path: Path) -> None:
+        data, report = convert(make_v5(tmp_path, ALL_GUARDS, unit_types=("Stennis", "UH-1H", "1L13 EWR")))
+        assert data["modules"]["CSAR"] is False
+        assert data["modules"]["CTLD"] is True
+        assert data["modules"]["STTS"] is True
+        assert data["modules"]["SKYNET"]["enabled"] is True
+        assert data["modules"]["CARRIER"] is True
+        assert any("CSAR.lua" in w for w in report.warnings)
+
+    def test_skynet_never_loaded_is_off_despite_its_guard(self, tmp_path: Path) -> None:
+        loaded = tuple(s for s in V5_SCRIPTS if not s.startswith("skynet"))
+        data, report = convert(make_v5(tmp_path, ALL_GUARDS, unit_types=("1L13 EWR",), loaded=loaded))
+        assert data["modules"]["SKYNET"] is False
+        assert "veafSkynet.DynamicSpawn" not in (data.get("module_settings") or {})
+        assert any("skynet-iads-compiled.lua" in w for w in report.warnings)
+
+    def test_a_name_in_a_comment_of_the_configuration_is_not_a_load(self, tmp_path: Path) -> None:
+        data, _ = convert(make_v5(tmp_path, "-- configure CSAR.lua\n"))
+        assert data["modules"]["CSAR"] is False
+
+    def test_a_mission_that_names_no_script_keeps_the_bundle(self, tmp_path: Path) -> None:
+        """Nothing to read what v5 loaded from: the former behaviour, rather than everything off."""
+        data, _ = convert(make_v5(tmp_path, loaded=()))
+        assert data["modules"]["CSAR"] is True
+
+    def test_ww2_turns_off_what_has_nothing_to_act_on(self, tmp_path: Path) -> None:
+        folder = make_v5(tmp_path, ALL_GUARDS, theatre="TheChannel", unit_types=("SpitfireLFMkIX", "flak18"))
+        data, report = convert(folder)
+        for module in ("CARRIER", "CTLD", "SKYNET", "CSAR"):
+            assert not data["modules"].get(module), module
+        assert "module_settings" not in data
+        assert any("CARRIER" in w and "CTLD" in w and "SKYNET" in w for w in report.warnings)
+
+    def test_ww2_keeps_what_the_mission_uses(self, tmp_path: Path) -> None:
+        folder = make_v5(
+            tmp_path, ALL_GUARDS, theatre="Normandy", unit_types=("Stennis", "UH-1H", "SNR_75V", "SpitfireLFMkIX")
+        )
+        data, _ = convert(folder)
+        assert data["modules"]["CARRIER"] is True
+        assert data["modules"]["CTLD"] is True
+        assert data["modules"]["SKYNET"]["enabled"] is True
+
+    def test_elsewhere_they_stay_on_and_the_report_says_so(self, tmp_path: Path) -> None:
+        data, report = convert(make_v5(tmp_path, ALL_GUARDS, unit_types=("F-16C_50",)))
+        assert data["modules"]["CARRIER"] is True
+        assert data["modules"]["SKYNET"]["enabled"] is True
+        assert any("CARRIER" in w and "SKYNET" in w for w in report.warnings)
+
+
+# ── 8. The name of the mission ───────────────────────────────────────────────
+
+BUILD_CMD = "@echo off\nset MISSION_NAME=VEAF_OpenTraining_WW2_TheChannel_ICAO_EGLL\necho building %MISSION_NAME%\n"
+
+
+class TestMissionName:
+    def test_the_build_script_names_the_miz(self, tmp_path: Path) -> None:
+        folder = make_v5(tmp_path, 'veaf.config.MISSION_NAME = "Other-Name"\n', build_cmd=BUILD_CMD)
+        data, report = convert(folder)
+        assert data["mission"]["name"] == "VEAF_OpenTraining_WW2_TheChannel_ICAO_EGLL"
+        assert "Other-Name" in said(report)
+
+    def test_without_a_build_script_the_configuration_names_it(self, tmp_path: Path) -> None:
+        data, _ = convert(make_v5(tmp_path, 'veaf.config.MISSION_NAME = "Other-Name"\n'))
+        assert data["mission"]["name"] == "Other-Name"
+
+    @pytest.mark.parametrize(
+        ("line", "icao"),
+        [
+            ("set MISSION_NAME=OT_ICAO_EGLL", "EGLL"),
+            ('set "MISSION_NAME=OT_icao_uggg"', "UGGG"),
+            ("SET MISSION_NAME=OT_ICAO_EGLL_night", "EGLL"),
+            ("set MISSION_NAME=OT", None),
+            ("rem set MISSION_NAME=OT_ICAO_EGLL", None),
+            ("set MISSION_NAME=%1_ICAO_EGLL", None),
+        ],
+    )
+    def test_the_icao_code_of_the_name(self, tmp_path: Path, line: str, icao: str | None) -> None:
+        (tmp_path / "build.cmd").write_text(f"{line}\n", encoding="utf-8")
+        assert icao_from_build_script(tmp_path) == icao
+
+
+# ── The warnings of the extraction reach the report ──────────────────────────
+
+
+def test_the_named_points_warning_is_not_lost(tmp_path: Path) -> None:
+    """It was recorded on the extraction's own result, which nobody read."""
+    source = 'if veafNamedPoints then\n  veafNamedPoints.initialize({{name="RANGE", point={x=1,y=0,z=2}}})\nend\n'
+    _, report = convert(make_v5(tmp_path, source))
+    assert any("custom_points" in w for w in report.warnings)

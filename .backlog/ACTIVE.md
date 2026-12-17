@@ -6,6 +6,10 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
+### [FEAT-SITAC-CARD-COMMON-SETTINGS](FEAT-SITAC-CARD-COMMON-SETTINGS/PRD.md) · 🧑
+
+A controller sets the report distance, the coordinate format and the report circle of all the contact cards at once, for the aircraft on the map and those that arrive later. The setting is their own, in their browser; a card set by hand keeps its value. Decided by David and deployed on 2026-12-17 (VEAF/website-2026#323); waiting for his check on a live server.
+
 ### [FEAT-SITAC-CONTROLLER-PROFILE](FEAT-SITAC-CONTROLLER-PROFILE/PRD.md) · 🧑
 
 The map gets a « Contrôleur » profile between Pilote and Maître de jeu: the same data as a pilot, with the controlling tools, its own layers, and real time and radar on at opening. Nothing is taken from the pilots. Decided by David (2026-12-16). Deployed the same day (VEAF/website-2026#320); waiting for David's check on a live server.

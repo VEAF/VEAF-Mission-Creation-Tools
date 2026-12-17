@@ -1,6 +1,6 @@
 # 01 — The common settings
 
-Status: ⬜ ready
+Status: ✅ done
 Type: feature
 Repository: `VEAF/website-2026`
 

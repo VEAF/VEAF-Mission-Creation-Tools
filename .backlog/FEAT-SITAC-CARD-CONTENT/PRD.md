@@ -1,9 +1,9 @@
-# FEAT-SITAC-CARD-CONTENT — choose with checkboxes what the labels and the sheets of the aircraft show
+# FEAT-SITAC-CARD-CONTENT — choose with checkboxes what the labels and the sheets of the aircraft show, and one colour per radio
 
 Status: ⬜ ready
 
 David, 2026-12-17, during a flight on Privé 1: « le réglage de la fiche par défaut doit permettre de choisir avec les checkboxes ce qu'on veut mettre sur la fiche ».
-He chose both parts below the same evening.
+He chose both parts below the same evening, then added a third: a colour per radio, shown on the pilot who talks ([ticket 03](tickets/03-radio-colours.md)).
 
 Two things are called « fiche » by the users, and neither is set from the « Fiches » tab of the Radar panel (FEAT-SITAC-CARD-COMMON-SETTINGS):
 
@@ -23,6 +23,7 @@ The two parts are David's choice. The details are proposed by the control sessio
 | D5 | Whose setting | The user's own, in their browser, as the common settings are |
 | D6 | One aircraft's sheet | No setting aircraft by aircraft: the sheet opens on a click, one common choice is enough. The label keeps its own per aircraft |
 | D7 | A hidden field that holds a value | It is kept: hiding never erases, and saving a card leaves a hidden field as it was. A small line on the sheet says that some fields are hidden, and opens the setting |
+| D8 | The radios' colours | A fixed palette without red nor blue; the guard stays red; the choice stays in the browser |
 
 ## Tickets
 
@@ -30,5 +31,6 @@ The two parts are David's choice. The details are proposed by the control sessio
 |---|---|---|
 | 01 | [The site](tickets/01-site.md) | `VEAF/website-2026` |
 | 02 | [Documentation](tickets/02-doc.md) | VMCT (this one) |
+| 03 | [One colour per radio](tickets/03-radio-colours.md) | `VEAF/website-2026` |
 
 The site alone: no mission to rebuild, no bot to update.

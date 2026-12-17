@@ -10,7 +10,7 @@ The weather on a server's live map, outside a campaign: the « Météo » panel 
 
 ### [FEAT-SITAC-CARD-CONTENT](FEAT-SITAC-CARD-CONTENT/PRD.md) · ⬜
 
-Choose with checkboxes what the aircraft show on the map: the label's common checkboxes move to the « Fiches » tab, and the sheet that opens on a click gets its own. Site and documentation only. Asked by David (2026-12-17).
+Choose with checkboxes what the aircraft show on the map: the label's common checkboxes move to the « Fiches » tab, and the sheet that opens on a click gets its own. Also one colour per radio, worn on the map by the pilot who talks. Site and documentation only. Asked by David (2026-12-17).
 
 ### [FIX-DOC-REVIEW-CODE-DEFECTS](FIX-DOC-REVIEW-CODE-DEFECTS/PRD.md) · ⬜
 

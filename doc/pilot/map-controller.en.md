@@ -161,14 +161,16 @@ For a pilot of your side, the radar sheet also holds a [contact card](#contact-c
 The data block, the radar sheet and the **Contacts** list give the altitude as a flight level: FL100 for 10,000 feet, FL045 for 4,500 feet.
 If you chose kilometres in the settings, they give it in metres.
 
-- It is the altitude above sea level, not a pressure altitude.
-  The pilot's altimeter may therefore read something else, depending on its setting.
+- It is what an altimeter set to 1013 hPa (29.92) reads, with the pressure and the temperature of the day.
+  A pilot with another setting reads another value.
+- A mission built with an older version of VMCT does not send this measure.
+  The level then comes from the altitude above sea level, so it can differ from the altimeter.
 - An aircraft on the ground shows its field's altitude: FL002 at Incirlik.
 - The BRAA lines and the filters stay in feet.
 
 ### The list and the filters {#filters}
 
-The **Radar** button of the right column opens a panel with three tabs.
+The **Radar** button of the right column opens a panel with three tabs, and a fourth if you have the contact cards.
 
 - **Contacts**: the list of aircraft.
   Search a name or a type, sort with a click on a column's title.
@@ -177,6 +179,7 @@ The **Radar** button of the right column opens a panel with three tabs.
   What is outside the filter is **Faded**, or **Hidden** if you choose so.
   **Show everything** removes the filters.
 - **BRAA**: the list of your lines (see [Measuring a BRAA](#braa)).
+- **Cards**: one setting for all your contact cards (see [Setting all the cards at once](#common-card-settings)).
 
 !!! warning "A forgotten filter hides contacts"
     With **Hidden**, an aircraft outside the filter disappears from the map.
@@ -256,7 +259,7 @@ The other controllers read it too, so you can relieve each other.
 3. Pick or type the **Mission**: CAP, SEAD, CAS…
 4. Type the **Zone** where the pilot works.
    The field suggests the names of your [control zones](#control-zones).
-5. Check the **Report distance** and the format of the **Coordinates**: they are already filled in from the aircraft type.
+5. Check the **Report distance** and the format of the **Coordinates**: they are already filled in, from the aircraft type or from [your common setting](#common-card-settings).
 6. Click **Save**.
 
 What happens next:
@@ -268,7 +271,7 @@ What happens next:
 - The pilot's position shows on the contact card in the chosen format, ready to read on the radio.
 
 **The report circle** draws a yellow dotted circle around the aircraft, at the report distance.
-Ticking the box saves the contact card at once.
+Ticking or unticking the box saves the contact card at once.
 
 The values offered at first:
 
@@ -279,9 +282,41 @@ The values offered at first:
 | F-14, F-15, F-16, F/A-18, M-2000 | 20 NM | degrees, decimal minutes |
 | the others | 20 NM | degrees, minutes, seconds |
 
+### Setting all the cards at once {#common-card-settings}
+
+Do you want 40 NM for every aircraft tonight?
+Set it once.
+
+1. With the radar on, click the **Radar** button of the right column.
+2. Open the **Cards** tab.
+3. Set the **Report distance**, the **Coordinates** or the **Report circle**.
+   Set only what you need: the rest follows the aircraft type.
+
+The setting applies at once to every pilot of your side, even without a saved card.
+The aircraft that arrive later take it too.
+To remove it, click **Back to the aircraft's own values**.
+
+**This setting is yours.**
+Your browser remembers it, for every campaign and every server.
+The other controllers do not see it, and nothing changes on their map.
+
+**Which value wins?**
+For each of the three settings, the card takes the first value that exists:
+
+1. the value set by hand on this card, shared with the other controllers;
+2. your common setting;
+3. the aircraft type's value, in the table above.
+
+The card says where each value comes from: "set by hand", "common setting" or "by aircraft".
+To remove a value set by hand, click the arrow beside "set by hand".
+The card then takes your common setting again, and the change holds for every controller.
+
+### When a pilot respawns or leaves {#card-respawn}
+
 **When a pilot respawns**, the contact card asks: "Take his card back" or "Start afresh".
 The first answer holds for every controller.
 For your own notes, only your answer counts.
+A card taken back keeps its values set by hand; the rest follows your common setting.
 
 **When a pilot leaves**, the contact card stays in the **Pilots gone** list.
 Every contact card goes away when the mission restarts.
@@ -466,5 +501,6 @@ To end one of your tasks, click its icon: the **Missions** panel opens on it, wi
 | No **Radar** button on the right | the radar is off | click the satellite dish of the top bar |
 | "Real time: this mission sends nothing." | the mission's VEAF scripts are probably too old | tell the mission's author |
 | "Real time: nothing from the mission for a few seconds." | the mission no longer sends anything | wait; check that the server is not paused |
+| The common setting does not change a card | a value is set by hand on it | click the arrow beside "set by hand" |
 | No contact card for an aircraft | it is an AI aircraft, or a pilot of the other side | check the chosen side |
 | "This mission does not say when it started…" | the mission is too old for contact cards | tell the mission's author |

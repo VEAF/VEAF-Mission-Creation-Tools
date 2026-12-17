@@ -58,11 +58,15 @@ What each role can do, with its profile:
 
 **If you are a controller**, the map opens on the **Controller** profile, with real time and the radar on: you can start working.
 
-**If you are a game master**, the map opens on the Public profile:
+**If you are a game master**, the map opens on the **Game master** profile, with all your tools:
 
-1. In the **Profile** list of the top bar, pick **Game master**.
-2. Click the antenna: real time comes on, and the antenna turns red.
-3. Click the satellite dish, just right of it: the radar comes on.
+1. Click the antenna: real time comes on, and the antenna turns red.
+2. Click the satellite dish, just right of it: the radar comes on.
+
+!!! warning "Game master: do not share your screen before you open the map"
+    A campaign's map shows at once the enemies nobody has detected.
+    Pick **Pilot** or **Public** in the **Profile** list first, then share your screen.
+    Do it again at each opening: that choice is not remembered.
 
 ### The Controller profile {#controller-profile}
 

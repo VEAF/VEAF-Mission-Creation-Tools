@@ -56,11 +56,15 @@ Ce que chacun peut faire, avec son profil :
 
 **Si vous êtes contrôleur**, la carte s'ouvre sur le profil **Contrôleur**, temps réel et radar allumés : vous pouvez travailler.
 
-**Si vous êtes game master**, la carte s'ouvre sur le profil Public :
+**Si vous êtes game master**, la carte s'ouvre sur le profil **Maître de jeu**, avec tous vos outils :
 
-1. Dans la liste **Profil** de la barre du haut, choisissez **Maître de jeu**.
-2. Cliquez sur l'antenne : le temps réel s'allume, et l'antenne passe au rouge.
-3. Cliquez sur la parabole, juste à droite : le radar s'allume.
+1. Cliquez sur l'antenne : le temps réel s'allume, et l'antenne passe au rouge.
+2. Cliquez sur la parabole, juste à droite : le radar s'allume.
+
+!!! warning "Game master : ne partagez pas votre écran avant d'ouvrir la carte"
+    La carte d'une campagne montre tout de suite les ennemis que personne n'a détectés.
+    Choisissez d'abord **Pilote** ou **Public** dans la liste **Profil**, puis partagez votre écran.
+    Refaites ce choix à chaque ouverture : il n'est pas retenu.
 
 ### Le profil Contrôleur {#controller-profile}
 

@@ -580,7 +580,8 @@ Les outils de contrôle sont les fiches de contact, les zones de contrôle, et, 
 Un contrôleur les a avec le profil **Contrôleur**, un game master avec **Contrôleur** et **Maître de jeu**.
 L'ancien rôle « pilote avancé » ne sert plus : être cadet ou membre suffit.
 
-**La carte d'une campagne s'ouvre sur le profil Public**, même pour un pilote ou un game master.
+**La carte d'une campagne s'ouvre sur le profil Public**, même pour un pilote.
+Pour un game master, elle s'ouvre sur **Maître de jeu** et montre tout de suite les ennemis non détectés : attention si vous partagez votre écran.
 La carte d'un serveur s'ouvre sur le profil de votre rôle.
 Pour un contrôleur, les deux s'ouvrent sur le profil **Contrôleur**, ou sur le dernier profil qu'il a choisi dans la liste.
 Pour voir plus, choisissez votre profil dans la liste **Profil** de la barre du haut.

@@ -365,7 +365,9 @@ function TestCampaignLosses:test_the_first_of_two_vehicles_destroyed_together_do
   -- WHEN a bomb kills both, the unseen one first
   for index = 1, 2 do
     local name = "Red convoy #" .. index
-    veafCampaign.onUnitDead(deathOf(objectOf(name, "Ural-375", coalition.side.RED, Unit.Category.GROUND_UNIT, record.name, 1000 * index, 0)))
+    veafCampaign.onUnitDead(
+      deathOf(objectOf(name, "Ural-375", coalition.side.RED, Unit.Category.GROUND_UNIT, record.name, 1000 * index, 0))
+    )
   end
   -- THEN the second keeps its wreck
   local losses = lossesOf("convoy")

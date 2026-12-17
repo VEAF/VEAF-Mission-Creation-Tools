@@ -8,6 +8,7 @@
 --   (FEAT-SITAC-LIVE-ANY-MISSION): while a lease the bot opened runs, the mission sends DCSServerBot
 --   the players' aircraft, the AI aircraft in flight and the ground units, in batches.
 -- * The lease is the only switch: a mission nobody watches does no work for the map.
+-- * The missiles, bombs and rocket salvos in flight, and each side's bullseye (FEAT-SITAC-LIVE-GAPS).
 -- * A campaign hands its own readings over (`veafLive.setProvider`): its zones' garrisons and convoys,
 --   its players' side, its weapons in flight and its own website actions. Any other mission reads
 --   the ground units from DCS itself.
@@ -83,6 +84,37 @@ function veafLive.unitRole(typeName)
   end
   unitRoles[typeName] = role
   return role
+end
+
+--- What a DCS object's method answers, or nil when it has none or raises (a dead object's may).
+--- @param object table|nil
+--- @param method string
+--- @return any
+local function ask(object, method)
+  if type(object) ~= "table" then
+    return nil
+  end
+  local ok, call = pcall(function()
+    return object[method]
+  end)
+  if not ok or type(call) ~= "function" then
+    return nil
+  end
+  local answered, value = pcall(call, object)
+  if answered then
+    return value
+  end
+  return nil
+end
+
+--- A coalition number as the sitac names it, `blue` or `red`; nil for neutral or unknown.
+local function sideNameOf(coalitionId)
+  for name, id in pairs(veafLive.SIDES) do
+    if id == coalitionId then
+      return name
+    end
+  end
+  return nil
 end
 
 --- A DCS object's point, or nil when it cannot be read (gone, or not a unit).
@@ -433,6 +465,8 @@ local function hasWorkingRadar(group, airborne)
   end
   return false
 end
+veafLive.ask = ask
+veafLive.sideNameOf = sideNameOf
 veafLive.attributesOf = attributesOf
 veafLive.pointOf = pointOf
 veafLive.elevationAt = elevationAt
@@ -513,6 +547,147 @@ function veafLive.radarDetectedNames(side)
   local names, asked = veafLive.radarScan(side)
   veafLive.radarDetection[side] = { at = now, names = names, groups = asked }
   return names
+end
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- The weapons in flight (shared with the campaign, which also records where they end)
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+--- Outside a campaign: seconds between two rockets of one salvo, and the most weapons followed at once, the figures of a
+--- campaign's `shots` (the cost of a full hundred is measured in FEAT-SITAC-LIVE-GAPS 01).
+veafLive.SHOTS = { salvo_seconds = 1, max_in_flight = 100 }
+
+--- The weapon categories followed, by DCS's `Weapon.Category`: shells (and guns, which raise no S_EVENT_SHOT) and
+--- torpedoes are left out.
+local FOLLOWED_WEAPONS = { [1] = "missile", [2] = "rocket", [3] = "bomb" }
+
+--- The weapons in flight outside a campaign, in `followWeapon`'s shape: those fired while a lease runs, forgotten with it.
+veafLive.weaponsInFlight = {}
+
+--- The last weapon id handed out.
+veafLive.weaponSeq = 0
+
+--- What identifies a DCS weapon from one event to the next: its object id, the object itself when DCS gives none.
+function veafLive.weaponKey(weapon)
+  if type(weapon) ~= "table" then
+    return nil
+  end
+  return weapon.id_ or weapon
+end
+
+--- The DCS weapon of a followed one, if it still exists, and where it is now.
+--- @param tracked table as `followWeapon` gives it
+--- @return table|nil the point
+function veafLive.weaponPoint(tracked)
+  if not ask(tracked.object, "isExist") then
+    return nil
+  end
+  return pointOf(tracked.object)
+end
+
+--- A rocket's salvo: the followed rocket the same shooter fired less than `window` seconds before it.
+local function salvoOf(followed, shooterName, now, window)
+  if shooterName == nil then
+    return nil
+  end
+  for index = #followed, 1, -1 do
+    local tracked = followed[index]
+    if tracked.category == "rocket" and tracked.shooterName == shooterName and now - tracked.lastShotAt <= window then
+      return tracked
+    end
+  end
+  return nil
+end
+
+--- A weapon fired (S_EVENT_SHOT): add the missile, the bomb or the rocket salvo to a book's `weaponsInFlight`. A rocket the
+--- same shooter fires within `salvo_seconds` of the previous one joins its salvo, one object for a whole pod. Beyond
+--- `max_in_flight` weapons in the book, a new one is not followed: a burst costs no more than that.
+--- @param book table what holds `weaponsInFlight` and `weaponSeq`: this module, or the campaign
+--- @param event table as veafEventHandler hands it over: `weapon` the DCS weapon, `dcsInitiator` the shooter
+--- @param setting function `setting(name)`, the figures of `SHOTS`
+--- @return table|nil the followed weapon, or the salvo joined: `{ id, object, type, name, category, shooter, shooterName,
+--- shooterType, side, count, firedAt, lastShotAt, point }`, `object` a salvo's first rocket; nil when it is not followed
+function veafLive.followWeapon(book, event, setting)
+  local weapon = event and event.weapon
+  local desc = ask(weapon, "getDesc")
+  local category = type(desc) == "table" and FOLLOWED_WEAPONS[desc.category] or nil
+  if not category then
+    return nil
+  end
+  local shooter = event.dcsInitiator
+  local shooterName = ask(shooter, "getName")
+  local now = timer.getTime()
+  local salvo = category == "rocket" and salvoOf(book.weaponsInFlight, shooterName, now, setting("salvo_seconds")) or nil
+  if salvo then
+    salvo.count, salvo.lastShotAt = salvo.count + 1, now
+    return salvo
+  end
+  if #book.weaponsInFlight >= setting("max_in_flight") then
+    return nil
+  end
+  local point = pointOf(weapon)
+  if not point then
+    return nil
+  end
+  book.weaponSeq = book.weaponSeq + 1
+  local tracked = {
+    id = book.weaponSeq,
+    object = weapon,
+    type = ask(weapon, "getTypeName"),
+    name = desc.displayName,
+    category = category,
+    shooter = ask(shooter, "getPlayerName") or shooterName,
+    shooterName = shooterName,
+    shooterType = ask(shooter, "getTypeName"),
+    side = sideNameOf(ask(weapon, "getCoalition") or ask(shooter, "getCoalition")),
+    count = 1,
+    firedAt = now,
+    lastShotAt = now,
+    point = point,
+  }
+  table.insert(book.weaponsInFlight, tracked)
+  return tracked
+end
+
+--- Followed weapons as the live feed sends them with the players' aircraft: the `players` position shape (`latitude`,
+--- `longitude`, `altitude`), `heading` (degrees true) and `speed` (m/s), plus `id` (the same through the weapon's flight),
+--- `type` (DCS's), `name` (its display name), `category` (`missile`, `rocket` or `bomb`), `shooter` (the player's name,
+--- else the unit's), `shooterType`, `side` and `count` (a salvo's rockets). One gone is left out.
+--- @param followed table a list, as `followWeapon` fills it
+--- @return table a list
+--- @return table the followed weapons still in flight
+function veafLive.weaponEntries(followed)
+  local weapons, flying = {}, {}
+  for _, tracked in ipairs(followed) do
+    local point = veafLive.weaponPoint(tracked)
+    if point then
+      local entry = placed({
+        id = tracked.id,
+        type = tracked.type,
+        name = tracked.name,
+        category = tracked.category,
+        shooter = tracked.shooter,
+        shooterType = tracked.shooterType,
+        side = tracked.side,
+        count = tracked.count,
+      }, point)
+      local heading
+      heading, entry.speed = motionOf(tracked.object)
+      entry.heading = trueHeadingOf(point, heading)
+      table.insert(weapons, entry)
+      table.insert(flying, tracked)
+    end
+  end
+  return weapons, flying
+end
+
+--- The weapons in flight of a mission with no campaign, both sides', read now; those that ended are forgotten. The
+--- players' message asks it once a second, and nothing else looks at a weapon.
+--- @return table a list
+function veafLive.liveWeapons()
+  local weapons
+  weapons, veafLive.weaponsInFlight = veafLive.weaponEntries(veafLive.weaponsInFlight)
+  return weapons
 end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -841,8 +1016,24 @@ function veafLive.airfields()
   return airfields
 end
 
+--- The bullseye of each side the mission declares one for, as `{ latitude, longitude }` (the mission table's vec2:
+--- its `y` is the runtime `z`). A side with none is left out.
+--- @return table `{ blue = ..., red = ... }`
+function veafLive.bullseye()
+  local bullseye = {}
+  for side in pairs(veafLive.SIDES) do
+    local vec2 = veaf.getBullseye and veaf.getBullseye(side)
+    if type(vec2) == "table" and vec2.x and vec2.y then
+      local latitude, longitude = coord.LOtoLL({ x = vec2.x, y = 0, z = vec2.y })
+      bullseye[side] = { latitude = latitude, longitude = longitude }
+    end
+  end
+  return bullseye
+end
+
 --- Send the airfields' sides (`campaignLiveAirfields`) when one changed since the last time, or when the lease was just
---- opened or renewed: a bot that restarted has forgotten them.
+--- opened or renewed: a bot that restarted has forgotten them. Both sides' `bullseye` goes with them, the bot cuts it
+--- for each reader; a campaign's is in its save (FEAT-SITAC-LIVE-GAPS).
 local function sendAirfields(loop, now)
   local airfields = veafLive.airfields()
   local parts = {}
@@ -852,7 +1043,8 @@ local function sendAirfields(loop, now)
   local signature = table.concat(parts, ";")
   if signature ~= loop.airfields then
     loop.airfields = signature
-    veafLive.sendToBot({ command = "campaignLiveAirfields", time = now, airfields = airfields })
+    local bullseye = veafLive.activeProvider() == nil and veafLive.bullseye() or nil
+    veafLive.sendToBot({ command = "campaignLiveAirfields", time = now, airfields = airfields, bullseye = bullseye })
   end
 end
 
@@ -870,7 +1062,7 @@ local function playersMessage(now)
     side = own,
     players = veafLive.livePlayers(own),
     aircraft = provider and provider.aircraft and provider.aircraft() or (provider == nil and veafLive.liveAircraft() or {}),
-    weapons = provider and provider.weapons and provider.weapons() or {},
+    weapons = provider and provider.weapons and provider.weapons() or (provider == nil and veafLive.liveWeapons() or {}),
   }
 end
 
@@ -883,6 +1075,7 @@ local function tick(loop)
   local now = timer.getTime()
   if not veafLive.leaseUntil or now >= veafLive.leaseUntil then
     veafLive.loop, veafLive.leaseUntil = nil, nil
+    veafLive.weaponsInFlight = {}
     return
   end
   if now >= loop.nextPlayers then
@@ -904,6 +1097,20 @@ local function tick(loop)
   veafScheduler.scheduleFunction(tick, { loop }, math.max(wake, now + veafLive.BATCH_SECONDS))
 end
 
+--- A weapon fired (S_EVENT_SHOT) outside a campaign: followed while the feed runs. A campaign follows its own
+--- (`veafCampaign.onWeaponShot`), watched or not, for their impacts.
+--- @param event table as veafEventHandler hands it over
+function veafLive.onWeaponShot(event)
+  if veafLive.loop and veafLive.activeProvider() == nil then
+    veafLive.followWeapon(veafLive, event, function(name)
+      return veafLive.SHOTS[name]
+    end)
+  end
+end
+
+--- Whether the shots are listened to: from the first lease on, so a mission nobody ever watches has no callback.
+veafLive.shotsListened = nil
+
 --- Open or renew the feed's lease: the mission sends the players' aircraft and the ground units to the bot until it
 --- runs out. Called by DCSServerBot's campaign plugin, in the mission environment, while a website map has its
 --- "Real-time" switch on.
@@ -914,6 +1121,9 @@ function veafLive.lease(seconds)
   seconds = math.max(1, math.min(seconds, veafLive.MAX_LEASE_SECONDS))
   local now = timer.getTime()
   veafLive.leaseUntil = now + seconds
+  if not veafLive.shotsListened and veafEventHandler then
+    veafLive.shotsListened = veafEventHandler.addCallback("veafLive.onWeaponShot", { "S_EVENT_SHOT" }, veafLive.onWeaponShot)
+  end
   if not veafLive.loop then
     local loop = { nextPlayers = now, nextGround = now, passes = 0 }
     veafLive.loop = loop
@@ -924,9 +1134,10 @@ function veafLive.lease(seconds)
   return veafLive.leaseUntil
 end
 
---- Forget the lease and the loop (a mission starting again); the spawns seen go with them.
+--- Forget the lease and the loop (a mission starting again); the spawns seen and the weapons followed go with them.
 function veafLive.reset()
   veafLive.loop, veafLive.leaseUntil = nil, nil
+  veafLive.weaponsInFlight = {}
   veafLive.playerSpawns = {}
 end
 

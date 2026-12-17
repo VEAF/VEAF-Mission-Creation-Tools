@@ -171,6 +171,7 @@ function TestCampaignLosses:setUp()
   veafCampaign.zones["Minakh"]:spawnGroup(1)
   veafCampaign.zones["Anadan"]:spawnGroup(1)
   dcs_mocks.scheduledTasks = {}
+  veafCampaign.radarDetection = nil
   timer.setTime(1000)
   veafCampaign.wallClock = function()
     return CLOCK
@@ -309,6 +310,58 @@ function TestCampaignLosses:test_a_convoy_vehicle_seen_alive_is_known_by_its_nam
   luaunit.assertEquals(#losses, 1)
   luaunit.assertEquals(losses[1].type, "Ural-375")
   luaunit.assertEquals(losses[1].group, "Red convoy")
+end
+
+--- Destroy the red convoy's BTR with an AI, at `time`; what the sitac says of its wreck.
+local function convoyWreckAt(time)
+  timer.setTime(time)
+  veafCampaign.onUnitDead(
+    deathOf(objectOf("Red convoy #1", "BTR-80", coalition.side.RED, Unit.Category.GROUND_UNIT, "Red convoy", 80000, 200))
+  )
+  return lossesOf("convoy")[1]
+end
+
+function TestCampaignLosses:test_a_detected_convoys_vehicle_an_ai_destroyed_stays_after_the_detection_ends()
+  -- GIVEN a convoy a low pass detected until 1600
+  redConvoy().detectedUntil = 1600
+  -- WHEN an AI destroys a vehicle meanwhile
+  luaunit.assertTrue(convoyWreckAt(1500).detected)
+  -- THEN its wreck stays once the detection ended
+  timer.setTime(5000)
+  luaunit.assertTrue(lossesOf("convoy")[1].detected)
+end
+
+function TestCampaignLosses:test_a_convoys_vehicle_destroyed_outside_a_detection_stays_hidden()
+  local record = redConvoy()
+  record.detectedUntil = 1400
+  luaunit.assertFalse(convoyWreckAt(1500).detected)
+  -- a pass over the rest of the convoy later on tells nothing of it
+  record.detectedUntil = 3000
+  luaunit.assertFalse(lossesOf("convoy")[1].detected)
+end
+
+function TestCampaignLosses:test_a_convoys_vehicle_a_radar_saw_when_it_died_leaves_its_wreck()
+  redConvoy()
+  veafCampaign.radarDetection = { at = 1495, names = { ["Red convoy #1"] = true }, groups = 1 }
+  luaunit.assertTrue(convoyWreckAt(1500).detected)
+end
+
+function TestCampaignLosses:test_the_last_save_s_radar_pass_counts_but_not_an_older_one()
+  -- GIVEN nobody watches the live map: the radars were last asked by the save
+  redConvoy()
+  veafCampaign.radarDetection = { at = 1500 - veafCampaign.writeInterval(), names = { ["Red convoy #1"] = true }, groups = 1 }
+  luaunit.assertTrue(convoyWreckAt(1500).detected)
+
+  veafCampaign.missionLosses, veafCampaign.lossNames = {}, {}
+  veafCampaign.radarDetection = { at = 1500 - veafCampaign.writeInterval() - 1, names = { ["Red convoy #1"] = true }, groups = 1 }
+  luaunit.assertFalse(convoyWreckAt(1500).detected)
+end
+
+function TestCampaignLosses:test_an_enemy_aircraft_shot_down_by_an_ai_stays_hidden_though_a_radar_saw_it()
+  veafCampaign.radarDetection = { at = 1000, names = { ["Red CAP-1"] = true }, groups = 1 }
+  local mig = objectOf("Red CAP-1", "MiG-29A", coalition.side.RED, Unit.Category.AIRPLANE, "Red CAP", 120000, 300)
+  veafCampaign.onUnitDead(deathOf(mig))
+  luaunit.assertFalse(lossesOf("aircraft")[1].detected)
 end
 
 function TestCampaignLosses:test_an_enemy_ai_aircraft_shot_down_is_a_loss()

@@ -4,10 +4,6 @@
 
 Lots written up and ready to take.
 
-### [FEAT-SITAC-LIVE-GAPS](FEAT-SITAC-LIVE-GAPS/PRD.md) · ⬜
-
-Three things the map misses: the wrecks of a detected convoy that an AI destroyed, and, on a server with no campaign, the bullseye and the weapons in flight. Asked by David (2026-12-17); starts after PERF-SITAC-MAP-RENDERING.
-
 ### [FIX-DOC-REVIEW-CODE-DEFECTS](FIX-DOC-REVIEW-CODE-DEFECTS/PRD.md) · ⬜
 
 Twelve code defects the 6.43.0 doc review found, where the doc now describes the code: `_move` speed in m/s, a QRA that never takes off without `enemy_coalitions`, `/weather fog` from the chat unchecked, the build freezing the aircraft catalogue, the updater installing `-rc1` blindly, and seven more. Asked by David (2026-12-08).

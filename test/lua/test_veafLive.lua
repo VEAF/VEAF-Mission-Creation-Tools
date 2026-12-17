@@ -10,6 +10,8 @@ dofile(src .. "/veafI18n.lua")
 dofile(src .. "/veafScheduler.lua")
 dofile(src .. "/veafMath.lua")
 dofile(src .. "/veafGeo.lua")
+dofile(src .. "/veafMissionDb.lua")
+dofile(src .. "/veafEventHandler.lua")
 dofile(src .. "/dcsUnits.lua")
 dofile(src .. "/veafLive.lua")
 
@@ -100,6 +102,9 @@ function TestLive:setUp()
   coord.LOtoLL = function(point)
     return 42 + point.x / 100000, 41 + point.z / 100000, 0
   end
+  self.savedEvents = { callbacks = veafEventHandler.callbacks, mission = env.mission, remote = veafRemote }
+  veafEventHandler.callbacks = {}
+  veafLive.shotsListened = nil
   self.players = { [coalition.side.BLUE] = {}, [coalition.side.RED] = {} }
   self.groups = {}
   local players, groups = self.players, self.groups
@@ -133,6 +138,8 @@ function TestLive:setUp()
 end
 
 function TestLive:tearDown()
+  veafEventHandler.callbacks = self.savedEvents.callbacks
+  env.mission, veafRemote = self.savedEvents.mission, self.savedEvents.remote
   world.getAirbases = self.savedMap.getAirbases
   trigger.action.markToCoalition, trigger.action.removeMark = self.savedMap.mark, self.savedMap.remove
   coalition.getPlayers = self.saved.getPlayers
@@ -713,6 +720,204 @@ function TestLive:test_a_campaign_draws_no_note()
   veafLive.setProvider({})
   self:setNotes({ noteOf("1") })
   luaunit.assertEquals(#self.marks, 0)
+end
+
+-- ---------------------------------------------------------------------------
+-- The bullseye (FEAT-SITAC-LIVE-GAPS)
+-- ---------------------------------------------------------------------------
+
+--- A mission whose sides have a bullseye, in the mission table's own axes: `y` is the easting.
+local function missionWithBullseye()
+  return {
+    theatre = "Caucasus",
+    coalition = { blue = { bullseye = { x = 50000, y = 20000 } }, red = { bullseye = { x = -10000, y = 30000 } } },
+  }
+end
+
+function TestLive:test_each_sides_bullseye_goes_with_the_airfields_at_the_lease()
+  env.mission = missionWithBullseye()
+  veafLive.lease(60)
+  local sent = self:sentOf("campaignLiveAirfields")[1]
+  luaunit.assertAlmostEquals(sent.bullseye.blue.latitude, 42.5, 1e-9)
+  luaunit.assertAlmostEquals(sent.bullseye.blue.longitude, 41.2, 1e-9)
+  luaunit.assertAlmostEquals(sent.bullseye.red.latitude, 41.9, 1e-9)
+  luaunit.assertAlmostEquals(sent.bullseye.red.longitude, 41.3, 1e-9)
+end
+
+function TestLive:test_a_side_with_no_bullseye_is_left_out()
+  env.mission = { theatre = "Caucasus", coalition = { blue = { bullseye = { x = 0, y = 0 } }, red = {} } }
+  veafLive.lease(60)
+  local bullseye = self:sentOf("campaignLiveAirfields")[1].bullseye
+  luaunit.assertNotNil(bullseye.blue)
+  luaunit.assertNil(bullseye.red)
+end
+
+function TestLive:test_a_campaigns_live_feed_carries_no_bullseye()
+  env.mission = missionWithBullseye()
+  veafLive.setProvider({})
+  veafLive.lease(60)
+  luaunit.assertNil(self:sentOf("campaignLiveAirfields")[1].bullseye)
+end
+
+-- ---------------------------------------------------------------------------
+-- The weapons in flight (FEAT-SITAC-LIVE-GAPS)
+-- ---------------------------------------------------------------------------
+
+--- A DCS weapon in flight, going east at 300 m/s; `reads` counts how many times its place was asked.
+local function weaponOf(id, category, side)
+  local weapon = { id_ = id, alive = true, x = 50000, y = 6000, z = 0, reads = 0 }
+  function weapon:isExist()
+    return self.alive
+  end
+  function weapon:getPoint()
+    self.reads = self.reads + 1
+    return { x = self.x, y = self.y, z = self.z }
+  end
+  function weapon:getPosition()
+    return { p = { x = self.x, y = self.y, z = self.z }, x = { x = 0, y = 0, z = 1 } }
+  end
+  function weapon.getVelocity()
+    return { x = 0, y = 0, z = 300 }
+  end
+  function weapon.getDesc()
+    return { category = category or Weapon.Category.MISSILE, displayName = "AIM-120C" }
+  end
+  function weapon.getTypeName()
+    return "AIM_120C"
+  end
+  function weapon.getCoalition()
+    return side or coalition.side.BLUE
+  end
+  return weapon
+end
+
+local function fire(weapon, unitName, player)
+  local shooter = unitOf({ name = unitName or "Viper-1", type = "F-16C_50", player = player })
+  veafLive.onWeaponShot({ weapon = weapon, dcsInitiator = shooter })
+end
+
+--- The weapons of the last players' message.
+function TestLive:lastWeapons()
+  local sent = self:sentOf("campaignLivePlayers")
+  return sent[#sent].weapons
+end
+
+function TestLive:test_a_weapon_fired_while_the_map_is_watched_is_sent_until_it_ends()
+  veafLive.lease(60)
+  luaunit.assertEquals(self:lastWeapons(), {})
+  local missile = weaponOf(7)
+  fire(missile, "Viper-1", "Zip")
+  dcs_mocks.runScheduled(1)
+  local sent = self:lastWeapons()
+  luaunit.assertEquals(#sent, 1)
+  local first = sent[1]
+  luaunit.assertEquals(
+    { first.type, first.name, first.category, first.shooter, first.shooterType, first.side, first.count, first.altitude },
+    { "AIM_120C", "AIM-120C", "missile", "Zip", "F-16C_50", "blue", 1, 6000 }
+  )
+  luaunit.assertAlmostEquals(first.latitude, 42.5, 1e-9)
+  luaunit.assertAlmostEquals(first.heading, 90, 0.5)
+  luaunit.assertAlmostEquals(first.speed, 300, 1e-9)
+  missile.x = 60000
+  dcs_mocks.runScheduled(2)
+  luaunit.assertEquals(self:lastWeapons()[1].id, first.id)
+  luaunit.assertAlmostEquals(self:lastWeapons()[1].latitude, 42.6, 1e-9)
+  missile.alive = false
+  dcs_mocks.runScheduled(3)
+  luaunit.assertEquals(self:lastWeapons(), {})
+  luaunit.assertEquals(veafLive.weaponsInFlight, {})
+end
+
+function TestLive:test_both_sides_weapons_are_sent_the_bot_cuts_them()
+  veafLive.lease(60)
+  fire(weaponOf(7), "Viper-1", "Zip")
+  fire(weaponOf(8, nil, coalition.side.RED), "SA-6-1")
+  dcs_mocks.runScheduled(1)
+  local sent = self:lastWeapons()
+  luaunit.assertEquals({ sent[1].side, sent[2].side, sent[2].shooter }, { "blue", "red", "SA-6-1" })
+end
+
+function TestLive:test_nothing_is_followed_nor_polled_while_nobody_watches()
+  local before = weaponOf(7)
+  fire(before)
+  dcs_mocks.runScheduled(60)
+  luaunit.assertEquals({ #veafLive.weaponsInFlight, before.reads, #self.sent }, { 0, 0, 0 })
+  luaunit.assertNil(next(dcs_mocks.scheduledTasks))
+end
+
+function TestLive:test_the_weapons_are_forgotten_when_the_lease_runs_out()
+  veafLive.lease(5)
+  local missile = weaponOf(7)
+  fire(missile)
+  dcs_mocks.runScheduled(10)
+  luaunit.assertNil(veafLive.loop)
+  luaunit.assertEquals(veafLive.weaponsInFlight, {})
+  local reads = missile.reads
+  dcs_mocks.runScheduled(60)
+  luaunit.assertEquals(missile.reads, reads)
+  luaunit.assertNil(next(dcs_mocks.scheduledTasks))
+end
+
+function TestLive:test_the_weapons_followed_are_capped_and_one_that_ends_leaves_its_place()
+  veafLive.lease(60)
+  local fired = {}
+  for id = 1, veafLive.SHOTS.max_in_flight + 50 do
+    fired[id] = weaponOf(id)
+    fire(fired[id])
+  end
+  dcs_mocks.runScheduled(1)
+  luaunit.assertEquals(#self:lastWeapons(), veafLive.SHOTS.max_in_flight)
+  luaunit.assertEquals(fired[veafLive.SHOTS.max_in_flight + 1].reads, 0)
+  fired[1].alive = false
+  dcs_mocks.runScheduled(2)
+  fire(weaponOf(1000))
+  dcs_mocks.runScheduled(3)
+  luaunit.assertEquals(#self:lastWeapons(), veafLive.SHOTS.max_in_flight)
+end
+
+function TestLive:test_a_rocket_salvo_is_one_weapon_and_shells_are_none()
+  veafLive.lease(60)
+  for id = 1, 19 do
+    fire(weaponOf(id, Weapon.Category.ROCKET))
+  end
+  fire(weaponOf(20, Weapon.Category.SHELL))
+  fire(nil)
+  dcs_mocks.runScheduled(1)
+  local sent = self:lastWeapons()
+  luaunit.assertEquals({ #sent, sent[1].count, sent[1].category }, { 1, 19, "rocket" })
+end
+
+function TestLive:test_a_campaign_follows_its_own_weapons()
+  veafLive.setProvider({
+    weapons = function()
+      return { { id = 1, name = "the campaign's" } }
+    end,
+  })
+  veafLive.lease(60)
+  fire(weaponOf(7))
+  dcs_mocks.runScheduled(1)
+  luaunit.assertEquals(veafLive.weaponsInFlight, {})
+  luaunit.assertEquals(self:lastWeapons(), { { id = 1, name = "the campaign's" } })
+end
+
+function TestLive:test_a_shot_reaches_the_feed_through_the_event_handler_from_the_first_lease_once()
+  veafRemote = {
+    getRemoteUserFromUnit = function()
+      return nil
+    end,
+  }
+  luaunit.assertEquals(veafEventHandler.callbacks, {})
+  veafLive.lease(60)
+  veafLive.lease(60) -- renewed: not listened to twice
+  luaunit.assertEquals(#veafEventHandler.callbacks, 1)
+  veafEventHandler.eventHandler:onEvent({
+    id = world.event.S_EVENT_SHOT,
+    time = 0,
+    initiator = unitOf({ name = "Viper-1", type = "F-16C_50", player = "Zip" }),
+    weapon = weaponOf(7),
+  })
+  dcs_mocks.runScheduled(1)
+  luaunit.assertEquals({ #self:lastWeapons(), self:lastWeapons()[1].shooter }, { 1, "Zip" })
 end
 
 os.exit(luaunit.LuaUnit.run())

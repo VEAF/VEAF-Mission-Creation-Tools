@@ -49,6 +49,8 @@ It shows what happens live, and nothing else: no zones, no front, no convoys, no
 - the AI aircraft, the ground units and the ships of your side;
 - the enemy units your side's radars detect;
 - the airfields your side holds (see [Airfields](#airfields));
+- the weapons your side fired that are still flying (see [Weapons in flight](../../pilot/map-controller.en.md#weapons));
+- your side's bullseye;
 - the control zones and the tactical notes of your side's controllers.
 
 Your side is the one of your slot (see [The map's side](#map-side)).
@@ -175,7 +177,7 @@ The possible layers:
 | Convoys, Supply | [Convoys](#convoys), and the Supply panel |
 | Units, Enemy aircraft, Threats | [Units](#units), [Threats](#threats) |
 | Losses | [Losses](#losses) |
-| Weapons in flight | on a campaign, in real time: your side's, or all of them for the game master (see [Weapons in flight and impacts](../../pilot/map-controller.en.md#weapons)) |
+| Weapons in flight | in real time: your side's, or all of them for the game master (see [Weapons in flight and impacts](../../pilot/map-controller.en.md#weapons)) |
 | Impacts | on a campaign, for the game master (see [Weapons in flight and impacts](../../pilot/map-controller.en.md#weapons)) |
 | Support, Players, Ejected pilots, Missions, Bullseye | [Support, players, ejected pilots](#support-players) |
 | Control zones, Tactical notes | drawn by the controllers (see [Control zones](../../pilot/map-controller.en.md#control-zones) and [Tactical notes](../../pilot/map-controller.en.md#notes)) |
@@ -292,6 +294,7 @@ In the pilot and game master views, the **Pertes** layer shows the destroyed uni
 The living units stay drawn above them.
 The pilot sees their side's losses and the enemy losses their side knows of: those of a zone **detected** right now, and those a player of their side destroyed.
 So an enemy wreck shows where the living unit would have shown: a zone that is only informed shows none.
+An enemy convoy vehicle that was detected when it died, by a low pass or by a radar, leaves a wreck that shows until the end of the mission, even when an AI destroyed it.
 The game master sees them all; the visitor sees none.
 
 Hovering gives the unit's type and the word "Détruit".
@@ -315,7 +318,7 @@ The map of a copy, in the save history, has no slider: it shows all the copy's l
 - **Players in flight**: an aircraft in their side's colour, with their name, their aircraft and their altitude. The pilot who talks on the radio gets a green halo with a microphone, red on the guard (see [Radio from the map](#radio)).
 - **Ejected pilots**: a parachute at their position, with their name and their altitude.
 - **Missions**: the icon of the mission's kind and its reward, next to the target zone.
-- **Bullseye**: each side's bullseye.
+- **Bullseye**: each side's bullseye; on a server's map, your side's, and both for the game master.
 
 ### Airfields {#airfields}
 

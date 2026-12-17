@@ -149,7 +149,7 @@ luaunit.assertIsTrue(ok, err)
 | `test_veafCacheManager.lua` | Cache get/set/invalidate |
 | `test_veafScheduler.lua` | Planificateur sur le timer natif : répétition, heure d'arrêt, tâche en échec |
 | `test_skynetIadsUtils.lua` | Planificateur interne du Skynet vendorisé : une première exécution déjà passée est armée pour le tick suivant, répétition, heure d'arrêt et annulation inchangées |
-| `test_veafLive.lua` | Flux temps réel d'une mission sans campagne : bail, joueurs, avions IA, passes au sol par lots, action du site, camp des aérodromes, notes tactiques redessinées au chargement |
+| `test_veafLive.lua` | Flux temps réel d'une mission sans campagne : bail, joueurs, avions IA, passes au sol par lots, action du site, camp des aérodromes, bullseye, armes en vol et leur plafond, notes tactiques redessinées au chargement |
 | `test_veafLive_websiteCommands.lua` | Commandes du site dans une mission sans campagne, par le vrai interpréteur : une réponse à chaque demande, refus d'un paramètre illisible |
 | `test_veafMath.lua` | Conversions d'unités, vecteurs, formes de coordonnées, copie profonde |
 | `test_veafGeo.lua` | Rendu texte des coordonnées, zones, positions moyennes, polygones |

@@ -588,6 +588,7 @@ A convoy or aircraft wreck stays only until the end of the running mission: the 
 
 `detected` is true for a loss of the players' side.
 For a loss of the enemy side, it is true when its zone is **detected** at the time of the save (a wreck shows where the living unit would have shown: a zone that is only informed shows none), or when a player of the players' side destroyed it: they know what they hit.
+It is also true for a convoy vehicle the players' side was detecting when it died, by a low pass or by a radar: it stays true until the end of the mission, even after the ten minutes of the low pass.
 It is false otherwise, for example an enemy unit an AI destroyed in a zone the players do not see.
 
 Which view sees it, as the bot filters it: the **game master** (`full`) sees every loss; the **pilot** (`advanced`) sees only those with `detected = true`; the **public** view carries no `losses`.
@@ -712,6 +713,7 @@ The messages sent to the bot, through `dcsbot.sendBotTable`:
 |---|---|
 | `campaignLivePlayers` | `time`, `started` (when the mission run started, in real time), `side` (the players' side; absent outside a campaign, where both sides play), `players`: the shape of `players` in the `sitac` block (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`, `pressure_altitude`), plus `name` (the unit), `heading` (degrees from the true north) and `speed` (ground speed, m/s), `callsign` and `spawnedAt` as in the block, and `objectId`, the aircraft's DCS object id, the one SRS gives its clients as `unitId`; a players' side aircraft also carries `fuel` (its internal fuel, a fraction of a full internal tank, above 1 with external tanks) and `weapons` (a list of `{ name, count, kind }`, `kind` one of `missile`, `rocket`, `bomb`, `torpedo`, guns left out; an empty list when it carries nothing), never an enemy one; `aircraft`: the enemy AI aircraft in flight, each [an enemy aircraft record](#sitac-aircraft) with its `name`; `weapons` (the message's own, not a player's): the missiles, bombs and rocket salvos in flight, each with `id` (the same through its flight), `latitude`, `longitude`, `altitude`, `heading` (degrees from the true north), `speed` (m/s), and `type`, `name`, `category`, `shooter`, `shooterType`, `side` and `count` as in [an impact](#sitac-impacts) |
 | `campaignLiveUnits` | `time`, `pass` (the pass number), `first` (rank of the batch's first unit in the pass), `count`, `total` (units in the pass), `last` (true on the batch that ends the pass), `units`: the shape of `units` in the `sitac` block, plus `name`; no aircraft (they go with `campaignLivePlayers`) |
+| `campaignLiveAirfields` | `time`, `airfields`: a list of `{ id, name, side }`, the side that holds each airfield; outside a campaign, also `bullseye`: each side's, in the shape of the `sitac` block. It is sent when the lease opens, at each renewal and each time an airfield changes hands |
 | `campaignRefresh` | `time`, `captures`: the list of `{ zone, side }` the save just written holds |
 
 ## Sleeping zones {#dormancy}

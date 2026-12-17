@@ -31,7 +31,7 @@ Ce que chacun peut faire, avec son profil :
 | Notes tactiques, sur la carte d'un serveur | lecture | oui | oui |
 | Obus éclairants, tir d'artillerie | non | non | oui |
 | Tâches, sur une campagne | non | non | oui |
-| Armes en vol, sur une campagne | celles de son camp | celles de son camp | toutes |
+| Armes en vol | celles de son camp | celles de son camp | toutes |
 | Impacts, sur une campagne | non | non | oui |
 | Ennemis non détectés | non | non | oui |
 
@@ -142,7 +142,7 @@ En milles nautiques, l'altitude est un niveau de vol (`FL200`) : celui que le pi
 La mission le calcule avec la pression et la température du jour.
 Une mission construite avec une version plus ancienne de VMCT ne l'envoie pas : le niveau est alors l'altitude au-dessus de la mer, avec un écart d'environ 300 pieds pour 10 hPa.
 En kilomètres, l'altitude est en mètres au-dessus de la mer.
-Sur une campagne, elle donne aussi sa position par rapport au bullseye de votre camp.
+Elle donne aussi sa position par rapport au bullseye de votre camp.
 
 | Bouton | Effet |
 |---|---|
@@ -228,7 +228,8 @@ Vers un symbole au sol, elle donne le temps de vol jusqu'à lui : « arrivée da
 
 - Entre deux symboles que la carte affiche : avions, unités au sol, navires, aérodromes, repères.
 - Sur la carte d'un serveur : aussi les notes tactiques.
-- Sur une campagne : aussi les zones de la campagne et le bullseye de votre camp.
+- Le bullseye de votre camp.
+- Sur une campagne : aussi les zones de la campagne.
 
 Un symbole masqué ne se prend pas : cochez sa couche, ou zoomez jusqu'à le voir.
 
@@ -243,7 +244,8 @@ Si vous supprimez un repère ou une note, sa ligne s'efface tout de suite.
 Pour effacer une ligne vous-même, utilisez la fiche radar de l'avion ou l'onglet **BRAA** du panneau Radar.
 
 **Le bullseye sous la souris.**
-Sur une campagne, quand le radar est allumé, la barre du bas donne aussi la position de la souris depuis le bullseye de votre camp : « B 037/42 NM ».
+Quand le radar est allumé, la barre du bas donne aussi la position de la souris depuis le bullseye de votre camp : « B 037/42 NM ».
+Sur la carte d'un serveur, le bullseye vient de la mission en cours (voir [ci-dessous](#server-weapons-bullseye)).
 
 ## Remplir une fiche de contact {#contact-cards}
 
@@ -425,8 +427,7 @@ Celui qui modifie une note en devient l'auteur affiché.
 
 ## Voir les armes en vol et les impacts {#weapons}
 
-Sur une campagne, deux couches montrent les tirs.
-La mission d'un serveur sans campagne n'envoie pas ses armes : sa carte n'a pas ces couches.
+Deux couches montrent les tirs : **Armes en vol**, sur toutes les cartes, et **Impacts**, sur une campagne seulement.
 
 - **Armes en vol** : chaque missile, bombe ou salve de roquettes, dans la couleur du tireur, avec une courte traînée.
   Le temps réel doit être allumé.
@@ -443,6 +444,18 @@ Quand elle touche quelque chose, son impact apparaît avec le nom « Arme inconn
 !!! warning "Un missile ennemi ne s'affiche pas"
     Un pilote et un contrôleur ne voient jamais une arme ennemie, même quand elle les vise.
     Elle trahirait un tireur que personne n'a détecté.
+
+### Sur la carte d'un serveur {#server-weapons-bullseye}
+
+Une mission sans campagne envoie aussi ses armes en vol et le bullseye de chaque camp.
+
+- Vous voyez le bullseye de votre camp ; le game master voit ceux des deux camps.
+- Une arme tirée avant que quelqu'un ouvre la carte n'apparaît pas : la mission ne suit les tirs que si quelqu'un regarde.
+- La mission suit 100 armes à la fois au plus. Une salve de roquettes compte pour une.
+- Il n'y a pas d'impacts.
+
+La couche **Armes en vol** n'est dans la liste des couches que si une arme vole en ce moment.
+Pas de couche **Bullseye** ? Soit la mission a été construite avec une version de VMCT trop ancienne, et il faut la reconstruire, soit le serveur fait tourner une campagne : le bullseye est alors sur la carte de la campagne.
 
 ## En plus pour le game master {#game-master}
 

@@ -62,6 +62,8 @@ What the map costs the mission:
 - With nobody watching the map, nothing: the mission sends nothing until the website asks for the live feed.
 - While someone watches, the mission reads the players every second, and the ground units in batches of 50 every tenth of a second.
   Measured on the Caucasus Open Training, worst case (810 ground units and ships, 60 players): about 6 ms of Lua per second, in slices of 1 ms at most.
+- It also follows the missiles, bombs and rocket salvos fired meanwhile, 100 at a time at most.
+  Measured outside DCS, with 100 weapons in flight: under 0.5 ms of Lua per second, not counting the time DCS takes to answer.
 - The mission stops by itself a minute after the last tab is closed.
 
 A [persistent campaign](PERSISTENT_CAMPAIGN.en.md#realtime) shows more: the zones, the front line, the convoys, the economy and the save history.

@@ -5126,20 +5126,8 @@ local function movedOrbit(name)
   return { pattern = moved.pattern, altitude = moved.altitude, speed = moved.speed, points = points }
 end
 
---- The bullseye of each side the mission declares one for, as `{ latitude, longitude }` (the mission table's vec2:
---- its `y` is the runtime `z`). A side with none is left out.
---- @return table `{ blue = ..., red = ... }`
-function veafCampaign.sitacBullseye()
-  local bullseye = {}
-  for side in pairs(veafCampaign.SIDES) do
-    local vec2 = veaf.getBullseye and veaf.getBullseye(side)
-    if type(vec2) == "table" and vec2.x and vec2.y then
-      local latitude, longitude = coord.LOtoLL({ x = vec2.x, y = 0, z = vec2.y })
-      bullseye[side] = { latitude = latitude, longitude = longitude }
-    end
-  end
-  return bullseye
-end
+--- The bullseye of each side the mission declares one for (`veafLive.bullseye`).
+veafCampaign.sitacBullseye = veafLive.bullseye
 
 --- The players' side's AWACS and tankers the SUPPORT module holds (FIX-CAMPAIGN-THIRD-SERVER-FLIGHT 06): where each
 --- flies now, its kind, frequency (MHz) and TACAN; one that is gone is listed by its name, `alive = false`. A flying
@@ -5504,7 +5492,8 @@ end
 --- Each with `at` (mission time), `time` (real time, `wallClock`, kept in a garrison record as `diedAt`) and `by` (a
 --- player's name, or `ai`) when known. `detected` is true for the players' side;
 --- for the enemy side, when its zone is detected now (`isDetected`: a wreck shows where the living unit would have shown,
---- David, 2026-12-13) or a player of the players' side destroyed it. A garrison unit brought back is alive again, and
+--- David, 2026-12-13), when a convoy's vehicle was detected as it died (`convoyVehicleDetected`, for the rest of the
+--- mission: the convoy moved on, David, 2026-12-17) or when a player of the players' side destroyed it. A garrison unit brought back is alive again, and
 --- drops out. The reader (the bot) filters by access level.
 --- @return table a list
 function veafCampaign.sitacLosses()
@@ -5512,7 +5501,7 @@ function veafCampaign.sitacLosses()
   local own = veafCampaign.playerSide()
   local function add(loss, zone)
     local killer = veafCampaign.lossKillers[loss.name]
-    local detected = loss.side == own or (killer ~= nil and killer.ours) or (zone ~= nil and veafCampaign.isDetected(zone))
+    local detected = loss.side == own or loss.detected or (killer ~= nil and killer.ours) or (zone ~= nil and veafCampaign.isDetected(zone))
     local lat, lon = coord.LOtoLL({ x = loss.x, y = 0, z = loss.z })
     table.insert(losses, {
       side = loss.side,
@@ -7317,23 +7306,7 @@ function veafCampaign.playerUnitOf(event)
 end
 
 --- Ask a DCS object one of its methods, under pcall: a dead object may no longer answer.
---- @return any the answer, or nil
-local function ask(object, method)
-  if type(object) ~= "table" then
-    return nil
-  end
-  local ok, call = pcall(function()
-    return object[method]
-  end)
-  if not ok or type(call) ~= "function" then
-    return nil
-  end
-  local answered, value = pcall(call, object)
-  if answered then
-    return value
-  end
-  return nil
-end
+local ask = veafLive.ask
 
 --- What the campaign's own records say of a unit, by its name: a garrison unit (`unitIndex`, its zone's owner), an
 --- assault convoy (`convoys`, by its group) or a campaign aircraft (veafCampaignOps' flights). A kill's target is
@@ -7466,6 +7439,21 @@ local function convoyOfVehicle(name, object)
   return nil
 end
 
+--- Whether the players' side saw an enemy convoy's vehicle as it died (FEAT-SITAC-LIVE-GAPS): the convoy detected by a
+--- low pass, or the vehicle seen by a radar. The radars were last asked by the live feed, or by the save when nobody
+--- watches: that pass is what the map showed, and it counts up to a save's interval. None is made now: it would not give
+--- a dead vehicle, and would replace the pass that saw the next one, destroyed by the same bomb.
+--- @param record table the convoy
+--- @param name string the vehicle's name
+--- @return boolean
+local function convoyVehicleDetected(record, name)
+  if veafCampaign.isDetected(record) then
+    return true
+  end
+  local last = veafCampaign.radarDetection
+  return last ~= nil and last.names[name] == true and timer.getTime() - last.at <= veafCampaign.writeInterval()
+end
+
 --- Record the death of a convoy vehicle or of an enemy AI aircraft in the running mission's losses
 --- (FEAT-CAMPAIGN-SITAC-LOSSES 01). A garrison unit has its record; any other unit, a human's aircraft, a support aircraft
 --- (the `support` list has them), a unit of the players' side's aircraft, is left out, as is a death with no place.
@@ -7483,6 +7471,7 @@ function veafCampaign.recordMissionLoss(event, name)
   if record then
     loss = { side = record.side, kind = "convoy", group = record.name, zone = record.to }
     loss.type = typeName or data.unitType or ask(object, "getTypeName")
+    loss.detected = record.side ~= veafCampaign.playerSide() and convoyVehicleDetected(record, name)
   else
     local category = data.unitCategory
     local desc = ask(object, "getDesc")
@@ -7577,10 +7566,6 @@ end
 -- Weapons in flight and their impacts (FEAT-CAMPAIGN-SITAC-WEAPONS 01)
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
---- The weapon categories the mission follows, by DCS's `Weapon.Category`: shells (and guns, which raise no
---- S_EVENT_SHOT) and torpedoes are left out.
-local FOLLOWED_WEAPONS = { [1] = "missile", [2] = "rocket", [3] = "bomb" }
-
 --- The weapons in flight the mission follows, a list of `{ id, object, keys, type, name, category, shooter, shooterName,
 --- shooterType, side, count, firedAt, lastShotAt, point, target, named }`: `object` the DCS weapon (a salvo's first rocket),
 --- `point` where it was last seen, `target` what it hit when an S_EVENT_HIT said so, `named` true when that hit gave the
@@ -7631,32 +7616,7 @@ veafCampaign.recentImpacts = {}
 --- When each unit last fired its gun, by unit name: `{ at, firing }`, mission seconds.
 veafCampaign.gunFire = {}
 
---- What identifies a DCS weapon from one event to the next: its object id, the object itself when DCS gives none.
-local function weaponKey(weapon)
-  if type(weapon) ~= "table" then
-    return nil
-  end
-  return weapon.id_ or weapon
-end
-
---- A coalition number as the sitac names it, `blue` or `red`; nil for neutral or unknown.
-local function sideNameOf(coalitionId)
-  for name, id in pairs(veafCampaign.SIDES) do
-    if id == coalitionId then
-      return name
-    end
-  end
-  return nil
-end
-
---- The DCS weapon of a followed one, if it still exists, and where it is now.
---- @return table|nil the point
-local function weaponPoint(tracked)
-  if not ask(tracked.object, "isExist") then
-    return nil
-  end
-  return pointOf(tracked.object)
-end
+local weaponKey, weaponPoint, sideNameOf = veafLive.weaponKey, veafLive.weaponPoint, veafLive.sideNameOf
 
 --- Record where a followed weapon ended: its last position, or the one it had when it hit.
 --- @param tracked table a `weaponsInFlight` entry
@@ -7746,73 +7706,24 @@ local function weaponTick(loop)
   veafScheduler.scheduleFunction(weaponTick, { loop }, timer.getTime() + veafCampaign.setting("shots", "poll_seconds"))
 end
 
---- A rocket's salvo: the followed rocket the same shooter fired less than `shots.salvo_seconds` before it.
-local function salvoOf(shooterName, now)
-  if shooterName == nil then
-    return nil
-  end
-  local window = veafCampaign.setting("shots", "salvo_seconds")
-  for index = #veafCampaign.weaponsInFlight, 1, -1 do
-    local tracked = veafCampaign.weaponsInFlight[index]
-    if tracked.category == "rocket" and tracked.shooterName == shooterName and now - tracked.lastShotAt <= window then
-      return tracked
-    end
-  end
-  return nil
-end
-
---- A weapon fired (S_EVENT_SHOT): follow a missile, a bomb or a rocket salvo until it ends. A rocket the same shooter fires
---- within `shots.salvo_seconds` of the previous one joins its salvo, one object for a whole pod. Beyond
---- `shots.max_in_flight` weapons in flight, a new one is not followed: a burst costs no more than that.
+--- A weapon fired (S_EVENT_SHOT): follow a missile, a bomb or a rocket salvo until it ends (`veafLive.followWeapon`),
+--- within `shots.max_in_flight` weapons in flight. Each of its keys leads to it, for the hits.
 --- @param event table as veafEventHandler hands it over: `weapon` the DCS weapon, `dcsInitiator` the shooter
 function veafCampaign.onWeaponShot(event)
-  local weapon = event and event.weapon
-  local desc = ask(weapon, "getDesc")
-  local category = type(desc) == "table" and FOLLOWED_WEAPONS[desc.category] or nil
-  local key = weaponKey(weapon)
-  if not category or key == nil then
+  local tracked = veafLive.followWeapon(veafCampaign, event, function(name)
+    return veafCampaign.setting("shots", name)
+  end)
+  if not tracked then
     return
   end
-  local shooter = event.dcsInitiator
-  local shooterName = ask(shooter, "getName")
-  local now = timer.getTime()
-  local salvo = category == "rocket" and salvoOf(shooterName, now) or nil
-  if salvo then
-    salvo.count, salvo.lastShotAt = salvo.count + 1, now
-    table.insert(salvo.keys, key)
-    veafCampaign.weaponIndex[key] = salvo
-    return
-  end
-  if #veafCampaign.weaponsInFlight >= veafCampaign.setting("shots", "max_in_flight") then
-    return
-  end
-  local point = pointOf(weapon)
-  if not point then
-    return
-  end
-  veafCampaign.weaponSeq = veafCampaign.weaponSeq + 1
-  local tracked = {
-    id = veafCampaign.weaponSeq,
-    object = weapon,
-    keys = { key },
-    type = ask(weapon, "getTypeName"),
-    name = desc.displayName,
-    category = category,
-    shooter = ask(shooter, "getPlayerName") or shooterName,
-    shooterName = shooterName,
-    shooterType = ask(shooter, "getTypeName"),
-    side = sideNameOf(ask(weapon, "getCoalition") or ask(shooter, "getCoalition")),
-    count = 1,
-    firedAt = now,
-    lastShotAt = now,
-    point = point,
-  }
-  table.insert(veafCampaign.weaponsInFlight, tracked)
+  local key = weaponKey(event.weapon)
+  tracked.keys = tracked.keys or {}
+  table.insert(tracked.keys, key)
   veafCampaign.weaponIndex[key] = tracked
   if not veafCampaign.weaponLoop then
     local loop = {}
     veafCampaign.weaponLoop = loop
-    veafScheduler.scheduleFunction(weaponTick, { loop }, now + veafCampaign.setting("shots", "poll_seconds"))
+    veafScheduler.scheduleFunction(weaponTick, { loop }, timer.getTime() + veafCampaign.setting("shots", "poll_seconds"))
   end
 end
 
@@ -7947,33 +7858,11 @@ function veafCampaign.onWeaponHit(event)
   tracked.point = pointOf(event.weapon) or pointOf(event.dcsTarget) or tracked.point
 end
 
---- The weapons in flight, as the live feed sends them with the players' aircraft: the `players` position shape
---- (`latitude`, `longitude`, `altitude`), `heading` (degrees true) and `speed` (m/s), plus `id` (the same through the
---- weapon's flight), `type` (DCS's), `name` (its display name), `category` (`missile`, `rocket` or `bomb`), `shooter` (the
---- player's name, else the unit's), `shooterType`, `side` and `count` (a salvo's rockets).
+--- The weapons in flight, as the live feed sends them with the players' aircraft (`veafLive.weaponEntries`). One gone
+--- stays followed until the next poll makes it an impact.
 --- @return table a list
 function veafCampaign.liveWeapons()
-  local weapons = {}
-  for _, tracked in ipairs(veafCampaign.weaponsInFlight) do
-    local point = weaponPoint(tracked)
-    if point then
-      local entry = placed({
-        id = tracked.id,
-        type = tracked.type,
-        name = tracked.name,
-        category = tracked.category,
-        shooter = tracked.shooter,
-        shooterType = tracked.shooterType,
-        side = tracked.side,
-        count = tracked.count,
-      }, point)
-      local heading
-      heading, entry.speed = motionOf(tracked.object)
-      entry.heading = trueHeadingOf(point, heading)
-      table.insert(weapons, entry)
-    end
-  end
-  return weapons
+  return (veafLive.weaponEntries(veafCampaign.weaponsInFlight))
 end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------

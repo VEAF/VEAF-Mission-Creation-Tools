@@ -6,6 +6,10 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
+### [FEAT-SITAC-LIVE-GAPS](FEAT-SITAC-LIVE-GAPS/PRD.md) · 🧑
+
+Three things the map missed: the wrecks of a detected convoy that an AI destroyed, and, on a server with no campaign, the bullseye and the weapons in flight. Asked by David (2026-12-17). Coded in the mission, the bot and the site; waiting for the merge, the deployment, and the checks in game (R65).
+
 ### [FEAT-SITAC-CARD-COMMON-SETTINGS](FEAT-SITAC-CARD-COMMON-SETTINGS/PRD.md) · 🧑
 
 A controller sets the report distance, the coordinate format and the report circle of all the contact cards at once, for the aircraft on the map and those that arrive later. The setting is their own, in their browser; a card set by hand keeps its value. Decided by David and deployed on 2026-12-17 (VEAF/website-2026#323); waiting for his check on a live server.

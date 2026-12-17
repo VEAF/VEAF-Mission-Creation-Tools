@@ -1,6 +1,6 @@
 # FEAT-SITAC-LIVE-GAPS — what the map still misses: a convoy's wrecks, the bullseye and the weapons outside a campaign
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 
 Asked by David on 2026-12-17: « les épaves + bullseye et armes hors campagne ».
 
@@ -27,3 +27,6 @@ Asked by David on 2026-12-17: « les épaves + bullseye et armes hors campagne �
 | 03 | [The site and the documentation](tickets/03-site-doc.md) | `VEAF/website-2026`, VMCT |
 
 Starts after PERF-SITAC-MAP-RENDERING: both change how the site draws. The Open Trainings are rebuilt once it is merged.
+
+Waiting for: the merge and the deployment of the three parts, then the checks in game of `DCS-SESSION-TODO.md` R65.
+The three parts work in any order: a mission, a bot or a site that does not know the weapons or the bullseye leaves the map as it was.

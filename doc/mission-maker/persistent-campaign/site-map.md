@@ -49,6 +49,8 @@ Elle montre le direct, et rien d'autre : pas de zones, pas de front, pas de conv
 - les avions IA, les unités au sol et les navires de votre camp ;
 - les unités ennemies que les radars de votre camp détectent ;
 - les aérodromes que tient votre camp (voir [Les aérodromes](#airfields)) ;
+- les armes que votre camp a tirées et qui volent encore (voir [Les armes en vol](../../pilot/map-controller.md#weapons)) ;
+- le bullseye de votre camp ;
 - les zones de contrôle et les notes tactiques des contrôleurs de votre camp.
 
 Votre camp est celui de votre slot (voir [Le camp de la carte](#map-side)).
@@ -175,7 +177,7 @@ Les couches possibles :
 | Convois, Ravitaillement | [Les convois](#convoys), et le panneau Ravitaillement |
 | Unités, Avions ennemis, Menaces | [Les unités](#units), [Les menaces](#threats) |
 | Pertes | [Les pertes](#losses) |
-| Armes en vol | sur une campagne, en temps réel : celles de votre camp, ou toutes pour le game master (voir [Les armes en vol et les impacts](../../pilot/map-controller.md#weapons)) |
+| Armes en vol | en temps réel : celles de votre camp, ou toutes pour le game master (voir [Les armes en vol et les impacts](../../pilot/map-controller.md#weapons)) |
 | Impacts | sur une campagne, pour le game master (voir [Les armes en vol et les impacts](../../pilot/map-controller.md#weapons)) |
 | Soutien, Joueurs, Pilotes éjectés, Missions, Bullseye | [Le soutien, les joueurs, les éjectés](#support-players) |
 | Zones de contrôle, Notes tactiques | tracées par les contrôleurs (voir [Les zones de contrôle](../../pilot/map-controller.md#control-zones) et [Les notes tactiques](../../pilot/map-controller.md#notes)) |
@@ -292,6 +294,7 @@ En vue pilote et game master, la couche **Pertes** montre les unités détruites
 Les unités vivantes restent dessinées par-dessus.
 Le pilote voit les pertes de son camp et les pertes ennemies que son camp connaît : celles d'une zone **détectée** en ce moment, et celles qu'un joueur de son camp a détruites.
 Une carcasse ennemie se montre donc là où l'unité vivante se serait montrée : une zone seulement renseignée n'en montre aucune.
+Un véhicule de convoi ennemi détecté au moment de sa mort, par un survol ou par un radar, laisse une carcasse visible jusqu'à la fin de la mission, même quand une IA l'a détruit.
 Le game master les voit toutes ; le visiteur n'en voit aucune.
 
 Le survol donne le type de l'unité et la mention « Détruit ».
@@ -315,7 +318,7 @@ La carte d'une copie, dans l'historique des sauvegardes, n'a pas de curseur : el
 - **Joueurs en vol** : un avion dans la couleur de leur camp, avec leur nom, leur appareil et leur altitude. Le pilote qui parle à la radio s'entoure d'un halo vert avec un micro, rouge sur la garde (voir [La radio depuis la carte](#radio)).
 - **Pilotes éjectés** : un parachute à leur position, avec leur nom et leur altitude.
 - **Missions** : l'icône de la sorte de mission et sa récompense, à côté de la zone visée.
-- **Bullseye** : le bullseye de chaque camp.
+- **Bullseye** : le bullseye de chaque camp ; sur la carte d'un serveur, celui de votre camp, et les deux pour le game master.
 
 ### Les aérodromes {#airfields}
 

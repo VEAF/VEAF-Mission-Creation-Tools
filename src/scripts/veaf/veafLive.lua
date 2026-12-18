@@ -1135,16 +1135,24 @@ end
 
 --- Send the weather (`campaignLiveWeather`) when the bot waits for it, outside a campaign (a campaign's map has its
 --- weather in its `sitac` block): the message read before, else a few more airfields of the reading. A mission without
---- `veafWeather` sends nothing.
+--- `veafWeather` sends nothing; a campaign that starts during a reading drops it. A message without the mission's
+--- weather is sent but not kept, so the next bot that asks gets a new reading.
 --- @param now number the mission time
 local function sendWeather(now)
-  if not veafLive.weatherWanted or veafLive.activeProvider() ~= nil or not (veafWeather and veafWeather.sitacWeather) then
+  if veafLive.activeProvider() ~= nil then
+    veafLive.weatherWanted, veafLive.weatherReading = false, nil
     return
   end
-  veafLive.weatherMessage = veafLive.weatherMessage or readWeather(now)
-  if veafLive.weatherMessage then
+  if not veafLive.weatherWanted or not (veafWeather and veafWeather.sitacWeather) then
+    return
+  end
+  local message = veafLive.weatherMessage or readWeather(now)
+  if message then
     veafLive.weatherWanted = false
-    veafLive.sendToBot(veafLive.weatherMessage)
+    if message.weather ~= nil then
+      veafLive.weatherMessage = message
+    end
+    veafLive.sendToBot(message)
   end
 end
 
@@ -1166,8 +1174,8 @@ local function playersMessage(now)
   }
 end
 
---- One tick of the feed: the players when due, a pass started when due, a batch of the pass under way; then the next
---- tick, or the end of the loop once the lease ran out.
+--- One tick of the feed: the players when due, a pass started when due, a batch of the pass under way, the weather
+--- when the bot waits for it (a few airfields a tick); then the next tick, or the end of the loop once the lease ran out.
 local function tick(loop)
   if veafLive.loop ~= loop then
     return

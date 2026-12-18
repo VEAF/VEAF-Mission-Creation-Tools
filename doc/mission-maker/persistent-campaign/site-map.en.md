@@ -481,7 +481,7 @@ In each panel, a click on a line centres the map on the object.
 
 On a server's map, only Pilots, Notes, Marks, Weather and Radar remain.
 
-**The Weather panel** is open to every profile.
+**The Weather panel** is open to every profile on a campaign's map.
 It gives what the mission's ATIS would say at a point at sea level:
 
 - the ground wind, where it blows from, in **magnetic** degrees ("270°M / 12 kt (6 m/s)"), or "Calm";
@@ -496,10 +496,15 @@ Until the mission has written its weather, the panel says "The mission gives no 
 
 On a server's map, the weather comes from the running mission, with the same figures as `/atis` in game:
 
-- It takes a mission built with a recent version of VMCT. An older mission gives no weather: the panel says so, and an airfield's card has no weather lines. Rebuild the mission.
-- The mission reads its weather once, when someone first opens the map. It never reads it again: DCS's static weather does not change.
-- So DCS's dynamic weather is not followed: the map keeps the figures of that first reading. In game, ask the ATIS.
-- It comes with real time: everyone who has it sees the weather, for every airfield shown, whatever its side. A visitor, who has no real time, does not.
+- It takes a mission built with a recent version of VMCT.
+  An older mission gives no weather: the panel says so, and an airfield's card has no weather lines.
+  Rebuild the mission.
+- The mission reads its weather once, when someone first opens the map.
+  It never reads it again: DCS's static weather does not change.
+- So DCS's dynamic weather is not followed: the map keeps the figures of that first reading.
+  In game, ask the ATIS.
+- It comes with real time: everyone who has it sees the weather, for every airfield shown, whatever its side.
+  A visitor, who has no real time, does not.
 
 **The ranking** orders the pilots by points; pilots with equal points share a rank.
 The columns give their kills by category (planes, helos, SAM, ground, infantry, ships, buildings, deliveries) and their deaths.

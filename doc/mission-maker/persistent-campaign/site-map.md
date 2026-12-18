@@ -481,7 +481,7 @@ Dans chaque panneau, un clic sur une ligne centre la carte sur l'objet.
 
 Sur la carte d'un serveur, il ne reste que Pilotes, Notes, Repères, Météo et Radar.
 
-**Le panneau Météo** est ouvert à tous les profils.
+**Le panneau Météo** est ouvert à tous les profils sur la carte d'une campagne.
 Il donne ce que l'ATIS de la mission dirait en un point au niveau de la mer :
 
 - le vent au sol, d'où il vient, en degrés **magnétiques** (« 270°M / 12 kt (6 m/s) »), ou « Calme » ;
@@ -496,10 +496,15 @@ Tant que la mission n'a pas écrit sa météo, le panneau dit « La mission ne d
 
 Sur la carte d'un serveur, la météo vient de la mission en cours, avec les mêmes valeurs que `/atis` en jeu :
 
-- Il faut une mission construite avec une version récente de VMCT. Une mission plus ancienne ne donne pas de météo : le panneau le dit, et la fiche d'un aérodrome n'a pas de lignes de météo. Reconstruisez la mission.
-- La mission lit sa météo une seule fois, quand quelqu'un ouvre la carte pour la première fois. Elle ne la relit plus : la météo statique de DCS ne change pas.
-- La météo dynamique de DCS n'est donc pas suivie : la carte garde les valeurs de cette première lecture. En jeu, demandez l'ATIS.
-- Elle arrive avec le temps réel : tous ceux qui l'ont la voient, pour tous les aérodromes affichés, quel que soit leur camp. Un visiteur, qui n'a pas le temps réel, ne la voit pas.
+- Il faut une mission construite avec une version récente de VMCT.
+  Une mission plus ancienne ne donne pas de météo : le panneau le dit, et la fiche d'un aérodrome n'a pas de lignes de météo.
+  Reconstruisez la mission.
+- La mission lit sa météo une seule fois, quand quelqu'un ouvre la carte pour la première fois.
+  Elle ne la relit plus : la météo statique de DCS ne change pas.
+- La météo dynamique de DCS n'est donc pas suivie : la carte garde les valeurs de cette première lecture.
+  En jeu, demandez l'ATIS.
+- Elle arrive avec le temps réel : tous ceux qui l'ont la voient, pour tous les aérodromes affichés, quel que soit leur camp.
+  Un visiteur, qui n'a pas le temps réel, ne la voit pas.
 
 **Le classement** range les pilotes par points ; à égalité de points, ils partagent le même rang.
 Les colonnes donnent leurs victoires par catégorie (avions, hélicos, SAM, sol, infanterie, navires, bâtiments, livraisons) et leurs morts.

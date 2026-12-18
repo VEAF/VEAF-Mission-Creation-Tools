@@ -106,6 +106,9 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   The campaign learnt those names at its next read of the convoy only: a vehicle killed before had no convoy, so no loss and no wreck (one loss of six missing in a test on 2026-12-17).
   `veafGroundAI.onConvoyRespawn` now tells the campaign in the frame of the split and of the merge.
   A mission gets the change when it is rebuilt.
+- **Players are told when a server records its radios** (FEAT-RADIO-RECORDING-REPLAY 03, David, 2026-12-18).
+  A new page of the pilot guide, « L'enregistrement des radios » / « Radio recording », says what the SRS gateway records, on which servers, for 30 days, who can listen to it, and how to have one's voice removed; its administrators' section gives the MOTD line to add before switching recording on.
+  The website radio page points to it. Recording itself is in VEAF-SRS-Gateway#11, off on every server.
 
 ## [6.43.0] — 2026-12-08
 

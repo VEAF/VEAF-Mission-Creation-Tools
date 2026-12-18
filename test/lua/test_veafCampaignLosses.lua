@@ -18,6 +18,7 @@ dofile(src .. "/dcsUnits.lua")
 dofile(src .. "/veafUnits.lua")
 dofile(src .. "/veafCasMission.lua")
 dofile(src .. "/veafEventHandler.lua")
+dofile(src .. "/veafGroundAI.lua")
 dofile(src .. "/veafRadio.lua")
 dofile(src .. "/veafLive.lua")
 dofile(src .. "/veafCampaign.lua")
@@ -310,6 +311,102 @@ function TestCampaignLosses:test_a_convoy_vehicle_seen_alive_is_known_by_its_nam
   luaunit.assertEquals(#losses, 1)
   luaunit.assertEquals(losses[1].type, "Ural-375")
   luaunit.assertEquals(losses[1].group, "Red convoy")
+end
+
+--- The red convoy in the world, watched by the convoy watch: a BTR and a KrAZ. `coalition.addGroup` builds what the
+--- spawner submits, as DCS does in the same frame, and a destroyed vehicle leaves the world.
+--- @return table the convoy's handler
+--- @return table the KrAZ
+local function redConvoyInTheWorld()
+  local function vehicle(name, typeName, x)
+    dcs_mocks.addUnit(name, {
+      getTypeName = function()
+        return typeName
+      end,
+      getLife = function()
+        return 10
+      end,
+      getCountry = function()
+        return country.id.RUSSIA
+      end,
+      getPoint = function()
+        return { x = x, y = 0, z = 0 }
+      end,
+      getPosition = function()
+        return { p = { x = x, y = 0, z = 0 }, x = { x = 1, y = 0, z = 0 } }
+      end,
+      destroy = function(self)
+        self.isExist = function()
+          return false
+        end
+      end,
+    })
+    return Unit.getByName(name)
+  end
+  local function group(name, units)
+    dcs_mocks.addGroup(name, {
+      getUnits = function()
+        return units
+      end,
+    })
+  end
+  local btr, kraz = vehicle("Red convoy-1", "BTR-80", 80000), vehicle("Red convoy-2", "KrAZ6322", 80050)
+  group("Red convoy", { btr, kraz })
+  coalition.addGroup = function(_, _, submitted)
+    local units = {}
+    for _, unit in ipairs(submitted.units) do
+      table.insert(units, vehicle(unit.name, unit.type, unit.x))
+    end
+    group(submitted.name, units)
+  end
+  return veafGroundAI.addConvoy("Red convoy"), kraz
+end
+
+--- A vehicle's wreck, as DCS hands it over in the frame it dies: its object no longer says its group.
+local function wreckOf(name, x)
+  return {
+    initiator = { unitName = name },
+    dcsInitiator = {
+      getPoint = function()
+        return { x = x, y = 0, z = 0 }
+      end,
+    },
+  }
+end
+
+function TestCampaignLosses:test_a_truck_killed_in_the_frame_of_the_split_is_a_loss_of_its_convoy()
+  -- FIX-CONVOY-SPLIT-LOSS: the convoy watch respawns the trucks under new names, and the campaign has not read the convoy
+  -- since
+  redConvoy()
+  local saved = coalition.addGroup
+  local handler, kraz = redConvoyInTheWorld()
+  handler:detachUnarmed({ kraz }, { x = 79000, y = 0, z = 0 })
+  local truckName = Group.getByName(handler.unarmedGroupName):getUnits()[1]:getName()
+  veafCampaign.onUnitDead(wreckOf(truckName, 80050))
+  coalition.addGroup = saved
+  local losses = lossesOf("convoy")
+  luaunit.assertEquals(#losses, 1)
+  luaunit.assertEquals(losses[1].type, "KrAZ6322")
+  luaunit.assertEquals(losses[1].group, "Red convoy")
+  luaunit.assertAlmostEquals(losses[1].lat, 36.8005, 1e-9)
+end
+
+function TestCampaignLosses:test_a_vehicle_killed_in_the_frame_of_the_merge_is_a_loss_of_its_convoy()
+  redConvoy()
+  local saved = coalition.addGroup
+  local handler, kraz = redConvoyInTheWorld()
+  handler:detachUnarmed({ kraz }, { x = 79000, y = 0, z = 0 })
+  -- the merge rebuilds the whole convoy under new names: the BTR is the one killed
+  handler:mergeIfClose()
+  local btrName = Group.getByName("Red convoy"):getUnits()[1]:getName()
+  veafCampaign.onUnitDead(wreckOf(btrName, 80000))
+  coalition.addGroup = saved
+  luaunit.assertNil(handler.unarmedGroupName, "merged")
+  local losses = lossesOf("convoy")
+  luaunit.assertEquals(#losses, 1)
+  luaunit.assertEquals(losses[1].type, "BTR-80")
+  luaunit.assertEquals(losses[1].group, "Red convoy")
+  luaunit.assertAlmostEquals(losses[1].lat, 36.8, 1e-9)
 end
 
 --- Destroy the red convoy's BTR with an AI, at `time`; what the sitac says of its wreck.

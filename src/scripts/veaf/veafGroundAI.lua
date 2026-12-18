@@ -1974,6 +1974,7 @@ function ConvoyUnitHandler:detachUnarmed(units, rally, destination)
   veafGroundAI.noteBirth(name)
   self.unarmedGroupName = name
   veafGroundAI.convoysByGroupName[name] = self
+  veafGroundAI.tellConvoyRespawn(self.groupName, name)
   self:sayLater(ConvoyUnitHandler.TACTICAL_MESSAGE_DELAY + 3, "groundai.convoy_unarmed_falling_back")
 end
 
@@ -2708,6 +2709,7 @@ function ConvoyUnitHandler:mergeIfClose()
     route = { points = route },
   })
   veafGroundAI.noteBirth(self.groupName)
+  veafGroundAI.tellConvoyRespawn(self.groupName, self.groupName)
   self.state = ConvoyUnitHandler.STATE_DRIVING
   veaf.loggers.get(veafGroundAI.Id):info("convoy %s merged back", veaf.p(self:getName()))
 end
@@ -2717,6 +2719,29 @@ end
 
 --- The convoy handler of each DCS group name — the convoy and, once split, its unarmed group.
 veafGroundAI.convoysByGroupName = {}
+
+--- Who wants to know when a convoy's vehicles are respawned under new names, by a name of the listener's choosing.
+--- See `onConvoyRespawn`.
+veafGroundAI.convoyRespawnListeners = {}
+
+--- Be told when the convoy watch respawns a convoy's vehicles, at the split (its unarmed vehicles, as a group of
+--- their own) and at the merge (the whole convoy, under its own name). DCS gives the new vehicles new names: whoever
+--- knows a convoy's vehicles by name learns them here, in the frame they are born, before any of them can die
+--- (FIX-CONVOY-SPLIT-LOSS: the campaign's losses).
+--- @param key string the listener's name: registering again under the same name replaces it
+--- @param listener function called with the convoy's DCS group name and the respawned group's name
+function veafGroundAI.onConvoyRespawn(key, listener)
+  veafGroundAI.convoyRespawnListeners[key] = listener
+end
+
+--- Tell the listeners of `onConvoyRespawn`; one that fails is logged and does not stop the others, nor the convoy.
+--- @param convoyName string the convoy's DCS group name
+--- @param groupName string the respawned group's name
+function veafGroundAI.tellConvoyRespawn(convoyName, groupName)
+  for _, listener in pairs(veafGroundAI.convoyRespawnListeners) do
+    veaf.safeCall(listener, convoyName, groupName)
+  end
+end
 
 --- The place an assault convoy was sent to take, by its DCS group name (see `setConvoyObjective`).
 veafGroundAI.convoyObjectives = {}

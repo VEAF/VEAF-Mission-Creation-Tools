@@ -59,6 +59,22 @@ R36 (the C-130 on Ramstein stand #111, 997 m out, reads `EQUIPMENT (AB_Ramstein)
 removed; GermanyCW turned out to have type-100 stands, so M2 was not needed. R4's answer — a C-130 on a
 `100` is moved up to 1 473 m away or seated inside a hangar — is in `known-limitations.yaml`.
 
+### R67. A convoy's truck killed as the convoy splits leaves its wreck — **no pilot needed**
+
+[`FIX-CONVOY-SPLIT-LOSS`](.backlog/FIX-CONVOY-SPLIT-LOSS/PRD.md). On the mocks only. The measurement of R65 item 5, on 2026-12-17 (written up in [`FEAT-SITAC-LIVE-GAPS` ticket 01](.backlog/FEAT-SITAC-LIVE-GAPS/tickets/01-mission.md)), run again: that day, one loss of six was missing.
+
+**Prepare**: a copy of the Campagne mission with the bridge, built from `develop` once the lot is merged, on a local server, in a game master slot, security off. Start each try on a freshly loaded mission.
+
+1. **The split teaches the names.** Wait for an enemy convoy with trucks on the road (`return #veafCampaign.convoys`). Place three blue AI Abrams 1.5 km from it, in sight. Deadline: the split within 5 min of their spawn, the last kill within 10 min.
+   - At the split (`TROOPS IN CONTACT` on the screen), through the bridge: `local n = 0 for name in pairs(veafCampaign.convoyVehicleNames) do if name:find("unarmed") then n = n + 1 end end return n`.
+   - **As many names as trucks left the convoy, read in the first seconds after the split**: the campaign learnt them in the frame of the split.
+   - **0**: the listener is not registered; read `return tostring(veafGroundAI.convoyRespawnListeners.CAMPAIGN)`.
+2. **Every loss has its wreck.** Once the Abrams have destroyed the convoy, or at the deadline: count the vehicles destroyed on the F10 map, then `local n = 0 for _, l in ipairs(veafCampaign.missionLosses) do if l.kind == "convoy" then n = n + 1 end end return n`.
+   - **The same number (6 out of 6 for a convoy like the one of 2026-12-17)**: the fix holds; set the lot ✅.
+   - **One fewer, a truck killed in the first second of the split**: DCS does not give the new group's units in the frame of `coalition.addGroup`; note that vehicle's name, and read `veafCampaign.convoyVehicleNames[<name>]`.
+   - **Nobody fires within 5 min**: not a result; bring the Abrams closer.
+   - **No split** (the convoy had no trucks, or fought as one): not a result; choose another convoy.
+
 ### R66. A combat zone of destroyed buildings announces its end — **no pilot needed**
 
 [`FIX-COMBATZONE-BUILDING-COMPLETION`](.backlog/FIX-COMBATZONE-BUILDING-COMPLETION/PRD.md). On 2026-12-17, six buildings destroyed according to DCS, and no end message from the zone or its operation.

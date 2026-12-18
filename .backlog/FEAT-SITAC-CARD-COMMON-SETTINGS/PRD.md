@@ -1,6 +1,6 @@
 # FEAT-SITAC-CARD-COMMON-SETTINGS — one setting for all the contact cards
 
-Status: 🧑 waiting-human — merged and deployed on 2026-12-17 (VEAF/website-2026#323, VMCT #1523), waiting for David's check on a live server
+Status: ✅ done — merged and deployed on 2026-12-17 (VEAF/website-2026#323, VMCT #1523), seen working by David on Privé 1 the same evening, under the « Contrôleur » profile
 
 David, 2026-12-16: « comme contrôleur, on peut customiser la fiche d'un avion ; on devrait aussi pouvoir customiser d'un coup toutes les fiches ».
 

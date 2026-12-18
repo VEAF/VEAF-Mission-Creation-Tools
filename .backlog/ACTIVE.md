@@ -10,10 +10,6 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 Three things the map missed: the wrecks of a detected convoy that an AI destroyed, and, on a server with no campaign, the bullseye and the weapons in flight. Asked by David (2026-12-17). Coded in the mission, the bot and the site; the mission's part passed in DCS on 2026-12-17. The three parts are deployed and the Open Trainings and the Campagne rebuilt since 2026-12-17. Waiting for the last check, what each reader sees on the website (R65 item 4).
 
-### [FEAT-SITAC-CARD-COMMON-SETTINGS](FEAT-SITAC-CARD-COMMON-SETTINGS/PRD.md) · 🧑
-
-A controller sets the report distance, the coordinate format and the report circle of all the contact cards at once, for the aircraft on the map and those that arrive later. The setting is their own, in their browser; a card set by hand keeps its value. Decided by David and deployed on 2026-12-17 (VEAF/website-2026#323); waiting for his check on a live server.
-
 ### [FEAT-SITAC-CONTROLLER-PROFILE](FEAT-SITAC-CONTROLLER-PROFILE/PRD.md) · 🧑
 
 The map gets a « Contrôleur » profile between Pilote and Maître de jeu: the same data as a pilot, with the controlling tools, its own layers, and real time and radar on at opening. Nothing is taken from the pilots. Decided by David (2026-12-16). Deployed the same day (VEAF/website-2026#320); waiting for David's check on a live server.
@@ -51,10 +47,6 @@ A table from DCS air defence types to their NATO names (« SA-11 Gadfly »), sho
 Missiles, bombs and rocket salvos (one icon per salvo) on the game master's real-time SITAC, and their impacts kept on a hideable layer for the running mission. Three tickets over VMCT, the bot plugin and the website. Decided by David (2026-12-10, options a + b); its precondition was met on 2026-12-14, David having used the real time on the Campagne server, and the implementation started that day. Ticket 05 (2026-12-16) adds the impacts of the weapons DCS cannot name, « Arme inconnue » on the map: waits on the next Campagne republication, then an AGM-88F of the mod fired on a site. Ticket 06 (2026-12-16) sends each aircraft's pressure altitude, for a true flight level on the contact cards: waits on the same republication, the bot and the website, then a level flight with the altimeter on 1013.
 
 ## 🧑 Waiting for a human
-
-### [PERF-SITAC-MAP-RENDERING](PERF-SITAC-MAP-RENDERING/PRD.md) · 🧑
-
-The map of veaf.org draws only what changed: a live update takes 15 to 20 ms of browser work instead of 109 to 165, with no task over 50 ms. Asked by David and deployed on 2026-12-17 (VEAF/website-2026#324); waits for his eye on his own screen.
 
 ### [FEAT-SITAC-ATC-OWN-SIDE](FEAT-SITAC-ATC-OWN-SIDE/PRD.md) · 🧑
 

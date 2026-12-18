@@ -6,6 +6,14 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [PERF-SITAC-MAP-RENDERING](PERF-SITAC-MAP-RENDERING/PRD.md) · ✅
+
+The map of veaf.org draws only what changed: a live update takes 15 to 20 ms of browser work instead of 109 to 165, with no task over 50 ms. Asked by David and deployed on 2026-12-17 (VEAF/website-2026#324); closed on 2026-12-18 after his eye on his own screen.
+
+### [FEAT-SITAC-CARD-COMMON-SETTINGS](FEAT-SITAC-CARD-COMMON-SETTINGS/PRD.md) · ✅
+
+A controller sets the report distance, the coordinate format and the report circle of all the contact cards at once, for the aircraft on the map and those that arrive later. The setting is their own, in their browser; a card set by hand keeps its value. Deployed on 2026-12-17 (VEAF/website-2026#323) and seen working by David the same evening; closed on 2026-12-18.
+
 ### [CHORE-REMOVE-AIEN](CHORE-REMOVE-AIEN/PRD.md) · ✅
 
 AIEN leaves VMCT: loaded without being started it did little, and started it works against the VEAF modules. Asked by David and done on 2026-12-17; the ten missions that load it lose it when they are rebuilt.

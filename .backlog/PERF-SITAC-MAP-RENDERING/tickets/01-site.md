@@ -1,6 +1,6 @@
 # 01 — Measure, then draw only what changed
 
-Status: 🧑 waiting-human
+Status: ✅ done
 Type: perf
 Repository: `VEAF/website-2026`
 

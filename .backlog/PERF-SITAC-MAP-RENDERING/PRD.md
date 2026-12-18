@@ -1,6 +1,6 @@
 # PERF-SITAC-MAP-RENDERING — a fluid map on veaf.org
 
-Status: 🧑 waiting-human
+Status: ✅ done — David saw it on his screen on 2026-12-17: « c'est bcp mieux »
 
 David, 2026-12-17: « essaie d'optimiser au maximum l'UI web, ça rame un peu (le chargement des tuiles ça va, c'est je pense le moteur d'affichage) ».
 

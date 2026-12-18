@@ -3025,6 +3025,17 @@ limitations:
     A game master sees both sides whatever the mission.
   workaround: |
     Make the mission a campaign, whose `player_side` the map follows; or open the map as a game master.
+- id: live-map-weather-is-read-once
+  kind: tool
+  area: runtime
+  title: "The website's live map of a server shows the weather read when the map was first opened, and does not follow DCS's dynamic weather"
+  symptom: |
+    Outside a campaign, the mission reads its weather and each airfield's once, the first time a website map asks for the
+    live feed, and never again (FEAT-SITAC-LIVE-WEATHER): a mission's static weather does not change.
+    With DCS's dynamic weather, the « Météo » panel and the airfields' popups keep the figures of that first reading,
+    while the ATIS in game gives the weather of the moment.
+  workaround: |
+    Use DCS's static weather, as VEAF missions do. With dynamic weather, ask the ATIS in game (`/atis`).
 - id: hits-without-a-weapon
   kind: dcs
   area: scripting

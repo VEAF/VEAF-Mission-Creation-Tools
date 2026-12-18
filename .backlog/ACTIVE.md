@@ -6,6 +6,10 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
+### [FEAT-SITAC-LIVE-WEATHER](FEAT-SITAC-LIVE-WEATHER/PRD.md) · 🔄
+
+The weather on a server's live map, outside a campaign: the « Météo » panel and each airfield's weather in its popup, from the functions the campaign's map already uses. Three parts: mission, bot, site. Best before the 6.44.0 release. Reported by David on Privé 1 (2026-12-17). Coded in the mission, the bot and the site, one pull request each, under review; the cost in DCS is R68.
+
 ### [FIX-CONVOY-SPLIT-LOSS](FIX-CONVOY-SPLIT-LOSS/PRD.md) · 🧑
 
 A convoy's truck killed just after the convoy splits left no wreck on the campaign's map: the campaign learnt the new names of the unarmed vehicles too late. `veafGroundAI` now tells the campaign at the split and at the merge, tested on the mocks. Asked by David (2026-12-18). Waiting for the measurement in DCS (R67 of `DCS-SESSION-TODO.md`).

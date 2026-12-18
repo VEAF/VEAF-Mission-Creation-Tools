@@ -1,6 +1,6 @@
 # FEAT-SITAC-LIVE-WEATHER — the weather on a server's live map
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 Reported by David on 2026-12-17, on the live map of Privé 1 (a one-off mission, no campaign): « par contre j'ai pas la météo ».
 

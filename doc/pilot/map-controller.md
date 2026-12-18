@@ -447,7 +447,7 @@ Quand elle touche quelque chose, son impact apparaît avec le nom « Arme inconn
 
 ### Sur la carte d'un serveur {#server-weapons-bullseye}
 
-Une mission sans campagne envoie aussi ses armes en vol et le bullseye de chaque camp.
+Une mission sans campagne envoie aussi ses armes en vol, le bullseye de chaque camp et sa météo (voir [Le panneau Météo](../mission-maker/persistent-campaign/site-map.md#panels)).
 
 - Vous voyez le bullseye de votre camp ; le game master voit ceux des deux camps.
 - Une arme tirée avant que quelqu'un ouvre la carte n'apparaît pas : la mission ne suit les tirs que si quelqu'un regarde.

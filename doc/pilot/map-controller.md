@@ -130,6 +130,7 @@ Deux lignes peuvent passer au rouge :
   Passez la souris sur la ligne pour lire « Winchester : plus de missile ».
 
 Si deux étiquettes se gênent, faites-en glisser une avec la souris.
+Vous choisissez ce que dit l'étiquette (voir [Choisir ce qu'affichent l'étiquette et la fiche radar](#sheet-content)).
 
 Un avion ennemi piloté par l'IA porte le nom de son type, jamais celui de son groupe.
 
@@ -154,6 +155,42 @@ Elle donne aussi sa position par rapport au bullseye de votre camp.
 
 Pour un pilote de votre camp, la fiche radar contient aussi une [fiche de contact](#contact-cards), que vous remplissez.
 
+### Choisir ce qu'affichent l'étiquette et la fiche radar {#sheet-content}
+
+Ce sont deux choses différentes :
+
+- l'**étiquette** est le petit texte à côté de l'avion, toujours sur la carte ;
+- la **fiche radar** s'ouvre quand vous cliquez sur l'avion.
+
+Des cases à cocher choisissent ce que chacune affiche, pour tous les avions d'un coup.
+Leur place dépend de votre profil :
+
+| Profil | Où sont les cases |
+|---|---|
+| **Contrôleur** ou **Maître de jeu** | le bouton **Radar** de la colonne de droite, onglet **Fiches** : parties **Étiquette sur la carte** et **Fiche de l'avion** |
+| **Pilote** ou **Public** | la roue dentée de la barre du haut, section **Radar** |
+
+Les cases ne sont jamais aux deux endroits.
+Sous Contrôleur, la section **Radar** des réglages dit où elles sont, avec un lien vers l'onglet **Fiches**.
+
+**Sur la fiche radar**, vous pouvez masquer le groupe, le carburant, l'armement, le bullseye et les lignes BRAA.
+Sur une fiche de contact, vous pouvez aussi masquer le transpondeur, la position, la mission, la zone, les réglages de compte rendu (distance, coordonnées, cercle) et vos notes.
+Le nom, l'indicatif, le type, le camp, l'altitude, la vitesse, le cap, « Non détecté », les boutons, le choix de l'étiquette et la question du respawn restent toujours.
+Au départ, tout est coché.
+
+**Masquer un champ ne l'efface pas.**
+Un champ masqué garde sa valeur, et l'enregistrement d'une fiche de contact n'y touche pas : la mission qu'un autre contrôleur a écrite reste.
+Cochez la case : la valeur revient.
+
+Une fiche qui masque quelque chose le dit en bas : « Des champs sont masqués ».
+Cliquez sur la ligne pour ouvrir les cases.
+
+Votre navigateur retient ces choix, pour toutes les campagnes et tous les serveurs.
+Les autres contrôleurs ne les voient pas.
+
+Le menu **Étiquette** d'une fiche radar règle l'étiquette de cet avion seulement.
+La fiche radar, elle, n'a pas de réglage avion par avion.
+
 ### L'altitude d'un avion {#flight-level}
 
 L'étiquette, la fiche radar et la liste **Contacts** donnent l'altitude en niveau de vol : FL100 pour 10 000 pieds, FL045 pour 4 500 pieds.
@@ -177,7 +214,7 @@ Le bouton **Radar** de la colonne de droite ouvre un panneau à trois onglets, e
   Ce qui est hors du filtre est **Estompé**, ou **Masqué** si vous le choisissez.
   **Tout afficher** enlève les filtres.
 - **BRAA** : la liste de vos lignes (voir [Mesurer un BRAA](#braa)).
-- **Fiches** : un réglage pour toutes vos fiches de contact (voir [Régler toutes les fiches d'un coup](#common-card-settings)).
+- **Fiches** : ce qu'affichent l'étiquette et la fiche radar (voir [Choisir ce qu'affichent l'étiquette et la fiche radar](#sheet-content)), et un réglage pour toutes vos fiches de contact (voir [Régler toutes les fiches d'un coup](#common-card-settings)).
 
 !!! warning "Un filtre oublié cache des contacts"
     Avec **Masqué**, un avion hors du filtre disparaît de la carte.
@@ -203,6 +240,9 @@ La section **Radar** s'y trouve tant que le temps réel est allumé.
 | Relèvements magnétiques (BRAA, bullseye) | coché | décoché : relèvements vrais |
 | Étiquette au repos | nom, altitude | les lignes de l'étiquette |
 | Étiquette au survol | nom, altitude, vitesse sol, cap, transpondeur, carburant, armement | les lignes de l'étiquette sous la souris |
+| Fiche de l'avion | tout coché | les champs de la fiche radar |
+
+Sous Contrôleur et Maître de jeu, les trois dernières lignes sont dans l'onglet **Fiches** du panneau Radar, pas ici (voir [Choisir ce qu'affichent l'étiquette et la fiche radar](#sheet-content)).
 
 Le navigateur retient ces réglages.
 
@@ -289,7 +329,7 @@ Réglez-le une seule fois.
 
 1. Le radar allumé, cliquez sur le bouton **Radar** de la colonne de droite.
 2. Ouvrez l'onglet **Fiches**.
-3. Réglez la **Distance de compte rendu**, les **Coordonnées** ou le **Cercle de compte rendu**.
+3. Dans la partie **Comptes rendus**, réglez la **Distance de compte rendu**, les **Coordonnées** ou le **Cercle de compte rendu**.
    Réglez seulement ce dont vous avez besoin : le reste suit l'appareil.
 
 Le réglage s'applique tout de suite à tous les pilotes de votre camp, même sans fiche enregistrée.
@@ -370,7 +410,7 @@ Une page déjà ouverte ne relit pas les zones toute seule : demandez aux autres
 3. Réglez une radio, puis cliquez sur **Appliquer**.
 4. Maintenez la barre d'espace pour parler.
 
-Le pilote que vous entendez s'entoure d'un halo vert sur la carte.
+Le pilote que vous entendez s'entoure d'un halo dans la couleur de la radio qui l'entend, rouge sur la garde (voir [Une couleur par radio](web-radio.md#colours)).
 Le casque n'apparaît que si vous avez le droit d'utiliser la radio de ce serveur.
 
 Les réglages, les touches et les limites sont dans [La radio sur le site VEAF](web-radio.md).
@@ -507,7 +547,8 @@ Pour terminer une de vos tâches, cliquez sur son icône : le panneau **Missions
 | Pas d'antenne dans la barre du haut | votre compte n'a que la vue publique | connectez-vous, ou vérifiez votre rôle auprès d'un administrateur |
 | Pas de liste **Camp** | vous n'êtes ni contrôleur ni game master, ou c'est la carte d'une campagne | demandez le rôle à un administrateur |
 | Pas de parabole dans la barre du haut | le temps réel est éteint | cliquez sur l'antenne |
-| Les fiches de contact, le tracé des zones ou la liste **Camp** ont disparu | la carte est sur un autre profil | choisissez **Contrôleur** (ou **Maître de jeu**) dans la liste **Profil** |
+| L'onglet **Fiches**, les fiches de contact, le tracé des zones ou la liste **Camp** ont disparu, sans message | la carte est sur le profil **Pilote** ou **Public** | choisissez **Contrôleur** (ou **Maître de jeu**) dans la liste **Profil** |
+| Un champ manque sur la fiche radar | vous l'avez masqué | cliquez sur « Des champs sont masqués », en bas de la fiche |
 | Pas de bouton **Radar** à droite | le radar est éteint | cliquez sur la parabole de la barre du haut |
 | « Temps réel : cette mission n'envoie rien. » | les scripts VEAF de la mission sont sans doute trop anciens | prévenez l'auteur de la mission |
 | « Temps réel : rien reçu de la mission depuis quelques secondes. » | la mission n'envoie plus rien | attendez ; vérifiez que le serveur n'est pas en pause |

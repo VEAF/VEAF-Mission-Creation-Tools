@@ -1,6 +1,6 @@
 # 01 — The site
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 Type: feature
 
 1. **The label.** Take the grid of checkboxes (`scope-block-fields`) out of `ScopeSettings.vue` into a component of its own, shown in the « Fiches » tab of `ScopePanel.vue` under the controller's profiles, in « Réglages » otherwise (PRD, D1). The stored setting (`block`) keeps its shape: nobody loses their choices.

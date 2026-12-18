@@ -1,6 +1,6 @@
 # 02 — Documentation
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 Type: doc
 
 The controller's page of the map, in French and in English:

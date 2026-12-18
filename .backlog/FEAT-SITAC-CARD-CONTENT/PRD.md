@@ -1,6 +1,6 @@
 # FEAT-SITAC-CARD-CONTENT — choose with checkboxes what the labels and the sheets of the aircraft show, and one colour per radio
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 
 David, 2026-12-17, during a flight on Privé 1: « le réglage de la fiche par défaut doit permettre de choisir avec les checkboxes ce qu'on veut mettre sur la fiche ».
 He chose both parts below the same evening, then added a third: a colour per radio, shown on the pilot who talks ([ticket 03](tickets/03-radio-colours.md)).

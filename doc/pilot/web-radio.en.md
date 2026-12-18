@@ -44,7 +44,7 @@ It closes as soon as you go to another page of the site.
 5. Click **Appliquer** (apply).
 
 You then hear the tuned frequencies.
-The name of whoever talks shows under the radio, which turns green during the transmission.
+The name of whoever talks shows under the radio, which is framed in its colour during the transmission (red on the guard).
 
 In SRS, pilots see you under the callsign **WEB** followed by your site nickname.
 
@@ -58,6 +58,23 @@ The channel's name shows above the radio; « Manuel » means the frequency is no
 
 **Every change needs Appliquer.**
 As long as it is not applied, you can neither talk nor send a message on the changed radio.
+
+### One colour per radio {#colours}
+
+Each radio has its colour, in the round swatch beside « Radio 1 », « Radio 2 »…
+At first, radio 1 is green, radio 2 orange, radio 3 purple, and so on.
+To change it, click the swatch, then one of the ten colours: it changes at once, without **Appliquer**.
+
+The colour tells which radio hears whom:
+
+- the receiving radio is framed in its colour, and the name of whoever talks is written in that colour;
+- on the map, the pilot who talks gets a halo of the same colour (see [Radio from the map](#map-radio)).
+
+The palette has neither red nor blue: they are the sides' colours, and red is the guard's.
+A pilot heard on the guard stays red, whatever the radio.
+
+The browser remembers each radio's colour.
+Removing a radio moves the next ones up with their colour and their key.
 
 ## Listening settings {#audio}
 
@@ -153,7 +170,8 @@ A dot on the headset shows the state: green when the radio is connected, red whi
 When the radio already listens to another server (picked on the radio page), the panel offers to switch to the map's.
 
 **The pilot who talks.**
-As long as the radio listens to the map's server, the pilot it hears gets a green halo and a microphone on the map, red on the guard.
+As long as the radio listens to the map's server, the pilot it hears gets a halo and a microphone on the map in the radio's colour (see [One colour per radio](#colours)), red on the guard.
+Heard on two radios, he gets two rings, one per colour, the lower radio number's inside.
 Only the tuned frequencies are heard; the SRS name must be the pilot's name in DCS.
 
 **The Radio button of a map object.**

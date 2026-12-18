@@ -3,6 +3,7 @@
 Status: ⬜ ready
 
 David, 2026-12-18, once the radio recording was switched on: « il faut faire l'enregistrement de la mission aussi », then « on a le plan avec Tacview mais pas encore l'enregistrement autonome ».
+Then, on the recorder: « uniquement quand un pilote le demande ; un peu comme un magnétoscope : on le démarre et on l'arrête (ou il s'arrête tout seul 30 minutes après la déconnexion du joueur qui l'a démarré), et on peut le programmer (démarrer à telle heure, tels jours, et s'arrêter à telle heure - comme un cron) ».
 
 Today the only full trace of a flight is the server's Tacview file (kept 14 days).
 The replay planned by FEAT-RADIO-RECORDING-REPLAY (ticket 02) reads its positions there, through the Replays page of VEAF-Servers#59.
@@ -23,8 +24,12 @@ Proposed by the control session; each one holds unless David says otherwise.
 
 | # | Question | Decision |
 |---|---|---|
-| D1 | Which servers | Those whose radios are recorded, with the same switch in spirit: Privé 1, Privé 2, Campagne. A setting of the site, per server; off by default |
-| D2 | When | While at least one player is on a recorded server. The site then holds the lease itself, viewer or not: the mission works for the map during the whole flight, as when a controller watches. Its cost is the one measured by the live lots, nothing more |
+| D1 | Which servers | Those whose radios are recorded: Privé 1, Privé 2, Campagne. A setting of the site, per server; off by default. On these servers the recorder can be started; elsewhere it cannot |
+| D2 | When: a video recorder, never on by itself | Only when asked (David, 2026-12-18). A member starts it and stops it from the SITAC of that server. While it runs, the site holds the lease itself, viewer or not; its cost is the one measured by the live lots |
+| D2a | Automatic stop | 30 min after the member who started it left the server (the site's link between accounts and DCS players). If that member is not on the server, or not linked, the 30 min run from the start. A stop by anyone with the right ends it at once |
+| D2b | Schedules | Like a cron: a server, days of the week, a start time and an end time (Paris time). Made, changed and removed from the SITAC by the same members. A schedule ends at its end time, players or not |
+| D2c | Who may start, stop, schedule | The members who can see the server's SITAC (its live view). Every start and stop is logged with who did it |
+| D2d | What players see | While it runs, the SITAC shows a red dot « enregistrement » with who started it and since when. The players were told by the MOTD (FEAT-RADIO-RECORDING-REPLAY) |
 | D3 | What | The live frame of each side and the game master's, as the bot cuts them (never a view nobody could have had), plus every change of the SITAC's own objects: drawings, tasks, cards, callsigns, with who made it and when |
 | D4 | How often | Aircraft and weapons every 2 s, ground units every 10 s, the SITAC's objects at each change. Ticket 01 measures the size and may change these figures |
 | D5 | Where | Compressed files on docker2, one per server and per flight, with an index in the site's database. Not the frames in the database: they would bloat its backups |

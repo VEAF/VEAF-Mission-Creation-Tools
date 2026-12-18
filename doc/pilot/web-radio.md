@@ -42,7 +42,7 @@ Elle se ferme dès qu'on va sur une autre page du site.
 5. Cliquez sur **Appliquer**.
 
 Vous entendez alors les fréquences réglées.
-Le nom de celui qui parle s'affiche sous la radio, qui s'encadre en vert pendant son émission.
+Le nom de celui qui parle s'affiche sous la radio, qui s'encadre de sa couleur pendant son émission (rouge sur la garde).
 
 Dans SRS, les pilotes vous voient sous l'indicatif **WEB** suivi de votre pseudo du site.
 
@@ -56,6 +56,23 @@ Le nom du canal s'affiche au-dessus de la radio ; « Manuel » veut dire que la 
 
 **Toute modification demande Appliquer.**
 Tant qu'elle n'est pas appliquée, on ne peut ni parler ni envoyer de message sur la radio modifiée.
+
+### Une couleur par radio {#colours}
+
+Chaque radio a sa couleur, dans la pastille ronde à côté de « Radio 1 », « Radio 2 »…
+Au départ, la radio 1 est verte, la radio 2 orange, la radio 3 violette, et ainsi de suite.
+Pour en changer, cliquez sur la pastille, puis sur une des dix couleurs : elle change tout de suite, sans **Appliquer**.
+
+La couleur sert à savoir quelle radio entend qui :
+
+- la radio qui reçoit s'encadre de sa couleur, et le nom de celui qui parle s'écrit dans cette couleur ;
+- sur la carte, le pilote qui parle s'entoure d'un halo de la même couleur (voir [La radio depuis la carte](#map-radio)).
+
+La palette n'a ni rouge ni bleu : ce sont les couleurs des camps, et le rouge est celui de la garde.
+Un pilote entendu sur la garde reste en rouge, quelle que soit la radio.
+
+Le navigateur retient la couleur de chaque radio.
+Retirer une radio fait remonter les suivantes avec leur couleur et leur touche.
 
 ## Les réglages d'écoute {#audio}
 
@@ -151,7 +168,8 @@ Une pastille sur le casque montre l'état : verte quand la radio est connectée,
 Si la radio écoute déjà un autre serveur (choisi sur la page radio), le panneau propose de passer sur celui de la carte.
 
 **Le pilote qui parle.**
-Tant que la radio écoute le serveur de la carte, le pilote qu'elle entend a un halo vert et un micro sur la carte, rouge sur la garde.
+Tant que la radio écoute le serveur de la carte, le pilote qu'elle entend a un halo et un micro sur la carte, dans la couleur de la radio (voir [Une couleur par radio](#colours)), rouge sur la garde.
+Entendu sur deux radios, il a deux anneaux, un par couleur, celle de la radio au plus petit numéro à l'intérieur.
 Seules les fréquences réglées sont entendues ; le nom SRS doit être celui du pilote dans DCS.
 
 **Le bouton Radio d'un objet de la carte.**

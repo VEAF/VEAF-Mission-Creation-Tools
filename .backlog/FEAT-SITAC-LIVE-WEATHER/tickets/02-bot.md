@@ -1,6 +1,6 @@
 # 02 — The bot
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 Type: feature
 
 Plugin `campaign` of `VEAF/DCSServerBot`:
@@ -13,3 +13,9 @@ Plugin `campaign` of `VEAF/DCSServerBot`:
 No new route, so nothing to add to Caddy.
 
 Done when: tests cover the two views and the two sides, an enemy airfield's weather kept while its side stays cut, an unknown key dropped, and a mission that sends no weather.
+
+## Done (2026-12-18)
+
+VEAF/DCSServerBot#34. The feed keeps the weather until the mission loads again, not only while the lease runs: the mission sends it once (D3), and the live answer serves it only while a lease runs.
+The lease carries the flag the mission needs (ticket 01): `campaignRealtimeLease` gets `weather`, true while the feed has none, and `lua/commands.lua` runs `veafLive.lease(seconds, weather)`.
+`HOOK_VERSION` stays 1: raising it would refuse the website's actions on every server whose DCS was not restarted, for a change to the lease alone. With the old hook, a bot restarted during a lease gets the weather at the next mission load only.

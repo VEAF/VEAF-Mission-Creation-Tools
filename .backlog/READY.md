@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [FEAT-SITAC-FLIGHT-RECORDING](FEAT-SITAC-FLIGHT-RECORDING/PRD.md) · ⬜
+
+The SITAC records what it showed during a flight (each side's view, drawings, tasks, cards) on the servers whose radios are recorded, to replay it after the mission as it was seen, not only as Tacview saw it. Asked by David (2026-12-18). Its recording also feeds the radio replay, which then no longer waits for VEAF-Servers#59.
+
 ### [FIX-COMBATZONE-BUILDING-COMPLETION](FIX-COMBATZONE-BUILDING-COMPLETION/PRD.md) · ⬜
 
 A combat zone whose six buildings are destroyed according to DCS never announced its end, nor did its operation. First a measurement in DCS of what a destroyed building answers (R66 of `DCS-SESSION-TODO.md`, no pilot needed), then the fix. Reported by Paluche and David on Privé 1 (2026-12-17).

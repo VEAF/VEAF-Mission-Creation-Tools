@@ -490,7 +490,7 @@ When it hits something, its impact shows under the name "Unknown weapon".
 
 ### On a server's map {#server-weapons-bullseye}
 
-A mission without a campaign sends its weapons in flight and each side's bullseye too.
+A mission without a campaign sends its weapons in flight, each side's bullseye and its weather too (see [The Weather panel](../mission-maker/persistent-campaign/site-map.en.md#panels)).
 
 - You see your side's bullseye; the game master sees both sides'.
 - A weapon fired before anyone opens the map does not show: the mission follows the shots only while someone watches.

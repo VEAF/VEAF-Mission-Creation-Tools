@@ -5585,13 +5585,9 @@ end
 --- without it.
 --- @return table|nil
 local function sitacMissionWeather()
-  if not (veafWeather and veafWeather.sitacMissionWeather) then
-    return nil
-  end
-  local ok, weather = pcall(veafWeather.sitacMissionWeather, { x = 0, y = 0, z = 0 })
-  if not ok then
-    veaf.loggers.get(veafCampaign.Id):warn("no mission weather for the sitac: %s", tostring(weather))
-    return nil
+  local weather, problem = veafLive.sitacMissionWeather()
+  if problem then
+    veaf.loggers.get(veafCampaign.Id):warn("no mission weather for the sitac: %s", problem)
   end
   return weather
 end
@@ -5602,17 +5598,12 @@ end
 --- @param zone table the zone
 --- @return table|nil `veafWeather.sitacWeather` at the airbase's point
 local function sitacAirfieldWeather(zone)
-  if not (veafWeather and veafWeather.sitacWeather and veafCampaign.hasRunway(zone)) then
+  if not veafCampaign.hasRunway(zone) then
     return nil
   end
-  local ok, weather = pcall(function()
-    -- the airbase object gives the runway in service, from the wind the ATIS reads (FEAT-CAMPAIGN-SITAC-WEATHER 03)
-    local veafAirbase = veafAirbases and veafAirbases.getAirbaseByName(zone.entry.airbase) or nil
-    return veafWeather.sitacWeather(Airbase.getByName(zone.entry.airbase):getPoint(), veafAirbase)
-  end)
-  if not ok then
-    veaf.loggers.get(veafCampaign.Id):warn("zone [%s]: no weather for the sitac: %s", zone.name, tostring(weather))
-    return nil
+  local weather, problem = veafLive.sitacAirfieldWeather(zone.entry.airbase)
+  if problem then
+    veaf.loggers.get(veafCampaign.Id):warn("zone [%s]: no weather for the sitac: %s", zone.name, problem)
   end
   return weather
 end

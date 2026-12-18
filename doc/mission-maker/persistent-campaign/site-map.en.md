@@ -51,6 +51,7 @@ It shows what happens live, and nothing else: no zones, no front, no convoys, no
 - the airfields your side holds (see [Airfields](#airfields));
 - the weapons your side fired that are still flying (see [Weapons in flight](../../pilot/map-controller.en.md#weapons));
 - your side's bullseye;
+- the mission's weather, in the **Weather** panel, and each airfield's, in its card (see [Panels](#panels));
 - the control zones and the tactical notes of your side's controllers.
 
 Your side is the one of your slot (see [The map's side](#map-side)).
@@ -62,7 +63,7 @@ A visitor sees neither aircraft nor units.
 - Real time switches itself on, except for a visitor, who may not use it.
 - The map opens on your role's profile, not on the Public profile.
 - The map follows the side of your slot (see [The map's side](#map-side)).
-- The right column has only the **Pilots**, **Notes** (except for a visitor) and **Marks** panels, and **Radar** when the radar is on.
+- The right column has only the **Pilots**, **Notes** (except for a visitor), **Marks** and **Weather** panels, and **Radar** when the radar is on.
 
 An enemy pilot's fuel and weapons never show, except to a game master.
 
@@ -335,6 +336,7 @@ What you see depends on the zoom:
 A click on a runway or on the field's name opens its card: elevation, length and width of the runways, frequencies, TACAN, ILS.
 The card's ILS courses are in degrees **true**.
 When the field is a zone of the campaign, these lines are in the zone's bubble.
+On a server's map, the card also gives the field's weather, with the same lines as a campaign zone's bubble (see [Zones](#zones)): wind, QNH and QFE, temperature, runway in use, clouds.
 
 **Which fields?**
 The **Game master** profile shows them all.
@@ -477,9 +479,9 @@ In each panel, a click on a line centres the map on the object.
 | Notes | Tactical notes | the controllers' notes, on a server's map only (see [A server's live map](#server-map)) |
 | Radar | Radar | the list of contacts, the filters and the BRAA lines, while the radar is on (see [The radar](#radar)) |
 
-On a server's map, only Pilots, Notes, Marks and Radar remain.
+On a server's map, only Pilots, Notes, Marks, Weather and Radar remain.
 
-**The Weather panel** is open to every profile.
+**The Weather panel** is open to every profile on a campaign's map.
 It gives what the mission's ATIS would say at a point at sea level:
 
 - the ground wind, where it blows from, in **magnetic** degrees ("270°M / 12 kt (6 m/s)"), or "Calm";
@@ -489,8 +491,20 @@ It gives what the mission's ATIS would say at a point at sea level:
 - the visibility ("10 km or more" beyond).
 
 So the panel's clouds are MSL, and an airfield bubble's clouds are AGL: each line says its reference.
-For an airfield's weather, open its zone's bubble.
+For an airfield's weather, open its zone's bubble, or its card on a server's map.
 Until the mission has written its weather, the panel says "The mission gives no weather yet.".
+
+On a server's map, the weather comes from the running mission, with the same figures as `/atis` in game:
+
+- It takes a mission built with a recent version of VMCT.
+  An older mission gives no weather: the panel says so, and an airfield's card has no weather lines.
+  Rebuild the mission.
+- The mission reads its weather once, when someone first opens the map.
+  It never reads it again: DCS's static weather does not change.
+- So DCS's dynamic weather is not followed: the map keeps the figures of that first reading.
+  In game, ask the ATIS.
+- It comes with real time: everyone who has it sees the weather, for every airfield shown, whatever its side.
+  A visitor, who has no real time, does not.
 
 **The ranking** orders the pilots by points; pilots with equal points share a rank.
 The columns give their kills by category (planes, helos, SAM, ground, infantry, ships, buildings, deliveries) and their deaths.

@@ -59,6 +59,26 @@ R36 (the C-130 on Ramstein stand #111, 997 m out, reads `EQUIPMENT (AB_Ramstein)
 removed; GermanyCW turned out to have type-100 stands, so M2 was not needed. R4's answer — a C-130 on a
 `100` is moved up to 1 473 m away or seated inside a hangar — is in `known-limitations.yaml`.
 
+### R68. A server's live map gives the weather — **no pilot needed**
+
+[`FEAT-SITAC-LIVE-WEATHER`](.backlog/FEAT-SITAC-LIVE-WEATHER/PRD.md). On the test mocks (`measure/weather-measure.lua`, 2026-12-18), one airfield costs 0.14 ms of our Lua and 14 DCS calls; a tick reads 5 airfields; the message for 70 airfields is about 15.5 KB of JSON. DCS's own calls are not in these figures.
+
+**Prepare**: a Syria Open Training built from this lot's branch (Syria has the most airfields), with the bridge, on a local server the bot runs, with the bot's and the site's parts of the lot deployed. Static weather with clouds and some wind. No pilot.
+
+1. **The cost.** Through the bridge, `os.clock()` around `veafLive.sitacAirfieldWeather(name)` for every airfield of `veafLive.airfields()`, 10 runs; then around `veafLive.sitacMissionWeather()`. Deadline: t+10 min of game time.
+   - **5 airfields under 1 ms**: the tick holds its 2 ms with a ground batch; write the figures in ticket 01.
+   - **5 airfields between 1 and 2 ms**: lower `veafLive.WEATHER_AIRFIELDS_PER_TICK` to keep the tick under 2 ms with a ground batch, and write why.
+   - **One airfield above 0.4 ms**: a DCS call is slow; find which one before changing anything.
+2. **The size.** Open the server's live map once, then read the bot's log or the route's answer: the `campaignLiveWeather` message's size, and its airfield count against `#veafLive.airfields()`.
+   - **Every airfield there**: passed.
+   - **Some missing**: read `dcs.log` for `no weather for the live map`; each one is a failing airfield.
+3. **The map against `/atis`.** On the live map, open the « Météo » panel and one airfield's card; ask `/atis` for that airfield in game.
+   - **Same wind, QNH, QFE, temperature, runway and clouds**: passed.
+   - **A figure differs**: note both; the lot reopens.
+4. **Does the temperature move with the time of day in static weather?** Read `veafLive.sitacMissionWeather().temperature_c` at the start, then after `timer` moves on six game hours (accelerated time, or a mission starting at 06:00 read at 12:00).
+   - **Same temperature**: the static weather is static; reading it once is right.
+   - **It changes**: the map keeps the first reading while `/atis` moves; write it in `known-limitations.yaml` (`live-map-weather-is-read-once`) and tell David.
+
 ### R67. A convoy's truck killed as the convoy splits leaves its wreck — **no pilot needed**
 
 [`FIX-CONVOY-SPLIT-LOSS`](.backlog/FIX-CONVOY-SPLIT-LOSS/PRD.md). On the mocks only. The measurement of R65 item 5, on 2026-12-17 (written up in [`FEAT-SITAC-LIVE-GAPS` ticket 01](.backlog/FEAT-SITAC-LIVE-GAPS/tickets/01-mission.md)), run again: that day, one loss of six was missing.

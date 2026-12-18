@@ -51,6 +51,7 @@ Elle montre le direct, et rien d'autre : pas de zones, pas de front, pas de conv
 - les aérodromes que tient votre camp (voir [Les aérodromes](#airfields)) ;
 - les armes que votre camp a tirées et qui volent encore (voir [Les armes en vol](../../pilot/map-controller.md#weapons)) ;
 - le bullseye de votre camp ;
+- la météo de la mission, dans le panneau **Météo**, et celle de chaque aérodrome, dans sa fiche (voir [Les panneaux](#panels)) ;
 - les zones de contrôle et les notes tactiques des contrôleurs de votre camp.
 
 Votre camp est celui de votre slot (voir [Le camp de la carte](#map-side)).
@@ -62,7 +63,7 @@ Un visiteur n'y voit ni avion ni unité.
 - Le temps réel s'allume tout seul, sauf pour un visiteur, qui n'y a pas droit.
 - La carte s'ouvre sur le profil de votre rôle, et non sur le profil Public.
 - La carte suit le camp de votre slot (voir [Le camp de la carte](#map-side)).
-- La colonne de droite n'a que les panneaux **Pilotes**, **Notes** (sauf pour un visiteur), **Repères**, et **Radar** quand le radar est allumé.
+- La colonne de droite n'a que les panneaux **Pilotes**, **Notes** (sauf pour un visiteur), **Repères**, **Météo**, et **Radar** quand le radar est allumé.
 
 Le carburant et l'armement d'un pilote ennemi ne s'affichent jamais, sauf pour un game master.
 
@@ -335,6 +336,7 @@ Ce que vous voyez dépend du zoom :
 Un clic sur une piste ou sur le nom du terrain ouvre sa fiche : altitude, longueur et largeur des pistes, fréquences, TACAN, ILS.
 Les axes d'ILS de la fiche sont en degrés **vrais**.
 Quand le terrain est une zone de la campagne, ces lignes sont dans la bulle de la zone.
+Sur la carte d'un serveur, la fiche donne aussi la météo du terrain, avec les mêmes lignes que la bulle d'une zone de campagne (voir [Les zones](#zones)) : vent, QNH et QFE, température, piste en service, nuages.
 
 **Quels terrains ?**
 Le profil **Maître de jeu** les montre tous.
@@ -477,9 +479,9 @@ Dans chaque panneau, un clic sur une ligne centre la carte sur l'objet.
 | Notes | Notes tactiques | les notes des contrôleurs, sur la carte d'un serveur seulement (voir [La carte temps réel d'un serveur](#server-map)) |
 | Radar | Radar | la liste des contacts, les filtres et les lignes BRAA, tant que le radar est allumé (voir [Le radar](#radar)) |
 
-Sur la carte d'un serveur, il ne reste que Pilotes, Notes, Repères et Radar.
+Sur la carte d'un serveur, il ne reste que Pilotes, Notes, Repères, Météo et Radar.
 
-**Le panneau Météo** est ouvert à tous les profils.
+**Le panneau Météo** est ouvert à tous les profils sur la carte d'une campagne.
 Il donne ce que l'ATIS de la mission dirait en un point au niveau de la mer :
 
 - le vent au sol, d'où il vient, en degrés **magnétiques** (« 270°M / 12 kt (6 m/s) »), ou « Calme » ;
@@ -489,8 +491,20 @@ Il donne ce que l'ATIS de la mission dirait en un point au niveau de la mer :
 - la visibilité (« 10 km ou plus » au-delà).
 
 Les nuages du panneau sont donc en MSL, ceux de la bulle d'un aérodrome en AGL : chaque ligne dit sa référence.
-Pour la météo d'un terrain, ouvrez la bulle de sa zone.
+Pour la météo d'un terrain, ouvrez la bulle de sa zone, ou sa fiche sur la carte d'un serveur.
 Tant que la mission n'a pas écrit sa météo, le panneau dit « La mission ne donne pas encore sa météo. ».
+
+Sur la carte d'un serveur, la météo vient de la mission en cours, avec les mêmes valeurs que `/atis` en jeu :
+
+- Il faut une mission construite avec une version récente de VMCT.
+  Une mission plus ancienne ne donne pas de météo : le panneau le dit, et la fiche d'un aérodrome n'a pas de lignes de météo.
+  Reconstruisez la mission.
+- La mission lit sa météo une seule fois, quand quelqu'un ouvre la carte pour la première fois.
+  Elle ne la relit plus : la météo statique de DCS ne change pas.
+- La météo dynamique de DCS n'est donc pas suivie : la carte garde les valeurs de cette première lecture.
+  En jeu, demandez l'ATIS.
+- Elle arrive avec le temps réel : tous ceux qui l'ont la voient, pour tous les aérodromes affichés, quel que soit leur camp.
+  Un visiteur, qui n'a pas le temps réel, ne la voit pas.
 
 **Le classement** range les pilotes par points ; à égalité de points, ils partagent le même rang.
 Les colonnes donnent leurs victoires par catégorie (avions, hélicos, SAM, sol, infanterie, navires, bâtiments, livraisons) et leurs morts.

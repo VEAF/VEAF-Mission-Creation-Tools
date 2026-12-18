@@ -1048,6 +1048,114 @@ local function sendAirfields(loop, now)
   end
 end
 
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- The weather (FEAT-SITAC-LIVE-WEATHER)
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+--- The mission's weather for a sitac's weather panel, the ATIS at a sea-level point (`veafWeather.sitacMissionWeather`):
+--- shared by the live feed and the campaign's `sitac` block, so both give the same figures.
+--- @return table|nil the weather; nil without `veafWeather`, or when it failed
+--- @return string|nil why it failed
+function veafLive.sitacMissionWeather()
+  if not (veafWeather and veafWeather.sitacMissionWeather) then
+    return nil
+  end
+  local ok, weather = pcall(veafWeather.sitacMissionWeather, { x = 0, y = 0, z = 0 })
+  if not ok then
+    return nil, tostring(weather)
+  end
+  return weather
+end
+
+--- The weather the ATIS gives at an airbase (`veafWeather.sitacWeather` at its point, with its `veafAirbase` for the
+--- runway in service): shared by the live feed and the campaign's `sitac` block.
+--- @param airbaseName string the DCS airbase's name
+--- @return table|nil the weather; nil without `veafWeather`, or when it failed
+--- @return string|nil why it failed
+function veafLive.sitacAirfieldWeather(airbaseName)
+  if not (veafWeather and veafWeather.sitacWeather) then
+    return nil
+  end
+  local ok, weather = pcall(function()
+    local veafAirbase = veafAirbases and veafAirbases.getAirbaseByName(airbaseName) or nil
+    return veafWeather.sitacWeather(Airbase.getByName(airbaseName):getPoint(), veafAirbase)
+  end)
+  if not ok then
+    return nil, tostring(weather)
+  end
+  return weather
+end
+
+--- Airfields whose weather is read per tick: an ATIS reading makes several DCS calls, and a large theatre has some
+--- seventy airfields. The reading is spread over the ticks as the ground units are.
+veafLive.WEATHER_AIRFIELDS_PER_TICK = 5
+
+--- The weather message once read (`campaignLiveWeather`), nil before: the mission's weather is static, it is read once
+--- per mission and never again (DCS's dynamic weather is not followed: `known-limitations.yaml`).
+veafLive.weatherMessage = nil
+
+--- The reading under way, `{ airfields, next, records, weather }`, nil when none runs.
+veafLive.weatherReading = nil
+
+--- Whether the bot waits for the weather: set by a lease that asks for it, cleared once it is sent.
+veafLive.weatherWanted = false
+
+--- Read the weather of a few more airfields (`WEATHER_AIRFIELDS_PER_TICK`), the mission's weather first; the message
+--- once every airfield is read. An airfield that fails is logged and left out.
+--- @param now number the mission time
+--- @return table|nil the message, once whole
+local function readWeather(now)
+  local reading = veafLive.weatherReading
+  if not reading then
+    local weather, problem = veafLive.sitacMissionWeather()
+    if problem then
+      veaf.loggers.get(veafLive.Id):warn("no mission weather for the live map: %s", problem)
+    end
+    reading = { airfields = veafLive.airfields(), next = 1, records = {}, weather = weather }
+    veafLive.weatherReading = reading
+    return nil
+  end
+  local stop = math.min(#reading.airfields, reading.next + veafLive.WEATHER_AIRFIELDS_PER_TICK - 1)
+  for index = reading.next, stop do
+    local airfield = reading.airfields[index]
+    local weather, problem = veafLive.sitacAirfieldWeather(airfield.name)
+    if weather then
+      table.insert(reading.records, { id = airfield.id, weather = weather })
+    elseif problem then
+      veaf.loggers.get(veafLive.Id):warn("airfield [%s]: no weather for the live map: %s", tostring(airfield.name), problem)
+    end
+  end
+  reading.next = stop + 1
+  if reading.next <= #reading.airfields then
+    return nil
+  end
+  veafLive.weatherReading = nil
+  return { command = "campaignLiveWeather", time = now, weather = reading.weather, airfields = reading.records }
+end
+
+--- Send the weather (`campaignLiveWeather`) when the bot waits for it, outside a campaign (a campaign's map has its
+--- weather in its `sitac` block): the message read before, else a few more airfields of the reading. A mission without
+--- `veafWeather` sends nothing; a campaign that starts during a reading drops it. A message without the mission's
+--- weather is sent but not kept, so the next bot that asks gets a new reading.
+--- @param now number the mission time
+local function sendWeather(now)
+  if veafLive.activeProvider() ~= nil then
+    veafLive.weatherWanted, veafLive.weatherReading = false, nil
+    return
+  end
+  if not veafLive.weatherWanted or not (veafWeather and veafWeather.sitacWeather) then
+    return
+  end
+  local message = veafLive.weatherMessage or readWeather(now)
+  if message then
+    veafLive.weatherWanted = false
+    if message.weather ~= nil then
+      veafLive.weatherMessage = message
+    end
+    veafLive.sendToBot(message)
+  end
+end
+
 --- The players' message: the players, the AI aircraft and the weapons in flight, the mission run's start, and the
 --- players' side when a campaign says it (`side`; absent when both sides play): the bot cuts a controller's view for
 --- it, so a campaign's map asked by server shows the same as by its key.
@@ -1066,8 +1174,8 @@ local function playersMessage(now)
   }
 end
 
---- One tick of the feed: the players when due, a pass started when due, a batch of the pass under way; then the next
---- tick, or the end of the loop once the lease ran out.
+--- One tick of the feed: the players when due, a pass started when due, a batch of the pass under way, the weather
+--- when the bot waits for it (a few airfields a tick); then the next tick, or the end of the loop once the lease ran out.
 local function tick(loop)
   if veafLive.loop ~= loop then
     return
@@ -1093,7 +1201,9 @@ local function tick(loop)
   if loop.pass and sendGroundBatch(loop.pass) then
     loop.pass = nil
   end
-  local wake = loop.pass and now + veafLive.BATCH_SECONDS or math.min(loop.nextPlayers, loop.nextGround)
+  sendWeather(now)
+  local busy = loop.pass or veafLive.weatherReading
+  local wake = busy and now + veafLive.BATCH_SECONDS or math.min(loop.nextPlayers, loop.nextGround)
   veafScheduler.scheduleFunction(tick, { loop }, math.max(wake, now + veafLive.BATCH_SECONDS))
 end
 
@@ -1114,13 +1224,20 @@ veafLive.shotsListened = nil
 --- Open or renew the feed's lease: the mission sends the players' aircraft and the ground units to the bot until it
 --- runs out. Called by DCSServerBot's campaign plugin, in the mission environment, while a website map has its
 --- "Real-time" switch on.
+--- The bot says whether it waits for the weather (FEAT-SITAC-LIVE-WEATHER): it asks while it has none, so at the first
+--- lease of a mission and after its own restart, and the mission sends it once. A bot that does not say (an older hook)
+--- gets it when a lease opens.
 --- @param seconds number|nil how long, `LEASE_SECONDS` by default, `MAX_LEASE_SECONDS` at most
+--- @param weatherWanted boolean|nil true when the bot has no weather, false when it has it, nil when it does not say
 --- @return number the mission time the lease runs until
-function veafLive.lease(seconds)
+function veafLive.lease(seconds, weatherWanted)
   seconds = tonumber(seconds) or veafLive.LEASE_SECONDS
   seconds = math.max(1, math.min(seconds, veafLive.MAX_LEASE_SECONDS))
   local now = timer.getTime()
   veafLive.leaseUntil = now + seconds
+  if weatherWanted == true or (weatherWanted == nil and not veafLive.loop) then
+    veafLive.weatherWanted = true
+  end
   if not veafLive.shotsListened and veafEventHandler then
     veafLive.shotsListened = veafEventHandler.addCallback("veafLive.onWeaponShot", { "S_EVENT_SHOT" }, veafLive.onWeaponShot)
   end
@@ -1134,9 +1251,11 @@ function veafLive.lease(seconds)
   return veafLive.leaseUntil
 end
 
---- Forget the lease and the loop (a mission starting again); the spawns seen and the weapons followed go with them.
+--- Forget the lease and the loop (a mission starting again); the spawns seen, the weapons followed and the weather read
+--- go with them.
 function veafLive.reset()
   veafLive.loop, veafLive.leaseUntil = nil, nil
+  veafLive.weatherMessage, veafLive.weatherReading, veafLive.weatherWanted = nil, nil, false
   veafLive.weaponsInFlight = {}
   veafLive.playerSpawns = {}
 end

@@ -1,6 +1,6 @@
 # 01 — The mission
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 Type: feature
 
 `veafLive` sends a `campaignLiveWeather` message outside a campaign:
@@ -19,3 +19,13 @@ Watch:
 - **Size.** Measure the JSON on the theatre with the most airfields.
 
 Done when: Lua tests cover the message with and without a campaign, with no `veafWeather`, with one failing airfield, the lease closed, and the message not sent again while the lease runs; the known limitation is written; the cost in DCS is written here.
+
+## Done (2026-12-18)
+
+- `veafLive.sitacMissionWeather()` and `veafLive.sitacAirfieldWeather(airbaseName)` hold the guards (no `veafWeather`, a failing call); the campaign's `sitac` block calls them too and keeps its own log lines.
+- **How the mission knows a bot restarted** (not settled by the PRD): the bot says it. `veafLive.lease(seconds, weatherWanted)`: the bot passes `true` while it has no weather (its first lease after a mission load, and any lease after its own restart), `false` once it has it. A bot that passes nothing (an older hook, `lua/commands.lua` before HOOK_VERSION 2) gets the weather when a lease opens. Resending it at every renewal, as the airfields are, was turned down: the done criteria say "not sent again while the lease runs".
+- The weather is read once per mission and kept (`veafLive.weatherMessage`): a bot that asks again gets the same table, nothing is read again. A reading the lease cut resumes at the next lease. `veafLive.reset()` forgets it.
+- Spread over the ticks from the start, without waiting for the DCS measure: the mission's weather on the first tick, then `WEATHER_AIRFIELDS_PER_TICK = 5` airfields a tick, every 0.1 s while it runs. Seventy airfields take about 1.5 s.
+- Message: `{ command = "campaignLiveWeather", time, weather, airfields = { { id, weather }, ... } }`.
+
+**Cost, on the test mocks** (`measure/weather-measure.lua`, DCS's `luae.exe`, 2026-12-18): one airfield 0.14 ms of our Lua and 14 DCS calls (`atmosphere` and `land`); a tick of 5 airfields 0.7 ms plus 70 DCS calls; the message for 70 airfields about 15.5 KB of JSON. **The cost in DCS is not measured yet**: DCS-SESSION-TODO R68.

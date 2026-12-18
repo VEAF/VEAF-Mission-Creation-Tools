@@ -98,6 +98,9 @@ function TestLive:setUp()
     commands = veafCommands,
     security = veafSecurity,
     atmosphere = atmosphere,
+    weather = veafWeather,
+    airbases = veafAirbases,
+    getByName = Airbase.getByName,
   }
   coord.LOtoLL = function(point)
     return 42 + point.x / 100000, 41 + point.z / 100000, 0
@@ -149,6 +152,7 @@ function TestLive:tearDown()
   veafLive.setProvider(self.saved.provider)
   veafCommands, veafSecurity = self.saved.commands, self.saved.security
   atmosphere = self.saved.atmosphere
+  veafWeather, veafAirbases, Airbase.getByName = self.saved.weather, self.saved.airbases, self.saved.getByName
   veafLive.reset()
 end
 
@@ -757,6 +761,182 @@ function TestLive:test_a_campaigns_live_feed_carries_no_bullseye()
   veafLive.setProvider({})
   veafLive.lease(60)
   luaunit.assertNil(self:sentOf("campaignLiveAirfields")[1].bullseye)
+end
+
+-- ---------------------------------------------------------------------------
+-- The weather (FEAT-SITAC-LIVE-WEATHER)
+-- ---------------------------------------------------------------------------
+
+--- `count` airfields on the map, ids 1 to `count`, named `Field-<id>`; a `veafWeather` whose airfield weather records
+--- the names it reads and fails for `failing`.
+function TestLive:weatherOf(count, failing)
+  local airbases = {}
+  for id = 1, count do
+    table.insert(airbases, airbaseOf({ id = id, name = "Field-" .. id, side = coalition.side.BLUE }))
+  end
+  world.getAirbases = function()
+    return airbases
+  end
+  Airbase.getByName = function(name)
+    return {
+      getPoint = function()
+        return { x = 0, y = 0, z = 0, name = name }
+      end,
+    }
+  end
+  veafAirbases = nil
+  self.weatherRead = {}
+  local read = self.weatherRead
+  veafWeather = {
+    sitacMissionWeather = function()
+      return { qnh_hpa = 1013, clouds = { coverage = "BKN", base_ft = 7500 } }
+    end,
+    sitacWeather = function(vec3)
+      table.insert(read, vec3.name)
+      if vec3.name == failing then
+        error("atmosphere unavailable")
+      end
+      return { qnh_hpa = 1013, runway = "09" }
+    end,
+  }
+end
+
+function TestLive:test_the_weather_goes_once_with_the_mission_weather_and_each_airfields()
+  self:weatherOf(12)
+  veafLive.lease(100, true)
+  dcs_mocks.runScheduled(30)
+  local sent = self:sentOf("campaignLiveWeather")
+  luaunit.assertEquals(#sent, 1)
+  luaunit.assertEquals(sent[1].weather, { qnh_hpa = 1013, clouds = { coverage = "BKN", base_ft = 7500 } })
+  luaunit.assertEquals(#sent[1].airfields, 12)
+  luaunit.assertEquals(sent[1].airfields[3], { id = 3, weather = { qnh_hpa = 1013, runway = "09" } })
+end
+
+function TestLive:test_the_airfields_weather_is_read_a_few_at_a_tick()
+  self:weatherOf(12)
+  veafLive.lease(100, true)
+  -- the first tick reads the mission's weather only
+  luaunit.assertEquals(#self.weatherRead, 0)
+  dcs_mocks.runScheduled(0.1)
+  luaunit.assertEquals(#self.weatherRead, veafLive.WEATHER_AIRFIELDS_PER_TICK)
+  luaunit.assertEquals(#self:sentOf("campaignLiveWeather"), 0)
+end
+
+function TestLive:test_the_weather_is_never_read_again_nor_sent_while_the_lease_runs()
+  self:weatherOf(3)
+  veafLive.lease(300, true)
+  dcs_mocks.runScheduled(30)
+  veafLive.lease(300, false)
+  dcs_mocks.runScheduled(60)
+  luaunit.assertEquals(#self:sentOf("campaignLiveWeather"), 1)
+  luaunit.assertEquals(#self.weatherRead, 3)
+end
+
+function TestLive:test_a_bot_that_restarted_gets_the_weather_read_before_again()
+  self:weatherOf(3)
+  veafLive.lease(300, true)
+  dcs_mocks.runScheduled(30)
+  -- the restarted bot renews the lease and has no weather
+  veafLive.lease(300, true)
+  dcs_mocks.runScheduled(60)
+  local sent = self:sentOf("campaignLiveWeather")
+  luaunit.assertEquals(#sent, 2)
+  luaunit.assertEquals(sent[2].airfields, sent[1].airfields)
+  luaunit.assertEquals(#self.weatherRead, 3)
+end
+
+function TestLive:test_a_bot_that_does_not_say_gets_the_weather_when_the_lease_opens_only()
+  self:weatherOf(3)
+  veafLive.lease(100)
+  dcs_mocks.runScheduled(20)
+  veafLive.lease(100)
+  dcs_mocks.runScheduled(40)
+  luaunit.assertEquals(#self:sentOf("campaignLiveWeather"), 1)
+end
+
+function TestLive:test_a_bot_that_has_the_weather_is_not_sent_it()
+  self:weatherOf(3)
+  veafLive.lease(100, false)
+  dcs_mocks.runScheduled(30)
+  luaunit.assertEquals(#self:sentOf("campaignLiveWeather"), 0)
+  luaunit.assertEquals(#self.weatherRead, 0)
+end
+
+function TestLive:test_a_failing_airfield_is_left_out_and_the_others_go()
+  self:weatherOf(3, "Field-2")
+  veafLive.lease(100, true)
+  dcs_mocks.runScheduled(30)
+  local airfields = self:sentOf("campaignLiveWeather")[1].airfields
+  luaunit.assertEquals({ #airfields, airfields[1].id, airfields[2].id }, { 2, 1, 3 })
+end
+
+function TestLive:test_without_the_weather_module_no_weather_is_sent()
+  self:weatherOf(3)
+  veafWeather = nil
+  veafLive.lease(100, true)
+  dcs_mocks.runScheduled(30)
+  luaunit.assertEquals(#self:sentOf("campaignLiveWeather"), 0)
+  luaunit.assertTrue(#self:sentOf("campaignLivePlayers") > 0)
+end
+
+function TestLive:test_a_campaign_sends_no_live_weather()
+  self:weatherOf(3)
+  veafLive.setProvider({})
+  veafLive.lease(100, true)
+  dcs_mocks.runScheduled(30)
+  luaunit.assertEquals(#self:sentOf("campaignLiveWeather"), 0)
+  luaunit.assertEquals(#self.weatherRead, 0)
+end
+
+function TestLive:test_a_campaign_that_starts_during_the_reading_drops_it()
+  self:weatherOf(100)
+  veafLive.lease(300, true)
+  dcs_mocks.runScheduled(0.1)
+  veafLive.setProvider({})
+  dcs_mocks.runScheduled(30)
+  luaunit.assertEquals(#self:sentOf("campaignLiveWeather"), 0)
+  luaunit.assertNil(veafLive.weatherReading)
+  luaunit.assertEquals(#self.weatherRead, veafLive.WEATHER_AIRFIELDS_PER_TICK)
+end
+
+function TestLive:test_a_reading_without_the_mission_weather_is_read_again_for_the_next_bot()
+  self:weatherOf(3)
+  veafWeather.sitacMissionWeather = function()
+    error("no atmosphere")
+  end
+  veafLive.lease(300, true)
+  dcs_mocks.runScheduled(30)
+  local sent = self:sentOf("campaignLiveWeather")
+  luaunit.assertEquals(#sent, 1)
+  luaunit.assertNil(sent[1].weather)
+  luaunit.assertEquals(#sent[1].airfields, 3)
+  veafLive.lease(300, true)
+  dcs_mocks.runScheduled(60)
+  luaunit.assertEquals(#self:sentOf("campaignLiveWeather"), 2)
+  luaunit.assertEquals(#self.weatherRead, 6)
+end
+
+function TestLive:test_with_no_lease_no_weather_is_read()
+  self:weatherOf(100)
+  veafLive.lease(1, true)
+  dcs_mocks.runScheduled(30)
+  -- the lease ran out before the reading ended; nothing more is read afterwards
+  local read = #self.weatherRead
+  luaunit.assertTrue(read < 100)
+  luaunit.assertEquals(#self:sentOf("campaignLiveWeather"), 0)
+  dcs_mocks.runScheduled(60)
+  luaunit.assertEquals(#self.weatherRead, read)
+end
+
+function TestLive:test_a_reading_the_lease_cut_resumes_at_the_next_lease()
+  self:weatherOf(100)
+  veafLive.lease(1, true)
+  dcs_mocks.runScheduled(30)
+  luaunit.assertTrue(#self.weatherRead < 100)
+  veafLive.lease(100, true)
+  dcs_mocks.runScheduled(60)
+  luaunit.assertEquals(#self:sentOf("campaignLiveWeather")[1].airfields, 100)
+  luaunit.assertEquals(#self.weatherRead, 100)
 end
 
 -- ---------------------------------------------------------------------------

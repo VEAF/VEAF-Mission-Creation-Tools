@@ -99,6 +99,11 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `convert v5` says so when the v5 mission uses AIEN.
   A mission gets the change when it is rebuilt.
   The drift watch no longer watches AIEN, nor the Hercules cargo script removed in #843.
+- **A convoy's truck killed just as the convoy splits leaves its wreck on the campaign's map** (FIX-CONVOY-SPLIT-LOSS, David, 2026-12-18).
+  When a convoy meets the enemy, the convoy watch respawns its unarmed vehicles under new names, and the whole convoy again when it merges back.
+  The campaign learnt those names at its next read of the convoy only: a vehicle killed before had no convoy, so no loss and no wreck (one loss of six missing in a test on 2026-12-17).
+  `veafGroundAI.onConvoyRespawn` now tells the campaign in the frame of the split and of the merge.
+  A mission gets the change when it is rebuilt.
 
 ## [6.43.0] — 2026-12-08
 

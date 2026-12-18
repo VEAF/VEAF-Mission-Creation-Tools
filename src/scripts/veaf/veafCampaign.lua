@@ -3316,6 +3316,19 @@ function veafCampaign.convoyUnits(record)
   return units
 end
 
+--- The convoy watch respawned a convoy's vehicles under new names (`veafGroundAI.onConvoyRespawn`): learn them now, in
+--- the frame they are born. Learnt at the next read of the convoy only, a vehicle killed before it had no convoy, so
+--- no loss and no wreck on the map (FIX-CONVOY-SPLIT-LOSS, measured 2026-12-17).
+--- @param convoyName string the convoy's DCS group name
+function veafCampaign.onConvoyRespawned(convoyName)
+  for _, record in ipairs(veafCampaign.convoys) do
+    if record.name == convoyName then
+      veafCampaign.convoyUnits(record)
+      return
+    end
+  end
+end
+
 local function typesOf(units)
   local types = {}
   for _, unit in ipairs(units) do
@@ -7878,6 +7891,9 @@ function veafCampaign.initialize()
   veafCampaign.convoys, veafCampaign.pendingAssaults, veafCampaign.assaultPath = {}, {}, nil
   veafCampaign.missionLosses, veafCampaign.lossNames, veafCampaign.lossKillers = {}, {}, {}
   veafCampaign.lossTimes, veafCampaign.convoyVehicleNames = {}, {}
+  if veafGroundAI and veafGroundAI.onConvoyRespawn then
+    veafGroundAI.onConvoyRespawn(veafCampaign.Id, veafCampaign.onConvoyRespawned)
+  end
   veafCampaign.weaponsInFlight, veafCampaign.weaponIndex, veafCampaign.missionImpacts = {}, {}, {}
   veafCampaign.recentImpacts, veafCampaign.gunFire = {}, {}
   veafCampaign.weaponSeq, veafCampaign.weaponLoop, veafCampaign.weaponPollFailed = 0, nil, nil

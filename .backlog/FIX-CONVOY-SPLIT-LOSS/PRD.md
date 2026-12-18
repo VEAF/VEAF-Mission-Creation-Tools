@@ -1,6 +1,6 @@
 # FIX-CONVOY-SPLIT-LOSS — a convoy's truck killed as the convoy splits leaves its wreck
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 
 Origin: measured in DCS on 2026-12-17 (R64 of `DCS-SESSION-TODO.md`), recorded as the known limitation `convoy-truck-killed-as-it-splits-leaves-no-wreck`; David on 2026-12-18: « il faut le corriger ».
 

@@ -19,7 +19,7 @@ Proposed by the control session; each one holds unless David says otherwise.
 |---|---|---|
 | D1 | Which figures | Those of the campaign's map, from the same two functions: the map and `/atis` never disagree. The bot's own server weather is not used: it ignores a DCS cloud preset |
 | D2 | Who sees it | Everyone who sees the live map, for every airfield whatever its side, as on a campaign's map. The airfields' sides stay cut as they are today, so the weather travels apart from them |
-| D3 | When it is sent | When the lease opens or is renewed by a bot that restarted, with the airfields, then only when it changed. Never at each tick |
+| D3 | When it is sent | Once, when the lease opens or is renewed by a bot that restarted, with the airfields. Never re-read during the mission: our missions use DCS's static weather, which does not change (David, 2026-12-18). Not for DCS's dynamic weather, which this lot does not follow: written down as a known limitation (ticket 01) |
 | D4 | A campaign's map | Unchanged: its weather stays in the `sitac` block |
 | D5 | Older missions | The panel says « La mission ne donne pas encore sa météo. » and an airfield's popup shows no weather: no error |
 

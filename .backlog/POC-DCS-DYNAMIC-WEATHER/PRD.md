@@ -8,6 +8,8 @@ Nobody at VEAF has tried it on a server, and what is published does not answer: 
 
 Decided (David, 2026-11-17): this lot measures and answers, it builds nothing into the tools; until it has answered, persistent campaigns take the real weather the server bot injects at each load (MizEdit / RealWeather), which means no `_NoMizedit` in their mission name.
 
+Before adopting dynamic weather: the live map's weather (FEAT-SITAC-LIVE-WEATHER) is read once, when the map opens, and does not follow a weather that changes. See the known limitation it writes.
+
 ## What is not known
 
 Read on the ED forums, 2026-11-17 (sources in the ticket):

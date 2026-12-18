@@ -77,6 +77,8 @@ removed; GermanyCW turned out to have type-100 stands, so M2 was not needed. R4'
 
 [`FEAT-SITAC-LIVE-GAPS`](.backlog/FEAT-SITAC-LIVE-GAPS/PRD.md). Items 1, 2, 3 and 5 passed in DCS on 2026-12-17, the results are in [ticket 01](.backlog/FEAT-SITAC-LIVE-GAPS/tickets/01-mission.md); item 4 stays, the only one that needs the website.
 
+**Half of item 4 seen on 2026-12-17**, by David on Privé 1 during « Verrou de Goudaouta », under « Contrôleur », blue: blue missiles shown, no red missile. The red bullseye was not looked at: only that check is left.
+
 **Prepare**: an Open Training built from `develop`, on a server the bot runs, with the bot's and the site's parts deployed, in a game master slot.
 
 4. **Each reader sees his side's.** Open the server's live map as a game master, with the radar on, while a red SAM fires: `-sa11, side red` on flat ground, then `-cap F-15C - FOX3 - Radar OFF - ECM OFF - HARD X1, side blue, alt 15000, capradius 10` about 15 km from it. Not `_spawn samgroup`: it can draw short-range vehicles only, and nobody fires. Deadline: t+10 min.

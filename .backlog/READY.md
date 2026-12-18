@@ -4,9 +4,13 @@
 
 Lots written up and ready to take.
 
+### [FIX-CONVOY-SPLIT-LOSS](FIX-CONVOY-SPLIT-LOSS/PRD.md) · ⬜
+
+A convoy's truck killed just after the convoy splits leaves no wreck on the campaign's map: the campaign learns the new names of the unarmed vehicles too late. One ticket: name them at the split. Asked by David (2026-12-18).
+
 ### [FEAT-RADIO-RECORDING-REPLAY](FEAT-RADIO-RECORDING-REPLAY/PRD.md) · ⬜
 
-Record every SRS transmission of a server in the gateway, then replay a past flight on the SITAC with its radios. The radios in the Tacview file are proposed on VEAF/VEAF-Servers#59, where the replays are indexed. The rules on recording voices (switch, notice, retention) are David's to confirm first. Asked by David (2026-12-17).
+Record every SRS transmission of a server in the gateway, then replay a past flight on the SITAC with its radios. The radios in the Tacview file are proposed on VEAF/VEAF-Servers#59, where the replays are indexed. The rules on recording voices (switch, notice, retention) were confirmed by David on 2026-12-18. Asked by David (2026-12-17).
 
 ### [FIX-COMBATZONE-BUILDING-COMPLETION](FIX-COMBATZONE-BUILDING-COMPLETION/PRD.md) · ⬜
 

@@ -21,7 +21,7 @@ Three parts, in David's order (2026-12-17):
 
 ## Decisions
 
-Recommended by Claude on 2026-12-17. D1 to D3 are David's to confirm before any recording reaches a server: they concern people's voices.
+Recommended by Claude on 2026-12-17. D1 to D3, which concern people's voices, were confirmed by David on 2026-12-18 as written: « tout ça me va très bien ».
 
 | # | Decision | Default |
 |---|---|---|

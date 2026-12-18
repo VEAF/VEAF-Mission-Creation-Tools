@@ -6,7 +6,7 @@ Lots written up and ready to take.
 
 ### [FEAT-SITAC-FLIGHT-RECORDING](FEAT-SITAC-FLIGHT-RECORDING/PRD.md) · ⬜
 
-The SITAC records what it showed during a flight (each side's view, drawings, tasks, cards), only when a member starts it like a video recorder or a schedule does, on the servers whose radios are recorded, to replay it after the mission as it was seen, not only as Tacview saw it. Asked by David (2026-12-18). Its recording also feeds the radio replay, which then no longer waits for VEAF-Servers#59.
+The SITAC keeps the last 2 h of every flight (each side's view, drawings, tasks, cards) and can save them, record like a video recorder, or by schedule; replays on the site, export and import as one file with the radio. Driven from the site, Discord and the DCS chat, behind three roles. Asked by David (2026-12-18).
 
 ### [FIX-COMBATZONE-BUILDING-COMPLETION](FIX-COMBATZONE-BUILDING-COMPLETION/PRD.md) · ⬜
 

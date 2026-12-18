@@ -3,7 +3,7 @@
 Status: ⬜ ready
 Type: feature
 Repository: VEAF/website-2026
-Blocked by: 01, and for the positions FEAT-SITAC-FLIGHT-RECORDING (ticket 02) or VEAF-Servers#59, whichever comes first (FEAT-SITAC-FLIGHT-RECORDING D8): one player for both
+Blocked by: 01, and for the positions FEAT-SITAC-FLIGHT-RECORDING (ticket 02) or VEAF-Servers#59, whichever comes first (FEAT-SITAC-FLIGHT-RECORDING D8): one player for both, built by ticket 03 of FEAT-SITAC-FLIGHT-RECORDING
 
 A recorded flight opens on the SITAC in replay mode:
 

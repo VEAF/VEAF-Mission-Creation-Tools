@@ -80,6 +80,7 @@ plugins:
             Live scripts with dcs-hotload: Scripts en direct avec dcs-hotload
             When DCS misbehaves: DCS se comporte mal
             Radio on the website: La radio sur le site
+            Radio recording: L'enregistrement des radios
             Pilot Guide: Guide Pilote
             Overview: Aperçu
             Guide: Guide
@@ -164,6 +165,7 @@ nav:
     - The map on veaf.org: mission-maker/persistent-campaign/site-map.md
     - The map for controllers and game masters: pilot/map-controller.md
     - Radio on the website: pilot/web-radio.md
+    - Radio recording: pilot/radio-recording.md
     - Aliases: ALIASES.md
   - Mission Maker:
     - Overview: mission-maker/README.md

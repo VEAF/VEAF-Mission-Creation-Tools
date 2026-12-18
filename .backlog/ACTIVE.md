@@ -6,6 +6,10 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
+### [FEAT-RADIO-RECORDING-REPLAY](FEAT-RADIO-RECORDING-REPLAY/PRD.md) · 🔄
+
+Record every SRS transmission of a server in the gateway, then replay a past flight on the SITAC with its radios. The radios in the Tacview file are proposed on VEAF/VEAF-Servers#59, where the replays are indexed. The rules on recording voices (switch, notice, retention) were confirmed by David on 2026-12-18. Asked by David (2026-12-17). Recording is in VEAF/VEAF-SRS-Gateway#11 (open, off on every server); the players' page is written; the replay on the SITAC (ticket 02) waits for VEAF/VEAF-Servers#59.
+
 ### [FEAT-SITAC-LIVE-WEATHER](FEAT-SITAC-LIVE-WEATHER/PRD.md) · 🔄
 
 The weather on a server's live map, outside a campaign: the « Météo » panel and each airfield's weather in its popup, from the functions the campaign's map already uses. Three parts: mission, bot, site. Best before the 6.44.0 release. Reported by David on Privé 1 (2026-12-17). Coded in the mission, the bot and the site, one pull request each, under review; the cost in DCS is R68.

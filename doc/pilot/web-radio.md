@@ -135,6 +135,9 @@ Parler sur la garde est réservé aux administrateurs.
 Une émission est coupée au bout d'une durée maximale, rappelée sous les radios.
 Le nombre d'émissions par minute est aussi limité, sauf pour les administrateurs ; au-delà, la page affiche « Trop d'émissions en une minute, patientez un peu. ».
 
+**Enregistrement.**
+Sur un serveur qui enregistre ses radios, ce que vous dites depuis le site est enregistré aussi, comme la voix des pilotes : voir [L'enregistrement des radios](radio-recording.md).
+
 ## Suivre un pilote {#follow}
 
 La liste **Suivre un pilote** donne les pilotes connectés à SRS, rangés en Bleus, Rouges et Autres.

@@ -137,6 +137,9 @@ Talking on the guard is kept for administrators.
 A transmission is cut after a maximum duration, recalled under the radios.
 The number of transmissions per minute is also limited, except for administrators; beyond it, the page shows « Trop d'émissions en une minute, patientez un peu. » (too many transmissions in a minute, wait a little).
 
+**Recording.**
+On a server that records its radios, what you say from the website is recorded too, like the pilots' voices: see [Radio recording](radio-recording.en.md).
+
 ## Following a pilot {#follow}
 
 The **Suivre un pilote** (follow a pilot) list gives the pilots connected to SRS, sorted in Bleus, Rouges and Autres (blue, red, others).

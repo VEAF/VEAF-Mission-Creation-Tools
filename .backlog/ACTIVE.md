@@ -6,6 +6,10 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
+### [FIX-CONVOY-SPLIT-LOSS](FIX-CONVOY-SPLIT-LOSS/PRD.md) · 🧑
+
+A convoy's truck killed just after the convoy splits left no wreck on the campaign's map: the campaign learnt the new names of the unarmed vehicles too late. `veafGroundAI` now tells the campaign at the split and at the merge, tested on the mocks. Asked by David (2026-12-18). Waiting for the measurement in DCS (R67 of `DCS-SESSION-TODO.md`).
+
 ### [FEAT-SITAC-LIVE-GAPS](FEAT-SITAC-LIVE-GAPS/PRD.md) · 🧑
 
 Three things the map missed: the wrecks of a detected convoy that an AI destroyed, and, on a server with no campaign, the bullseye and the weapons in flight. Asked by David (2026-12-17). Coded in the mission, the bot and the site; the mission's part passed in DCS on 2026-12-17. The three parts are deployed and the Open Trainings and the Campagne rebuilt since 2026-12-17. Waiting for the last check, what each reader sees on the website (R65 item 4).

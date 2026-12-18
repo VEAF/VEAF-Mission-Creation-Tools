@@ -3004,6 +3004,7 @@ limitations:
   kind: tool
   area: ground-ai
   title: "A convoy's truck killed just after the convoy meets the enemy leaves no wreck on the campaign's map"
+  fixed_in: "6.44.0"
   symptom: |
     When a convoy meets an enemy, its unarmed vehicles leave it as a new group, under new names. The campaign learns
     those names the next time it reads the convoy. A truck destroyed before that is not in the mission's losses:

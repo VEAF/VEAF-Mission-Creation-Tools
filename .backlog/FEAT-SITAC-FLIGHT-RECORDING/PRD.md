@@ -43,6 +43,7 @@ All by David on 2026-12-18 unless noted.
 | D16 | No load on the live map | The recorder stores the frame the backend already fetched for the viewers; a slow disk never delays a viewer |
 | D17 | A full disk | Below a free-space floor, nothing more is written, and the log says so, as the gateway does |
 | D18 | Import | Admin role only; a size limit; the content is checked before anything is stored; a file of a newer version is refused with a clear message |
+| D19 | Open a file from one's PC | Anyone on the site can open an exported file in the SITAC player without importing it (David, 2026-12-18: « quid des gens qui veulent juste visualiser leur enregistrement sur leur PC ? »). The browser reads the file; nothing is sent to the site nor stored. No role: having the file is enough. Import (D18) stays for sharing a recording with every member |
 
 ## Tickets
 

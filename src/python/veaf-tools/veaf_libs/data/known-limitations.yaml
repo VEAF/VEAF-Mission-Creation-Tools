@@ -3027,7 +3027,7 @@ limitations:
     Make the mission a campaign, whose `player_side` the map follows; or open the map as a game master.
 - id: live-map-weather-is-read-once
   kind: tool
-  area: runtime
+  area: weather
   title: "The website's live map of a server shows the weather read when the map was first opened, and does not follow DCS's dynamic weather"
   symptom: |
     Outside a campaign, the mission reads its weather and each airfield's once, the first time a website map asks for the

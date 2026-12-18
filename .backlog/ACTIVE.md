@@ -56,6 +56,10 @@ Missiles, bombs and rocket salvos (one icon per salvo) on the game master's real
 
 ## 🧑 Waiting for a human
 
+### [FEAT-SITAC-CARD-CONTENT](FEAT-SITAC-CARD-CONTENT/PRD.md) · 🧑
+
+Choose with checkboxes what the aircraft show on the map: the label's common checkboxes move to the « Fiches » tab, and the sheet that opens on a click gets its own. Also one colour per radio, worn on the map by the pilot who talks. Site and documentation only. Asked by David (2026-12-17). Implementation: VEAF/website-2026#328 (merged 2026-12-18) and VMCT #1531 (doc); waiting for the deployment and David's check on veaf.org.
+
 ### [FEAT-SITAC-ATC-OWN-SIDE](FEAT-SITAC-ATC-OWN-SIDE/PRD.md) · 🧑
 
 The controller's view of the SITAC shows only the selected side's airfields and their control zones (CTR, TMA…), not the enemy's. R, P and D areas stay visible to everyone (David, 2026-12-14). Asked by David (2026-12-14). Implementation: VEAF/website-2026#304, doc VMCT #1507, waiting for the review and the check on veaf.org.

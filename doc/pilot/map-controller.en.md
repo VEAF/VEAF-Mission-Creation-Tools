@@ -132,6 +132,7 @@ Two lines can turn red:
   Hover over the line to read "Winchester: no missile left".
 
 If two data blocks overlap, drag one away with the mouse.
+You choose what the data block says (see [Choosing what the data block and the radar sheet show](#sheet-content)).
 
 An enemy aircraft flown by the AI carries the name of its type, never its group's.
 
@@ -156,6 +157,42 @@ It also gives its position from your side's bullseye.
 
 For a pilot of your side, the radar sheet also holds a [contact card](#contact-cards), which you fill in.
 
+### Choosing what the data block and the radar sheet show {#sheet-content}
+
+They are two different things:
+
+- the **data block** is the small text beside the aircraft, always on the map;
+- the **radar sheet** opens when you click the aircraft.
+
+Checkboxes choose what each one shows, for every aircraft at once.
+Where they are depends on your profile:
+
+| Profile | Where the checkboxes are |
+|---|---|
+| **Controller** or **Game master** | the **Radar** button of the right column, **Cards** tab: parts **Data block on the map** and **Aircraft sheet** |
+| **Pilot** or **Public** | the gear wheel of the top bar, **Radar** section |
+
+The checkboxes are never in both places.
+Under Controller, the **Radar** section of the settings says where they are, with a link to the **Cards** tab.
+
+**On the radar sheet**, you can hide the group, the fuel, the weapons, the bullseye and the BRAA lines.
+On a contact card, you can also hide the transponder, the position, the mission, the zone, the report settings (distance, coordinates, circle) and your notes.
+The name, the callsign, the type, the side, the altitude, the speed, the heading, "Not detected", the buttons, the data block's choice and the respawn question always stay.
+At first, everything is ticked.
+
+**Hiding a field does not erase it.**
+A hidden field keeps its value, and saving a contact card does not touch it: the mission another controller wrote stays.
+Tick the box: the value comes back.
+
+A sheet that hides something says so at the bottom: "Some fields are hidden".
+Click the line to open the checkboxes.
+
+Your browser remembers these choices, for every campaign and every server.
+The other controllers do not see them.
+
+The **Data block** list of a radar sheet sets the data block of that aircraft only.
+The radar sheet itself has no setting aircraft by aircraft.
+
 ### An aircraft's altitude {#flight-level}
 
 The data block, the radar sheet and the **Contacts** list give the altitude as a flight level: FL100 for 10,000 feet, FL045 for 4,500 feet.
@@ -179,7 +216,7 @@ The **Radar** button of the right column opens a panel with three tabs, and a fo
   What is outside the filter is **Faded**, or **Hidden** if you choose so.
   **Show everything** removes the filters.
 - **BRAA**: the list of your lines (see [Measuring a BRAA](#braa)).
-- **Cards**: one setting for all your contact cards (see [Setting all the cards at once](#common-card-settings)).
+- **Cards**: what the data block and the radar sheet show (see [Choosing what the data block and the radar sheet show](#sheet-content)), and one setting for all your contact cards (see [Setting all the cards at once](#common-card-settings)).
 
 !!! warning "A forgotten filter hides contacts"
     With **Hidden**, an aircraft outside the filter disappears from the map.
@@ -205,6 +242,9 @@ The **Radar** section is there while real time is on.
 | Magnetic bearings (BRAA, bullseye) | ticked | unticked: true bearings |
 | Data block at rest | name, altitude | the lines of the data block |
 | Data block on hover | name, altitude, ground speed, heading, transponder, fuel, weapons | the lines of the data block under the mouse |
+| Aircraft sheet | all ticked | the fields of the radar sheet |
+
+Under Controller and Game master, the last three lines are in the **Cards** tab of the Radar panel, not here (see [Choosing what the data block and the radar sheet show](#sheet-content)).
 
 The browser remembers these settings.
 
@@ -291,7 +331,7 @@ Set it once.
 
 1. With the radar on, click the **Radar** button of the right column.
 2. Open the **Cards** tab.
-3. Set the **Report distance**, the **Coordinates** or the **Report circle**.
+3. In the **Reports** part, set the **Report distance**, the **Coordinates** or the **Report circle**.
    Set only what you need: the rest follows the aircraft type.
 
 The setting applies at once to every pilot of your side, even without a saved card.
@@ -373,7 +413,7 @@ A page that is already open does not read the zones again by itself: ask the oth
 3. Set up a radio, then click **Appliquer** (apply).
 4. Hold the space bar to talk.
 
-The pilot you hear gets a green halo on the map.
+The pilot you hear gets a halo in the colour of the radio that hears him, red on the guard (see [One colour per radio](web-radio.en.md#colours)).
 The headset shows only if you may use this server's radio.
 
 The settings, the keys and the limits are in [Radio on the VEAF website](web-radio.en.md).
@@ -510,7 +550,8 @@ To end one of your tasks, click its icon: the **Missions** panel opens on it, wi
 | No antenna in the top bar | your account has only the public view | sign in, or check your role with an administrator |
 | No **Side** list | you are neither a controller nor a game master, or this is a campaign's map | ask an administrator for the role |
 | No satellite dish in the top bar | real time is off | click the antenna |
-| The contact cards, the zone drawing or the **Side** list are gone | the map is on another profile | pick **Controller** (or **Game master**) in the **Profile** list |
+| The **Cards** tab, the contact cards, the zone drawing or the **Side** list are gone, with no message | the map is on the **Pilot** or **Public** profile | pick **Controller** (or **Game master**) in the **Profile** list |
+| A field is missing from the radar sheet | you hid it | click "Some fields are hidden", at the bottom of the sheet |
 | No **Radar** button on the right | the radar is off | click the satellite dish of the top bar |
 | "Real time: this mission sends nothing." | the mission's VEAF scripts are probably too old | tell the mission's author |
 | "Real time: nothing from the mission for a few seconds." | the mission no longer sends anything | wait; check that the server is not paused |

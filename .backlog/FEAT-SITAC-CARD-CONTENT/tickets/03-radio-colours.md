@@ -1,6 +1,6 @@
 # 03 — One colour per radio
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 Type: feature
 
 David, 2026-12-17: « ajoute aussi une couleur par radio, avec un effet coloré sur le pilote qui parle (comme maintenant mais en couleur) ».

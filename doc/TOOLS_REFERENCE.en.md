@@ -145,7 +145,7 @@ Benefits:
 **Get a token:**
 1. Go to https://github.com/settings/tokens
 2. Click "Generate new token (classic)"
-3. Select scope: `repo` (full control)
+3. Tick no scope: the repository is public, the updater only reads
 4. Copy the token (you won't see it again!)
 
 ### Skip Checksum Verification (Not Recommended)
@@ -697,6 +697,9 @@ Options:
 - `build-standalone [--version --output --with-updater --verbose --pause]` - build the current platform's binaries without going through the release flow (used by the Linux/macOS runners)
 - `build-kit [--version --exe --bridge-zip --bridge-lua --output --verbose]` - assemble the capture kit handed to a map's operator (executable + bridge mission)
 - `terrain-data [<folder> --output --publish --verbose]` - check the swept elevation grids and, with `--publish`, publish them as the `terrain-data` release (see [publish the terrain data](developer/terrain-data.en.md))
+- `airfield-diagrams [--output --theatre --verbose]` - write one airfield file per theatre for the website's SITAC diagrams (see [airfield diagrams](developer/airfield-diagrams.en.md))
+- `nato-names [--output --verbose]` - check the NATO names of the air defence types and write the website's file (see [NATO names](developer/nato-names.en.md))
+- `airspaces [--theatre --output --cache --api-key --refresh --merge --verbose]` - write one airspace file per theatre: openAIP's zones clipped to the theatre, plus the hand-drawn ones (see [airspaces](developer/airspaces.en.md))
 - `about` - information about the build system
 
 **Examples:**

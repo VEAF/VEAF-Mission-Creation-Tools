@@ -1,6 +1,6 @@
 # 11 — Radio traffic on the timeline
 
-Status: ⬜ ready
+Status: ✅ done — website-2026#343 and DCSServerBot#43, deployed 2026-12-19
 Type: feature
 Repository: `VEAF/website-2026`
 

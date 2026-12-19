@@ -1,6 +1,6 @@
 # 01 — Measure a real evening, with the recorder itself
 
-Status: ⬜ ready
+Status: 🧑 waiting-human — measure the recorder on the first real group flight (CPU, disk, chunk sizes)
 Type: spike
 Blocked by: 02 deployed, and a real evening on a recorded server
 

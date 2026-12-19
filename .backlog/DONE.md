@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FEAT-RADIO-RECORDING-REPLAY](FEAT-RADIO-RECORDING-REPLAY/PRD.md) · ✅
+
+Record every SRS transmission of a server in the gateway, then replay a past flight on the SITAC with its radios. The radios in the Tacview file are proposed on VEAF/VEAF-Servers#59, where the replays are indexed. The rules on recording voices (switch, notice, retention) were confirmed by David on 2026-12-18. Asked by David (2026-12-17). Recording is in VEAF/VEAF-SRS-Gateway#11 (open, off on every server); the players' page is written; the replay on the SITAC (ticket 02) waits for VEAF/VEAF-Servers#59.
+
 ### [FEAT-PRA-DEFAULT](FEAT-PRA-DEFAULT/PRD.md) · ✅
 
 The A-10C II « Probe Refuelling Adapter » (DCS 2.9.34) ticked by the build on every A-10C II, the Mission Editor's and the injected templates, unless `mission.probe_refueling_adapter: false`. Asked by David (2026-12-19). Whether DCS still allows a boom tanker with the adapter is not measured.

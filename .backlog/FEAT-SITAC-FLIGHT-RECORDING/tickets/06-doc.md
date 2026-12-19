@@ -1,6 +1,6 @@
 # 06 — Documentation
 
-Status: ⬜ ready
+Status: ✅ done — VMCT#1535, merged 2026-12-19
 Type: documentation
 Blocked by: 04, 05
 

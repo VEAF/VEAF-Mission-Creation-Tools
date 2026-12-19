@@ -6,14 +6,6 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
-### [FEAT-SITAC-FLIGHT-RECORDING](FEAT-SITAC-FLIGHT-RECORDING/PRD.md) · 🔄
-
-The SITAC keeps the last 2 h of every flight (each side's view, drawings, tasks, cards) and can save them, record like a video recorder, or by schedule; replays on the site, export and import as one file with the radio. Driven from the site, Discord and the DCS chat, behind three roles. Asked by David (2026-12-18).
-
-### [FEAT-RADIO-RECORDING-REPLAY](FEAT-RADIO-RECORDING-REPLAY/PRD.md) · 🔄
-
-Record every SRS transmission of a server in the gateway, then replay a past flight on the SITAC with its radios. The radios in the Tacview file are proposed on VEAF/VEAF-Servers#59, where the replays are indexed. The rules on recording voices (switch, notice, retention) were confirmed by David on 2026-12-18. Asked by David (2026-12-17). Recording is in VEAF/VEAF-SRS-Gateway#11 (open, off on every server); the players' page is written; the replay on the SITAC (ticket 02) waits for VEAF/VEAF-Servers#59.
-
 ### [FEAT-SITAC-LIVE-WEATHER](FEAT-SITAC-LIVE-WEATHER/PRD.md) · 🔄
 
 The weather on a server's live map, outside a campaign: the « Météo » panel and each airfield's weather in its popup, from the functions the campaign's map already uses. Three parts: mission, bot, site. Best before the 6.44.0 release. Reported by David on Privé 1 (2026-12-17). Coded in the mission, the bot and the site, one pull request each, under review; the cost in DCS is R68.
@@ -63,6 +55,10 @@ A table from DCS air defence types to their NATO names (« SA-11 Gadfly »), sho
 Missiles, bombs and rocket salvos (one icon per salvo) on the game master's real-time SITAC, and their impacts kept on a hideable layer for the running mission. Three tickets over VMCT, the bot plugin and the website. Decided by David (2026-12-10, options a + b); its precondition was met on 2026-12-14, David having used the real time on the Campagne server, and the implementation started that day. Ticket 05 (2026-12-16) adds the impacts of the weapons DCS cannot name, « Arme inconnue » on the map: waits on the next Campagne republication, then an AGM-88F of the mod fired on a site. Ticket 06 (2026-12-16) sends each aircraft's pressure altitude, for a true flight level on the contact cards: waits on the same republication, the bot and the website, then a level flight with the altimeter on 1013.
 
 ## 🧑 Waiting for a human
+
+### [FEAT-SITAC-FLIGHT-RECORDING](FEAT-SITAC-FLIGHT-RECORDING/PRD.md) · 🧑
+
+The SITAC keeps the last 2 h of every flight (each side's view, drawings, tasks, cards) and can save them, record like a video recorder, or by schedule; replays on the site, export and import as one file with the radio. Driven from the site, Discord and the DCS chat, behind three roles. Asked by David (2026-12-18).
 
 ### [FEAT-SITAC-CARD-CONTENT](FEAT-SITAC-CARD-CONTENT/PRD.md) · 🧑
 

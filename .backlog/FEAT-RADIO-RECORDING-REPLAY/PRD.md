@@ -1,6 +1,6 @@
 # FEAT-RADIO-RECORDING-REPLAY — record the radios, replay a flight with them on the SITAC
 
-Status: 🔄 in-progress
+Status: ✅ done — gateway recording, replay on the SITAC and in the Tacview zip, documented; closed 2026-12-19
 
 Origin: David, 2026-12-17, after the flight on « Verrou de Goudaouta »: « enregistrer les radios sur le serveur et les synchroniser avec un replay (sur la SITAC, idéalement dans Tacview) ».
 

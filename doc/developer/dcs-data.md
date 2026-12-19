@@ -52,13 +52,10 @@ commande et committez le diff.
 - **`dcsUnits.yaml`** et le **`dcsUnits.lua`** rendu sont **purs** eux aussi (voir
   [La base des unités](#la-base-des-unités)). Les deux sont gardés par la CI :
   éditez le générateur, pas les fichiers.
-- **`dcs-radio-specs.yaml` / `dcs-radio-specs.md`** sont **hybrides** : une base
-  générée plus des **overlays manuels** que le générateur ne reproduit pas — les
-  flags `dcs_rejects_on_load` (appareils qui font planter DCS au chargement avec
-  un preset hors plage) et une section de doc bilingue « appareils critiques »
-  écrite à la main. De ce fait, `--all` **saute** radio (avec un avertissement),
-  et `--radio` régénère mais avertit que les overlays doivent être réappliqués
-  ensuite.
+- **`dcs-radio-specs.yaml`** est **généré**, puis corrigé par `dcs-radio-specs-overrides.yaml`, tenu à la main à côté de lui : bandes que le datamine ignore, appareils qu'il ne connaît pas, drapeaux `dcs_rejects_on_load` (appareils dont DCS refuse de charger la mission avec un preset hors plage).
+  Le générateur applique ces corrections à chaque run : une correction s'écrit dans ce fichier, jamais dans `dcs-radio-specs.yaml`.
+- **`dcs-radio-specs.md` / `.en.md`** sont écrites à la main ; le générateur ne réécrit que leurs blocs balisés (`<!-- BEGIN generated: … -->`), chacun dans sa langue.
+- `--all` **saute** quand même radio, et `--radio` comme `--all` affichent encore un avertissement d'avant les corrections : il dit à tort qu'il faut réappliquer les overlays à la main.
 
 `update-radio-specs` reste un alias de compatibilité pour `--radio`.
 

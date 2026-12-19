@@ -50,13 +50,10 @@ bump `DATAMINE_REF`, re-run the command, and commit the diff.
 - **`dcsUnits.yaml`** and the rendered **`dcsUnits.lua`** are **pure** artifacts
   too (see [The units database](#the-units-database)). Both are CI-guarded; edit
   the generator, not the files.
-- **`dcs-radio-specs.yaml` / `dcs-radio-specs.md`** are **hybrid**: a generated
-  base plus **manual overlays** the generator does not reproduce — the
-  `dcs_rejects_on_load` flags (aircraft that crash DCS on load with an
-  out-of-range preset) and a hand-written bilingual "critical aircraft" doc
-  section. Because of this, `--all` **skips** radio (with a warning), and
-  `--radio` regenerates but warns that the overlays must be re-applied
-  afterwards.
+- **`dcs-radio-specs.yaml`** is **generated**, then corrected by `dcs-radio-specs-overrides.yaml`, hand-maintained beside it: bands the datamine ignores, airframes it does not know, `dcs_rejects_on_load` flags (aircraft whose mission DCS refuses to load with an out-of-range preset).
+  The generator applies these corrections on every run: a correction goes in that file, never in `dcs-radio-specs.yaml`.
+- **`dcs-radio-specs.md` / `.en.md`** are hand-written; the generator rewrites only their marked blocks (`<!-- BEGIN generated: … -->`), each in its own language.
+- `--all` still **skips** radio, and both `--radio` and `--all` still print a warning written before the corrections existed: it wrongly says the overlays must be re-applied by hand.
 
 `update-radio-specs` remains as a compatibility alias for `--radio`.
 

@@ -58,3 +58,5 @@ All by David on 2026-12-18 unless noted.
 | 06 | [Documentation](tickets/06-doc.md) | VMCT (this one) |
 | 07 | [Marks in the timeline](tickets/07-marks.md) | `VEAF/website-2026`, `VEAF/DCSServerBot` |
 | 08 | [Timeshift on the live map (DVR)](tickets/08-timeshift.md) | `VEAF/website-2026` |
+| 09 | [Mark the shown time](tickets/09-mark-shown-time.md) | `VEAF/website-2026` |
+| 10 | [Replayed radio as good as the live radio](tickets/10-replay-radio-like-live.md) | `VEAF/website-2026` |

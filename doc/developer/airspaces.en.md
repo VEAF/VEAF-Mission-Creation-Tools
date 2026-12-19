@@ -96,13 +96,14 @@ A zone without a source, or citing an unknown one, is refused.
 
 ```json
 {"theatre":"Syria","sources":{"openaip":{"name":"openAIP","licence":"CC BY-NC 4.0","attribution":"Espaces aériens : openAIP (CC BY-NC 4.0)","date":"2026-12-14"}},"airspaces":[
-{"name":"ALEPPO CTR","type":"CTR","class":"B","floor":{"value":0,"unit":"ft","ref":"GND"},"ceiling":{"value":0,"unit":"ft","ref":"UNL"},"frequencies":[{"mhz":"119.100","name":"ALEPPO TOWER"}],"country":"SY","source":"gaca-sy-eaip-2026-10-28","polygon":[[36.4502,37.0334],[36.3667,37.5167]],"remarks":"Class A at and above FL150"}
+{"reference":"ENR 2.1-2, Aleppo Control Zone","name":"ALEPPO CTR","type":"CTR","class":"B","floor":{"value":0,"unit":"ft","ref":"GND"},"ceiling":{"value":0,"unit":"ft","ref":"UNL"},"frequencies":[{"mhz":"119.100","name":"ALEPPO TOWER"}],"country":"SY","source":"gaca-sy-eaip-2026-10-28","polygon":[[36.4502,37.0334],[36.3667,37.5167]],"remarks":"Class A at and above FL150"}
 ]}
 ```
 
 - `unit` is `ft`, `m` or `FL`; `ref` is `GND` (height above ground), `MSL`, `STD` (flight level) or `UNL` (unlimited).
-- `class` is missing (`null`) for a zone with no ICAO class, such as a restricted area.
+- `class` is `null` for a zone with no ICAO class, such as a restricted area.
 - `polygon` is a list of `[lat, lon]`, not closed, to 4 decimals (about ten metres).
+- `reference` (the AIP section) and `remarks` exist only for a hand-drawn zone; so does `UNL`.
 - One zone per line, so a diff stays readable.
 
 ## The website {#website}

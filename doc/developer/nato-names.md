@@ -55,6 +55,7 @@ Pour les SA-18, la table garde le nom que DCS donne, « SA-18 Grouse », y compr
 
 - chaque type de défense aérienne de `dcsUnits.yaml` a son entrée, et aucune entrée ne vise un autre type ;
 - un type n'est listé qu'une fois ;
+- chaque entrée a un `name`, un `nato` à `true` ou `false`, au moins une citation, et aucun champ hors du tableau ci-dessus ;
 - `role` et `source` prennent une valeur connue ;
 - chaque mot de `name` et de `radar` se trouve dans une des citations de `quote`.
 

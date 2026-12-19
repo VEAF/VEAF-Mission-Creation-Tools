@@ -1,6 +1,6 @@
 # 04 — Export and import
 
-Status: ⬜ ready
+Status: ✅ done — VEAF/website-2026#339, deployed 2026-12-19
 Type: feature
 Blocked by: 02, 03
 

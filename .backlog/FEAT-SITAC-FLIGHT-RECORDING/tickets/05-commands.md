@@ -1,6 +1,6 @@
 # 05 — Discord and DCS chat commands
 
-Status: ⬜ ready
+Status: 🧑 waiting-human — website-2026#338, VEAF/DCSServerBot#39 and VEAF-Servers#72 deployed 2026-12-19; the in-game test on Privé 1 waits for David
 Type: feature
 Repository: VEAF/DCSServerBot (branch veaf-3.0.5)
 Blocked by: 02

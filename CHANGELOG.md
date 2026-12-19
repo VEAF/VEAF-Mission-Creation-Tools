@@ -115,6 +115,9 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `mission.probe_refueling_adapter: false` turns it off and leaves each aircraft as written; `validate` refuses a value that is not a boolean.
   Whether an A-10C II with the adapter can still use a boom tanker (KC-135, KC-10) has not been measured in DCS.
   A mission gets the change when it is rebuilt.
+- **New page « L'enregistrement de la SITAC » / « SITAC recording »** in the pilot guide (FEAT-SITAC-FLIGHT-RECORDING ticket 06).
+  It explains what veaf.org records since 2026-12-19: the 2 h memory of each recorded server, going back on the live map (« −30 s », the bar, « DIRECT »), the marks, the replayed radio, the « Enregistrement » panel (keep a stretch, recorder, schedules, switch), the `-rec` and `/rec` commands, the player of saved recordings, export, import and opening a zip from one's PC, the Tacview replays with their radio, and how an administrator enables a server and maps the three SITAC roles to Discord roles.
+  « L'enregistrement des radios » no longer says the replay is in preparation, and the pilot overview links the new page.
 
 ## [6.43.0] — 2026-12-08
 

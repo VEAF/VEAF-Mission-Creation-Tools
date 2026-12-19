@@ -27,6 +27,7 @@ C'est tout. Vous utilisez les VEAF Mission Creation Tools.
 | **Élever son groupe** | Marqueur F10 : `_auth elevate` | Monter le groupe à votre propre niveau pendant 2 minutes (le menu F10 agit au niveau du membre le moins gradé du groupe) |
 | **Carte du site** | <https://www.veaf.org/servers>, puis la parabole à côté du serveur | La situation en direct dans votre navigateur : avions, unités, aérodromes — voir [la carte sur veaf.org](../mission-maker/persistent-campaign/site-map.md). Contrôleurs et game masters : [leur mode d'emploi](map-controller.md) |
 | **Radio du site** | <https://www.veaf.org/radio> | Écouter et parler sur SRS sans DCS — voir [la radio sur le site](web-radio.md) |
+| **Enregistrement de la carte** | Bouton « Enregistrement » de la carte, `-rec` dans le chat de DCS | Revenir en arrière, poser une marque, garder un passage et le revoir avec la radio — voir [l'enregistrement de la SITAC](sitac-recording.md) |
 
 ---
 

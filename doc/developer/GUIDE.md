@@ -683,8 +683,10 @@ Les noms de la première colonne sont ceux que GitHub affiche sous la PR et que 
 
 Le workflow `Release` n'est pas un check de PR : il se déclenche sur le push d'un tag `published-v*` et fait le build et la publication sur GitHub.
 
-Tous les jobs CI doivent être verts avant qu'une PR puisse être mergée. Exception :
-`dcs-mock-coverage` est en `continue-on-error` — informatif, il ne bloque pas le merge.
+Tous les jobs CI doivent être verts avant qu'une PR puisse être mergée.
+Trois autres checks tournent sur les PR qui touchent leurs fichiers, sans être exigés par la protection de branche : `dcs-data-consistency` (workflow `DCS Data Consistency`), `Goldens match the Python reference` (`Go CI`) et `Worker unit tests` (`Chatbot Worker`).
+GitHub ne bloque pas sur eux : un rouge s'y corrige quand même avant de merger.
+Seule exception : `dcs-mock-coverage` est en `continue-on-error`, informatif, il ne bloque pas le merge.
 
 Sur `develop`, ces checks sont **requis** par une règle de protection de branche : c'est ce qui
 permet l'auto-merge, qui attend alors vraiment le vert. Un check requis dont le workflow ne démarre

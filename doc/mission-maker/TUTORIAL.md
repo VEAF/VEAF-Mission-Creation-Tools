@@ -83,7 +83,7 @@ Les autres réglages qu'il peut contenir : [configuration globale utilisateur](G
 ## Étape 1 — Créer le dossier de mission {#step-1-prepare}
 
 ```powershell
-.\veaf-tools.exe prepare --template standard --theatre Caucasus
+.\veaf-tools.exe mission prepare --template standard --theatre Caucasus
 ```
 
 **Ce qui doit se passer** : douze fichiers sont posés, plus `ctld-config.yaml`, et le message se
@@ -206,7 +206,7 @@ est commenté : ce sont des exemples prêts à décommenter, pas de la configura
 ## Étape 3 — Vérifier avant de construire {#step-3-validate}
 
 ```powershell
-.\veaf-tools.exe validate
+.\veaf-tools.exe mission validate
 ```
 
 **Ce qui doit se passer** : trois avertissements, zéro erreur.
@@ -224,7 +224,7 @@ ajouter aux étapes suivantes.
 ## Étape 4 — Construire {#step-4-build}
 
 ```powershell
-.\veaf-tools.exe build Mon-Premier-Vol.miz
+.\veaf-tools.exe mission build Mon-Premier-Vol.miz
 ```
 
 **Ce qui doit se passer** : le build annonce la génération de `veaf-config.lua`, **la liste des
@@ -282,9 +282,9 @@ ajoutez-y un vol jouable :
 Enregistrez (sous le même nom, au même endroit), puis revenez à la console :
 
 ```powershell
-.\veaf-tools.exe extract Mon-Premier-Vol.miz
-.\veaf-tools.exe validate
-.\veaf-tools.exe build Mon-Premier-Vol.miz
+.\veaf-tools.exe mission extract Mon-Premier-Vol.miz
+.\veaf-tools.exe mission validate
+.\veaf-tools.exe mission build Mon-Premier-Vol.miz
 ```
 
 `extract` remplace le `src/mission` vierge par votre vraie mission ; `build` la reconstruit avec les
@@ -429,9 +429,9 @@ Décommentez-le, puis passez `training` à `true` :
 Puis la boucle habituelle :
 
 ```powershell
-.\veaf-tools.exe extract Mon-Premier-Vol.miz
-.\veaf-tools.exe validate
-.\veaf-tools.exe build Mon-Premier-Vol.miz
+.\veaf-tools.exe mission extract Mon-Premier-Vol.miz
+.\veaf-tools.exe mission validate
+.\veaf-tools.exe mission build Mon-Premier-Vol.miz
 ```
 
 `validate` vous dira si `CZ-Alpha` n'existe pas dans la mission — c'est exactement le genre d'erreur
@@ -521,7 +521,7 @@ Sans profil, la configuration de base s'applique, et elle a désormais la sécur
 Pour jouer et tester, construisez **avec** le profil :
 
 ```powershell
-.\veaf-tools.exe build --profile TEST Mon-Premier-Vol.miz
+.\veaf-tools.exe mission build --profile TEST Mon-Premier-Vol.miz
 ```
 
 C'est la nouvelle forme de la boucle **éditeur → `extract` → `build`** : seul le `build` change.
@@ -529,7 +529,7 @@ C'est la nouvelle forme de la boucle **éditeur → `extract` → `build`** : se
 Pour le serveur, construisez **sans** profil, dans un fichier à part :
 
 ```powershell
-.\veaf-tools.exe build Mon-Premier-Vol-serveur.miz
+.\veaf-tools.exe mission build Mon-Premier-Vol-serveur.miz
 ```
 
 Le fichier à rouvrir dans l'éditeur reste `Mon-Premier-Vol.miz`. `Mon-Premier-Vol-serveur.miz` est un produit, comme les variantes de `missions/` : on l'envoie sur le serveur, on ne l'édite pas.
@@ -579,8 +579,8 @@ Elle ne touche ni à `mission.yaml`, ni à `src/`, ni à vos `.miz`.
 Une mission construite avant la mise à jour garde donc les anciens scripts tant que vous ne l'avez pas reconstruite :
 
 ```powershell
-.\veaf-tools.exe build --profile TEST Mon-Premier-Vol.miz
-.\veaf-tools.exe build Mon-Premier-Vol-serveur.miz
+.\veaf-tools.exe mission build --profile TEST Mon-Premier-Vol.miz
+.\veaf-tools.exe mission build Mon-Premier-Vol-serveur.miz
 ```
 
 **Comment savoir** : `.\veaf-tools.exe about` affiche la nouvelle version, et le build l'écrit sur sa première ligne.

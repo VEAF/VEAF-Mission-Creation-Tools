@@ -82,7 +82,7 @@ The other settings it can hold: [global user configuration](GUIDE.en.md#global-u
 ## Step 1 — Create the mission folder {#step-1-prepare}
 
 ```powershell
-.\veaf-tools.exe prepare --template standard --theatre Caucasus
+.\veaf-tools.exe mission prepare --template standard --theatre Caucasus
 ```
 
 **What should happen**: twelve files are laid down, plus `ctld-config.yaml`, and the message ends
@@ -204,7 +204,7 @@ configuration — is commented out: those are examples ready to uncomment, not a
 ## Step 3 — Check before building {#step-3-validate}
 
 ```powershell
-.\veaf-tools.exe validate
+.\veaf-tools.exe mission validate
 ```
 
 **What should happen**: three warnings, zero errors.
@@ -221,7 +221,7 @@ That is expected: the mission is empty. The warnings describe exactly what you a
 ## Step 4 — Build {#step-4-build}
 
 ```powershell
-.\veaf-tools.exe build My-First-Flight.miz
+.\veaf-tools.exe mission build My-First-Flight.miz
 ```
 
 **What should happen**: the build announces the generation of `veaf-config.lua`, **the list of
@@ -276,9 +276,9 @@ open `My-First-Flight.miz`, at the root of your mission folder, and add a flyabl
 Save it (same name, same place), then back to the console:
 
 ```powershell
-.\veaf-tools.exe extract My-First-Flight.miz
-.\veaf-tools.exe validate
-.\veaf-tools.exe build My-First-Flight.miz
+.\veaf-tools.exe mission extract My-First-Flight.miz
+.\veaf-tools.exe mission validate
+.\veaf-tools.exe mission build My-First-Flight.miz
 ```
 
 `extract` replaces the blank `src/mission` with your real mission; `build` rebuilds it with the VEAF
@@ -421,9 +421,9 @@ Uncomment it, then set `training` to `true`:
 Then the usual loop:
 
 ```powershell
-.\veaf-tools.exe extract My-First-Flight.miz
-.\veaf-tools.exe validate
-.\veaf-tools.exe build My-First-Flight.miz
+.\veaf-tools.exe mission extract My-First-Flight.miz
+.\veaf-tools.exe mission validate
+.\veaf-tools.exe mission build My-First-Flight.miz
 ```
 
 `validate` will tell you if `CZ-Alpha` does not exist in the mission — exactly the kind of mistake
@@ -510,7 +510,7 @@ Without a profile the base configuration applies, and it now has security on.
 To fly and test, build **with** the profile:
 
 ```powershell
-.\veaf-tools.exe build --profile TEST Mon-Premier-Vol.miz
+.\veaf-tools.exe mission build --profile TEST My-First-Flight.miz
 ```
 
 That is the new shape of the **editor → `extract` → `build`** loop: only the `build` changes.
@@ -518,10 +518,10 @@ That is the new shape of the **editor → `extract` → `build`** loop: only the
 For the server, build **without** a profile, into a separate file:
 
 ```powershell
-.\veaf-tools.exe build Mon-Premier-Vol-serveur.miz
+.\veaf-tools.exe mission build My-First-Flight-server.miz
 ```
 
-The file to reopen in the editor is still `Mon-Premier-Vol.miz`. `Mon-Premier-Vol-serveur.miz` is a product, like the variants in `missions/`: it goes to the server, you do not edit it.
+The file to reopen in the editor is still `My-First-Flight.miz`. `My-First-Flight-server.miz` is a product, like the variants in `missions/`: it goes to the server, you do not edit it.
 
 **How to tell**: the build with a profile says so in its first lines,
 
@@ -568,8 +568,8 @@ It touches neither `mission.yaml`, nor `src/`, nor your `.miz` files.
 A mission built before the update therefore keeps the old scripts until you rebuild it:
 
 ```powershell
-.\veaf-tools.exe build --profile TEST Mon-Premier-Vol.miz
-.\veaf-tools.exe build Mon-Premier-Vol-serveur.miz
+.\veaf-tools.exe mission build --profile TEST My-First-Flight.miz
+.\veaf-tools.exe mission build My-First-Flight-server.miz
 ```
 
 **How to tell**: `.\veaf-tools.exe about` prints the new version, and the build writes it on its first line.

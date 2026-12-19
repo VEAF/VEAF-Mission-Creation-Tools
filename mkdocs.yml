@@ -81,6 +81,7 @@ plugins:
             When DCS misbehaves: DCS se comporte mal
             Radio on the website: La radio sur le site
             Radio recording: L'enregistrement des radios
+            SITAC recording: L'enregistrement de la SITAC
             Pilot Guide: Guide Pilote
             Overview: Aperçu
             Guide: Guide
@@ -166,6 +167,7 @@ nav:
     - The map for controllers and game masters: pilot/map-controller.md
     - Radio on the website: pilot/web-radio.md
     - Radio recording: pilot/radio-recording.md
+    - SITAC recording: pilot/sitac-recording.md
     - Aliases: ALIASES.md
   - Mission Maker:
     - Overview: mission-maker/README.md

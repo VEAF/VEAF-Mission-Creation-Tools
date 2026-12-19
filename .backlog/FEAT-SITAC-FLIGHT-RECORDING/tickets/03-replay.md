@@ -1,6 +1,6 @@
 # 03 — The replay on the SITAC
 
-Status: ⬜ ready
+Status: ✅ done — VEAF/website-2026#337, deployed 2026-12-19
 Type: feature
 Blocked by: 02
 

@@ -29,6 +29,9 @@ La radio a deux entrées, qui partagent la même connexion :
 - **la page Message radio** (<https://www.veaf.org/radio>), par le menu du site, ou par l'icône d'antenne à côté d'un serveur sur la page des serveurs ;
 - **le casque de la carte du site**, campagne ou serveur, dans les outils de la barre du haut (voir [La radio depuis la carte](#map-radio)).
 
+L'entrée du menu et l'icône d'antenne ne s'affichent que si vous avez le droit de parler.
+Avec le rôle « écouter » seul, ou banni de la radio, ouvrez directement <https://www.veaf.org/radio>, ou passez par le casque de la carte.
+
 La connexion reste ouverte quand on passe de la page radio à la carte, et inversement.
 Elle se ferme dès qu'on va sur une autre page du site.
 
@@ -87,7 +90,7 @@ Le navigateur retient les trois cases (effets, gain, écho) ; le volume et la pl
 
 ## Parler {#talk}
 
-Il y a deux façons de parler sur une radio :
+Il y a trois façons de parler sur une radio :
 
 - maintenir le bouton **Parler** de la radio ;
 - maintenir la **touche pour parler** (push-to-talk), qui émet sur la radio choisie ;

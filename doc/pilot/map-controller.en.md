@@ -119,7 +119,7 @@ If a campaign runs on the server you opened, the map moves to that side by itsel
 
 The radar draws each aircraft and each helicopter of real time:
 
-- the **icon** points along the heading, in the side's colour;
+- the **icon**, in the side's colour; an aircraft's points along the heading, a helicopter's stays upright;
 - the **speed vector**, ahead of the icon, shows where the aircraft will be in 60 seconds if it keeps its heading and its speed;
 - the **trail**, behind the icon, shows the last 60 seconds;
 - the **data block** gives the name and the altitude, as a flight level (see [An aircraft's altitude](#flight-level)).
@@ -172,8 +172,11 @@ Where they are depends on your profile:
 | **Controller** or **Game master** | the **Radar** button of the right column, **Cards** tab: parts **Data block on the map** and **Aircraft sheet** |
 | **Pilot** or **Public** | the gear wheel of the top bar, **Radar** section |
 
+The table holds with the radar on.
+With the radar off there is no Radar panel: all the checkboxes are then in the **Radar** section of the gear wheel, whatever the profile.
+
 The checkboxes are never in both places.
-Under Controller, the **Radar** section of the settings says where they are, with a link to the **Cards** tab.
+Under Controller, radar on, the **Radar** section of the settings says where they are, with a link to the **Cards** tab.
 
 **On the radar sheet**, you can hide the group, the fuel, the weapons, the bullseye and the BRAA lines.
 On a contact card, you can also hide the transponder, the position, the mission, the zone, the report settings (distance, coordinates, circle) and your notes.
@@ -203,7 +206,7 @@ If you chose kilometres in the settings, they give it in metres.
 - A mission built with an older version of VMCT does not send this measure.
   The level then comes from the altitude above sea level, so it can differ from the altimeter.
 - An aircraft on the ground shows its field's altitude: FL002 at Incirlik.
-- The BRAA lines and the filters stay in feet.
+- The BRAA lines and the filters never give a flight level: the altitude there is in feet, or in metres if you chose kilometres.
 
 ### The list and the filters {#filters}
 
@@ -244,7 +247,7 @@ The **Radar** section is there while real time is on.
 | Data block on hover | name, altitude, ground speed, heading, transponder, fuel, weapons | the lines of the data block under the mouse |
 | Aircraft sheet | all ticked | the fields of the radar sheet |
 
-Under Controller and Game master, the last three lines are in the **Cards** tab of the Radar panel, not here (see [Choosing what the data block and the radar sheet show](#sheet-content)).
+Under Controller and Game master, radar on, the last three lines are in the **Cards** tab of the Radar panel, not here (see [Choosing what the data block and the radar sheet show](#sheet-content)).
 
 The browser remembers these settings.
 
@@ -262,7 +265,7 @@ On a touch screen: keep your finger pressed on the first symbol, then drag to th
 If you let go without dragging, the map's menu opens instead.
 
 The line shows the bearing, the range and, for a target aircraft, its altitude, in feet or metres above sea level.
-Under 10 NM, the range is given to the tenth.
+When one of the two ends is on the ground, the range is given to the tenth under 10 NM; between two aircraft, it is rounded to the mile.
 If the first aircraft can catch the second in less than an hour, it also gives the time it needs: "intercept in 3:20".
 To a symbol on the ground, it gives the flight time to it: "arrival in 5:30".
 
@@ -277,8 +280,8 @@ A hidden symbol cannot be taken: tick its layer, or zoom in until you see it.
 
 !!! warning "Magnetic or true: read the letter after the bearing"
     **M** means magnetic, **T** means true (**V**, *vrai*, when the map is in French).
-    On a campaign, bearings are magnetic at first; they turn true when the mission has no wind, because the map takes the variation from the weather.
-    On a server's map, they are always **true**: the map does not know the variation there.
+    Bearings are magnetic at first; they turn true when the mission has no wind, because the map takes the variation from the weather.
+    This also holds on a server's map, whose mission sends its weather; a mission built with an older version of VMCT does not send it, and bearings there stay **true**.
     When you read **T**, apply the theatre's variation before you give a heading to a pilot.
 
 If an aircraft or a unit disappears, the line turns dashed with "contact lost", then goes away after a minute.

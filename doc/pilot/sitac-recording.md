@@ -39,8 +39,9 @@ La SITAC la relit pour la faire entendre avec la carte.
 Les administrateurs du site ont tous ces droits.
 Les rôles se donnent à partir des rôles du Discord VEAF (voir [Pour les administrateurs](#admins)).
 
-Sans le rôle de la mémoire, la carte ne montre ni la barre de temps ni le bouton « Enregistrement ».
+Sans l'un de ces deux rôles, la carte ne montre ni la barre de temps ni le bouton « Enregistrement ».
 Vous voyez seulement le point rouge, quand un enregistrement est en cours.
+Avec le seul rôle « SITAC : enregistrer », vous avez le bouton « Enregistrement » et son panneau, mais pas la barre de temps.
 
 Un enregistrement ne vous est montré que si l'un de vos avions y vole.
 Le site le reconnaît par l'identifiant de votre pilote DCS (l'UCID), jamais par le nom.
@@ -97,7 +98,8 @@ Le lecteur liste aussi les marques sous la barre.
 
 En différé et dans le lecteur, la radio SRS de la période se fait entendre avec la carte.
 Vous entendez la radio du camp que montre la carte.
-Quand elle montre la vue du game master, choisissez « Radio des bleus » ou « Radio des rouges ».
+Dans le lecteur, quand il montre la vue du game master, choisissez « Radio des bleus » ou « Radio des rouges ».
+En différé sur la carte, ce choix n'existe pas : avec la vue du game master, vous entendez la radio des bleus.
 
 Le panneau **Radio enregistrée** règle l'écoute :
 
@@ -148,11 +150,12 @@ Le passage gardé devient un enregistrement, avec la radio de la période.
 Le magnétoscope enregistre à partir de maintenant, jusqu'à ce qu'on l'arrête.
 
 1. Cliquez sur **Démarrer**.
-   Si une sélection est placée sur la barre, cochez « Commencer au début de la sélection » pour inclure ce passage de la mémoire.
+   Pour inclure un passage de la mémoire, cochez « Commencer au début de la sélection ».
+   Si vous n'avez pas déplacé les poignées, la sélection est toute la mémoire.
 2. Cliquez sur **Arrêter** à la fin. L'enregistrement est sauvegardé.
 
-Le magnétoscope s'arrête seul 30 minutes après que la personne qui l'a démarré a quitté le serveur.
-Si elle n'était pas sur le serveur, ou si son compte n'est pas relié à son pilote, il s'arrête 30 minutes après son démarrage.
+Le magnétoscope s'arrête seul 30 minutes après que la personne qui l'a démarré a quitté son slot (passée en spectateur ou partie du serveur).
+Si elle n'avait pas de slot, ou si son compte n'est pas relié à son pilote, il s'arrête 30 minutes après son démarrage.
 
 ### Les programmations {#schedules}
 
@@ -205,7 +208,7 @@ La réponse arrive dans le chat, à vous seul, en quelques secondes.
 La réponse sur Discord n'est visible que par vous.
 
 L'état est ouvert à tous ; les autres commandes demandent le rôle « SITAC : enregistrer ».
-Si votre compte n'est pas relié, la réponse vous dit comment faire.
+Si votre compte n'est pas relié, la réponse le dit ; pour les commandes autres que l'état, elle dit aussi comment faire.
 Jusqu'au 19 décembre 2026, ces commandes s'appelaient `-sitac` et `/sitac` : ces anciens noms ne marchent plus.
 
 ## La page Replays {#replays-page}
@@ -296,11 +299,11 @@ L'onglet **Tacview** de la page Replays (<https://www.veaf.org/replays?tab=tacvi
 Un membre y voit ses propres vols et télécharge son vol seul.
 Le rôle « Replays : voir tous les vols » voit tous les enregistrements et télécharge le fichier entier.
 
-Quand la radio du serveur a été enregistrée, le téléchargement est un zip :
+Quand la radio du serveur a été enregistrée, et que vous avez le droit d'écouter la radio de ce serveur (voir [La radio sur le site](web-radio.md)), le téléchargement est un zip :
 
 - le fichier Tacview `.acmi` ;
-- une piste audio `.ogg` par camp, bleus et rouges ;
-- un `LISEZ-MOI` qui explique comment les écouter.
+- une piste audio `.ogg` par camp qui a parlé, bleus et rouges ;
+- un `LISEZ-MOI.txt` qui explique comment les écouter.
 
 Dans Tacview (Standard ou plus) :
 
@@ -333,7 +336,7 @@ Les rôles se donnent à partir des rôles du Discord VEAF.
    - « SITAC : enregistrer (garder la mémoire, magnétoscope, programmations, désactiver) » ;
    - « SITAC : regarder la mémoire des deux dernières heures » ;
    - « SITAC : administrer les enregistrements (exporter, importer, supprimer) » ;
-   - « Replays : voir tous les vols et télécharger les fichiers entiers ».
+   - « Replays : voir tous les vols et télécharger les fichiers entiers (un membre ne voit que les siens) ».
 4. Cliquez sur **Ajouter**.
 
 Pour une seule personne, la page **Utilisateurs** donne les mêmes rôles à la main.

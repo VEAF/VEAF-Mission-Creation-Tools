@@ -8,7 +8,7 @@ A SITAC recording keeps what each side saw on the map, and what the game master 
 It also keeps the control zones, notes, tasks, contact cards and callsigns the controllers filled in.
 That is what a Tacview file lacks for a debriefing: Tacview shows where the aircraft really were, not what each side knew about them.
 
-The campaign map follows the language of your browser.
+The campaign map opens in French: pick **EN** in its top bar to get the English labels this page uses; the browser remembers the choice.
 The other pages named here (the recordings list, the administration) are in French only: their French labels are given, with a translation.
 
 ## The memory of the last two hours {#memory}
@@ -42,8 +42,9 @@ The SITAC reads it back so that you hear it with the map.
 The website administrators have all these rights.
 The roles are given from the roles of the VEAF Discord (see [For administrators](#admins)).
 
-Without the memory role, the map shows neither the time bar nor the « Recording » button.
+Without either of these two roles, the map shows neither the time bar nor the « Recording » button.
 You only see the red dot, while a recording runs.
+With the « SITAC : enregistrer » role alone, you get the « Recording » button and its panel, but not the time bar.
 
 A recording is shown to you only if one of your aircraft flies in it.
 The website recognises it by the identifier of your DCS pilot (the UCID), never by the name.
@@ -100,7 +101,8 @@ The player also lists the marks under the bar.
 
 While delayed and in the player, the SRS radio of the period plays with the map.
 You hear the radio of the side the map shows.
-When it shows the game master's view, choose « Blue radio » or « Red radio ».
+In the player, when it shows the game master's view, choose « Blue radio » or « Red radio ».
+While delayed on the map, there is no such choice: with the game master's view, you hear the blue radio.
 
 The **Recorded radio** panel sets the listening:
 
@@ -151,11 +153,12 @@ The kept stretch becomes a recording, with the radio of the period.
 The recorder records from now on, until someone stops it.
 
 1. Click **Start**.
-   If a selection is placed on the bar, tick « Begin at the start of the selection » to include that stretch of the memory.
+   To include a stretch of the memory, tick « Begin at the start of the selection ».
+   If you have not moved the handles, the selection is the whole memory.
 2. Click **Stop** at the end. The recording is saved.
 
-The recorder stops by itself 30 minutes after the person who started it left the server.
-If that person was not on the server, or if their account is not linked to their pilot, it stops 30 minutes after it started.
+The recorder stops by itself 30 minutes after the person who started it left their slot (went to spectators or left the server).
+If that person had no slot, or if their account is not linked to their pilot, it stops 30 minutes after it started.
 
 ### Schedules {#schedules}
 
@@ -209,7 +212,7 @@ The answer on Discord is visible to you only.
 The bot answers in French.
 
 The state is open to all; the other commands need the role « SITAC : enregistrer ».
-If your account is not linked, the answer tells you how to link it.
+If your account is not linked, the answer says so; for the commands other than the state, it also tells you how to link it.
 Until 19 December 2026 these commands were named `-sitac` and `/sitac`: the old names no longer work.
 
 ## The Replays page {#replays-page}
@@ -300,11 +303,11 @@ The **Tacview** tab of the Replays page (<https://www.veaf.org/replays?tab=tacvi
 A member sees their own flights there and downloads their flight alone.
 The role « Replays : voir tous les vols » sees every recording and downloads the whole file.
 
-When the server's radio was recorded, the download is a zip:
+When the server's radio was recorded, and you may listen to that server's radio (see [Radio on the website](web-radio.en.md)), the download is a zip:
 
 - the Tacview `.acmi` file;
-- one `.ogg` audio track per side, blue and red;
-- a `LISEZ-MOI` (read me) that explains how to listen to them.
+- one `.ogg` audio track per side that spoke, blue and red;
+- a `LISEZ-MOI.txt` (read me) that explains how to listen to them.
 
 In Tacview (Standard or higher):
 
@@ -337,7 +340,7 @@ The roles are given from the roles of the VEAF Discord.
    - « SITAC : enregistrer (garder la mémoire, magnétoscope, programmations, désactiver) » (record);
    - « SITAC : regarder la mémoire des deux dernières heures » (watch the memory);
    - « SITAC : administrer les enregistrements (exporter, importer, supprimer) » (administer the recordings);
-   - « Replays : voir tous les vols et télécharger les fichiers entiers » (see every flight).
+   - « Replays : voir tous les vols et télécharger les fichiers entiers (un membre ne voit que les siens) » (see every flight).
 4. Click **Ajouter** (add).
 
 For one person, the **Utilisateurs** (users) page gives the same roles by hand.

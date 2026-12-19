@@ -63,7 +63,7 @@ Un visiteur n'y voit ni avion ni unité.
 - Le temps réel s'allume tout seul, sauf pour un visiteur, qui n'y a pas droit.
 - La carte s'ouvre sur le profil de votre rôle, et non sur le profil Public.
 - La carte suit le camp de votre slot (voir [Le camp de la carte](#map-side)).
-- La colonne de droite n'a que les panneaux **Pilotes**, **Notes** (sauf pour un visiteur), **Repères**, **Météo**, et **Radar** quand le radar est allumé.
+- La colonne de droite n'a que les panneaux **Pilotes**, **Notes** et **Météo** (tous deux sauf pour un visiteur), **Repères**, et **Radar** quand le radar est allumé.
 
 Le carburant et l'armement d'un pilote ennemi ne s'affichent jamais, sauf pour un game master.
 
@@ -124,6 +124,7 @@ De gauche à droite :
 - les outils de la carte : règle, repère, réglages, et la radio si vous y avez droit ;
 - le bouton **Temps réel** (une antenne), pour les pilotes, les contrôleurs et les game masters (voir [Le temps réel](#realtime)) ;
 - le bouton **Radar** (une parabole), tant que le temps réel est allumé (voir [Le radar](#radar)) ;
+- le bouton **Enregistrement** : son point rouge signale à tous qu'un enregistrement de la SITAC tourne, et son panneau sert aux rôles d'enregistrement (voir [L'enregistrement de la SITAC](../../pilot/sitac-recording.md#panel)) ;
 - sur une campagne, l'historique des sauvegardes, pour le game master et les administrateurs ;
 - la fraîcheur des données ;
 - la langue ;
@@ -316,7 +317,7 @@ La carte d'une copie, dans l'historique des sauvegardes, n'a pas de curseur : el
 
 - **Ravitailleurs et AWACS** : leur icône, leur hippodrome, leur fréquence, leur TACAN et leur altitude au survol.
   L'hippodrome est celui qu'ils volent maintenant : il suit les déplacements du module SUPPORT et des marqueurs `_move tanker` des joueurs. Une fois déplacé, leur route de l'éditeur n'est plus tracée ; elle revient quand l'avion respawn.
-- **Joueurs en vol** : un avion dans la couleur de leur camp, avec leur nom, leur appareil et leur altitude. Le pilote qui parle à la radio s'entoure d'un halo vert avec un micro, rouge sur la garde (voir [La radio depuis la carte](#radio)).
+- **Joueurs en vol** : un avion dans la couleur de leur camp, avec leur nom, leur appareil et leur altitude. Le pilote qui parle à la radio s'entoure d'un halo avec un micro, dans la couleur de la radio qui l'entend (vert pour la radio 1), rouge sur la garde (voir [La radio depuis la carte](#radio)).
 - **Pilotes éjectés** : un parachute à leur position, avec leur nom et leur altitude.
 - **Missions** : l'icône de la sorte de mission et sa récompense, à côté de la zone visée.
 - **Bullseye** : le bullseye de chaque camp ; sur la carte d'un serveur, celui de votre camp, et les deux pour le game master.
@@ -349,11 +350,12 @@ Une légende le rappelle en bas à gauche.
 - Tant que la mission n'a pas dit qui tient quoi, tous les terrains sont gris, et tout le monde les voit.
   C'est toujours le cas d'un visiteur, qui n'a pas le temps réel.
 - Pour ne pas encombrer la carte, un terrain gris sans piste dessinée n'apparaît qu'à partir du zoom 10.
+  Sur un théâtre dont les pistes ne sont pas dessinées (Kola, Irak, Nevada, Mariannes 1944), tous les terrains apparaissent de loin.
 
 ### Les espaces aériens {#airspaces}
 
 La couche **Espaces aériens** est décochée au départ ; tout le monde peut la cocher, visiteur compris.
-Elle dessine les espaces aériens réels du théâtre : CTR, TMA, CTA, ATZ, zones réglementées (R), dangereuses (D) et interdites (P), TRA et TSA.
+Elle dessine les espaces aériens réels du théâtre : CTR, TMA, CTA, ATZ (et leurs versions militaires MCTR et MATZ, dessinées de même), zones réglementées (R), dangereuses (D) et interdites (P), TRA et TSA.
 
 | Zone | Dessin |
 |---|---|
@@ -372,7 +374,8 @@ Elle dessine les espaces aériens réels du théâtre : CTR, TMA, CTA, ATZ, zone
   Sur la carte d'un serveur, un visiteur les voit tous.
 - Un clic dans une zone donne toutes les zones superposées en ce point : nom, type, classe, plancher et plafond, fréquences, source.
 
-Les zones viennent d'[openAIP](https://www.openaip.net) (licence CC BY-NC 4.0), sauf en Syrie et au Liban, qu'openAIP ne couvre pas : les CTR d'Alep et de Lattaquié, la CTA de Damas et les zones de Beyrouth y sont recopiées de l'AIP syrien (GACA, 2026) et de l'AIP libanais (2021).
+Les zones viennent d'[openAIP](https://www.openaip.net) (licence CC BY-NC 4.0), sauf en Syrie, au Liban, en Jordanie, en Irak et en Égypte, qu'openAIP ne couvre pas.
+Pour la Syrie et le Liban, les CTR d'Alep et de Lattaquié, la CTA de Damas et les zones de Beyrouth sont recopiées de l'AIP syrien (GACA, 2026) et de l'AIP libanais (2021) ; la Jordanie, l'Irak et l'Égypte n'ont pas de zone.
 Les terrains militaires syriens n'ont pas de zone : aucune source publiée n'en donne.
 La source s'affiche en bas à droite de la carte tant que la couche est cochée.
 
@@ -662,8 +665,8 @@ Le mode d'emploi complet est dans [Lire le radar](../../pilot/map-controller.md#
 Qui a le droit d'écouter la radio du serveur voit un casque dans les outils de la carte : la règle est celle de la [radio du site](../../pilot/web-radio.md#requirements).
 Il ouvre la radio en direct sur le serveur SRS de la mission, sans quitter la carte.
 
-Quand la radio écoute le serveur de la carte, le pilote qu'elle entend est mis en évidence sur la carte : un halo vert qui pulse autour de son avion, et un micro.
-Le halo est rouge quand il parle sur la garde.
+Quand la radio écoute le serveur de la carte, le pilote qu'elle entend est mis en évidence sur la carte : un halo qui pulse autour de son avion, et un micro.
+Le halo prend la couleur de la radio qui l'entend (vert pour la radio 1, voir [Une couleur par radio](../../pilot/web-radio.md#colours)) ; il est rouge quand il parle sur la garde.
 Seules les fréquences réglées dans la page sont entendues : un pilote qui parle sur une autre fréquence n'a pas de halo.
 La carte rapproche le nom affiché par SRS du nom du pilote dans DCS ; un pilote qui a changé son nom dans SRS n'est pas reconnu.
 

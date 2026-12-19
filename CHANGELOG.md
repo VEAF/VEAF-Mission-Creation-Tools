@@ -17,6 +17,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [6.44.0] — 2026-12-19
+
 ### Fixed
 
 - MCP authoring guide, compact profile: every section read alone now keeps at least 300 characters under the response cap, with a test. `combat-zone-vs-qra` lost two repeated sentences (215 → 399 characters of margin) and `checklist`, which was 13 975 characters and so cut, is split into `checklist`, `checklist-campaign` and `checklist-content` (FIX-MCP-GUIDE-SECTION-MARGIN).

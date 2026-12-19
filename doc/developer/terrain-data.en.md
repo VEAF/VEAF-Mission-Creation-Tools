@@ -1,12 +1,12 @@
 # Publish the terrain data
 
-The ground elevation grids that `veaf-tools dcs terrain-sweep` sweeps in DCS feed the AI assistant (`terrain_elevation`, `describe_terrain`) and the placement checks, **with no DCS**.
+The ground elevation grids that `veaf-tools dcs terrain-sweep` sweeps in DCS feed the AI assistant (the `terrain_elevation` action) and the placement checks, **with no DCS**.
 A PC with no DCS open — a demo sandbox, another mission maker's workstation — has none: so the ones VEAF swept are published, and veaf-tools downloads them.
 
 ## How veaf-tools uses them {#download}
 
 - The grids are the assets of the GitHub release [`terrain-data`](https://github.com/VEAF/VEAF-Mission-Creation-Tools/releases/tag/terrain-data), one per theatre (`<Theatre>.terrain`), with a manifest `terrain-data.json` giving each one's size and SHA-256.
-- That release is **separate** from the tools' releases: some 26 MB is not re-published with every version, and it is created **not latest**, so the "Latest" badge stays on the tools' release.
+- That release is **separate** from the tools' releases: its tens of MB (53 MB for eleven theatres in December 2026) are not re-published with every version, and it is created **not latest**, so the "Latest" badge stays on the tools' release.
 - When a theatre has no grid in `<VEAF home>/terrain/`, veaf-tools downloads its own on first use, checks its size, its SHA-256 and that it loads as that theatre's grid, then writes it next to the swept grids.
 - A grid already there — swept on the workstation or downloaded before — is used as is, never replaced.
   To get a re-published grid, delete the file.

@@ -30,6 +30,7 @@ from veaf_libs.dcs_units_parser import parse_dcs_units
 from veaf_libs.i18n import t, tn
 from veaf_libs.injected_groups import TEMPLATE_SLOT_PASSWORD
 from veaf_libs.logger import logger
+from veaf_libs.probe_refueling_adapter import tick_probe_refueling_adapter
 from veaf_libs.progress import spinner_context
 
 console = Console()
@@ -649,7 +650,9 @@ class AircraftGroupsInjectorWorker(BaseWorker):
     Automatically validates YAML before injection.
     """
 
-    def __init__(self, input_yaml: Path, target_mission: Path, output_mission: Path):
+    def __init__(
+        self, input_yaml: Path, target_mission: Path, output_mission: Path, probe_refueling_adapter: bool = True
+    ):
         """
         Initialize the injector.
 
@@ -657,10 +660,13 @@ class AircraftGroupsInjectorWorker(BaseWorker):
             input_yaml: Path to the YAML file containing aircraft groups
             target_mission: Path to the target .miz mission file
             output_mission: Path where to save the modified mission
+            probe_refueling_adapter: Tick the Probe Refuelling Adapter on every injected A-10C II; false leaves
+                the catalogue as written (``mission.probe_refueling_adapter``, FEAT-PRA-DEFAULT)
         """
         self.input_yaml = input_yaml
         self.target_mission = target_mission
         self.output_mission = output_mission
+        self.probe_refueling_adapter = probe_refueling_adapter
         self.yaml_data: dict | None = None
         self.dcs_mission: DcsMission | None = None
         self.injection_log: list[str] = []
@@ -874,6 +880,8 @@ class AircraftGroupsInjectorWorker(BaseWorker):
         that list while leaving the dynamic-slot spawning (which references the
         template by name) intact (FIX-TEMPLATE-SLOTS-VISIBLE).
 
+        An A-10C II gets the Probe Refuelling Adapter unless the worker was told not to (FEAT-PRA-DEFAULT).
+
         ``hidden`` (drawn on the F10 map) and ``lateActivation`` are forced here
         rather than read from the catalogue: FIX-TEMPLATE-SLOTS-VISIBLE assumed the
         injector emitted them, when in fact the shipped catalogue merely happened to
@@ -907,6 +915,8 @@ class AircraftGroupsInjectorWorker(BaseWorker):
         for unit in _group_units(prepared):
             if "unitId" in unit:
                 unit["unitId"] = allocator.claim("unit", unit["unitId"])
+            if self.probe_refueling_adapter:
+                tick_probe_refueling_adapter(unit)
         return prepared
 
     def inject_groups(self, mode: str = "add", silent: bool = False) -> InjectionResult:

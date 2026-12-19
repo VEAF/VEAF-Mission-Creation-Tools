@@ -155,6 +155,7 @@ mission:
 | `third_party_mods` | list of strings | `[]` | No | **Third-party** DCS mods (paid/community aircraft) to make **non-blocking**: their ids are removed from the `.miz`'s `requiredModules` table at build, so a pilot who does not own the mod can still **load** the mission (that slot is simply unavailable). The list is **unioned** with a VEAF default list covering the common mods (Hercules, UH-60L, A-4E-C, T-45, AM2, SU-30/FlankerEx, Bronco-OV-10A) — only declare mods not already handled. Not to be confused with VEAF *Modules* (the `modules:` block, which are capabilities, not DCS add-ons) |
 | `ground_control` | mapping | *absent* | No | Slots of the roles that fly no aircraft, and vehicle control — see [below](#ground-control) |
 | `forced_options` | mapping | *absent* | No | Options enforced on every player (labels, F10 view…) — see [below](#forced-options) |
+| `probe_refueling_adapter` | boolean | `true` | No | The build ticks the Probe Refuelling Adapter (PRA) on every A-10C II — see [below](#probe-refueling-adapter) |
 
 #### The `.miz` file name is an interface — `_ICAO_<code>` and real weather {#icao-naming}
 
@@ -284,6 +285,29 @@ mission:
 - Roles: `pilot`, `jtac`, `tactical_commander`, `observer`, `spectator`, `airboss`; a role not named sees everything.
 - A view alone, or `{view: …, hide: […]}` with the layers to hide: `<side>_<category>`, side `allies`, `enemies` or `neutral`, category `planes`, `helicopters`, `ground`, `naval` or `weapons`.
 - What DCS does with it in game is not seen yet: the shape comes from the editor's code, no saved mission used it.
+
+#### `probe_refueling_adapter`: the A-10C II Probe Refuelling Adapter {#probe-refueling-adapter}
+
+DCS 2.9.34 adds an editor checkbox to the A-10C II, « Probe Refueling Adapter (PRA) ».
+The adapter fits into the boom receptacle and lets the A-10C II refuel from a drogue (KC-135MPRS, KC-130, S-3B tanker).
+It weighs 45 kg.
+
+The build ticks that box on every A-10C II of the mission, player slot or AI, whatever its side:
+
+- the A-10C II placed in the Mission Editor;
+- those the build injects from `dynamic-slot-templates.yaml` and `spawnables.yaml`.
+
+To turn it off:
+
+```yaml
+mission:
+  probe_refueling_adapter: false
+```
+
+- With `false`, the build leaves each aircraft as the editor or the catalogue wrote it: tick the box aircraft by aircraft in the editor.
+- With the switch on, the build ticks every A-10C II: the editor cannot tell a box never ticked from one unticked on purpose.
+- A value other than `true` or `false`: `validate` reports it and the build stops.
+- **Not checked in game yet**: can an A-10C II with the adapter still refuel from a boom (KC-135, KC-10)? On the real aircraft, the adapter replaces the boom. If your mission offers the A-10s only a boom tanker, set `false`.
 
 ---
 

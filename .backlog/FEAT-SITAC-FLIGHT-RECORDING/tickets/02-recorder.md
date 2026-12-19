@@ -1,6 +1,6 @@
 # 02 — The buffer and the recorder
 
-Status: ⬜ ready
+Status: ✅ done — VEAF/website-2026#335, deployed 2026-12-19
 Type: feature
 Unblocked on 2026-12-19 (David): built before the measure. The cadences of D12 are settings; the recorder logs its own size and compression time for ticket 01.
 

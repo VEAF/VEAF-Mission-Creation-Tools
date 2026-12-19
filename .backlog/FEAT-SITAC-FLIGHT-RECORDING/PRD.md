@@ -26,9 +26,9 @@ All by David on 2026-12-18 unless noted.
 | # | Question | Decision |
 |---|---|---|
 | D1 | Which servers | A setting of the site, per server; on for Privé 1, Privé 2, Campagne at first |
-| D2 | The rolling buffer | While at least one player is on the server, the SITAC records continuously and keeps the last 2 h. The site then holds the lease itself, viewer or not |
+| D2 | The rolling buffer | While at least one player is on the server, the SITAC records continuously and keeps the last 2 h **of recorded flight**. When nobody is left it pauses: nothing is thrown away, and it resumes at the next connection, a `gap` marking the hole (David, 2026-12-19). The site holds the lease itself, viewer or not |
 | D3 | The master switch | « Désactiver l'enregistrement » on the server's SITAC stops everything on that server: buffer, recorder, schedules. Turned back on the same way. Logged with who did it |
-| D4 | Save from the buffer | Keep all or part of the last 2 h as a recording |
+| D4 | Save from the buffer | Keep any part of the buffer as a recording, chosen by a start and an end time on a timeline of the buffer that shows where there was flight (David, 2026-12-19). Ticket 03 adds the preview: watch the buffer in the player, then save the selection |
 | D5 | The video recorder | Start and stop by hand; optionally starts with all or part of the buffer before it. Stops by itself 30 min after the member who started it left the server (the site's link between accounts and DCS players); if that member was not on the server or not linked, 30 min after the start |
 | D6 | Schedules | Like a cron: days of the week, a start and an end time (Paris time), per server. A schedule ends at its end time, players or not |
 | D7 | Where to act | The site first; then Discord and the DCS chat, both through one plugin of the bot: a Discord command, and a chat command that the bot already ties to the player's account. No mission code |
@@ -38,6 +38,7 @@ All by David on 2026-12-18 unless noted.
 | D11 | What is recorded | The live frame of each side and the game master's, as the bot cuts them, plus every change of the SITAC's own objects (drawings, tasks, cards, callsigns) with who made it and when |
 | D12 | How often | Aircraft and weapons every 2 s, ground units every 10 s, the SITAC's objects at each change. Settings, not constants; ticket 01 may change them |
 | D13 | Storage = export format | Control session's proposal. Compressed files on docker2, one folder per recording, with an index in the site's database. The folder holds exactly what the export holds: a version number, the frames, the object changes, and the radio of the period. Export is a zip of it; import unzips and checks it |
+| D14a | The radio of the buffer | Replaying the buffer plays its radio too, read straight from the SRS gateway (kept 30 days there), without saving first (David, 2026-12-19: « c'est le but ») |
 | D14 | The radio in a recording | When a recording is saved, the site copies the radio of that period from the gateway into its folder, so it outlives the gateway's 30 days |
 | D15 | How long | The buffer: 2 h. A saved recording: 30 days, unless the admin role keeps it. An exported file belongs to whoever downloaded it |
 | D16 | No load on the live map | The recorder stores the frame the backend already fetched for the viewers; a slow disk never delays a viewer |

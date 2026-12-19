@@ -11,12 +11,12 @@
 |---|---|---|
 | **Une usine ou un dépôt** qui alimente la zone | Un convoi part de l'usine ou du dépôt, roule jusqu'à la zone, et ne ravitaille la zone que s'il arrive. | Détruire le convoi en route : la zone n'est pas ravitaillée, et les points qu'il portait sont perdus. |
 | **La zone elle-même** (une usine ou un dépôt qui se ravitaille sur place) | Un convoi statique de camions arrive à côté des bâtiments. Au bout de 2 minutes il disparaît, et la zone récupère des unités en proportion des camions qui restent. | Détruire les camions pendant ces 2 minutes : tous détruits, la livraison est perdue. |
-| **Les joueurs** | Un hélicoptère de ravitaillement, des caisses ou des troupes CTLD, ou l'achat « ravitailler » à la boutique. | Livrer eux-mêmes, sans attendre le réseau. |
+| **Les joueurs** | Un hélicoptère de ravitaillement, des caisses ou des troupes CTLD, ou l'achat « Hélico de ravitaillement » à la boutique. | Livrer eux-mêmes, sans attendre le réseau. |
 
 Les deux premières sont celles de l'IA, dans les deux camps.
 La troisième suit la même règle, décrite plus bas.
 
-Le camp qui ravitaille paie les unités remises en place sur son stock de [ressources](../PERSISTENT_CAMPAIGN.md#resources), au prix de leur spawn.
+Le camp qui ravitaille paie les unités remises en place sur son stock sol de [ressources](../PERSISTENT_CAMPAIGN.md#resources), au prix de leur spawn.
 Ce que le stock ne peut pas payer reste mort.
 
 ## Une seule règle : « peut-on ravitailler cette zone ? » {#can-be-supplied}
@@ -89,7 +89,7 @@ Il avance avec l'horloge de la campagne et il est sauvegardé avec la zone.
   Un hélicoptère qui se pose avant la fin du délai ravitaille la garnison, rien d'autre.
   Aucun hélicoptère n'est envoyé pour un bâtiment encore dans son délai.
 - **Passé le délai**, l'usine devient une cible de l'hélicoptère de ravitaillement, **même si sa garnison est entière**.
-  L'IA en envoie un, le joueur peut en acheter un, et la tâche « ravitailler » de la boutique est proposée : tous trois utilisent le même test.
+  L'IA en envoie un, le joueur peut en acheter un, et la [tâche](pilot-guide.md#tasks) « ravitailler » est proposée : tous trois utilisent le même test.
 - **Un seul bâtiment par livraison.**
   S'il en reste d'autres, chacun attend son propre compte, et demande un autre vol.
 - **Une capture remet tous les comptes à zéro.**
@@ -137,9 +137,9 @@ Une unité vivante ne bouge pas.
 - **Le convoi rouge est annoncé au camp bleu** comme une colonne ennemie, avec sa ligne sur la carte : c'est une cible.
 - **Une zone qu'aucune usine ni aucun dépôt n'atteint** n'est plus réparée par le réseau : aucun convoi ne part pour elle.
   L'hélicoptère de ravitaillement de l'IA peut encore la remettre en état.
-  Il se paie sur le stock commun du camp, sans usine, tant que ce stock couvre son prix et la réserve.
-  Sans usine, le stock ne monte plus que par la production de fond (60 points par heure par défaut).
-  Détruire l'usine ne suffit donc pas à laisser la zone abîmée : il faut aussi abattre l'hélicoptère, ou vider le stock.
+  Son vol se paie sur le [stock air](../PERSISTENT_CAMPAIGN.md#air-stock) du camp, que remplissent ses bases aériennes, tant que ce stock couvre son prix et la réserve.
+  Les unités qu'il remet en place se paient sur le stock sol, qui, sans usine, ne monte plus que par la production de fond (60 points par heure par défaut).
+  Détruire l'usine ne suffit donc pas à laisser la zone abîmée : il faut aussi abattre l'hélicoptère, prendre les bases qui le paient, ou vider le stock sol.
 
 Fixer `network.convoy_units` à `0` garde l'ancienne livraison, pour les zones desservies par la route : un minuteur, puis les unités qui reviennent sur place.
 

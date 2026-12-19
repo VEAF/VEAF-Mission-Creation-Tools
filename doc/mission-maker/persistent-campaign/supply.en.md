@@ -11,12 +11,12 @@
 |---|---|---|
 | **A factory or a depot** that feeds the zone | A convoy leaves the factory or depot, drives to the zone, and gives the units back only if it arrives. | Destroy the convoy on the road: it gives nothing back, its points are lost. |
 | **The zone itself** (a factory or depot that supplies itself on the spot) | A static convoy of trucks appears next to the buildings. After 2 minutes it disappears, and the zone gets units back in proportion to the trucks that remain. | Destroy the trucks during those 2 minutes: all destroyed, the delivery is lost. |
-| **The players** | A supply helicopter, CTLD crates or troops, or the "resupply" purchase in the shop. | Deliver by themselves, without waiting for the network. |
+| **The players** | A supply helicopter, CTLD crates or troops, or the "Resupply helicopter" purchase in the shop. | Deliver by themselves, without waiting for the network. |
 
 The first two are the AI's, for both sides.
 The third follows the same rule, described below.
 
-The side that resupplies pays for the returned units from its [resources](../PERSISTENT_CAMPAIGN.en.md#resources) stock, at their spawn price.
+The side that resupplies pays for the returned units from its ground [resources](../PERSISTENT_CAMPAIGN.en.md#resources) stock, at their spawn price.
 What the stock cannot pay for stays dead.
 
 ## One rule: "can this zone be supplied?" {#can-be-supplied}
@@ -89,7 +89,7 @@ It runs on the campaign's clock and is saved with the zone.
   A helicopter that lands before the delay is over resupplies the garrison, nothing else.
   No helicopter is sent for a building still inside its delay.
 - **Once the delay is over**, the factory becomes a target of the supply helicopter, **even if its garrison is intact**.
-  The AI sends one, the player can buy one, and the shop's "resupply" task is offered: all three use the same test.
+  The AI sends one, the player can buy one, and the "resupply" [task](pilot-guide.en.md#tasks) is offered: all three use the same test.
 - **One building per delivery.**
   If more remain, each waits for its own countdown, and asks for another flight.
 - **A capture resets all the countdowns.**
@@ -137,9 +137,9 @@ A living unit does not move.
 - **The red convoy is announced to the blue side** as an enemy column, with its line on the map: it is a target.
 - **A zone that no factory or depot reaches** is no longer repaired by the network: no convoy leaves for it.
   The AI's supply helicopter can still mend it.
-  It is paid from the side's shared stock, with no factory, as long as that stock covers its price and the reserve.
-  With no factory, the stock only grows by the background production (60 points an hour by default).
-  Destroying the factory is therefore not enough to leave the zone damaged: the helicopter must also be shot down, or the stock emptied.
+  Its flight is paid from the side's [air stock](../PERSISTENT_CAMPAIGN.en.md#air-stock), which its airbases fill, as long as that stock covers its price and the reserve.
+  The units it brings back are paid from the ground stock, which, with no factory, only grows by the background production (60 points an hour by default).
+  Destroying the factory is therefore not enough to leave the zone damaged: the helicopter must also be shot down, the bases that pay for it taken, or the ground stock emptied.
 
 Setting `network.convoy_units` to `0` keeps the old delivery, for the zones served by road: a timer, then the units come back on the spot.
 

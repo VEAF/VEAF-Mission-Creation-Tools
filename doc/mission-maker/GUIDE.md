@@ -580,53 +580,53 @@ Le build vous dit combien il en a ajouté.
 > chose que `veaf-tools mission build`. Ils ne sont plus affichés dans l'aide et sont considérés
 > comme dépréciés — un script ou un message de forum écrit avant ce changement continue de marcher.
 
-| Commande | Ce qu'elle fait |
-|----------|----------------|
-| `mission prepare` | Initialise/rafraîchit un dossier de mission depuis le scaffold par défaut ; `--template minimal\|standard\|full\|custom` génère un `mission.yaml` avec le jeu de modules correspondant (`custom` = choix interactif) ; `--list-templates` pour les lister. `--theatre <nom>` génère aussi une mission vierge synthétique pour cette carte DCS dans `src/mission/` (sans passer par DCS pour démarrer), et met les aérodromes de cette carte (ceux qui ont un TACAN d'abord) sur la deuxième radio du `src/presets.yaml` livré, dont le plan est sinon celui du Caucase — un plan déjà modifié est laissé tel quel, et le build avertit de tout canal nommé d'après un aérodrome d'une autre carte ; `--list-theatres` pour lister les cartes supportées. Le fichier généré inclut le même préambule documenté que `convert-v5` (guide de syntaxe YAML, `global_log_level:`, `mission:`, `security:`, `pipeline:`) |
-| `mission build` | Construit la mission depuis `src/` — injecte les triggers VEAF, produit un `.miz`. Valide au passage les références de `mission.yaml` vers le Mission Editor (zones de déclenchement, groupes, unités, aérodromes) et affiche un **récapitulatif bien visible en fin de build** pour les références absentes — **sans bloquer** (le `.miz` est généré quand même, pour que vous puissiez corriger dans le Mission Editor et itérer). Le `zone_name` d'une **opération** COMBATZONE n'est pas vérifié (ce n'est qu'un libellé, pas une trigger zone requise) |
-| `mission validate` | Vérifie le dossier de mission **avant** le build — signale les erreurs de config et les risques runtime sans construire (sortie non nulle en cas d'erreur ; `--strict` échoue aussi sur les avertissements) |
-| `mission ctld-upgrade` | Met `ctld-config.yaml` au niveau du catalogue CTLD livré avec les outils : ajoute les réglages absents à leur valeur par défaut, sans changer les vôtres ni toucher à vos listes — seule une liste que CTLD a ajoutée après la version de votre fichier, comme celles de la Fat Cow, est écrite ([détail](build-messages/modules.md#validate-ctld-catalogue-gap)) |
-| `mission extract` | Extrait un `.miz` vers un dossier source (à exécuter une fois pour initialiser votre dépôt) |
-| `mission export` | Exporte un `.miz` en **JSON** (défaut), **YAML** ou **Markdown** (résumé lisible) : `export mission.miz out.json --format json`. L'analyse est **purement Python** (parser `luadata`) et **n'exécute jamais de Lua** — alternative sûre à l'interprétation d'un `.miz` non fiable (risque d'exécution de code). Sans fichier de sortie, écrit sur la sortie standard |
-| `mission password-hash` | Transforme un mot de passe en hash SHA-1 pour `security.password_hashes`, en saisie masquée ; seul le hash est affiché ([référence](../CLI_REFERENCE.md#password-hash)) |
-| `mission combat-log` | Après la mission, le récap par pilote de son journal de combat (`veaf-combat-log-*.jsonl`, module `COMBATLOG`) : armes tirées, obus, coups au but, destructions ([référence](../CLI_REFERENCE.md#combat-log)) |
-| `content inject-presets` | Injecte des plans de fréquences radio pour tous les cockpits humains |
-| `content inject-weather` | Crée des variantes météo/heure depuis une config YAML |
-| `content inject-aircraft-groups` | Injecte des templates de groupes d'aéronefs |
-| `content extract-aircraft-groups` | Extrait les groupes d'aéronefs d'une mission |
-| `content pull-aircraft-groups` | Liste ce que le catalogue livré a et que votre dossier n'a pas, et recopie les entrées choisies (vos entrées ne sont jamais remplacées) |
-| `content airfield-channels` | Liste les aérodromes de la mission avec les fréquences que DCS leur donne, et écrit ceux choisis dans la collection `bases` du plan radio (`--apply`) |
-| `content inject-waypoints` | Injecte des waypoints (bullseye, points de navigation) pour les groupes humains |
-| `content extract-waypoints` | Extrait les waypoints d'une mission |
-| `convert v5` | Migre un dossier mission v5 vers le format v6 |
-| `user-config` | Affiche ou modifie la configuration globale utilisateur (`~/veafmct.yaml`) |
-| `about` | Affiche les informations sur VEAF Mission Creation Tools. |
-| `ask` | Pose une question sur la documentation VEAF (assistant IA). Sans question, démarre une session interactive. |
-| `dcs capture-map` | Capture les aérodromes d'un théâtre depuis une mission-pont en cours (via dcs-serve) dans <théâtre>.json ; `--parking` ajoute les places de parking dans `parking/<théâtre>.json`. |
-| `dcs clear-ground-check` | Vérifie dans DCS, sans les faire apparaître, si les véhicules au sol d'une mission construite sont dans le décor, et compare au catalogue de terrain dégagé. |
-| `dcs forest-check` | Liste les véhicules au sol d'une mission construite qui sont dans une forêt, d'après les fichiers de la carte installée avec DCS, sans lancer le jeu. |
-| `dcs scenery-objects` | Liste dans DCS les objets de la carte (ponts, bâtiments) autour de points, avec l'identifiant que prend le [`scenery_targets`](scripts/veafCombatZone.md#scenery-targets) d'une zone de combat. |
-| `dcs farp-spot` | Cherche dans DCS, près d'un point, les places plates et dégagées d'arbres et de bâtiments où poser un FARP — la commande que donne `add_farp` quand il n'a pas pu vérifier le pad. |
-| `dcs terrain-sweep` | Relève dans DCS l'altitude du sol de tout un théâtre, que l'action MCP `terrain_elevation` lit ensuite sans DCS (altitude d'une cible, plancher d'une route, masquage par le relief). |
-| `dcs clear-ground-sweep` | Sonde, pas à pas, le terrain dégagé autour des aérodromes et des combat zones d'un théâtre : écrit la mission d'arpentage, explique quoi faire dans DCS, balaie, puis écrit le catalogue ; reprend un balayage interrompu. |
-| `convert other` | Adopte une mission .miz tierce (non-VEAF) sur la chaîne d'outils v6. |
-| `campaign init` | Démarre une [campagne multi-missions](CAMPAIGN.md) : crée son état à partir de `campaign.yaml`. |
-| `campaign validate` | Vérifie un dossier de campagne : `campaign.yaml`, et l'état de campagne par rapport à lui. |
-| `campaign next` | Crée, ou rafraîchit, le dossier de la mission suivante d'une campagne à partir de son état. |
-| `campaign briefing` | Écrit le briefing stratégique de la campagne (PPTX) pour la mission suivante, à partir de la campagne et de `briefing.yaml`. |
-| `campaign apply` | Applique à une campagne le fichier d'état d'une mission jouée, puis joue le tour entre les missions. |
-| `doctor` | Rassemble les versions, chemins et erreurs récentes qu'un rapport de bug exige, et produit un bloc caviardé à coller dans un signalement — voir [Obtenir de l'aide](../SUPPORT.md). |
-| `cockpit explore-cockpit` | Explorer un cockpit : nommez un contrôle pour le voir, ou bougez-en un pour le faire nommer. |
-| `convert generate-config` | Génère un modèle mission.yaml documenté pour un dossier de mission. |
-| `dcs inject-bridge` | Injecte le dcs-bridge + un trigger de démarrage dans un .miz (mission-pont). |
-| `ai-setup` | Branche les assistants IA du PC (Claude Desktop, Claude Code, Codex, Antigravity, Gemini CLI, OpenCode, Cherry Studio) sur les outils VEAF — voir [Créer avec une IA](AI_ASSISTANT_INSTALL.md). |
-| `mcp` | Démarre le serveur MCP d'édition de mission assistée par LLM (stdio). Déclaré dans votre assistant IA par `ai-setup`. |
-| `convert migrate-config` | Migre un fichier missionConfig.lua au format v6 (mission-script.lua). |
-| `cockpit resolve-checklist` | Complète les champs techniques d'une checklist guidée écrite en langage courant. |
-| `dcs smoke-test` | Vérifie le comportement runtime VEAF dans la mission lancée dans DCS, par le bridge VEAF — voir [la référence](../CLI_REFERENCE.md#dcs-bridge). |
-| `dcs mission-check-prepare`, `dcs mission-check` | Vérifie la mission lancée dans DCS (une copie portant le bridge VEAF) : libellés F10, chaque zone et mission de combat activée puis désactivée, chaque colonne vue en mouvement — voir [la référence](../CLI_REFERENCE.md#mission-check). |
-| `dcs recon-prepare`, `dcs recon-plan`, `dcs recon-shoot`, `dcs recon-render` | Photos de reconnaissance des objectifs prises dans DCS, marquées au feutre, pour le briefing — voir [le déroulé](../CLI_REFERENCE.md#recon-photos). |
-| `cockpit verify-checklist` | Vérifie une checklist résolue dans un vrai cockpit (DCS doit tourner ici). |
+| Groupe | Commande | Ce qu'elle fait |
+|--------|----------|----------------|
+| `mission` | `prepare` | Initialise/rafraîchit un dossier de mission depuis le scaffold par défaut ; `--template minimal\|standard\|full\|custom` génère un `mission.yaml` avec le jeu de modules correspondant (`custom` = choix interactif) ; `--list-templates` pour les lister. `--theatre <nom>` génère aussi une mission vierge synthétique pour cette carte DCS dans `src/mission/` (sans passer par DCS pour démarrer), et met les aérodromes de cette carte (ceux qui ont un TACAN d'abord) sur la deuxième radio du `src/presets.yaml` livré, dont le plan est sinon celui du Caucase — un plan déjà modifié est laissé tel quel, et le build avertit de tout canal nommé d'après un aérodrome d'une autre carte ; `--list-theatres` pour lister les cartes supportées. Le fichier généré inclut le même préambule documenté que `convert-v5` (guide de syntaxe YAML, `global_log_level:`, `mission:`, `security:`, `pipeline:`) |
+| `mission` | `build` | Construit la mission depuis `src/` — injecte les triggers VEAF, produit un `.miz`. Valide au passage les références de `mission.yaml` vers le Mission Editor (zones de déclenchement, groupes, unités, aérodromes) et affiche un **récapitulatif bien visible en fin de build** pour les références absentes — **sans bloquer** (le `.miz` est généré quand même, pour que vous puissiez corriger dans le Mission Editor et itérer). Le `zone_name` d'une **opération** COMBATZONE n'est pas vérifié (ce n'est qu'un libellé, pas une trigger zone requise) |
+| `mission` | `validate` | Vérifie le dossier de mission **avant** le build — signale les erreurs de config et les risques runtime sans construire (sortie non nulle en cas d'erreur ; `--strict` échoue aussi sur les avertissements) |
+| `mission` | `ctld-upgrade` | Met `ctld-config.yaml` au niveau du catalogue CTLD livré avec les outils : ajoute les réglages absents à leur valeur par défaut, sans changer les vôtres ni toucher à vos listes — seule une liste que CTLD a ajoutée après la version de votre fichier, comme celles de la Fat Cow, est écrite ([détail](build-messages/modules.md#validate-ctld-catalogue-gap)) |
+| `mission` | `extract` | Extrait un `.miz` vers un dossier source (à exécuter une fois pour initialiser votre dépôt) |
+| `mission` | `export` | Exporte un `.miz` en **JSON** (défaut), **YAML** ou **Markdown** (résumé lisible) : `export mission.miz out.json --format json`. L'analyse est **purement Python** (parser `luadata`) et **n'exécute jamais de Lua** — alternative sûre à l'interprétation d'un `.miz` non fiable (risque d'exécution de code). Sans fichier de sortie, écrit sur la sortie standard |
+| `mission` | `password-hash` | Transforme un mot de passe en hash SHA-1 pour `security.password_hashes`, en saisie masquée ; seul le hash est affiché ([référence](../CLI_REFERENCE.md#password-hash)) |
+| `mission` | `combat-log` | Après la mission, le récap par pilote de son journal de combat (`veaf-combat-log-*.jsonl`, module `COMBATLOG`) : armes tirées, obus, coups au but, destructions ([référence](../CLI_REFERENCE.md#combat-log)) |
+| `content` | `inject-presets` | Injecte des plans de fréquences radio pour tous les cockpits humains |
+| `content` | `inject-weather` | Crée des variantes météo/heure depuis une config YAML |
+| `content` | `inject-aircraft-groups` | Injecte des templates de groupes d'aéronefs |
+| `content` | `extract-aircraft-groups` | Extrait les groupes d'aéronefs d'une mission |
+| `content` | `pull-aircraft-groups` | Liste ce que le catalogue livré a et que votre dossier n'a pas, et recopie les entrées choisies (vos entrées ne sont jamais remplacées) |
+| `content` | `airfield-channels` | Liste les aérodromes de la mission avec les fréquences que DCS leur donne, et écrit ceux choisis dans la collection `bases` du plan radio (`--apply`) |
+| `content` | `inject-waypoints` | Injecte des waypoints (bullseye, points de navigation) pour les groupes humains |
+| `content` | `extract-waypoints` | Extrait les waypoints d'une mission |
+| `convert` | `convert-v5` | Migre un dossier mission v5 vers le format v6 |
+| — | `user-config` | Affiche ou modifie la configuration globale utilisateur (`~/veafmct.yaml`) |
+| — | `about` | Affiche les informations sur VEAF Mission Creation Tools. |
+| — | `ask` | Pose une question sur la documentation VEAF (assistant IA). Sans question, démarre une session interactive. |
+| `dcs` | `capture-map` | Capture les aérodromes d'un théâtre depuis une mission-pont en cours (via dcs-serve) dans <théâtre>.json ; `--parking` ajoute les places de parking dans `parking/<théâtre>.json`. |
+| `dcs` | `clear-ground-check` | Vérifie dans DCS, sans les faire apparaître, si les véhicules au sol d'une mission construite sont dans le décor, et compare au catalogue de terrain dégagé. |
+| `dcs` | `forest-check` | Liste les véhicules au sol d'une mission construite qui sont dans une forêt, d'après les fichiers de la carte installée avec DCS, sans lancer le jeu. |
+| `dcs` | `scenery-objects` | Liste dans DCS les objets de la carte (ponts, bâtiments) autour de points, avec l'identifiant que prend le [`scenery_targets`](scripts/veafCombatZone.md#scenery-targets) d'une zone de combat. |
+| `dcs` | `farp-spot` | Cherche dans DCS, près d'un point, les places plates et dégagées d'arbres et de bâtiments où poser un FARP — la commande que donne `add_farp` quand il n'a pas pu vérifier le pad. |
+| `dcs` | `terrain-sweep` | Relève dans DCS l'altitude du sol de tout un théâtre, que l'action MCP `terrain_elevation` lit ensuite sans DCS (altitude d'une cible, plancher d'une route, masquage par le relief). |
+| `dcs` | `clear-ground-sweep` | Sonde, pas à pas, le terrain dégagé autour des aérodromes et des combat zones d'un théâtre : écrit la mission d'arpentage, explique quoi faire dans DCS, balaie, puis écrit le catalogue ; reprend un balayage interrompu. |
+| `convert` | `convert-other` | Adopte une mission .miz tierce (non-VEAF) sur la chaîne d'outils v6. |
+| `campaign` | `campaign-init` | Démarre une [campagne multi-missions](CAMPAIGN.md) : crée son état à partir de `campaign.yaml`. |
+| `campaign` | `campaign-validate` | Vérifie un dossier de campagne : `campaign.yaml`, et l'état de campagne par rapport à lui. |
+| `campaign` | `campaign-next` | Crée, ou rafraîchit, le dossier de la mission suivante d'une campagne à partir de son état. |
+| `campaign` | `campaign-briefing` | Écrit le briefing stratégique de la campagne (PPTX) pour la mission suivante, à partir de la campagne et de `briefing.yaml`. |
+| `campaign` | `campaign-apply` | Applique à une campagne le fichier d'état d'une mission jouée, puis joue le tour entre les missions. |
+| — | `doctor` | Rassemble les versions, chemins et erreurs récentes qu'un rapport de bug exige, et produit un bloc caviardé à coller dans un signalement — voir [Obtenir de l'aide](../SUPPORT.md). |
+| `cockpit` | `explore-cockpit` | Explorer un cockpit : nommez un contrôle pour le voir, ou bougez-en un pour le faire nommer. |
+| `convert` | `generate-config` | Génère un modèle mission.yaml documenté pour un dossier de mission. |
+| `dcs` | `inject-bridge` | Injecte le dcs-bridge + un trigger de démarrage dans un .miz (mission-pont). |
+| — | `ai-setup` | Branche les assistants IA du PC (Claude Desktop, Claude Code, Codex, Antigravity, Gemini CLI, OpenCode, Cherry Studio) sur les outils VEAF — voir [Créer avec une IA](AI_ASSISTANT_INSTALL.md). |
+| — | `mcp` | Démarre le serveur MCP d'édition de mission assistée par LLM (stdio). Déclaré dans votre assistant IA par `ai-setup`. |
+| `convert` | `migrate-config` | Migre un fichier missionConfig.lua au format v6 (mission-script.lua). |
+| `cockpit` | `resolve-checklist` | Complète les champs techniques d'une checklist guidée écrite en langage courant. |
+| `dcs` | `smoke-test` | Vérifie le comportement runtime VEAF dans la mission lancée dans DCS, par le bridge VEAF — voir [la référence](../CLI_REFERENCE.md#dcs-bridge). |
+| `dcs` | `mission-check-prepare`, `mission-check` | Vérifie la mission lancée dans DCS (une copie portant le bridge VEAF) : libellés F10, chaque zone et mission de combat activée puis désactivée, chaque colonne vue en mouvement — voir [la référence](../CLI_REFERENCE.md#mission-check). |
+| `dcs` | `recon-prepare`, `recon-plan`, `recon-shoot`, `recon-render` | Photos de reconnaissance des objectifs prises dans DCS, marquées au feutre, pour le briefing — voir [le déroulé](../CLI_REFERENCE.md#recon-photos). |
+| `cockpit` | `verify-checklist` | Vérifie une checklist résolue dans un vrai cockpit (DCS doit tourner ici). |
 
 Référence complète : [Référence CLI](../CLI_REFERENCE.md)
 

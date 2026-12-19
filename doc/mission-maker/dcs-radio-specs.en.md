@@ -32,7 +32,7 @@ Viggen's (AJS-37) single radio with its hard-coded FR22/FR24 special channels, a
 
 Some aircraft make DCS raise a blocking error when the mission loads if a preset frequency falls
 outside their valid radio range. They carry `dcs_rejects_on_load: true` in `dcs-radio-specs.yaml`
-and always emit a `WARNING` during `veaf-tools mission build`.
+and an out-of-range frequency on one of them always emits a `WARNING` during `veaf-tools mission build`.
 
 Currently known critical aircraft:
 
@@ -41,7 +41,7 @@ Currently known critical aircraft:
 | MiG-15bis | `MiG-15bis` | 3.75–5 MHz (AM, RSI-6K HF set) |
 | MiG-15bis (FC) | `MiG-15bis_FC` | 3.75–5 MHz (AM, RSI-6K HF set) |
 | MiG-19P | `MiG-19P` | 100–150 MHz |
-| Gazelle SA342M | `SA342M` | 30–87.975 MHz (FM only) |
+| Gazelle SA342M | `SA342M` | 30–87.975 MHz (FM band) |
 
 Every other aircraft stores the frequencies silently without crashing. Such problems are still
 reported in the `presets-validation-report.md` the build writes into the mission folder (only when there is something to report).
@@ -125,7 +125,7 @@ FW-190A8:
     modulation: AM
 ```
 
-An aircraft with no `human_radio` block enforces no bound: the promotion happens as before.
+An aircraft with no `human_radio` block enforces no bound: the promotion happens normally.
 
 <!-- BEGIN generated: primary frequency -->
 ### Aircraft whose primary frequency is restricted

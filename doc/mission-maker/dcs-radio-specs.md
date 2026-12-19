@@ -34,7 +34,8 @@ une modification de fréquence se propage à toute la flotte.
 
 Certains appareils provoquent une erreur DCS bloquante au chargement de la mission si une fréquence
 de preset se trouve hors de leur plage radio valide. Ils sont marqués `dcs_rejects_on_load: true`
-dans `dcs-radio-specs.yaml` et émettent toujours un `WARNING` pendant `veaf-tools mission build`.
+dans `dcs-radio-specs.yaml`.
+Pendant `veaf-tools mission build`, une fréquence hors plage sur l'un d'eux émet toujours un `WARNING`.
 
 Appareils critiques actuellement connus :
 
@@ -43,7 +44,7 @@ Appareils critiques actuellement connus :
 | MiG-15bis | `MiG-15bis` | 3.75–5 MHz (AM, poste HF RSI-6K) |
 | MiG-15bis (FC) | `MiG-15bis_FC` | 3.75–5 MHz (AM, poste HF RSI-6K) |
 | MiG-19P | `MiG-19P` | 100–150 MHz |
-| Gazelle SA342M | `SA342M` | 30–87.975 MHz (FM uniquement) |
+| Gazelle SA342M | `SA342M` | 30–87.975 MHz (bande FM) |
 
 Pour les autres appareils, DCS enregistre les fréquences silencieusement sans planter.
 Les problèmes restent signalés dans le `presets-validation-report.md` que le build écrit dans le dossier de la mission, seulement quand il y a un problème à signaler.
@@ -130,7 +131,7 @@ FW-190A8:
     modulation: AM
 ```
 
-Un appareil sans bloc `human_radio` n'impose aucune borne : la promotion se fait comme avant.
+Un appareil sans bloc `human_radio` n'impose aucune borne : la promotion se fait normalement.
 
 <!-- BEGIN generated: primary frequency -->
 ### Appareils dont la fréquence principale est bridée

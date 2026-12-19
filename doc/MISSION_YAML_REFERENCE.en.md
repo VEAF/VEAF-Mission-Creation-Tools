@@ -370,7 +370,7 @@ Each entry becomes the matching Lua assignment, here `veafSkynet.DelayForStartup
 
 | Field | Type | Default | Required | Description |
 |-------|------|---------|----------|-------------|
-| *(key)* | string | — | — | The full Lua target, `veafXxx.Field`. A key that does not start with `veaf` is **refused at generation time**: this section is a migration path for VEAF settings, not a hatch for writing anywhere in the runtime |
+| *(key)* | string | — | — | The full Lua target, `veafXxx.Field`. A key that does not start with `veaf` is **refused at generation time**: this section is a migration path for VEAF settings, not a way to write anywhere in the runtime |
 | *(value)* | boolean \| number \| string | — | — | A scalar. Tables and functions cannot be expressed here |
 
 > **A documented field beats a migration leftover.** When a setting now has its own field in
@@ -571,6 +571,9 @@ modules:
 | `TUM` | The Universal Mission (TUM) |
 
 > An unknown identifier in `modules:` is a **blocking error**: the build stops with a message naming the offending key.
+>
+> Two retired identifiers are the exception: `AIEN` (retired in 6.44.0) and `HERCULES` (retired in 6.18.0).
+> A line that still carries one does not stop the build: `validate` and the build ignore it with a warning, and you can delete it.
 
 > **`MIST` — opt-in, and injected only when something needs it.** MiST used to be injected into every
 > mission, because the VEAF scripts called it everywhere. They no longer call it at all, so it is now
@@ -628,7 +631,7 @@ Keys specific to a module are described on its page. Two examples often looked f
 
 ---
 
-### `modules.RADIO.user_menus` — F10 radio menus in YAML
+### `modules.RADIO.user_menus` — F10 radio menus in YAML {#radio-user-menus}
 
 Since ADR 0011, a mission maker can declare a custom F10 radio menu (in particular for the Mission Master) **entirely in YAML**, with no Lua, under `modules.RADIO.user_menus`.
 
@@ -669,7 +672,7 @@ modules:
 
 ---
 
-### `modules.QRA`, `cap_missions:`, `combat_missions:`
+### `modules.QRA`, `cap_missions:`, `combat_missions:` {#qra-and-combat-missions}
 
 QRA definitions live under `modules.QRA` (`silence_all` + `definitions:`). The `cap_missions:` / `combat_missions:` sections remain top-level; they belong to the `COMBATMISSION` module. All require the corresponding modules enabled under `modules:`.
 
@@ -804,7 +807,9 @@ pipeline:
 ```
 
 The `dynamic_slot_templates` step's shipped catalogue injects only the templates of the sides holding at least one base that offers dynamic slots (a base whose warehouse says `dynamicSpawn`, or a side `warehouses.yaml` declares): the others would serve nobody.
-Your own file is injected as written; when the source warehouses cannot be read, nothing is left out. A side that captures a base in game needs its templates from the start:
+When the build cannot read the mission's warehouses, it leaves nothing out.
+Your own file is injected as written.
+A side that captures a base in game needs its templates from the start:
 
 ```yaml
 pipeline:
@@ -1024,9 +1029,9 @@ exactly one of them.
 
 | Section / Field | Description |
 |-----------------|-------------|
-| [`modules.QRA`](#modulesqra-cap_missions-combat_missions) | QRA definitions |
-| [`cap_missions:`](#modulesqra-cap_missions-combat_missions) | CAP mission definitions |
-| [`combat_missions:`](#modulesqra-cap_missions-combat_missions) | Combat mission definitions |
+| [`modules.QRA`](#qra-and-combat-missions) | QRA definitions |
+| [`cap_missions:`](#qra-and-combat-missions) | CAP mission definitions |
+| [`combat_missions:`](#qra-and-combat-missions) | Combat mission definitions |
 | `modules.COMBATZONE` | [veafCombatZone](mission-maker/scripts/veafCombatZone.en.md) |
 | `modules.AIRWAVES` | [veafAirWaves](mission-maker/scripts/veafAirWaves.en.md) |
 | `modules.CASMISSION` | [veafCasMission](mission-maker/scripts/veafCasMission.en.md) |
@@ -1047,7 +1052,7 @@ exactly one of them.
 | `modules.CARRIER` | [veafCarrierOperations](mission-maker/scripts/veafCarrierOperations.en.md) |
 | `modules.NAMEDPOINTS` | [veafNamedPoints](mission-maker/scripts/veafNamedPoints.en.md) |
 | `modules.RADIO` | [veafRadio](mission-maker/scripts/veafRadio.en.md) |
-| [`modules.RADIO.user_menus`](#modulesradiouser_menus--f10-radio-menus-in-yaml) | F10 radio menus declared in YAML |
+| [`modules.RADIO.user_menus`](#radio-user-menus) | F10 radio menus declared in YAML |
 | `modules.SHORTCUTS` | [veafShortcuts](mission-maker/scripts/veafShortcuts.en.md) |
 | `modules.ASSIST` | [veafAssist](mission-maker/scripts/veafAssist.en.md) |
 | [`modules.CTLD` / `modules.CSAR`](#third-party-modules) | Cargo transport and pilot recovery (third-party sidecars) |
@@ -1072,7 +1077,7 @@ exactly one of them.
 
 ---
 
-## Index by module
+## Index by module {#index-by-module}
 
 | Module | mission.yaml key | Doc page |
 |--------|-----------------|----------|

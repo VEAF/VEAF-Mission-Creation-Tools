@@ -1,6 +1,6 @@
 # 08 — Timeshift on the live map (DVR)
 
-Status: ⬜ ready
+Status: ✅ done — website-2026#341 and DCSServerBot#41, deployed 2026-12-19
 Type: feature
 Repository: `VEAF/website-2026`
 Blocked by: 03, and the fix of the replay flicker (seek back while paused) in progress on 2026-12-19

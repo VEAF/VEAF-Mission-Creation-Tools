@@ -1,6 +1,6 @@
 # 07 — Marks in the timeline
 
-Status: ⬜ ready
+Status: ✅ done — website-2026#341 and DCSServerBot#41, deployed 2026-12-19
 Type: feature
 Repositories: `VEAF/website-2026`, `VEAF/DCSServerBot` (plugin `sitac`)
 Blocked by: 03, 05

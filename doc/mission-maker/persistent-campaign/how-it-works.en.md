@@ -13,6 +13,7 @@ Each zone has a side (blue, red or neutral), a garrison, and links to its neighb
 - A zone whose garrison is destroyed becomes **neutral**. It never changes hands in one step.
 - You take a neutral zone by holding the ground: ground units of a single side, with no enemy in the zone.
   The capture time is `capture_seconds` (120 s). With landed helicopters alone it is `helicopter_capture_seconds` (600 s), and the garrison stays symbolic.
+- In the modern era, every drawn red garrison holds a Tor M2 or a Pantsir S1 (`garrison.point_defense`), outposts included.
 - The new garrison appears at once, and a captured airfield passes to the captor's side, with its slots.
 - A garrison's vehicles move about their zone from time to time, in platoons, and scatter when attacked. Infantry, air defence and buildings stay put.
 - An ejected pilot is nobody's enemy: they neither hold nor contest a zone, and stop no convoy.
@@ -53,10 +54,11 @@ See [A front that moves on its own](../PERSISTENT_CAMPAIGN.en.md#front).
 
 ## The economy: resources, factories, credits {#economy}
 
-Each side has a **resource stock**. Everything the AI commits is paid from it: convoys, helicopters, flights, garrisons, raids.
+Each side has **two stocks**. The ground stock pays for what the AI commits on the ground: convoys, garrisons, reinforcements. The air stock pays for everything that flies: CAP, strikes, raids, helicopters.
 
 - **Factories** fill the stock as long as their buildings stand (`factory.per_hour`, 180 per hour, plus a small background production of 60 per hour).
-- **Destroying a factory** therefore reduces what the enemy can commit. With no resources, its CAP stays on the ground.
+- **Destroying a factory** therefore reduces what the enemy can commit on the ground.
+- **Airbases** fill the air stock: 120 points an hour each (`air.per_base_per_hour`). Taking or destroying an enemy base reduces what it can fly; short of aircraft, it concentrates its defence on a single base. The detail is in [The air stock](../PERSISTENT_CAMPAIGN.en.md#air-stock).
 - **Damaged zones** are restored at their side's expense: see [Resupply and rebuilding](supply.en.md).
 
 The **pilots** have a **credit** account for the whole coalition, saved with the campaign: 500 at the start (`economy.start_credits`).
@@ -70,7 +72,7 @@ The full tables are in [Credits and shop](../PERSISTENT_CAMPAIGN.en.md#shop) and
 
 ## Enemy air {#air}
 
-- **The CAP follows our fighters.** It counts the airborne players carrying a radar-guided air-to-air missile: one CAP per 2 players (`air.cap_per_players`). Helicopters and attack aircraft (A-10, Su-25, AV-8B) do not count: if they are alone in the air, no CAP takes off.
+- **The CAP follows our fighters.** It counts the airborne players carrying a radar-guided air-to-air missile: one CAP per player (`air.cap_per_players`), a MiG-29S with R-77 by default. Helicopters and attack aircraft (A-10, Su-25, AV-8B) do not count: if they are alone in the air, no CAP takes off.
 - **It places itself facing our fighters**, over the first front zone that is not under our SAMs. Its circle stops 15 km short of their range: it does not throw itself into our defences.
 - **Helicopters and A-10s are rarely targeted**: a 25% draw (`air.cap_helicopter_chance`), made once per aircraft.
 - **Light sweeps.** When no fighter is airborne, a light aircraft may leave (20% chance per minute, `air.sweep_chance`).
@@ -103,6 +105,7 @@ See [SAM sites under Skynet](../PERSISTENT_CAMPAIGN.en.md#skynet).
 ## Intelligence {#intel}
 
 An enemy zone's garrison is **unknown** ("unknown force" on the map) until it is reconnoitred for an hour: by an overflight under 1,500 m above ground, by a bought JTAC drone or intel, or by the "Spy" team dropped within 5 km.
+An overflight within 3 km of an enemy convoy, under 1,500 m above ground, **detects** it for 10 minutes: its vehicles are on the website map, and the "Tasks" menu details them.
 See [Intelligence](../PERSISTENT_CAMPAIGN.en.md#intel).
 
 ## The save {#save}

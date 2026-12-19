@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-UNIT-ICONS — one icon per unit family on the campaign map
 
-Status: 🧑 waiting-human — the three PRs are merged (VMCT #1453, VEAF/DCSServerBot#8, VEAF/website-2026#260, 2026-12-08); David checks the icons on the map once the site is redeployed, the bot updated and the campaign mission rebuilt
+Status: ✅ done — VMCT #1453, VEAF/DCSServerBot#8, VEAF/website-2026#260; checked on the map by David (2026-12-12)
 
 Origin: David, 2026-12-08: the website's campaign map draws every ground unit with one of two icons, by `kind` (`garrison` or `convoy`); he wants one icon per unit family, for every unit on the map, friendly and enemy, coloured by side as today.
 

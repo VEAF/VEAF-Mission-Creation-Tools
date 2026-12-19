@@ -224,6 +224,7 @@ Either way a write cut short leaves a whole file behind, and `campaign apply` fa
 
 The mission scripting environment needs `io` and `lfs` (`MissionScripting.lua` not sanitizing those two).
 The VEAF servers sanitize only `os` and `loadlib` (measured 2026-10-03).
+Without `os`, the campaign reads the real time (the mission start, the time of the losses on the map) from the modification time of a `Logs\veafCampaign-clock.txt` file, which it rewrites at most once a second.
 Without `io` or `lfs`, the mission says so once and runs anyway: the campaign simply cannot record it.
 
 ### Fetching the file from a server {#fetch-state}

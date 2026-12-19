@@ -24,6 +24,8 @@ on:
   pull_request:
     paths:
       - "poc/doc-chatbot/worker/**"
+      # The unit tests read this workflow: its timeout, its cache steps and its upload condition.
+      - ".github/workflows/docs-chatbot-index.yml"
       - ".github/workflows/chatbot-worker.yml"
 
 jobs:

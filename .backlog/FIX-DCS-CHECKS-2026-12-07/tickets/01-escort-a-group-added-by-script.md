@@ -1,6 +1,6 @@
 # 01 — An escort does not follow a group added by script
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 Type: fix
 
 ## Measured, 2026-12-07
@@ -26,3 +26,29 @@ So neither the callsign (FIX-DCS-CHECKS-2026-12-04 ticket 03 gives one now) nor 
 ## Done when
 
 An escort spawned for an `-awacs` AWACS stays within 2 NM of it after 3 min in game, or the limitation is written and the commands say so.
+
+## Read in the code, 2026-12-13 — nothing to fix blind
+
+The escort is built the same way whatever it escorts (`veafAircraftSpawn.roles.air_escort`: an `Escort` task on its single waypoint, `groupId = escorted:getID()`), and the runs of R41 already ruled out, in game: the escort's single waypoint (`Overlord 1 escort` has one and follows), the task pushed again by `controller:setTask`, the escort's main task forced to `Escort`, the callsign, the side.
+What still differs between an editor group and a group added by script, and that only DCS can tell apart:
+
+| # | Hypothesis | Why it is plausible | What it would change |
+|---|---|---|---|
+| H1 | DCS does not resolve an `Escort` on a **group id VEAF allocated** | `veafDcsSpawner.addGroup` gives every scripted group an id from `veafMissionDb.getNextUnitId()`, which starts at 200 000; editor ids have three or four digits. The escort's own VEAF id is not the issue: it followed `Overlord 1`. | Let DCS allocate the group id (leave `groupId` out), or allocate group ids from a lower band |
+| H2 | The `Escort` ends at once when the escorted group is **at the end of its route** | `lastWptIndexFlag = false` escorts to the end of the escorted route; the `-awacs` route is two points with the orbit on the first, spawned on it; a C-130 added by hand likely had a one-point route. The escort then flies its own route to its end, which looks like "descends, then lands". | Give `lastWptIndexFlag = true` with a `lastWptIndex` past the end, or a `Follow` |
+| H3 | DCS refuses an `Escort` of any group added by script | none in the code; the fallback if H1 and H2 both fail | `known-limitations.yaml` (`kind: dcs`) and a `Follow` task instead (the recommendation, since a `Follow` flies alongside; whether it defends is then R41 item 2 again) |
+
+## The discriminating run (VEAF bridge, `POST /api/exec`, any mission with VEAF, no pilot)
+
+Each case spawns a C-130 east of the map's centre at FL200, then its escort with `veafSpawn.spawnEscort("fox3", <name>, "USA", true)`; read the escort-to-charge distance every 45 s for 3 min, as in the table above.
+
+| Case | C-130 added with | Its route | Answers |
+|---|---|---|---|
+| A | `groupId = 200500` (VEAF's band) | four points, 100 km ahead | A fails, B follows → H1 |
+| B | no `groupId` (DCS allocates) | same four points | B fails too → not H1 |
+| C | no `groupId` | one point, on itself | C fails, B follows → H2 |
+| D | case that failed, plus `escort:getController():setTask({ id = "Follow", params = { groupId = <id>, pos = { x = -500, y = 0, z = 500 }, lastWptIndexFlag = false } })` | | D follows → H3 with a `Follow` fallback |
+
+Read each group's `getID()` first: if case B's DCS-allocated id is itself above 200 000, A and B do not separate H1 and the band has to be tested with a small explicit id (`groupId = 5000`, below the 6 900–30 000 band DCS reserves).
+
+Status: waiting for that run in game (DCS needed; David launches it).

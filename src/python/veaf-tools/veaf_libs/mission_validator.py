@@ -23,6 +23,7 @@ Checks:
   11. an ``opposition:`` block the build would refuse                (error)
   12. a ``mission.ground_control`` block the build would refuse      (error)
   13. a ``mission.forced_options`` block the build would refuse      (error)
+  13b. a ``mission.probe_refueling_adapter`` that is not a boolean   (error)
   13. a ``ctld-config.yaml`` written against another CTLD catalogue (warning)
   14. a ``channel_lists`` channel the presets injector drops for lacking its band (warning)
 
@@ -113,6 +114,9 @@ def validate_mission_folder(folder: Path) -> list[ValidationIssue]:
     # 2g. the mission.forced_options block the build would refuse
     issues += _check_forced_options(yaml_data)
 
+    # 2h. the mission.probe_refueling_adapter switch the build would refuse (FEAT-PRA-DEFAULT)
+    issues += _check_probe_refueling_adapter(yaml_data)
+
     # 3. custom_scripts files exist
     issues += _check_custom_scripts(folder, yaml_data)
 
@@ -149,6 +153,7 @@ def validate_mission_folder(folder: Path) -> list[ValidationIssue]:
     issues += _check_static_shapes(mission)
     issues += _check_ctld_names(folder, yaml_data, mission)
     issues += _check_deployed_aircraft_routes(yaml_data, mission)
+    issues += _check_awacs_without_eplrs(mission)
     issues += _check_group_frequencies(mission)
     issues += _check_shortcut_eras(yaml_data, mission)
     issues += _check_command_countries(mission)
@@ -286,6 +291,20 @@ def _check_forced_options(yaml_data: dict) -> list[ValidationIssue]:
     return [ValidationIssue(ERROR, m) for m in forced_options_errors(mission_cfg["forced_options"])]
 
 
+def _check_probe_refueling_adapter(yaml_data: dict) -> list[ValidationIssue]:
+    """Report a ``mission.probe_refueling_adapter`` the build would refuse, with the build's own message.
+
+    Args:
+        yaml_data: The parsed ``mission.yaml``.
+
+    Returns:
+        One error when the switch is not a boolean.
+    """
+    from veaf_libs.probe_refueling_adapter import probe_refueling_adapter_errors
+
+    return [ValidationIssue(ERROR, m) for m in probe_refueling_adapter_errors(yaml_data)]
+
+
 def _check_deployed_aircraft_routes(yaml_data: dict, mission: dict) -> list[ValidationIssue]:
     """Warn on a QRA or AIRWAVES ``CAP`` / ``Intercept`` group whose written route will be replaced.
 
@@ -306,6 +325,26 @@ def _check_deployed_aircraft_routes(yaml_data: dict, mission: dict) -> list[Vali
         ValidationIssue(WARNING, t("builder.aircraft_route_replaced", group=group, section=section))
         for section, group, verdict in find_deployed_aircraft_routes(yaml_data, mission)
         if verdict == ROUTE_REPLACED
+    ]
+
+
+def _check_awacs_without_eplrs(mission: dict) -> list[ValidationIssue]:
+    """Warn on each AWACS group whose first waypoint does not turn the datalink (EPLRS) on.
+
+    Kept out of :func:`validate_mission_content`, like :func:`_check_deployed_aircraft_routes`: the build
+    reports it itself (FEAT-AWACS-EPLRS-IN-EDITOR).
+
+    Args:
+        mission: The parsed DCS mission table.
+
+    Returns:
+        One warning per AWACS group without EPLRS on its first waypoint.
+    """
+    from mission_builder.awacs_eplrs import find_awacs_without_eplrs
+
+    return [
+        ValidationIssue(WARNING, t("builder.awacs_without_eplrs", group=group))
+        for group in find_awacs_without_eplrs(mission)
     ]
 
 

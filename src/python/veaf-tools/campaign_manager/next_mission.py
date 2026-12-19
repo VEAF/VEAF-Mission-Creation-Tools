@@ -26,7 +26,7 @@ from veaf_mission_mcp.mission_folder import load_folder_mission
 from veaf_mission_mcp.mission_settings import set_briefing
 
 from campaign_manager.briefing_prose import BriefingProse, MissionPage
-from campaign_manager.mission_conditions import MissionConditions, set_conditions
+from campaign_manager.mission_conditions import MissionConditions, fit_folder_cloud_base, set_conditions
 from campaign_manager.models import COALITIONS, CampaignDefinition, CampaignState, Objective
 from campaign_manager.national_economy import NationalEconomy
 from campaign_manager.objective_waypoints import flight_plan_numbers, write_objective_waypoints, zone_waypoint_numbers
@@ -793,6 +793,8 @@ def prepare_next_mission(
     # date, time and weather are fixed once, when the folder is created: a refresh keeps what was set since
     # a persistent campaign leaves them to the server's MizEdit preset, which sets them at each load
     conditions = set_conditions(campaign, state, mission_folder) if created and not persistent else None
+    # a base outside the preset's range, which a template may carry and a persistent campaign never rewrites
+    fit_folder_cloud_base(mission_folder)
     # the radio plan too: written with the folder, the mission maker's afterwards (radio_plan); a refresh only adds
     # the `kind:` a folder written before them lacks, for the website's radio headings
     if created:

@@ -9,6 +9,34 @@
 
 veafAirfieldFrequencies = {}
 
+veafAirfieldFrequencies["Afghanistan"] = {
+  [1] = { uhf = 240.3, vhf = 123.35, fm = 38.4, tacan = "54X" }, -- Herat
+  [2] = { uhf = 250.3, vhf = 118.1, fm = 38.85 }, -- Farah
+  [3] = { uhf = 265.65, vhf = 134.75, fm = 38.5, tacan = "48X" }, -- Shindand
+  [4] = { uhf = 250.15, vhf = 118.15, fm = 38.65 }, -- Maymana Zahiraddin Faryabi
+  [5] = { uhf = 250.05, vhf = 118.0, fm = 38.55 }, -- Chaghcharan
+  [6] = { uhf = 250.35, vhf = 118.35, fm = 38.9 }, -- Qala i Naw
+  [7] = { uhf = 360.2, vhf = 125.5, fm = 38.95, tacan = "75X" }, -- Kandahar
+  [8] = { uhf = 243.0, vhf = 131.25, fm = 39.0 }, -- Bost
+  [9] = { uhf = 250.4, vhf = 128.0, fm = 39.05 }, -- Tarinkot
+  [10] = { uhf = 250.1, vhf = 123.3, fm = 38.7, tacan = "98X" }, -- Camp Bastion
+  [11] = { uhf = 343.0, vhf = 121.75, fm = 38.45, tacan = "46X" }, -- Dwyer
+  [12] = { uhf = 250.0, vhf = 118.05, fm = 38.6 }, -- Nimroz
+  [13] = { uhf = 250.2, vhf = 118.2, fm = 39.1 }, -- Camp Bastion Heliport
+  [14] = { uhf = 344.0, vhf = 121.5, fm = 38.75 }, -- Shindand Heliport
+  [15] = { uhf = 300.2, vhf = 119.5, fm = 38.8 }, -- Kandahar Heliport
+  [16] = { uhf = 325.75, vhf = 120.1, fm = 39.15, tacan = "74X" }, -- Bagram
+  [17] = { uhf = 284.25, vhf = 120.6, fm = 39.3, tacan = "65X" }, -- Kabul
+  [18] = { uhf = 250.65, vhf = 118.55, fm = 39.55 }, -- Bamyan
+  [19] = { uhf = 231.0, vhf = 129.7, fm = 39.4 }, -- Jalalabad
+  [20] = { uhf = 250.7, vhf = 118.6, fm = 39.6 }, -- Gardez
+  [21] = { uhf = 250.55, vhf = 118.45, fm = 39.5 }, -- Ghazni Heliport
+  [22] = { uhf = 250.45, vhf = 118.3, fm = 39.25 }, -- Sharana
+  [23] = { uhf = 243.0, vhf = 121.5, fm = 39.45 }, -- FOB Salerno
+  [24] = { uhf = 250.25, vhf = 118.25, fm = 39.2 }, -- Urgoon Heliport
+  [25] = { uhf = 250.5, vhf = 118.4, fm = 39.35 }, -- Khost
+  [37] = { uhf = 250.6, vhf = 118.5, fm = 39.75 }, -- Zaranj
+}
 veafAirfieldFrequencies["Caucasus"] = {
   [12] = { uhf = 250.0, vhf = 121.0, fm = 38.4 }, -- Anapa-Vityazevo
   [13] = { uhf = 251.0, vhf = 122.0, fm = 38.6 }, -- Krasnodar-Center
@@ -466,4 +494,18 @@ veafAirfieldFrequencies["Syria"] = {
   [223] = { uhf = 250.8, vhf = 118.25, fm = 39.25 }, -- Palmachim
   [225] = { uhf = 255.0, vhf = 123.5, fm = 42.0 }, -- T2
   [226] = { uhf = 251.9, vhf = 119.25, fm = 40.35 }, -- T3
+}
+veafAirfieldFrequencies["TheChannel"] = {
+  [1] = { uhf = 250.25, vhf = 118.25, fm = 38.65 }, -- Abbeville Drucat
+  [2] = { uhf = 250.3, vhf = 118.3, fm = 38.7 }, -- Merville Calonne
+  [3] = { uhf = 250.35, vhf = 118.35, fm = 38.75 }, -- Saint Omer Longuenesse
+  [4] = { uhf = 250.4, vhf = 118.4, fm = 38.8 }, -- Dunkirk Mardyck
+  [5] = { uhf = 250.45, vhf = 118.45, fm = 38.85 }, -- Manston
+  [6] = { uhf = 250.5, vhf = 118.5, fm = 38.9 }, -- Hawkinge
+  [7] = { uhf = 250.55, vhf = 118.55, fm = 38.95 }, -- Lympne
+  [8] = { uhf = 250.6, vhf = 118.6, fm = 39.0 }, -- Detling
+  [10] = { uhf = 250.05, vhf = 118.05, fm = 38.45 }, -- Eastchurch
+  [12] = { uhf = 250.1, vhf = 118.1, fm = 38.5 }, -- High Halden
+  [13] = { uhf = 250.15, vhf = 118.15, fm = 38.55 }, -- Headcorn
+  [14] = { uhf = 250.2, vhf = 118.2, fm = 38.6 }, -- Biggin Hill
 }

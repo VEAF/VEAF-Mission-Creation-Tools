@@ -16,6 +16,11 @@ The rule, with `F` the factories the enemy declares in the whole campaign, `D` t
 With nothing destroyed `target` is `capacity`: the economy is the declared one, whatever the sector. The floor only
 bites when the players destroyed most of the nation, so that a mission stays playable. One factory per mission at
 least (`campaign validate` refuses a sector without one) gives the players something to destroy in every mission.
+
+What flies is paid from a second stock, the air stock (FEAT-CAMPAIGN-AIR-ECONOMY): each airfield zone a side holds
+makes `air.per_base_per_hour` of it. The runtime computes the air stock's start and ceiling and counts the bases as
+they change hands, so nothing is carried between missions: the economy only says how many airbases the enemy starts
+the mission with, and what they make.
 """
 
 from __future__ import annotations
@@ -39,6 +44,7 @@ __all__ = [
 DEFAULT_START = 1000
 DEFAULT_BACKGROUND_PER_HOUR = 60
 DEFAULT_FACTORY_PER_HOUR = 180
+DEFAULT_AIR_PER_BASE_PER_HOUR = 120
 
 
 @dataclass(frozen=True)
@@ -60,6 +66,10 @@ class NationalEconomy:
     floor_applied: bool
     start: int
     background_per_hour: int
+    airbases: int = 0
+    """The airfield zones the enemy holds when the coming mission starts."""
+    air_per_hour: int = 0
+    """What they make of its air stock an hour, all standing."""
 
 
 def _declared(value: Any, side: str, default: int) -> int:
@@ -115,6 +125,10 @@ def national_economy(
     factories = enemy_factories(campaign)
     destroyed = len(set(registry.destroyed_factories()) & set(factories))
     in_mission = len(enemy_factories(view))
+    airbases = sum(1 for zone in view.zones if zone.side == side and zone.location.airfield)
+    per_base = _declared(
+        (campaign.dynamic.get("air") or {}).get("per_base_per_hour"), side, DEFAULT_AIR_PER_BASE_PER_HOUR
+    )
     capacity = background + per_factory * len(factories)
     remaining = background + per_factory * (len(factories) - destroyed)
     floor = campaign.economy_floor * capacity
@@ -131,6 +145,8 @@ def national_economy(
         floor_applied=remaining < floor,
         start=round(start * share),
         background_per_hour=max(0, round(target - per_factory * in_mission)),
+        airbases=airbases,
+        air_per_hour=per_base * airbases,
     )
 
 

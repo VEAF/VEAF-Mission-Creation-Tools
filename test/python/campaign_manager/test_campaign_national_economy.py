@@ -19,6 +19,7 @@ from campaign_manager.campaign_worker import CampaignWorker
 from campaign_manager.dynamic_settings import parse_dynamic
 from campaign_manager.models import DEFAULT_ECONOMY_FLOOR, CampaignDefinition
 from campaign_manager.national_economy import (
+    DEFAULT_AIR_PER_BASE_PER_HOUR,
     DEFAULT_BACKGROUND_PER_HOUR,
     DEFAULT_FACTORY_PER_HOUR,
     DEFAULT_START,
@@ -166,6 +167,33 @@ class TestTheRule:
         assert DEFAULT_FACTORY_PER_HOUR == int(factory[1])
 
 
+class TestTheAirStock:
+    """FEAT-CAMPAIGN-AIR-ECONOMY 03: what flies is paid from a second stock, made by the airbases a side holds."""
+
+    def test_the_enemy_s_airbases_in_the_mission_make_its_air_production(self) -> None:
+        campaign = _campaign()
+        economy = national_economy(campaign, _registry(), mission_view(campaign, 1))
+        assert economy.airbases == 1  # Senaki; the factories stand on coordinates
+        assert economy.air_per_hour == DEFAULT_AIR_PER_BASE_PER_HOUR
+
+    def test_a_mission_where_the_enemy_holds_no_airbase_makes_no_air(self) -> None:
+        campaign = _campaign()
+        economy = national_economy(campaign, _registry(["Factory A"]), mission_view(campaign, 2))
+        assert (economy.airbases, economy.air_per_hour) == (0, 0)
+
+    def test_the_production_of_a_base_can_be_given_per_side(self) -> None:
+        raw = _raw()
+        raw["dynamic"] = {"air": {"per_base_per_hour": {"blue": 200, "red": 90}}}
+        campaign = _campaign(raw)
+        assert national_economy(campaign, _registry(), mission_view(campaign, 1)).air_per_hour == 90
+
+    def test_the_default_is_the_runtime_s(self) -> None:
+        lua = (REPO / "src" / "scripts" / "veaf" / "veafCampaign.lua").read_text(encoding="utf-8")
+        per_base = re.search(r"\n    per_base_per_hour = (\d+),", lua)
+        assert per_base
+        assert DEFAULT_AIR_PER_BASE_PER_HOUR == int(per_base[1])
+
+
 class TestValidation:
     def test_every_mission_holds_an_enemy_factory(self) -> None:
         assert [len(enemy_factories(mission_view(_campaign(), n))) for n in (1, 2, 3)] == [1, 1, 1]
@@ -200,6 +228,25 @@ class TestValidation:
         issues: list[ValidationIssue] = []
         parse_dynamic({"resources": {"start": bad}}, issues)
         assert issues
+
+    def test_the_convoy_close_in_threshold_is_a_setting(self) -> None:
+        # FIX-CAMPAIGN-CONVOY-INTEL-REMINDER: the runtime reads dynamic.intel_close_km
+        issues: list[ValidationIssue] = []
+        assert parse_dynamic({"intel_close_km": 10}, issues)["intel_close_km"] == 10
+        assert issues == []
+        parse_dynamic({"intel_close_km": 0}, issues)
+        assert issues
+
+    @pytest.mark.parametrize("key", ["convoy_range", "convoy_seconds"])
+    def test_the_overflight_of_a_convoy_is_set_by_two_settings(self, key: str) -> None:
+        # FEAT-CAMPAIGN-CONVOY-OVERFLIGHT: the runtime reads dynamic.intel.convoy_range and convoy_seconds
+        issues: list[ValidationIssue] = []
+        assert parse_dynamic({"intel": {key: 900}}, issues)["intel"][key] == 900
+        assert issues == []
+        for bad in (0, -1, "far", 2.5):
+            issues = []
+            parse_dynamic({"intel": {key: bad}}, issues)
+            assert issues, bad
 
 
 def _result(tmp_path: Path, mission: int, factories: list[str]) -> Path:

@@ -141,7 +141,12 @@ end
 
 --- Tell the author of marker `markId`, and him only. Never a global message: the coalition the alias chain carries is
 --- the ENEMY of the author's (a marker spawns for the other side). Returns true when a message left.
+--- A command typed on the website has no mark: its answer carries the refusal (`veaf.commandJournal`).
 function veafShortcuts.tellMarkerAuthor(markId, text)
+  if veaf.commandJournal and type(markId) == "number" and markId < 0 then
+    veaf.commandJournal.refused = text
+    return true
+  end
   local ok, panels = pcall(world.getMarkPanels)
   if ok and type(panels) == "table" then
     for _, panel in pairs(panels) do
@@ -451,7 +456,7 @@ function VeafAlias:execute(
       nil,
       nil,
       route,
-      nil,
+      true, -- allowStartDelay: honour `delayed N`, like the _spawn handler (FIX-DCS-CHECKS ticket 04)
       requesterCoalition, -- who to answer: a refused paid spawn tells the pilot who asked (FEAT-DYNAMIC-CAMPAIGN ticket 14)
       scripted
     )

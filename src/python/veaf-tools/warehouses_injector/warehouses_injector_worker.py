@@ -519,7 +519,7 @@ def _prune_off_deck_stock(warehouse: dict, deck: frozenset[str]) -> None:
         return
     for sub_table in stock.values():
         if isinstance(sub_table, dict):
-            for aircraft_type in [t for t in sub_table if not _can_use_deck(str(t), deck)]:
+            for aircraft_type in [name for name in sub_table if not _can_use_deck(str(name), deck)]:
                 del sub_table[aircraft_type]
 
 

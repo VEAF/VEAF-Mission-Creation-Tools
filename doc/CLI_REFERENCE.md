@@ -316,7 +316,7 @@ Convertit un dossier de mission VEAF v5 au format v6.
 | `--no-convert-pipeline` | `boolean` | `false` | Ignore la conversion automatique des fichiers de configuration pipeline v5 (préréglages, waypoints, météo, groupes aériens). Ces fichiers seront listés comme nécessitant une conversion manuelle. |
 | `--no-promote` | `boolean` | `false` | Ne pas promouvoir src/mission/ en v6 (ignorer le build de base + extraction). |
 | `--report-file` | `str` | *(aucun)* | Enregistre le rapport de conversion dans un fichier Markdown. Par défaut : <dossier_mission>/backup_v5/convert-v5-report.md. |
-| `--icao` | `str` | `` | Code ICAO de l'aérodrome pour les étapes real-weather du pipeline (ex. UGGG). Évite la saisie interactive. |
+| `--icao` | `str` | `` | Code ICAO de l'aérodrome pour les étapes real-weather du pipeline (ex. UGGG). Lu dans le nom de mission de build.cmd (…_ICAO_UGGG) s'il n'est pas donné. |
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 | `--pause` | `boolean` | `false` | Si activé, le script attend que l'utilisateur appuie sur une touche avant de quitter. |
 
@@ -738,6 +738,7 @@ Capture les aérodromes d'un théâtre depuis une mission-pont en cours (via dcs
 | `--serve-url` | `str` | `http://127.0.0.1:8080` | URL de base de dcs-serve. |
 | `--out-dir` | `str` | `.` | Dossier où écrire <théâtre>.json. |
 | `--parking` | `boolean` | `false` | Capture aussi les emplacements de parking de chaque aérodrome dans parking/<théâtre>.json. |
+| `--runways` | `boolean` | `false` | Capture aussi les pistes de chaque aérodrome dans runways/<théâtre>.json (diagrammes d'aérodromes de la SITAC). |
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 
 ```powershell

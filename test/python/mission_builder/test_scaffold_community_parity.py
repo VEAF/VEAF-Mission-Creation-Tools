@@ -3,10 +3,10 @@
 **Why this exists** (FIX-SCAFFOLD-OPTOUT-DRIFT). There are two scaffolds, and they used to
 contradict each other:
 
-- `src/defaults/mission-folder/mission.yaml`, copied as-is, lists `STTS/CTLD/AIEN/CSAR/SKYNET`
-  at `false` — the five are off;
+- `src/defaults/mission-folder/mission.yaml`, copied as-is, lists `STTS/CTLD/CSAR/SKYNET`
+  at `false` — the four are off;
 - `prepare --template <tier>` omitted every module the tier does not include, and for an
-  **opt-out** community script absence means *enabled*. So `--template minimal` shipped five
+  **opt-out** community script absence means *enabled*. So `--template minimal` shipped four
   community scripts, and the build warned that CTLD was misconfigured in a mission that never
   mentions CTLD.
 

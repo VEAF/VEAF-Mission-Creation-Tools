@@ -182,7 +182,7 @@ class TestRunCheckReadsManifest(unittest.TestCase):
                 return None
 
         report = cli.run_check(client=Fake())
-        self.assertTrue(len(report.artifacts) >= 10)
+        self.assertIn("ctld", {artifact.id for artifact in report.artifacts})
         self.assertTrue(any(r.status == "manual" for r in report.results))
 
 

@@ -80,6 +80,11 @@ traceMarkerId = 6548
 debugMarkers = {}
 
 veafMove.Tankers = {}
+
+--- The orbit `veafMove.moveTanker` last gave each tanker or AWACS, by group name: `{ time, pattern, altitude, speed, points }`,
+--- `points` the leg's start and, when the route has one, its end (Mission Editor shape: `y` is the runtime `z`). The
+--- campaign SITAC draws it instead of the Mission Editor orbit; a respawn clears it (`veafSupport.onBirth`).
+veafMove.orbits = {}
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 -- Utility methods
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -684,7 +689,9 @@ function veafMove.moveTanker(eventPos, groupName, speed, alt, hdg, distance, tel
   -- teleport if the option is set
   if teleport then
     veaf.loggers.get(veafMove.Id):debug("Teleport the tanker")
-    local grp = VeafGroupSpawn:new():forGroup(groupName):at(teleportPoint):teleport()
+    -- Facing its first leg: the tasks waypoint is straight ahead of it. Left with its old heading, it
+    -- turned about first and came back in the Tanker menu after 151 s (FIX-DCS-CHECKS-2026-12-07 ticket 03).
+    local grp = VeafGroupSpawn:new():forGroup(groupName):at(teleportPoint):facing(hdg):teleport()
     -- The guard at the top of this function vouched for the group as it was *before* the teleport;
     -- a teleport destroys the group and recreates it, so this is a different object and needs its own
     -- check. Unchecked, it reached `replaceMission`, which dereferences it straight away.
@@ -701,6 +708,17 @@ function veafMove.moveTanker(eventPos, groupName, speed, alt, hdg, distance, tel
 
     delay = 1
   end
+
+  -- recorded once the move cannot fail any more. `time` lets `veafSupport.onBirth` tell a teleport's own respawn,
+  -- whose birth may reach it later (a delayed callback), from a respawn after the move. A Circle has no point3.
+  local legEnd = point3 and { x = point3.x, y = point3.y, alt = point3.alt, speed = point3.speed } or nil
+  veafMove.orbits[groupName] = {
+    time = timer.getTime(),
+    pattern = orbitTask.params.pattern,
+    altitude = alt,
+    speed = speed,
+    points = { { x = point2.x, y = point2.y, alt = point2.alt, speed = point2.speed }, legEnd },
+  }
 
   veaf.loggers.get(veafMove.Id):debug(string.format("Resetting moved tanker mission in %d seconds", delay))
   veafMove.replaceMission(unitGroup, tankerData, delay)
@@ -1003,7 +1021,8 @@ function veafMove.teleportEscort(escorted_groupName, movePoint, teleportPoint)
   task_escort.params.groupId = escortedId --assign the new groupID within the old escort mission, only necessary after teleporting as the tanker's ID will have changed
 
   veaf.loggers.get(veafMove.Id):debug("Teleport the escort")
-  VeafGroupSpawn:new():forGroup(groupName_escort):at(teleportPoint_escort):teleport()
+  -- Facing the way its charge flies, for the same reason the tanker does (FIX-DCS-CHECKS-2026-12-07 ticket 03).
+  VeafGroupSpawn:new():forGroup(groupName_escort):at(teleportPoint_escort):facing(hdg):teleport()
   -- The check further up tested the escort as it was before the teleport; the teleport destroys and
   -- recreates it, so this lookup answers about a different object and gets its own check.
   local unitGroup_escort = Group.getByName(groupName_escort)

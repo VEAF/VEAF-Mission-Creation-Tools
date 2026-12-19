@@ -39,6 +39,45 @@ Une mission VEAF est un fichier DCS `.miz` standard qui charge le framework Lua 
 - **Points nommés** — positions cartographiques réutilisables avec services ATC/TACAN optionnels
 - **Intégrations** — Skynet IADS, CTLD/CSAR
 
+### La carte temps réel sur le site VEAF {#live-map}
+
+Toute mission construite avec VMCT a sa carte temps réel sur le site VEAF, campagne ou pas : une Open Training, une opération, une mission d'entraînement.
+
+**Pour s'en servir :**
+
+- pilote : [La carte temps réel d'un serveur](persistent-campaign/site-map.md#server-map) dit comment l'ouvrir et ce qu'on y voit ;
+- contrôleur ou game master : [La carte pour les contrôleurs et les game masters](../pilot/map-controller.md) explique tout pas à pas.
+
+**Pour le mission maker, il n'y a rien à configurer.**
+Une mission construite avec une version de VMCT trop ancienne n'envoie rien : la carte le dit dans un bandeau, et il suffit de reconstruire la mission.
+
+Chaque pilote voit la carte du camp de son slot (voir [Le camp de la carte](persistent-campaign/site-map.md#map-side)).
+Il n'y a rien à prévoir dans la mission : c'est le bot du serveur qui donne le camp.
+
+Vos noms de groupes ne renseignent pas l'adversaire : un ennemi est nommé par son type, et seul le game master lit le nom de son groupe.
+
+Ce que la carte coûte à la mission :
+
+- Sans personne devant la carte, rien : la mission n'envoie rien tant que le site ne demande pas le temps réel.
+- Quand quelqu'un regarde, la mission lit les joueurs chaque seconde, et les unités au sol par lots de 50 tous les dixièmes de seconde.
+  Mesuré sur l'Open Training du Caucase, au pire cas (810 unités au sol et navires, 60 joueurs) : environ 6 ms de Lua par seconde, en tranches de 1 ms au plus.
+- Elle suit aussi les missiles, les bombes et les salves de roquettes tirés pendant ce temps, 100 à la fois au plus.
+  Mesuré hors de DCS, avec 100 armes en vol : moins de 0,5 ms de Lua par seconde, sans compter le temps que DCS met à répondre.
+- La mission s'arrête d'elle-même une minute après la fermeture du dernier onglet.
+
+Une [campagne persistante](PERSISTENT_CAMPAIGN.md#realtime) en montre plus : les zones, la ligne de front, les convois, l'économie et l'historique des sauvegardes.
+
+#### Les notes tactiques {#tactical-notes}
+
+Hors campagne, un contrôleur ou un game master peut laisser des notes sur la carte pour les pilotes de son camp.
+Le mode d'emploi est dans [Laisser une note tactique](../pilot/map-controller.md#notes).
+
+Côté mission :
+
+- La mission dessine les notes sur la carte F10 du camp, en lecture seule, et les redessine à son chargement.
+- L'IA n'en fait rien.
+- Quand une campagne tourne sur le serveur, les notes ne sont pas dessinées : la campagne a ses propres tâches.
+
 ---
 
 ## Prérequis
@@ -931,6 +970,13 @@ Deux cas où ce n'est pas ce qui se passe :
     La couche des balises sur la carte disparaît, avec ses cinq réglages.
     Une configuration qui les règle encore se charge comme avant.
     Le détail : [notes de version de CTLD 2.2.0](https://github.com/VEAF/CTLD/releases/tag/published-v2.2.0).
+
+!!! note "CTLD 2.2.2 : les troupes parachutées changent de nom"
+    Les outils livrent CTLD 2.2.2 depuis la 6.44.0.
+    Les troupes parachutées portent maintenant le nom des troupes posées : le groupe `TroopGrp_<template>-<id>`, chaque unité `<ROLE>-<id>`.
+    Adaptez un script de mission qui cherchait l'ancien nom, `<template>-<id>`.
+    Le menu des troupes d'un hélicoptère posé suit aussi une FOB qui vient d'être construite et un terrain qui change de camp.
+    Le détail : [notes de version de CTLD 2.2.2](https://github.com/VEAF/CTLD/releases/tag/published-v2.2.2).
 
 !!! warning "Missions construites avec veaf-tools 6.14.0 ou antérieur : reconstruisez-les"
     Ces versions n'écrivaient pas la ligne qui démarre CTLD. Dans le jeu, cela se voit ainsi :

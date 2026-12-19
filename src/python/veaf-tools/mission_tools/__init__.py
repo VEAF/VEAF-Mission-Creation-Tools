@@ -26,6 +26,7 @@ from .mission_constants import (
     get_mission_files_to_cleanup_on_extract,
     get_mission_script_files,
     get_optin_community_script_ids,
+    get_retired_community_script_files,
     get_veaf_script_files,
     is_community_script_enabled_by_default,
     mission_scripts_referencing_mist,
@@ -71,5 +72,6 @@ __all__ = [
     "get_veaf_script_files",
     "get_mission_files_to_cleanup_on_extract",
     "get_legacy_script_files",
+    "get_retired_community_script_files",
     "collect_files_from_globs",
 ]

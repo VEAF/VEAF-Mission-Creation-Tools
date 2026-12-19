@@ -8,9 +8,15 @@ The radio pages of the website are in French only: this page gives each label in
 
 ## What you need {#requirements}
 
-- **An account on the website, signed in.**
-- **The radio right.** A site administrator gives it, by hand or from your roles on the VEAF Discord.
-  Without it, the link to the radio does not show, and the page answers « Vous n'avez pas accès à la radio. » (you have no access to the radio).
+- **An account on the website, signed in.** Without one, the page invites you to sign up on the website for the public servers, and to join the VEAF for the private ones.
+- **The right to use this server's radio.** The DCS server decides, as in game:
+  - on a **private** server (it has a password), VEAF cadets and members listen and talk;
+  - on a **public** server, any signed-in account listens and talks.
+
+  A site administrator can open every server to a guest, by hand or from their roles on the VEAF Discord: the "listen" role alone, or "listen and talk".
+  The page lists only the servers you may listen to; when a private server is left out, it invites you to join the VEAF.
+  On a server where you may not talk, the message form does not offer it, and the live radio has no talk button.
+  An administrator can also ban you from the radio: you keep listening, you lose talking.
 - **A recent browser.** The page checks by itself that the browser can play live radio; otherwise it says so and recommends a recent Chrome, Edge or Firefox.
 - **A microphone, to talk only.** Listening needs none.
   The browser asks for the microphone at the first transmission, not at connection.
@@ -23,9 +29,9 @@ The radio pages of the website are in French only: this page gives each label in
 The radio has two entrances, which share the same connection:
 
 - **the Message radio page** (<https://www.veaf.org/radio>), from the site menu, or from the antenna icon next to a server on the servers page;
-- **the headset of the campaign map**, among the tools of the top bar (see [Radio from the campaign map](#map-radio)).
+- **the headset of the website map**, a campaign's or a server's, among the tools of the top bar (see [Radio from the map](#map-radio)).
 
-The connection stays open when you go from the radio page to the campaign map, and back.
+The connection stays open when you go from the radio page to the map, and back.
 It closes as soon as you go to another page of the site.
 
 ## Connecting and listening {#listen}
@@ -38,7 +44,7 @@ It closes as soon as you go to another page of the site.
 5. Click **Appliquer** (apply).
 
 You then hear the tuned frequencies.
-The name of whoever talks shows under the radio, which turns green during the transmission.
+The name of whoever talks shows under the radio, which is framed in its colour during the transmission (red on the guard).
 
 In SRS, pilots see you under the callsign **WEB** followed by your site nickname.
 
@@ -52,6 +58,23 @@ The channel's name shows above the radio; « Manuel » means the frequency is no
 
 **Every change needs Appliquer.**
 As long as it is not applied, you can neither talk nor send a message on the changed radio.
+
+### One colour per radio {#colours}
+
+Each radio has its colour, in the round swatch beside « Radio 1 », « Radio 2 »…
+At first, radio 1 is green, radio 2 orange, radio 3 purple, and so on.
+To change it, click the swatch, then one of the ten colours: it changes at once, without **Appliquer**.
+
+The colour tells which radio hears whom:
+
+- the receiving radio is framed in its colour, and the name of whoever talks is written in that colour;
+- on the map, the pilot who talks gets a halo of the same colour (see [Radio from the map](#map-radio)).
+
+The palette has neither red nor blue: they are the sides' colours, and red is the guard's.
+A pilot heard on the guard stays red, whatever the radio.
+
+The browser remembers each radio's colour.
+Removing a radio moves the next ones up with their colour and their key.
 
 ## Listening settings {#audio}
 
@@ -69,7 +92,8 @@ The browser remembers the three boxes (effects, gain, echo); the volume and the 
 There are two ways to talk on a radio:
 
 - hold the radio's **Parler** (talk) button;
-- hold the **push-to-talk key**, which transmits on the selected radio.
+- hold the **push-to-talk key**, which transmits on the selected radio;
+- hold a **radio's own key**, if you gave it one, which transmits on that radio.
 
 The selected radio is the one whose round button is ticked before « Radio 1 », « Radio 2 »…
 Keys **1** to **9** and **0** select radios 1 to 10, as in SRS.
@@ -79,6 +103,15 @@ To take another one, click **Changer** (change) next to « Touche pour parler »
 Escape cancels.
 Digits, Escape, Tab and the Windows key cannot be used.
 The browser remembers your key.
+
+**A key per radio.** Each radio can also have its own key, besides the push-to-talk key.
+Click the **touche** (key) button next to « Radio 2 », then press the key you want.
+While you hold it, it transmits on radio 2, even when another radio is selected, and the selected radio does not change.
+The cross next to the key removes it.
+A key has one role only: the push-to-talk key, or the key of one radio.
+A key already taken is refused, with its role.
+If you hold two keys at once, the first one transmits; the second does nothing.
+The browser remembers each radio's key.
 
 The keys work even when the map's radio panel is closed.
 They do nothing while you type in a text field.
@@ -104,6 +137,9 @@ Talking on the guard is kept for administrators.
 A transmission is cut after a maximum duration, recalled under the radios.
 The number of transmissions per minute is also limited, except for administrators; beyond it, the page shows « Trop d'émissions en une minute, patientez un peu. » (too many transmissions in a minute, wait a little).
 
+**Recording.**
+On a server that records its radios, what you say from the website is recorded too, like the pilots' voices: see [Radio recording](radio-recording.en.md).
+
 ## Following a pilot {#follow}
 
 The **Suivre un pilote** (follow a pilot) list gives the pilots connected to SRS, sorted in Bleus, Rouges and Autres (blue, red, others).
@@ -124,9 +160,9 @@ Every message is logged with its author.
 The number of messages per minute is limited the same way; beyond it, the page shows « Trop de messages, réessayez dans une minute. » (too many messages, try again in a minute).
 The « Émettre aussi sur la garde » (also transmit on the guard) option is kept for administrators.
 
-## Radio from the campaign map {#map-radio}
+## Radio from the map {#map-radio}
 
-On the [campaign map](../mission-maker/persistent-campaign/site-map.en.md), the headset among the tools opens the radio of the **campaign's server**.
+On the [website map](../mission-maker/persistent-campaign/site-map.en.md), the headset among the tools opens the radio of the **map's server**, whether it runs a campaign or another mission.
 
 1. Click the headset.
 2. Click **Se connecter**.
@@ -134,10 +170,16 @@ On the [campaign map](../mission-maker/persistent-campaign/site-map.en.md), the 
 
 The panel closes and opens again without cutting the radio.
 A dot on the headset shows the state: green when the radio is connected, red while you transmit.
-When the radio already listens to another server (picked on the radio page), the panel offers to switch to the campaign's.
+When the radio already listens to another server (picked on the radio page), the panel offers to switch to the map's.
+
+**The pilot who talks.**
+As long as the radio listens to the map's server, the pilot it hears gets a halo and a microphone on the map in the radio's colour (see [One colour per radio](#colours)), red on the guard.
+Heard on two radios, he gets two rings, one per colour, the lower radio number's inside.
+Only the tuned frequencies are heard; the SRS name must be the pilot's name in DCS.
 
 **The Radio button of a map object.**
-As long as the radio listens to the campaign's server, the coordinates panel of some objects offers a **Radio** button:
+As long as the radio listens to the map's server, the coordinates panel of some objects offers a **Radio** button.
+On a server's live map, only the players' aircraft have one.
 
 | Object clicked | Button | What it does |
 |---|---|---|
@@ -148,7 +190,7 @@ As long as the radio listens to the campaign's server, the coordinates panel of 
 The button tunes the radio at once, with no Appliquer, once the added radios have been applied.
 It is refused during a transmission.
 A message says what was done, or why nothing was: for instance, no VHF frequency known for that airfield, or a pilot missing from SRS whose flight channel the mission does not publish.
-The flight UHF of a pilot missing from SRS is only found with the [game master's real time](../mission-maker/persistent-campaign/site-map.en.md#realtime) on: without it, the map does not know his aircraft's name.
+The flight UHF of a pilot missing from SRS is only found with the [map's real time](../mission-maker/persistent-campaign/site-map.en.md#realtime) on: without it, the map does not know his aircraft's name.
 
 ## Limits {#limits}
 
@@ -156,7 +198,7 @@ The flight UHF of a pilot missing from SRS is only found with the [game master's
 - **Limited seats.** The number of listeners is capped, per server and in total; beyond it, the page answers « Trop d'auditeurs sur la radio en direct : réessayez plus tard. » (too many listeners on the live radio: try again later).
 - **Ten radios at most.**
 - **A session lasts 2 hours at most**; the page then reconnects by itself.
-- **No listening outside the radio pages**: moving to another page of the site cuts the radio, except between the Message radio page and the campaign map.
-- **The radio page is in French only**, even when the campaign map is in English.
+- **No listening outside the radio pages**: moving to another page of the site cuts the radio, except between the Message radio page and the map.
+- **The radio page is in French only**, even when the map is in English.
 - **A radio ban** cuts the current session at once.
   A removed role only takes effect at the next reconnection, 2 hours later at most.

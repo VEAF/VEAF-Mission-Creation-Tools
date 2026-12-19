@@ -6,6 +6,78 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FEAT-RADIO-RECORDING-REPLAY](FEAT-RADIO-RECORDING-REPLAY/PRD.md) · ✅
+
+Record every SRS transmission of a server in the gateway, then replay a past flight on the SITAC with its radios. The radios in the Tacview file are proposed on VEAF/VEAF-Servers#59, where the replays are indexed. The rules on recording voices (switch, notice, retention) were confirmed by David on 2026-12-18. Asked by David (2026-12-17). Recording is in VEAF/VEAF-SRS-Gateway#11 (open, off on every server); the players' page is written; the replay on the SITAC (ticket 02) waits for VEAF/VEAF-Servers#59.
+
+### [FEAT-PRA-DEFAULT](FEAT-PRA-DEFAULT/PRD.md) · ✅
+
+The A-10C II « Probe Refuelling Adapter » (DCS 2.9.34) ticked by the build on every A-10C II, the Mission Editor's and the injected templates, unless `mission.probe_refueling_adapter: false`. Asked by David (2026-12-19). Whether DCS still allows a boom tanker with the adapter is not measured.
+
+### [PERF-SITAC-MAP-RENDERING](PERF-SITAC-MAP-RENDERING/PRD.md) · ✅
+
+The map of veaf.org draws only what changed: a live update takes 15 to 20 ms of browser work instead of 109 to 165, with no task over 50 ms. Asked by David and deployed on 2026-12-17 (VEAF/website-2026#324); closed on 2026-12-18 after his eye on his own screen.
+
+### [FEAT-SITAC-CARD-COMMON-SETTINGS](FEAT-SITAC-CARD-COMMON-SETTINGS/PRD.md) · ✅
+
+A controller sets the report distance, the coordinate format and the report circle of all the contact cards at once, for the aircraft on the map and those that arrive later. The setting is their own, in their browser; a card set by hand keeps its value. Deployed on 2026-12-17 (VEAF/website-2026#323) and seen working by David the same evening; closed on 2026-12-18.
+
+### [CHORE-REMOVE-AIEN](CHORE-REMOVE-AIEN/PRD.md) · ✅
+
+AIEN leaves VMCT: loaded without being started it did little, and started it works against the VEAF modules. Asked by David and done on 2026-12-17; the ten missions that load it lose it when they are rebuilt.
+
+### [CHORE-BUMP-AIEN-1-5](CHORE-BUMP-AIEN-1-5/PRD.md) · ✅
+
+Issue #1442: AIEN went to upstream 1.5.0.0201, and the drift watch stopped watching Hercules. Superseded the same day by CHORE-REMOVE-AIEN, 2026-12-17.
+
+### [FIX-CONVERT-V5-CHANNEL](FIX-CONVERT-V5-CHANNEL/PRD.md) · ✅
+
+`convert v5` dropped or changed nine things on The Channel Open Training without saying so, two of them gameplay (the QRA and the combat mission). Each is now converted or named in the report; done on 2026-12-17.
+
+### [DOC-SITAC-MAP](DOC-SITAC-MAP/PRD.md) · ✅
+
+The map of veaf.org (SITAC) documented as it is today: `site-map` covers a campaign's map and the live map of any server for the pilot, a new page `pilot/map-controller` teaches controllers and game masters step by step, and the mission maker's `GUIDE` keeps only its own facts. Merged on 2026-12-15 (VMCT #1515).
+
+### [CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14](CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14/PRD.md) · ✅
+
+Four loose ends of the campaign found on 2026-12-14. The ATIS names each runway of a multi-runway field on its own data and the campaign measures every runway between its spawn points (VMCT #1511); `ROLE_CAMPAIGN_MAP` is marked obsolete in the website admin (VEAF/website-2026#307); the CTLD troop menu follows a new FOB and an airfield that changes sides (VEAF/CTLD#375, released in CTLD 2.2.2 and vendored). Closed 2026-12-15.
+
+### [FEAT-AWACS-EPLRS-IN-EDITOR](FEAT-AWACS-EPLRS-IN-EDITOR/PRD.md) · ✅
+
+An AWACS placed by hand in the Mission Editor without « EPLRS(on) » sends nothing to the F-16C and F/A-18C datalinks: measured by David on DCS 2.9.33.31054 (2026-12-15). `mission build` and `mission validate` now warn on such a group, a known limitation records it, and the MCP `add_air_group` writes EPLRS on (VMCT #1510, merged 2026-12-15). The campaign's « AWACS Magic » got the action by hand and was redeployed the same day.
+
+### [FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT](FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT/PRD.md) · ✅
+
+The SITAC shows no enemy aircraft, not even to the game master. Send the enemy AI aircraft in the `units` list: all of them to the game master, the ones a players' side AWACS or EWR detects to the advanced pilot. Four tickets over VMCT, the bot plugin and the website. Decided by David (2026-12-10, options a + b). VMCT tickets 01 and 02 under way (2026-12-12); 03 (bot) and 04 (website) follow from the record format they fix.
+
+### [FEAT-CAMPAIGN-SITAC-WEATHER](FEAT-CAMPAIGN-SITAC-WEATHER/PRD.md) · ✅
+
+The SITAC shows the weather the mission's ATIS gives: each airfield's popup has its QNH, QFE, wind, runway in service and clouds (AGL), and the « Météo » panel reads only the mission's ATIS weather, clouds in MSL. A preset's cloud base is clamped to the range DCS gives it (a `base = 0` written by the blank mission had put the clouds at -1000 ft AGL), the open popup survives the refreshes without blinking. Five tickets across VMCT, the bot fork and the website, all deployed and checked by David on 2026-12-12.
+
+### [FIX-MCP-GUIDE-SECTION-MARGIN](FIX-MCP-GUIDE-SECTION-MARGIN/PRD.md) · ✅
+
+In the compact profile, every guide section read alone is now at least 300 characters under the 8 000 cap, and a test fails before a sentence added later makes it otherwise. Measured 2026-12-12: `combat-zone-vs-qra` had 215 of margin (now 399, two repeated sentences removed) and `checklist` was 13 975 characters, over the cap, so its end was cut: it is now three sections, `checklist`, `checklist-campaign` and `checklist-content`, with no text lost. The standard profile keeps the whole guide.
+
+### [FEAT-CAMPAIGN-SITAC-ZONE-WAYPOINT](FEAT-CAMPAIGN-SITAC-ZONE-WAYPOINT/PRD.md) · ✅
+
+The zone's map label on the SITAC reads « WP2 - Minakh »: the waypoint number of the pilots' flight plan, already in the `sitac` block, before the name. Website only, one ticket. Asked by David (2026-12-11). Merged in VEAF/website-2026#272 on 2026-12-12.
+
+### [FEAT-CAMPAIGN-BOT-PLUGIN](FEAT-CAMPAIGN-BOT-PLUGIN/PRD.md) · ✅
+
+A DCSServerBot plugin serves the persistent-campaign map data (the `sitac` block of `persistent.state`, Foothold saves if cheap) through the bot's existing `/serverapi` REST API, so the VEAF website can draw the SITAC and gate it by Discord role itself (David, 2026-12-05). Replaces `foothold-sitac` as the data gateway once the website page lives. Four tickets in three repositories: the plugin in the bot fork, the Caddyfile lines in VEAF-Servers, the website page, an optional Foothold adapter. Tickets 01 to 03 merged (VEAF/DCSServerBot#4, VEAF/VEAF-Servers#49, VEAF/website-2026#227); ticket 04, the Foothold adapter, dropped by David on 2026-12-12.
+
+### [FEAT-CAMPAIGN-SITAC-UNITS](FEAT-CAMPAIGN-SITAC-UNITS/PRD.md) · ✅
+
+The website map gets levels: visitor (the SITAC as it is today, the bot's `public` view brought to that parity), advanced pilot (the places and routes of the players' side units plus the enemy units the campaign already considers detected: a revealed zone's garrison and the convoys, no aircraft), game master (every unit, detected or not; actions such as smoke come later). Resources and supply routes by level too: blue only for visitor and advanced pilot (the advanced one adds the blue supply deliveries with their phase), both sides for the game master. Clicking a unit or a zone gives DCS's own coordinates, in DMS or MGRS (the MGRS string written by VMCT from `coord.LLtoMGRS`); clicking any point comes later, after a measure of DCS's conversion on David's PC. Three repositories in order: a `units` block in the `sitac` block (VMCT), three views in the bot plugin, a role ladder, a unit layer and click coordinates on the website page. Decided by David 2026-12-05 after the plugin's `public` view proved poorer than the SITAC. Tickets 01 to 05 and 07 merged (VMCT #1407 and #1410, VEAF/DCSServerBot#5, VEAF/website-2026#237); ticket 06, clicking any point, moved to FEAT-CAMPAIGN-SITAC-ELEVATION on 2026-12-12.
+
+### [FEAT-CAMPAIGN-SITAC-REALTIME](FEAT-CAMPAIGN-SITAC-REALTIME/PRD.md) · ✅
+
+A "Real-time" switch for the game master on the website map: while it is on, the mission sends the players' aircraft every second and the ground units every 3 s to the bot, which serves them to the site; zones stay on the 60 s state file plus a push at each capture. On demand with a lease, so nothing runs when no game master looks (David, 2026-12-07). All three tickets built: VMCT #1446 and VEAF/DCSServerBot#7 merged, the website VEAF/website-2026#258. Waits for the deployment (site, bot, campaign mission rebuilt) and David's sight of the aircraft moving every second. Checked in game by David on 2026-12-12.
+
+### [FEAT-CAMPAIGN-SITAC-UNIT-ICONS](FEAT-CAMPAIGN-SITAC-UNIT-ICONS/PRD.md) · ✅
+
+One icon per unit family on the campaign map (David, 2026-12-08): the mission writes each unit's `role` (`sam`, `aaa`, `heavy_armor`, `light_vehicle`, `infantry`, `other`) from its DCS attributes, the bot passes it to the advanced pilot, the site draws the icon. Three PRs merged on 2026-12-08; David checks the icons once the site is redeployed, the bot updated and the mission rebuilt. Checked on the map by David on 2026-12-12.
+
 ### [CHORE-VENDOR-CTLD-2-2-1](CHORE-VENDOR-CTLD-2-2-1/PRD.md) · ✅
 
 CTLD `2.2.1` vendored for 6.43.0, with the Fat Cow FARP that keeps serving with an enemy near it (VEAF/CTLD#361), JTAC target selection and the 9-line sheet; and 2.2.0's troops (`troopSkill`, `Excellent` by default; ParaSim parachute; a march with mortar and JTAC). Catalogue `2.5.0` → `2.7.0`.

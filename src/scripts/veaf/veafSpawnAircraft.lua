@@ -981,7 +981,7 @@ function veafSpawn.spawnCombatAirPatrol(
   veaf.loggers.get(veafSpawn.Id):trace("speed3=%s", veaf.lp(speed3))
   veaf.loggers.get(veafSpawn.Id):debug("final spawn, position=%s", position)
 
-  -- The template's first-waypoint options: the same rule as ever, now shared with every aircraft role.
+  -- The template's first-waypoint options, shared with every aircraft role: its engagement tasks left out.
   local chosenTemplateWp1Task =
     veafAircraftSpawn.firstWaypointOptions(chosenTemplateData and chosenTemplateData.route and chosenTemplateData.route.points)
 

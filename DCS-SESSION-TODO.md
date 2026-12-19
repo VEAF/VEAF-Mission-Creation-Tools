@@ -59,6 +59,102 @@ R36 (the C-130 on Ramstein stand #111, 997 m out, reads `EQUIPMENT (AB_Ramstein)
 removed; GermanyCW turned out to have type-100 stands, so M2 was not needed. R4's answer — a C-130 on a
 `100` is moved up to 1 473 m away or seated inside a hangar — is in `known-limitations.yaml`.
 
+### R68. A server's live map gives the weather — **no pilot needed**
+
+[`FEAT-SITAC-LIVE-WEATHER`](.backlog/FEAT-SITAC-LIVE-WEATHER/PRD.md). On the test mocks (`measure/weather-measure.lua`, 2026-12-18), one airfield costs 0.14 ms of our Lua and 14 DCS calls; a tick reads 5 airfields; the message for 70 airfields is about 15.5 KB of JSON. DCS's own calls are not in these figures.
+
+**Prepare**: a Syria Open Training built from this lot's branch (Syria has the most airfields), with the bridge, on a local server the bot runs, with the bot's and the site's parts of the lot deployed. Static weather with clouds and some wind. No pilot.
+
+1. **The cost.** Through the bridge, `os.clock()` around `veafLive.sitacAirfieldWeather(name)` for every airfield of `veafLive.airfields()`, 10 runs; then around `veafLive.sitacMissionWeather()`. Deadline: t+10 min of game time.
+   - **5 airfields under 1 ms**: the tick holds its 2 ms with a ground batch; write the figures in ticket 01.
+   - **5 airfields between 1 and 2 ms**: lower `veafLive.WEATHER_AIRFIELDS_PER_TICK` to keep the tick under 2 ms with a ground batch, and write why.
+   - **One airfield above 0.4 ms**: a DCS call is slow; find which one before changing anything.
+2. **The size.** Open the server's live map once, then read the bot's log or the route's answer: the `campaignLiveWeather` message's size, and its airfield count against `#veafLive.airfields()`.
+   - **Every airfield there**: passed.
+   - **Some missing**: read `dcs.log` for `no weather for the live map`; each one is a failing airfield.
+3. **The map against `/atis`.** On the live map, open the « Météo » panel and one airfield's card; ask `/atis` for that airfield in game.
+   - **Same wind, QNH, QFE, temperature, runway and clouds**: passed.
+   - **A figure differs**: note both; the lot reopens.
+4. **Does the temperature move with the time of day in static weather?** Read `veafLive.sitacMissionWeather().temperature_c` at the start, then after `timer` moves on six game hours (accelerated time, or a mission starting at 06:00 read at 12:00).
+   - **Same temperature**: the static weather is static; reading it once is right.
+   - **It changes**: the map keeps the first reading while `/atis` moves; write it in `known-limitations.yaml` (`live-map-weather-is-read-once`) and tell David.
+
+### R67. A convoy's truck killed as the convoy splits leaves its wreck — **no pilot needed**
+
+[`FIX-CONVOY-SPLIT-LOSS`](.backlog/FIX-CONVOY-SPLIT-LOSS/PRD.md). On the mocks only. The measurement of R65 item 5, on 2026-12-17 (written up in [`FEAT-SITAC-LIVE-GAPS` ticket 01](.backlog/FEAT-SITAC-LIVE-GAPS/tickets/01-mission.md)), run again: that day, one loss of six was missing.
+
+**Prepare**: a copy of the Campagne mission with the bridge, built from `develop` once the lot is merged, on a local server, in a game master slot, security off. Start each try on a freshly loaded mission.
+
+1. **The split teaches the names.** Wait for an enemy convoy with trucks on the road (`return #veafCampaign.convoys`). Place three blue AI Abrams 1.5 km from it, in sight. Deadline: the split within 5 min of their spawn, the last kill within 10 min.
+   - At the split (`TROOPS IN CONTACT` on the screen), through the bridge: `local n = 0 for name in pairs(veafCampaign.convoyVehicleNames) do if name:find("unarmed") then n = n + 1 end end return n`.
+   - **As many names as trucks left the convoy, read in the first seconds after the split**: the campaign learnt them in the frame of the split.
+   - **0**: the listener is not registered; read `return tostring(veafGroundAI.convoyRespawnListeners.CAMPAIGN)`.
+2. **Every loss has its wreck.** Once the Abrams have destroyed the convoy, or at the deadline: count the vehicles destroyed on the F10 map, then `local n = 0 for _, l in ipairs(veafCampaign.missionLosses) do if l.kind == "convoy" then n = n + 1 end end return n`.
+   - **The same number (6 out of 6 for a convoy like the one of 2026-12-17)**: the fix holds; set the lot ✅.
+   - **One fewer, a truck killed in the first second of the split**: DCS does not give the new group's units in the frame of `coalition.addGroup`; note that vehicle's name, and read `veafCampaign.convoyVehicleNames[<name>]`.
+   - **Nobody fires within 5 min**: not a result; bring the Abrams closer.
+   - **No split** (the convoy had no trucks, or fought as one): not a result; choose another convoy.
+
+### R66. A combat zone of destroyed buildings announces its end — **no pilot needed**
+
+[`FIX-COMBATZONE-BUILDING-COMPLETION`](.backlog/FIX-COMBATZONE-BUILDING-COMPLETION/PRD.md). On 2026-12-17, six buildings destroyed according to DCS, and no end message from the zone or its operation.
+
+**Prepare**: a small Caucasus mission with the bridge and VEAF diagnostics on, holding one combat zone with the same six statics (`.Ammunition depot` twice, `Tank`, `Tank 2`, `Tank 3`, `Warehouse`) and one operation whose only tasking order is that zone. On a server, only when it is empty, and put its mission back afterwards.
+
+1. **Read the six before.** Through the bridge, for each name of `veafCombatZone.GetZone("<zone>"):getSpawnedGroups()`: `StaticObject.getByName(name)`, its `isExist()` and `getLife()`.
+2. **Destroy them** with `trigger.action.explosion` on each (power 2000), and check that each has its `dead` event. Read the same values 10 s and 70 s later. Deadline: t+5 min.
+   - **One still answers `isExist=true` with life above 0, and the zone stays open**: the hypothesis holds; go to ticket 02.
+   - **All six answer gone, and both end messages come**: not reproduced. Do it again with real bombs (an AI strike, GBU-31 or Mk-84), as the flight did.
+   - **All six answer gone, and a message is missing**: the fault is in the zone's or the operation's watchdog; read the `watchdog` diagnostic lines.
+   - **No `dead` event for one**: the explosion was too weak; raise the power.
+3. **Look at the buildings** on the F10 map and in the external view: note any that still looks intact.
+
+### R65. Each reader sees his side's weapons on a server's live map — **no pilot needed**
+
+[`FEAT-SITAC-LIVE-GAPS`](.backlog/FEAT-SITAC-LIVE-GAPS/PRD.md). Items 1, 2, 3 and 5 passed in DCS on 2026-12-17, the results are in [ticket 01](.backlog/FEAT-SITAC-LIVE-GAPS/tickets/01-mission.md); item 4 stays, the only one that needs the website.
+
+**Half of item 4 seen on 2026-12-17**, by David on Privé 1 during « Verrou de Goudaouta », under « Contrôleur », blue: blue missiles shown, no red missile. The red bullseye was not looked at: only that check is left.
+
+**Prepare**: an Open Training built from `develop`, on a server the bot runs, with the bot's and the site's parts deployed, in a game master slot.
+
+4. **Each reader sees his side's.** Open the server's live map as a game master, with the radar on, while a red SAM fires: `-sa11, side red` on flat ground, then `-cap F-15C - FOX3 - Radar OFF - ECM OFF - HARD X1, side blue, alt 15000, capradius 10` about 15 km from it. Not `_spawn samgroup`: it can draw short-range vehicles only, and nobody fires. Deadline: t+10 min.
+   - **« Maître de jeu »: both bullseyes and the red missile. « Contrôleur », blue: the blue bullseye alone and no red missile. « Contrôleur », red: the red ones**: the cut holds.
+   - **A red missile or the red bullseye under « Contrôleur », blue**: the cut leaks; the lot reopens at once.
+   - **The bullseye away from the F10 map's**: the conversion is wrong; note both positions.
+
+### R63. The game master's tasks, and acting in the mission from the website — **no pilot needed**
+
+[`FEAT-CAMPAIGN-SITAC-GAME-MASTER`](.backlog/FEAT-CAMPAIGN-SITAC-GAME-MASTER/PRD.md) 05 and 09. On the mocks only: `_task` posts, closes and restores the game master's tasks; `veafCampaignEconomy.websiteAction` runs a marker command at the role's level and a shop order, and answers the bot. What the mocks cannot show: the F10 marks, DCS's smoke at the website's point, the whole chain site → bot → mission → bot → site.
+
+**Prepare**: a copy of the Campagne mission built from the branch, with the bridge, its `persistent.state` beside it, security **on** (a level refusal must be able to happen); a game master slot. For items 6 to 8: the mission on a DCSServerBot node running the campaign plugin of `feature/campaign-sitac-game-master` (`campaign/action` enabled in `restapi.yaml`), and the website of `feature/campaign-sitac-game-master` pointed at it, with an advanced pilot account and a game master account.
+
+Each item has a deadline in game time; past it, stop, note what the units and `dcs.log` say, and look for the cause in the code.
+
+1. **An attack and a defence from the F10 map.** As game master, place a marker `_task attack` next to an enemy zone, then `_task defend, minutes 5` next to a friendly zone. Deadline: t+1 min.
+   - **« Tâche n°N postée » twice, two new marks on the F10 map, both tasks in F10 → Campagne → Tâches**: tickets 01 and 02 work in DCS.
+   - **« Une tâche attack ne va pas sur … »**: the nearest zone is not the one you meant; add `zone <name>`.
+   - **Nothing at all**: `_task` is not registered; read `dcs.log` for `onTaskMarker`.
+2. **The defence ends.** Wait for the 5 minutes. Deadline: t+6 min.
+   - **« tâche accomplie » and the side's credits up by 300**: the timed defence pays.
+   - **Still open after t+6 min**: note `veafCampaignEconomy.tasks` through the bridge; the defence's `ends` is wrong.
+3. **A free task on a group.** Place `_task free, nearest, text Détruisez ce convoi` within 10 km of an enemy ground group. Through the bridge, destroy the group: `Group.getByName("<name>"):destroy()`. Deadline: 2 min after the destroy (one task beat).
+   - **The task's mark on the group, then « tâche accomplie » and 200 credits**: ticket 03 pays on a real group.
+   - **The mark at the marker instead of the group**: `nearest` found no group; note its distance.
+4. **A free task at a point, closed by hand.** Place `_task free, text Reconnaissance du col`, then `_task list`, then `_task close, id <n>, paid`. Deadline: t+1 min.
+   - **The list gives its number, the close pays 200**: the manual close works.
+5. **A restart keeps the board.** With one defence (`minutes 30`) and one free task on a group open, restart the mission from the bot. Deadline: 2 min after the mission is back.
+   - **Both tasks back on the F10 map, the defence with about the time it had left**: the save holds the game master's tasks.
+   - **The board empty**: the `tasks` key of `persistent.state` is missing; open the file.
+6. **A smoke from the website.** As the advanced pilot, right click on the campaign map near a blue zone → « Fumigène rouge ». Deadline: 15 s after the click.
+   - **A notice « fait » on the website, red smoke at the point in DCS, and « <pseudo> (site) : -smoke, color red » to the blue side**: the whole chain works.
+   - **« La mission n'a pas répondu »**: the bot sent the command and nothing came back; read `dcs.log` for `website action` and the bot's log for `campaignAction`.
+   - **The smoke several kilometres away from the click**: the point's conversion is wrong; note both positions.
+7. **A purchase from the website.** As the advanced pilot, open the « Campagne » panel, buy the cheapest item. Deadline: 15 s after the confirmation.
+   - **The notice, the credits down by its price at the next refresh, and the item in game (a CAP or a drone taking off)**: ticket 08 works.
+8. **A command above the level.** As the advanced pilot, type `-shell` in the menu's field. Deadline: 15 s.
+   - **A refusal on the website (« Refusé… » or « réservée ou coupée »), and no shelling in DCS**: the level holds from the website as in game.
+   - **Shells fall**: the website's level is not applied; the lot reopens.
+
 ### R62. Shipped lots waiting on DCS with no entry here until 2026-12-08 — **no pilot needed**
 
 Found by the backlog reconciliation of 2026-12-08: these lots are 🧑 with their code merged, and their in-game check lived only in their ticket. Each item names the ticket that holds the full procedure.
@@ -76,10 +172,7 @@ Found by the backlog reconciliation of 2026-12-08: these lots are 🧑 with thei
    - **`commandCount enormous` in the server's `dcs.log`**: the ceiling is real; the ticket's fix (submenus of a thousand) is due.
    - **No such line, the client's menu works**: no ceiling at 9 000; close the ticket with the count.
 5. **The MarianaIslands sweeps** — [`FIX-OPEN-TRAINING-MARIANAS-FINDINGS`](.backlog/FIX-OPEN-TRAINING-MARIANAS-FINDINGS/PRD.md) 07. Run `terrain-sweep MarianaIslands`, `capture-map --parking` and `clear-ground-sweep` on MarianaIslands; ship the parking capture and the clear-ground catalogue. No verdict to read: the files are the result.
-6. **DCS's MGRS against the site's** — [`FEAT-CAMPAIGN-SITAC-UNITS`](.backlog/FEAT-CAMPAIGN-SITAC-UNITS/PRD.md) 06. On the Syria mission through the bridge, read `coord.LOtoLL` and `coord.LLtoMGRS` for 20 points spread over the map; the ticket compares them with the site's conversion.
-   - **Under 1 m everywhere**: the site may convert any point itself.
-   - **Above 1 m**: the ticket finds which part DCS does differently before the site shows any point.
-7. **An Open Training photo shoot end to end** — [`FIX-RECON-OT-FINDINGS`](.backlog/FIX-RECON-OT-FINDINGS/PRD.md). The four recon commands on one Open Training mission, no local script, as `doc/CLI_REFERENCE.md` (#recon-photos) says.
+6. **An Open Training photo shoot end to end** — [`FIX-RECON-OT-FINDINGS`](.backlog/FIX-RECON-OT-FINDINGS/PRD.md). The four recon commands on one Open Training mission, no local script, as `doc/CLI_REFERENCE.md` (#recon-photos) says.
    - **One picture per combat zone, rings and labels drawn, names in `veaf-config.lua` last**: close the lot.
    - **A command stops or a picture is empty**: note which command and which zone.
 
@@ -216,18 +309,14 @@ On the mocks: each event becomes a line, a burst's rounds are counted from the s
 4. `.\veaf-tools.exe mission combat-log <the file>`: the recap names both pilots, the AIM-120, the Hellfire, the gun rounds and the kills.
    - **Verified**: close ticket 03, and FEAT-COMBAT-LOG with it.
 
-### R53. AIEN's counter-battery, and *Marteau du Golan* in training — **no pilot for item 1, one for item 2**
+### R53. *Marteau du Golan* in training — **one pilot**
 
-[`FIX-MARTEAU-PLAY-FINDINGS`](.backlog/FIX-MARTEAU-PLAY-FINDINGS/PRD.md), tickets 01 and 06.
-On the mocks: the SA is built on demand and no unguarded read is left. What the mocks cannot show: a real artillery group answering a hit with counter-battery fire.
+[`FIX-MARTEAU-PLAY-FINDINGS`](.backlog/FIX-MARTEAU-PLAY-FINDINGS/PRD.md), ticket 06.
+Ticket 01, AIEN's counter-battery, has nothing left to check: AIEN is no longer shipped (CHORE-REMOVE-AIEN).
 
-**Prepare**: *Marteau du Golan* (a copy, never the live one) rebuilt from the lot's merge with `--profile LOCAL_TEST`, and once with `--profile TRAINING`.
+**Prepare**: *Marteau du Golan* (a copy, never the live one) rebuilt from the lot's merge with `--profile TRAINING`.
 
-1. LOCAL_TEST, game master slot: from the start, spawn a blue `-2s1` battery 10 km from Kanaker and let it shell the 2S1s of `ArtiKanaker` (or hit them from a slot).
-   - **Verified**: within a few minutes Kanaker's guns fire back at the blue battery, and `dcs.log` has no `attempt to index field 'sa'`.
-   - **Re-opened, still the error**: the mission carries older scripts — the VEAF build stamp in `dcs.log`.
-   - **Re-opened, no error and no fire**: counter-battery needs a red radar within 50 km of the impact (`SAM SR`, `SAM TR` or `EWR`): check one is alive before concluding.
-2. TRAINING, a blue slot: F10 menus.
+1. A blue slot: F10 menus.
    - **Verified**: no QRA ever scrambles; the SA-6 and SA-11 zones are listed inactive and can be activated; the zones offer their training entries.
 
 ### R52. Enforced options, the F10 view per role, the deck lights, and three editor actions — **one pilot for items 2 and 3**

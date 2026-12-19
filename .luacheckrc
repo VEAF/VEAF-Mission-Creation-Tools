@@ -65,14 +65,14 @@ globals = {
   -- engine from one still parked on ctld.dontInitialize
   "CTLDConfig",
   "AirWaveZone", "ArtilleryUnitHandler", "ConvoyUnitHandler", "DcsDataExport", "dcsUnits", "veafCities", "veafAirfieldFrequencies",
-  "GroundUnitHandler", "sha1", "STTS", "AIEN", "weathermark", "dcsbot",
+  "GroundUnitHandler", "sha1", "STTS", "weathermark", "dcsbot",
   "SkynetIADSAbstractRadarElement",
   -- VEAF module namespaces (camelCase — the module-level table, e.g. veafCombatMission = {})
   "veaf", "veafAircraftSpawn", "veafAirbase", "veafAirbaseRunway", "veafAirbases",
   "veafAirWaves", "veafAssets", "veafAssist", "veafCacheManager", "veafCampaign", "veafCampaignEconomy", "veafCampaignLogistics", "veafCampaignObjectives", "veafCampaignOps", "veafCarrierOperations",
   "veafCasMission", "veafCombatLog", "veafCombatMission", "veafCombatZone", "veafCommands",
   "veafEventHandler", "veafGeo", "veafGrass", "veafGroundAI",
-  "veafI18n", "veafInterpreter", "veafMarkers", "veafMath", "veafMissileGuardian",
+  "veafI18n", "veafInterpreter", "veafLive", "veafMarkers", "veafMath", "veafMissileGuardian",
   "veafMissionDb", "veafMove",
   "veafNamedPoints", "veafOpposition", "veafQraManager", "veafRadio", "veafRadioPresets", "veafReactiveZone", "veafRecorder", "veafRemote",
   "veafSanctuary", "veafScheduler", "veafSecurity", "veafShortcuts", "veafSupport",

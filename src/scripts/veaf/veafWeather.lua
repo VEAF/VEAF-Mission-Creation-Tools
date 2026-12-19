@@ -81,6 +81,45 @@ local _dcsPresetDensity = {
   ["NEWRAINPRESET4"] = { 8, true, nil }, -- LR4 -- OVC
 }
 
+-- The cloud base range of each DCS cloud preset, in metres above the sea, `presetAltMin` / `presetAltMax` in DCS's
+-- `Config\Effects\clouds.lua` (DCS World OpenBeta Server, read 2026-12-12, FEAT-CAMPAIGN-SITAC-WEATHER 05). The Mission
+-- Editor keeps a preset's base inside it; a mission written by a tool may not (the Campagne mission had Preset1 at 0).
+local _dcsPresetBaseRange = {
+  ["Preset1"] = { 840, 4200 },
+  ["Preset2"] = { 1260, 2520 },
+  ["Preset3"] = { 840, 2520 },
+  ["Preset4"] = { 1260, 2520 },
+  ["Preset5"] = { 1260, 4620 },
+  ["Preset6"] = { 1260, 4200 },
+  ["Preset7"] = { 1680, 5040 },
+  ["Preset8"] = { 3780, 5460 },
+  ["Preset9"] = { 1680, 3780 },
+  ["Preset10"] = { 1260, 4200 },
+  ["Preset11"] = { 2520, 5460 },
+  ["Preset12"] = { 1680, 3360 },
+  ["Preset13"] = { 1680, 3360 },
+  ["Preset14"] = { 1680, 3360 },
+  ["Preset15"] = { 840, 5040 },
+  ["Preset16"] = { 1260, 4200 },
+  ["Preset17"] = { 0, 2520 },
+  ["Preset18"] = { 0, 3780 },
+  ["Preset19"] = { 0, 2940 },
+  ["Preset20"] = { 0, 3780 },
+  ["Preset21"] = { 1260, 4200 },
+  ["Preset22"] = { 420, 4200 },
+  ["Preset23"] = { 840, 3360 },
+  ["Preset24"] = { 420, 2520 },
+  ["Preset25"] = { 420, 3360 },
+  ["Preset26"] = { 420, 2940 },
+  ["Preset27"] = { 420, 2520 },
+  ["RainyPreset1"] = { 420, 2940 },
+  ["RainyPreset2"] = { 840, 2520 },
+  ["RainyPreset3"] = { 840, 2520 },
+  ["RainyPreset4"] = { 1260, 4200 },
+  ["RainyPreset5"] = { 1260, 2520 },
+  ["RainyPreset6"] = { 1260, 2940 },
+}
+
 local _cloudDensity = { Clear = 0, Few = 1, Scattered = 2, Broken = 3, Overcast = 4 }
 local _cloudDensityOktas = {
   [0] = _cloudDensity.Clear,
@@ -406,7 +445,7 @@ function veafWeatherData:create(vec3, iAbsTime, iAltitudeMeters)
   local sunTimesZulu = veafTime.getSunTimesZulu(vec3)
   local sunTimesLocal = veafTime.getSunTimesLocal(vec3)
 
-  local iWindDirSurface, iWindSpeedSurfaceMps = veafWeather.getWind(vec3, iAltitudeMeters + 10) -- Measure the wind velocity at the standard height of 10 metres above the surface. This is the internationally accepted meteorological definition of ‘surface wind’ designed to eliminate distortion attributable to very local terrain effects
+  local surface = veafWeather.getSurfaceWeather(vec3, iAltitudeMeters)
 
   -- the static env.mission.weather.visibility.distance is not used anymore, and the DCS engine apparently sets a default at 100000, as seen in this log line:
   -- WEATHER (Main): set fog: visibility:100000  thickness:0.0
@@ -422,7 +461,10 @@ function veafWeatherData:create(vec3, iAbsTime, iAltitudeMeters)
     bPrecipitation = (env.mission.weather.clouds.iprecptns > 0)
   else
     if _dcsPresetDensity[sCloudPreset] then
-      clouds = { Density = _dcsPresetDensity[sCloudPreset][1], BaseMeters = env.mission.weather.clouds.base }
+      clouds = {
+        Density = _dcsPresetDensity[sCloudPreset][1],
+        BaseMeters = veafWeather.cloudBaseInPresetRange(sCloudPreset, env.mission.weather.clouds.base),
+      }
       bPrecipitation = _dcsPresetDensity[sCloudPreset][2]
       --[[ -- visibilities in presets were already not reliable, and they have no meaning with the new fog visiblity setting
             if (_dcsPresetDensity[sCloudPreset][3] and _dcsPresetDensity[sCloudPreset][3] < iVisibilityMeters) then
@@ -446,9 +488,8 @@ function veafWeatherData:create(vec3, iAbsTime, iAltitudeMeters)
     )
   end
 
-  local _, nQfePa = atmosphere.getTemperatureAndPressure({ x = vec3.x, y = iAltitudeMeters, z = vec3.z })
-  local nTemperatureKelvin, nQnhPa = atmosphere.getTemperatureAndPressure({ x = vec3.x, y = 0, z = vec3.z })
-  local nTemperatureCelcius = nTemperatureKelvin + _nKelvinToCelciusOffset
+  local nQnhPa = surface.QnhHpa * 100
+  local nTemperatureCelcius = surface.TemperatureCelcius
   local nBaseMeters = clouds and clouds.BaseMeters or 99999
   local nHumidity = _computeHumidity(vec3, nBaseMeters, iVisibilityMeters, bPrecipitation, iAbsTime)
   local nDewPointCelcius = _computeDewpoint(nTemperatureCelcius, nQnhPa, nHumidity)
@@ -478,8 +519,8 @@ function veafWeatherData:create(vec3, iAbsTime, iAltitudeMeters)
     AbsTime = iAbsTime,
     Vec3 = vec3,
     AltitudeMeter = iAltitudeMeters,
-    WindDirection = iWindDirSurface,
-    WindSpeedMps = iWindSpeedSurfaceMps,
+    WindDirection = surface.WindDirection,
+    WindSpeedMps = surface.WindSpeedMps,
     VisibilityMeters = iVisibilityMeters,
     Dust = env.mission.weather.enable_dust,
     VisibilityAffect = visibilityAffect,
@@ -487,8 +528,8 @@ function veafWeatherData:create(vec3, iAbsTime, iAltitudeMeters)
     Precipitation = bPrecipitation,
     TemperatureCelcius = nTemperatureCelcius,
     DewPointCelcius = nDewPointCelcius,
-    QnhHpa = nQnhPa / 100,
-    QfeHpa = nQfePa / 100,
+    QnhHpa = surface.QnhHpa,
+    QfeHpa = surface.QfeHpa,
     SunriseZulu = sunTimesZulu.Sunrise,
     SunsetZulu = sunTimesZulu.Sunset,
     SunriseLocal = sunTimesLocal.Sunrise,
@@ -533,9 +574,13 @@ function veafWeatherData:getNormalizedWindDirection(iDirectionTrue, bMagnetic)
   local iDirection = iDirectionTrue
 
   if bMagnetic then
-    iDirection = iDirection - veaf.getMagneticDeclination()
+    -- whole degrees, truncated as the `%03d` of the ATIS prints them (a declination can be 4.8); a west declination
+    -- (Normandy, -10) can take the direction past 360
+    iDirection = math.floor(iDirection - veaf.getMagneticDeclination())
     if iDirection < 0 then
       iDirection = iDirection + 360
+    elseif iDirection > 360 then
+      iDirection = iDirection - 360
     end
   end
 
@@ -544,6 +589,13 @@ function veafWeatherData:getNormalizedWindDirection(iDirectionTrue, bMagnetic)
   end
 
   return iDirection
+end
+
+--- A cloud base in feet, rounded to the nearest 500 ft as the ATIS announces it.
+--- @param iCloudBaseMeters number
+--- @return number
+local function _roundedCloudBaseFeet(iCloudBaseMeters)
+  return math.floor((veaf.metersToFeet(iCloudBaseMeters) + 250) / 500) * 500
 end
 
 function veafWeatherData:getNormalizedCloudBaseMeters(bHeight)
@@ -716,6 +768,18 @@ function veafWeatherData:toStringHeight(unitSystem, nHeightMeters)
   return sHeight or ""
 end
 
+--- A visibility in metres as the ATIS announces it: 10000 for 10 km or more ("10+km"), else to 100 m, under 100 m to 50 m.
+--- @param nVisibilityMeters number
+--- @return number
+local function _roundedVisibilityMeters(nVisibilityMeters)
+  if nVisibilityMeters >= 10000 then
+    return 10000
+  elseif nVisibilityMeters >= 100 then
+    return veaf.round(nVisibilityMeters / 100) * 100
+  end
+  return veaf.round(nVisibilityMeters / 50) * 50
+end
+
 function veafWeatherData:toStringVisibility(unitSystem, bWithMax)
   unitSystem = unitSystem or veafWeatherUnitSystem.DefaultUnitSystem
 
@@ -723,14 +787,7 @@ function veafWeatherData:toStringVisibility(unitSystem, bWithMax)
   if self.VisibilityMeters >= 10000 then
     sVisibilityMeters = "10+km"
   else
-    local iVisibilityMeters
-    if self.VisibilityMeters >= 100 then
-      iVisibilityMeters = veaf.round(self.VisibilityMeters / 100) * 100
-    else
-      iVisibilityMeters = veaf.round(self.VisibilityMeters / 50) * 50
-    end
-
-    sVisibilityMeters = string.format("%dm", iVisibilityMeters)
+    sVisibilityMeters = string.format("%dm", _roundedVisibilityMeters(self.VisibilityMeters))
   end
 
   local sVisibilityStatuteMile
@@ -812,7 +869,7 @@ function veafWeatherData:toStringClouds(unitSystem, bHeight)
     end
 
     if iCloudBaseMeters ~= nil and iCloudBaseMeters > 0 then
-      local iCloudBaseFeet = math.floor((veaf.metersToFeet(iCloudBaseMeters) + 250) / 500) * 500
+      local iCloudBaseFeet = _roundedCloudBaseFeet(iCloudBaseMeters)
       local iCloudBaseMeters = math.floor((iCloudBaseMeters + 250) / 500) * 500
       local sCloudBaseFeet = string.format("%dft", iCloudBaseFeet)
       local sCloudBaseMeters = string.format("%dm", iCloudBaseMeters)
@@ -1401,6 +1458,136 @@ function veafWeather.getWind(vec3, iAltitudeMeters, bTurbulence)
     iSpeed
   )
   return iDirection, iSpeed
+end
+
+--- The surface figures of a point, the ones the ATIS reads (`veafWeatherData:create` takes them from here), so that
+--- whatever else shows them cannot disagree with it.
+--- @param vec3 table the point (runtime coordinates)
+--- @param iAltitudeMeters number|nil the ground under it; `veaf.getLandHeight` (the land height plus 1 m) when nil
+--- @return table `WindDirection` (integer degrees TRUE, where the wind blows FROM, 1 to 360) and `WindSpeedMps` (m/s),
+---   both 10 m above the ground, the meteorological surface wind; `QnhHpa` (the pressure at sea level under the
+---   point) and `QfeHpa` (on the ground), in hPa, unrounded; `TemperatureCelcius`, read at sea level like the QNH
+---   and not on the ground: it is the one the ATIS has always given
+function veafWeather.getSurfaceWeather(vec3, iAltitudeMeters)
+  iAltitudeMeters = iAltitudeMeters or veaf.getLandHeight(vec3)
+  -- Measure the wind velocity at the standard height of 10 metres above the surface. This is the internationally accepted meteorological definition of ‘surface wind’ designed to eliminate distortion attributable to very local terrain effects
+  local iWindDirection, nWindSpeedMps = veafWeather.getWind(vec3, iAltitudeMeters + 10)
+  local _, nQfePa = atmosphere.getTemperatureAndPressure({ x = vec3.x, y = iAltitudeMeters, z = vec3.z })
+  local nTemperatureKelvin, nQnhPa = atmosphere.getTemperatureAndPressure({ x = vec3.x, y = 0, z = vec3.z })
+  return {
+    WindDirection = iWindDirection,
+    WindSpeedMps = nWindSpeedMps,
+    QnhHpa = nQnhPa / 100,
+    QfeHpa = nQfePa / 100,
+    TemperatureCelcius = nTemperatureKelvin + _nKelvinToCelciusOffset,
+  }
+end
+
+--- A cloud preset's base kept inside the preset's range (`_dcsPresetBaseRange`), as the Mission Editor keeps it.
+--- @param sPreset string the preset's name (`env.mission.weather.clouds.preset`)
+--- @param nBaseMeters number|nil the mission's base, metres above the sea
+--- @return number|nil the base, moved to the nearest end of the range when outside it; unchanged for a preset with no
+---   range, and nil without a base (the ATIS reads it as no clouds)
+function veafWeather.cloudBaseInPresetRange(sPreset, nBaseMeters)
+  local range = _dcsPresetBaseRange[sPreset]
+  if not range or nBaseMeters == nil then
+    return nBaseMeters
+  end
+  return math.min(math.max(nBaseMeters, range[1]), range[2])
+end
+
+local _cloudCodes = {
+  [_cloudDensity.Few] = "FEW",
+  [_cloudDensity.Scattered] = "SCT",
+  [_cloudDensity.Broken] = "BKN",
+  [_cloudDensity.Overcast] = "OVC",
+}
+
+--- The clouds the ATIS gives from its weather data.
+--- @param weatherData table a `veafWeatherData`
+--- @param bHeight boolean true for the base above the ground (the ATIS's), false above the sea
+--- @return table|nil
+local function _sitacCloudsOf(weatherData, bHeight)
+  local code = _cloudCodes[weatherData:getNormalizedCloudsDensity()]
+  if not code then
+    return nil
+  end
+  if weatherData:isCavok() then
+    return { coverage = "CAVOK" }
+  end
+  return { coverage = code, base_ft = _roundedCloudBaseFeet(weatherData:getNormalizedCloudBaseMeters(bHeight)) }
+end
+
+--- The runway in service and the clouds the ATIS gives at a point (FEAT-CAMPAIGN-SITAC-WEATHER 03), taken from the
+--- ATIS's own pieces on the weather data the ATIS builds: `veafAirbase:getRunwayInServiceString` on its wind direction
+--- (it answers with a calm wind too: the ATIS does not special-case it), `veafWeatherData:getNormalizedCloudsDensity`,
+--- `getNormalizedCloudBaseMeters(true)` and `isCavok`.
+--- @param vec3 table the point (the airbase's `getPoint()`)
+--- @param veafAirbase table|nil the airbase; no runway is given without one
+--- @return string|nil runway the runway number as the ATIS recommends it (`"09"`), nil when it gives none
+--- @return table|nil clouds `coverage` (`FEW`, `SCT`, `BKN`, `OVC`) and `base_ft` (feet ABOVE THE GROUND, AGL, rounded
+---   to 500 ft: the reference of the ATIS's cloud line); `{ coverage = "CAVOK" }` when the ATIS says CAVOK instead of
+---   giving its clouds; nil with no clouds
+function veafWeather.sitacRunwayAndClouds(vec3, veafAirbase)
+  local weatherData = veafWeatherData:create(vec3)
+  local runway = veafAirbase and veafAirbase:getRunwayInServiceString(weatherData.WindDirection) or nil
+  if runway == "" then
+    runway = nil
+  end
+  return runway, _sitacCloudsOf(weatherData, true)
+end
+
+--- The QNH, temperature and wind of a sitac record, rounded the way the ATIS prints them.
+--- @param surface table `getSurfaceWeather`'s figures, or a `veafWeatherData`, which carries the same ones
+--- @return table
+local function _sitacSurfaceOf(surface)
+  return {
+    qnh_hpa = tonumber(string.format("%.0f", surface.QnhHpa)),
+    qnh_inhg = tonumber(string.format("%.2f", veaf.hPaToInHg(surface.QnhHpa))),
+    temperature_c = veaf.round(surface.TemperatureCelcius),
+    wind_from_true = veafWeatherData:getNormalizedWindDirection(surface.WindDirection, false),
+    wind_from_mag = veafWeatherData:getNormalizedWindDirection(surface.WindDirection, true),
+    wind_kt = veaf.round(veaf.mpsToKnots(surface.WindSpeedMps)),
+    wind_mps = veaf.round(surface.WindSpeedMps),
+    calm = surface.WindSpeedMps <= 0.5,
+  }
+end
+
+--- A point's surface weather for the campaign map's `sitac` block (FEAT-CAMPAIGN-SITAC-WEATHER 01), rounded the way
+--- the ATIS prints it (`toStringPressure`, `toStringTemperature`, `toStringWind`), so the map shows what `/atis` says.
+--- @param vec3 table the point (runtime coordinates): the airbase's `getPoint()`, as the ATIS takes it
+--- @param veafAirbase table|nil the airbase, for `runway`
+--- @return table `runway` and `clouds` (see `sitacRunwayAndClouds`, both absent when nil); `qnh_hpa`, `qfe_hpa` (integer hPa, `%.0f`); `qnh_inhg`, `qfe_inhg` (inHg to 2 decimals, `%.2f`);
+---   `temperature_c` (integer °C, at sea level, see `getSurfaceWeather`); `wind_from_true` and `wind_from_mag` (integer
+---   degrees the wind blows FROM, true and magnetic: the ATIS gives the magnetic one); `wind_kt` (integer knots) and
+---   `wind_mps` (integer m/s), 10 m above the ground; `calm`, true when the ATIS says "calm" (0.5 m/s or less)
+function veafWeather.sitacWeather(vec3, veafAirbase)
+  local surface = veafWeather.getSurfaceWeather(vec3)
+  local runway, clouds = veafWeather.sitacRunwayAndClouds(vec3, veafAirbase)
+  local record = _sitacSurfaceOf(surface)
+  record.runway = runway
+  record.clouds = clouds
+  record.qfe_hpa = tonumber(string.format("%.0f", surface.QfeHpa))
+  record.qfe_inhg = tonumber(string.format("%.2f", veaf.hPaToInHg(surface.QfeHpa)))
+  return record
+end
+
+--- The mission's weather for the campaign map's weather panel (FEAT-CAMPAIGN-SITAC-WEATHER 04 and 05), the panel's one
+--- source: what the ATIS would give at a point at SEA LEVEL, built by the ATIS's own `veafWeatherData`, rounded as
+--- an airfield's weather is. The weather is the mission's, one for the whole map: only the ground changes from an
+--- airfield to the next, and the sea is the one reference that holds for all.
+--- @param vec3 table any point of the map, at sea level
+--- @return table `qnh_hpa`, `qnh_inhg`, `temperature_c`, `wind_from_true`, `wind_from_mag`, `wind_kt`, `wind_mps`
+---   and `calm` as in `sitacWeather` (the wind 10 m above the sea); `visibility_m` (rounded as the ATIS does,
+---   10000 meaning 10 km or more); `clouds`, with `coverage` (`FEW`, `SCT`, `BKN`, `OVC`) and `base_ft` (feet ABOVE
+---   SEA LEVEL, rounded to 500 ft), `{ coverage = "CAVOK" }` when the ATIS would say CAVOK, absent with no clouds
+function veafWeather.sitacMissionWeather(vec3)
+  -- a point at the sea (1 m, the margin of `veaf.getLandHeight`: at 0 the fog thickness of 0 would count as fog)
+  local weatherData = veafWeatherData:create(vec3, nil, 1)
+  local record = _sitacSurfaceOf(weatherData)
+  record.visibility_m = _roundedVisibilityMeters(weatherData.VisibilityMeters)
+  record.clouds = _sitacCloudsOf(weatherData, false)
+  return record
 end
 
 function veafWeather.messageWeatherAtClosestPoint(unitName, forUnit)

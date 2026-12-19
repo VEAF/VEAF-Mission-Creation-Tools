@@ -40,6 +40,45 @@ A VEAF mission is a standard DCS `.miz` file that loads the VEAF Lua framework a
 - **Named points** — reusable map positions with optional ATC/TACAN services
 - **Integrations** — Skynet IADS, CTLD/CSAR
 
+### The live map on the VEAF website {#live-map}
+
+Every mission built with VMCT has its live map on the VEAF website, campaign or not: an Open Training, an operation, a training mission.
+
+**To use it:**
+
+- a pilot: [A server's live map](persistent-campaign/site-map.en.md#server-map) says how to open it and what it shows;
+- a controller or a game master: [The map for controllers and game masters](../pilot/map-controller.en.md) explains everything step by step.
+
+**The mission maker has nothing to configure.**
+A mission built with too old a version of VMCT sends nothing: the map says so in a banner, and rebuilding the mission is enough.
+
+Each pilot sees the map of their slot's side (see [The map's side](persistent-campaign/site-map.en.md#map-side)).
+The mission needs nothing for it: the server's bot gives the side.
+
+Your group names tell the other side nothing: an enemy is named by its type, and only the game master reads its group's name.
+
+What the map costs the mission:
+
+- With nobody watching the map, nothing: the mission sends nothing until the website asks for the live feed.
+- While someone watches, the mission reads the players every second, and the ground units in batches of 50 every tenth of a second.
+  Measured on the Caucasus Open Training, worst case (810 ground units and ships, 60 players): about 6 ms of Lua per second, in slices of 1 ms at most.
+- It also follows the missiles, bombs and rocket salvos fired meanwhile, 100 at a time at most.
+  Measured outside DCS, with 100 weapons in flight: under 0.5 ms of Lua per second, not counting the time DCS takes to answer.
+- The mission stops by itself a minute after the last tab is closed.
+
+A [persistent campaign](PERSISTENT_CAMPAIGN.en.md#realtime) shows more: the zones, the front line, the convoys, the economy and the save history.
+
+#### Tactical notes {#tactical-notes}
+
+Outside a campaign, a controller or a game master can leave notes on the map for the pilots of their side.
+The how-to is in [Leaving a tactical note](../pilot/map-controller.en.md#notes).
+
+On the mission's side:
+
+- The mission draws the notes on the side's F10 map, read-only, and draws them again when it loads.
+- The AI does nothing with them.
+- While a campaign runs on the server, the notes are not drawn: the campaign has its own tasks.
+
 ---
 
 ## Prerequisites
@@ -927,6 +966,13 @@ Two cases where that is not what happens:
     The beacon map layer is gone, with its five settings.
     A configuration that still sets them loads as before.
     Details: [CTLD 2.2.0 release notes](https://github.com/VEAF/CTLD/releases/tag/published-v2.2.0).
+
+!!! note "CTLD 2.2.2: parachuted troops are renamed"
+    The tools ship CTLD 2.2.2 since 6.44.0.
+    Parachuted troops now carry the names of landed troops: the group `TroopGrp_<template>-<id>`, each unit `<ROLE>-<id>`.
+    Adapt a mission script that looked for the old name, `<template>-<id>`.
+    The troop menu of a grounded helicopter also follows a FOB just built and an airfield that changes sides.
+    Details: [CTLD 2.2.2 release notes](https://github.com/VEAF/CTLD/releases/tag/published-v2.2.2).
 
 !!! warning "Missions built with veaf-tools 6.14.0 or earlier: rebuild them"
     Those versions did not write the line that starts CTLD. In game this shows up as **no CTLD

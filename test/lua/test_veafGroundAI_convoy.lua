@@ -120,6 +120,7 @@ local function resetWorld()
   veafGroundAI.handlers = {}
   veafGroundAI.convoysByGroupName = {}
   veafGroundAI.convoyObjectives = {}
+  veafGroundAI.convoyRespawnListeners = {}
   veafGroundAI.bornAt = {}
   veafGroundAI._townPoints = {}
   veaf.config.language = "en"
@@ -587,6 +588,29 @@ function TestConvoyContact:test_strong_enough_it_splits_and_fights()
   luaunit.assertEquals(stop.action, "Off Road")
   -- the unarmed group is the convoy's too: a hit on it is the same contact
   luaunit.assertEquals(veafGroundAI.convoysByGroupName[added.name], handler)
+end
+
+function TestConvoyContact:test_the_split_tells_its_listeners_once_the_unarmed_group_is_the_convoys()
+  -- FIX-CONVOY-SPLIT-LOSS: the campaign learns the new vehicles' names in the frame of the split
+  local told = {}
+  veafGroundAI.onConvoyRespawn("test", function(convoyName, groupName)
+    told[#told + 1] = { convoyName, groupName, veafGroundAI.convoysByGroupName[groupName] ~= nil }
+  end)
+  local _, units = self:_convoy(IFV)
+  local shooter = makeUnit("r-1", { side = RED, attributes = APC, point = { x = 1500, y = 0, z = 0 } })
+  veafGroundAI.eventHandler:onEvent({ id = world.event.S_EVENT_SHOOTING_START, initiator = shooter, target = units[1] })
+  luaunit.assertEquals(told, { { "Convoy-1", dcs_mocks.groupsAdded[1].group.name, true } })
+end
+
+function TestConvoyContact:test_a_failing_listener_does_not_stop_the_split()
+  veafGroundAI.onConvoyRespawn("broken", function()
+    error("boom")
+  end)
+  local handler, units = self:_convoy(IFV)
+  local shooter = makeUnit("r-1", { side = RED, attributes = APC, point = { x = 1500, y = 0, z = 0 } })
+  veafGroundAI.eventHandler:onEvent({ id = world.event.S_EVENT_SHOOTING_START, initiator = shooter, target = units[1] })
+  luaunit.assertEquals(handler.state, ConvoyUnitHandler.STATE_FIGHTING)
+  luaunit.assertNotNil(handler.unarmedGroupName)
 end
 
 function TestConvoyContact:test_already_close_it_holds_and_fights_where_it_stands()
@@ -1585,6 +1609,20 @@ function TestConvoyOrders:test_resume_brings_the_unarmed_group_back_and_merges_i
   luaunit.assertNil(handler.unarmedGroupName)
   luaunit.assertNil(veafGroundAI.convoysByGroupName["Column unarmed"])
   luaunit.assertEquals(veafGroundAI.bornAt["Column"], dcs_mocks.currentTime, "rebuilt: no order for 5 s")
+end
+
+function TestConvoyOrders:test_the_merge_tells_its_listeners()
+  local told = {}
+  veafGroundAI.onConvoyRespawn("test", function(convoyName, groupName)
+    told[#told + 1] = { convoyName, groupName }
+  end)
+  makeGroup("Column", { makeUnit("n-1", { attributes = IFV, point = { x = 0, y = 0, z = 0 } }) })
+  local handler = veafGroundAI.addConvoy("Column")
+  makeGroup("Column unarmed", { makeUnit("n-2", { point = { x = -200, y = 0, z = 0 } }) })
+  handler.unarmedGroupName = "Column unarmed"
+  handler:mergeIfClose()
+  luaunit.assertEquals(#dcs_mocks.groupsAdded, 1)
+  luaunit.assertEquals(told, { { "Column", "Column" } })
 end
 
 function TestConvoyOrders:test_the_onward_route_of_a_spawned_convoy_goes_back_to_the_road()

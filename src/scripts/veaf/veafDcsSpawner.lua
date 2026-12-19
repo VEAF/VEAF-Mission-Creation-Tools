@@ -807,6 +807,7 @@ function VeafGroupSpawn:new()
   instance.anyTerrain = false
   instance.honourDeclaredPosition = false
   instance.offsetFirstWaypoint = false
+  instance.heading = nil
   return instance
 end
 
@@ -892,6 +893,16 @@ end
 --- granting one has not settled anything.
 function VeafGroupSpawn:honouringDeclaredPosition(enabled)
   self.honourDeclaredPosition = enabled ~= false
+  return self
+end
+
+--- Turn every unit to this heading (radians, mission-table convention: clockwise from north).
+---
+--- Without it a teleport keeps the heading the group had. FIX-DCS-CHECKS-2026-12-07 ticket 03,
+--- measured 2026-12-07: a tanker teleported to fly west kept flying north-east, turned about, and
+--- reached its tasks waypoint two and a half minutes after the move instead of one.
+function VeafGroupSpawn:facing(heading)
+  self.heading = heading
   return self
 end
 
@@ -1123,6 +1134,9 @@ function VeafGroupSpawn:_spawn(verb, buildOnly)
     end
     if self.point then
       unit.alt = self:_altitudeFor(data.category, unit) or unit.alt
+    end
+    if self.heading then
+      unit.heading = self.heading
     end
   end
 

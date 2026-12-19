@@ -262,3 +262,54 @@ def test_inject_bridge_calls_primitive_in_file_static_mode(tmp_path: Path) -> No
     assert kwargs["resource_name"] == "dcs-bridge.lua"
     assert kwargs["comment"] == "dcs-bridge loading"
     assert res["trigger_index"] == 1
+
+
+# --- capture_runways (FEAT-SITAC-AIRFIELD-DIAGRAMS) -----------------------
+#
+# Same pass-through as the parking: what `Airbase:getRunways()` returns is not measured yet (the shipped
+# schema says that at a field with several runways, element k carries the length, width and name of runway
+# ceil(k / 2)), so every key is kept, with the element's index and the runway perimeter DCS computes.
+
+_RUNWAY_RESULT = (
+    "Caucasus\n"
+    "22\tName=13|course=-2.19|index=1|length=2400|position.x=-356000|position.y=10|position.z=617500|width=60\n"
+    "22\tindex=2|perimeter.1.x=-1|perimeter.1.y=2|unexpected=yes\n"
+    "31\tName=09|course=-1.57|index=1|length=3000|position.x=1|position.y=2|position.z=3|width=45"
+)
+
+
+def test_capture_runways_groups_runways_by_airbase() -> None:
+    with mock.patch("urllib.request.urlopen", return_value=_fake_resp({"result": _RUNWAY_RESULT})):
+        theatre, runways = C.capture_runways("http://127.0.0.1:8080", "key")
+    assert theatre == "Caucasus"
+    assert sorted(runways) == [22, 31]
+    assert [r["index"] for r in runways[22]] == ["1", "2"]
+
+
+def test_capture_runways_keeps_every_key_as_returned() -> None:
+    with mock.patch("urllib.request.urlopen", return_value=_fake_resp({"result": _RUNWAY_RESULT})):
+        _, runways = C.capture_runways("http://127.0.0.1:8080", "key")
+    assert runways[22][0]["course"] == "-2.19"
+    assert runways[22][0]["position.z"] == "617500"
+    assert runways[22][1]["perimeter.1.x"] == "-1"
+    assert runways[22][1]["unexpected"] == "yes"
+
+
+def test_capture_runways_raises_on_lua_error() -> None:
+    with mock.patch("urllib.request.urlopen", return_value=_fake_resp({"result": "Error: boom"})):
+        with pytest.raises(RuntimeError, match="bridge exec failed"):
+            C.capture_runways("http://127.0.0.1:8080", "key")
+
+
+def test_runway_capture_lua_reads_the_runways_and_their_perimeter() -> None:
+    """The chunk asks DCS for both, the perimeter guarded: it is an undocumented function."""
+    assert ":getRunways()" in C.RUNWAY_CAPTURE_LUA
+    assert "pcall(Disposition.getRunwayPerimetr" in C.RUNWAY_CAPTURE_LUA
+
+
+def test_write_runway_dump_keys_by_airbase_id(tmp_path: Path) -> None:
+    out = C.write_runway_dump("Caucasus", {31: [{"index": "1"}], 22: [{"index": "1"}]}, tmp_path)
+    doc = json.loads(out.read_text(encoding="utf-8"))
+    assert out.name == "Caucasus.json"
+    assert doc["theatre"] == "Caucasus"
+    assert list(doc["runways_by_airbase"]) == ["22", "31"]

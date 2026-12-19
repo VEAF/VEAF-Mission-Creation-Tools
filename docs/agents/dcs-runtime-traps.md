@@ -717,6 +717,28 @@ instead.
 *What it cost:* The campaign raids started from the parking and their flights reached the hold minutes apart
 (FIX-CAMPAIGN-RAID-EFFECTIVENESS 02).
 
+### A B-1B spawned `From Runway` at Hatay never moves: DCS finds no taxi path as wide as its wingspan {#b-1b-finds-no-taxi-path-at-hatay}
+
+Measured **2026-12-10**.
+
+Two B-1B added by script `From Runway` at Hatay, on the Campagne server (`Campagne_Oronte`). The same
+second, `dcs.log` says twice:
+
+`WARNING FLIGHT (Main): Hatay: No path found for 'B-1B' … from parking 'None' (for airplane) 0.000 X 0.000 m (index:0) to runway '04' (index:1) with width=41.670 m`
+
+41.67 m is the B-1B's wingspan. The aircraft never moved, and no scripting event says so: the group
+exists, on the ground, for good. A runway start still taxis to the threshold DCS picks (a B-1B taxied
+5 min 30 at a local field on 2026-12-08), so it needs a path as wide as the aircraft too.
+The same B-1B took off from Akrotiri and from Gaziantep (2026-12-08). The other Syria fields are not
+measured for it.
+
+**What to do:** Start a wide aircraft only from a field it is measured to taxi on, else in the air over its field.
+The persistent campaign does it for its bombers (`veafCampaignOps.BOMBER_RUNWAY_FIELDS`), and takes
+away any flight still on the ground `takeoff_timeout` after its spawn.
+
+*What it cost:* A `bomber_alone` bought for 600 credits sat on Hatay's ground; the credits were lost
+(FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK).
+
 ## Air defence {#air-defence}
 
 ### A SAM site with no early-warning radar is not dark — it is permanently lit {#sam-without-ewr-is-lit}
@@ -806,6 +828,11 @@ activated and four missiles within 3.5 minutes; with no `EngageTargets`, and wit
 the Mission Editor does when the CAP task is chosen. `create_cap_mission` writes it that way, and
 `edit_route add_task` takes `task_position` to insert a task before an orbit instead of appending.
 
+Not for the CAPs VEAF spawns (`-cap`, a QRA or air wave given `zone_defense`): their watchdog pushes an
+`EngageUnit` per target and owns the engagement, so their template's `EngageTargets` is left out
+(FIX-DCS-CHECKS-2026-12-07 ticket 02: unbounded, it chased a leaving target 79 km from the zone's
+centre). That `EngageUnit` alone makes them fire is not measured yet: R42 item 2 checks it.
+
 *What it cost:* The on-demand CAPs `create_cap_mission` built before FIX-SCRATCH-MISSION-FINDINGS ticket 17 carried
 an `Orbit` alone: they patrolled and never fought.
 
@@ -822,6 +849,25 @@ zone put the whole front under that umbrella.
 **What to do:** Give long-range SAMs to a few key zones only (`long_range_sam: true`, two a side at most, 120 km apart:
 `long_range_sams`), keep them out of reach of the players' bases and tanker tracks, and say in the briefing
 where they are.
+
+### A Patriot search radar, emitting and in line of sight, reported no fighter at 100 km in 5 minutes {#patriot-search-radar-reports-no-fighter}
+
+Measured **2026-12-12**.
+
+Measured on Caucasus, through the in-game check of FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT: a blue
+`Patriot str` alone, then the same with a `Patriot ECS`, both in alarm state RED with ROE
+WEAPON_HOLD, `getRadar` true, `land.isVisible` true to a red MiG-29A orbiting 97 to 104 km away
+at 7000 m. For 5 minutes each, the group controller's `getDetectedTargets()` returned 0 targets,
+unfiltered and radar only. In the same place, a lone `55G6 EWR` reported the same MiG-29A.
+Not established: whether it is the range against a fighter or WEAPON_HOLD that keeps the report
+empty; no closer or weapons-free pass was run.
+
+**What to do:** Count on an EWR or an AWACS, not on a SAM search radar, for what the players' side detects. The
+campaign map still asks SAM radars (`veafCampaign.radarDetectedNames`), so a SAM that does report
+a target counts.
+
+*What it cost:* In a campaign, a blue SAM may add nothing to the advanced pilot's picture. With no blue EWR (Northern
+Syria), the map shows no enemy aircraft once the AWACS is down.
 
 ## Players, roles and the map {#players}
 
@@ -1069,6 +1115,30 @@ ejected pilots anywhere.
 
 *What it cost:* The Fat Cow FARP refused service on the campaign server on 2026-12-06 (FIX-FATCOW-FARP-NO-SERVICE);
 the lot was first closed on a wrong cause, the Ka-50 radio selector.
+
+### An AWACS whose first waypoint has no « EPLRS » action sends no track to the F-16C and F/A-18C datalinks {#awacs-without-eplrs-sends-no-datalink-track}
+
+Measured **2026-12-15**.
+
+Measured by David on DCS 2.9.33.31054 (FEAT-AWACS-EPLRS-IN-EDITOR): two E-3A placed in the Mission Editor on the
+same race-track, activated one after the other, a red An-26B behind the players and out of their radar.
+
+| AWACS active | F-16C, HSD (`A SURV` on) | F/A-18C, SA page (`SURV` boxed) |
+|---|---|---|
+| without « EPLRS » | no contact, about 2 min | no contact, about 40 s |
+| with « EPLRS » on | contacts | contacts within 3 s |
+
+Nothing says it: the AWACS flies, talks on the radio and answers « Picture »; only its datalink stays silent.
+The Mission Editor adds the action by itself to every new plane group (`me_action_db.lua`,
+`autoActions.plane.Default`), so a group lacks it when the mission maker deleted it or a tool wrote the
+group without it. Up to 6.43, the MCP action `add_air_group` wrote an AWACS without it (the Syria
+dynamic campaign's « AWACS Magic »); it now adds it for `task: "AWACS"`, and so do the composites that
+place one. A group written by hand, by another tool, or edited with `edit_route` can still lack it.
+An AWACS spawned by VEAF (`-awacs`, the campaign's `awacs` air command) gets it from `veafAircraftSpawn.lua`.
+
+**What to do:** Put an « EPLRS » action set on at the AWACS's first waypoint: in the Mission Editor, advanced actions, « Perform
+Command » > « EPLRS » (French editor: « Effectuer la commande » > « EPLRS activé/désactivé »); through the MCP, an `eplrs` action at the first point with `edit_route`.
+`veaf-tools mission build` and `mission validate` warn on any AWACS group without it.
 
 ## Radio and frequencies {#radio}
 
@@ -1361,6 +1431,53 @@ answered nothing was not isolated.
 *What it cost:* The campaign's state file itself was never written, only its temporary: every reload fell back on
 the temporary, and the self-check's save line read KO. Fixed in FEAT-DYNAMIC-CAMPAIGN's V1.5.
 
+### An `Invisible FARP` static does not die from explosions {#invisible-farp-does-not-die-from-explosions}
+
+Measured **2026-12-07**.
+
+`trigger.action.explosion` on the `Invisible FARP` static of a `-farp`, power **1 000, 5 000 and
+20 000**: after each one, `isExist()` is true and `getLife()` **3600**.
+
+**What to do:** Tell a FARP destroyed in a fight by its visible statics (tents, fuel, ammo), or remove it by script
+(`StaticObject:destroy()`), which `veafGrass.watchFarpCtldZones` sees within 15 s.
+
+*What it cost:* The CTLD zones of a `-farp` go only when its static disappears (#1320), so a FARP blown up in a
+fight would keep serving crates and troops (FIX-DCS-CHECKS-2026-12-07 ticket 05).
+
+### `getRunways()` mixes up names and lengths at multi-runway fields {#getrunways-mixup}
+
+Measured **2026-12-14**.
+
+At a field with several runways, each element of `getRunways()` has its own `course`, but its `Name`,
+`length` and `width` are those of runway ceil(k / 2), listed end by end: element 2k - 1 carries runway
+k's name. Its `position` is usually its runway's centre, and sometimes a point on the runway's axis
+far from it. No error: every value is plausible. Measured on the runway captures of ten theatres
+(2026-12-14):
+
+| field | element | course | `Name` | `length` | the runway, from its spawn points |
+|---|---|---|---|---|---|
+| Ramat David (Syria) | 2 | 110° | 15 | 2 320 m | 11/29, 2 296 m |
+| Ramat David (Syria) | 3 | 89° | 11 | 2 296 m | 09/27, 2 269 m |
+| Ben Gurion (Syria) | 3 | 262° | 21 | 2 696 m | 08/26, 2 973 m |
+| Cologne (GermanyCW) | 3 | 148° | 7 | 2 318 m | 14/32, the short parallel, 1 668 m |
+| Abu Dhabi Intl (Persian Gulf) | 2, 3 | 309°, 129° | 31, 31 | 3 907 m, 3 032 m | the second runway, 368 m and 1 515 m from its centre |
+
+The runway spawn points (parking `Term_Type` 16) stand at both ends of every runway: at the 308 fields
+with one runway of nine theatres, they are the captured `length` apart, to the metre.
+
+**What to do:** Trust the first element and every element's `course`. Name runway k from element 2k - 1, else from its
+course; measure it, and place it when its position is off, between the two runway spawn points on its
+axis (`veaf_build/dcs_data/airfield_diagrams.py` does both for the website's airfield diagrams; in the
+mission, `veafAirbases.ownRunwayNames` names the runways the ATIS announces, and
+`veafCampaignOps.runwayLength` measures them between their spawn points).
+
+*What it cost:* Before the fix, the website's diagrams named Ramat David's 09/27 « 11/29 » and drew Ben Gurion's 08/26
+with 03/21's length. Until CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14, `veafAirbases` corrected the names of
+14 fields by hand, keyed on courses DCS no longer gives, and numbered a runway wrong at 66 fields of
+the ten captured theatres; `veafCampaignOps.runwayLength` read the longest `length`, short at 45
+fields (Ben Gurion 2 696 m for 2 973 m), 9 of them in Normandy under the 1 500 m below which no
+campaign aeroplane takes off.
+
 ### `weapon:getTarget()` can return an object with no `isExist` method {#weapon-gettarget-object-with-no-isexist}
 
 Measured **2026-10-12**.
@@ -1491,6 +1608,103 @@ name with another id was spawned again; give the attacker its targets anew.
 
 *What it cost:* The unescorted raid of the FIX-CAMPAIGN-RAID-EFFECTIVENESS measurements: 600 credits, nothing hit.
 
+### A scripted AI UH-1H aborted 5 s after its take-off, no hit seen, then crashed {#ai-helicopter-lost-at-take-off-no-hit}
+
+Measured **2026-12-12**.
+
+Measured in the Campagne server's `dcs.log` (Syria, persistent campaign « Bouclier de l'Oronte »).
+A capture UH-1H bought by the players was spawned on the ground near the centre of Jisr al-Shughur (`veaf.findSpawnPoint`, 600 m, 30 m clearance).
+These events, and nothing else, name its unit:
+
+| Time | Event |
+|---|---|
+| 20:42:16 | spawn, `engine startup` |
+| 20:42:52 | `takeoff` |
+| 20:42:57 | `ai abort mission` |
+| 20:43:01 | the campaign's follower no longer finds a live unit (`isExist()` and `getLife() >= 1`) |
+| 20:43:07 | `eject` |
+| 20:43:47 | `engine shutdown` |
+| 20:45:10 | `crash` |
+
+No `shot`, `hit` or `kill` names it.
+Not established: what damaged it (a building, a tree, a power line, a vehicle at its take-off point), nor whether it repeats.
+
+**What to do:** None known yet.
+The campaign refunds a bought helicopter that never got farther than `HELICOPTER_REFUND_RADIUS` (5 km) from its start.
+It logs what DCS still answers of a lost helicopter (life, in the air, distance from its start), to tell the cause next time.
+An in-game check through the bridge, at the same take-off point, is the measure still to take.
+
+*What it cost:* 250 credits lost by the players, and a capture they could not explain (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 ticket 01).
+
+### An AI B-1B was hit by one of its own GBU-38 seconds after releasing it {#bomber-hit-by-its-own-guided-bomb}
+
+Measured **2026-12-08**.
+
+Raid 5 of FIX-CAMPAIGN-RAID-EFFECTIVENESS, on a local server: a lone B-1B with 84 GBU-38, ROE open
+fire, one `AttackUnit` per garrison vehicle, at 8 147 m and about 220 m/s straight at Idlib. It
+released one GBU-38 at t = 834 s and one at t = 835 s, 28.4 and 28.2 km from its aim. At t = 841 s
+DCS sent a `hit` event with the B-1B as both initiator and target, weapon GBU-38; then the AI
+aborted, the engines stopped and the crew ejected. One bomb ended 26 km from the aim, some 2 km
+on from where both were released. No bomber was hit in the two other raids of that day that
+released GBU-38 (26 to 33 km out), nor in the B-1B attack tests of the same lot at 7 000 m
+(releases from about 25 km).
+Not established: why. The bomber's track and the bombs' positions between the release and the hit
+were not recorded.
+
+**What to do:** None known. With the campaign's debug mode on, a campaign bomber and its nearest bomb are now logged
+every second after each release (`RELEASE_TRACK_SECONDS`), to measure it on the next raid.
+
+*What it cost:* The bomber and its 82 remaining bombs lost; nothing of the garrison hit (17 → 17).
+
+### The VEAF servers sanitize `os` but leave `io` and `lfs` open: `os.time()` is nil in production {#veaf-servers-sanitize-os}
+
+Measured **2026-10-03**.
+
+The `MissionScripting.lua` of the VEAF production servers (`C:\DCS World OpenBeta Server\Scripts\MissionScripting.lua`,
+measured 2026-10-03, read again 2026-12-14) runs `sanitizeModule('os')` and `sanitizeModule('loadlib')`, and leaves
+`io` and `lfs` open. A mission script sees no `os` at
+all: `os.time()`, `os.date()`, `os.getenv()` raise or, guarded, return nothing. No error otherwise: a script
+that tests for `os` and falls back to nil goes silently without. On a mission maker's PC `os` is usually open,
+so every test passes there.
+
+**What to do:** Never rely on `os` in a mission script. For the real time, write a small file under `lfs.writedir()` and read
+`lfs.attributes(path, "modification")` (`veafCampaign.wallClock`, FIX-CAMPAIGN-WALLCLOCK-NO-OS); throttle it,
+since a burst of events would write one file each.
+
+*What it cost:* `veafCampaign.wallClock()` returned nil in production: the SITAC block had no `started`, so the website showed
+no controller contact card on a campaign (callsign renaming did not work), and the losses on the map's
+timeline had no time.
+
+### A weapon of a mod the server lacks raises no shot, and its hits carry no weapon; some hits of stock weapons carry none either {#hits-without-a-weapon}
+
+Measured **2026-12-16**.
+
+On a dedicated server, some `S_EVENT_HIT` give no weapon and no weapon name. No error: a script that reads
+the weapon of a hit sees nothing. Read in the logs of the VEAF servers, 2026-12-08 to 2026-12-16:
+
+| What was fired, by a player | Its `shot` | Its `hit` |
+|---|---|---|
+| AGM-88F of a mod the server does not have | none | no weapon, some 14 hits on 4 units in 0.8 s (t=6122.2 to 6123.0) |
+| AGM-65F, AGM-65D, AIM-120C (stock) | named | named for some shots, no weapon for others, 18 to 31 s after the shot |
+| CBU-97 (stock) | named, the dispenser's | the submunitions': no weapon, 12 to 41 s after the release, over 3 to 6 s |
+| CBU Mk-20 Rockeye (stock) | named | named, `Mk 118` |
+| M-61 gun | none; `start shooting` and `end shooting` name it | no weapon, up to 1.5 s after `end shooting` |
+
+An AI's gun hits name their shell (« 35mm HE »). A secondary explosion gives a hit with neither weapon nor
+shooter (a ZIL-131 beside the radar, t=6122.238), or with one of the map's own vehicles as the shooter, of no
+side (`KAMAZ-TENT-P_1`, combat log of 2026-11-16, t=1118.827). An AI unit that rams another, or blows up beside
+it, is itself the weapon of the hit: `getTypeName` gives the unit's type, with no weapon name (a Leopard-2 into a
+T-80UD). A hit may also carry a weapon object that gives no type (a Marder, 2026-11-16, t=2641.41): test what the
+object answers, not only whether there is one. Not measured: a player's own collision.
+
+**What to do:** Do not take a hit without a weapon for a mod's weapon. First look for what explains it: a followed weapon of
+the same shooter near the target, a bomb of theirs that opened in the last 30 s, their gun since its last
+`S_EVENT_SHOOTING_END`, no shooter at all or one of no side (`onUnnamedHit` in `veafCampaign.lua`).
+For a mod's weapon to be seen in flight, the server needs the mod.
+
+*What it cost:* AGM-88F fired on an SA-5 site of the campaign showed nowhere on the game master's map, neither in flight nor
+as an impact; and the impacts of stock missiles lost what they had hit.
+
 ## Weather and wind {#weather}
 
 ### The Mission Editor's ground wind is the 10 m wind only at the sea shore: inland, DCS flies up to 2.1 times it {#editor-ground-wind-is-not-the-surface-wind}
@@ -1529,6 +1743,25 @@ computed with 5 and 11 m/s, 0.4 kt at 30°, 1.3 kt at 45°, 6 kt at 90°.
 
 **What to do:** Turn the wind with height by 30° at most (`wind_veer`, 20° by default); never set an upper wind opposed
 to the surface one.
+
+### A cloud preset has a base range the Mission Editor enforces, but a mission file may hold any base {#cloud-preset-base-outside-its-range}
+
+Measured **2026-12-12**.
+
+Each DCS cloud preset has a base range, `presetAltMin` / `presetAltMax` in metres above the sea in
+`Config/Effects/clouds.lua` (Preset1: 840 to 4200 m; Preset17 to Preset20 start at 0). The Mission
+Editor keeps the base inside it, a tool writing the mission file does not have to: the VEAF blank
+mission held `Preset1` at base 0, and the Campagne mission inherited it. DCS loads it without a
+word; the VEAF ATIS read the base as it was and announced the clouds 1000 ft under Taftanaz, the
+campaign map "FEW 0 ft". Not measured: that DCS itself draws such a sky at the range's bottom.
+
+**What to do:** Write a preset's base inside its range (`veaf_libs.cloud_presets.cloud_base_in_range`, the same
+table as `_dcsPresetBaseRange` in `veafWeather.lua`): `set_weather` and the weather variants pick
+a base in range, `campaign next` moves one that is outside, and the VEAF ATIS reads the base inside
+the range.
+
+*What it cost:* The cloud line of `/atis` and of the campaign map was wrong on the Campagne server
+(FEAT-CAMPAIGN-SITAC-WEATHER ticket 05).
 
 <!-- END GENERATED -->
 

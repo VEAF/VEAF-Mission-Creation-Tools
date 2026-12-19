@@ -1,6 +1,6 @@
 # 05 — A FARP laid around a landed helicopter is missing from its CTLD menu; an `Invisible FARP` does not die
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 Type: fix
 
 ## Measured, 2026-12-07
@@ -19,3 +19,13 @@ R57, demo test mission built from `develop` (6.42.0+10414c93), David in the Kuta
 ## Done when
 
 A FARP laid around a landed helicopter shows in its CTLD menu at once, and the trap is in `known-limitations.yaml`.
+
+## Done, 2026-12-13
+
+Item 1, cause read in CTLD 2.2.1 (`src/scripts/community/CTLD.lua`): `CTLDPlayerManager` refreshes an on-ground player's troop menu on `OnTroopZoneUpdated`, and `CTLDZoneManager:registerFOBAsTroopZone` (like `unregisterTroopZone`) does not publish it, where `registerFOBAsLogistic` publishes `OnLogisticZoneUpdated`. `veafGrass` registers the logistic zone first, so that update ran before the troop zone existed.
+Fix: `veafGrass.buildFarpUnits` publishes the troop zone's arrival through CTLD's own `_publishTroopZoneUpdated` once both zones are registered, and `watchFarpCtldZones` its removal (guarded: a CTLD without the method is left alone). Tests: `test_a_new_farp_tells_ctld_its_troop_zone_appeared`, `test_a_destroyed_farp_tells_ctld_its_troop_zone_went` (`test_veafGrass.lua`).
+Item 2: `invisible-farp-does-not-die-from-explosions` in `known-limitations.yaml`, `docs/agents/dcs-runtime-traps.md` regenerated.
+
+Left for later, outside this lot: the same gap in CTLD itself (VEAF/CTLD: `registerFOBAsTroopZone` and `unregisterTroopZone` should publish like the logistic pair), and in `veafTransportMission`'s airfield troop zones, registered again when a field changes hands.
+
+To check in game: R57 item 1 again — `-farp, name Test` 80 m in front of a landed UH-1H, and *Embarquer / Extraire* → *Charger depuis Test* in its troop menu without taking off.

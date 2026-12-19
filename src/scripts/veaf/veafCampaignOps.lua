@@ -111,6 +111,10 @@ veafCampaignOps.CAP_COMMIT_SAM_MARGIN = 5000
 veafCampaignOps.SWEEP_RANGE = 50000
 veafCampaignOps.SWEEP_CHECK_SECONDS = 60
 
+--- No aeroplane of a side takes off from an airfield a player of the other side flies within this many metres of
+--- (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 02): its nearest other field sends it, and none at all when it has no other.
+veafCampaignOps.TAKEOFF_CLEAR_RANGE = 10000
+
 --- The stand types a fighter or a strike aircraft may start on: every one but the runway (16) and the
 --- helicopter pads (40). Read from `Airbase:getParking()`'s `Term_Type`.
 veafCampaignOps.EXCLUDED_STAND_TYPES = { [16] = true, [40] = true }
@@ -200,6 +204,20 @@ veafCampaignOps.EGRESS_DISTANCE = 20000
 --- (2026-12-08). 50 km at 220 m/s is close to four minutes; a B-1B climbed some 5 800 m in 2 min 20 (2026-12-08).
 veafCampaignOps.CLIMB_DISTANCE = 50000
 
+--- The DCS airbases a bomber type is known to taxi on from a runway start, by theatre and type
+--- (FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK 02). A raid of a type listed for the mission's theatre leaves from the nearest of
+--- them in reach, else starts in the air over its field: on
+--- 2026-12-10 a B-1B spawned `From Runway` at Hatay never moved (`No path found … width=41.670 m` in `dcs.log`, its
+--- wingspan). The B-1B took off from Akrotiri (2026-12-08, `runway-starts-wait-their-turn`) and from Gaziantep (the bought
+--- raids of FIX-CAMPAIGN-RAID-EFFECTIVENESS, 2026-12-08); no other field is measured yet. A type not listed leaves
+--- from the nearest field, on its runway, and so does every bomber on a theatre not listed: a raid starts in the air
+--- only where a field is measured to fail.
+veafCampaignOps.BOMBER_RUNWAY_FIELDS = { Syria = { ["B-1B"] = { "Akrotiri", "Gaziantep" } } }
+
+--- How far from its target a field the bomber can taxi on is still chosen, in metres: a quarter of what it flies in
+--- `RAID_TIMEOUT`, so that the way there and back takes half of it, the take-off, the climb and a hold the rest.
+veafCampaignOps.BOMBER_FIELD_REACH = veafCampaignOps.RAID_TIMEOUT * veafCampaignOps.BOMBER_SPEED / 4
+
 --- How far below its cruise altitude a raid's flight may still be and hold, in metres: a flight still climbing
 --- out of its field does not hold (2026-11-16: with the hold over the field, both pushed straight after take-off).
 veafCampaignOps.HOLD_ALTITUDE_SLACK = 1000
@@ -227,6 +245,13 @@ veafCampaignOps.GUIDED_ARM_MARGIN = 1000
 --- Seconds between two looks at a bomb in flight, and the longest it is followed.
 veafCampaignOps.BOMB_TRACK_STEP = 0.5
 veafCampaignOps.BOMB_TRACK_MAX = 120
+
+--- Seconds after its last release during which a campaign bomber and its bombs are logged every second
+--- (FIX-CAMPAIGN-BOMBER-OWN-BOMB): a B-1B was hit by its own GBU-38 6 s after its first releases (2026-12-08), and
+--- what it and its bombs did in between was not recorded.
+veafCampaignOps.RELEASE_TRACK_SECONDS = 15
+--- The release tracks running, by the bomber's unit name.
+veafCampaignOps.releaseTracks = {}
 --- Metres: a weapon that ends nearer than this to a campaign target is said to have ended on it.
 veafCampaignOps.IMPACT_TARGET_RADIUS = 300
 --- Seconds after a weapon ends before the life of the targets around it is read: DCS applies a blast's damage a moment
@@ -263,6 +288,12 @@ veafCampaignOps.raidSerial = veafCampaignOps.raidSerial or 0
 --- The supply helicopters sent, and the flights launched: records the self-check counts.
 veafCampaignOps.helicopters = {}
 veafCampaignOps.flights = {}
+
+--- What the automatic sorties of each side spent, `{ at, points }`, for their budget per hour (`autoBudgetLeft`).
+veafCampaignOps.autoSpent = {}
+
+--- The base each side concentrates its defence on while it is short of air, by side (FEAT-CAMPAIGN-AIR-ECONOMY 05).
+veafCampaignOps.concentration = {}
 
 --- The bomber raids: `{ name, escort, sead, side, target, purchased, startedAt, hold, done, outcome }`.
 veafCampaignOps.raids = {}
@@ -455,10 +486,62 @@ end
 --- The fields that kept a flight on the ground, by zone name: the time until which they send no aeroplane.
 veafCampaignOps.groundedFields = {}
 
---- The longest runway of a zone's airfield, in metres, as DCS gives it (`Airbase:getRunways`); nil when unknown.
+--- The longest runway of each airfield measured so far, in metres, by airbase name (`runwayLength`).
+veafCampaignOps.runwayLengths = {}
+
+--- `Term_Type` of a spawn point on a runway, not a parking stand: DCS puts one at each end of every runway.
+local RUNWAY_SPAWN_POINT = 16
+--- A spawn point counts as on a runway's centreline within this, in metres…
+local SPAWN_AXIS_TOLERANCE = 30
+--- …and pairs with one on the other side of the runway's centre when their distances to it differ by less than this.
+local SPAWN_PAIR_TOLERANCE = 15
+
+--- A runway's length measured between the spawn points DCS puts at both of its ends, as the build's airfield
+--- diagrams measure it (`veaf_build/dcs_data/airfield_diagrams.py`, `_fit_to_spawn_points`).
+--- @param runway table a `getRunways()` element: its course and position are its own
+--- @param spawns table the field's runway spawn points, `{x, z}`
+--- @return number|nil metres; nil when its ends are not found
+local function spawnPointLength(runway, spawns)
+  if not (runway.course and runway.position) then
+    return nil
+  end
+  local heading = -runway.course
+  local alongX, alongZ = math.cos(heading), math.sin(heading)
+  local offsets = {}
+  for _, spawn in ipairs(spawns) do
+    local dx, dz = spawn.x - runway.position.x, spawn.z - runway.position.z
+    if math.abs(-dx * alongZ + dz * alongX) <= SPAWN_AXIS_TOLERANCE then
+      table.insert(offsets, dx * alongX + dz * alongZ)
+    end
+  end
+  local length = nil
+  for _, a in ipairs(offsets) do
+    for _, b in ipairs(offsets) do
+      if a > 0 and b < 0 and math.abs(a + b) <= SPAWN_PAIR_TOLERANCE then
+        length = math.max(length or 0, a - b)
+      end
+    end
+  end
+  if not length and #offsets == 2 then
+    length = math.abs(offsets[1] - offsets[2])
+  end
+  return length
+end
+
+--- The longest runway of a zone's airfield, in metres; nil when unknown.
+--- At a field with several runways, `Airbase:getRunways()` gives element k the length of runway ceil(k / 2), so
+--- some runways' lengths are never given (known limitation `getrunways-mixup`: Ben Gurion's 2973 m runway comes
+--- out as 2696 m). Each runway is measured between the spawn points at its ends, as the build does; failing
+--- them, its own element's length counts.
+--- A runway never changes, and `canTakeOffFrom` runs over every zone: measured once per airfield
+--- (`veafCampaignOps.runwayLengths`, by airbase name), `getParking` is not called again.
 --- @param zone table
 --- @return number|nil
 function veafCampaignOps.runwayLength(zone)
+  local known = zone.entry.airbase and veafCampaignOps.runwayLengths[zone.entry.airbase]
+  if known then
+    return known
+  end
   local airbase = zone.entry.airbase and Airbase.getByName(zone.entry.airbase)
   if not (airbase and airbase.getRunways) then
     return nil
@@ -467,18 +550,49 @@ function veafCampaignOps.runwayLength(zone)
   if not ok or type(runways) ~= "table" then
     return nil
   end
+  local spawns = {}
+  local okParking, parking = pcall(function()
+    return airbase.getParking and airbase:getParking()
+  end)
+  for _, stand in ipairs(okParking and type(parking) == "table" and parking or {}) do
+    if stand.Term_Type == RUNWAY_SPAWN_POINT and stand.vTerminalPos then
+      table.insert(spawns, { x = stand.vTerminalPos.x, z = stand.vTerminalPos.z })
+    end
+  end
   local longest = nil
-  for _, runway in pairs(runways) do
-    local length = type(runway) == "table" and tonumber(runway.length)
+  for k, runway in ipairs(runways) do
+    local own = runways[2 * k - 1]
+    local length = type(runway) == "table" and spawnPointLength(runway, spawns) or type(own) == "table" and tonumber(own.length)
     if length then
       longest = math.max(longest or 0, length)
     end
   end
+  veafCampaignOps.runwayLengths[zone.entry.airbase] = longest
   return longest
 end
 
+--- How far from an airfield zone's centre the nearest flying player of the other side is, when within
+--- `TAKEOFF_CLEAR_RANGE` of it; nil when none is.
+--- @param side string the side whose aeroplanes would take off
+--- @param zone table the airfield zone
+--- @return number|nil metres
+function veafCampaignOps.playerOverhead(side, zone)
+  local center, nearest = zone:getCenter(), nil
+  for _, unit in ipairs(coalition.getPlayers(veafCampaign.SIDES[veafCampaign.enemyOf(side)]) or {}) do
+    if unit:isExist() and unit:inAir() then
+      local d = distance2d(center, unit:getPoint())
+      if d <= veafCampaignOps.TAKEOFF_CLEAR_RANGE and (not nearest or d < nearest) then
+        nearest = d
+      end
+    end
+  end
+  return nearest
+end
+
 --- Whether the side's aeroplanes may take off from an airfield zone: a runway long enough
---- (`min_runway_length`), no flight kept on the ground there lately (`grounded_seconds`), and no enemy air defence
+--- (`min_runway_length`), no player of the other side flying over it (`TAKEOFF_CLEAR_RANGE`: the MiG-29 that
+--- spawned under Rex's nose on 2026-12-12, so another field launches them), no flight kept on the ground there
+--- lately (`grounded_seconds`), and no enemy air defence
 --- covering it. A SEAD flight takes off all the same: putting that defence out is its job, and what it destroys
 --- frees the field for the strikes (David, 2026-11-16). A field refused is logged with its reason.
 --- @param side string
@@ -493,6 +607,19 @@ function veafCampaignOps.canTakeOffFrom(side, zone, role)
   local grounded = veafCampaignOps.groundedFields[zone.name]
   if grounded and grounded > timer.getTime() then
     veafCampaign.debugOnce(key, "grounded", "DECISION", "nothing of %s takes off from [%s]: a flight stayed on its ground", side, zone.name)
+    return false
+  end
+  local overhead = veafCampaignOps.playerOverhead(side, zone)
+  if overhead then
+    veafCampaign.debugOnce(
+      key,
+      "overhead",
+      "DECISION",
+      "nothing of %s takes off from [%s]: a player of the other side flies %d km from it",
+      side,
+      zone.name,
+      math.floor(overhead / 1000)
+    )
     return false
   end
   local length = veafCampaignOps.runwayLength(zone)
@@ -680,11 +807,56 @@ function veafCampaignOps.landingSpot(zone)
   return center
 end
 
+--- How far from its start a bought helicopter may be lost and still give its credits back: one lost before it got
+--- away never began its job, as a bought flight that never took off (FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK 01). On
+--- 2026-12-12 a bought capture UH-1H aborted 5 s after its take-off at Jisr al-Shughur, no shot and no hit seen, and its
+--- 250 credits were lost (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 01). One lost farther, to the enemy or not, gives nothing.
+veafCampaignOps.HELICOPTER_REFUND_RADIUS = 5000
+
+--- Give a bought helicopter's credits back when it ended without its job and never got farther than
+--- `HELICOPTER_REFUND_RADIUS` from its start. The farthest point seen counts, not the last: one that flew out and
+--- came back to its start, or was shot down on its way back, gives nothing. A record never seen alive gives nothing
+--- either: DCS may not answer a group just spawned by its name yet, and that one may still fly and capture.
+local function refundIfLostAtStart(record)
+  if not (record.purchase and record.farthest and veafCampaignEconomy and veafCampaignEconomy.refund) then
+    return
+  end
+  if record.outcome == "delivered" or record.outcome == "captured" or record.outcome == "aborted" then
+    return
+  end
+  if record.farthest > veafCampaignOps.HELICOPTER_REFUND_RADIUS then
+    return
+  end
+  veafCampaignEconomy.refund(record.purchase, record.from, "campaign.shop.refund_lost_at_start")
+end
+
+--- What DCS still answers of a helicopter the follower takes for lost, for the log: on 2026-12-12 the UH-1H said "gone,
+--- the group no longer exists" had its crew bail out 6 s later and crashed 2 minutes later.
+local function lostState(record)
+  local ok, state = pcall(function()
+    local group = Group.getByName(record.name)
+    local units = group and group:isExist() and group:getUnits()
+    local unit = type(units) == "table" and units[1]
+    if not (unit and unit:isExist()) then
+      return "no unit of it left in the world"
+    end
+    local point = unit:getPoint()
+    return string.format(
+      "unit still in the world, life %s, %s, %d km from its start",
+      tostring(unit:getLife()),
+      unit:inAir() and "in the air" or "on the ground",
+      record.start and math.floor(distance2d(point, record.start) / 1000) or -1
+    )
+  end)
+  return ok and state or "no unit of it left in the world"
+end
+
 --- Close a helicopter's record, and take the helicopter away.
 local function finish(record, outcome)
   record.done, record.outcome = true, outcome
   destroyGroup(record.name)
   veafCampaignOps.rememberHelicopter(record)
+  refundIfLostAtStart(record)
   if outcome == "failed" then
     veafCampaignOps.counters.helicoptersFailed = veafCampaignOps.counters.helicoptersFailed + 1
   end
@@ -713,11 +885,15 @@ function veafCampaignOps.followHelicopter(record, now)
     veafCampaignOps.counters.helicoptersFailed = veafCampaignOps.counters.helicoptersFailed + 1
     veafCampaignOps.rememberHelicopter(record)
     if record.outcome == "destroyed" then
-      logger():info("supply helicopter [%s] to [%s] destroyed", record.name, record.to)
+      logger():info("supply helicopter [%s] to [%s] destroyed: %s", record.name, record.to, lostState(record))
     else
-      logger():info("supply helicopter [%s] to [%s] gone: the group no longer exists and no death of it was seen", record.name, record.to)
+      logger():info("supply helicopter [%s] to [%s] gone, no death of it seen: %s", record.name, record.to, lostState(record))
     end
+    refundIfLostAtStart(record)
     return
+  end
+  if record.start then
+    record.farthest = math.max(record.farthest or 0, distance2d(unit:getPoint(), record.start))
   end
   local inAir = unit:inAir()
   local landedHere = not inAir and distance2d(unit:getPoint(), target:getCenter()) <= (target.entry.radius or 2000)
@@ -831,8 +1007,9 @@ function veafCampaignOps.flightPrice(side, role)
   return aircraft and aircraft.count * veafCampaign.unitPrice(aircraft.type) or 0
 end
 
---- Fly a sortie of the AI if its side can pay it and keep its reserve (ticket 12): `launch` is called only
---- then, and what it sent is paid.
+--- Fly a sortie of the AI if its side can pay it from its air stock and keep its reserve (ticket 12,
+--- FEAT-CAMPAIGN-AIR-ECONOMY: everything the AI flies, aeroplanes and helicopters, is paid from the air stock):
+--- `launch` is called only then, and what it sent is paid.
 --- @param side string
 --- @param price number points
 --- @param what string for the log
@@ -840,9 +1017,9 @@ end
 --- @param kind string|nil what for, for the session's books: `flight` when nil, `helicopter`
 --- @return any what `launch` returned, or nil
 function veafCampaignOps.paidSortie(side, price, what, launch, kind)
-  local stock = veafCampaignLogistics and veafCampaignLogistics.active and veafCampaignLogistics.stock(side)
+  local stock = veafCampaignLogistics and veafCampaignLogistics.active and veafCampaignLogistics.stock(side, "air")
   local key = "unpaid " .. side .. " " .. what
-  if not veafCampaign.canPay(side, price) then
+  if not veafCampaign.canPay(side, price, nil, "air") then
     veafCampaignOps.counters.unpaid = veafCampaignOps.counters.unpaid + 1
     -- said once until it is paid: the refusal is re-examined at every beat (2026-11-16, 50 times in 9 min)
     if veafCampaign.toldOnce[key] == nil then
@@ -852,7 +1029,7 @@ function veafCampaignOps.paidSortie(side, price, what, launch, kind)
       key,
       "unpaid",
       "DECISION",
-      "%s does not send %s: costs %d, stock %s",
+      "%s does not send %s: costs %d, air stock %s",
       side,
       what,
       price,
@@ -863,10 +1040,10 @@ function veafCampaignOps.paidSortie(side, price, what, launch, kind)
   veafCampaign.forgetTold(key)
   local sent = launch()
   if sent then
-    veafCampaign.pay(side, price, "partial", what, kind or "flight")
+    veafCampaign.pay(side, price, "partial", what, kind or "flight", "air")
     veafCampaign.debug(
       "DECISION",
-      "%s sends %s [%s] for %d points (stock was %s)",
+      "%s sends %s [%s] for %d points (air stock was %s)",
       side,
       what,
       tostring(type(sent) == "table" and (sent.name or sent.groupName) or sent),
@@ -879,14 +1056,33 @@ function veafCampaignOps.paidSortie(side, price, what, launch, kind)
   return sent
 end
 
+--- End the raid a grounded bomber belonged to, and take its other flights away with it.
+local function endGroundedRaid(bomberName)
+  for _, raid in ipairs(veafCampaignOps.raids) do
+    if raid.name == bomberName and not raid.done then
+      raid.done, raid.outcome = true, "grounded"
+      -- one by one: a SEAD still waiting for its zone leaves a nil that `ipairs` would stop at, sparing the BARCAP
+      for _, key in ipairs({ "escort", "sead", "barcap" }) do
+        if raid[key] then
+          destroyGroup(raid[key])
+        end
+      end
+      veafCampaign.debug("FLIGHT", "raid on [%s] ends: grounded", raid.target)
+    end
+  end
+end
+
 --- Take away the flights that never took off: still on the ground `takeoff_timeout` after their spawn, they are
---- destroyed, their price goes back to the AI's stock, and their field sends no aeroplane for `grounded_seconds`
---- (FIX-CAMPAIGN-SECOND-SERVER-FLIGHT 01: about 880 points of red's stock sat on Taftanaz's strip for an hour).
+--- destroyed and their field sends no aeroplane for `grounded_seconds` (FIX-CAMPAIGN-SECOND-SERVER-FLIGHT 01: about
+--- 880 points of red's stock sat on Taftanaz's strip for an hour). An AI flight's price goes back to its side's
+--- stock; the flight a purchase put in the world at once (a raid's bomber, a CAP, a strike) gives the purchase's
+--- credits back and ends its raid (FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK 01: a bought B-1B sat on Hatay's ground for good on
+--- 2026-12-10, its 600 credits lost). The flights a bought raid sends later (escort, SEAD, BARCAP) carry no purchase:
+--- stuck, they are taken away with nothing back, their bomber gone on without them.
 --- @param now number the mission time
 function veafCampaignOps.followFlights(now)
   for _, flight in ipairs(veafCampaignOps.flights) do
-    -- the AI's flights only: a flight the players bought is theirs to wait for, paid in credits
-    if flight.onGround and not flight.airborne and not flight.done and flight.side ~= veafCampaign.playerSide() then
+    if flight.onGround and not flight.airborne and not flight.done then
       local unit = liveUnit(flight.name)
       if unit and unit:inAir() then
         flight.airborne = true
@@ -894,20 +1090,28 @@ function veafCampaignOps.followFlights(now)
         flight.done, flight.outcome = true, "grounded"
         destroyGroup(flight.name)
         veafCampaignOps.groundedFields[flight.origin] = now + veafCampaign.setting("grounded_seconds")
-        local refund = 0
-        if veafCampaignLogistics and veafCampaignLogistics.active then
+        local refund, currency = 0, "point(s)"
+        if flight.purchase then
+          refund, currency = veafCampaignEconomy.refund(flight.purchase, flight.origin), "credit(s)"
+          endGroundedRaid(flight.name)
+        elseif
+          (flight.side ~= veafCampaign.playerSide() or flight.fromStock)
+          and veafCampaignLogistics
+          and veafCampaignLogistics.active
+        then
           refund = flight.price or 0
-          veafCampaignLogistics.credit(flight.side, refund, "refund")
+          veafCampaignLogistics.credit(flight.side, refund, "refund", "air")
         end
         veafCampaignOps.counters.grounded = veafCampaignOps.counters.grounded + 1
         logger():info(
-          "%s %s flight [%s] never took off from [%s] in %d s: taken away, %d point(s) back; no aeroplane leaves [%s] for %d s",
+          "%s %s flight [%s] never took off from [%s] in %d s: taken away, %d %s back; no aeroplane leaves [%s] for %d s",
           flight.side,
           tostring(flight.role),
           flight.name,
           flight.origin,
           math.floor(now - flight.spawnedAt),
           refund,
+          currency,
           flight.origin,
           veafCampaign.setting("grounded_seconds")
         )
@@ -963,17 +1167,56 @@ function veafCampaignOps.wantedCaps()
   return math.max(1, math.min(wanted, veafCampaign.setting("air", "max_flights")))
 end
 
+--- The aircraft of a group that are in the air.
+local function airborneUnits(groupName)
+  local group = Group.getByName(groupName)
+  local units = {}
+  for _, unit in ipairs(group and group:isExist() and group:getUnits() or {}) do
+    if unit and unit:isExist() and unit:inAir() then
+      table.insert(units, unit)
+    end
+  end
+  return units
+end
+
+--- The other side's fighters in the air: its players' (`isFighter`) and, for the players' side, the aircraft of the
+--- enemy's CAP and sweeps too, which no player flies (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 07).
+--- @param side string the side they are the enemies of
+--- @return table DCS units
+function veafCampaignOps.enemyFighters(side)
+  local enemy = veafCampaign.enemyOf(side)
+  local fighters = {}
+  for _, unit in ipairs(coalition.getPlayers(veafCampaign.SIDES[enemy]) or {}) do
+    if veafCampaignOps.isFighter(unit) then
+      table.insert(fighters, unit)
+    end
+  end
+  if side == veafCampaign.playerSide() then
+    for _, flight in ipairs(veafCampaignOps.flights) do
+      if flight.side == enemy and (flight.role == "cap" or flight.role == "sweep") and not flight.done then
+        for _, unit in ipairs(airborneUnits(flight.name)) do
+          table.insert(fighters, unit)
+        end
+      end
+    end
+  end
+  return fighters
+end
+
 --- The front zones a side's CAP may cover, the nearest to the other side's fighters first (helicopters and
---- attack airplanes do not count); in the order of `frontZones` when no fighter is up.
+--- attack airplanes do not count); in the order of `frontZones` when no fighter is up. A side that concentrates its
+--- defence covers its priority base only (FEAT-CAMPAIGN-AIR-ECONOMY 05).
 --- @param side string
 --- @return table zones
 function veafCampaignOps.capZones(side)
+  local base = veafCampaignOps.priorityBase(side)
+  if base and veafCampaign.zones[base] then
+    return { veafCampaign.zones[base] }
+  end
   local front = veafCampaignOps.frontZones(side)
   local fighters = {}
-  for _, unit in ipairs(coalition.getPlayers(veafCampaign.SIDES[veafCampaign.enemyOf(side)]) or {}) do
-    if veafCampaignOps.isFighter(unit) then
-      table.insert(fighters, unit:getPoint())
-    end
+  for _, unit in ipairs(veafCampaignOps.enemyFighters(side)) do
+    table.insert(fighters, unit:getPoint())
   end
   local distance = {}
   for index, zone in ipairs(front) do
@@ -1367,7 +1610,7 @@ function veafCampaignOps.spawnFlight(side, aircraftRole, origin, roleName, param
       type = aircraft.type,
       name = string.format("%s #%d", name, index),
       heading = 0,
-      skill = "High",
+      skill = veafCampaign.setting("air", "skill"),
       payload = veaf.deepCopy(aircraft.payload),
     })
   end
@@ -1501,9 +1744,188 @@ function veafCampaignOps.barcapStation(side, zone)
   return station, origin, distance, reach, measured
 end
 
---- Keep the enemy's CAP up, over the front zone nearest the players.
+--- The automatic CAP of the players' side now in the air (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 07): not the ones the
+--- players bought.
+--- @param side string
+--- @return number
+function veafCampaignOps.friendlyCapsUp(side)
+  veafCampaignOps.flightsUp(side, "cap") -- marks the ended ones done
+  local count = 0
+  for _, flight in ipairs(veafCampaignOps.flights) do
+    if flight.auto and flight.side == side and not flight.done then
+      count = count + 1
+    end
+  end
+  return count
+end
+
+--- How many automatic CAP the players' side keeps up: one while an enemy fighter flies, none when it is not listed in
+--- `cap` (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 07). One at a time, as the PRD's constraint on every automatic sortie asks.
+--- @param side string the players' side
+--- @return number
+function veafCampaignOps.wantedFriendlyCaps(side)
+  if not veafCampaign.sideListed("cap", side) then
+    return 0
+  end
+  return #veafCampaignOps.enemyFighters(side) > 0 and 1 or 0
+end
+
+--- Judge the automatic CAP that ended (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12, constraint on every automatic sortie): one
+--- that shot something down clears its zone's failures; one destroyed, or never off the ground, with no kill, is a
+--- failure (`veafCampaign.recordFailure`), and two in a row give its zone up for `route_failure_seconds`. One gone home
+--- with no loss counts for nothing.
+--- @param side string
+function veafCampaignOps.reviewFriendlyCaps(side)
+  for _, flight in ipairs(veafCampaignOps.flights) do
+    if flight.auto and flight.side == side and flight.done and not flight.reviewed then
+      flight.reviewed = true
+      if (flight.kills or 0) > 0 then
+        veafCampaign.recordSuccess("cap", side, flight.capZone)
+      elseif veafCampaignOps.deaths[flight.name] or flight.outcome == "grounded" then
+        veafCampaign.recordFailure("cap", side, flight.origin, flight.capZone, flight.outcome or "lost with no kill")
+      end
+    end
+  end
+end
+
+--- What a side's automatic sorties may still spend this hour, in points (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12, a budget
+--- per hour): `resources.auto_share` percent of its air stock as it stood before the past hour's sorties and of an hour of
+--- its air production, less what they spent. Unbounded when nothing counts the stock. The hour of production counts since
+--- FEAT-CAMPAIGN-AIR-ECONOMY: the air stock stays under its ceiling, and a quarter of it alone did not pay one CAP.
+--- @param side string
+--- @param now number the mission time
+--- @return number points
+function veafCampaignOps.autoBudgetLeft(side, now)
+  if not (veafCampaignLogistics and veafCampaignLogistics.active) then
+    return math.huge
+  end
+  local spent, kept = 0, {}
+  for _, entry in ipairs(veafCampaignOps.autoSpent[side] or {}) do
+    if now - entry.at < 3600 then
+      spent = spent + entry.points
+      table.insert(kept, entry)
+    end
+  end
+  veafCampaignOps.autoSpent[side] = kept
+  local share = veafCampaign.setting("resources", "auto_share") / 100
+  local hour = veafCampaignLogistics.productionPerHour(side, "air")
+  return share * (veafCampaignLogistics.stock(side, "air") + spent + hour) - spent
+end
+
+--- The base a side concentrates its defence on, while it does (FEAT-CAMPAIGN-AIR-ECONOMY 05), or nil.
+--- @param side string
+--- @return string|nil the zone's name
+function veafCampaignOps.priorityBase(side)
+  return veafCampaignOps.concentration and veafCampaignOps.concentration[side] or nil
+end
+
+--- How far a zone stands from the front: the distance to the nearest zone the side does not hold.
+local function distanceToFront(side, zone)
+  local best = math.huge
+  for _, other in ipairs(veafCampaign.zoneList) do
+    if other.placed and other.entry.owner ~= side and other.entry.owner ~= "neutral" then
+      best = math.min(best, distance2d(zone:getCenter(), other:getCenter()))
+    end
+  end
+  return best
+end
+
+--- The base a side short of air concentrates on: its airbase with the most air production left, the one nearest the
+--- front on a tie (FEAT-CAMPAIGN-AIR-ECONOMY 05, a rule with no setting, so that a player can read it on the SITAC).
+--- @param side string
+--- @return table|nil the zone
+function veafCampaignOps.choosePriorityBase(side)
+  local best, bestMade, bestDistance
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    if zone.placed and zone.entry.owner == side and zone.entry.airbase then
+      local made = veafCampaignLogistics.zoneProductionPerHour(side, zone, "air")
+      local distance = distanceToFront(side, zone)
+      if not best or made > bestMade or (made == bestMade and distance < bestDistance) then
+        best, bestMade, bestDistance = zone, made, distance
+      end
+    end
+  end
+  return best
+end
+
+--- How many CAP a side keeps up, for the concentration: the enemy's sized on the players, the players' side's
+--- automatic one; at least one, so that a side short of air does not leave its concentration while nobody flies.
+--- The air ceiling holds them too, or a side could never leave its concentration.
+function veafCampaignOps.capsToPay(side)
+  local wanted = side == veafCampaign.playerSide() and veafCampaignOps.wantedFriendlyCaps(side) or veafCampaignOps.wantedCaps()
+  return math.max(1, wanted)
+end
+
+--- Decide whether a side concentrates its defence (FEAT-CAMPAIGN-AIR-ECONOMY 05): it starts when the CAP it keeps up
+--- cost more than what its air stock can pay — above `resources.reserve`, which a sortie keeps — and
+--- `air.concentrate_horizon_minutes` of its air production, and stops when its air stock alone pays them above the
+--- reserve — the gap between the two keeps it from flickering. The reserve counts since ticket 07's simulation: a sortie
+--- never takes the stock under it, so a rule on the bare stock almost never started. Its priority base
+--- stays the same while it lasts, unless the side loses it. Said in dcs.log, `[CAMPAIGN DECISION]`, when it changes.
+--- @param side string
+--- @return string|nil the priority base's name while it concentrates
+function veafCampaignOps.reviewConcentration(side)
+  veafCampaignOps.concentration = veafCampaignOps.concentration or {}
+  if not (veafCampaignLogistics and veafCampaignLogistics.active) then
+    veafCampaignOps.concentration[side] = nil
+    return nil
+  end
+  local price = veafCampaignOps.capsToPay(side) * veafCampaignOps.flightPrice(side, "cap")
+  local stock = veafCampaignLogistics.stock(side, "air")
+  local perHour = veafCampaignLogistics.productionPerHour(side, "air")
+  local horizon = veafCampaign.sideSetting("air", "concentrate_horizon_minutes", side) * perHour / 60
+  local current = veafCampaignOps.concentration[side]
+  local held = current and veafCampaign.zones[current] and veafCampaign.zones[current].entry.owner == side
+  local short
+  if current then
+    short = stock < price + veafCampaign.setting("resources", "reserve")
+  else
+    short = price > stock - veafCampaign.setting("resources", "reserve") + horizon
+  end
+  local base = nil
+  if short then
+    base = held and current or nil
+    if not base then
+      local chosen = veafCampaignOps.choosePriorityBase(side)
+      base = chosen and chosen.name or nil
+    end
+  end
+  if base ~= current then
+    if base then
+      logger():info(
+        "[CAMPAIGN DECISION] %s concentrates its defence on [%s]: its CAP cost %d, its air stock is %d and it makes %d an hour",
+        side,
+        base,
+        price,
+        math.floor(stock),
+        math.floor(perHour)
+      )
+    else
+      logger():info(
+        "[CAMPAIGN DECISION] %s no longer concentrates its defence%s: its CAP cost %d, its air stock is %d",
+        side,
+        current and (" on [" .. current .. "]") or "",
+        price,
+        math.floor(stock)
+      )
+    end
+  end
+  veafCampaignOps.concentration[side] = base
+  return base
+end
+
+--- Keep a side's CAP up, over the front zone nearest the other side's fighters: the enemy's, sized on the players; the
+--- players' side's when `cap` lists it, one while an enemy fighter flies, paid from its stock within its budget per hour
+--- (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 07).
 function veafCampaignOps.maintainCaps(side)
-  local missing = veafCampaignOps.wantedCaps() - veafCampaignOps.flightsUp(side, "cap")
+  local friendly = side == veafCampaign.playerSide()
+  local missing
+  if friendly then
+    missing = veafCampaignOps.wantedFriendlyCaps(side) - veafCampaignOps.friendlyCapsUp(side)
+    veafCampaignOps.reviewFriendlyCaps(side)
+  else
+    missing = veafCampaignOps.wantedCaps() - veafCampaignOps.flightsUp(side, "cap")
+  end
   if missing <= 0 or veafCampaignOps.flightsUp(side) >= veafCampaign.setting("air", "max_flights") then
     return
   end
@@ -1516,7 +1938,8 @@ function veafCampaignOps.maintainCaps(side)
       candidateOrigin = candidate
     end
     local candidateRadius, candidateLimit, squeezed = veafCampaignOps.capRadius(side, candidate)
-    if candidateOrigin and not squeezed then
+    local givenUp = friendly and veafCampaign.givenUp("cap", side, candidate.name)
+    if candidateOrigin and not squeezed and not givenUp then
       zone, origin, radius, limit = candidate, candidateOrigin, candidateRadius, candidateLimit
       break
     end
@@ -1554,7 +1977,27 @@ function veafCampaignOps.maintainCaps(side)
     math.floor(radius / 1000),
     limit and (", short of the air defence of [" .. limit .. "]") or ""
   )
-  local sent = veafCampaignOps.paidSortie(side, veafCampaignOps.flightPrice(side, "cap"), "a CAP", function()
+  local price = veafCampaignOps.flightPrice(side, "cap")
+  local now = timer.getTime()
+  if friendly then
+    local left = veafCampaignOps.autoBudgetLeft(side, now)
+    if price > left then
+      local key = "budget cap " .. side
+      if veafCampaign.toldOnce[key] == nil then
+        veafCampaign.toldOnce[key] = true
+        logger():info(
+          "%s sends no CAP: its automatic sorties spent their %d%% of the stock this hour (%d points left, a CAP costs %d)",
+          side,
+          veafCampaign.setting("resources", "auto_share"),
+          math.max(0, math.floor(left)),
+          price
+        )
+      end
+      return
+    end
+    veafCampaign.forgetTold("budget cap " .. side)
+  end
+  local sent = veafCampaignOps.paidSortie(side, price, "a CAP", function()
     local spawned = veafCampaignOps.spawnFlight(
       side,
       "cap",
@@ -1572,7 +2015,34 @@ function veafCampaignOps.maintainCaps(side)
   end)
   if sent then
     veafCampaign.forgetTold("cap " .. side) -- the next CAP is news again
+    if friendly then
+      veafCampaignOps.friendlyCapSent(side, sent, zone, origin, radius, price, now)
+    end
   end
+end
+
+--- Mark the automatic CAP of the players' side just sent, book its price against the hour's budget and tell the
+--- players where it holds (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 07).
+--- @param side string
+--- @param name string the group's name
+--- @param zone table the zone it covers
+--- @param origin table the airfield zone it left
+--- @param radius number metres
+--- @param price number points
+--- @param now number the mission time
+function veafCampaignOps.friendlyCapSent(side, name, zone, origin, radius, price, now)
+  local flight = veafCampaignOps.flightOf(name)
+  if flight then
+    flight.auto, flight.fromStock, flight.capZone = true, true, zone.name
+  end
+  veafCampaignOps.autoSpent[side] = veafCampaignOps.autoSpent[side] or {}
+  table.insert(veafCampaignOps.autoSpent[side], { at = now, points = price })
+  local aircraft = veafCampaignOps.aircraft(side, "cap")
+  veafCampaign.announce(
+    side,
+    side,
+    veaf.t("campaign.friendly_cap", aircraft.count, aircraft.type, origin.name, zone.name, math.floor(radius / 1000))
+  )
 end
 
 --- How far a side's CAP over its zone may look: `CAP_RADIUS`, cut short of every enemy zone's air defence by
@@ -1624,28 +2094,30 @@ local function underEnemyDefence(side, point)
   return false
 end
 
---- The aircraft of a group that are in the air.
-local function airborneUnits(groupName)
-  local group = Group.getByName(groupName)
-  local units = {}
-  for _, unit in ipairs(group and group:isExist() and group:getUnits() or {}) do
-    if unit and unit:isExist() and unit:inAir() then
-      table.insert(units, unit)
-    end
-  end
-  return units
-end
-
 --- Send each CAP at the nearest player within reach of its zone, and let it go when he leaves it
 --- (FEAT-CAMPAIGN-AIR-THREAT 01): a CAP only flew its race-track and engaged what its watchdog found in the radius.
 --- The players it goes for are the ones it engages (`capEngages`) and not under the air defence of their side.
+--- For the players' side, only its automatic CAP, and at the enemy's AI fighters (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12
+--- 07): a CAP or BARCAP the players bought, or their helicopter's escort, keeps its job.
 --- @param side string the side whose CAP it is
 --- @param now number the mission time
 function veafCampaignOps.commitCaps(side, now)
   local players = coalition.getPlayers(veafCampaign.SIDES[veafCampaign.enemyOf(side)]) or {}
+  local friendly = side == veafCampaign.playerSide()
+  if friendly then
+    -- the friendly CAP (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 07): no player flies the enemy's fighters
+    players = veafCampaignOps.enemyFighters(side)
+  end
   for _, flight in ipairs(veafCampaignOps.flights) do
     -- not a raid's BARCAP: it holds its station for its bombers
-    if flight.side == side and flight.role == "cap" and flight.zone and not flight.package and not flight.done then
+    if
+      flight.side == side
+      and flight.role == "cap"
+      and flight.zone
+      and not flight.package
+      and not flight.done
+      and (flight.auto or not friendly)
+    then
       local units = airborneUnits(flight.name)
       local candidates = {}
       for _, player in ipairs(#units > 0 and players or {}) do
@@ -1742,7 +2214,7 @@ function veafCampaignOps.launchSweep(side, now)
     return
   end
   veafCampaignOps.nextSweepCheck[side] = now + veafCampaignOps.SWEEP_CHECK_SECONDS
-  if not veafCampaignOps.aircraft(side, "sweep") then
+  if not veafCampaignOps.aircraft(side, "sweep") or veafCampaignOps.priorityBase(side) then
     return
   end
   local roll, chance = math.random(100), veafCampaign.setting("air", "sweep_chance")
@@ -1784,6 +2256,10 @@ function veafCampaignOps.launchStrike(side, now)
     return
   end
   veafCampaignOps.nextStrike[side] = now + veafCampaign.setting("air", "strike_seconds")
+  if veafCampaignOps.priorityBase(side) then
+    veafCampaign.debug("DECISION", "%s sends no strike: its air stock goes to its defence", side)
+    return
+  end
   if veafCampaignOps.flightsUp(side) >= veafCampaign.setting("air", "max_flights") then
     veafCampaign.debug("DECISION", "%s sends no strike: %d flights up, the most it flies", side, veafCampaignOps.flightsUp(side))
     return
@@ -2013,20 +2489,45 @@ end
 
 --- Where a raid leaves from: the side's airfield zone nearest the target that is at least
 --- `bombers.min_distance` from it, so that the defenders have the time to intercept, and that no enemy air
---- defence covers (`canTakeOffFrom`).
+--- defence covers (`canTakeOffFrom`). For a bomber type `BOMBER_RUNWAY_FIELDS` lists on the mission's theatre, the
+--- nearest such field it is known to taxi on, within `BOMBER_FIELD_REACH` unless it is the nearest field anyway; with
+--- none, the nearest field, the bomber starting in the air over it.
 --- @return table|nil the zone
+--- @return boolean true when the bomber starts in the air over it
 function veafCampaignOps.raidOrigin(side, target)
-  local best, bestDistance = nil, nil
+  local bomber = veafCampaignOps.aircraft(side, "bomber")
+  local theatre = env.mission and veafCampaignOps.BOMBER_RUNWAY_FIELDS[env.mission.theatre]
+  local fields = bomber and theatre and theatre[bomber.type]
+  local fits = {}
+  for _, name in ipairs(fields or {}) do
+    fits[name] = true
+  end
+  local best, bestDistance, fitting, fittingDistance = nil, nil, nil, nil
   local minimum = veafCampaign.setting("bombers", "min_distance")
   for _, zone in ipairs(veafCampaign.zoneList) do
     if zone.placed and zone.entry.owner == side and zone.entry.airbase then
       local d = distance2d(zone:getCenter(), target:getCenter())
-      if d >= minimum and (not bestDistance or d < bestDistance) and veafCampaignOps.canTakeOffFrom(side, zone) then
-        best, bestDistance = zone, d
+      local nearer = not bestDistance or d < bestDistance
+      local fitsNearer = fits[zone.entry.airbase]
+        and d <= veafCampaignOps.BOMBER_FIELD_REACH
+        and (not fittingDistance or d < fittingDistance)
+      if d >= minimum and (nearer or fitsNearer) and veafCampaignOps.canTakeOffFrom(side, zone) then
+        if nearer then
+          best, bestDistance = zone, d
+        end
+        if fitsNearer then
+          fitting, fittingDistance = zone, d
+        end
       end
     end
   end
-  return best
+  if not fields then
+    return best, false
+  end
+  if fitting then
+    return fitting, false
+  end
+  return best, best ~= nil and not fits[best.entry.airbase]
 end
 
 --- The zone of the target's side whose air defence covers the target and has the most of it: what a raid's
@@ -2215,7 +2716,7 @@ end
 --- (FIX-CAMPAIGN-RAID-EFFECTIVENESS 01)
 --- @return table|nil the raid's record
 function veafCampaignOps.sendRaid(side, target, purchased, alone)
-  local origin = veafCampaignOps.raidOrigin(side, target)
+  local origin, airStart = veafCampaignOps.raidOrigin(side, target)
   if not (origin and veafCampaignOps.aircraft(side, "bomber")) then
     veafCampaign.debug(
       "DECISION",
@@ -2234,7 +2735,11 @@ function veafCampaignOps.sendRaid(side, target, purchased, alone)
   end
   local defence = not alone and veafCampaignOps.aircraft(side, "sead") and veafCampaignOps.coveringAirDefence(target) or nil
   local price = veafCampaignOps.raidPrice(side, defence ~= nil)
-  if not purchased and not veafCampaign.canPay(side, price) then
+  if not purchased and veafCampaignOps.priorityBase(side) then
+    veafCampaign.debug("DECISION", "%s sends no raid on [%s]: its air stock goes to its defence", side, target.name)
+    return nil
+  end
+  if not purchased and not veafCampaign.canPay(side, price, nil, "air") then
     veafCampaignOps.counters.unpaid = veafCampaignOps.counters.unpaid + 1
     logger():info("%s cannot pay a raid on [%s] (%d points)", side, target.name, price)
     veafCampaign.debug("DECISION", "%s does not send a raid on [%s]: the package costs %d", side, target.name, price)
@@ -2248,6 +2753,7 @@ function veafCampaignOps.sendRaid(side, target, purchased, alone)
     from = origin.name,
     purchased = purchased or nil,
     alone = alone or nil,
+    airStart = airStart or nil,
     startedAt = now,
     airdromeId = airbase and airbase:getID(),
     -- its flights leave one field together: the one-runway-start rule of spawnFlight does not hold them apart
@@ -2320,7 +2826,7 @@ function veafCampaignOps.sendRaid(side, target, purchased, alone)
     end, nil, now + index * veafCampaignOps.RAID_STAGGER)
   end
   if not purchased then
-    veafCampaign.pay(side, price, "partial", "a raid package", "raid")
+    veafCampaign.pay(side, price, "partial", "a raid package", "raid", "air")
   end
   table.insert(veafCampaignOps.raids, record)
   veafCampaignOps.counters.raids = veafCampaignOps.counters.raids + 1
@@ -2388,7 +2894,17 @@ function veafCampaignOps.spawnRaidBomber(record)
     params.hold = { x = record.hold.x, z = record.hold.z, flag = record.bomberFlag }
     params.speed = veafCampaignOps.STRIKE_SPEED
   end
-  record.name = veafCampaignOps.spawnFlight(record.side, "bomber", origin, "campaign_bomber", params, veafCampaignOps.BOMBER_ALTITUDE)
+  if record.airStart then
+    logger():info(
+      "the %s bomber starts in the air over [%s]: no field it is known to taxi on lies within %d km of [%s]",
+      record.side,
+      record.from,
+      math.floor(veafCampaignOps.BOMBER_FIELD_REACH / 1000),
+      record.target
+    )
+  end
+  record.name =
+    veafCampaignOps.spawnFlight(record.side, "bomber", origin, "campaign_bomber", params, veafCampaignOps.BOMBER_ALTITUDE, record.airStart)
   record.bomberAltitude = params.altitude
   if not record.name then
     return false
@@ -2402,11 +2918,12 @@ function veafCampaignOps.spawnRaidBomber(record)
         groupId = groupId,
         airdromeId = record.airdromeId,
         home = params.home,
-        -- beside and above its bomber, not inside it, when a field DCS does not know starts both in the air
+        -- beside and above its bomber, not inside it, when both start in the air: over a field DCS does not know, or
+        -- with a bomber that can taxi on no field in reach
         startOffset = veafCampaignOps.ESCORT_START_OFFSET,
         package = record.package,
         runway = true,
-      }, veafCampaignOps.BOMBER_ALTITUDE)
+      }, veafCampaignOps.BOMBER_ALTITUDE, record.airStart)
     end
   end
   veafCampaign.debug(
@@ -2982,6 +3499,89 @@ local function trackShot(event, flight, shooter)
   end)
 end
 
+--- Where a point lies from an aircraft, along its track: ahead or behind, right or left, above or below, in metres.
+--- @param aircraft table `{ point, velocity }`, two vec3
+--- @param point table a vec3
+--- @return string
+function veafCampaignOps.describeClearance(aircraft, point)
+  local vx, vz = aircraft.velocity.x, aircraft.velocity.z
+  local speed = math.max(0.001, math.sqrt(vx * vx + vz * vz))
+  local fx, fz = vx / speed, vz / speed
+  local dx, dz = point.x - aircraft.point.x, point.z - aircraft.point.z
+  -- x is north and z east (docs/agents/dcs-coordinates.md): the right of a heading (fx, fz) is (-fz, fx)
+  local ahead, right, above = dx * fx + dz * fz, dx * -fz + dz * fx, point.y - aircraft.point.y
+  local function side(value, positive, negative)
+    return string.format("%d m %s", math.floor(math.abs(value) + 0.5), value >= 0 and positive or negative)
+  end
+  return string.format("%s, %s, %s", side(ahead, "ahead", "behind"), side(right, "right", "left"), side(above, "above", "below"))
+end
+
+--- Log a campaign bomber and its nearest bomb every second from its release until `RELEASE_TRACK_SECONDS` after its
+--- last one (FIX-CAMPAIGN-BOMBER-OWN-BOMB): its altitude, heading, climb and speed tell whether it turns, climbs or
+--- dives into its bombs, and the bomb's place against its track whether a bomb rises to it.
+--- @param unitName string the bomber's unit name: each aircraft of a group has its own track
+--- @param bomber table the DCS unit
+--- @param weapon table the DCS weapon just released
+local function followRelease(unitName, bomber, weapon)
+  local now = timer.getTime()
+  local track = veafCampaignOps.releaseTracks[unitName]
+  if track then
+    table.insert(track.weapons, weapon)
+    track.untilTime = now + veafCampaignOps.RELEASE_TRACK_SECONDS
+    return
+  end
+  track = { started = now, untilTime = now + veafCampaignOps.RELEASE_TRACK_SECONDS, weapons = { weapon } }
+  veafCampaignOps.releaseTracks[unitName] = track
+  local function look()
+    local okExists, exists = pcall(bomber.isExist, bomber)
+    local okPoint, point = pcall(bomber.getPoint, bomber)
+    local okVelocity, velocity = pcall(bomber.getVelocity, bomber)
+    if not (okExists and exists and okPoint and okVelocity and type(point) == "table" and type(velocity) == "table") then
+      veafCampaignOps.releaseTracks[unitName] = nil
+      return
+    end
+    local aircraft = { point = point, velocity = velocity }
+    local nearest, nearestDistance, flying = nil, nil, {}
+    for _, bomb in ipairs(track.weapons) do
+      local okBomb, bombExists = pcall(bomb.isExist, bomb)
+      local okBombPoint, bombPoint = false, nil
+      if okBomb and bombExists then
+        okBombPoint, bombPoint = pcall(bomb.getPoint, bomb)
+      end
+      if okBombPoint and type(bombPoint) == "table" then
+        table.insert(flying, bomb)
+        local dx, dy, dz = bombPoint.x - point.x, bombPoint.y - point.y, bombPoint.z - point.z
+        local distance = math.sqrt(dx * dx + dy * dy + dz * dz)
+        if not nearestDistance or distance < nearestDistance then
+          nearest, nearestDistance = bombPoint, distance
+        end
+      end
+    end
+    track.weapons = flying
+    local speed = math.sqrt(velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z)
+    local heading = math.floor(math.deg(math.atan2(velocity.z, velocity.x)) + 360.5) % 360
+    veafCampaign.debug(
+      "FLIGHT",
+      "%s, %d s after its release: %d m, heading %d, %s %.1f m/s, %d m/s; %s",
+      unitName,
+      math.floor(timer.getTime() - track.started + 0.5),
+      math.floor(point.y + 0.5),
+      heading,
+      velocity.y >= 0 and "climbing" or "descending",
+      math.abs(velocity.y),
+      math.floor(speed + 0.5),
+      nearest and string.format("nearest of %d bomb(s): %s", #flying, veafCampaignOps.describeClearance(aircraft, nearest))
+        or "no bomb of it in the air"
+    )
+    if timer.getTime() + 1 > track.untilTime + 0.001 then
+      veafCampaignOps.releaseTracks[unitName] = nil
+      return
+    end
+    veaf.scheduleFunction(look, nil, timer.getTime() + 1)
+  end
+  veaf.scheduleFunction(look, nil, now + 1)
+end
+
 --- A weapon released, a kill, a landing, a crash: told when a campaign aircraft is in it.
 function veafCampaignOps.onFlightEvent(event)
   if type(event) ~= "table" then
@@ -3000,6 +3600,13 @@ function veafCampaignOps.onFlightEvent(event)
     veafCampaignOps.deaths[dead:match("^(.-) #%d+$") or dead] = true
     veafCampaignOps.lastDeath[dead] = timer.getTime()
   end
+  -- what a flight shot down, debugging or not: an automatic CAP that killed is no failure (`reviewFriendlyCaps`)
+  if id == world.event.S_EVENT_KILL and not isScenery(event.dcsTarget or event.target) then
+    local killer = veafCampaignOps.flightOf(eventUnitName(event.initiator) or eventUnitName(event.dcsInitiator))
+    if killer then
+      killer.kills = (killer.kills or 0) + 1
+    end
+  end
   if not veafCampaign.debugging() then
     return
   end
@@ -3008,6 +3615,9 @@ function veafCampaignOps.onFlightEvent(event)
   local victim = veafCampaignOps.flightOf(eventUnitName(event.target))
   if id == world.event.S_EVENT_SHOT and isBombOrMissile(event.weapon) then
     trackShot(event, flight, shooter)
+    if flight and flight.role == "bomber" and shooter and shooter.getVelocity then
+      followRelease(eventUnitName(event.initiator) or eventUnitName(shooter) or flight.name, shooter, event.weapon)
+    end
   end
   if flight and id == world.event.S_EVENT_SHOT then
     local weapon = event.weaponName
@@ -3270,13 +3880,22 @@ function veafCampaignOps.beat(now)
   if veafCampaign.over then
     return
   end
-  veafCampaignOps.dispatchHelicopters(now)
   local enemy = veafCampaign.enemyOf(veafCampaign.playerSide())
+  local own = veafCampaign.playerSide()
+  veafCampaignOps.reviewConcentration(enemy)
+  if veafCampaign.sideListed("cap", own) then
+    veafCampaignOps.reviewConcentration(own)
+  end
+  veafCampaignOps.dispatchHelicopters(now)
   veafCampaignOps.maintainCaps(enemy)
   veafCampaignOps.commitCaps(enemy, now)
   veafCampaignOps.launchSweep(enemy, now)
   veafCampaignOps.launchStrike(enemy, now)
   veafCampaignOps.launchRaids(enemy, now)
+  if veafCampaign.sideListed("cap", own) then
+    veafCampaignOps.maintainCaps(own)
+    veafCampaignOps.commitCaps(own, now)
+  end
 end
 
 --- The self-check's lines for the sorties.
@@ -3302,11 +3921,14 @@ function veafCampaignOps.initialize()
   veafCampaignOps.helicopters, veafCampaignOps.flights, veafCampaignOps.hunted = {}, {}, {}
   veafCampaignOps.nextSupply, veafCampaignOps.nextStrike, veafCampaignOps.strikeCount = {}, {}, 0
   veafCampaignOps.raids, veafCampaignOps.nextRaid = {}, {}
+  veafCampaignOps.releaseTracks = {}
   veafCampaignOps.usedNames, veafCampaignOps.nextAirDefenceReport = {}, nil
-  veafCampaignOps.capDraws, veafCampaignOps.lastCapRefusal = {}, {}
+  veafCampaignOps.capDraws, veafCampaignOps.lastCapRefusal, veafCampaignOps.autoSpent = {}, {}, {}
+  veafCampaignOps.concentration = {}
   veafCampaignOps.nextSweepCheck, veafCampaignOps.sweepReadyAt = {}, {}
   veafCampaignOps.feedSupport()
   veafCampaignOps.deaths, veafCampaignOps.groundedFields = {}, {}
+  veafCampaignOps.runwayLengths = {}
   veafCampaignOps.counters = {
     helicoptersSent = 0,
     helicoptersLanded = 0,

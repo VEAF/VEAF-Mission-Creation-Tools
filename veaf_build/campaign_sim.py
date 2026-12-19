@@ -7,6 +7,7 @@ into the Lua fixtures it loads, and run its report with the Lua the tests use.
     poetry run campaign-sim fixtures          # rewrite the fixtures from their sources
     poetry run campaign-sim report [hours] [seeds] [--csv path]
     poetry run campaign-sim calibrate [hours] [seeds]
+    poetry run campaign-sim air [hours] [seeds]
 """
 
 from __future__ import annotations
@@ -100,6 +101,18 @@ def calibrate(
     """Play the average team with no purchase on the rewards of before the lot and of today: the credits an evening."""
     result = subprocess.run(  # noqa: S603 - the tests' own Lua, our own script
         [_find_lua(), str(REPORT_LUA), "calibrate", str(hours), str(seeds)], cwd=_REPO, check=False
+    )
+    raise typer.Exit(result.returncode)
+
+
+@app.command()
+def air(
+    hours: int = typer.Argument(3, help="Hours of play for each run: an evening."),
+    seeds: int = typer.Argument(3, help="Runs; the report gives their median."),
+) -> None:
+    """Play red's air economy on Oronte as it stood on 2026-12-13, then with its airbases taken (FEAT-CAMPAIGN-AIR-ECONOMY 07)."""
+    result = subprocess.run(  # noqa: S603 - the tests' own Lua, our own script
+        [_find_lua(), str(REPORT_LUA), "air", str(hours), str(seeds)], cwd=_REPO, check=False
     )
     raise typer.Exit(result.returncode)
 

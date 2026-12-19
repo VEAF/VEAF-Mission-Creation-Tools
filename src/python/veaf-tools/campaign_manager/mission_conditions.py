@@ -21,7 +21,8 @@ from pathlib import Path
 from typing import Any
 
 from mission_tools.mission_yaml_editor import load_yaml, save_yaml
-from veaf_mission_mcp.mission_folder import open_mission
+from veaf_libs.cloud_presets import fit_cloud_base
+from veaf_mission_mcp.mission_folder import commit_mission, open_mission
 from veaf_mission_mcp.mission_settings import set_mission_date, set_weather
 from weather_injector.models import Position
 from weather_injector.utils.solar_calculator import SolarCalculator
@@ -243,6 +244,28 @@ def set_conditions(campaign: CampaignDefinition, state: CampaignState, folder: P
     weather["visibility"] = float(written["visibility"]["distance"])
     single_variant(folder)
     return MissionConditions(date=on, start_time=start, weather=weather)
+
+
+def fit_folder_cloud_base(folder: Path) -> bool:
+    """Move a mission folder's cloud base inside its preset's range, when it is outside.
+
+    A persistent campaign never sets its mission's weather (`set_conditions` leaves it to the
+    server), so the base its template had stays: the blank mission's ``Preset1`` at 0 m put the
+    clouds under the ground in the ATIS (FEAT-CAMPAIGN-SITAC-WEATHER ticket 05). Run on every
+    `campaign next`, created folder or refresh: it moves only a base the Mission Editor would refuse.
+
+    Args:
+        folder: The mission folder.
+
+    Returns:
+        True when the base was moved and the mission written.
+    """
+    mission, content = open_mission(folder)
+    weather = content.get("weather")
+    if not isinstance(weather, dict) or not fit_cloud_base(weather):
+        return False
+    commit_mission(mission, folder)
+    return True
 
 
 def folder_date(folder: Path) -> str | None:

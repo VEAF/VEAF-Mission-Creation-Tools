@@ -12,14 +12,17 @@ replay of 2026-11-25, after this lot. The folder is laid down by `prepare`, as t
 
 import asyncio
 import json
+import re
 import shutil
 from pathlib import Path
 
 import pytest
 import veaf_tools.commands  # noqa: F401  — side effect: registers all commands on `app`
 from typer.testing import CliRunner
+from veaf_libs.bundled_data import read_bundled_text
 from veaf_mission_mcp import server
-from veaf_mission_mcp.response_budget import MAX_SCHEMA_CHARS
+from veaf_mission_mcp.oracle import describe_authoring_guide
+from veaf_mission_mcp.response_budget import MAX_RESPONSE_CHARS, MAX_SCHEMA_CHARS, to_text
 from veaf_tools.app import app
 
 #: The most characters the chain's answers may put in the model's context, tool schemas included.
@@ -250,3 +253,27 @@ def test_no_schema_comes_back_cut() -> None:
     """A schema is read whole or not at all: the largest one fits the schema ceiling."""
     for name in ("adapt_scaffold", "create_combat_zone", "scaffold_mission", "build_mission_briefing"):
         assert _answer("describe_action", {"name": name}) <= MAX_SCHEMA_CHARS
+
+
+#: What a guide section read alone keeps under the response ceiling, so a sentence added later fails this test
+#: before the cap cuts the answer (FIX-MCP-GUIDE-SECTION-MARGIN).
+GUIDE_SECTION_MARGIN_CHARS = 300
+
+
+def _guide_section_ids() -> list[str]:
+    guide = read_bundled_text("veaf_mission_mcp", "data", "authoring-guide.md")
+    return re.findall(r"\{#([a-z0-9-]+)\}", guide)
+
+
+@pytest.mark.usefixtures("compact")
+@pytest.mark.parametrize("section", _guide_section_ids())
+def test_every_guide_section_read_alone_keeps_a_margin_under_the_cap(section: str) -> None:
+    """In the compact profile, `describe_authoring_guide(section=…)` is at least 300 characters under the cap.
+
+    Measured 2026-12-12: `combat-zone-vs-qra` 7 785 (215 of margin), `checklist` 13 975 (over the cap, so cut).
+    """
+    size = len(to_text(describe_authoring_guide(section)))
+    assert size <= MAX_RESPONSE_CHARS - GUIDE_SECTION_MARGIN_CHARS, (
+        f"guide section {section!r} is {size} characters, {MAX_RESPONSE_CHARS - size} under the "
+        f"{MAX_RESPONSE_CHARS} cap: shorten it or split it"
+    )

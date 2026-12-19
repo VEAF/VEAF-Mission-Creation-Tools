@@ -150,6 +150,9 @@ Une patrouille faite à partir d'un template de groupe dont le premier point de 
 consigne vole sans les réglages voulus par l'auteur du template (radar, ECM, règles d'engagement). Le cas
 est signalé dans le journal DCS, avec le nom du template en cause.
 
+Les tâches d'engagement de ce premier point de route ne sont pas reprises : l'éditeur de mission en ajoute une (`EngageTargets`, cibles aériennes, sans limite de distance) à tout vol en tâche CAP, et elle laissait la patrouille poursuivre une cible bien au-delà de sa zone.
+La patrouille n'engage que ce que le watchdog lui désigne.
+
 ### Faire apparaître un AWACS {#awacs}
 
 ```

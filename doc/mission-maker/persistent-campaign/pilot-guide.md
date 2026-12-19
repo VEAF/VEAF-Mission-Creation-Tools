@@ -16,7 +16,14 @@
 
 - **La carte F10** montre chaque zone en cercle de la couleur de son camp, avec son nom, son numéro de waypoint et l'état de sa garnison, et les liaisons entre zones. Le territoire est teinté par camp, et le front se lit entre les deux couleurs.
 - **Une garnison ennemie est « inconnue »** tant qu'elle n'a pas été reconnue : un survol bas, un drone, une équipe espion, ou du renseignement acheté.
+  La reconnaissance a deux niveaux, qui durent chacun le temps du renseignement.
+  Le renseignement acheté et l'équipe espion rendent la zone **renseignée** : on connaît sa garnison et sa composition, mais pas la place de chaque unité.
+  Un survol bas, un drone ou un JTAC rendent la zone **détectée** : chaque unité apparaît sur la carte du site, à sa position.
+  Une unité ennemie (garnison ou convoi) qu'un radar de votre camp voit est aussi **détectée**, quel que soit le niveau de sa zone : AWACS, EWR, SAM, navire ou avion piloté par l'IA, et ce qu'ils reçoivent en datalink. La vue d'un pilote et le radar d'un joueur ne comptent pas.
+  Un convoi ennemi annoncé est renseigné : on connaît son axe, pas ses véhicules.
+  Passez à moins de 3 km d'un de ses véhicules, à moins de 1 500 m du sol : le convoi est **détecté** pendant 10 minutes. Tous ses véhicules apparaissent sur la carte du site et y bougent. Un nouveau passage relance les 10 minutes.
 - **Chaque annonce dit qui parle** : « Commandement bleu » ou « Commandement rouge » pour ce que fait un camp, « Renseignement » pour ce qu'on apprend de l'ennemi : un convoi qui part, un raid qui arrive.
+- **Une colonne ennemie n'est annoncée qu'une fois, à son départ.** En prenant un slot, vous recevez la liste des colonnes ennemies déjà signalées et encore en route : assaut ou ravitaillement, d'où, vers où, à combien de kilomètres de leur cible. Et quand une colonne d'assaut arrive à 15 km de sa cible, tout votre camp est prévenu une fois.
 - **Le dossier de théâtre** et la **planchette** donnent la situation du jour, le réseau, l'ennemi, vos moyens et la radio.
 
 ## Le menu F10 {#f10-menu}
@@ -28,7 +35,7 @@ F10 → Autres → VEAF → **Campagne** donne :
 | Situation | l'état de la campagne : zones, stock, production |
 | Crédits | votre solde, celui de la coalition |
 | Mes gains | vos propres chiffres : session, à bord, campagne, tableau de chasse |
-| Tâches | trois tâches à la fois, marquées sur la carte |
+| Tâches | trois tâches à la fois, marquées sur la carte, puis les convois ennemis connus |
 | Renseignement | la composition des zones ennemies reconnues |
 | Boutique | les achats (voir plus bas) |
 | Assauts | un convoi d'assaut payant |
@@ -85,6 +92,9 @@ F10 → Autres → VEAF → Campagne → **Boutique**. Chaque article donne la l
 | Ravitailleur | un ravitailleur (perche ou panier) remis en l'air hors de portée des défenses | 300 |
 
 Un seul vol CAS et un seul vol SEAD sont en l'air à la fois.
+Si l'avion acheté (le bombardier d'un raid, la CAP, la frappe) n'a pas décollé 10 minutes après son apparition, il est retiré et le camp récupère ses crédits : un message le dit.
+Un hélico de capture ou de ravitaillement acheté qui est perdu avant d'avoir fait 5 km depuis son départ rend aussi ses crédits ; abattu plus loin, il ne rend rien.
+Un achat refusé dit toujours pourquoi, et rien n'est débité.
 Le **convoi d'assaut** (300) s'achète ailleurs : F10 → Autres → VEAF → Campagne → Assauts, ouvert à tous les pilotes du camp des joueurs.
 
 **Renforcer une zone.** Boutique → Renforcer une zone → une de vos zones : un groupe acheté (Hawk, NASAMS, IRIS-T, Patriot, Avenger, Rapier, Gepard, infanterie, blindés) rejoint la garnison de la zone.
@@ -104,6 +114,12 @@ Trois tâches à la fois, tirées de la situation et renouvelées toutes les 5 m
 | Intercepter les bombardiers ennemis en route | le bombardier est abattu | 400 |
 
 Une tâche dont la cible est passée à l'ennemi est retirée, sans récompense.
+
+Le game master peut poster d'autres tâches, en plus de ces trois : défendre une de vos zones, ou une tâche libre, un ordre écrit sur un groupe ou en un point.
+Leur ordre s'affiche dans le menu F10 « Tâches » et sur la carte.
+
+Sous les tâches, le menu liste les convois ennemis annoncés : départ, arrivée, distance restante.
+Pour un convoi détecté, il donne aussi ses véhicules, sa position (bullseye et MGRS) et le temps de détection restant après un survol.
 
 ## Prendre et tenir une zone {#capture}
 
@@ -133,7 +149,8 @@ Les détails, avec les délais, sont dans [Ravitaillement et reconstruction](sup
 
 ## Détruire ce qui fait vivre l'ennemi {#hit-the-enemy}
 
-- **Les usines.** Détruire leurs bâtiments, à la bombe ou avec les sapeurs, prive l'ennemi de production. Il engage moins de CAP, de frappes et de renforts.
+- **Les usines.** Détruire leurs bâtiments, à la bombe ou avec les sapeurs, prive l'ennemi de production. Il engage moins de convois, de renforts et de garnisons.
+- **Les bases aériennes.** Tout ce que l'ennemi fait voler (CAP, frappes, SEAD, raids, hélicoptères) se paie sur ce que produisent ses bases aériennes. Prenez-les ou détruisez leurs bâtiments : son ciel se vide. À court d'avions, il replie sa chasse au-dessus d'une seule base, et laisse le reste du front sans couverture.
 - **Les sapeurs.** Déposez le groupe CTLD « Sappers » à moins de 5 km des bâtiments d'une usine ennemie : il y marche, pose ses charges, et elles sautent 2 minutes plus tard. Chaque bâtiment détruit rapporte 100 crédits.
 - **Les convois.** Un convoi ennemi est annoncé à son départ, avec son axe sur la carte : c'est une cible. Détruit en route, il ne ravitaille rien.
 - **Les hélicoptères de ravitaillement et de capture ennemis** sont annoncés aussi : interceptez-les. Quand l'un d'eux reconstruit un bâtiment d'usine, l'annonce « Renseignement » vous le dit à son arrivée.
@@ -159,7 +176,8 @@ Voir [Les commandes réservées](../PERSISTENT_CAMPAIGN.md#reserved-commands).
 
 [veaf.org/campaign](https://www.veaf.org/campaign) montre la campagne : zones, front, convois, joueurs en vol, ravitailleurs et AWACS, missions, pilotes éjectés et classement.
 Elle donne aussi une règle (distance, cap et temps de vol), des repères à vous, et les coordonnées des objets qu'on clique.
+La bulle d'un aérodrome donne sa météo comme l'ATIS : vent, QNH et QFE, piste en service, nuages. Le panneau **Météo** donne celle de la mission.
 Elle se met à jour avec la sauvegarde de la campagne, environ une fois par minute.
 
-Tout est décrit dans [La carte de campagne sur veaf.org](site-map.md).
+Tout est décrit dans [La carte sur veaf.org](site-map.md).
 Pour écouter et parler sur SRS depuis le site, voir [La radio sur le site](../../pilot/web-radio.md).

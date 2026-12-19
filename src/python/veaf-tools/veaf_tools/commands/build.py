@@ -24,6 +24,7 @@ from spawn_data_injector import SpawnDataInjectorWorker
 from veaf_libs.build_profiles import canonical_profile_name, pipeline_step_subflag
 from veaf_libs.mission_validator import dynamic_slot_sides
 from veaf_libs.paths import resolve_path
+from veaf_libs.probe_refueling_adapter import probe_refueling_adapter_enabled
 from veaf_libs.shipped_defaults import shipped_default_file
 from veaf_libs.yaml_validator import validate_yaml_file
 from warehouses_injector import WarehousesInjectorWorker
@@ -518,6 +519,7 @@ def build(
                     input_yaml=path,
                     target_mission=variant_output,
                     output_mission=variant_output,
+                    probe_refueling_adapter=probe_refueling_adapter_enabled(worker.mission_yaml),
                 ).inject(mode=mode, silent=False)
                 logger.detail(tn("pipeline.console.aircraft_done", result.groups_injected))
                 if result.groups_skipped:

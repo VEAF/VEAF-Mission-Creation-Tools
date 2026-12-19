@@ -1,0 +1,28 @@
+# The theatres that get real airspaces, and where they come from (FEAT-SITAC-AIRSPACES).
+#
+# `veaf-build airspaces` fetches openAIP's airspaces for each country below, clips them to the theatre's box
+# (`veaf_libs/data/theatre-bounds.yaml`) and writes `airspaces/airspaces-<Theatre>.json`.
+# The countries are the ones openAIP covers, measured with David's key on 2026-12-14 (the PRD's table):
+# SY, LB, JO, EG, IQ and KW return nothing, so Syria gets hand-drawn zones instead (`airspaces-by-hand.yaml`).
+# The period theatres (GermanyCW, Normandy, TheChannel, MarianaIslandsWWII) are left out on purpose: openAIP's airspaces are today's.
+
+theatres:
+  Caucasus:
+    countries: [GE, RU, AM, AZ]
+  Syria:
+    countries: [TR, CY, IL]
+  SinaiMap:
+    countries: [IL, SA]
+  PersianGulf:
+    countries: [AE, OM, IR, QA, BH]
+  Afghanistan:
+    countries: [AF, PK]
+  Nevada:
+    countries: [US]
+  Kola:
+    countries: ["NO", FI, SE, RU]  # "NO" quoted: bare, YAML reads it as false
+  MarianaIslands:
+    # openAIP files Guam and the Northern Marianas under US, not GU or MP (both empty, measured 2026-12-14).
+    countries: [US]
+  Falklands:
+    countries: [AR, FK, CL]

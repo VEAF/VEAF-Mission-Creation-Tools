@@ -264,6 +264,8 @@ def mission_identity_section(live_name: str | None = None) -> list[str]:
         "#     labels: none                # full | abbreviated | symbol_only | dot_neutral | none",
         "#     f10_view: fog_of_war        # all | fog_of_war | allies_only | map_only | my_aircraft",
         "#     external_views: false       # full list: doc MISSION_YAML_REFERENCE, forced_options",
+        "#   probe_refueling_adapter: false  # default true: the build ticks the Probe Refuelling Adapter",
+        "#                               # (DCS 2.9.34) on every A-10C II. false leaves each one as written.",
     ]
     return lines
 

@@ -13,6 +13,7 @@ Chaque zone a un camp (bleu, rouge ou neutre), une garnison, et des liaisons ave
 - Une zone dont la garnison est détruite devient **neutre**. Elle ne change jamais de camp d'un coup.
 - On prend une zone neutre en y tenant le terrain : unités au sol d'un seul camp, sans ennemi dans la zone.
   Le temps de prise est de `capture_seconds` (120 s). Avec des hélicoptères posés seuls, il est de `helicopter_capture_seconds` (600 s), et la garnison reste symbolique.
+- En ère moderne, chaque garnison rouge tirée au sort compte un Tor M2 ou un Pantsir S1 (`garrison.point_defense`), avant-postes compris.
 - La nouvelle garnison apparaît aussitôt, et un aérodrome pris passe au camp du preneur, avec ses slots.
 - Les véhicules d'une garnison se déplacent dans leur zone de temps en temps, par pelotons, et se dispersent quand on les attaque. L'infanterie, la défense sol-air et les bâtiments restent en place.
 - Un pilote éjecté n'est l'ennemi de personne : il ne tient ni ne conteste une zone, et n'arrête aucun convoi.
@@ -53,10 +54,11 @@ Voir [Un front qui bouge tout seul](../PERSISTENT_CAMPAIGN.md#front).
 
 ## L'économie : ressources, usines, crédits {#economy}
 
-Chaque camp a un **stock de ressources**. Tout ce que l'IA engage s'y paie : convois, hélicoptères, vols, garnisons, raids.
+Chaque camp a **deux stocks**. Le stock sol paie ce que l'IA engage au sol : convois, garnisons, renforts. Le stock air paie tout ce qui vole : CAP, frappes, raids, hélicoptères.
 
 - **Les usines** remplissent le stock tant que leurs bâtiments tiennent (`factory.per_hour`, 180 par heure, plus une petite production de fond de 60 par heure).
-- **Détruire une usine** réduit donc ce que l'ennemi peut engager. Sans ressources, sa CAP reste au sol.
+- **Détruire une usine** réduit donc ce que l'ennemi peut engager au sol.
+- **Les bases aériennes** remplissent le stock air : 120 points par heure chacune (`air.per_base_per_hour`). Prendre ou détruire une base ennemie réduit ce qu'il peut faire voler ; à court d'avions, il concentre sa défense sur une seule base. Le détail est dans [Le stock air](../PERSISTENT_CAMPAIGN.md#air-stock).
 - **Les zones abîmées** se remettent en état aux frais de leur camp : voir [Ravitaillement et reconstruction](supply.md).
 
 Les **pilotes** ont un compte de **crédits** pour toute la coalition, sauvegardé avec la campagne : 500 au départ (`economy.start_credits`).
@@ -70,7 +72,7 @@ Les tables complètes sont dans [Crédits et boutique](../PERSISTENT_CAMPAIGN.md
 
 ## L'aviation ennemie {#air}
 
-- **La CAP se règle sur nos chasseurs.** Elle compte les joueurs en l'air qui emportent un missile air-air à guidage radar : une CAP par tranche de 2 joueurs (`air.cap_per_players`). Hélicoptères et avions d'attaque (A-10, Su-25, AV-8B) ne comptent pas : s'ils sont seuls en l'air, aucune CAP ne décolle.
+- **La CAP se règle sur nos chasseurs.** Elle compte les joueurs en l'air qui emportent un missile air-air à guidage radar : une CAP par joueur (`air.cap_per_players`), un MiG-29S armé de R-77 par défaut. Hélicoptères et avions d'attaque (A-10, Su-25, AV-8B) ne comptent pas : s'ils sont seuls en l'air, aucune CAP ne décolle.
 - **Elle se place face à nos chasseurs**, au-dessus de la première zone du front qui n'est pas sous nos SAM. Son cercle s'arrête 15 km avant leur portée : elle ne se jette pas dans nos défenses.
 - **Hélicoptères et A-10 sont rarement pris pour cible** : un tirage à 25 % (`air.cap_helicopter_chance`), fait une fois par appareil.
 - **Balayages légers.** Quand aucun chasseur n'est en l'air, un avion léger peut partir (20 % de chance par minute, `air.sweep_chance`).
@@ -103,6 +105,7 @@ Voir [Les SAM sous Skynet](../PERSISTENT_CAMPAIGN.md#skynet).
 ## Le renseignement {#intel}
 
 La garnison d'une zone ennemie est **inconnue** (« force inconnue » sur la carte) jusqu'à ce qu'elle soit reconnue pour une heure : par un survol à moins de 1 500 m du sol, par un drone JTAC ou du renseignement acheté, ou par l'équipe espion « Spy » déposée à moins de 5 km.
+Un survol à moins de 3 km d'un convoi ennemi, sous 1 500 m du sol, le **détecte** pendant 10 minutes : ses véhicules sont sur la carte du site, et le menu « Tâches » les détaille.
 Voir [Le renseignement](../PERSISTENT_CAMPAIGN.md#intel).
 
 ## La sauvegarde {#save}

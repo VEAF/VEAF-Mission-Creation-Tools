@@ -19,6 +19,7 @@ dofile(src .. "/veafEventHandler.lua")
 dofile(src .. "/veafRadio.lua")
 dofile(src .. "/veafNamedPoints.lua")
 veafAircraftSpawn = { roles = {} }
+dofile(src .. "/veafLive.lua")
 dofile(src .. "/veafCampaign.lua")
 dofile(src .. "/veafCampaignOps.lua")
 dofile(src .. "/veafCampaignEconomy.lua")
@@ -64,11 +65,9 @@ local BOMBER = { type = "Tu-22M3", count = 1, payload = { pylons = {} } }
 --- 50 km apart along x; Gali (red depot) between Zugdidi and Tkvarcheli is added by the network tests.
 local function data(dynamic)
   dynamic = dynamic or {}
-  dynamic.air = dynamic.air
-    or {
-      red = { cap = AIRCRAFT, cas = AIRCRAFT, sead = AIRCRAFT, bomber = BOMBER },
-      blue = { cap = AIRCRAFT, bomber = BOMBER },
-    }
+  dynamic.air = dynamic.air or {}
+  dynamic.air.red = dynamic.air.red or { cap = AIRCRAFT, cas = AIRCRAFT, sead = AIRCRAFT, bomber = BOMBER }
+  dynamic.air.blue = dynamic.air.blue or { cap = AIRCRAFT, bomber = BOMBER }
   return {
     format_version = 1,
     campaign = "V15",
@@ -560,18 +559,19 @@ end
 
 function TestCampaignResources:test_the_enemy_cap_is_paid_and_grounded_when_it_cannot_be()
   start()
-  veafCampaignLogistics.stocks.red = 159
+  veafCampaignLogistics.airStocks.red = 159
   veafCampaignOps.maintainCaps("red")
   luaunit.assertEquals(#self.flights, 0)
   luaunit.assertEquals(veafCampaignOps.counters.unpaid, 1)
-  veafCampaignLogistics.stocks.red = 200
+  veafCampaignLogistics.airStocks.red = 200
   veafCampaignOps.maintainCaps("red")
   luaunit.assertEquals(#self.flights, 1)
-  luaunit.assertEquals(veafCampaignLogistics.stock("red"), 140) -- two MiG-29 at 30
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), 140) -- two MiG-29 at 30
 end
 
 --- Airbases as DCS gives them, with runways of `length` metres and no free stand: a flight starts on the runway.
 local function airfieldsWithRunway(length)
+  veafCampaignOps.runwayLengths = {} -- measured once per airfield: other runways, another measurement
   Airbase.getByName = function(name)
     return {
       getID = function()
@@ -601,6 +601,83 @@ function TestCampaignResources:test_no_aeroplane_leaves_a_field_whose_runway_is_
   luaunit.assertFalse(veafCampaignOps.canTakeOffFrom("red", senaki))
 end
 
+-- CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14 01: at a field with several runways, getRunways() gives element k the length
+-- of runway ceil(k / 2), so the longest runway's may never be given. Ben Gurion (Syria) as DCS gives it, captured
+-- 2026-12-14: its elements say 2588, 2588 and 2696 m; the spawn points at the ends of its 08/26 are 2973 m apart.
+function TestCampaignResources:test_the_longest_runway_is_measured_between_its_spawn_points()
+  start()
+  local senaki = veafCampaign.zones["Senaki"]
+  local function element(course, length, x, z)
+    return { course = course, length = length, position = { x = x, y = 26, z = z } }
+  end
+  local runways = {
+    element(-2.1608216762543, 2588.0436399044, -331339.375, -106248.296875),
+    element(2.6016709804535, 2588.0436399044, -331262.1875, -105231.921875),
+    element(1.7093578577042, 2696.3460020007, -330234.09375, -106307.4921875),
+  }
+  local spawns = {
+    { -332418.59375, -105924.96875 },
+    { -330439.40625, -107779.734375 },
+    { -332059.34375, -105173.0625 },
+    { -330028.78125, -104835.25 },
+    { -330105.8125, -104538.8671875 },
+    { -330619.40625, -107323.53125 },
+  }
+  local parking = {}
+  for _, spawn in ipairs(spawns) do
+    table.insert(parking, { Term_Type = 16, vTerminalPos = { x = spawn[1], y = 26, z = spawn[2] } })
+  end
+  table.insert(parking, { Term_Type = 72, vTerminalPos = { x = -331000, y = 26, z = -106000 } })
+  local parkingCalls = 0
+  Airbase.getByName = function()
+    return {
+      getRunways = function()
+        return runways
+      end,
+      getParking = function()
+        parkingCalls = parkingCalls + 1
+        return parking
+      end,
+    }
+  end
+  luaunit.assertAlmostEquals(veafCampaignOps.runwayLength(senaki), 2973, 2)
+  luaunit.assertAlmostEquals(veafCampaignOps.runwayLength(senaki), 2973, 2)
+  luaunit.assertEquals(parkingCalls, 1, "a runway never changes: measured once")
+  veafCampaignOps.runwayLengths = {}
+  parking = {}
+  luaunit.assertAlmostEquals(veafCampaignOps.runwayLength(senaki), 2696, 1, "no spawn point: each runway's own element")
+end
+
+-- FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 02: MiG-29 spawned under Rex's nose, over the field he was attacking
+function TestCampaignResources:test_no_aeroplane_leaves_a_field_a_player_of_the_other_side_flies_over()
+  start()
+  local senaki = veafCampaign.zones["Senaki"]
+  local blue = {}
+  coalition.getPlayers = function(side)
+    return side == coalition.side.BLUE and blue or {}
+  end
+  luaunit.assertTrue(veafCampaignOps.canTakeOffFrom("red", senaki))
+  blue[1] = unitAt({ x = 100000, z = 9000 }, { inAir = false })
+  luaunit.assertTrue(veafCampaignOps.canTakeOffFrom("red", senaki), "a player on the ground stops nothing")
+  blue[1] = unitAt({ x = 100000, z = 9000 }, { inAir = true })
+  luaunit.assertFalse(veafCampaignOps.canTakeOffFrom("red", senaki), "9 km over the field")
+  luaunit.assertTrue(veafCampaignOps.canTakeOffFrom("blue", veafCampaign.zones["Kobuleti"]), "the player's own side flies")
+  blue[1] = unitAt({ x = 100000, z = 11000 }, { inAir = true })
+  luaunit.assertTrue(veafCampaignOps.canTakeOffFrom("red", senaki), "11 km away")
+end
+
+function TestCampaignResources:test_the_hunter_leaves_from_another_field_than_the_one_the_player_flies_over()
+  start()
+  veafCampaign.zones["Zugdidi"].entry.airbase = "Zugdidi"
+  local player = unitAt({ x = 100000, z = 5000 }, { inAir = true })
+  coalition.getPlayers = function(side)
+    return side == coalition.side.BLUE and { player } or {}
+  end
+  veafCampaignLogistics.airStocks.red = 200
+  luaunit.assertNotNil(veafCampaignOps.launchHunter(player, "Rex"))
+  luaunit.assertEquals(veafCampaignOps.flights[#veafCampaignOps.flights].origin, "Zugdidi")
+end
+
 function TestCampaignResources:test_a_flight_that_never_takes_off_is_taken_away_refunded_and_its_field_grounded()
   start({ takeoff_timeout = 600, grounded_seconds = 3600 })
   airfieldsWithRunway(2400)
@@ -614,12 +691,12 @@ function TestCampaignResources:test_a_flight_that_never_takes_off_is_taken_away_
     })
     return groupData.name
   end
-  veafCampaignLogistics.stocks.red = 200
+  veafCampaignLogistics.airStocks.red = 200
   veafCampaignOps.maintainCaps("red")
   luaunit.assertEquals(#self.flights, 1)
   local flight = veafCampaignOps.flights[1]
   luaunit.assertTrue(flight.runway)
-  luaunit.assertEquals(veafCampaignLogistics.stock("red"), 140)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), 140)
   -- a second flight from the same field would spawn onto the first, still on the runway
   luaunit.assertNil(
     veafCampaignOps.spawnFlight("red", "cap", veafCampaign.zones[flight.origin], "campaign_cap", { zone = { x = 0, y = 0 } }, 6000)
@@ -628,13 +705,14 @@ function TestCampaignResources:test_a_flight_that_never_takes_off_is_taken_away_
   luaunit.assertNil(flight.done)
   veafCampaignOps.followFlights(flight.spawnedAt + 600)
   luaunit.assertEquals(flight.outcome, "grounded")
-  luaunit.assertEquals(veafCampaignLogistics.stock("red"), 200, "its price back")
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), 200, "its price back")
   luaunit.assertEquals(veafCampaignOps.counters.grounded, 1)
   luaunit.assertFalse(veafCampaignOps.canTakeOffFrom("red", veafCampaign.zones[flight.origin]))
 end
 
--- review of #1310: the flights of one raid leave one field together; a flight the players bought is theirs
-function TestCampaignResources:test_a_raid_s_flights_leave_together_and_a_players_flight_is_never_taken_away()
+-- review of #1310: the flights of one raid leave one field together; FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK 01: a players'
+-- flight stuck on the ground is taken away too, and one the shop did not sell gives nothing back
+function TestCampaignResources:test_a_raid_s_flights_leave_together_and_a_players_flight_stuck_is_taken_away()
   start({ takeoff_timeout = 600 })
   airfieldsWithRunway(2400)
   local this = self
@@ -654,15 +732,35 @@ function TestCampaignResources:test_a_raid_s_flights_leave_together_and_a_player
   luaunit.assertNotNil(second, "one package")
   local kobuleti = veafCampaign.zones["Kobuleti"]
   veafCampaignOps.spawnFlight("blue", "cap", kobuleti, "zone_defense", { zone = { x = 0, y = 0 } }, 6000)
-  local bought = veafCampaignOps.flights[#veafCampaignOps.flights]
-  veafCampaignOps.followFlights(bought.spawnedAt + 5000)
-  luaunit.assertNil(bought.outcome)
+  local players = veafCampaignOps.flights[#veafCampaignOps.flights]
+  local credits, stock = veafCampaignEconomy.credits, veafCampaignLogistics.stock("blue", "air")
+  veafCampaignOps.followFlights(players.spawnedAt + 5000)
+  luaunit.assertEquals(players.outcome, "grounded")
+  luaunit.assertEquals(veafCampaignEconomy.credits, credits, "not bought: no credit back")
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue", "air"), stock, "the players' side pays in credits, not resources")
+end
+
+-- FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK 01: a flight the players bought that took off is theirs, whatever the time
+function TestCampaignResources:test_a_bought_flight_that_took_off_is_never_taken_away()
+  start({ takeoff_timeout = 600 })
+  airfieldsWithRunway(2400)
+  veafCampaignEconomy.credits = 1000
+  luaunit.assertTrue(veafCampaignEconomy.buy({ "cap", "Kobuleti" }))
+  local credits = veafCampaignEconomy.credits
+  local flight = veafCampaignOps.flights[#veafCampaignOps.flights]
+  luaunit.assertTrue(flight.onGround)
+  luaunit.assertNotNil(flight.purchase)
+  veafCampaignOps.followFlights(flight.spawnedAt + 10)
+  luaunit.assertTrue(flight.airborne)
+  veafCampaignOps.followFlights(flight.spawnedAt + 5000)
+  luaunit.assertNil(flight.outcome)
+  luaunit.assertEquals(veafCampaignEconomy.credits, credits)
 end
 
 function TestCampaignResources:test_a_flight_in_the_air_is_never_taken_away()
   start({ takeoff_timeout = 600 })
   airfieldsWithRunway(2400)
-  veafCampaignLogistics.stocks.red = 200
+  veafCampaignLogistics.airStocks.red = 200
   veafCampaignOps.maintainCaps("red")
   local flight = veafCampaignOps.flights[1]
   veafCampaignOps.followFlights(flight.spawnedAt + 10)
@@ -763,6 +861,84 @@ function TestCampaignResources:test_a_helicopter_capture_counts_down_from_its_ow
   luaunit.assertTrue(poti.entry.capture.byHelicopter)
   luaunit.assertStrContains(poti:mapLabel(), "taken in 8 min")
   luaunit.assertStrContains(veafCampaign.situationText(), "taken in 8 min")
+end
+
+-- FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 08: the time left on every campaign timer
+function TestCampaignResources:test_a_capture_ends_when_its_delay_is_held()
+  start()
+  timer.setTime(1000)
+  local poti = veafCampaign.zones["Poti"]
+  poti:becomeNeutral()
+  poti.sidesPresent = function()
+    return { [coalition.side.BLUE] = "a tank" }, { [coalition.side.BLUE] = true }
+  end
+  poti:checkCapture(20)
+  local timers = veafCampaign.zoneTimers(poti, 1000)
+  luaunit.assertEquals(timers.capture_side, "blue")
+  luaunit.assertEquals(timers.capture_ends, 1000 + veafCampaign.captureSeconds(false) - 20)
+  local sitac
+  for _, zone in ipairs(veafCampaign.sitacTable(true).zones) do
+    sitac = zone.name == "Poti" and zone or sitac
+  end
+  luaunit.assertEquals(sitac.capture_ends, timers.capture_ends)
+end
+
+function TestCampaignResources:test_a_factory_s_first_building_rebuildable_is_told_to_both_sides()
+  start()
+  local factory = veafCampaign.zones["Tkvarcheli"]
+  factory.entry.structures[1].alive, factory.entry.structures[1].down_seconds = false, 600
+  factory.entry.structures[2].alive, factory.entry.structures[2].down_seconds = false, 1000
+  factory.entry.structures[3].alive, factory.entry.structures[3].down_seconds = false, 1900 -- rebuildable already
+  local timers = veafCampaign.zoneTimers(factory, 0)
+  luaunit.assertEquals(timers.rebuild_kind, "factory")
+  luaunit.assertEquals(timers.rebuilt_at, veafCampaign.setting("factory", "rebuild_seconds") - 1000)
+  timer.setTime(0)
+  luaunit.assertStrContains(veafCampaign.situationText("blue"), "a factory building can be rebuilt in 13 min 20 s")
+end
+
+function TestCampaignResources:test_a_depot_down_is_rebuilt_in_its_delay_and_waits_for_an_owner_after()
+  start()
+  local zugdidi = veafCampaign.zones["Zugdidi"]
+  zugdidi.entry.kind = "depot"
+  zugdidi.entry.structures = { { alive = false } }
+  zugdidi.entry.depot_down_seconds = 700
+  local timers = veafCampaign.zoneTimers(zugdidi, 50)
+  luaunit.assertEquals(timers.rebuild_kind, "depot")
+  luaunit.assertEquals(timers.rebuilt_at, 50 + veafCampaign.setting("network", "depot_rebuild_seconds") - 700)
+  zugdidi.entry.depot_down_seconds = veafCampaign.setting("network", "depot_rebuild_seconds") + 10
+  luaunit.assertNil(veafCampaign.zoneTimers(zugdidi, 50).rebuilt_at)
+end
+
+function TestCampaignResources:test_an_assault_announced_is_told_to_its_own_side_only()
+  start()
+  timer.setTime(100)
+  local poti = veafCampaign.zones["Poti"]
+  veafCampaign.pendingAssaults["Poti|red"] = { side = "red", from = "Senaki", to = "Poti", at = 460 }
+  luaunit.assertEquals(veafCampaign.zoneTimers(poti, 100).assaults, { { side = "red", from = "Senaki", at = 460 } })
+  luaunit.assertStrContains(veafCampaign.situationText("red"), "red assault convoy leaves Senaki in 6 min")
+  luaunit.assertNotStrContains(veafCampaign.situationText("blue"), "assault convoy")
+  luaunit.assertNotStrContains(veafCampaign.situationText(), "assault convoy")
+end
+
+-- « colonne » is feminine: « colonne d'assaut rouge », not « rouge » read as the side's masculine name (REX 2026-12-12)
+function TestCampaignResources:test_the_french_assault_line_names_the_side_s_camp()
+  start()
+  timer.setTime(100)
+  veaf.config.language = "fr"
+  veafCampaign.pendingAssaults["Poti|red"] = { side = "red", from = "Senaki", to = "Poti", at = 460 }
+  luaunit.assertStrContains(veafCampaign.situationText("red"), "colonne d'assaut du camp rouge au départ de Senaki")
+end
+
+function TestCampaignResources:test_a_ban_is_carried_for_the_game_master_and_never_told()
+  start()
+  timer.setTime(100)
+  veafCampaign.failures["convoy red Poti"] = { count = 0, bannedUntil = 600 }
+  veafCampaign.failures["helicopter red Senaki"] = { count = 1 } -- one failure is no ban
+  local poti = veafCampaign.zoneTimers(veafCampaign.zones["Poti"], 100)
+  luaunit.assertEquals(poti.bans, { { kind = "convoy", side = "red", ends = 600 } })
+  luaunit.assertNil(veafCampaign.zoneTimers(veafCampaign.zones["Senaki"], 100).bans)
+  luaunit.assertNil(veafCampaign.zoneTimers(veafCampaign.zones["Poti"], 600).bans, "over")
+  luaunit.assertNotStrContains(veafCampaign.situationText("red"), "convoy")
 end
 
 function TestCampaignResources:test_the_ai_starts_with_enough_to_last_an_evening()
@@ -1311,7 +1487,7 @@ end
 function TestCampaignNetwork:test_the_players_read_their_network()
   network()
   local text = veafCampaignLogistics.networkText("blue")
-  luaunit.assertStrContains(text, "Resources: 1000 points, making 60 an hour")
+  luaunit.assertStrContains(text, "Ground resources: 1000 points, making 60 an hour. Air resources: 220 points, making 120 an hour")
   luaunit.assertStrContains(text, "- Kobuleti: cut off")
 end
 
@@ -1912,6 +2088,8 @@ function TestCampaignPaidSpawns:test_a_side_in_debt_pays_nothing_else()
   -- what "partial" pays when there is nothing is nothing: a debt never grows by it, nor shrinks
   luaunit.assertTrue(veafCampaignLogistics.pay("red", 30, "partial"))
   luaunit.assertEquals(veafCampaignLogistics.stock("red"), -2)
+  -- a CAP is paid from the air stock (FEAT-CAMPAIGN-AIR-ECONOMY): in debt too, it pays nothing else
+  veafCampaignLogistics.airStocks.red = -2
   veafCampaignOps.maintainCaps("red")
   luaunit.assertEquals(#self.flights, 0)
 end
@@ -2183,14 +2361,14 @@ end
 
 function TestCampaignBombers:test_the_red_raid_is_a_paid_package_announced_and_posted_on_the_board()
   start({ bombers = { seconds = 60, min_distance = 50000 } })
-  veafCampaignLogistics.stocks.red = 1000
+  veafCampaignLogistics.airStocks.red = 1000
   veafCampaignOps.launchRaids("red", 0)
   veafCampaignOps.launchRaids("red", 60)
   launchPackage()
   -- nothing covers Kobuleti: no SEAD, the bomber leaves with its BARCAP; no escort by default
   luaunit.assertEquals(rolesFlown(self), { "campaign_bomber", "zone_defense" })
   luaunit.assertEquals(self.flights[1].group.units[1].type, "Tu-22M3")
-  luaunit.assertEquals(veafCampaignLogistics.stock("red"), 1000 - 100 - 60)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), 1000 - 100 - 60)
   -- Kobuleti and Poti hold as many units; Kobuleti, declared first, is the target, Senaki 100 km off the origin
   luaunit.assertEquals(#messagesContaining("Intelligence: enemy bombers are heading for Kobuleti, from Senaki"), 1)
   veafCampaignEconomy.refreshTasks()
@@ -2216,7 +2394,7 @@ function TestCampaignBombers:test_the_whole_package_takes_off_from_the_ground()
   start({ bombers = { min_distance = 50000, escort = true } }, function(d)
     d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
   end)
-  veafCampaignLogistics.stocks.red = 1000
+  veafCampaignLogistics.airStocks.red = 1000
   local airStarts = {}
   local spawnFlight = veafCampaignOps.spawnFlight
   veafCampaignOps.spawnFlight = function(side, aircraftRole, origin, roleName, params, altitude, airStart)
@@ -2233,7 +2411,7 @@ end
 function TestCampaignBombers:test_a_raid_keeps_the_sead_zone_awake_as_well_as_its_target()
   -- measured 2026-11-16: Kobuleti, the SEAD's zone, slept while the raid on Ozurgeti flew at it
   start({ bombers = { min_distance = 50000 } })
-  veafCampaignLogistics.stocks.red = 1000
+  veafCampaignLogistics.airStocks.red = 1000
   local covering, keepAwake = veafCampaignOps.coveringAirDefence, veafCampaign.keepAwake
   veafCampaignOps.coveringAirDefence = function()
     return veafCampaign.zones["Poti"]
@@ -2252,7 +2430,7 @@ function TestCampaignBombers:test_the_sead_and_the_bomber_hold_together_then_pus
   start({ bombers = { min_distance = 50000 } }, function(d)
     d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
   end)
-  veafCampaignLogistics.stocks.red = 1000
+  veafCampaignLogistics.airStocks.red = 1000
   local flags = {}
   local setUserFlag = trigger.action.setUserFlag
   trigger.action.setUserFlag = function(flag, value)
@@ -2265,7 +2443,7 @@ function TestCampaignBombers:test_the_sead_and_the_bomber_hold_together_then_pus
   luaunit.assertEquals(rolesFlown(self), { "campaign_bomber", "campaign_strike", "zone_defense" })
   luaunit.assertEquals(self.flights[2].params.task, "SEAD")
   luaunit.assertEquals(raid.seadOn, "Kobuleti")
-  luaunit.assertEquals(veafCampaignLogistics.stock("red"), 1000 - 100 - 60 - 60)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), 1000 - 100 - 60 - 60)
   -- both hold at the same point on the axis, out of Kobuleti's and Poti's reach (20 km assumed, 15 km margin)
   local seadHold, bomberHold = self.flights[2].params.hold, self.flights[1].params.hold
   luaunit.assertEquals({ seadHold.x, seadHold.z }, { 85000, 0 })
@@ -2311,7 +2489,7 @@ function TestCampaignBombers:test_with_its_sead_shot_down_the_bomber_pushes_alon
   start({ bombers = { min_distance = 50000 } }, function(d)
     d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
   end)
-  veafCampaignLogistics.stocks.red = 1000
+  veafCampaignLogistics.airStocks.red = 1000
   local flags = {}
   local setUserFlag = trigger.action.setUserFlag
   trigger.action.setUserFlag = function(flag, value)
@@ -2332,6 +2510,7 @@ end
 
 function TestCampaignBombers:test_a_raid_on_the_ground_is_not_over_until_it_has_flown()
   start({ bombers = { min_distance = 50000 } })
+  veafCampaignLogistics.airStocks.red = 1000 -- a raid package is paid from the air stock
   local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Kobuleti"])
   flightAt(raid.name, { x = 100000 }, false)
   veafCampaignOps.followRaid(raid, 1000)
@@ -2361,20 +2540,21 @@ end
 
 function TestCampaignBombers:test_the_escort_flies_only_when_asked_and_starts_beside_its_bomber()
   start({ bombers = { min_distance = 50000, escort = true } })
-  veafCampaignLogistics.stocks.red = 1000
+  veafCampaignLogistics.airStocks.red = 1000
   veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])
   launchPackage()
   luaunit.assertEquals(rolesFlown(self), { "campaign_bomber", "campaign_escort", "zone_defense" })
   local bomber, escort = self.flights[1].group.units[1], self.flights[2].group.units[1]
   luaunit.assertNotEquals({ bomber.x, bomber.y }, { escort.x, escort.y })
   luaunit.assertEquals(escort.alt - bomber.alt, veafCampaignOps.ESCORT_START_OFFSET.alt)
-  luaunit.assertEquals(veafCampaignLogistics.stock("red"), 1000 - 100 - 60 - 60)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), 1000 - 100 - 60 - 60)
 end
 
 function TestCampaignBombers:test_the_intercept_task_is_posted_at_once_even_on_a_full_board()
   start({ bombers = { min_distance = 50000 }, tasks = { count = 1 } })
   veafCampaignEconomy.refreshTasks()
   luaunit.assertEquals(#veafCampaignEconomy.tasks, 1)
+  veafCampaignLogistics.airStocks.red = 1000 -- a raid package is paid from the air stock
   veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])
   luaunit.assertEquals(#veafCampaignEconomy.tasks, 2)
   luaunit.assertEquals(veafCampaignEconomy.tasks[2].kind, "intercept")
@@ -2382,6 +2562,7 @@ end
 
 function TestCampaignBombers:test_shot_down_the_intercept_task_pays()
   start({ bombers = { min_distance = 50000 } })
+  veafCampaignLogistics.airStocks.red = 1000 -- a raid package is paid from the air stock
   local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])
   veafCampaignEconomy.refreshTasks()
   local credits = veafCampaignEconomy.credits
@@ -2396,6 +2577,7 @@ end
 -- FIX-CAMPAIGN-SECOND-SERVER-FLIGHT 09: the Tu-22M3 of 2026-11-17 aborted on the ground and vanished, no death seen
 function TestCampaignBombers:test_a_bomber_gone_without_a_death_is_not_a_raid_shot_down()
   start({ bombers = { min_distance = 50000 } })
+  veafCampaignLogistics.airStocks.red = 1000 -- a raid package is paid from the air stock
   local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])
   veafCampaignEconomy.refreshTasks()
   local credits = veafCampaignEconomy.credits
@@ -2437,7 +2619,7 @@ end
 
 function TestCampaignBombers:test_no_raid_when_red_cannot_pay()
   start({ bombers = { min_distance = 50000 } })
-  veafCampaignLogistics.stocks.red = 150
+  veafCampaignLogistics.airStocks.red = 150
   luaunit.assertNil(veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"]))
   luaunit.assertEquals(#self.flights, 0)
 end
@@ -2445,11 +2627,11 @@ end
 function TestCampaignBombers:test_the_players_buy_a_raid()
   start({ bombers = { min_distance = 50000 } })
   veafCampaignEconomy.credits = 2000
-  local stock = veafCampaignLogistics.stock("blue")
+  local stock = veafCampaignLogistics.stock("blue", "air")
   luaunit.assertTrue(veafCampaignEconomy.buy({ "bomber", "Zugdidi" }))
   launchPackage()
   luaunit.assertEquals(veafCampaignEconomy.credits, 700)
-  luaunit.assertEquals(veafCampaignLogistics.stock("blue"), stock)
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue", "air"), stock)
   -- the same package as the enemy's: the bomber on the target, then a BARCAP
   luaunit.assertEquals(rolesFlown(self), { "campaign_bomber", "zone_defense" })
   -- on the garrison's cluster (its fixture stands at x 10 to 30), not on the middle of the zone
@@ -2461,13 +2643,13 @@ function TestCampaignBombers:test_the_package_takes_off_from_the_runway_one_flig
   start({ bombers = { min_distance = 50000, escort = true } }, function(d)
     d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
   end)
-  veafCampaignLogistics.stocks.red = 1000
+  veafCampaignLogistics.airStocks.red = 1000
   dcs_mocks.currentTime = 1000
   veafCampaign.zones["Kobuleti"].awake = true
   local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Kobuleti"])
   luaunit.assertEquals(rolesFlown(self), { "campaign_bomber" })
   -- paid at once, all of it
-  luaunit.assertEquals(veafCampaignLogistics.stock("red"), 1000 - 100 - 60 - 60 - 60)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), 1000 - 100 - 60 - 60 - 60)
   -- its SEAD is on its way: the bomber does not push alone meanwhile
   luaunit.assertTrue(raid.seadPending)
   dcs_mocks.runScheduled(1000 + veafCampaignOps.RAID_STAGGER - 1)
@@ -2487,7 +2669,7 @@ function TestCampaignBombers:test_the_bomber_waits_at_its_hold_for_a_sead_not_ye
   start({ bombers = { min_distance = 50000 } }, function(d)
     d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
   end)
-  veafCampaignLogistics.stocks.red = 1000
+  veafCampaignLogistics.airStocks.red = 1000
   local flags = {}
   local setUserFlag = trigger.action.setUserFlag
   trigger.action.setUserFlag = function(flag, value)
@@ -2581,7 +2763,7 @@ function TestCampaignBombers:test_the_raid_sead_is_given_the_radars_of_its_zone_
   start({ bombers = { min_distance = 50000 } }, function(d)
     d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
   end)
-  veafCampaignLogistics.stocks.red = 1000
+  veafCampaignLogistics.airStocks.red = 1000
   local radarsOf = veafCampaignOps.radarsOf
   veafCampaignOps.radarsOf = function(zone)
     return zone.name == "Kobuleti" and { 42 } or {}
@@ -2597,7 +2779,7 @@ function TestCampaignBombers:test_the_raid_sead_waits_for_its_zone_to_be_in_the_
   start({ bombers = { min_distance = 50000 } }, function(d)
     d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
   end)
-  veafCampaignLogistics.stocks.red = 1000
+  veafCampaignLogistics.airStocks.red = 1000
   local kobuleti = veafCampaign.zones["Kobuleti"]
   local radarsOf = veafCampaignOps.radarsOf
   veafCampaignOps.radarsOf = function(zone)
@@ -2629,11 +2811,148 @@ function TestCampaignBombers:test_the_players_buy_a_raid_without_escort()
   luaunit.assertNil(self.flights[1].params.hold)
 end
 
+-- FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK 01: on 2026-12-10 a bought B-1B sat on Hatay's ground for good (DCS found no
+-- taxi path), and its 600 credits were lost
+function TestCampaignBombers:test_a_bought_raid_stuck_on_the_ground_is_taken_away_refunded_and_ended()
+  start({ bombers = { min_distance = 50000 }, takeoff_timeout = 600, grounded_seconds = 3600 })
+  airfieldsWithRunway(2400)
+  veafAircraftSpawn.spawnAirplaneGroup = function(groupData, role, params)
+    table.insert(self.flights, { group = groupData, role = role, params = params })
+    dcs_mocks.addGroup(groupData.name, {
+      getUnits = function()
+        return { unitAt({ x = 0 }, { inAir = false }) }
+      end,
+    })
+    return groupData.name
+  end
+  veafCampaignEconomy.credits = 2000
+  local stock = veafCampaignLogistics.stock("blue", "air")
+  luaunit.assertTrue(veafCampaignEconomy.buy({ "bomber_alone", "Zugdidi" }))
+  luaunit.assertEquals(veafCampaignEconomy.credits, 1400)
+  local raid = veafCampaignOps.raids[#veafCampaignOps.raids]
+  local flight = veafCampaignOps.flights[#veafCampaignOps.flights]
+  luaunit.assertEquals(flight.name, raid.name)
+  luaunit.assertTrue(flight.runway)
+  veafCampaignOps.followFlights(flight.spawnedAt + 599)
+  luaunit.assertNil(flight.done)
+  luaunit.assertEquals(veafCampaignEconomy.credits, 1400)
+  veafCampaignOps.followFlights(flight.spawnedAt + 600)
+  luaunit.assertEquals(flight.outcome, "grounded")
+  luaunit.assertEquals(veafCampaignEconomy.credits, 2000, "the shop's price back")
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue", "air"), stock, "no resource given for credits")
+  luaunit.assertTrue(raid.done)
+  luaunit.assertEquals(raid.outcome, "grounded")
+  luaunit.assertNil(veafCampaignOps.raidUnderway("blue"))
+  luaunit.assertFalse(veafCampaignOps.canTakeOffFrom("blue", veafCampaign.zones[flight.origin]))
+  luaunit.assertEquals(#messagesContaining("could not take off from Kobuleti"), 1)
+  -- once only
+  veafCampaignOps.followFlights(flight.spawnedAt + 5000)
+  luaunit.assertEquals(veafCampaignEconomy.credits, 2000)
+end
+
+-- review of #1481: a bought package whose bomber stays on the ground ends whole, even with its SEAD not left yet
+function TestCampaignBombers:test_a_grounded_bought_raid_takes_its_package_away_before_its_sead_leaves()
+  start({ takeoff_timeout = 600 })
+  local destroyed = {}
+  local function group(name, inAir)
+    dcs_mocks.addGroup(name, {
+      getUnits = function()
+        return { unitAt({ x = 0 }, { inAir = inAir }) }
+      end,
+      destroy = function()
+        table.insert(destroyed, name)
+      end,
+    })
+  end
+  group("bomber C", false)
+  group("escort C", false)
+  group("barcap C", true)
+  veafCampaignEconomy.credits = 0
+  table.insert(veafCampaignOps.flights, {
+    name = "bomber C",
+    side = "blue",
+    role = "bomber",
+    origin = "Kobuleti",
+    spawnedAt = 0,
+    onGround = true,
+    purchase = { item = "bomber", price = 1300 },
+  })
+  local raid =
+    { name = "bomber C", escort = "escort C", barcap = "barcap C", seadPending = true, side = "blue", target = "Zugdidi", startedAt = 0 }
+  table.insert(veafCampaignOps.raids, raid)
+  veafCampaignOps.followFlights(600)
+  luaunit.assertEquals(raid.outcome, "grounded")
+  luaunit.assertEquals(destroyed, { "bomber C", "escort C", "barcap C" })
+  luaunit.assertEquals(veafCampaignEconomy.credits, 1300)
+end
+
+--- FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK 02: blue holds Kobuleti and a second airfield, Batumi, `x` metres along the line.
+local function withBatumi(x, fields)
+  start({ bombers = { min_distance = 50000 } }, function(d)
+    table.insert(d.zones, zone("Batumi", "blue", x, { airbase = "Batumi" }))
+  end)
+  airfieldsWithRunway(2400)
+  veafCampaignOps.BOMBER_RUNWAY_FIELDS = { Caucasus = { ["Tu-22M3"] = fields } }
+end
+
+function TestCampaignBombers:test_the_bomber_leaves_from_the_nearest_field_it_can_taxi_on()
+  local fields = veafCampaignOps.BOMBER_RUNWAY_FIELDS
+  -- Zugdidi is 150 km from Kobuleti, 210 km from Batumi: only Batumi is known to take the bomber
+  withBatumi(-60000, { "Batumi" })
+  local origin, airStart = veafCampaignOps.raidOrigin("blue", veafCampaign.zones["Zugdidi"])
+  luaunit.assertEquals(origin.name, "Batumi")
+  luaunit.assertFalse(airStart)
+  -- a type no field is listed for leaves from the nearest field, on its runway, as before
+  veafCampaignOps.BOMBER_RUNWAY_FIELDS = { Caucasus = {} }
+  origin, airStart = veafCampaignOps.raidOrigin("blue", veafCampaign.zones["Zugdidi"])
+  luaunit.assertEquals(origin.name, "Kobuleti")
+  luaunit.assertFalse(airStart)
+  -- and so does any bomber on a theatre with no field listed: it starts in the air only where a field fails
+  veafCampaignOps.BOMBER_RUNWAY_FIELDS = { Syria = { ["Tu-22M3"] = { "Batumi" } } }
+  origin, airStart = veafCampaignOps.raidOrigin("blue", veafCampaign.zones["Zugdidi"])
+  luaunit.assertEquals(origin.name, "Kobuleti")
+  luaunit.assertFalse(airStart)
+  veafCampaignOps.BOMBER_RUNWAY_FIELDS = fields
+end
+
+function TestCampaignBombers:test_the_nearest_field_it_can_taxi_on_is_kept_beyond_reach()
+  local fields = veafCampaignOps.BOMBER_RUNWAY_FIELDS
+  -- Kobuleti is listed and the nearest field: farther than `BOMBER_FIELD_REACH`, still left from on its runway
+  withBatumi(-300000, { "Kobuleti" })
+  local reach = veafCampaignOps.BOMBER_FIELD_REACH
+  veafCampaignOps.BOMBER_FIELD_REACH = 100000
+  local origin, airStart = veafCampaignOps.raidOrigin("blue", veafCampaign.zones["Zugdidi"])
+  veafCampaignOps.BOMBER_FIELD_REACH = reach
+  luaunit.assertEquals(origin.name, "Kobuleti")
+  luaunit.assertFalse(airStart)
+  veafCampaignOps.BOMBER_RUNWAY_FIELDS = fields
+end
+
+function TestCampaignBombers:test_with_no_field_it_can_taxi_on_in_reach_the_bomber_starts_in_the_air()
+  local fields = veafCampaignOps.BOMBER_RUNWAY_FIELDS
+  -- Batumi is known to take it, but 450 km from Zugdidi: beyond `BOMBER_FIELD_REACH`
+  withBatumi(-300000, { "Batumi" })
+  luaunit.assertTrue(450000 > veafCampaignOps.BOMBER_FIELD_REACH)
+  local origin, airStart = veafCampaignOps.raidOrigin("blue", veafCampaign.zones["Zugdidi"])
+  luaunit.assertEquals(origin.name, "Kobuleti")
+  luaunit.assertTrue(airStart)
+  -- bought: the bomber starts in the air over Kobuleti, never on its runway, and nothing waits for it to take off
+  veafCampaignEconomy.credits = 2000
+  luaunit.assertTrue(veafCampaignEconomy.buy({ "bomber_alone", "Zugdidi" }))
+  local flight = veafCampaignOps.flights[#veafCampaignOps.flights]
+  luaunit.assertEquals(flight.origin, "Kobuleti")
+  luaunit.assertFalse(flight.onGround)
+  luaunit.assertFalse(flight.runway)
+  luaunit.assertNil(self.flights[#self.flights].params.takeoffPoint)
+  luaunit.assertTrue(self.flights[#self.flights].group.units[1].alt > 6000, "at its altitude over the field")
+  veafCampaignOps.BOMBER_RUNWAY_FIELDS = fields
+end
+
 function TestCampaignBombers:test_the_ai_raid_and_the_escorted_purchase_keep_the_whole_package()
   start({ bombers = { min_distance = 50000, escort = true } }, function(d)
     d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
   end)
-  veafCampaignLogistics.stocks.red = 1000
+  veafCampaignLogistics.airStocks.red = 1000
   veafCampaignOps.sendRaid("red", veafCampaign.zones["Kobuleti"])
   launchPackage()
   luaunit.assertEquals(rolesFlown(self), { "campaign_bomber", "campaign_escort", "campaign_strike", "zone_defense" })
@@ -2663,6 +2982,7 @@ function TestCampaignBombers:test_a_raid_aims_at_the_garrison_not_the_middle_of_
   start({ bombers = { min_distance = 50000 } })
   local poti = veafCampaign.zones["Poti"]
   poti.entry.garrison = { { name = "g", units = { { type = "T-72B", x = poti.entry.x + 700, z = 400, heading = 0, alive = true } } } }
+  veafCampaignLogistics.airStocks.red = 1000 -- a raid package is paid from the air stock
   local record = veafCampaignOps.sendRaid("red", poti)
   luaunit.assertNotNil(record)
   local bomber
@@ -2729,6 +3049,7 @@ function TestCampaignBombers:test_a_guided_bomber_is_given_its_targets_once_it_f
   -- than two minutes to climb (2026-12-08); armed at its altitude, after its hold, it had flown straight
   start({ bombers = { min_distance = 50000 } })
   local kobuleti = veafCampaign.zones["Kobuleti"]
+  veafCampaignLogistics.airStocks.red = 1000 -- a raid package is paid from the air stock
   local raid = veafCampaignOps.sendRaid("red", kobuleti, true, true)
   raid.bomberAltitude = 7000
   garrisonInTheWorld(kobuleti)
@@ -2747,6 +3068,7 @@ function TestCampaignBombers:test_a_guided_bomber_is_given_each_unit_of_the_clus
   -- FIX-CAMPAIGN-RAID-EFFECTIVENESS 04 (David, 2026-12-08): one GBU-38 per vehicle, not a carpet, and no overflight
   start({ bombers = { min_distance = 50000 } })
   local kobuleti = veafCampaign.zones["Kobuleti"]
+  veafCampaignLogistics.airStocks.red = 1000 -- a raid package is paid from the air stock
   local raid = veafCampaignOps.sendRaid("red", kobuleti)
   local ids = garrisonInTheWorld(kobuleti)
   -- one unit far from the cluster the bomber aims at: not its target
@@ -2791,6 +3113,7 @@ function TestCampaignBombers:test_a_guided_bomber_whose_targets_came_back_into_t
   -- flew to its egress with its 84 GBU-38 (2026-12-08)
   start({ bombers = { min_distance = 50000 } })
   local kobuleti = veafCampaign.zones["Kobuleti"]
+  veafCampaignLogistics.airStocks.red = 1000 -- a raid package is paid from the air stock
   local raid = veafCampaignOps.sendRaid("red", kobuleti, true, true)
   raid.bomberAltitude = 7000
   local ids = garrisonInTheWorld(kobuleti)
@@ -2820,6 +3143,7 @@ end
 function TestCampaignBombers:test_a_guided_bomber_that_released_keeps_its_targets()
   start({ bombers = { min_distance = 50000 } })
   local kobuleti = veafCampaign.zones["Kobuleti"]
+  veafCampaignLogistics.airStocks.red = 1000 -- a raid package is paid from the air stock
   local raid = veafCampaignOps.sendRaid("red", kobuleti, true, true)
   raid.bomberAltitude = 7000
   garrisonInTheWorld(kobuleti)
@@ -2837,6 +3161,7 @@ end
 function TestCampaignBombers:test_a_bomber_with_iron_bombs_keeps_its_carpet()
   start({ bombers = { min_distance = 50000 } })
   local kobuleti = veafCampaign.zones["Kobuleti"]
+  veafCampaignLogistics.airStocks.red = 1000 -- a raid package is paid from the air stock
   local raid = veafCampaignOps.sendRaid("red", kobuleti)
   garrisonInTheWorld(kobuleti)
   kobuleti.awake = true
@@ -2850,7 +3175,7 @@ function TestCampaignBombers:test_a_guided_bomber_gives_each_standing_building_s
     d.zones[1].garrison[1].units[1].type = "SA-11 Buk LN 9A310M1"
     d.zones[1].kind = "factory"
   end)
-  veafCampaignLogistics.stocks.red = 1000
+  veafCampaignLogistics.airStocks.red = 1000
   local kobuleti = veafCampaign.zones["Kobuleti"]
   kobuleti.entry.structures = { { type = "Workshop A", x = 0, z = 0, alive = true }, { type = "Workshop A", x = 60, z = 0, alive = false } }
   local getStatic = StaticObject.getByName
@@ -3185,29 +3510,30 @@ end
 
 function TestCampaignDebugLog:test_on_by_default_a_decision_and_its_reason_are_told()
   start()
-  veafCampaignLogistics.stocks.red = 10
+  veafCampaignLogistics.airStocks.red = 10
   veafCampaignOps.maintainCaps("red")
-  luaunit.assertEquals(#logged("[CAMPAIGN DECISION] red does not send a CAP: costs 60, stock 10"), 1)
+  luaunit.assertEquals(#logged("[CAMPAIGN DECISION] red does not send a CAP: costs 60, air stock 10"), 1)
 end
 
 function TestCampaignDebugLog:test_an_unpaid_sortie_is_told_once_until_it_is_paid()
   -- 2026-11-16: the unpaid CAP, three lines every 10 s, 50 times in 9 minutes
   start()
-  veafCampaignLogistics.stocks.red = 10
+  veafCampaignLogistics.airStocks.red = 10
   for _ = 1, 5 do
     veafCampaignOps.maintainCaps("red")
-    veafCampaignLogistics.stocks.red = veafCampaignLogistics.stocks.red + 1
+    veafCampaignLogistics.airStocks.red = veafCampaignLogistics.airStocks.red + 1
   end
   luaunit.assertEquals(#logged("red does not send a CAP"), 1)
   luaunit.assertEquals(#logged("red cannot pay a CAP"), 1)
   luaunit.assertEquals(#logged("red CAP over"), 1)
-  veafCampaignLogistics.stocks.red = 1000
+  veafCampaignLogistics.airStocks.red = 1000
   veafCampaignOps.maintainCaps("red")
   luaunit.assertEquals(#logged("red sends a CAP"), 1)
 end
 
 function TestCampaignDebugLog:test_a_wreck_crushing_the_scenery_is_no_kill()
   start({ bombers = { min_distance = 50000 } })
+  veafCampaignLogistics.airStocks.red = 1000 -- a raid package is paid from the air stock
   local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])
   veafCampaignOps.onFlightEvent({
     type = { id = world.event.S_EVENT_KILL },
@@ -3220,6 +3546,7 @@ end
 function TestCampaignDebugLog:test_a_lost_aircraft_and_a_landing_in_the_open_say_no_nil()
   -- 2026-11-16: "red cas Aleppo #1 (nil) is lost", "lands at nil"
   start({ bombers = { min_distance = 50000 } })
+  veafCampaignLogistics.airStocks.red = 1000 -- a raid package is paid from the air stock
   local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])
   veafCampaignOps.onFlightEvent({ type = { id = world.event.S_EVENT_CRASH }, initiator = { unitName = raid.name .. " #1" } })
   luaunit.assertEquals(#logged(raid.name .. " #1 (Tu-22M3) is lost"), 1)
@@ -3235,7 +3562,7 @@ end
 
 function TestCampaignDebugLog:test_off_nothing_is_told()
   start({ debug = false })
-  veafCampaignLogistics.stocks.red = 10
+  veafCampaignLogistics.airStocks.red = 10
   veafCampaignOps.maintainCaps("red")
   luaunit.assertEquals(#logged("[CAMPAIGN"), 0)
 end
@@ -3247,12 +3574,13 @@ function TestCampaignDebugLog:test_a_status_every_period()
   veafCampaignLogistics.beat(310)
   local status = logged("[CAMPAIGN STATUS]")
   luaunit.assertEquals(#status, 2)
-  luaunit.assertStrContains(status[1], "red: 3 zones, stock 1000 (+240/h)")
+  luaunit.assertStrContains(status[1], "red: 3 zones, ground 1000 (+240/h), air 220 (+120/h)")
   luaunit.assertStrContains(status[1], "players' credits 500")
 end
 
 function TestCampaignDebugLog:test_a_campaign_aircraft_releasing_a_weapon_is_told_with_its_distance_to_its_aim()
   start({ bombers = { min_distance = 50000 } })
+  veafCampaignLogistics.airStocks.red = 1000 -- a raid package is paid from the air stock
   local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])
   local shooter = unitAt(
     { x = veafCampaignOps.flightOf(raid.name).aim.x + 2000, z = veafCampaignOps.flightOf(raid.name).aim.z },
@@ -3578,6 +3906,7 @@ end
 
 function TestCampaignDebugLog:test_a_campaign_bomber_keeps_its_own_line_and_gets_the_impact_line_too()
   start({ bombers = { min_distance = 50000 } })
+  veafCampaignLogistics.airStocks.red = 1000 -- a raid package is paid from the air stock
   local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])
   local aim = veafCampaignOps.flightOf(raid.name).aim
   shotBy(weaponAt({ x = aim.x + 30, z = aim.z + 40 }, { name = "FAB-250" }), nil, raid.name .. " #1")
@@ -3585,8 +3914,136 @@ function TestCampaignDebugLog:test_a_campaign_bomber_keeps_its_own_line_and_gets
   luaunit.assertEquals(#logged("FAB-250 fired by " .. raid.name .. " #1 ends"), 1)
 end
 
+-- FIX-CAMPAIGN-BOMBER-OWN-BOMB: a B-1B hit by its own GBU-38 6 s after its first releases (2026-12-08). What the
+-- bomber and its bombs do in the seconds after a release is logged, so the next raid tells which lead holds.
+
+function TestCampaignDebugLog:test_a_bomb_is_placed_against_the_bombers_heading()
+  local bomber = { point = { x = 0, y = 8000, z = 0 }, velocity = { x = 220, y = 0, z = 0 } }
+  luaunit.assertEquals(veafCampaignOps.describeClearance(bomber, { x = 50, y = 7990, z = -10 }), "50 m ahead, 10 m left, 10 m below")
+  -- flying east, a point to the south is on its right and one to the east ahead
+  bomber.velocity = { x = 0, y = 0, z = 220 }
+  luaunit.assertEquals(veafCampaignOps.describeClearance(bomber, { x = -30, y = 8020, z = -40 }), "40 m behind, 30 m right, 20 m above")
+end
+
+--- A campaign bomber in flight at `point`, flying north at 220 m/s and climbing at `climb`; `alive` false removes it.
+local function bomberAt(point, climb)
+  local bomber = { alive = true, point = point }
+  bomber.isExist = function()
+    return bomber.alive
+  end
+  bomber.getPoint = function()
+    return { x = bomber.point.x, y = bomber.point.y, z = bomber.point.z }
+  end
+  bomber.getVelocity = function()
+    return { x = 220, y = climb or 0, z = 0 }
+  end
+  bomber.getAmmo = function()
+    return {}
+  end
+  return bomber
+end
+
+--- A bomb in the air at `point` (a vec3), as long as `gone` is not set.
+local function bombAt(point)
+  local bomb = { gone = false, point = point }
+  bomb.isExist = function()
+    return not bomb.gone
+  end
+  bomb.getPoint = function()
+    return { x = bomb.point.x, y = bomb.point.y, z = bomb.point.z }
+  end
+  bomb.getTypeName = function()
+    return "GBU-38"
+  end
+  bomb.getDesc = function()
+    return { category = Weapon.Category.BOMB }
+  end
+  return bomb
+end
+
+local function releaseFrom(raid, bomber, bomb, at)
+  dcs_mocks.currentTime = at
+  veafCampaignOps.onFlightEvent({
+    type = { id = world.event.S_EVENT_SHOT },
+    initiator = { unitName = raid.name .. " #1", unitType = "B-1B" },
+    dcsInitiator = bomber,
+    weapon = bomb,
+    weaponName = "GBU-38",
+  })
+end
+
+function TestCampaignDebugLog:test_after_a_release_the_bomber_and_its_nearest_bomb_are_told_every_second()
+  start({ bombers = { min_distance = 50000 } })
+  veafCampaignLogistics.airStocks.red = 1000 -- a raid package is paid from the air stock
+  local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])
+  local bomber = bomberAt({ x = 0, y = 8147, z = 0 }, 1.5)
+  releaseFrom(raid, bomber, bombAt({ x = 120, y = 8100, z = 0 }), 1000)
+  dcs_mocks.runScheduled(1002)
+  local lines = logged("after its release")
+  luaunit.assertEquals(#lines, 2)
+  luaunit.assertStrContains(lines[1], raid.name .. " #1, 1 s after its release: 8147 m, heading 0, climbing 1.5 m/s, 220 m/s")
+  luaunit.assertStrContains(lines[1], "nearest of 1 bomb(s): 120 m ahead, 0 m right, 47 m below")
+end
+
+function TestCampaignDebugLog:test_the_release_track_stops_after_its_seconds_and_a_new_release_extends_it()
+  start({ bombers = { min_distance = 50000 } })
+  veafCampaignLogistics.airStocks.red = 1000 -- a raid package is paid from the air stock
+  local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])
+  local bomber = bomberAt({ x = 0, y = 8000, z = 0 })
+  local first = bombAt({ x = 500, y = 7000, z = 0 })
+  releaseFrom(raid, bomber, first, 1000)
+  dcs_mocks.runScheduled(1005)
+  releaseFrom(raid, bomber, bombAt({ x = 30, y = 7990, z = 0 }), 1005)
+  dcs_mocks.runScheduled(1006)
+  luaunit.assertStrContains(logged("6 s after its release")[1], "nearest of 2 bomb(s): 30 m ahead")
+  -- a bomb that ended is no longer counted
+  first.gone = true
+  dcs_mocks.runScheduled(1007)
+  luaunit.assertStrContains(logged("7 s after its release")[1], "nearest of 1 bomb(s)")
+  dcs_mocks.runScheduled(1005 + veafCampaignOps.RELEASE_TRACK_SECONDS + 5)
+  luaunit.assertEquals(#logged("after its release"), 5 + veafCampaignOps.RELEASE_TRACK_SECONDS)
+end
+
+function TestCampaignDebugLog:test_the_release_track_stops_with_the_bomber()
+  start({ bombers = { min_distance = 50000 } })
+  veafCampaignLogistics.airStocks.red = 1000 -- a raid package is paid from the air stock
+  local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])
+  local bomber = bomberAt({ x = 0, y = 8000, z = 0 })
+  releaseFrom(raid, bomber, bombAt({ x = 50, y = 7990, z = 0 }), 1000)
+  dcs_mocks.runScheduled(1001)
+  bomber.alive = false
+  dcs_mocks.runScheduled(1010)
+  luaunit.assertEquals(#logged("after its release"), 1)
+end
+
+function TestCampaignDebugLog:test_each_aircraft_of_a_bomber_group_has_its_own_track()
+  start({ bombers = { min_distance = 50000 } })
+  veafCampaignLogistics.airStocks.red = 1000 -- a raid package is paid from the air stock
+  local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])
+  releaseFrom(raid, bomberAt({ x = 0, y = 8000, z = 0 }), bombAt({ x = 50, y = 7990, z = 0 }), 1000)
+  dcs_mocks.currentTime = 1000
+  veafCampaignOps.onFlightEvent({
+    type = { id = world.event.S_EVENT_SHOT },
+    initiator = { unitName = raid.name .. " #2", unitType = "B-1B" },
+    dcsInitiator = bomberAt({ x = 0, y = 9000, z = 500 }),
+    weapon = bombAt({ x = 80, y = 8990, z = 500 }),
+    weaponName = "GBU-38",
+  })
+  dcs_mocks.runScheduled(1001)
+  luaunit.assertStrContains(logged(raid.name .. " #1, 1 s after its release")[1], "8000 m")
+  luaunit.assertStrContains(logged(raid.name .. " #2, 1 s after its release")[1], "nearest of 1 bomb(s): 80 m ahead")
+end
+
+function TestCampaignDebugLog:test_a_players_release_is_not_tracked_this_way()
+  start()
+  releaseFrom({ name = "Viper" }, bomberAt({ x = 0, y = 5000, z = 0 }), bombAt({ x = 50, y = 4990, z = 0 }), 1000)
+  dcs_mocks.runScheduled(1005)
+  luaunit.assertEquals(#logged("after its release"), 0)
+end
+
 function TestCampaignDebugLog:test_a_campaign_aircraft_shot_down_is_told_with_its_killer()
   start({ bombers = { min_distance = 50000 } })
+  veafCampaignLogistics.airStocks.red = 1000 -- a raid package is paid from the air stock
   local raid = veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"])
   veafCampaignOps.onFlightEvent({
     type = { id = world.event.S_EVENT_KILL },
@@ -3665,7 +4122,7 @@ function TestCampaignV15SelfCheck:test_every_mechanism_has_its_line()
   local text = veafCampaign.selfCheckText()
   luaunit.assertStrContains(text, "OK  factories: 1, buildings standing 3 of 3, 0 destroyed")
   luaunit.assertStrContains(text, "OK  territory: drawn 1 time(s)")
-  luaunit.assertStrContains(text, "OK  resources: blue 1000 (+60/h), red 1000 (+240/h)")
+  luaunit.assertStrContains(text, "OK  resources: blue ground 1000 (+60/h), air 220 (+120/h), red ground 1000 (+240/h), air 220 (+120/h)")
   luaunit.assertStrContains(text, "OK  network: 0 delivery(ies) on the way")
   luaunit.assertStrContains(text, "OK  paid spawns: 0 charged, 0 refused")
   luaunit.assertStrContains(text, "OK  sappers: 0 team(s)")
@@ -3763,10 +4220,10 @@ function TestCampaignSecondRaid:test_no_cap_where_even_its_smallest_circle_is_un
   start(nil, function(d)
     d.zones[2].x = 90000 -- Poti 10 km from Senaki
   end)
-  veafCampaignLogistics.stocks.red = 1000
+  veafCampaignLogistics.airStocks.red = 1000
   veafCampaignOps.maintainCaps("red")
   luaunit.assertEquals(#self.flights, 0)
-  luaunit.assertEquals(veafCampaignLogistics.stock("red"), 1000)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), 1000)
   luaunit.assertEquals(
     #logged(
       "red sends no CAP: even 5 km over every front zone is under the enemy's air defence, or has no airfield (first: [Senaki], under [Poti])"
@@ -3819,14 +4276,14 @@ end
 function TestCampaignEconomySummary:test_the_enemy_flights_and_helicopters_book_their_kind()
   start()
   veafCampaignEconomy.openLedger()
-  veafCampaignLogistics.stocks.red = 1000
+  veafCampaignLogistics.airStocks.red = 1000
   veafCampaignOps.paidSortie("red", 60, "a CAP", function()
     return "cap"
   end)
   veafCampaignOps.paidSortie("red", 15, "a supply helicopter", function()
     return "helo"
   end, "helicopter")
-  local spent = veafCampaignEconomy.ledger.red.spent
+  local spent = veafCampaignEconomy.ledger["red air"].spent
   luaunit.assertEquals(spent.flight.amount, 60)
   luaunit.assertEquals(spent.helicopter.amount, 15)
 end
@@ -4100,8 +4557,598 @@ function TestCampaignSitacSupply:test_the_block_leaves_the_sides_as_they_were()
   veafCampaignLogistics.stocks.blue, veafCampaignLogistics.stocks.red = 700, 250
   local sides = veafCampaign.stateTable().sitac.sides
   luaunit.assertEquals(sides.blue.resources, 700)
-  luaunit.assertEquals(sides.red, { resources = 250 })
+  luaunit.assertEquals(sides.red, { resources = 250, air = 220 })
   luaunit.assertNil(sides.blue.supply)
+end
+
+-- ---------------------------------------------------------------------------
+-- The friendly CAP (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 07)
+-- ---------------------------------------------------------------------------
+-- Rex, 2026-12-13: "déployer ça automatiquement plutôt que de passer par le menu". A side listed in `cap` beside the
+-- players keeps one CAP up while an enemy fighter flies, paid from its stock, bound by the PRD's constraint on every
+-- automatic sortie: back-off on failures, a budget per hour, the reserve, one at a time.
+TestCampaignFriendlyCap = { setUp = setUpSuite, tearDown = tearDownSuite }
+
+--- A red fighter flight in the air, x metres along the line of zones.
+local function redFighterUp(name, x)
+  name = name or "red cap Senaki"
+  local fighter = unitAt({ x = x or 110000 }, { inAir = true, type = "MiG-29A" })
+  fighter.getID = function()
+    return 501
+  end
+  fighter.hasAttribute = function()
+    return false
+  end
+  dcs_mocks.addGroup(name, {
+    getUnits = function()
+      return { fighter }
+    end,
+  })
+  table.insert(veafCampaignOps.flights, { name = name, side = "red", role = "cap", spawnedAt = timer.getTime() })
+  return fighter
+end
+
+local function blueCaps()
+  local found = {}
+  for _, flight in ipairs(veafCampaignOps.flights) do
+    if flight.side == "blue" and flight.role == "cap" and flight.auto then
+      table.insert(found, flight)
+    end
+  end
+  return found
+end
+
+--- The last blue CAP ends: shot down (`destroyed`) or gone, `FLIGHT_GRACE` past.
+local function endLastBlueCap(destroyed)
+  local caps = blueCaps()
+  local flight = caps[#caps]
+  dcs_mocks.removeGroup(flight.name)
+  if destroyed then
+    veafCampaignOps.deaths[flight.name] = true
+  end
+  timer.setTime(timer.getTime() + veafCampaignOps.FLIGHT_GRACE + 1)
+  return flight
+end
+
+--- The players' side's automatic CAP listed; its air stock of 1000 points with no production, so that the hour's budget
+--- is a quarter of 1000 (FEAT-CAMPAIGN-AIR-ECONOMY: it pays from the air stock).
+local function friendly(dynamic)
+  dynamic = dynamic or {}
+  dynamic.cap = dynamic.cap or { "red", "blue" }
+  dynamic.air = { start = 1000, stock_max = 5000, per_base_per_hour = 0 }
+  start(dynamic)
+end
+
+function TestCampaignFriendlyCap:test_no_friendly_cap_unless_the_players_side_is_listed()
+  start()
+  redFighterUp()
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertEquals(#self.flights, 0)
+end
+
+function TestCampaignFriendlyCap:test_one_cap_goes_up_while_an_enemy_fighter_flies_and_one_at_a_time()
+  friendly()
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertEquals(#self.flights, 0) -- nothing to answer
+  redFighterUp()
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertEquals(#self.flights, 1)
+  luaunit.assertEquals(self.flights[1].role, "zone_defense")
+  luaunit.assertEquals(self.flights[1].params.zone.x, 50000) -- Poti, blue's front zone
+  luaunit.assertEquals(blueCaps()[1].origin, "Kobuleti")
+  redFighterUp("red cap Zugdidi", 150000)
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertEquals(#self.flights, 1) -- one at a time, whatever the enemy flies
+end
+
+function TestCampaignFriendlyCap:test_an_enemy_player_fighter_calls_for_it_too()
+  -- the players' side is red here: blue's fighters are players
+  friendly({ cap = { "red" } })
+  veafCampaign.data.player_side = "red"
+  local fighter = unitAt({ x = 60000 }, { inAir = true, player = "P1", side = BLUE })
+  fighter.hasAttribute = function()
+    return false
+  end
+  coalition.getPlayers = function(side)
+    return side == BLUE and { fighter } or {}
+  end
+  veafCampaignOps.maintainCaps("red")
+  luaunit.assertEquals(#self.flights, 1)
+  luaunit.assertTrue(veafCampaignOps.flights[1].auto)
+end
+
+function TestCampaignFriendlyCap:test_it_is_paid_from_the_side_s_stock_not_the_players_credits()
+  friendly()
+  local credits = veafCampaignEconomy.credits
+  redFighterUp()
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue", "air"), 940) -- two at 30
+  luaunit.assertEquals(veafCampaignEconomy.credits, credits)
+end
+
+function TestCampaignFriendlyCap:test_the_reserve_holds_it_back()
+  friendly({ resources = { auto_share = 100 } })
+  veafCampaignLogistics.airStocks.blue = 159
+  redFighterUp()
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertEquals(#self.flights, 0)
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue", "air"), 159)
+end
+
+function TestCampaignFriendlyCap:test_the_players_are_told_where_it_holds_and_from_where()
+  friendly()
+  redFighterUp()
+  veafCampaignOps.maintainCaps("blue")
+  local told = dcs_mocks.messagesContaining("Friendly CAP")
+  luaunit.assertEquals(#told, 1)
+  luaunit.assertStrContains(told[1].text, "Poti")
+  luaunit.assertStrContains(told[1].text, "Kobuleti")
+  luaunit.assertEquals(told[1].target, BLUE)
+end
+
+function TestCampaignFriendlyCap:test_it_is_replaced_when_lost_and_given_up_after_two_losses_with_no_kill()
+  friendly()
+  redFighterUp()
+  veafCampaignOps.maintainCaps("blue")
+  endLastBlueCap(true)
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertEquals(#self.flights, 2) -- replaced
+  endLastBlueCap(true)
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertEquals(#self.flights, 2) -- Poti given up: blue's only front zone
+  luaunit.assertTrue(veafCampaign.givenUp("cap", "blue", "Poti"))
+  timer.setTime(timer.getTime() + veafCampaign.setting("route_failure_seconds") + 1)
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertEquals(#self.flights, 3)
+end
+
+function TestCampaignFriendlyCap:test_a_cap_that_shot_something_down_is_no_failure()
+  friendly()
+  redFighterUp()
+  veafCampaignOps.maintainCaps("blue")
+  local flight = blueCaps()[1]
+  veafCampaignOps.onFlightEvent({
+    type = { id = world.event.S_EVENT_KILL },
+    initiator = { unitName = flight.name .. " #1" },
+    target = { unitName = "red cap Senaki #1" },
+  })
+  endLastBlueCap(true)
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertNil(veafCampaign.failures["cap blue Poti"])
+  luaunit.assertEquals(#self.flights, 2)
+end
+
+function TestCampaignFriendlyCap:test_a_cap_gone_home_is_no_failure()
+  friendly()
+  redFighterUp()
+  veafCampaignOps.maintainCaps("blue")
+  endLastBlueCap(false)
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertNil(veafCampaign.failures["cap blue Poti"])
+end
+
+function TestCampaignFriendlyCap:test_its_sorties_spend_at_most_their_share_of_the_stock_in_an_hour()
+  friendly() -- 25 % of 1000: four CAP at 60, not five
+  redFighterUp()
+  for _ = 1, 5 do
+    veafCampaignOps.maintainCaps("blue")
+    endLastBlueCap(false)
+  end
+  luaunit.assertEquals(#self.flights, 4)
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue", "air"), 760)
+  timer.setTime(timer.getTime() + 3600)
+  veafCampaignOps.maintainCaps("blue")
+  luaunit.assertEquals(#self.flights, 5)
+end
+
+function TestCampaignFriendlyCap:test_a_refusal_for_the_budget_is_logged_once()
+  friendly({ resources = { auto_share = 1 } })
+  redFighterUp()
+  veafCampaignOps.maintainCaps("blue")
+  veafCampaignOps.maintainCaps("blue")
+  local lines = 0
+  for _, entry in ipairs(dcs_mocks.logs) do
+    if string.find(entry.text, "blue sends no CAP: its automatic sorties spent", 1, true) then
+      lines = lines + 1
+    end
+  end
+  luaunit.assertEquals(lines, 1)
+end
+
+function TestCampaignFriendlyCap:test_a_grounded_friendly_cap_goes_back_to_the_stock()
+  friendly()
+  redFighterUp()
+  veafCampaignOps.maintainCaps("blue")
+  local flight = blueCaps()[1]
+  flight.onGround = true
+  dcs_mocks.addGroup(flight.name, {
+    getUnits = function()
+      return { unitAt({ x = 0 }, { inAir = false }) }
+    end,
+  })
+  veafCampaignOps.followFlights(flight.spawnedAt + veafCampaign.setting("takeoff_timeout"))
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue", "air"), 1000)
+end
+
+function TestCampaignFriendlyCap:test_it_goes_for_an_enemy_ai_fighter_near_its_zone()
+  friendly()
+  local fighter = redFighterUp("red cap Senaki", 70000)
+  veafCampaignOps.maintainCaps("blue")
+  local flight = blueCaps()[1]
+  local tasks = {}
+  local aircraft = unitAt({ x = 50000 }, { inAir = true })
+  aircraft.getController = function()
+    return {
+      setTask = function(_, task)
+        table.insert(tasks, task)
+      end,
+    }
+  end
+  dcs_mocks.addGroup(flight.name, {
+    getUnits = function()
+      return { aircraft }
+    end,
+  })
+  veafCampaignOps.commitCaps("blue", 100)
+  luaunit.assertEquals(#tasks, 1)
+  luaunit.assertEquals(tasks[1].params.unitId, fighter:getID())
+end
+
+function TestCampaignFriendlyCap:test_a_bought_cap_holds_its_station()
+  -- a BARCAP or a helicopter's escort the players bought keeps its job: only the automatic CAP goes for the enemy's AI
+  friendly()
+  redFighterUp("red cap Senaki", 70000)
+  local tasks = {}
+  local aircraft = unitAt({ x = 50000 }, { inAir = true })
+  aircraft.getController = function()
+    return {
+      setTask = function(_, task)
+        table.insert(tasks, task)
+      end,
+    }
+  end
+  dcs_mocks.addGroup("blue cap bought", {
+    getUnits = function()
+      return { aircraft }
+    end,
+  })
+  table.insert(veafCampaignOps.flights, {
+    name = "blue cap bought",
+    side = "blue",
+    role = "cap",
+    zone = { x = 50000, z = 0, radius = 15000 },
+    spawnedAt = timer.getTime(),
+  })
+  veafCampaignOps.commitCaps("blue", 100)
+  luaunit.assertEquals(#tasks, 0)
+end
+
+function TestCampaignFriendlyCap:test_the_red_cap_does_not_answer_to_this_setting()
+  -- the players' enemy keeps its CAP whatever `cap` lists: it is sized on the players
+  start({ cap = { "blue" } })
+  veafCampaignOps.maintainCaps("red")
+  luaunit.assertEquals(#self.flights, 1)
+end
+
+--- The PRD's worst case: every friendly CAP shot down at once, for six hours; the stock never goes under its reserve.
+function TestCampaignFriendlyCap:test_six_hours_of_caps_all_lost_at_once_never_empty_the_stock()
+  for _, settings in ipairs({ {}, { resources = { auto_share = 100, start = 400 } } }) do
+    friendly(settings)
+    redFighterUp()
+    local sent, start0 = 0, timer.getTime()
+    while timer.getTime() < start0 + 6 * 3600 do
+      local before = #self.flights
+      veafCampaignOps.maintainCaps("blue")
+      if #self.flights > before then
+        sent = sent + 1
+        endLastBlueCap(true)
+      else
+        timer.setTime(timer.getTime() + 60)
+      end
+      luaunit.assertTrue(veafCampaignLogistics.stock("blue", "air") >= veafCampaign.setting("resources", "reserve"))
+    end
+    -- two losses then an hour off: at most two an hour
+    luaunit.assertTrue(sent <= 12, "sent " .. sent)
+    luaunit.assertTrue(sent > 0)
+    self.flights = {}
+  end
+end
+
+-- ---------------------------------------------------------------------------
+-- FEAT-CAMPAIGN-AIR-ECONOMY: an air stock made by the airbases, a ground stock made by the rest, and a side short of
+-- air that concentrates on one base
+-- ---------------------------------------------------------------------------
+TestCampaignAirEconomy = { setUp = setUpSuite, tearDown = tearDownSuite }
+
+--- Zugdidi as a second red airbase: Senaki on the front, Zugdidi behind it.
+local function twoRedAirbases(data)
+  data.zones[4].airbase = "Zugdidi"
+end
+
+function TestCampaignAirEconomy:test_each_side_starts_with_a_ground_and_an_air_stock()
+  start()
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), 1000)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "ground"), 1000)
+  -- the reserve and two CAP of two MiG-29 at 30
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), 220)
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue", "air"), 220)
+end
+
+function TestCampaignAirEconomy:test_the_start_left_out_also_pays_a_sead_dearer_than_two_cap()
+  -- ticket 07: on Oronte the SEAD costs 200 against 120 for two CAP; the start left red unable to answer a SAM
+  local sead = { type = "MiG-29A", count = 6, payload = { pylons = {} } }
+  start({ air = { red = { cap = AIRCRAFT, sead = sead, bomber = BOMBER } } })
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), 100 + 180)
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue", "air"), 220)
+end
+
+function TestCampaignAirEconomy:test_air_start_is_a_setting_per_side()
+  start({ air = { start = { red = 500 } } })
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), 500)
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue", "air"), 220)
+end
+
+function TestCampaignAirEconomy:test_one_pool_never_pays_for_the_other_and_each_keeps_the_reserve()
+  start()
+  veafCampaignLogistics.stocks.red = 1000
+  veafCampaignLogistics.airStocks.red = 160
+  luaunit.assertTrue(veafCampaignLogistics.canPay("red", 60, nil, "air"))
+  luaunit.assertFalse(veafCampaignLogistics.canPay("red", 61, nil, "air"))
+  luaunit.assertFalse(veafCampaignLogistics.pay("red", 161, "essential", "x", "flight", "air"))
+  luaunit.assertTrue(veafCampaignLogistics.pay("red", 160, "essential", "x", "flight", "air"))
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), 0)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), 1000)
+  luaunit.assertFalse(veafCampaign.canPay("red", 60, nil, "air"))
+  luaunit.assertTrue(veafCampaign.canPay("red", 60))
+end
+
+function TestCampaignAirEconomy:test_the_cap_pays_from_the_air_stock()
+  start()
+  veafCampaignLogistics.stocks.red = 1000
+  veafCampaignLogistics.airStocks.red = 159
+  veafCampaignOps.maintainCaps("red")
+  luaunit.assertEquals(#self.flights, 0, "1000 ground points do not fly")
+  veafCampaignLogistics.airStocks.red = 200
+  veafCampaignOps.maintainCaps("red")
+  luaunit.assertEquals(#self.flights, 1)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), 140)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), 1000)
+end
+
+function TestCampaignAirEconomy:test_a_flight_stuck_on_the_ground_gives_its_price_back_to_the_air_stock()
+  start({ takeoff_timeout = 600 })
+  airfieldsWithRunway(2400)
+  local this = self
+  veafAircraftSpawn.spawnAirplaneGroup = function(groupData, role, params)
+    table.insert(this.flights, { group = groupData, role = role, params = params })
+    dcs_mocks.addGroup(groupData.name, {
+      getUnits = function()
+        return { unitAt({ x = 0 }, { inAir = false }) }
+      end,
+    })
+    return groupData.name
+  end
+  veafCampaignLogistics.airStocks.red = 200
+  veafCampaignOps.maintainCaps("red")
+  local flight = veafCampaignOps.flights[1]
+  veafCampaignOps.followFlights(flight.spawnedAt + 600)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), 200)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), 1000)
+end
+
+function TestCampaignAirEconomy:test_a_supply_delivery_pays_from_the_ground_stock()
+  start()
+  local senaki = veafCampaign.zones["Senaki"]
+  senaki.entry.garrison = garrison("Senaki", { 1 })
+  local air = veafCampaignLogistics.stock("red", "air")
+  veafCampaignLogistics.dispatchDeliveries(0)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), 1000 - 6)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), air)
+end
+
+function TestCampaignAirEconomy:test_a_person_s_spawn_pays_the_pool_of_what_it_spawned()
+  start()
+  veafCampaignLogistics.stocks.red, veafCampaignLogistics.airStocks.red = 100, 100
+  spawned(self, "armor 9", { "T-72B" })
+  veafCampaignLogistics.spawnPaid("armoredPlatoon", { side = RED }, "armor 9", BLUE)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), 94)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), 100)
+  spawned(self, "cap 9", { "MiG-29A", "MiG-29A" })
+  veafCampaignLogistics.spawnPaid("cap", { side = RED }, "cap 9", BLUE)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), 94)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), 40)
+end
+
+function TestCampaignAirEconomy:test_the_friendly_cap_budget_counts_an_hour_of_air_production()
+  -- a quarter of 220 alone (55) does not pay a CAP of 60; with Kobuleti's hour, a quarter of 340 (85) pays one
+  start({ cap = { "red", "blue" } })
+  luaunit.assertAlmostEquals(veafCampaignOps.autoBudgetLeft("blue", 0), 85, 0.001)
+end
+
+function TestCampaignAirEconomy:test_the_airbases_make_the_air_stock_the_factories_the_ground_one()
+  start()
+  luaunit.assertEquals(veafCampaignLogistics.productionPerHour("red", "air"), 120) -- Senaki
+  luaunit.assertEquals(veafCampaignLogistics.productionPerHour("blue", "air"), 120) -- Kobuleti
+  luaunit.assertEquals(veafCampaignLogistics.productionPerHour("red"), 240) -- the background and Tkvarcheli
+  luaunit.assertEquals(veafCampaignLogistics.productionPerHour("red", "ground"), 240)
+  local ground, air = veafCampaignLogistics.stock("red"), veafCampaignLogistics.stock("red", "air")
+  veafCampaignLogistics.produce(900)
+  luaunit.assertAlmostEquals(veafCampaignLogistics.stock("red") - ground, 60, 0.001)
+  luaunit.assertAlmostEquals(veafCampaignLogistics.stock("red", "air") - air, 30, 0.001)
+end
+
+function TestCampaignAirEconomy:test_a_captured_airbase_makes_for_its_new_owner()
+  start()
+  local senaki = veafCampaign.zones["Senaki"]
+  senaki.entry.owner = "blue"
+  luaunit.assertEquals(veafCampaignLogistics.productionPerHour("red", "air"), 0)
+  luaunit.assertEquals(veafCampaignLogistics.productionPerHour("blue", "air"), 240)
+end
+
+function TestCampaignAirEconomy:test_an_airbase_with_buildings_makes_by_the_share_standing()
+  start({ air = { per_base_per_hour = { red = 100 } } }, function(data)
+    data.zones[3].structures = { { type = "Tech hangar A", alive = true }, { type = "Tech hangar A", alive = false } }
+  end)
+  luaunit.assertEquals(veafCampaignLogistics.productionPerHour("red", "air"), 50)
+  luaunit.assertEquals(veafCampaignLogistics.productionPerHour("blue", "air"), 120, "the default for the side left out")
+end
+
+function TestCampaignAirEconomy:test_the_air_stock_stops_at_its_ceiling_and_the_rest_is_lost()
+  start({ air = { stock_max = 300 } })
+  veafCampaignLogistics.airStocks.red = 290
+  veafCampaignLogistics.produce(3600)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), 300)
+  luaunit.assertAlmostEquals(veafCampaignLogistics.counters.airLost.red, 110, 0.001)
+end
+
+function TestCampaignAirEconomy:test_the_ceiling_left_out_holds_three_cap_or_a_raid_above_the_reserve()
+  start()
+  -- three CAP of two MiG-29 (180) against a raid: the Tu-22M3 (100), its BARCAP (60) and its SEAD (60)
+  luaunit.assertEquals(veafCampaignLogistics.airCeiling("red"), 100 + 220)
+  start({ bombers = { enabled = false } })
+  luaunit.assertEquals(veafCampaignLogistics.airCeiling("red"), 100 + 180)
+end
+
+function TestCampaignAirEconomy:test_the_ceiling_left_out_holds_every_cap_the_side_keeps_up()
+  -- five players up, one CAP each: a ceiling of three CAP would keep red concentrated for good
+  start({ bombers = { enabled = false }, air = { concentrate_horizon_minutes = 0 } })
+  local wantedCaps = veafCampaignOps.wantedCaps
+  veafCampaignOps.wantedCaps = function()
+    return 5
+  end
+  local ceiling = veafCampaignLogistics.airCeiling("red")
+  veafCampaignLogistics.airStocks.red = 100
+  local concentrated = veafCampaignOps.reviewConcentration("red")
+  veafCampaignLogistics.airStocks.red = 0
+  veafCampaignLogistics.produce(10 * 3600)
+  local left = veafCampaignOps.reviewConcentration("red")
+  veafCampaignOps.wantedCaps = wantedCaps
+  luaunit.assertEquals(ceiling, 100 + 5 * 60)
+  luaunit.assertEquals(concentrated, "Senaki")
+  luaunit.assertNil(left, "the stock reaches its ceiling, which pays the five CAP above the reserve")
+end
+
+function TestCampaignAirEconomy:test_an_old_save_with_one_stock_is_split()
+  memoryFileSystem(self)
+  start()
+  veafCampaignLogistics.load({ stocks = { red = 500, blue = 1000 } })
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), 200)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), 300)
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue", "air"), 400)
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue"), 600)
+end
+
+function TestCampaignAirEconomy:test_both_stocks_survive_a_restart()
+  memoryFileSystem(self)
+  start()
+  veafCampaignLogistics.stocks.red, veafCampaignLogistics.airStocks.red = 321, 123
+  veafCampaign.writeState()
+  start()
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), 321)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), 123)
+end
+
+function TestCampaignAirEconomy:test_the_sitac_carries_both_stocks()
+  start()
+  veafCampaignLogistics.stocks.red, veafCampaignLogistics.airStocks.red = 321, 123.6
+  local sides = veafCampaign.sitacTable(true).sides
+  luaunit.assertEquals(sides.red.resources, 321)
+  luaunit.assertEquals(sides.red.air, 123)
+  luaunit.assertNil(sides.red.priority_base)
+end
+
+function TestCampaignAirEconomy:test_the_status_line_says_both_stocks()
+  start()
+  local text = veafCampaignLogistics.statusText()
+  luaunit.assertStrContains(text, "red: 3 zones, ground 1000 (+240/h), air 220 (+120/h)")
+end
+
+-- the concentration
+
+function TestCampaignAirEconomy:test_a_side_short_of_air_concentrates_on_a_base_and_leaves_with_a_margin()
+  -- one CAP wanted (60), no horizon: concentrates under 60 above the reserve, leaves at 60 above it
+  start({ air = { concentrate_horizon_minutes = 0 } })
+  veafCampaignLogistics.airStocks.red = 160
+  luaunit.assertNil(veafCampaignOps.reviewConcentration("red"))
+  veafCampaignLogistics.airStocks.red = 159
+  luaunit.assertEquals(veafCampaignOps.reviewConcentration("red"), "Senaki")
+  luaunit.assertEquals(veafCampaignOps.priorityBase("red"), "Senaki")
+  veafCampaignLogistics.airStocks.red = 159
+  luaunit.assertEquals(veafCampaignOps.reviewConcentration("red"), "Senaki", "not yet the CAP and its reserve")
+  veafCampaignLogistics.airStocks.red = 160
+  luaunit.assertNil(veafCampaignOps.reviewConcentration("red"))
+  luaunit.assertNil(veafCampaignOps.priorityBase("red"))
+end
+
+function TestCampaignAirEconomy:test_the_horizon_counts_the_air_production_to_come()
+  start()
+  -- 30 above the reserve, and 15 min of Senaki's 120/h, pay the one CAP wanted
+  veafCampaignLogistics.airStocks.red = 130
+  luaunit.assertNil(veafCampaignOps.reviewConcentration("red"))
+  veafCampaignLogistics.airStocks.red = 129
+  luaunit.assertEquals(veafCampaignOps.reviewConcentration("red"), "Senaki")
+  veafCampaignOps.concentration.red = nil
+  veafCampaignLogistics.airStocks.red = 130
+  veafCampaign.zones["Senaki"].entry.owner = "blue"
+  luaunit.assertNil(veafCampaignOps.reviewConcentration("red"), "no airbase left: nothing to concentrate on")
+end
+
+function TestCampaignAirEconomy:test_the_priority_base_makes_the_most_then_stands_nearest_the_front()
+  start({ air = { concentrate_horizon_minutes = 0 } }, twoRedAirbases)
+  veafCampaignLogistics.airStocks.red = 0
+  luaunit.assertEquals(veafCampaignOps.reviewConcentration("red"), "Senaki", "a tie: Senaki is on the front")
+  veafCampaignOps.concentration.red = nil
+  veafCampaign.zones["Senaki"].entry.structures = { { type = "Tech hangar A", alive = false }, { type = "Tech hangar A", alive = true } }
+  luaunit.assertEquals(veafCampaignOps.reviewConcentration("red"), "Zugdidi", "Zugdidi makes more")
+end
+
+function TestCampaignAirEconomy:test_the_priority_base_stays_until_it_is_lost()
+  start({ air = { concentrate_horizon_minutes = 0 } }, twoRedAirbases)
+  veafCampaignLogistics.airStocks.red = 0
+  luaunit.assertEquals(veafCampaignOps.reviewConcentration("red"), "Senaki")
+  veafCampaign.zones["Senaki"].entry.structures = { { type = "Tech hangar A", alive = false }, { type = "Tech hangar A", alive = true } }
+  luaunit.assertEquals(veafCampaignOps.reviewConcentration("red"), "Senaki", "kept while it is held")
+  veafCampaign.zones["Senaki"].entry.owner = "blue"
+  luaunit.assertEquals(veafCampaignOps.reviewConcentration("red"), "Zugdidi")
+end
+
+function TestCampaignAirEconomy:test_a_concentrating_side_flies_its_cap_over_its_base_only_and_no_strike()
+  start({ air = { concentrate_horizon_minutes = 0 } }, twoRedAirbases)
+  veafCampaignLogistics.airStocks.red = 0
+  veafCampaignOps.reviewConcentration("red")
+  local zones = veafCampaignOps.capZones("red")
+  luaunit.assertEquals(#zones, 1)
+  luaunit.assertEquals(zones[1].name, "Senaki")
+  veafCampaignLogistics.airStocks.red = 1000
+  veafCampaignOps.launchStrike("red", 0)
+  veafCampaignOps.launchStrike("red", 10000)
+  luaunit.assertEquals(#self.flights, 0)
+  luaunit.assertNil(veafCampaignOps.sendRaid("red", veafCampaign.zones["Poti"]))
+end
+
+function TestCampaignAirEconomy:test_a_concentrating_side_supplies_its_priority_base_first()
+  start({ air = { concentrate_horizon_minutes = 0 }, network = { max_deliveries = 1 } }, twoRedAirbases)
+  veafCampaign.zones["Senaki"].entry.garrison = garrison("Senaki", { 1 })
+  veafCampaign.zones["Zugdidi"].entry.garrison = garrison("Zugdidi", { 1 })
+  veafCampaignOps.concentration.red = "Zugdidi"
+  veafCampaignLogistics.dispatchDeliveries(0)
+  luaunit.assertEquals(#veafCampaignLogistics.deliveries, 1)
+  luaunit.assertEquals(veafCampaignLogistics.deliveries[1].zone, "Zugdidi")
+end
+
+function TestCampaignAirEconomy:test_a_concentrating_side_draws_its_point_defence_at_its_base_only()
+  start({ air = { concentrate_horizon_minutes = 0 } }, twoRedAirbases)
+  luaunit.assertEquals(veafCampaign.pointDefenseFor("red", "Zugdidi"), 1)
+  veafCampaignOps.concentration.red = "Senaki"
+  luaunit.assertEquals(veafCampaign.pointDefenseFor("red", "Zugdidi"), 0)
+  luaunit.assertEquals(veafCampaign.pointDefenseFor("red", "Senaki"), 1)
+end
+
+function TestCampaignAirEconomy:test_the_sitac_names_the_priority_base()
+  start({ air = { concentrate_horizon_minutes = 0 } })
+  veafCampaignLogistics.airStocks.red = 0
+  veafCampaignOps.reviewConcentration("red")
+  luaunit.assertEquals(veafCampaign.sitacTable(true).sides.red.priority_base, "Senaki")
 end
 
 os.exit(luaunit.LuaUnit.run())

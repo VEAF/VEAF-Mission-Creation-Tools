@@ -27,7 +27,7 @@ The mission maker describes the theatre once (zones, links, factories) and lets 
 ## What the campaign does by itself {#what-it-does}
 
 - **It keeps the front alive.** The enemy counter-attacks by convoy, takes neutral zones by helicopter, flies a CAP, strikes with CAS and SEAD, and launches bomber raids.
-- **It makes the AI pay.** Everything the enemy commits is paid from a stock of resources that its factories fill. Destroying a factory or cutting a road weakens it.
+- **It makes the AI pay.** What the enemy commits on the ground is paid from a stock its factories fill, what it flies from a stock its airbases fill. Destroying a factory or cutting a road weakens its troops; taking its bases empties its sky.
 - **It restores zones at a readable pace.** Convoys, delays and rebuilding are described in [Resupply and rebuilding](supply.en.md).
 - **It keeps the server light.** A zone far from the players and the front sleeps: its garrison is only a line in the save.
 - **It saves itself.** A restart picks up exactly where things were.

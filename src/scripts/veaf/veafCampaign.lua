@@ -68,6 +68,9 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   -- the live feed a game master's "Real-time" switch asks for (FEAT-CAMPAIGN-SITAC-REALTIME): seconds between two sends
   -- of the players' aircraft, between two passes over the ground units, and the ground units sent per batch of a pass
   realtime = { players_seconds = 1, ground_seconds = 3, batch_units = 50 },
+  -- the missiles, bombs and rockets fired (FEAT-CAMPAIGN-SITAC-WEAPONS): seconds between two looks at the weapons in
+  -- flight, seconds between two rockets of one salvo, most weapons followed at once, most impacts kept for the mission
+  shots = { poll_seconds = 1, salvo_seconds = 1, max_in_flight = 100, max_impacts = 300 },
   wake_radius = 60000, -- metres: an enemy player's aircraft this close wakes a zone's garrison
   ground_wake_radius = 10000, -- metres: an enemy ground group that is no garrison (convoy, troops, spawn) this close too
   reach_wake_margin = 20000, -- metres: an enemy aircraft this far beyond a zone's air defence reach wakes it
@@ -107,6 +110,10 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   -- own point of a 2 to 3 km zone could not be found (David, 2026-11-22, FIX-CAMPAIGN-SIXTH-SERVER-FLIGHT 06)
   infantry_radius = 600,
   supply = { "red" }, -- the sides whose AI helicopters capture and resupply zones
+  -- FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 07 (Rex, 2026-12-13: a CAP deployed on its own rather than bought): the sides
+  -- that keep a CAP up on their own. The players' enemy keeps its CAP whatever this lists, sized on the players; the
+  -- players' side, listed, keeps one up while an enemy fighter flies, paid from its stock (`veafCampaignOps.maintainCaps`)
+  cap = { "red" },
   supply_seconds = 600,
   max_helicopters = 2,
   helicopter_timeout = 1200, -- the least time a supply helicopter has to land; a long route gives more (helicopterTimeout)
@@ -129,6 +136,9 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   assault_speed = 55,
   supply_speed = 70,
   convoy_report_seconds = 300,
+  -- FIX-CAMPAIGN-CONVOY-INTEL-REMINDER: an enemy assault column already reported, closer than this (km) to its target,
+  -- is told once more to the side it attacks; measured at each `convoy_report_seconds`
+  intel_close_km = 15,
   -- FIX-CAMPAIGN-THIRD-SERVER-FLIGHT 07: the assault on Menagh vanished under a player's guns on 2026-11-19, retired as
   -- "fell back" on one sample of the convoy watch's state. A fall-back counts once it has lasted `fall_back_seconds`,
   -- and a retired convoy leaves only once no player is within `wake_radius` and nothing has touched it for
@@ -151,6 +161,10 @@ veafCampaign.DYNAMIC_DEFAULTS = {
     wander_range = 400, -- metres from where a group was drawn that it wanders, never beyond 80% of its zone's radius
     pause = 600, -- seconds between two moves of a group, between half and one and a half times this
     disperse_seconds = 90, -- seconds a group scatters when it is attacked (DCS's "disperse on attack")
+    -- FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 03 (Rex, 2026-12-12: "Tor M2 et Pantsir manquants surtout"): the launchers
+    -- of point defence a drawn garrison adds, per side, whatever its size class (`veafCampaign.POINT_DEFENSE_TYPES`).
+    -- Only level 5 drew a Tor or a Tunguska, so the outposts of the front never had one
+    point_defense = { red = 1, blue = 0 },
   },
   economy = {
     start_credits = 500,
@@ -173,22 +187,48 @@ veafCampaign.DYNAMIC_DEFAULTS = {
     upgrades_per_zone = 2, -- groups bought in the shop a zone holds at most, as Foothold (FEAT-CAMPAIGN-SHOP-UPGRADES 01)
   },
   tasks = { count = 3, refresh_seconds = 300, air_kills = 2, rewards = {} },
-  intel = { hidden = true, seconds = 3600, overflight_altitude = 1500, spy_troops = "Spy", spy_range = 5000 },
+  -- `convoy_range` and `convoy_seconds`: a low pass within that many metres of an enemy convoy's vehicle detects the
+  -- convoy for that long (FEAT-CAMPAIGN-CONVOY-OVERFLIGHT; David, 2026-12-16: 3 km, 10 minutes, as it moves)
+  intel = {
+    hidden = true,
+    seconds = 3600,
+    overflight_altitude = 1500,
+    convoy_range = 3000,
+    convoy_seconds = 600,
+    spy_troops = "Spy",
+    spy_range = 5000,
+  },
   -- `max_flights` 4 and `cap_per_players` 3 until 2026-12-01: one flight of two MiG-29 over Hama, at a time, on the
   -- evenings of 2026-11-28 and 29 (FEAT-CAMPAIGN-AIR-THREAT 01). `sweep_*`: the light sweep, a chance (%) looked at
   -- every minute while no fighter is up, then a cooldown
+  -- FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 03 (Rex, 2026-12-12: the enemy aircraft are not much of a bother compared with
+  -- Foothold, whose red keeps 2 CAP up for 1 player, 3 for 2, 4 for 3): `cap_per_players` 2 until then; `skill`, the
+  -- skill of the aeroplanes `veafCampaignOps.spawnFlight` spawns, the AI's and those bought in the shop, was "High"; Foothold's blue flies "Excellent"
   air = {
     strike_seconds = 900,
     max_flights = 6,
-    cap_per_players = 2,
+    cap_per_players = 1,
+    skill = "Excellent",
     cap_helicopter_chance = 25,
     sweep_chance = 20,
     sweep_cooldown_seconds = 1800,
+    -- FEAT-CAMPAIGN-AIR-ECONOMY (David, 2026-12-13): the air stock, made by the airbases and paying everything the AI
+    -- flies. `per_base_per_hour` each airfield zone a side holds makes, by the share of its buildings standing when it
+    -- has any; `start` and `stock_max`, left out, are computed per side (`veafCampaignLogistics.airStart`, `airCeiling`);
+    -- a side concentrates its defence on one base when its CAP cost more than its air stock and
+    -- `concentrate_horizon_minutes` of its air production (30 in the PRD, 15 after ticket 07's simulation: at 30, red
+    -- with half its bases against three fighters was short of CAP 95% of the time and never concentrated). Each may be
+    -- given per side, `{ blue = n, red = n }`
+    per_base_per_hour = 120,
+    concentrate_horizon_minutes = 15,
   },
   -- the V1.5 (tickets 11 to 18)
   -- start, background and factory output raised on 2026-11-17: on the first server evening red ran dry after
   -- 1 h 20 (no raid, SEAD or CAP), its two garrisons taken by helicopter having cost it 128 points of 225
-  resources = { enabled = true, start = 1000, background_per_hour = 60, reserve = 100, prices = {} },
+  -- `auto_share`: the percentage of its stock a side's automatic sorties of the PRD of FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12
+  -- (the friendly CAP) spend in an hour at most (David, 2026-12-13: "que ça ne vide pas les stocks en boucle")
+  -- `air_share`: the percentage of a save's single stock (before FEAT-CAMPAIGN-AIR-ECONOMY) that goes to the air stock on load
+  resources = { enabled = true, start = 1000, background_per_hour = 60, reserve = 100, auto_share = 25, air_share = 40, prices = {} },
   -- `rebuild_seconds`: a destroyed building stays destroyed this long, a supply helicopter notwithstanding
   -- (FEAT-CAMPAIGN-SUPPLY-STAGING 03)
   factory = { buildings = 3, per_hour = 180, types = { "Workshop A", "Tech combine", "Tech hangar A" }, rebuild_seconds = 1800 },
@@ -363,29 +403,31 @@ function veafCampaign.garrisonPrice(garrison)
   return veafCampaign.unitsPrice(units)
 end
 
---- Whether a side's AI can pay `cost` from its resources (ticket 12). Always true when nothing counts
+--- Whether a side's AI can pay `cost` from one of its stocks (ticket 12). Always true when nothing counts
 --- them: an episodic campaign, or `resources.enabled: false`.
 --- @param side string "blue" or "red"
 --- @param cost number points
 --- @param mode string|nil nil for a sortie, which keeps `resources.reserve`; "essential" down to zero
-function veafCampaign.canPay(side, cost, mode)
+--- @param pool string|nil "air" for what flies, "ground" (when nil) for the rest (FEAT-CAMPAIGN-AIR-ECONOMY)
+function veafCampaign.canPay(side, cost, mode, pool)
   local logistics = veafCampaignLogistics
   if not (logistics and logistics.active) then
     return true
   end
-  return logistics.canPay(side, cost, mode)
+  return logistics.canPay(side, cost, mode, pool)
 end
 
---- Pay `cost` from a side's resources, when it can (see `canPay`); "partial" pays what is there.
+--- Pay `cost` from one of a side's stocks, when it can (see `canPay`); "partial" pays what is there.
 --- @param what string|nil what for, for the log
 --- @param kind string|nil what for, for the session's books (`veafCampaignEconomy.book`): `flight`, `convoy`...
+--- @param pool string|nil "air" for what flies, "ground" (when nil) for the rest (FEAT-CAMPAIGN-AIR-ECONOMY)
 --- @return boolean whether it was paid
-function veafCampaign.pay(side, cost, mode, what, kind)
+function veafCampaign.pay(side, cost, mode, what, kind, pool)
   local logistics = veafCampaignLogistics
   if not (logistics and logistics.active) then
     return true
   end
-  return logistics.pay(side, cost, mode, what, kind)
+  return logistics.pay(side, cost, mode, what, kind, pool)
 end
 
 --- Tell a side a piece of campaign news, saying who speaks (David, 2026-11-16: "the announcements say nothing of
@@ -487,10 +529,15 @@ function veafCampaign.sideSetting(key, sub, side)
     return value[side]
   end
   local defaults = veafCampaign.DYNAMIC_DEFAULTS[key]
-  return defaults and defaults[sub]
+  local default = defaults and defaults[sub]
+  if type(default) == "table" then
+    -- a default given per side too (`garrison.point_defense`): the side's own
+    return default[side]
+  end
+  return default
 end
 
---- Whether `side` is in a setting that lists sides (`attacks`, `supply`).
+--- Whether `side` is in a setting that lists sides (`attacks`, `supply`, `cap`).
 function veafCampaign.sideListed(key, side)
   for _, listed in ipairs(veafCampaign.setting(key) or {}) do
     if listed == side then
@@ -765,6 +812,24 @@ veafCampaign.unitIndex = {}
 --- Which factory building a DCS static name is: `{ zone, index }` (ticket 11).
 veafCampaign.structureIndex = {}
 
+--- The losses of the running mission no garrison record keeps, for the sitac (FEAT-CAMPAIGN-SITAC-LOSSES 01): convoy
+--- vehicles, enemy AI aircraft, and the dead garrison units of a zone turned neutral. `{ side, kind, type, group, name,
+--- x, z, zone, at, time }`. Never saved: the map must not fill with grey over the evenings.
+veafCampaign.missionLosses = {}
+
+--- The names of `missionLosses`, so that the dead, lost and crash events of one death make one loss.
+veafCampaign.lossNames = {}
+
+--- Who destroyed a unit, by its name, from its kill event: `{ by, ours }`, `by` the player's name or `ai`, `ours` true
+--- when a player of the players' side. For the running mission.
+veafCampaign.lossKillers = {}
+
+--- When a garrison unit died in the running mission, by its name: its record, which the save keeps, has no clock.
+veafCampaign.lossTimes = {}
+
+--- A convoy vehicle seen alive, by its name: `{ record, type }`. Its dead object often no longer says its group.
+veafCampaign.convoyVehicleNames = {}
+
 --- The buildings of a factory stand this far apart, in a row, in metres.
 veafCampaign.STRUCTURE_SPACING = 60
 
@@ -973,7 +1038,46 @@ function veafCampaign.composeGarrison(name, center, radius, size, side)
       place(veafCasMission.generateAirDefenseGroup(name .. " - Air Defense Group " .. index, size.defense, side))
     end
   end
+  if (size.point_defense or 0) > 0 then
+    place(veafCampaign.pointDefenseGroup(name .. " - Point Defense", size.point_defense, side))
+  end
   return units
+end
+
+--- The launchers of point defence a garrison draws from, by side and era (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 03):
+--- each one tracks and fires alone, no radar of another vehicle needed. The Tor M2 and the Pantsir S1 come with DCS
+--- (Currenthill Assets Pack, FEAT-CAMPAIGN-AIR-DEFENCE-VARIETY); they entered service in 2009 and 2012, the cold war
+--- draws the Osa. WW2 had no missile: nothing.
+veafCampaign.POINT_DEFENSE_TYPES = {
+  [coalition.side.RED] = {
+    [veaf.ERA.MODERN] = { "CHAP_TorM2", "CHAP_PantsirS1" },
+    [veaf.ERA.COLD_WAR] = { "Osa 9A33 ln" },
+  },
+  [coalition.side.BLUE] = {
+    [veaf.ERA.MODERN] = { "Roland ADS" },
+    [veaf.ERA.COLD_WAR] = { "Roland ADS" },
+  },
+}
+
+--- A group of `count` point defence launchers of the side and the mission's era, each drawn on its own; the side's
+--- air defence style (`veafCasMission.AIR_DEFENSE_STYLE`) is followed, as the generated levels follow it.
+--- @param name string the group name
+--- @param count number how many launchers
+--- @param side number the DCS coalition
+--- @return table|nil the group definition, or nil when the era has none
+function veafCampaign.pointDefenseGroup(name, count, side)
+  side = veafCasMission.AIR_DEFENSE_STYLE[side] or side
+  local byEra = veafCampaign.POINT_DEFENSE_TYPES[side]
+  local types = byEra and byEra[veaf.config.era or veaf.ERA.MODERN]
+  if not types or count <= 0 then
+    return nil
+  end
+  local width = math.max(3, count + 1)
+  local definition = { disposition = { h = width, w = width }, units = {}, description = name, groupName = name }
+  for _ = 1, count do
+    table.insert(definition.units, { veaf.randomlyChooseFrom(types), random = true })
+  end
+  return definition
 end
 
 --- What a transport helicopter carries: `count` soldiers of the side and the era, no vehicle. The garrison a
@@ -995,9 +1099,23 @@ function veafCampaign.composeHelicopterGarrison(name, center, radius, count, sid
   return units
 end
 
---- The size class a draw uses: the zone's own, or the smallest one when the reserve it takes from is
---- empty — a side with nothing left in reserve can only scrape a token garrison together.
-local function sizeForDraw(size, reserve)
+--- The point defence launchers a garrison drawn in a zone gets (`garrison.point_defense`): the side's own, but only
+--- at its priority base while it concentrates its defence (FEAT-CAMPAIGN-AIR-ECONOMY 05).
+--- @param owner string
+--- @param zoneName string
+--- @return number
+function veafCampaign.pointDefenseFor(owner, zoneName)
+  local base = veafCampaignOps and veafCampaignOps.priorityBase and veafCampaignOps.priorityBase(owner)
+  if base and base ~= zoneName then
+    return 0
+  end
+  return veafCampaign.sideSetting("garrison", "point_defense", owner) or 0
+end
+
+--- The size class a draw uses: the zone's own with the side's point defence (`garrison.point_defense`), or the
+--- smallest one when the reserve it takes from is empty — a side with nothing left in reserve can only scrape a
+--- token garrison together.
+local function sizeForDraw(size, reserve, owner, zoneName)
   if reserve and reserveTotal(reserve) == 0 then
     return {
       size = 1,
@@ -1005,9 +1123,15 @@ local function sizeForDraw(size, reserve)
       armor = math.min(1, size.armor),
       long_range_sam = false,
       medium_range_sam = false,
+      point_defense = 0,
     }
   end
-  return size
+  local drawn = {}
+  for key, value in pairs(size) do
+    drawn[key] = value
+  end
+  drawn.point_defense = veafCampaign.pointDefenseFor(owner, zoneName)
+  return drawn
 end
 
 --- Draw the zone's garrison for its owner, place it, and record it in the zone's entry.
@@ -1039,7 +1163,7 @@ function VeafCampaignZone:drawGarrison(reserve, soldiers)
     end
     table.insert(placedGroups, { name = self.name .. " garrison", units = units })
   else
-    local size = sizeForDraw(self.entry.size, reserve)
+    local size = sizeForDraw(self.entry.size, reserve, self.entry.owner, self.name)
     local units = veafCampaign.composeGarrison(self.name .. " garrison", center, radius, size, side)
     table.insert(placedGroups, { name = self.name .. " garrison", units = units })
     -- the batteries a zone asks for, each its own group, named so that the briefings and the wake order can tell them
@@ -1090,11 +1214,8 @@ end
 --- The suffix of the group a garrison's SAM of separate pieces stands in (FEAT-CAMPAIGN-SKYNET 02).
 veafCampaign.SAM_GROUP_SUFFIX = " SAM"
 
---- The DCS attributes of a unit type, or an empty table.
-local function attributesOf(typeName)
-  local unit = dcsUnits and dcsUnits.DcsUnitsDatabase and dcsUnits.DcsUnitsDatabase[typeName]
-  return unit and unit.attribute or {}
-end
+--- The DCS attributes of a unit type, or an empty table (`veafLive.attributesOf`).
+local attributesOf = veafLive.attributesOf
 
 --- Whether a unit type is a missile launcher that cannot track alone: it fires on a radar of another vehicle (a Hawk
 --- launcher, a Kub's, a NASAMS's).
@@ -1118,47 +1239,8 @@ function veafCampaign.isSamPiece(typeName)
   return (attributes["SAM SR"] or attributes["SAM TR"]) and not (attributes["AA_missile"] or attributes["AA_flak"]) or false
 end
 
---- The family of each unit type already read, by type name (`unitRole`).
-local unitRoles = {}
-
---- A unit type's family on the web map, read from its DCS attributes (FEAT-CAMPAIGN-SITAC-UNIT-ICONS 01): `sam`, `aaa`,
---- `heavy_armor`, `light_vehicle`, `infantry` or `other`. Missiles win over guns (a Tunguska is a `sam`, a Gepard an
---- `aaa`); a SAM's radar or command post is a `sam`, and so is a MANPADS soldier: the map shows the threat. An IFV, an
---- APC, an armed or unarmed vehicle is a `light_vehicle`; artillery, an early-warning radar, a train, a type the
---- database does not know are `other`. Read once per type: the live feed asks for every unit of a batch each tick.
---- @param typeName string|nil
---- @return string
-function veafCampaign.unitRole(typeName)
-  if typeName == nil then
-    return "other"
-  end
-  local role = unitRoles[typeName]
-  if role then
-    return role
-  end
-  local a = attributesOf(typeName)
-  if a["AA_missile"] then
-    role = "sam"
-  elseif a["AA_flak"] then
-    role = "aaa"
-  elseif a["SAM related"] or a["SAM elements"] or a["SAM SR"] or a["SAM TR"] or a["SAM CC"] or a["SAM LL"] then
-    role = "sam"
-  elseif a["AAA"] then
-    role = "aaa"
-  elseif a["Infantry"] then
-    role = "infantry"
-  elseif a["Tanks"] then
-    role = "heavy_armor"
-  elseif a["Artillery"] or a["Indirect fire"] then
-    role = "other"
-  elseif a["IFV"] or a["APC"] or a["Armed vehicles"] or a["Unarmed vehicles"] or a["Trucks"] or a["Cars"] then
-    role = "light_vehicle"
-  else
-    role = "other"
-  end
-  unitRoles[typeName] = role
-  return role
-end
+--- A unit type's family on the web map (`veafLive.unitRole`, FEAT-CAMPAIGN-SITAC-UNIT-ICONS 01).
+veafCampaign.unitRole = veafLive.unitRole
 
 --- Move the SAM of separate pieces out of the garrison's main group into a group of its own, `<zone> SAM`: under Skynet
 --- a group goes dark whole, and the short-range weapons beside the SAM must stay with DCS's AI (FEAT-CAMPAIGN-SKYNET 02).
@@ -1314,6 +1396,58 @@ end
 --- against it designates the same unit.
 function veafCampaign.unitName(group, unitIndex)
   return string.format("%s #%d", group.name, unitIndex)
+end
+
+--- The last real time read from the clock file, and the mission time it was read at (`wallClock` without `os`).
+veafCampaign.fileClock = nil
+
+--- The real time as the modification time of a file written for it, when `os` is sanitized but `io` and `lfs` are not
+--- (the VEAF servers, FIX-CAMPAIGN-WALLCLOCK-NO-OS). The file is written at most once per mission second: a burst of
+--- deaths reuses the last measurement, which is less than a second old.
+--- @return number|nil
+local function fileWallClock()
+  local now = timer.getTime()
+  local last = veafCampaign.fileClock
+  if last and now >= last.at and now - last.at < 1 then
+    return last.real
+  end
+  local fsIo, fsLfs = veafCampaign.fileSystem()
+  if not (fsIo and fsLfs) then
+    return nil
+  end
+  local ok, real = pcall(function()
+    local path = fsLfs.writedir() .. "Logs\\veafCampaign-clock.txt"
+    local file = fsIo.open(path, "w")
+    if not file then
+      return nil
+    end
+    file:write(tostring(now))
+    file:close()
+    return fsLfs.attributes(path, "modification")
+  end)
+  if ok and type(real) == "number" then
+    veafCampaign.fileClock = { real = real, at = now }
+    return real
+  end
+  return nil
+end
+
+--- The real time, in seconds since 1970 (UTC), for the time of a loss (FEAT-CAMPAIGN-SITAC-LOSSES, the map's timeline):
+--- unlike the mission time, it means the same after a restart. Read from `os.time`, or from the modification time of a
+--- file when `os` is sanitized; nil when the scripting environment gives neither `os` nor `io` and `lfs`.
+--- @return number|nil
+function veafCampaign.wallClock()
+  local l_os = os
+  if not l_os and SERVER_CONFIG and SERVER_CONFIG.getModule then
+    l_os = SERVER_CONFIG.getModule("os")
+  end
+  if l_os and l_os.time then
+    local ok, now = pcall(l_os.time)
+    if ok and type(now) == "number" then
+      return now
+    end
+  end
+  return fileWallClock()
 end
 
 --- Spawn one group of the zone's recorded garrison, without the units it has lost. A group of that name
@@ -1812,6 +1946,10 @@ function VeafCampaignZone:reinforce(points)
         local unit = group.units[candidate.index]
         unit.alive = true
         unit.missiles = nil
+        -- back on the map in its colour: its earlier death says nothing of a next one (FEAT-CAMPAIGN-SITAC-LOSSES 01)
+        local name = veafCampaign.unitName(group, candidate.index)
+        veafCampaign.lossTimes[name], veafCampaign.lossKillers[name] = nil, nil
+        unit.diedAt = nil
         local wrecks = veafCampaign.clearWreck(unit) -- before the unit is spawned
         cleared = cleared + wrecks
         if wrecks > 0 then
@@ -1881,6 +2019,9 @@ function VeafCampaignZone:onUnitLost(groupIndex, unitIndex, point)
   if point then
     unit.diedX, unit.diedZ = point.x, point.z -- where the wreck is: a vehicle that wandered is not at its recorded place
   end
+  -- when it died, for the sitac's losses (FEAT-CAMPAIGN-SITAC-LOSSES 01): kept for the running mission only, not in its record
+  veafCampaign.lossTimes[veafCampaign.unitName(group, unitIndex)] = timer.getTime()
+  unit.diedAt = veafCampaign.wallClock() -- the real time, saved with the record: it survives a restart (the timeline)
   self.lastLossAt = timer.getTime() -- under fire: no delivery reinforces it for a while (ticket 03)
   if self:countUnits() == 0 then
     self:becomeNeutral()
@@ -1890,6 +2031,28 @@ end
 --- The zone has lost its whole garrison: it belongs to nobody, and waits to be captured.
 function VeafCampaignZone:becomeNeutral()
   local former = self.entry.owner
+  -- its wrecks outlive the garrison records dropped below, until the end of the mission (FEAT-CAMPAIGN-SITAC-LOSSES 01)
+  for _, group in ipairs(self.entry.garrison or {}) do
+    for index, unit in ipairs(group.units or {}) do
+      local name = veafCampaign.unitName(group, index)
+      local x, z = unit.diedX or unit.x, unit.diedZ or unit.z
+      if not unit.alive and x and z and not veafCampaign.lossNames[name] then
+        veafCampaign.lossNames[name] = true
+        table.insert(veafCampaign.missionLosses, {
+          side = former,
+          kind = "garrison",
+          type = unit.type,
+          group = group.name,
+          name = name,
+          x = x,
+          z = z,
+          zone = self.name,
+          at = veafCampaign.lossTimes[name],
+          time = unit.diedAt,
+        })
+      end
+    end
+  end
   self.entry.owner = "neutral"
   self.entry.garrison = nil
   self.entry.reach = nil -- the air defence remembered went with its garrison
@@ -2348,7 +2511,14 @@ end
 --- @param capture table the zone's `entry.capture`: `side`, `seconds` held, `byHelicopter`
 --- @return string
 function veafCampaign.captureTimeLeft(capture)
-  local left = math.max(0, math.ceil(veafCampaign.captureSeconds(capture.byHelicopter) - (capture.seconds or 0)))
+  return veafCampaign.timeLeftText(veafCampaign.captureSeconds(capture.byHelicopter) - (capture.seconds or 0))
+end
+
+--- A time left as a player reads it: `4 min 30 s`, `8 min`, `45 s`, never below zero.
+--- @param left number seconds
+--- @return string
+function veafCampaign.timeLeftText(left)
+  left = math.max(0, math.ceil(left))
   local minutes, seconds = math.floor(left / 60), left % 60
   if minutes == 0 then
     return string.format("%d s", seconds)
@@ -2356,6 +2526,85 @@ function veafCampaign.captureTimeLeft(capture)
     return string.format("%d min", minutes)
   end
   return string.format("%d min %d s", minutes, seconds)
+end
+
+--- The campaign's timers running on a zone, each by the mission time it ends (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 08):
+--- the sitac block carries them as they are, the situation tells the time left of the ones a side may know.
+--- - `capture_ends`, `capture_side`: the zone taken, if the side holding it alone stays (everybody sees a capture);
+--- - `rebuilt_at`, `rebuild_kind`: a depot whose buildings are all down rebuilt by itself (`network.depot_rebuild_seconds`),
+---   or the first destroyed building of a factory a delivery may rebuild (`factory.rebuild_seconds`);
+--- - `assaults`: each assault convoy announced on the zone, `{ side, from, at }` it leaves at: only its side knows;
+--- - `bans`: each sortie a side gave up sending to the zone after its failures, `{ kind, side, ends }`: the game master's.
+--- @param zone table
+--- @param now number the mission time
+--- @return table the timers, an empty table when none runs
+function veafCampaign.zoneTimers(zone, now)
+  local entry, timers = zone.entry, {}
+  if entry.capture then
+    timers.capture_side = entry.capture.side
+    timers.capture_ends = now + math.max(0, veafCampaign.captureSeconds(entry.capture.byHelicopter) - (entry.capture.seconds or 0))
+  end
+  local depotLeft = entry.depot_down_seconds and veafCampaign.setting("network", "depot_rebuild_seconds") - entry.depot_down_seconds
+  if zone:isDepot() and depotLeft then
+    -- past its delay with nobody holding the zone, it waits for the next owner: no time left to tell
+    if depotLeft > 0 then
+      timers.rebuild_kind, timers.rebuilt_at = "depot", now + depotLeft
+    end
+  elseif zone:isFactory() then
+    local delay = veafCampaign.setting("factory", "rebuild_seconds")
+    for _, structure in ipairs(entry.structures or {}) do
+      local left = delay - (structure.down_seconds or 0)
+      if not structure.alive and left > 0 and (not timers.rebuilt_at or now + left < timers.rebuilt_at) then
+        timers.rebuild_kind, timers.rebuilt_at = "factory", now + left
+      end
+    end
+  end
+  for _, pending in pairs(veafCampaign.pendingAssaults) do
+    if pending.to == zone.name then
+      timers.assaults = timers.assaults or {}
+      table.insert(timers.assaults, { side = pending.side, from = pending.from, at = pending.at })
+    end
+  end
+  for key, failure in pairs(veafCampaign.failures) do
+    local kind, side, target = string.match(key, "^(%S+) (%S+) (.+)$")
+    if target == zone.name and (failure.bannedUntil or 0) > now then
+      timers.bans = timers.bans or {}
+      table.insert(timers.bans, { kind = kind, side = side, ends = failure.bannedUntil })
+    end
+  end
+  -- pairs has no order: the sitac block and the situation read the same, save after save
+  table.sort(timers.assaults or {}, function(a, b)
+    return a.side < b.side
+  end)
+  table.sort(timers.bans or {}, function(a, b)
+    return a.kind .. a.side < b.kind .. b.side
+  end)
+  return timers
+end
+
+--- What the situation adds to a zone's line of its timers, for a side: a depot or a factory rebuilt, and the side's own
+--- assault convoys announced. A capture has its own words (`campaign.situation.capture`); a ban is the game master's.
+--- @param zone table
+--- @param side string|nil the side reading; nil reads no assault
+--- @param now number the mission time
+--- @return string
+function veafCampaign.timersText(zone, side, now)
+  local timers, text = veafCampaign.zoneTimers(zone, now), ""
+  if timers.rebuilt_at then
+    text = text .. veaf.t("campaign.situation.rebuild_" .. timers.rebuild_kind, veafCampaign.timeLeftText(timers.rebuilt_at - now))
+  end
+  for _, assault in ipairs(timers.assaults or {}) do
+    if assault.side == side then
+      text = text
+        .. veaf.t(
+          "campaign.situation.assault",
+          veaf.t("campaign.side." .. assault.side),
+          veafCampaign.zoneTitle(assault.from),
+          veafCampaign.timeLeftText(assault.at - now)
+        )
+    end
+  end
+  return text
 end
 
 --- Advance the capture of a neutral zone by one beat. One side alone runs the clock; both sides stop
@@ -2573,21 +2822,93 @@ function VeafCampaignZone:mapLabel()
 end
 
 --- Whether the zone is revealed to the players' side now (FEAT-DYNAMIC-CAMPAIGN ticket 08).
+--- Revealed is the « informed » level (FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY): the garrison is known, not its units.
 function veafCampaign.isRevealed(zone)
   return (zone.revealedUntil or 0) > timer.getTime()
 end
 
+--- Whether the players' side sees the zone's units one by one now, the « detected » level (FEAT-CAMPAIGN-SITAC-ENEMY-
+--- VISIBILITY): a low pass, a drone or a JTAC. A detected zone is revealed too, for at least as long.
+--- An enemy convoy's record has that level as well, from a low pass (FEAT-CAMPAIGN-CONVOY-OVERFLIGHT).
+--- @param zone table a zone, or a convoy's record
+function veafCampaign.isDetected(zone)
+  return (zone.detectedUntil or 0) > timer.getTime()
+end
+
+--- The intelligence the players' side has on the zone now, for the sitac block: the highest level and its seconds left.
+--- @param zone table
+--- @return table|nil `{ level = "detected"|"informed", seconds }`, nil when the zone is neither
+function veafCampaign.intelOf(zone)
+  local now = timer.getTime()
+  if veafCampaign.isDetected(zone) then
+    return { level = "detected", seconds = math.floor(zone.detectedUntil - now) }
+  end
+  if veafCampaign.isRevealed(zone) then
+    return { level = "informed", seconds = math.floor(zone.revealedUntil - now) }
+  end
+  return nil
+end
+
 --- Whether a zone's strength is hidden from a side: in a persistent campaign that hides garrisons
---- (`intel.hidden`), an enemy zone the players' side has not revealed.
+--- (`intel.hidden`), an enemy zone the players' side has not revealed — or, with `detail`, not detected.
 --- @param zone table
 --- @param side string "blue" or "red"
-function veafCampaign.hidesFrom(zone, side)
+--- @param detail boolean|nil ask about the detected level rather than the informed one
+function veafCampaign.hidesFrom(zone, side, detail)
+  local known
+  if detail then
+    known = veafCampaign.isDetected(zone)
+  else
+    known = veafCampaign.isRevealed(zone)
+  end
   return veafCampaign.isPersistent()
     and veafCampaign.setting("intel", "hidden") == true
     and side == veafCampaign.playerSide()
     and veafCampaign.SIDES[zone.entry.owner] ~= nil
     and zone.entry.owner ~= side
-    and not veafCampaign.isRevealed(zone)
+    and not known
+end
+
+--- How many there are of each type, air defence first, then by type name.
+--- @param types table a list of type names, one per unit
+--- @return table a list of `{ type, count }`
+function veafCampaign.compositionOf(types)
+  local counts, order = {}, {}
+  for _, typeName in ipairs(types) do
+    if not counts[typeName] then
+      counts[typeName] = 0
+      table.insert(order, typeName)
+    end
+    counts[typeName] = counts[typeName] + 1
+  end
+  table.sort(order, function(a, b)
+    local airA = veafCampaign.reserveCategory(a) == "air_defense"
+    local airB = veafCampaign.reserveCategory(b) == "air_defense"
+    if airA ~= airB then
+      return airA
+    end
+    return a < b
+  end)
+  local composition = {}
+  for _, typeName in ipairs(order) do
+    table.insert(composition, { type = typeName, count = counts[typeName] })
+  end
+  return composition
+end
+
+--- The composition of a zone's live garrison, air defence first, then by type name.
+--- @param zone table
+--- @return table a list of `{ type, count }`
+function veafCampaign.garrisonComposition(zone)
+  local types = {}
+  for _, group in ipairs(zone.entry.garrison or {}) do
+    for _, unit in ipairs(group.units or {}) do
+      if unit.alive then
+        table.insert(types, unit.type)
+      end
+    end
+  end
+  return veafCampaign.compositionOf(types)
 end
 
 --- What a side sees of the zone on the map.
@@ -2983,11 +3304,29 @@ function veafCampaign.convoyUnits(record)
         local fixer = veafUnits and unit and unit:getTypeName() == veafUnits.DefaultPathfindingUnitType
         if unit and not fixer and unit:isExist() and unit:getLife() >= 1 then
           table.insert(units, unit)
+          -- known by its name, for its loss: a dead vehicle's object often no longer says its group (FEAT-CAMPAIGN-SITAC-LOSSES 01)
+          local okName, unitName = pcall(unit.getName, unit)
+          if okName and unitName and veafCampaign.convoyVehicleNames then
+            veafCampaign.convoyVehicleNames[unitName] = { record = record, type = unit:getTypeName() }
+          end
         end
       end
     end
   end
   return units
+end
+
+--- The convoy watch respawned a convoy's vehicles under new names (`veafGroundAI.onConvoyRespawn`): learn them now, in
+--- the frame they are born. Learnt at the next read of the convoy only, a vehicle killed before it had no convoy, so
+--- no loss and no wreck on the map (FIX-CONVOY-SPLIT-LOSS, measured 2026-12-17).
+--- @param convoyName string the convoy's DCS group name
+function veafCampaign.onConvoyRespawned(convoyName)
+  for _, record in ipairs(veafCampaign.convoys) do
+    if record.name == convoyName then
+      veafCampaign.convoyUnits(record)
+      return
+    end
+  end
 end
 
 local function typesOf(units)
@@ -3013,6 +3352,22 @@ local function otherCoalition(side)
   return veafCampaign.SIDES[side] == coalition.side.BLUE and coalition.side.RED or coalition.side.BLUE
 end
 
+--- The other side knows of a convoy from now on: the line on its map, and the sitac's `informed`. Says nothing.
+--- @param record table the convoy's record
+function veafCampaign.markConvoyReported(record)
+  record.reported = true
+  record.intelAxisId = veaf.getUniqueIdentifier()
+  trigger.action.lineToAll(
+    otherCoalition(record.side),
+    record.intelAxisId,
+    record.axisFrom,
+    record.axisTo,
+    veafCampaign.AXIS_COLORS[record.side],
+    1,
+    true
+  )
+end
+
 --- Once its intelligence delay has passed, tell the other side of a convoy still on the road: the
 --- message and the line on its map, together, once (FEAT-CAMPAIGN-INTEL-DELAY).
 --- @param record table the convoy's record
@@ -3021,10 +3376,7 @@ function veafCampaign.reportConvoy(record, now)
   if record.reported or record.ended or now < record.intelAt then
     return
   end
-  record.reported = true
-  local other = otherCoalition(record.side)
-  record.intelAxisId = veaf.getUniqueIdentifier()
-  trigger.action.lineToAll(other, record.intelAxisId, record.axisFrom, record.axisTo, veafCampaign.AXIS_COLORS[record.side], 1, true)
+  veafCampaign.markConvoyReported(record)
   veafCampaign.announce(
     veafCampaign.enemyOf(record.side),
     "intel",
@@ -3035,6 +3387,79 @@ function veafCampaign.reportConvoy(record, now)
     ),
     20
   )
+end
+
+--- Whether a side knows of a convoy on the road and is not its own: what the reminder and the Tasks menu list.
+--- @param record table the convoy's record
+--- @param side string "blue" or "red"
+--- @return boolean
+function veafCampaign.convoyKnownTo(record, side)
+  return record.side ~= side and record.reported == true and not record.ended
+end
+
+--- What a side that was told of a convoy knows of it, on a line of its own: kind, from, to, and the distance left as
+--- `followConvoyProgress` last measured it. The reminder and the Tasks menu both say this line.
+--- @param record table the convoy's record
+--- @return string
+function veafCampaign.convoyLine(record)
+  return veaf.t(
+    "campaign.convoy_on_road",
+    veaf.t("campaign.convoy_kind." .. (record.kind == "supply" and "supply" or "assault")),
+    veafCampaign.zoneTitle(record.from),
+    veafCampaign.zoneTitle(record.to)
+  ) .. (record.lastDistance and veaf.t("campaign.convoy_distance_left", math.floor(record.lastDistance / 1000 + 0.5)) or "")
+end
+
+--- The heading of those lines, by the intelligence.
+--- @return string
+function veafCampaign.convoysHeading()
+  return veaf.t("campaign.speaker.intel") .. veaf.t("campaign.convoys_on_road")
+end
+
+--- When each player's unit last heard the reminder below, by unit name: a slot raises a birth and a player-enter
+--- event together, and the pilot hears it once.
+veafCampaign.remindedAt = {}
+
+--- A player takes a slot: his group hears of the enemy columns already reported to his side and still on the road,
+--- with the distance to their target as `followConvoyProgress` last measured it. `reportConvoy` tells a column once,
+--- at its departure; a pilot who joined later never heard of it (FIX-CAMPAIGN-CONVOY-INTEL-REMINDER, Jisr al-Shughur,
+--- 2026-12-11). Nothing is sent when there is no such column.
+--- @param event table the S_EVENT_BIRTH or S_EVENT_PLAYER_ENTER_UNIT as veafEventHandler hands it over
+function veafCampaign.onPlayerBirth(event)
+  local unit = veafCampaign.playerUnitOf(event)
+  if not unit then
+    return
+  end
+  local okSide, coalitionId = pcall(unit.getCoalition, unit)
+  local okName, name = pcall(unit.getName, unit)
+  local okGroup, group = pcall(unit.getGroup, unit)
+  if not (okSide and okName and okGroup and group) then
+    return
+  end
+  local now = timer.getTime()
+  if veafCampaign.remindedAt[name] and now - veafCampaign.remindedAt[name] < 10 then
+    return
+  end
+  local side
+  for key, id in pairs(veafCampaign.SIDES) do
+    if id == coalitionId then
+      side = key
+    end
+  end
+  if not side then
+    return
+  end
+  local lines = {}
+  for _, record in ipairs(veafCampaign.convoys) do
+    if veafCampaign.convoyKnownTo(record, side) then
+      table.insert(lines, veafCampaign.convoyLine(record))
+    end
+  end
+  if #lines == 0 then
+    return
+  end
+  veafCampaign.remindedAt[name] = now
+  trigger.action.outTextForGroup(group:getID(), veafCampaign.convoysHeading() .. table.concat(lines), 20)
 end
 
 --- Take a convoy off the road: its units leave the world, its place under the convoy cap is free, and what was paid
@@ -3591,6 +4016,8 @@ end
 
 --- Where an assault convoy stands, every `convoy_report_seconds`: its distance to its target and what it covered
 --- since the last report, so the log says whether it drives on, stands still or turns back (ticket 05).
+--- A reported assault column closer than `intel_close_km` to its target is also told once to the side it attacks
+--- (FIX-CAMPAIGN-CONVOY-INTEL-REMINDER).
 --- @param record table the convoy's record
 --- @param now number the mission time
 function veafCampaign.followConvoyProgress(record, now)
@@ -3632,6 +4059,21 @@ function veafCampaign.followConvoyProgress(record, now)
     how,
     moved and string.format(" (%.1f km in %d min)", moved / 1000, math.floor(every / 60)) or ""
   )
+  if
+    record.reported
+    and record.kind ~= "supply"
+    and not record.closeReported
+    and distance <= veafCampaign.setting("intel_close_km") * 1000
+  then
+    -- once per convoy: one that turns back and comes in again is not told twice (FIX-CAMPAIGN-CONVOY-INTEL-REMINDER)
+    record.closeReported = true
+    veafCampaign.announce(
+      veafCampaign.enemyOf(record.side),
+      "intel",
+      veaf.t("campaign.convoy_close_in", math.floor(distance / 1000 + 0.5), veafCampaign.zoneTitle(record.to)),
+      20
+    )
+  end
   record.lastPoint, record.lastDistance = here, distance
 end
 
@@ -3738,24 +4180,30 @@ end
 --- `sendConvoy` directly: the convoy cap (`convoyRoom`) holds back the automatic assaults and counter-attacks
 --- only, never an order the players paid for.
 --- @param parameters table `{ from, to }`
+--- @return boolean whether the convoy left (the website reads it, FEAT-CAMPAIGN-SITAC-GAME-MASTER 06)
+--- @return string|nil why not, as told
 function veafCampaign.orderAssault(parameters)
   local from, to = veafCampaign.zones[parameters[1]], veafCampaign.zones[parameters[2]]
   if not (from and to) or from.entry.owner ~= "blue" or to.entry.owner == "blue" or convoyUnderway("blue", to.name) then
-    trigger.action.outTextForCoalition(coalition.side.BLUE, veaf.t("campaign.assault_refused", parameters[1], parameters[2]), 15)
-    return
+    local told = veaf.t("campaign.assault_refused", tostring(parameters[1]), tostring(parameters[2]))
+    trigger.action.outTextForCoalition(coalition.side.BLUE, told, 15)
+    return false, told
   end
   -- refunded if no convoy leaves
   local economy = assaultEconomy()
   local price = economy and veafCampaignEconomy.price("assault") or 0
   if economy and not economy.charge(price, veaf.t("campaign.shop.item.assault"), "shop assault") then
-    return
+    return false, veaf.t("campaign.shop.too_expensive", veaf.t("campaign.shop.item.assault"), price, economy.credits)
   end
   if not veafCampaign.sendConvoy("blue", from, to, economy and true or nil) then
     if economy then
       economy.credits = economy.credits + price
     end
-    trigger.action.outTextForCoalition(coalition.side.BLUE, veaf.t("campaign.assault_no_reserve"), 15)
+    local told = veaf.t("campaign.assault_no_reserve")
+    trigger.action.outTextForCoalition(coalition.side.BLUE, told, 15)
+    return false, told
   end
+  return true
 end
 
 --- The "Assault" submenu, for blue: one entry per blue zone and neighbour it does not hold. Rebuilt
@@ -4215,6 +4663,7 @@ function veafCampaign.situationText(side)
     if capture then
       line = line .. veaf.t("campaign.situation.capture", veaf.t("campaign.side." .. capture.side), veafCampaign.captureTimeLeft(capture))
     end
+    line = line .. veafCampaign.timersText(zone, side, timer.getTime())
     table.insert(lines, line)
   end
   if data.objectives and #data.objectives > 0 then
@@ -4512,24 +4961,28 @@ function VeafCampaignZone:readWarehouse()
   return nil
 end
 
---- A DCS object's point, or nil when it cannot be read (gone, or not a unit).
-local function pointOf(object)
-  if not (object and object.getPoint) then
-    return nil
+-- The live feed's readings of a unit, shared with the live feed of any mission (FEAT-SITAC-LIVE-ANY-MISSION 02):
+-- see veafLive.lua.
+local pointOf, elevationAt, placed = veafLive.pointOf, veafLive.elevationAt, veafLive.placed
+local pressureAltitude = veafLive.pressureAltitude
+local trueHeadingOf, motionOf = veafLive.trueHeadingOf, veafLive.motionOf
+veafCampaign.GUN_THREAT = veafLive.GUN_THREAT
+veafCampaign.unitThreat = veafLive.unitThreat
+
+--- A player is born in an aircraft: his spawn time is now, even in the slot he just left with the same unit id.
+--- @param event table the S_EVENT_BIRTH or S_EVENT_PLAYER_ENTER_UNIT as veafEventHandler hands it over
+function veafCampaign.onPlayerSpawn(event)
+  local unit, player = veafCampaign.playerUnitOf(event)
+  if unit then
+    veafLive.noteSpawn(unit, player, timer.getTime())
   end
-  local ok, point = pcall(object.getPoint, object)
-  return ok and type(point) == "table" and point or nil
 end
 
---- A position in the sitac's Foothold shape: `latitude`, `longitude`, `altitude` (metres above sea level).
-local function placed(entry, point)
-  local latitude, longitude = coord.LOtoLL(point)
-  entry.latitude, entry.longitude, entry.altitude = latitude, longitude, point.y
-  return entry
-end
+local spawnedAtOf, callsignOf = veafLive.spawnedAtOf, veafLive.callsignOf
 
---- The players in a slot, both sides, in Foothold's `players` shape (FIX-CAMPAIGN-THIRD-SERVER-FLIGHT 02). As fresh
---- as the state write: the block is written with it.
+--- The players in a slot, both sides, in Foothold's `players` shape (FIX-CAMPAIGN-THIRD-SERVER-FLIGHT 02), plus the
+--- slot's `callsign` (`callsignOf`) and the `spawnedAt` of the player in it (`spawnedAtOf`). As fresh as the state
+--- write: the block is written with it. And the aircraft's `pressure_altitude` (`veafLive.pressureAltitude`).
 --- @return table a list
 function veafCampaign.sitacPlayers()
   local players = {}
@@ -4540,7 +4993,10 @@ function veafCampaign.sitacPlayers()
       local okType, typeName = pcall(unit.getTypeName, unit)
       local point = pointOf(unit)
       if okName and name and okType and point then
-        table.insert(players, placed({ coalition = side, unitType = typeName, playerName = name }, point))
+        local entry = placed({ coalition = side, unitType = typeName, playerName = name }, point)
+        entry.callsign, entry.spawnedAt = callsignOf(unit), spawnedAtOf(unit, name)
+        entry.pressure_altitude = pressureAltitude(point)
+        table.insert(players, entry)
       end
     end
   end
@@ -4582,6 +5038,8 @@ function veafCampaign.sitacEjectedPilots()
         placed({
           playerName = wounded.player or wounded.desc or groupName,
           lostCredits = lost[wounded.originalUnit] or 0,
+          -- the ground under him, besides his own `altitude` (FEAT-CAMPAIGN-SITAC-ELEVATION 01)
+          elevation = elevationAt(point.x, point.z),
         }, point)
       )
     end
@@ -4665,24 +5123,29 @@ local function plannedRoute(name)
   return planned
 end
 
---- The bullseye of each side the mission declares one for, as `{ latitude, longitude }` (the mission table's vec2:
---- its `y` is the runtime `z`). A side with none is left out.
---- @return table `{ blue = ..., red = ... }`
-function veafCampaign.sitacBullseye()
-  local bullseye = {}
-  for side in pairs(veafCampaign.SIDES) do
-    local vec2 = veaf.getBullseye and veaf.getBullseye(side)
-    if type(vec2) == "table" and vec2.x and vec2.y then
-      local latitude, longitude = coord.LOtoLL({ x = vec2.x, y = 0, z = vec2.y })
-      bullseye[side] = { latitude = latitude, longitude = longitude }
-    end
+--- The orbit a support aircraft was last moved to by `veafMove.moveTanker` (the SUPPORT module or a player's marker),
+--- in the sitac's shape, or nil when it was never moved since its birth (FIX-CAMPAIGN-SITAC-SUPPORT-ORBIT).
+--- @param name string the group's name
+--- @return table|nil `{ pattern, altitude, speed, points }`
+local function movedOrbit(name)
+  local moved = veafMove and veafMove.orbits and veafMove.orbits[name]
+  if type(moved) ~= "table" or type(moved.points) ~= "table" then
+    return nil
   end
-  return bullseye
+  local points = {}
+  for _, point in ipairs(moved.points) do
+    table.insert(points, routePoint(point))
+  end
+  return { pattern = moved.pattern, altitude = moved.altitude, speed = moved.speed, points = points }
 end
+
+--- The bullseye of each side the mission declares one for (`veafLive.bullseye`).
+veafCampaign.sitacBullseye = veafLive.bullseye
 
 --- The players' side's AWACS and tankers the SUPPORT module holds (FIX-CAMPAIGN-THIRD-SERVER-FLIGHT 06): where each
 --- flies now, its kind, frequency (MHz) and TACAN; one that is gone is listed by its name, `alive = false`. A flying
---- one also carries its planned `route` and `orbit` when the mission has them (FEAT-CAMPAIGN-SITAC-ROUTES).
+--- one also carries its planned `route` and `orbit` when the mission has them (FEAT-CAMPAIGN-SITAC-ROUTES); once moved,
+--- the orbit it was moved to and no route (FIX-CAMPAIGN-SITAC-SUPPORT-ORBIT).
 --- @return table a list, in the module's order
 function veafCampaign.sitacSupport()
   local list = {}
@@ -4705,6 +5168,7 @@ function veafCampaign.sitacSupport()
         local radio = veaf.getTankerData and veaf.getTankerData(name) or {}
         local tacan = radio.tankerTacanChannel and (tostring(radio.tankerTacanChannel) .. (radio.tankerTacanMode or "")) or nil
         local planned = plannedRoute(name)
+        local moved = movedOrbit(name)
         table.insert(
           list,
           placed({
@@ -4714,8 +5178,9 @@ function veafCampaign.sitacSupport()
             frequency = radio.tankerFrequency,
             tacan = tacan,
             alive = true,
-            route = planned and planned.route or nil,
-            orbit = planned and planned.orbit or nil,
+            pressure_altitude = pressureAltitude(point),
+            route = not moved and planned and planned.route or nil,
+            orbit = moved or planned and planned.orbit or nil,
           }, point)
         )
       end
@@ -4724,15 +5189,12 @@ function veafCampaign.sitacSupport()
   return list
 end
 
---- The MGRS string DCS computes for a point, to 1 m: grid zone, 100 km square, easting and northing, 5 + 5 digits.
---- @param lat number
---- @param lon number
---- @return string for example `37S BV 12345 67890`
-local function mgrsOf(lat, lon)
-  return veafGeo.toStringMGRS(coord.LLtoMGRS(lat, lon), 5)
-end
+local mgrsOf = veafLive.mgrsOf
 
---- A sitac unit, converted from what `sitacUnitRecords` read: its side, kind (`garrison` or `convoy`), type, family
+--- An aircraft type's family on the web map (`veafLive.aircraftRole`, FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT 01).
+veafCampaign.aircraftRole = veafLive.aircraftRole
+
+--- A sitac unit, converted from what `sitacUnitRecords` read: its side, kind (`garrison`, `convoy` or `aircraft`), type, family
 --- (`role`, FEAT-CAMPAIGN-SITAC-UNIT-ICONS 01), group,
 --- position (lat, lon and MGRS), zone, whether the players' side knows of it, and a convoy's first vehicle its `route`
 --- (FEAT-CAMPAIGN-SITAC-UNITS 01). The coordinate conversions are here, not in the read: the incremental save does
@@ -4749,11 +5211,12 @@ function veafCampaign.sitacUnitOf(record)
       table.insert(route, { pointLat, pointLon })
     end
   end
+  local aircraft = record.kind == "aircraft"
   return {
     side = record.side,
     kind = record.kind,
     type = record.type,
-    role = veafCampaign.unitRole(record.type),
+    role = aircraft and veafCampaign.aircraftRole(record.type) or veafCampaign.unitRole(record.type),
     group = record.group,
     lat = lat,
     lon = lon,
@@ -4761,6 +5224,18 @@ function veafCampaign.sitacUnitOf(record)
     zone = record.zone,
     detected = record.detected,
     route = route,
+    -- an aircraft only (FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT 01): metres above sea level
+    altitude = record.altitude,
+    -- and what its altimeter reads on 1013.25 hPa, metres (FEAT-CAMPAIGN-SITAC-WEAPONS 06)
+    pressure_altitude = record.altitude and pressureAltitude({ x = record.x, y = record.altitude, z = record.z }) or nil,
+    -- anything but an aircraft (FEAT-CAMPAIGN-SITAC-ELEVATION 01): the terrain elevation at its place, metres
+    elevation = not aircraft and elevationAt(record.x, record.z) or nil,
+    -- every unit (FEAT-CAMPAIGN-SITAC-CONTROLLER 06): degrees true (the record's is from the map's north), ground
+    -- speed in m/s
+    heading = trueHeadingOf(record, record.heading),
+    speed = record.speed,
+    -- an air defence unit's engagement range, metres (FEAT-CAMPAIGN-SITAC-CONTROLLER 12)
+    threat = record.threat,
   }
 end
 
@@ -4782,33 +5257,118 @@ function veafCampaign.convoyAxis(record)
   return nil
 end
 
---- The units a web map can place, as references not read yet (FEAT-CAMPAIGN-SITAC-REALTIME 01): the living garrison
---- units of every zone held by a side and the vehicles of every convoy under way, with what they are but not where.
---- Cheap: no point read, no conversion; `sitacUnitRecordOf` reads each one, so the live feed can read a batch per tick.
---- `detected` is true for the players' side; for the other side, a garrison's is its zone's reveal now and a convoy's
---- is whether the players were told of it. The first vehicle of a convoy is `first` and carries its `route` (the F10 axis).
+--- Seconds a radar detection pass stands for (FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT 02): the live feed asks every second,
+--- the radars are asked at most this often. A map refreshed every 10 s is enough for a controller.
+veafCampaign.DETECTION_SECONDS = 10
+
+--- The last radar detection pass: `{ at, names, groups }`, `names` the set of unit names the players' side radars see,
+--- `groups` how many groups were asked; nil before the first one.
+veafCampaign.radarDetection = nil
+
+--- The names of the units the players' side radars see now (FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT 02, David, 2026-12-12:
+--- every radar of the side, not only AWACS and EWR), read by `veafLive.radarScan`. A pass stands for
+--- `DETECTION_SECONDS`; nothing sticks: an aircraft no radar sees any more is out of the next pass.
+--- @return table the set of unit names
+function veafCampaign.radarDetectedNames()
+  local now = timer.getTime()
+  local last = veafCampaign.radarDetection
+  if last and now >= last.at and now - last.at < veafCampaign.DETECTION_SECONDS then
+    return last.names
+  end
+  local names, asked = veafLive.radarScan(veafCampaign.playerSide())
+  veafCampaign.radarDetection = { at = now, names = names, groups = asked }
+  return names
+end
+
+--- The enemy side's AI aircraft and helicopters in flight, as references not read yet (FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT
+--- 01), whatever spawned them: `kind = "aircraft"`, its unit as `object`, and `detected` when a radar of the players' side
+--- sees it (`radarDetectedNames`). Left out: a unit on the ground, one not activated yet, one with a human pilot (the
+--- `players` list has them), and a support aircraft of the SUPPORT module (the `support` list has them).
 --- @return table a list
-function veafCampaign.sitacUnitRefs()
+function veafCampaign.sitacAircraftRefs()
+  local refs = {}
+  local enemy = veafCampaign.enemyOf(veafCampaign.playerSide())
+  local side = veafCampaign.SIDES[enemy]
+  if side == nil then
+    return refs
+  end
+  local support = {}
+  if veafSupport and veafSupport.setting then
+    for _, name in ipairs(veafSupport.setting("assets") or {}) do
+      support[name] = true
+    end
+  end
+  local detectedNames
+  for _, category in ipairs({ Group.Category.AIRPLANE, Group.Category.HELICOPTER }) do
+    local okGroups, groups = pcall(coalition.getGroups, side, category)
+    for _, group in ipairs(okGroups and type(groups) == "table" and groups or {}) do
+      local okGroupName, groupName = pcall(group.getName, group)
+      local okUnits, units = pcall(group.getUnits, group)
+      if okGroupName and groupName and not support[groupName] and okUnits and type(units) == "table" then
+        for _, unit in ipairs(units) do
+          local okAlive, alive = pcall(veaf.isUnitAlive, unit)
+          local okAir, inAir = pcall(unit.inAir, unit)
+          local okPlayer, player = pcall(unit.getPlayerName, unit)
+          local okName, name = pcall(unit.getName, unit)
+          local okType, typeName = pcall(unit.getTypeName, unit)
+          if okAlive and alive and okAir and inAir and okPlayer and player == nil and okName and okType then
+            detectedNames = detectedNames or veafCampaign.radarDetectedNames()
+            table.insert(refs, {
+              side = enemy,
+              kind = "aircraft",
+              type = typeName,
+              group = groupName,
+              name = name,
+              object = unit,
+              detected = detectedNames[name] == true,
+            })
+          end
+        end
+      end
+    end
+  end
+  return refs
+end
+
+--- The units a web map can place, as references not read yet (FEAT-CAMPAIGN-SITAC-REALTIME 01): the living garrison
+--- units of every zone held by a side and the vehicles of every convoy under way, with what they are but not where;
+--- then the enemy side's AI aircraft in flight (`sitacAircraftRefs`) unless `groundOnly`: the live feed sends those
+--- with the players' aircraft, at their rate.
+--- Cheap: no point read, no conversion; `sitacUnitRecordOf` reads each one, so the live feed can read a batch per tick.
+--- `detected` is true for the players' side; for the other side, a garrison's is its zone's detected level now
+--- (`isDetected`), and so is a convoy's, every vehicle of it at once (a low pass, FEAT-CAMPAIGN-CONVOY-OVERFLIGHT); its
+--- report only informs (the sitac `convoys` entry). The first vehicle of a convoy is `first` and carries its `route` (the F10 axis).
+--- Whatever its zone's level, an enemy garrison unit or convoy vehicle a players' side radar sees is `detected`
+--- (FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY 04): the radar pass of the aircraft (`radarDetectedNames`), read once.
+--- @param groundOnly boolean|nil leave the aircraft out
+--- @return table a list
+function veafCampaign.sitacUnitRefs(groundOnly)
   local refs = {}
   local own = veafCampaign.playerSide()
+  local seen
+  local function seenByRadar(name)
+    seen = seen or veafCampaign.radarDetectedNames()
+    return name ~= nil and seen[name] == true
+  end
   for _, zone in ipairs(veafCampaign.zoneList) do
     local entry = zone.entry
     if veafCampaign.SIDES[entry.owner] ~= nil then
-      local detected = entry.owner == own or veafCampaign.isRevealed(zone)
+      local detected = entry.owner == own or veafCampaign.isDetected(zone)
       local awake = zone.awake ~= false
       for _, group in ipairs(entry.garrison or {}) do
         for index, unit in ipairs(group.units or {}) do
           if unit.alive then
+            local name = veafCampaign.unitName(group, index)
             table.insert(refs, {
               side = entry.owner,
               kind = "garrison",
               type = unit.type,
               group = group.name,
-              name = veafCampaign.unitName(group, index),
+              name = name,
               record = unit,
               awake = awake,
               zone = zone.name,
-              detected = detected,
+              detected = detected or seenByRadar(name),
             })
           end
         end
@@ -4817,7 +5377,7 @@ function veafCampaign.sitacUnitRefs()
   end
   for _, record in ipairs(veafCampaign.convoys) do
     if not record.ended then
-      local detected = record.side == own or record.reported == true
+      local detected = record.side == own or veafCampaign.isDetected(record)
       -- raw points: converted with the unit, in the drain (`sitacUnitOf`)
       local route
       if record.axisFrom and record.axisTo then
@@ -4834,7 +5394,7 @@ function veafCampaign.sitacUnitRefs()
           name = okName and name or nil,
           object = vehicle,
           zone = record.to,
-          detected = detected,
+          detected = detected or seenByRadar(okName and name or nil),
           route = route,
           first = first,
         })
@@ -4842,31 +5402,43 @@ function veafCampaign.sitacUnitRefs()
       end
     end
   end
+  if not groundOnly then
+    for _, ref in ipairs(veafCampaign.sitacAircraftRefs()) do
+      table.insert(refs, ref)
+    end
+  end
   return refs
 end
 
 --- A reference of `sitacUnitRefs` read where it stands now: a garrison unit of an awake zone where it **is** in the
 --- world (its mobile platoons drive about without their record moving); one not found there, and every unit of a
---- sleeping zone, at its record. Nil when the unit died since, or has no point.
+--- sleeping zone, at its record. An aircraft where it flies, with its `altitude`, `heading` and `speed`; a ground unit
+--- with its `heading` and `speed` (0 at its record) and, for an air defence unit, its `threat` (`unitThreat`). The
+--- heading is from the map's north: `sitacUnitOf` makes it true. Nil when the unit died since, or has no point.
 --- @param ref table one of `sitacUnitRefs`
 --- @return table|nil the record, with its map `x`/`z`
 function veafCampaign.sitacUnitRecordOf(ref)
-  local point
+  local point, object
   if ref.kind == "garrison" then
     if not ref.record.alive then
       return nil
     end
-    point = ref.awake and pointOf(Unit.getByName(ref.name)) or nil
-    if not point and ref.record.x and ref.record.z then
-      point = ref.record
+    object = ref.awake and Unit.getByName(ref.name) or nil
+    point = pointOf(object)
+    if not point then
+      object = nil
+      if ref.record.x and ref.record.z then
+        point = ref.record
+      end
     end
   else
-    point = pointOf(ref.object)
+    object = ref.object
+    point = pointOf(object)
   end
   if not point then
     return nil
   end
-  return {
+  local record = {
     side = ref.side,
     kind = ref.kind,
     type = ref.type,
@@ -4878,11 +5450,26 @@ function veafCampaign.sitacUnitRecordOf(ref)
     detected = ref.detected,
     route = ref.route,
   }
+  if ref.kind == "aircraft" then
+    record.altitude = point.y
+    record.heading, record.speed = motionOf(ref.object)
+    return record
+  end
+  -- a ground unit (FEAT-CAMPAIGN-SITAC-CONTROLLER 06 and 12): where it points and how fast it goes, from the world when
+  -- it is there; at its record, standing still and facing as it was placed (the record's heading is in radians from
+  -- the map's north, as the Mission Editor writes it)
+  if object then
+    record.heading, record.speed = motionOf(object)
+  else
+    record.heading, record.speed = math.deg(ref.record and ref.record.heading or 0) % 360, 0
+  end
+  record.threat = veafCampaign.unitThreat(ref.type, object)
+  return record
 end
 
 --- The units a web map can place, read as they stand, with no conversion (FEAT-CAMPAIGN-SAVE-INCREMENTAL 01): each of
 --- `sitacUnitRefs`, read now by `sitacUnitRecordOf`. A convoy's `route` goes with its first vehicle that has a point.
---- No aircraft.
+--- The enemy aircraft in flight included.
 --- @return table a list
 function veafCampaign.sitacUnitRecords()
   local records = {}
@@ -4913,6 +5500,71 @@ function veafCampaign.sitacUnits()
   return units
 end
 
+--- The destroyed units a web map draws in grey, rebuilt at every save (FEAT-CAMPAIGN-SITAC-LOSSES 01): the dead units
+--- of every garrison, at their wreck (else at their record), then the running mission's losses (`missionLosses`).
+--- Each with `at` (mission time), `time` (real time, `wallClock`, kept in a garrison record as `diedAt`) and `by` (a
+--- player's name, or `ai`) when known. `detected` is true for the players' side;
+--- for the enemy side, when its zone is detected now (`isDetected`: a wreck shows where the living unit would have shown,
+--- David, 2026-12-13), when a convoy's vehicle was detected as it died (`convoyVehicleDetected`, for the rest of the
+--- mission: the convoy moved on, David, 2026-12-17) or when a player of the players' side destroyed it. A garrison unit brought back is alive again, and
+--- drops out. The reader (the bot) filters by access level.
+--- @return table a list
+function veafCampaign.sitacLosses()
+  local losses = {}
+  local own = veafCampaign.playerSide()
+  local function add(loss, zone)
+    local killer = veafCampaign.lossKillers[loss.name]
+    local detected = loss.side == own or loss.detected or (killer ~= nil and killer.ours) or (zone ~= nil and veafCampaign.isDetected(zone))
+    local lat, lon = coord.LOtoLL({ x = loss.x, y = 0, z = loss.z })
+    table.insert(losses, {
+      side = loss.side,
+      kind = loss.kind,
+      type = loss.type,
+      role = loss.kind == "aircraft" and veafCampaign.aircraftRole(loss.type) or veafCampaign.unitRole(loss.type),
+      group = loss.group,
+      lat = lat,
+      lon = lon,
+      mgrs = mgrsOf(lat, lon),
+      -- the ground at the wreck, an aircraft's too (FEAT-CAMPAIGN-SITAC-ELEVATION 01)
+      elevation = elevationAt(loss.x, loss.z),
+      zone = loss.zone,
+      at = loss.at,
+      time = loss.time,
+      by = killer and killer.by or nil,
+      detected = detected == true,
+    })
+  end
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    local entry = zone.entry
+    if veafCampaign.SIDES[entry.owner] ~= nil then
+      for _, group in ipairs(entry.garrison or {}) do
+        for index, unit in ipairs(group.units or {}) do
+          local x, z = unit.diedX or unit.x, unit.diedZ or unit.z
+          if not unit.alive and x and z then
+            local name = veafCampaign.unitName(group, index)
+            add({
+              side = entry.owner,
+              kind = "garrison",
+              type = unit.type,
+              group = group.name,
+              name = name,
+              x = x,
+              z = z,
+              zone = zone.name,
+              at = veafCampaign.lossTimes[name],
+              time = unit.diedAt,
+            }, zone)
+          end
+        end
+      end
+    end
+  end
+  for _, loss in ipairs(veafCampaign.missionLosses) do
+    add(loss, loss.kind == "garrison" and veafCampaign.zones[loss.zone] or nil)
+  end
+  return losses
+end
+
 --- The supply network of each side, rebuilt at every save (FEAT-CAMPAIGN-SITAC-UNITS 05): stock, production, factories, each
 --- zone's route and the deliveries under way with their phase and path. Written by `veafCampaignLogistics.sitacSupply`; a campaign
 --- without logistics has none. The reader (the bot) filters by access level: the state file is not public.
@@ -4927,9 +5579,39 @@ function veafCampaign.sitacSupply()
   return supply
 end
 
+--- The mission's weather for the sitac block's weather panel (FEAT-CAMPAIGN-SITAC-WEATHER 04 and 05), the panel's one
+--- source: `veafWeather.sitacMissionWeather`, the ATIS at a sea-level point (cloud base in feet above SEA LEVEL; an
+--- airfield's popup gives it above the ground). Nil without `veafWeather`; a failure is logged and leaves the block
+--- without it.
+--- @return table|nil
+local function sitacMissionWeather()
+  local weather, problem = veafLive.sitacMissionWeather()
+  if problem then
+    veaf.loggers.get(veafCampaign.Id):warn("no mission weather for the sitac: %s", problem)
+  end
+  return weather
+end
+
+--- The weather the ATIS gives at an airfield zone's airbase, for the sitac block (FEAT-CAMPAIGN-SITAC-WEATHER 01), or
+--- nil: a FARP or a town has none (`hasRunway`), nor a mission without `veafWeather`. A failure is logged and leaves
+--- the zone without weather: the block is still written.
+--- @param zone table the zone
+--- @return table|nil `veafWeather.sitacWeather` at the airbase's point
+local function sitacAirfieldWeather(zone)
+  if not veafCampaign.hasRunway(zone) then
+    return nil
+  end
+  local weather, problem = veafLive.sitacAirfieldWeather(zone.entry.airbase)
+  if problem then
+    veaf.loggers.get(veafCampaign.Id):warn("zone [%s]: no weather for the sitac: %s", zone.name, problem)
+  end
+  return weather
+end
+
 --- What a web map outside DCS needs to draw the campaign (FEAT-CAMPAIGN-SITAC-STATE): positions in lat/lon,
---- kinds, links, and counts only. The garrison's composition stays out: the intelligence rule hides it until
---- the zone is reconnoitred, and the map is public. Rebuilt at every save; the reload never reads it.
+--- kinds, links, and counts. A zone's `composition` is there only where the players' side knows it — its own zones,
+--- and an enemy one under intelligence, whose `intel` gives the level (FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY): the
+--- reader (the bot) drops both from the public view. Rebuilt at every save; the reload never reads it.
 --- @param withoutUnits boolean|nil leave `units` out: the incremental save writes them itself, a batch per tick
 --- @return table the `sitac` block of the state file
 function veafCampaign.sitacTable(withoutUnits)
@@ -4937,7 +5619,10 @@ function veafCampaign.sitacTable(withoutUnits)
   for _, zone in ipairs(veafCampaign.zoneList) do
     local entry = zone.entry
     if entry.x and entry.z then
-      local lat, lon = coord.LOtoLL(zone:getCenter())
+      local centre = zone:getCenter()
+      local lat, lon = coord.LOtoLL(centre)
+      -- a zone does not move: its terrain elevation is read once (FEAT-CAMPAIGN-SITAC-ELEVATION 01)
+      zone.sitacElevation = zone.sitacElevation or elevationAt(centre.x, centre.z)
       local garrison
       if entry.garrison then
         local alive, total = 0, 0
@@ -4951,11 +5636,21 @@ function veafCampaign.sitacTable(withoutUnits)
         end
         garrison = { alive = alive, total = total }
       end
+      local intel, composition
+      if veafCampaign.SIDES[entry.owner] ~= nil then
+        if entry.owner ~= veafCampaign.playerSide() then
+          intel = veafCampaign.intelOf(zone)
+        end
+        if entry.garrison and (intel or entry.owner == veafCampaign.playerSide()) then
+          composition = veafCampaign.garrisonComposition(zone)
+        end
+      end
       local structures
       if entry.structures then
         local standing, total = zone:structuresStanding()
         structures = { standing = standing, total = total }
       end
+      local timers = veafCampaign.zoneTimers(zone, timer.getTime())
       table.insert(zones, {
         name = zone.name,
         waypoint = entry.waypoint,
@@ -4963,8 +5658,11 @@ function veafCampaign.sitacTable(withoutUnits)
         lat = lat,
         lon = lon,
         mgrs = mgrsOf(lat, lon),
+        elevation = zone.sitacElevation,
         owner = entry.owner,
         garrison = garrison,
+        intel = intel,
+        composition = composition,
         capture = entry.capture and { side = entry.capture.side, seconds = entry.capture.seconds } or nil,
         structures = structures,
         awake = zone.awake ~= false,
@@ -4972,6 +5670,14 @@ function veafCampaign.sitacTable(withoutUnits)
         -- zone has one while it waits for a place: the website shows it to the game master only, the bot's lower
         -- views drop it (FEAT-CAMPAIGN-SITAC-PARITY 05)
         wake_reason = zone.wakeReason,
+        weather = sitacAirfieldWeather(zone),
+        -- the end of each running timer, in mission time like `updated` (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 08):
+        -- `assaults` are their side's only, `bans` the game master's, the bot's views filter them
+        capture_ends = timers.capture_ends,
+        rebuilt_at = timers.rebuilt_at,
+        rebuild_kind = timers.rebuild_kind,
+        assaults = timers.assaults,
+        bans = timers.bans,
       })
     end
   end
@@ -5002,12 +5708,21 @@ function veafCampaign.sitacTable(withoutUnits)
     if not record.ended then
       -- `group` is the `group` of its vehicles in the `units` block: the website tells apart by it two convoys of one
       -- side to the same zone, to place each truck at its own lead vehicle (FEAT-CAMPAIGN-SITAC-PARITY)
+      -- informed: the players' side knows of it — its own, or an enemy one reported after its intelligence delay — and
+      -- then its axis; its vehicles stay off the map until detected (FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY)
+      local informed = record.side == veafCampaign.playerSide() or record.reported == true
+      local route
+      if informed and record.axisFrom and record.axisTo then
+        route = { latLon(record.axisFrom), latLon(record.axisTo) }
+      end
       table.insert(convoys, {
         side = record.side,
         from = record.from,
         to = record.to,
         units = #(record.alive or {}),
         group = record.name,
+        informed = informed or nil,
+        route = route,
       })
     end
   end
@@ -5015,8 +5730,12 @@ function veafCampaign.sitacTable(withoutUnits)
   for side in pairs(veafCampaign.SIDES) do
     sides[side] = {}
     if veafCampaignLogistics and veafCampaignLogistics.active and veafCampaignLogistics.stock then
+      -- `resources` stays the ground stock for the older readers; `air` is the air stock (FEAT-CAMPAIGN-AIR-ECONOMY)
       sides[side].resources = veafCampaignLogistics.stock(side)
+      sides[side].air = math.floor(veafCampaignLogistics.stock(side, "air"))
     end
+    -- the base a side short of air concentrates its defence on, while it does (FEAT-CAMPAIGN-AIR-ECONOMY 05)
+    sides[side].priority_base = veafCampaignOps and veafCampaignOps.priorityBase and veafCampaignOps.priorityBase(side) or nil
   end
   local player = sides[veafCampaign.playerSide()]
   if player and veafCampaignEconomy and veafCampaignEconomy.credits then
@@ -5026,9 +5745,12 @@ function veafCampaign.sitacTable(withoutUnits)
     theatre = env.mission and env.mission.theatre,
     campaign = veafCampaign.data.campaign,
     updated = timer.getTime(),
+    -- the real time this mission run started (`wallClock`), absent without `os`, `io` and `lfs`: a new value is a restart
+    started = veafCampaign.startedAt,
     -- which side the readers show as the players' (David, 2026-12-06): absent means blue to them
     player_side = veafCampaign.playerSide(),
     zones = zones,
+    weather = sitacMissionWeather(),
     connections = connections,
     front = front,
     territory = territory,
@@ -5039,9 +5761,13 @@ function veafCampaign.sitacTable(withoutUnits)
     playerStats = veafCampaignEconomy and veafCampaignEconomy.sitacStats and veafCampaignEconomy.sitacStats() or {},
     ejectedPilots = veafCampaign.sitacEjectedPilots(),
     missions = veafCampaignEconomy and veafCampaignEconomy.sitacTasks and veafCampaignEconomy.sitacTasks() or {},
+    -- what the website's campaign panel offers (FEAT-CAMPAIGN-SITAC-GAME-MASTER 08)
+    shop = veafCampaignEconomy and veafCampaignEconomy.sitacShop and veafCampaignEconomy.sitacShop() or nil,
     support = veafCampaign.sitacSupport(),
     bullseye = veafCampaign.sitacBullseye(),
     units = not withoutUnits and veafCampaign.sitacUnits() or nil,
+    losses = veafCampaign.sitacLosses(),
+    impacts = veafCampaign.missionImpacts,
     supply = veafCampaign.sitacSupply(),
   }
 end
@@ -5570,82 +6296,59 @@ end
 -- The live feed to DCSServerBot (FEAT-CAMPAIGN-SITAC-REALTIME 01)
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
---- Seconds a lease runs when the bot does not say, and the most it may ask. The website renews it every 30 s while
---- a game master has its "Real-time" switch on; a page closed or hidden costs the server nothing after this.
-veafCampaign.REALTIME_LEASE_SECONDS = 60
-veafCampaign.REALTIME_MAX_LEASE_SECONDS = 300
+-- The lease, the loop and the sending are veafLive's, the live feed of any mission (FEAT-SITAC-LIVE-ANY-MISSION 02); the
+-- campaign hands it its own readings (`veafLive.setProvider`, at the end of this section).
 
---- Seconds between two batches of a ground pass: 600 units at 50 a batch go out in 1.2 s.
-veafCampaign.REALTIME_BATCH_SECONDS = 0.1
-
---- Mission time the lease runs until; nil when none was opened or it ran out.
-veafCampaign.realtimeLeaseUntil = nil
-
---- The live feed's loop: nil when it does not run; else `{ nextPlayers, nextGround, pass, passes }`, `pass` being the
---- ground pass under way, `{ number, refs, next }`.
-veafCampaign.realtimeLoop = nil
+--- Seconds a lease runs when the bot does not say, and the most it may ask (`veafLive.LEASE_SECONDS`).
+veafCampaign.REALTIME_LEASE_SECONDS = veafLive.LEASE_SECONDS
+veafCampaign.REALTIME_MAX_LEASE_SECONDS = veafLive.MAX_LEASE_SECONDS
 
 --- The captures no save has held yet, `{ zone, side }`, waiting for the push of `campaignRefresh`.
 veafCampaign.pendingCaptures = {}
 
---- Hand a table to DCSServerBot, when it runs the server (`dcsbot.sendBotTable`, defined in the mission by the bot's
---- `Scripts/net/DCSServerBot/DCSServerBot.lua`; its plugins' listeners take it by its `command`).
+--- Hand a table to DCSServerBot, when it runs the server (`veafLive.sendToBot`).
 --- @param message table
 --- @return boolean true when it was handed over
 function veafCampaign.sendToBot(message)
-  if not (dcsbot and dcsbot.sendBotTable) then
-    return false
-  end
-  local ok, problem = pcall(dcsbot.sendBotTable, message)
-  if not ok then
-    veaf.loggers.get(veafCampaign.Id):error("cannot send [%s] to DCSServerBot: %s", tostring(message.command), tostring(problem))
-  end
-  return ok
+  return veafLive.sendToBot(message)
 end
 
---- The players' aircraft of both sides, as the live feed sends them every `realtime.players_seconds`: the state
---- file's `players` shape (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`), plus the
---- unit's `name`, its `heading` (degrees from the map's north, 0 to 360) and its `speed` (m/s).
+--- The players' aircraft of both sides, as the live feed sends them every `realtime.players_seconds`
+--- (`veafLive.livePlayers`): the players' side's with their fuel and weapons (FEAT-CAMPAIGN-SITAC-CONTROLLER 13).
 --- @return table a list
 function veafCampaign.livePlayers()
-  local players = {}
-  for _, side in ipairs({ "blue", "red" }) do
-    local ok, units = pcall(coalition.getPlayers, veafCampaign.SIDES[side])
-    for _, unit in ipairs(ok and type(units) == "table" and units or {}) do
-      local okName, name = pcall(unit.getPlayerName, unit)
-      local okType, typeName = pcall(unit.getTypeName, unit)
-      local okUnit, unitName = pcall(unit.getName, unit)
-      local point = pointOf(unit)
-      if okName and name and okType and point then
-        local entry = placed({ coalition = side, unitType = typeName, playerName = name, name = okUnit and unitName or nil }, point)
-        local okPosition, position = pcall(unit.getPosition, unit)
-        if okPosition and type(position) == "table" and position.x then
-          entry.heading = math.deg(math.atan2(position.x.z, position.x.x)) % 360
-        end
-        local okVelocity, velocity = pcall(unit.getVelocity, unit)
-        if okVelocity and type(velocity) == "table" and velocity.x then
-          entry.speed = math.sqrt(velocity.x ^ 2 + velocity.y ^ 2 + velocity.z ^ 2)
-        end
-        table.insert(players, entry)
-      end
-    end
-  end
-  return players
+  return veafLive.livePlayers(veafCampaign.playerSide())
 end
 
---- Send the next batch of a ground pass: up to `realtime.batch_units` of its units, read now, in the state file's
---- `units` shape (`sitacUnitOf`) plus their `name`. `first` is the rank of the batch's first unit in the pass, `total`
---- the units of the pass, `last` true on the batch that ends it; a unit that died since the pass began is left out,
---- and `count` says how many were sent.
---- @param pass table `{ number, refs, next }`
---- @return boolean true when the pass is over
-local function sendGroundBatch(pass)
-  local budget = veafCampaign.setting("realtime", "batch_units")
-  local first = pass.next
+--- The enemy side's AI aircraft in flight, as the live feed sends them with the players' aircraft, at their rate
+--- (FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT 01): the state file's `units` shape (`sitacUnitOf`, `kind = "aircraft"`) plus the
+--- unit's `name`. `detected` is the last radar pass's (`radarDetectedNames`, every `DETECTION_SECONDS` at most): the bot
+--- shows the advanced pilot and the controller only those (FEAT-CAMPAIGN-SITAC-CONTROLLER-ROLE 01).
+--- @return table a list
+function veafCampaign.liveAircraft()
+  local aircraft = {}
+  for _, ref in ipairs(veafCampaign.sitacAircraftRefs()) do
+    local record = veafCampaign.sitacUnitRecordOf(ref)
+    if record then
+      local unit = veafCampaign.sitacUnitOf(record)
+      unit.name = record.name
+      table.insert(aircraft, unit)
+    end
+  end
+  return aircraft
+end
+
+--- The units of a ground pass from `first` to `last`, read now, in the state file's `units` shape (`sitacUnitOf`) plus
+--- their `name`; a unit that died since the pass began is left out. A convoy's route rides on its first vehicle alive in
+--- the batch.
+--- @param refs table `sitacUnitRefs(true)`
+--- @param first number
+--- @param last number
+--- @return table a list
+function veafCampaign.liveGroundUnits(refs, first, last)
   local units, route = {}, nil
-  while pass.next <= #pass.refs and pass.next < first + budget do
-    local ref = pass.refs[pass.next]
-    pass.next = pass.next + 1
+  for index = first, last do
+    local ref = refs[index]
     if ref.first then
       route = ref.route
     end
@@ -5659,63 +6362,50 @@ local function sendGroundBatch(pass)
       table.insert(units, unit)
     end
   end
-  veafCampaign.sendToBot({
-    command = "campaignLiveUnits",
-    time = timer.getTime(),
-    pass = pass.number,
-    first = first,
-    count = #units,
-    total = #pass.refs,
-    last = pass.next > #pass.refs,
-    units = units,
-  })
-  return pass.next > #pass.refs
+  return units
 end
 
---- One tick of the live feed: the players when due, a pass started when due, a batch of the pass under way; then
---- the next tick, or the end of the loop once the lease ran out.
-local function realtimeTick(loop)
-  if veafCampaign.realtimeLoop ~= loop then
-    return
-  end
-  local now = timer.getTime()
-  if not veafCampaign.realtimeLeaseUntil or now >= veafCampaign.realtimeLeaseUntil then
-    veafCampaign.realtimeLoop, veafCampaign.realtimeLeaseUntil = nil, nil
-    return
-  end
-  if now >= loop.nextPlayers then
-    loop.nextPlayers = now + veafCampaign.setting("realtime", "players_seconds")
-    veafCampaign.sendToBot({ command = "campaignLivePlayers", time = now, players = veafCampaign.livePlayers() })
-  end
-  if not loop.pass and now >= loop.nextGround then
-    loop.nextGround = now + veafCampaign.setting("realtime", "ground_seconds")
-    loop.passes = loop.passes + 1
-    loop.pass = { number = loop.passes, refs = veafCampaign.sitacUnitRefs(), next = 1 }
-  end
-  if loop.pass and sendGroundBatch(loop.pass) then
-    loop.pass = nil
-  end
-  local wake = loop.pass and now + veafCampaign.REALTIME_BATCH_SECONDS or math.min(loop.nextPlayers, loop.nextGround)
-  veafScheduler.scheduleFunction(realtimeTick, { loop }, math.max(wake, now + veafCampaign.REALTIME_BATCH_SECONDS))
-end
-
---- Open or renew the live feed's lease: the mission sends the players' aircraft and the ground units to the bot until
---- it runs out. Called by DCSServerBot's campaign plugin, in the mission environment, while a game master's map has its
---- "Real-time" switch on.
+--- Open or renew the live feed's lease (`veafLive.lease`). Kept for the bots that call it by this name.
 --- @param seconds number|nil how long, `REALTIME_LEASE_SECONDS` by default, `REALTIME_MAX_LEASE_SECONDS` at most
 --- @return number the mission time the lease runs until
 function veafCampaign.realtimeLease(seconds)
-  seconds = tonumber(seconds) or veafCampaign.REALTIME_LEASE_SECONDS
-  seconds = math.max(1, math.min(seconds, veafCampaign.REALTIME_MAX_LEASE_SECONDS))
-  local now = timer.getTime()
-  veafCampaign.realtimeLeaseUntil = now + seconds
-  if not veafCampaign.realtimeLoop then
-    local loop = { nextPlayers = now, nextGround = now, passes = 0 }
-    veafCampaign.realtimeLoop = loop
-    realtimeTick(loop)
-  end
-  return veafCampaign.realtimeLeaseUntil
+  return veafLive.lease(seconds)
 end
+
+-- What the campaign hands the live feed while it runs: its rates, its players' side, its enemy aircraft and weapons, the
+-- garrisons and convoys of its zones, its run's start and its website actions (the shop, the assault order).
+veafLive.setProvider({
+  active = function()
+    return veafCampaign.data ~= nil
+  end,
+  setting = function(name)
+    return veafCampaign.setting("realtime", name)
+  end,
+  ownSide = function()
+    return veafCampaign.playerSide()
+  end,
+  aircraft = function()
+    return veafCampaign.liveAircraft()
+  end,
+  weapons = function()
+    return veafCampaign.liveWeapons()
+  end,
+  groundRefs = function()
+    return veafCampaign.sitacUnitRefs(true)
+  end,
+  groundUnits = function(refs, first, last)
+    return veafCampaign.liveGroundUnits(refs, first, last)
+  end,
+  started = function()
+    return veafCampaign.startedAt
+  end,
+  websiteAction = function(request)
+    if veafCampaignEconomy and veafCampaignEconomy.websiteAction then
+      return veafCampaignEconomy.websiteAction(request)
+    end
+    return nil
+  end,
+})
 
 --- A zone changed hands: once a save holds it, the bot is asked to read the state again (`campaignRefresh`), so that
 --- a web map shows it at once rather than at the next read. A save starts now unless one is being written; that one's
@@ -6620,23 +7310,7 @@ function veafCampaign.playerUnitOf(event)
 end
 
 --- Ask a DCS object one of its methods, under pcall: a dead object may no longer answer.
---- @return any the answer, or nil
-local function ask(object, method)
-  if type(object) ~= "table" then
-    return nil
-  end
-  local ok, call = pcall(function()
-    return object[method]
-  end)
-  if not ok or type(call) ~= "function" then
-    return nil
-  end
-  local answered, value = pcall(call, object)
-  if answered then
-    return value
-  end
-  return nil
-end
+local ask = veafLive.ask
 
 --- What the campaign's own records say of a unit, by its name: a garrison unit (`unitIndex`, its zone's owner), an
 --- assault convoy (`convoys`, by its group) or a campaign aircraft (veafCampaignOps' flights). A kill's target is
@@ -6745,7 +7419,98 @@ function veafCampaign.deathPoint(event, name)
   return nil
 end
 
---- A unit died or was lost: if it is a garrison unit, record it.
+--- The convoy a dead vehicle belonged to: by its name when it was seen alive (`convoyVehicleNames`), else by its group's name.
+--- @param name string the unit's name
+--- @param object table|nil its DCS object
+--- @return table|nil the convoy's record
+--- @return string|nil the vehicle's type, when its name was seen alive
+local function convoyOfVehicle(name, object)
+  local seen = veafCampaign.convoyVehicleNames[name]
+  if seen then
+    return seen.record, seen.type
+  end
+  local groupName = ask(ask(object, "getGroup"), "getName")
+  if groupName == nil then
+    return nil
+  end
+  for _, record in ipairs(veafCampaign.convoys) do
+    for _, candidate in ipairs(convoyGroupNames(record)) do
+      if candidate == groupName then
+        return record
+      end
+    end
+  end
+  return nil
+end
+
+--- Whether the players' side saw an enemy convoy's vehicle as it died (FEAT-SITAC-LIVE-GAPS): the convoy detected by a
+--- low pass, or the vehicle seen by a radar. The radars were last asked by the live feed, or by the save when nobody
+--- watches: that pass is what the map showed, and it counts up to a save's interval. None is made now: it would not give
+--- a dead vehicle, and would replace the pass that saw the next one, destroyed by the same bomb.
+--- @param record table the convoy
+--- @param name string the vehicle's name
+--- @return boolean
+local function convoyVehicleDetected(record, name)
+  if veafCampaign.isDetected(record) then
+    return true
+  end
+  local last = veafCampaign.radarDetection
+  return last ~= nil and last.names[name] == true and timer.getTime() - last.at <= veafCampaign.writeInterval()
+end
+
+--- Record the death of a convoy vehicle or of an enemy AI aircraft in the running mission's losses
+--- (FEAT-CAMPAIGN-SITAC-LOSSES 01). A garrison unit has its record; any other unit, a human's aircraft, a support aircraft
+--- (the `support` list has them), a unit of the players' side's aircraft, is left out, as is a death with no place.
+--- Once per unit: DCS reports one death by several events.
+--- @param event table the dead, lost or crash event, as veafEventHandler hands it over
+--- @param name string the unit's name
+function veafCampaign.recordMissionLoss(event, name)
+  if veafCampaign.lossNames[name] or veafCampaign.unitIndex[name] then
+    return
+  end
+  local object = event and event.dcsInitiator
+  local data = event and event.initiator or {}
+  local loss
+  local record, typeName = convoyOfVehicle(name, object)
+  if record then
+    loss = { side = record.side, kind = "convoy", group = record.name, zone = record.to }
+    loss.type = typeName or data.unitType or ask(object, "getTypeName")
+    loss.detected = record.side ~= veafCampaign.playerSide() and convoyVehicleDetected(record, name)
+  else
+    local category = data.unitCategory
+    local desc = ask(object, "getDesc")
+    if type(desc) == "table" and desc.category ~= nil then
+      category = desc.category
+    end
+    if category ~= Unit.Category.AIRPLANE and category ~= Unit.Category.HELICOPTER then
+      return
+    end
+    local enemy = veafCampaign.enemyOf(veafCampaign.playerSide())
+    local side = ask(object, "getCoalition") or data.unitCoalition
+    if side ~= veafCampaign.SIDES[enemy] or ask(object, "getPlayerName") or data.unitPilotName then
+      return
+    end
+    local groupName = ask(ask(object, "getGroup"), "getName")
+    if veafSupport and veafSupport.setting and groupName then
+      for _, asset in ipairs(veafSupport.setting("assets") or {}) do
+        if asset == groupName then
+          return
+        end
+      end
+    end
+    loss = { side = enemy, kind = "aircraft", group = groupName, type = ask(object, "getTypeName") or data.unitType }
+  end
+  local point = veafCampaign.deathPoint(event, name)
+  if not point then
+    return
+  end
+  loss.name, loss.x, loss.z, loss.at, loss.time = name, point.x, point.z, timer.getTime(), veafCampaign.wallClock()
+  veafCampaign.lossNames[name] = true
+  table.insert(veafCampaign.missionLosses, loss)
+end
+
+--- A unit died or was lost: if it is a garrison unit, record it; a convoy vehicle or an enemy AI aircraft, a loss of the
+--- mission (`recordMissionLoss`).
 function veafCampaign.onUnitDead(event)
   local name = veafEventHandler.unitNameFromEvent(event)
   if not name and event and event.dcsInitiator and event.dcsInitiator.getName then
@@ -6763,11 +7528,345 @@ function veafCampaign.onUnitDead(event)
     building.zone:onStructureLost(building.index)
     building.zone:draw()
   end
+  if name and not where and not building then
+    veafCampaign.recordMissionLoss(event, name)
+  end
+end
+
+--- A kill or a crash, for the sitac's losses (FEAT-CAMPAIGN-SITAC-LOSSES 01). A kill records who destroyed its target, by
+--- the target's name (`lossKillers`): the player's name, or `ai`; it may come before or after the target's death. A crash
+--- is an aircraft's death, which DCS does not always report as dead or lost.
+--- @param event table as veafEventHandler hands it over
+function veafCampaign.onLossEvent(event)
+  if not event then
+    return
+  end
+  -- veafEventHandler hands a data table: its type under `type`
+  local id = event.type and event.type.id or event.id
+  if id == world.event.S_EVENT_CRASH then
+    local name = veafEventHandler.unitNameFromEvent(event) or ask(event.dcsInitiator, "getName")
+    if name then
+      veafCampaign.recordMissionLoss(event, name)
+    end
+    return
+  end
+  local target = event.target or {}
+  local name = target.unitName or ask(event.dcsTarget, "getName")
+  local killer = event.dcsInitiator or event.initiator
+  if not name or not killer then
+    return
+  end
+  local player = ask(killer, "getPlayerName")
+  local own = veafCampaign.SIDES[veafCampaign.playerSide()]
+  veafCampaign.lossKillers[name] = { by = player or "ai", ours = player ~= nil and ask(killer, "getCoalition") == own }
 end
 
 --- The mission ends: write the state one last time.
 function veafCampaign.onMissionEnd()
   veafCampaign.writeState()
+end
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- Weapons in flight and their impacts (FEAT-CAMPAIGN-SITAC-WEAPONS 01)
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+--- The weapons in flight the mission follows, a list of `{ id, object, keys, type, name, category, shooter, shooterName,
+--- shooterType, side, count, firedAt, lastShotAt, point, target, named }`: `object` the DCS weapon (a salvo's first rocket),
+--- `point` where it was last seen, `target` what it hit when an S_EVENT_HIT said so, `named` true when that hit gave the
+--- weapon, nil when the target is the one of an unnamed hit near it (`onUnnamedHit`). They are followed whether a lease runs
+--- or not: an impact is recorded either way; only the live feed waits for a lease.
+veafCampaign.weaponsInFlight = {}
+
+--- The followed weapon each DCS weapon belongs to, by its key (`weaponKey`): every rocket of a salvo points at the salvo.
+veafCampaign.weaponIndex = {}
+
+--- Where the weapons of the running mission ended, oldest first, in the `sitac` block's `impacts` shape; at most
+--- `shots.max_impacts`, never kept across missions (as the convoy and aircraft wrecks of `missionLosses`).
+veafCampaign.missionImpacts = {}
+
+--- The last weapon id handed out, and the poll's loop: nil when nothing flies.
+veafCampaign.weaponSeq = 0
+veafCampaign.weaponLoop = nil
+--- Whether a look at a weapon raised this mission: only the first error is logged.
+veafCampaign.weaponPollFailed = nil
+
+--- DCS gives some hits neither a weapon nor its name (ticket 05): those of a mod's weapon the server does not have, which
+--- raised no S_EVENT_SHOT either; but also, for a player's weapons, those of a stock missile, of a cluster bomb's
+--- submunitions and of his gun. All measured on the VEAF servers, 2026-12-08 to 2026-12-16. Only the first kind is an
+--- impact of its own: the figures below tell it from the others.
+
+--- How long after a followed weapon ended its shooter's unnamed hits near it are still its own, seconds by category. A
+--- cluster bomb ends where it opens: the submunitions of a CBU-97 hit up to 41 s after its release.
+local UNNAMED_HIT_SECONDS = { missile = 3, rocket = 3, bomb = 30, unknown = 2 }
+--- How near a followed weapon its unnamed hits are, metres: one gone was last seen up to a poll earlier (a fast missile
+--- flies 1 km in it), or where a cluster bomb opened; one DCS still gives a position for is at its target.
+local GONE_WEAPON_REACH = 2000
+local PRESENT_WEAPON_REACH = 300
+--- How far from what it first hit a weapon still hits something, metres, when it burst there (`burstOnTarget`): its blast,
+--- or the same unnamed strike.
+local STRIKE_REACH = 150
+--- How long after a gun's last round its shells still hit, seconds; and how long a burst lasts at most, for one whose end
+--- DCS never said (its aircraft was shot down).
+local SHELL_SECONDS = 5
+local BURST_SECONDS = 60
+--- A shooter this near what it hits flew or drove into it, metres: a weapon is fired from farther.
+local COLLISION_DISTANCE = 100
+
+--- The impacts of the last seconds, oldest first, a list of `{ impact, shooterName, category, point, at, named }`: what
+--- explains a hit DCS names no weapon for. `point` is where it ended, `at` the mission time then (of its last unnamed hit,
+--- after one), `named` as in `weaponsInFlight`.
+veafCampaign.recentImpacts = {}
+
+--- When each unit last fired its gun, by unit name: `{ at, firing }`, mission seconds.
+veafCampaign.gunFire = {}
+
+local weaponKey, weaponPoint, sideNameOf = veafLive.weaponKey, veafLive.weaponPoint, veafLive.sideNameOf
+
+--- Record where a followed weapon ended: its last position, or the one it had when it hit.
+--- @param tracked table a `weaponsInFlight` entry
+function veafCampaign.recordImpact(tracked)
+  local point = tracked.point
+  local lat, lon = coord.LOtoLL(point)
+  local impact = {
+    lat = lat,
+    lon = lon,
+    mgrs = mgrsOf(lat, lon),
+    altitude = math.floor(point.y + 0.5),
+    elevation = elevationAt(point.x, point.z),
+    at = timer.getTime(),
+    time = veafCampaign.wallClock(),
+    firedAt = tracked.firedAt,
+    type = tracked.type,
+    name = tracked.name,
+    category = tracked.category,
+    shooter = tracked.shooter,
+    shooterType = tracked.shooterType,
+    side = tracked.side,
+    count = tracked.count,
+    target = tracked.target,
+  }
+  table.insert(veafCampaign.missionImpacts, impact)
+  local recent = veafCampaign.recentImpacts
+  while recent[1] and impact.at - recent[1].at > UNNAMED_HIT_SECONDS.bomb do
+    table.remove(recent, 1)
+  end
+  table.insert(recent, {
+    impact = impact,
+    shooterName = tracked.shooterName,
+    category = tracked.category,
+    point = point,
+    at = impact.at,
+    named = tracked.named,
+  })
+  local cap = veafCampaign.setting("shots", "max_impacts")
+  while #veafCampaign.missionImpacts > cap do
+    table.remove(veafCampaign.missionImpacts, 1)
+  end
+  for _, key in ipairs(tracked.keys) do
+    veafCampaign.weaponIndex[key] = nil
+  end
+end
+
+--- Look at every followed weapon: one still there moves to where it is now, one gone becomes an impact. A weapon whose
+--- look raises is dropped, the first such error of the mission logged: the others are still followed, and the poll goes on.
+function veafCampaign.pollWeapons()
+  local kept = {}
+  for _, tracked in ipairs(veafCampaign.weaponsInFlight) do
+    local ok, problem = pcall(function()
+      local point = weaponPoint(tracked)
+      if point then
+        -- a weapon still there after its hit keeps the impact where it hit
+        if not tracked.target then
+          tracked.point = point
+        end
+        table.insert(kept, tracked)
+      else
+        veafCampaign.recordImpact(tracked)
+      end
+    end)
+    if not ok then
+      for _, key in ipairs(tracked.keys) do
+        veafCampaign.weaponIndex[key] = nil
+      end
+      if not veafCampaign.weaponPollFailed then
+        veafCampaign.weaponPollFailed = true
+        veaf.loggers.get(veafCampaign.Id):error("following weapon [%s] failed: %s", tostring(tracked.type), tostring(problem))
+      end
+    end
+  end
+  veafCampaign.weaponsInFlight = kept
+end
+
+--- One tick of the poll, every `shots.poll_seconds` while a weapon flies.
+local function weaponTick(loop)
+  if veafCampaign.weaponLoop ~= loop then
+    return
+  end
+  veafCampaign.pollWeapons()
+  if #veafCampaign.weaponsInFlight == 0 then
+    veafCampaign.weaponLoop = nil
+    return
+  end
+  veafScheduler.scheduleFunction(weaponTick, { loop }, timer.getTime() + veafCampaign.setting("shots", "poll_seconds"))
+end
+
+--- A weapon fired (S_EVENT_SHOT): follow a missile, a bomb or a rocket salvo until it ends (`veafLive.followWeapon`),
+--- within `shots.max_in_flight` weapons in flight. Each of its keys leads to it, for the hits.
+--- @param event table as veafEventHandler hands it over: `weapon` the DCS weapon, `dcsInitiator` the shooter
+function veafCampaign.onWeaponShot(event)
+  local tracked = veafLive.followWeapon(veafCampaign, event, function(name)
+    return veafCampaign.setting("shots", name)
+  end)
+  if not tracked then
+    return
+  end
+  local key = weaponKey(event.weapon)
+  tracked.keys = tracked.keys or {}
+  table.insert(tracked.keys, key)
+  veafCampaign.weaponIndex[key] = tracked
+  if not veafCampaign.weaponLoop then
+    local loop = {}
+    veafCampaign.weaponLoop = loop
+    veafScheduler.scheduleFunction(weaponTick, { loop }, timer.getTime() + veafCampaign.setting("shots", "poll_seconds"))
+  end
+end
+
+--- A gun starts or stops firing (S_EVENT_SHOOTING_START, S_EVENT_SHOOTING_END): what tells its unnamed hits from a
+--- weapon's.
+--- @param event table as veafEventHandler hands it over
+function veafCampaign.onGunFire(event)
+  local name = event and ask(event.dcsInitiator, "getName")
+  if name then
+    veafCampaign.gunFire[name] = { at = timer.getTime(), firing = event.type.id == world.event.S_EVENT_SHOOTING_START }
+  end
+end
+
+--- What an S_EVENT_HIT hit, in the `target` shape of an impact.
+local function targetOf(event)
+  local object, data = event.dcsTarget, event.target or {}
+  return {
+    type = ask(object, "getTypeName") or data.unitType,
+    side = sideNameOf(ask(object, "getCoalition") or data.unitCoalition),
+    player = ask(object, "getPlayerName") or data.unitPilotName,
+  }
+end
+
+--- Whether a weapon burst on what it first hit, so that what it hits next is within its blast: a missile with a target,
+--- and a bomb whose target DCS named. Not a bomb given the target of an unnamed hit (a cluster bomb opens above many), nor
+--- a salvo, whose rockets spread.
+--- @param category string the weapon's
+--- @param target table|nil what it hit
+--- @param named boolean|nil whether DCS named the weapon in that hit
+--- @return boolean
+local function burstOnTarget(category, target, named)
+  return target ~= nil and (category == "missile" or (category == "bomb" and named == true))
+end
+
+--- The weapon a hit at `point` that DCS names no weapon for belongs to: the nearest the same shooter has in flight, or had
+--- end in the last seconds.
+--- @return table|nil a `weaponsInFlight` entry, or nil
+--- @return table|nil a `recentImpacts` entry, or nil
+local function weaponBehindHit(shooterName, point, now)
+  local flying, ended, nearest
+  for _, tracked in ipairs(veafCampaign.weaponsInFlight) do
+    if tracked.shooterName == shooterName then
+      local present = weaponPoint(tracked)
+      local reach = present and PRESENT_WEAPON_REACH or GONE_WEAPON_REACH
+      if burstOnTarget(tracked.category, tracked.target, tracked.named) then
+        present, reach = nil, STRIKE_REACH
+      end
+      local distance = veafMath.get2DDist(present or tracked.point, point)
+      if distance <= reach and (not nearest or distance < nearest) then
+        flying, nearest = tracked, distance
+      end
+    end
+  end
+  for _, entry in ipairs(veafCampaign.recentImpacts) do
+    local burst = burstOnTarget(entry.category, entry.impact.target, entry.named)
+    -- a bomb that burst on its target has no submunitions to wait for
+    local seconds = burst and UNNAMED_HIT_SECONDS.missile or UNNAMED_HIT_SECONDS[entry.category]
+    if entry.shooterName == shooterName and now - entry.at <= seconds then
+      local exact = burst or entry.category == "unknown"
+      local distance = veafMath.get2DDist(entry.point, point)
+      if distance <= (exact and STRIKE_REACH or GONE_WEAPON_REACH) and (not nearest or distance < nearest) then
+        flying, ended, nearest = nil, entry, distance
+      end
+    end
+  end
+  return flying, ended
+end
+
+--- Whether the gun of a unit explains a hit now: it fires, or fired in the last seconds.
+local function gunExplains(shooterName, now)
+  local gun = veafCampaign.gunFire[shooterName]
+  return gun ~= nil and now - gun.at <= (gun.firing and BURST_SECONDS or SHELL_SECONDS)
+end
+
+--- A hit DCS gives neither a weapon nor its name for: the target of a weapon the mission follows, when one explains it;
+--- nothing for a gun, a shooter right against its target or an explosion nobody fired (no shooter, or one of the map's own
+--- vehicles, of no side); else an impact of category `unknown`, one for all the hits of a strike.
+local function onUnnamedHit(event)
+  local shooter = event.dcsInitiator
+  local shooterName, point = ask(shooter, "getName"), pointOf(event.dcsTarget)
+  local player, side = ask(shooter, "getPlayerName"), sideNameOf(ask(shooter, "getCoalition"))
+  if not shooterName or not point or not (player or side) then
+    return
+  end
+  local now = timer.getTime()
+  local from = pointOf(shooter)
+  if gunExplains(shooterName, now) or (from and veafMath.vecMag(veafMath.vecSub(from, point)) <= COLLISION_DISTANCE) then
+    return
+  end
+  local flying, ended = weaponBehindHit(shooterName, point, now)
+  if flying then
+    if not flying.target then
+      flying.target, flying.point = targetOf(event), point
+    end
+    return
+  end
+  if ended then
+    ended.impact.target = ended.impact.target or targetOf(event)
+    ended.at = now -- the next hits of the same strike or cluster bomb are counted from this one
+    return
+  end
+  veafCampaign.recordImpact({
+    keys = {},
+    point = point,
+    category = "unknown",
+    shooter = player or shooterName,
+    shooterName = shooterName,
+    shooterType = ask(shooter, "getTypeName"),
+    side = side,
+    count = 1,
+    target = targetOf(event),
+  })
+end
+
+--- A weapon hit something (S_EVENT_HIT): a followed one keeps what it hit, the first target DCS names it for (it replaces
+--- one guessed from an unnamed hit), and where the weapon was then.
+--- @param event table as veafEventHandler hands it over: `weapon`, `dcsTarget` the target's DCS object, `target` its data
+function veafCampaign.onWeaponHit(event)
+  if not event then
+    return
+  end
+  local tracked = veafCampaign.weaponIndex[weaponKey(event.weapon)]
+  -- DCS may also hand over an object that names nothing (a combat log of 2026-11-16, t=2641.41)
+  if not tracked and (event.weaponName or "") == "" and (ask(event.weapon, "getTypeName") or "") == "" then
+    onUnnamedHit(event)
+    return
+  end
+  if not tracked or tracked.named then
+    return
+  end
+  tracked.target, tracked.named = targetOf(event), true
+  tracked.point = pointOf(event.weapon) or pointOf(event.dcsTarget) or tracked.point
+end
+
+--- The weapons in flight, as the live feed sends them with the players' aircraft (`veafLive.weaponEntries`). One gone
+--- stays followed until the next poll makes it an impact.
+--- @return table a list
+function veafCampaign.liveWeapons()
+  return (veafLive.weaponEntries(veafCampaign.weaponsInFlight))
 end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -6781,13 +7880,25 @@ function veafCampaign.initialize()
   veafCampaign.structureIndex, veafCampaign.homecoming, veafCampaign.territoryMarks = {}, {}, {}
   veafCampaign.territorySignature, veafCampaign.frontCache = nil, nil
   veafCampaign.convoys, veafCampaign.pendingAssaults, veafCampaign.assaultPath = {}, {}, nil
+  veafCampaign.missionLosses, veafCampaign.lossNames, veafCampaign.lossKillers = {}, {}, {}
+  veafCampaign.lossTimes, veafCampaign.convoyVehicleNames = {}, {}
+  if veafGroundAI and veafGroundAI.onConvoyRespawn then
+    veafGroundAI.onConvoyRespawn(veafCampaign.Id, veafCampaign.onConvoyRespawned)
+  end
+  veafCampaign.weaponsInFlight, veafCampaign.weaponIndex, veafCampaign.missionImpacts = {}, {}, {}
+  veafCampaign.recentImpacts, veafCampaign.gunFire = {}, {}
+  veafCampaign.weaponSeq, veafCampaign.weaponLoop, veafCampaign.weaponPollFailed = 0, nil, nil
   veafCampaign.nextAttack, veafCampaign.over, veafCampaign.savedParts = {}, nil, {}
-  veafCampaign.failures = {}
+  veafCampaign.failures, veafCampaign.remindedAt = {}, {}
   veafCampaign.beatHooks, veafCampaign.selfChecks = {}, {}
+  -- the real time this mission run started: the website clears its contact cards when it changes
+  -- (FEAT-CAMPAIGN-SITAC-CONTROLLER 16); the spawns of an earlier run are gone with it
+  veafCampaign.startedAt = veafCampaign.wallClock()
   veafCampaign.builtGroups = nil -- taken at the first dormancy pass
   -- the save's slots are read again by the reload below; a drain of an earlier run is gone with it
   veafCampaign.drain, veafCampaign.slotRanks, veafCampaign.saveSeq, veafCampaign.saveFailureReported = nil, nil, nil, nil
-  veafCampaign.realtimeLoop, veafCampaign.realtimeLeaseUntil, veafCampaign.pendingCaptures = nil, nil, {}
+  veafCampaign.pendingCaptures = {}
+  veafLive.reset()
   veafCampaign.sceneryDrain, veafCampaign.sceneryRanks, veafCampaign.scenerySeq = nil, nil, nil
   veafCampaign.sceneryDirty, veafCampaign.sceneryFailureReported, veafCampaign.sceneryCovered = nil, nil, nil
   veafCampaign.counters = {
@@ -6861,7 +7972,14 @@ function veafCampaign.initialize()
     end
   end
   veafEventHandler.addCallback("veafCampaign.onUnitDead", { "S_EVENT_DEAD", "S_EVENT_UNIT_LOST" }, veafCampaign.onUnitDead)
+  veafEventHandler.addCallback("veafCampaign.onLossEvent", { "S_EVENT_KILL", "S_EVENT_CRASH" }, veafCampaign.onLossEvent)
   veafEventHandler.addCallback("veafCampaign.onMissionEnd", { "S_EVENT_MISSION_END" }, veafCampaign.onMissionEnd)
+  veafEventHandler.addCallback("veafCampaign.onWeaponShot", { "S_EVENT_SHOT" }, veafCampaign.onWeaponShot)
+  veafEventHandler.addCallback("veafCampaign.onWeaponHit", { "S_EVENT_HIT" }, veafCampaign.onWeaponHit)
+  veafEventHandler.addCallback("veafCampaign.onGunFire", { "S_EVENT_SHOOTING_START", "S_EVENT_SHOOTING_END" }, veafCampaign.onGunFire)
+  -- both events, as veafWeather.onPlayerEnterUnit explains: a single-player slot raises only the birth
+  veafEventHandler.addCallback("veafCampaign.onPlayerBirth", { "S_EVENT_BIRTH", "S_EVENT_PLAYER_ENTER_UNIT" }, veafCampaign.onPlayerBirth)
+  veafEventHandler.addCallback("veafCampaign.onPlayerSpawn", { "S_EVENT_BIRTH", "S_EVENT_PLAYER_ENTER_UNIT" }, veafCampaign.onPlayerSpawn)
   veafCampaign.drawConnections()
   for _, zone in ipairs(veafCampaign.zoneList) do
     if zone.placed then

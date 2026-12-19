@@ -62,7 +62,7 @@ def test_the_bundle_loads_and_runs_under_lua51(tmp_path: Path) -> None:
     runner.write_text(
         'dofile("dcs_mocks.lua")\n'
         f"dofile([[{bundle.as_posix()}]])\n"
-        'for _, name in ipairs({"veaf", "veafCampaign", "veafOpposition", "veafQraManager", "veafGroundAI"}) do\n'
+        'for _, name in ipairs({"veaf", "veafLive", "veafCampaign", "veafOpposition", "veafQraManager", "veafGroundAI"}) do\n'
         '  assert(_G[name], name .. " is not defined")\n'
         "end\n"
         'print("BUNDLE OK")\n',

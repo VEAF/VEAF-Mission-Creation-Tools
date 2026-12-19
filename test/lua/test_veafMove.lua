@@ -756,6 +756,95 @@ function TestVeafMoveTankerTasks:test_the_first_waypoint_never_passes_half_way()
   luaunit.assertAlmostEquals(points[1].x, LEADER.x + 3000, 0.01)
 end
 
+--- FIX-CAMPAIGN-SITAC-SUPPORT-ORBIT: the move records the orbit it gives, read from the route it sends, so the
+--- campaign SITAC draws the leg the tanker flies. The SUPPORT module moves silently, a player's marker does not.
+function TestVeafMoveTankerTasks:test_a_move_records_the_orbit_it_gives()
+  veafMove.orbits = {}
+  local points = self:_movedRoute(false)
+  local orbit = veafMove.orbits.ARCO
+  luaunit.assertEquals({ orbit.pattern, orbit.altitude, orbit.speed }, { "Race-Track", 6000, 200 })
+  luaunit.assertEquals(#orbit.points, 2)
+  luaunit.assertEquals({ orbit.points[1].x, orbit.points[1].y }, { points[3].x, points[3].y })
+  luaunit.assertEquals({ orbit.points[2].x, orbit.points[2].y }, { points[4].x, points[4].y })
+  luaunit.assertAlmostEquals(orbit.points[1].x, MARKER.x, 0.01)
+  luaunit.assertAlmostEquals(orbit.points[2].x, MARKER.x + 50000, 0.01)
+  luaunit.assertAlmostEquals(orbit.points[2].y, MARKER.z, 0.01)
+end
+
+function TestVeafMoveTankerTasks:test_a_player_s_move_records_its_altitude_and_speed()
+  veafMove.orbits = {}
+  self:_plant(true)
+  luaunit.assertTrue(veafMove.moveTanker(MARKER, "ARCO", 300, 20000, nil, nil, false, false))
+  local orbit = veafMove.orbits.ARCO
+  luaunit.assertAlmostEquals(orbit.altitude, 20000 * 0.3048, 0.01)
+  luaunit.assertAlmostEquals(orbit.speed, 300 / 1.94384, 0.01)
+  luaunit.assertAlmostEquals(orbit.points[1].x, MARKER.x, 0.01)
+  luaunit.assertAlmostEquals(orbit.points[1].y, MARKER.z, 0.01)
+  luaunit.assertEquals(#orbit.points, 2)
+end
+
+function TestVeafMoveTankerTasks:test_a_circle_records_one_point()
+  veafMove.orbits = {}
+  self:_plant(false)
+  env.mission.coalition.blue.country[1].plane.group[1].route.points[2].task.params.tasks[1].params.pattern = "Circle"
+  veafMissionDb.buildSnapshot()
+  luaunit.assertTrue(veafMove.moveTanker(MARKER, "ARCO", -1, -1, 90, 20, false, true))
+  luaunit.assertEquals(veafMove.orbits.ARCO.pattern, "Circle")
+  luaunit.assertEquals(#veafMove.orbits.ARCO.points, 1)
+end
+
+--- FIX-DCS-CHECKS-2026-12-07 ticket 03, measured 2026-12-07 (R59): Arco 1 teleported to fly west kept
+--- its old heading (49°), turned about, and came back in DCS's Tanker menu after 151 s, not a minute.
+--- The teleported tanker now faces its first leg: the tasks waypoint is then straight ahead of it.
+function TestVeafMoveTankerTasks:test_a_teleported_tanker_faces_its_first_leg()
+  self:_plant(true)
+  local savedSpawn = VeafGroupSpawn
+  local savedEscort = veafMove.teleportEscort
+  local faced = {}
+  VeafGroupSpawn = {
+    new = function()
+      local spawn
+      spawn = {
+        forGroup = function(_, name)
+          spawn._name = name
+          return spawn
+        end,
+        at = function(_, point)
+          spawn._point = point
+          return spawn
+        end,
+        facing = function(_, heading)
+          faced[spawn._name] = heading
+          return spawn
+        end,
+        teleport = function()
+          return true
+        end,
+      }
+      return spawn
+    end,
+  }
+  veafMove.teleportEscort = function()
+    return false
+  end
+  local ok, result = pcall(veafMove.moveTanker, MARKER, "ARCO", -1, -1, 270, 20, true, true)
+  VeafGroupSpawn = savedSpawn
+  veafMove.teleportEscort = savedEscort
+  luaunit.assertTrue(ok, tostring(result))
+  luaunit.assertTrue(result)
+  luaunit.assertAlmostEquals(faced.ARCO, math.rad(270), 1e-9)
+  -- and the tasks waypoint lies on that heading, ahead of where it was teleported
+  local points = dcs_mocks.tasksSet[#dcs_mocks.tasksSet].task.params.route.points
+  local first, second = points[1], points[2]
+  luaunit.assertAlmostEquals(veaf.headingBetweenPoints(first, second), math.rad(270), 1e-6)
+end
+
+function TestVeafMoveTankerTasks:test_a_refused_move_records_nothing()
+  veafMove.orbits = {}
+  luaunit.assertFalse(veafMove.moveTanker(MARKER, "NOBODY", -1, -1, nil, nil, false, true))
+  luaunit.assertEquals(veafMove.orbits, {})
+end
+
 function TestVeafMoveTankerTasks:test_the_mission_record_keeps_its_tasks()
   self:_movedRoute(true)
   luaunit.assertEquals(idsOf(veaf.getGroupData("ARCO").route.points[1]), { "Tanker", "WrappedAction", "Orbit" })

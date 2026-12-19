@@ -6,7 +6,7 @@ par les joueurs. Utilisée par `inject-presets` pour vérifier que les fréquenc
 
 <!-- BEGIN generated: source note -->
 > **Source**: [dcs-lua-datamine](https://github.com/Quaggles/dcs-lua-datamine)  
-> Révision source: `c2e958cb9f66e81831974a4238568627dd206526`  
+> Révision source: `583a4df0a806220679a60a4d2b669e9f805cc8ee`  
 > Régénérer avec `veaf-build update-dcs-data --radio` après un changement de révision.
 <!-- END generated: source note -->
 
@@ -198,6 +198,8 @@ Un appareil sans bloc `human_radio` n'impose aucune borne : la promotion se fait
 | **Christen Eagle II** | `Christen Eagle II` | KY 197A | 118.000 | 140.000 | AM / FM |
 |  |  |  | 220.000 | 390.000 | AM / FM |
 | **F-100D** | `F-100D` | AN/ARC-34 | 225.000 | 399.900 | AM / FM |
+| **F-104G** | `F-104G` | ARC-552 | 225.000 | 399.950 | AM / FM |
+|  |  | TR-3 | 242.000 | 244.000 | AM / FM |
 | **F-14A Late** | `F-14A-135-GR` | UHF AN/ARC-159 | 225.000 | 399.975 | AM / FM |
 |  |  | VHF/UHF AN/ARC-182 | 30.000 | 87.975 | AM / FM |
 |  |  |  | 108.000 | 173.975 | AM / FM |

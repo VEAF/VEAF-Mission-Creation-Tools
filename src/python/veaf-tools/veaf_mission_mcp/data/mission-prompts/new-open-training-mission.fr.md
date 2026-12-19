@@ -44,8 +44,8 @@ Une par une :
    - `standard` — le cœur, plus CTLD et CSAR, déplacement des ravitailleurs, météo, points nommés,
      missions CAS et transport ; les zones de combat et les QRA y sont en **exemples commentés**, que
      `create_combat_zone` et `create_qra` activent à leur premier appel. **Reco** : c'est la base
-     d'une Open Training ; on y ajoute ce qu'il manque (assets, missions CAP, Skynet, AIEN).
-   - `full` — tout, dont Skynet, AIEN, assets, missions CAP, sanctuaires, vagues aériennes, TUM,
+     d'une Open Training ; on y ajoute ce qu'il manque (assets, missions CAP, Skynet).
+   - `full` — tout, dont Skynet, assets, missions CAP, sanctuaires, vagues aériennes, TUM,
      avec la configuration avancée en exemples commentés. Plus lourd à relire.
    (Vérifie ces contenus dans le `mission.yaml` généré : ils peuvent avoir évolué.)
 4. **Une mission existante dont s'inspirer ?** Si oui, section 3.
@@ -169,7 +169,7 @@ utilisables de chaque côté. Les ordres de grandeur ci-dessous sont des points 
     un test local plus rapide.
 - **Date et heure** de mission : `set_mission_date`.
 - **Météo de base** (`set_weather`) : plausible pour la date et le lieu, puisque c'est la seule que la mission porte.
-  Le squelette du scaffold a sa base de nuages au sol (Preset1 à 0 m) : à remplacer.
+  Le squelette du scaffold a sa base de nuages au plus bas que son preset permet (Preset1 à 840 m) : à remplacer.
   **Avec des hélicoptères, peu de turbulence et un vent modéré** — sur le vent que DCS *simule*, pas sur le réglage. `set_weather` prend le vent voulu à 10 m au-dessus d'un terrain de référence et écrit le réglage qui le donne ; sa réponse (`simulated_wind`, et `inspect_built_mission` après le build) donne le vent par couche. La règle : de 0 à 600 m au-dessus de chaque départ, objectif et point de route des hélicos, le vent simulé reste à 20 kt au plus, et pas plus de 15 kt au-dessus du vent au sol à cet endroit — `set_weather`, `inspect_built_mission` et `veaf-tools dcs mission-check` alertent sinon. Turbulence proche de 0. Le 29/10/2026, la météo réelle a rendu les AH-64 de *Marteau du Golan* presque impilotables ; le 31/10, 17 kt réglés au sol sont devenus 24 kt au sol et 36 kt à 1 000 ft.
   **Le vent du briefing est le vent simulé**, lu couche par couche dans la réponse de `set_weather` ou d'`inspect_built_mission` — jamais le réglage recopié. Une rotation du vent en altitude se règle avec `wind_veer` (30° au plus), jamais avec un vent d'altitude opposé à celui du sol : DCS fait entre les deux une couche sans vent.
 - **Bullseye** (`set_bullseye`) : un **repère que les pilotes peuvent nommer**, au centre du front, le
@@ -415,7 +415,7 @@ Règles :
 ### 4.11 Modules
 
 `COMBATZONE`, `QRA`, `COMBATMISSION` (CAP, missions scénarisées), `ASSETS`, `MOVE`, `CTLD`, `CSAR`,
-`AIEN`, `STTS`, et **`SKYNET` avec le réseau de guetteurs** (`spotter_network: true`, vue F10 désactivée :
+`STTS`, et **`SKYNET` avec le réseau de guetteurs** (`spotter_network: true`, vue F10 désactivée :
 `spotter_view: "off"`, ni affichage ni interrupteur radio). Selon les options retenues : `SANCTUARY`
 (4.1), `CARRIER` (4.3). Un son cité dans les réglages CSAR / CTLD doit exister dans la mission.
 

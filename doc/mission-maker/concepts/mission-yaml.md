@@ -31,7 +31,6 @@ modules:
   STTS: false
   CTLD: false         # configuré dans ctld-config.yaml, à côté de ce fichier
   CSAR: false
-  AIEN: false
   SKYNET: false
 ```
 
@@ -76,8 +75,8 @@ vieille ligne `MIST:` héritée d'un `mission.yaml` écrit du temps où MiST ét
 donc désormais MiST de côté, ce que veut presque toute mission.
 Exception : si un de vos scripts appelle `mist.`, le build remet MiST de lui-même.
 
-**Les cinq scripts communautaires *opt-out* marchent à l'envers des modules VEAF.** `STTS`, `CTLD`,
-`AIEN`, `CSAR` et `SKYNET` sont **actifs quand on ne les mentionne pas** : leur absence du bloc
+**Les quatre scripts communautaires *opt-out* marchent à l'envers des modules VEAF.** `STTS`, `CTLD`,
+`CSAR` et `SKYNET` sont **actifs quand on ne les mentionne pas** : leur absence du bloc
 `modules:` vaut « garde ton état par défaut », et leur défaut est activé. Un module VEAF absent,
 lui, n'est pas embarqué. C'est pour cette raison que tous les scaffolds (`prepare --template`,
 `convert-v5`, le `mission.yaml` livré) les écrivent **explicitement**, `true` ou `false` : un

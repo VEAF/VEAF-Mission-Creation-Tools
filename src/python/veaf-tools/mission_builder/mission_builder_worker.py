@@ -69,7 +69,7 @@ from veaf_libs.lua_module_scanner import get_modules
 from veaf_libs.lua_syntax import LuaSyntaxError, check_lua_syntax
 from veaf_libs.paths import resolve_path
 from veaf_libs.progress import spinner_context
-from veaf_libs.yaml_validator import validate_modules_semantics, validate_yaml_file
+from veaf_libs.yaml_validator import RETIRED_MODULES, validate_modules_semantics, validate_yaml_file
 
 from mission_builder.coalition_placeholder import ensure_coalitions_populated
 from mission_builder.era_detector import detect_era
@@ -616,7 +616,8 @@ def _normalize_mission_yaml(yaml_data: dict) -> dict:
 
         # IDs are lowercase in code; YAML may use uppercase (e.g. MIST).
         all_community_ids_lower = {s["id"].lower() for s in get_community_script_files()}
-        lua_mods = {k: v for k, v in modules_raw.items() if k.lower() not in all_community_ids_lower}
+        not_lua_modules = all_community_ids_lower | {name.lower() for name in RETIRED_MODULES}
+        lua_mods = {k: v for k, v in modules_raw.items() if k.lower() not in not_lua_modules}
         comm_scripts = {k.lower(): v for k, v in modules_raw.items() if k.lower() in all_community_ids_lower}
 
         result = dict(yaml_data)
@@ -660,6 +661,8 @@ class MissionBuilderWorker(BaseWorker):
         self.mission_folder = mission_folder
         # dynamic_mode is resolved below (CLI override > build.dynamic_loading > default)
         self.migrate_from_v5: bool = migrate_from_v5
+        #: Scripts the removed v5 triggers loaded that neither v6 nor ``custom_scripts`` loads: they no longer run.
+        self.v5_scripts_not_carried: list[str] = []
         self.no_veaf_triggers: bool = no_veaf_triggers
         self.dcs_mission: DcsMission | None = None
         self.collected_community_script_files: dict[str, bytes] | None = None
@@ -1573,6 +1576,19 @@ class MissionBuilderWorker(BaseWorker):
             else:
                 logger.info(t("builder.aircraft_route_engages_air", group=group, section=section))
 
+    def report_awacs_without_eplrs(self) -> None:
+        """Warn on each AWACS group whose first waypoint does not turn the datalink (EPLRS) on.
+
+        Without it, the AWACS sends no surveillance track to the F-16C and F/A-18C datalinks (measured on
+        DCS 2.9.33, FEAT-AWACS-EPLRS-IN-EDITOR). Non-blocking. See :mod:`mission_builder.awacs_eplrs`.
+        """
+        if not self.dcs_mission or not self.dcs_mission.mission_content:
+            return
+        from mission_builder.awacs_eplrs import find_awacs_without_eplrs
+
+        for group in find_awacs_without_eplrs(self.dcs_mission.mission_content):
+            logger.warning(t("builder.awacs_without_eplrs", group=group))
+
     def _read_source_mission_table(self) -> dict | None:
         """The DCS ``mission`` table of ``src/mission/``, or ``None`` when it cannot be read."""
         mission_file = self.mission_folder / "src" / "mission" / "mission"
@@ -1746,6 +1762,67 @@ class MissionBuilderWorker(BaseWorker):
         if not silent:
             logger.detail(t("builder.forced_options_applied", options=", ".join(block)))
 
+    def apply_probe_refueling_adapter(self, silent: bool = False) -> None:
+        """Tick the A-10C II Probe Refuelling Adapter on every A-10C II placed in the Mission Editor.
+
+        On unless ``mission.probe_refueling_adapter`` is ``false``; the groups injected from YAML later in the
+        build get it from :class:`AircraftGroupsInjectorWorker`. See :mod:`veaf_libs.probe_refueling_adapter`.
+
+        Args:
+            silent: When true, do not log how many aircraft were ticked.
+
+        Raises:
+            typer.Abort: When the switch is not a boolean.
+        """
+        from veaf_libs.probe_refueling_adapter import (
+            probe_refueling_adapter_enabled,
+            probe_refueling_adapter_errors,
+            tick_mission_probe_refueling_adapters,
+        )
+
+        if not self.dcs_mission or self.dcs_mission.mission_content is None:
+            return
+        errors = probe_refueling_adapter_errors(self.mission_yaml)
+        if errors:
+            logger.error("\n".join(errors))
+        if not probe_refueling_adapter_enabled(self.mission_yaml):
+            return
+        count = tick_mission_probe_refueling_adapters(self.dcs_mission.mission_content)
+        if count and not silent:
+            logger.detail(t("builder.probe_refueling_adapter_applied", count=count))
+
+    def _drop_orphaned_map_resources(self, removed: list[object]) -> None:
+        """Remove the ``mapResource`` entries only the removed v5 triggers used, and report the scripts lost.
+
+        v5 declared each script it loaded in ``mapResource``. The triggers went, the entries stayed, and DCS
+        carried on naming nine files the ``.miz`` does not hold (FIX-CONVERT-V5-CHANNEL defect 7).
+
+        Args:
+            removed: The trigger parts and ``trigrules`` that were just removed from the mission.
+        """
+        if not (removed and self.dcs_mission and self.dcs_mission.map_resource_content):
+            return
+        resources = self.dcs_mission.map_resource_content
+        removed_tokens = set(re.findall(r"\w+", str(removed)))
+        candidates = [key for key in resources if key in removed_tokens]
+        if not candidates:
+            return
+        remaining = str(self.dcs_mission.mission_content) + str(self.dcs_mission.dictionary_content)
+        used_elsewhere = set(re.findall(r"\w+", remaining))
+        shipped = {Path(script["path"]).name for script in get_community_script_files()}
+        shipped |= {"veaf-scripts.lua", "missionConfig.lua", "mission-script.lua", "veafDynamicConfig.lua"}
+        shipped |= {name for names in get_community_sound_files().values() for name in names}
+        declared = {script.path for script in self.custom_scripts}
+        for key in candidates:
+            if key in used_elsewhere:
+                continue
+            name = str(resources.pop(key))
+            logger.debug(f"Removing key {key}={name} from the mapResource: only removed triggers used it")
+            if name not in shipped | declared and name not in self.v5_scripts_not_carried:
+                self.v5_scripts_not_carried.append(name)
+        if self.v5_scripts_not_carried:
+            logger.warning(t("builder.v5_scripts_not_carried", files=", ".join(self.v5_scripts_not_carried)))
+
     def clear_veaf_triggers(self) -> None:
         """
         Clears all the VEAF triggers from the current mission
@@ -1858,15 +1935,18 @@ class MissionBuilderWorker(BaseWorker):
             trigger_indexes_to_remove = list(set(trigger_indexes_to_remove))
 
             # and now remove the triggers
+            removed: list[object] = []
             for trigger_category_index, trigger_category_value in mission_triggers.items():
                 for trigger_index in trigger_indexes_to_remove:
                     if trigger_category_value.get(trigger_index):
-                        del trigger_category_value[trigger_index]
+                        removed.append(trigger_category_value.pop(trigger_index))
 
             # and now remove the trigrules
             for trigger_index in trigger_indexes_to_remove:
                 if self.dcs_mission.mission_content["trigrules"].get(trigger_index):
-                    del self.dcs_mission.mission_content["trigrules"][trigger_index]
+                    removed.append(self.dcs_mission.mission_content["trigrules"].pop(trigger_index))
+            if self.migrate_from_v5:
+                self._drop_orphaned_map_resources(removed)
 
         # DEPRECATION (FEAT-MIGRATE-MISSION-V6): migrate_from_v5 had to neutralise legacy
         # v5 triggers in memory. Once src/mission/ is promoted to v6 on disk (convert-v5),
@@ -2948,6 +3028,8 @@ class MissionBuilderWorker(BaseWorker):
         self.apply_ground_control(silent=silent)
         # Enforced mission options (labels, F10 view…) from mission.forced_options
         self.apply_forced_options(silent=silent)
+        # The A-10C II Probe Refuelling Adapter, ticked unless mission.probe_refueling_adapter is false
+        self.apply_probe_refueling_adapter(silent=silent)
 
         # Then, add all the VEAF triggers we need
         if not self.no_veaf_triggers:
@@ -2971,6 +3053,9 @@ class MissionBuilderWorker(BaseWorker):
 
         # What a QRA or an air wave will do with each aircraft group it deploys (non-blocking).
         self.report_deployed_aircraft_routes()
+
+        # An AWACS whose datalink is off sends nothing to the F-16 and F/A-18 (non-blocking).
+        self.report_awacs_without_eplrs()
 
         # End-of-build summary of missing Mission-Editor references (non-blocking).
         self.report_reference_issues()

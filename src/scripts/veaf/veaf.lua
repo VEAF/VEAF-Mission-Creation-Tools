@@ -2715,6 +2715,20 @@ function veaf.outTextForGroup(unitName, message, duration)
   return veaf.outTextForUnit(unitName, message, duration, true)
 end
 
+--- What the command the website runs said, for its answer (FEAT-SITAC-LIVE-FEEDBACK): nil but while
+--- `veafCommands.executeAs` runs, then `{ text, told, refused }` — `text` the command as typed, `told` the messages
+--- `reportToPilot` showed, `refused` why its parameters were refused. The website's user is not in the cockpit: what is
+--- shown there must reach him too.
+veaf.commandJournal = nil
+
+--- Whether the command the website runs holds that text: a design-time command it triggers (a combat zone's units) is
+--- nobody's typo, and is read as ever.
+--- @param typed string
+--- @return boolean
+local function typedOnTheWebsite(typed)
+  return veaf.commandJournal ~= nil and veaf.commandJournal.text:lower():find(typed:lower(), 1, true) ~= nil
+end
+
 --- Surface a message to a pilot in-game (UXPILOT-FEEDBACK).
 --- Thin, test-safe wrapper over trigger.action.outText: when a coalition is
 --- given, the message is shown only to that coalition (e.g. the pilot who placed
@@ -2724,6 +2738,9 @@ end
 --- @param coalition number|nil optional coalition id to scope the message to
 function veaf.reportToPilot(message, duration, coalition)
   duration = duration or 15
+  if veaf.commandJournal then
+    table.insert(veaf.commandJournal.told, tostring(message))
+  end
   if coalition then
     trigger.action.outTextForCoalition(coalition, message, duration)
   else
@@ -2761,7 +2778,11 @@ function veaf.reportUnknownParameters(options, moduleLabel, requesterCoalition)
   if #hints == 0 then
     return false
   end
-  veaf.reportToPilot(veaf.t("marker.unknown_parameters", tostring(moduleLabel), table.concat(hints, ", ")), 15, requesterCoalition)
+  local message = veaf.t("marker.unknown_parameters", tostring(moduleLabel), table.concat(hints, ", "))
+  if typedOnTheWebsite(tostring(options.unknownParameters[1].key)) then
+    veaf.commandJournal.refused = message
+  end
+  veaf.reportToPilot(message, 15, requesterCoalition)
   return true
 end
 
@@ -3446,6 +3467,9 @@ end
 --- These are the four `veafSpawnParser` had as file-locals. They live here because the crash
 --- family came from every module writing its own: `VMR-025` fixed the nil guard in `_num` and
 --- left the identical hole in `_numNonNegative`, one function below it.
+---
+--- An `apply` that cannot use the value returns `false` and leaves the field alone: a marker keeps the default, a
+--- command the website sends is refused with the parameter's name (see `parseMarkerText`).
 veaf.markerRules = {}
 
 --- A numeric parameter, keeping the field's existing value when the input is unusable.
@@ -3459,9 +3483,10 @@ function veaf.markerRules.number(field)
       return
     end
     local _converted = veaf.getRandomizableNumeric(value)
-    if _converted ~= nil then
-      options[field] = _converted
+    if _converted == nil then
+      return false
     end
+    options[field] = _converted
   end
 end
 
@@ -3475,9 +3500,10 @@ function veaf.markerRules.nonNegativeNumber(field)
       return
     end
     local _converted = veaf.getRandomizableNumeric(value)
-    if _converted and _converted >= 0 then
-      options[field] = _converted
+    if not _converted or _converted < 0 then
+      return false
     end
+    options[field] = _converted
   end
 end
 
@@ -3488,9 +3514,10 @@ end
 function veaf.markerRules.plainNumber(field)
   return function(options, value)
     local _converted = veaf.safeNumber(value)
-    if _converted then
-      options[field] = _converted
+    if not _converted then
+      return false
     end
+    options[field] = _converted
   end
 end
 
@@ -3505,9 +3532,10 @@ end
 function veaf.markerRules.boundedNumber(field, min, max)
   return function(options, value)
     local _converted = veaf.safeNumberInRange(value, min, max)
-    if _converted then
-      options[field] = _converted
+    if not _converted then
+      return false
     end
+    options[field] = _converted
   end
 end
 
@@ -3607,7 +3635,8 @@ end
 ---     first whose `match` is found in the lowercased text wins and seeds its defaults; if none
 ---     matches, the text is not this module's command and `nil` is returned.
 ---   * `parameters` — list of `{ keys = {...}, apply = function(options, value), when = function(options) }`.
----     Every rule whose key matches runs, in order; `when` gates context-specific rules.
+---     Every rule whose key matches runs, in order; `when` gates context-specific rules. An `apply` that cannot use
+---     the value returns `false`: the website's command is then refused, with the parameters named.
 ---   * `separator` — defaults to `","`.
 ---   * `valueWhenAbsent` — what a keyword with no value passes to `apply`. Defaults to `nil`;
 ---     pass `""` for the modules that read `str[2] or ""`.
@@ -3648,6 +3677,7 @@ function veaf.parseMarkerText(text, spec)
     return nil
   end
 
+  local unreadable = nil
   -- `ipairs`, not `pairs`: order is load-bearing here — a repeated keyword must end on its LAST
   -- occurrence — and Lua does not guarantee `pairs` iterates a sequence in order. Every copied
   -- parser used `pairs` and got away with it; sharing the loop means fixing that once.
@@ -3672,9 +3702,18 @@ function veaf.parseMarkerText(text, spec)
     -- ALL matching rules run, in declaration order.
     for _, rule in ipairs(spec.parameters or {}) do
       if rule._keyset[keyLower] and (not rule.when or rule.when(options)) then
-        rule.apply(options, value)
+        -- a keyword with no value keeps its default: only a value that says nothing usable is unreadable
+        if rule.apply(options, value) == false and not veaf.isBlank(value) and typedOnTheWebsite(keyphrase) then
+          unreadable = unreadable or {}
+          table.insert(unreadable, "'" .. veaf.trim(keyphrase) .. "'")
+        end
       end
     end
+  end
+
+  if unreadable then
+    veaf.commandJournal.refused = veaf.t("marker.unreadable_values", table.concat(unreadable, ", "))
+    return nil
   end
 
   if spec.validate and not spec.validate(options) then
@@ -5674,74 +5713,6 @@ veaf.loadAirbasesLife0()
 
 -- the build's hidden placeholder groups would be read as enemies
 veaf.destroyBuildPlaceholders()
-
--------------------------------------------------------------------------------------------------------------------------------------------------------------
--- changes to AIEN
--------------------------------------------------------------------------------------------------------------------------------------------------------------
--- Our AIEN_xcl_tag (VEAF version) does not autoinitialize. It's also set to log messages using the VEAF logging functions
--- Instead, we count on the mission makers to call AIEN.performPhaseCycle() from mission-script.lua
--- Here, we're upgrading the vanilla AIEN configuration to adapt it to our preferred defaults
-
-if AIEN then
-  AIEN.Id = "AIEN"
-  --AIEN.LogLevel = "info"
-  AIEN.LogLevel = "debug"
-  --AIEN.LogLevel = "trace"
-  AIEN.logger = veaf.loggers.new(AIEN.Id, AIEN.LogLevel)
-  AIEN.loggers = veaf.loggers -- replace AIEN loggers with ours
-
-  -- coalition affected by the script
-  AIEN.config.blueAI = true -- true/false. If true, the AI enhancement will be applied to the blue coalition ground groups, else, no script effect will take place
-  AIEN.config.redAI = true -- true/false. If true, the AI enhancement will be applied to the red  coalition ground groups, else, no script effect will take place
-
-  -- Action sets allowed.
-  AIEN.config.suppression = true -- true/false. If true, once a group take fire from arty or air and it's not armoured, it will be suppressed for 15-45 seconds and won't return fire. Require reactions to be set as 'true'
-  AIEN.config.firemissions = true -- true/false. If true, each artillery in the coalition will fire automatically at available targets provided by other ground units and drones
-  AIEN.config.reactions = true -- true/false. If true, when a mover group gets an hit, it will react accordingly to its skills and to its situational awareness, not staying there taking hits without doing nothing
-  AIEN.config.dismount = true -- true/false. //BEWARE: CAN AFFECT PERFORMANCES ON LOW END SYSTEMS // Thanks to MBot's original script, if true AI ground units with infantry transport capabilities (mainly APC/IFV/Trucks) will dismount soldiers with rifle, rpg and sometimes mandpads when appropriate
-
-  -- User advanced customization
-  AIEN.config.AIEN_xcl_tag = "XCL" -- string, global, case sensitive. Can be dynamically changed by other script or triggers, since it's a global variable. used as a text format without spaces or special characters. only letters and numbers allowed. Any ground group with this 'tag' in its group name won't get AI enhancement behaviour, regardless of its coalition
-  AIEN.config.AIEN_zoneFilter = "" -- string, global, case sensitive. Can be dynamically changed by other script or triggers, since it's a global variable. used as a text format without spaces or special characters. only letters and numbers allowed, i.e. "AIEN" will fit. If left nil, or void string like "", won't be used. Only groups inside the named trigger zone will be affected by AIEN script behaviors of reaction, dismount and suppression, and vice versa. If no trigger zone with the specific name is in the mission, then all the groups will use AIEN features.
-  AIEN.config.message_feed = true -- true/false. If true, each relevant AI action starting will also create a trigger message feedback for its coalition
-  AIEN.config.mark_on_f10_map = true -- true/false. If true, when an artillery fire mission is ongoing, a markpoint will appear on the map of the allied coalition to show the expected impact point
-  AIEN.config.skill_action_const = false -- true/false. If true, AI available reactions types will be limited by the group average skill. If not, almost 2/3 of all available actions will be always be available regardless of the group skills
-
-  -- User bug report: prior to report a bug, please try reproducing it with this variable set to "true"
-  AIEN.config.AIEN_debugProcessDetail = true
-
-  -- movement variables
-  AIEN.config.outRoadSpeed = 8 -- do *3.6 for km/h, cause DCS thinks in m/s
-  AIEN.config.inRoadSpeed = 15 -- do *3.6 for km/h, cause DCS thinks in m/s
-  AIEN.config.infantrySpeed = 2 -- do *3.6 for km/h, cause DCS thinks in m/s
-  AIEN.config.repositionDistance = 500 -- meters, radius to a specific destination point that will be randomized between 90% and 110% of this value. Used when a group is moved upon another group position: the other group position will be the destination.
-  AIEN.config.rndFleeDistance = 2000 -- meters, reposition distance given to a group when a destination is not defined. The direction also will be totally random. Used, i.e., for "panic" reaction
-
-  -- dismounted troops variables
-  AIEN.config.droppedReposition = 80 -- if no enemy is identified, this is the distance where dismount group will reposition themselves
-  AIEN.config.remountTime = 600 -- time after which dismounted troops will try to go back to their original vehicle for remount, if commanded
-  AIEN.config.infantryExtractDist = 200 -- max distance from vehicle to troops to allow a group extraction
-  AIEN.config.infantrySearchDist = 2000 -- max distance from vehicle to troops to allow a dismount group to run toward the enemies
-
-  -- informative calls variables
-  AIEN.config.outAmmoLowLevel = 0.5 -- factor on total amount
-
-  -- reactions and tasking variables
-  AIEN.config.intelDbTimeout = 1200 -- seconds. Used to cancel intelDb entries for units (not static!), when the time of the contact gathering is more than this value
-  AIEN.config.artyFireLastContactThereshold = 300 -- seconds, max amount of time since last contact to consider an arty target ok
-  AIEN.config.taskTimeout = 480 -- seconds after which a tasked group is removed from the database
-  AIEN.config.targetedTimeout = 240 -- seconds after which a targeted variable in inteldb is removed from database
-  AIEN.config.disperseActionTime = 120 -- seconds
-  AIEN.config.counterBatteryRadarRange = 50000 -- m, capable distance for a radar to perform counter battery calculations
-  AIEN.config.counterBatteryPlanDelay = 240 -- s, will be also randomized on +-35%. Used to define the delay of the planned counter battery fire if available
-  AIEN.config.smoke_source_num = 5 -- number, between 4 and 9. Generated smokes for each unit when smoke reaction is called in. Any number below 4 or above 9 will be converted in the nearest threshold
-
-  -- SA evaluation variables
-  AIEN.config.proxyBuildingDistance = 4000 -- m, if buildings are within this distance value, they are considered "close"
-  AIEN.config.proxyUnitsDistance = 5000 -- m, if units are within this distance value, they are considered "close"
-  AIEN.config.supportDistance = 8000 -- m, maximum distance for evaluating support or cover movements when under attack
-  AIEN.config.withrawDist = 15000 -- m, maximum distance for withdraw manoeuvre nearby a friendly support unit
-end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 -- CTLD 2 integration

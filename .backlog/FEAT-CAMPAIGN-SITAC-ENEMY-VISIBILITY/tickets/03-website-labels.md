@@ -1,0 +1,9 @@
+# 03 — The website shows « Renseigné » and « Détecté »
+
+Status: ✅ done (merged and deployed; in-game check in the PRD)
+
+## What
+
+1. The zone popup says « Renseigné » or « Détecté » with the time left, and lists the composition when the zone is known.
+2. Enemy units are on the map only when detected; a reported convoy shows its axis, not its vehicles.
+3. The hover and the legend use the two words; the doc pages `site-map` and `pilot-guide` (FR and EN) explain them.

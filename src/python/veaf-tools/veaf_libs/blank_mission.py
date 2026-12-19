@@ -23,6 +23,7 @@ import yaml
 from mission_tools.dcs_lua import serialize_member
 
 from veaf_libs.bundled_data import read_bundled_text
+from veaf_libs.cloud_presets import CLOUD_PRESET_BASE_RANGES
 
 #: DCS mission format version emitted in the skeleton (matches current-era ME saves).
 _MISSION_VERSION = 23
@@ -33,7 +34,11 @@ _MAP_RESOURCE_PATH = "l10n/DEFAULT/mapResource"
 
 #: Alternate theatre spellings some tooling emits → the canonical `dcs-maps` key (lowercased).
 #: Mirrors ``veaf_libs.coordinates._THEATRE_ALIASES``.
-_THEATRE_ALIASES: dict[str, str] = {"sinai": "sinaimap", "germanycoldwar": "germanycw"}
+_THEATRE_ALIASES: dict[str, str] = {
+    "sinai": "sinaimap",
+    "germanycoldwar": "germanycw",
+    "marianaswwii": "marianaislandswwii",
+}
 
 
 @lru_cache(maxsize=1)
@@ -124,7 +129,15 @@ def _mission_skeleton(theatre: dict[str, Any]) -> dict[str, Any]:
         "map": dict(theatre["map"]),
         "weather": {
             "atmosphere_type": 0,
-            "clouds": {"base": 0, "density": 0, "iprecptns": 0, "preset": "Preset1", "thickness": 200},
+            # the base at the preset's lowest, as the Mission Editor allows it: 0 put the clouds under the ground in
+            # the ATIS (FEAT-CAMPAIGN-SITAC-WEATHER 05)
+            "clouds": {
+                "base": CLOUD_PRESET_BASE_RANGES["Preset1"][0],
+                "density": 0,
+                "iprecptns": 0,
+                "preset": "Preset1",
+                "thickness": 200,
+            },
             "cyclones": {},
             "enable_dust": False,
             "enable_fog": False,

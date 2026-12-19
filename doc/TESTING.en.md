@@ -149,6 +149,8 @@ luaunit.assertIsTrue(ok, err)
 | `test_veafCacheManager.lua` | Cache get/set/invalidate |
 | `test_veafScheduler.lua` | Native-timer scheduler: repetition, stop time, a failing task |
 | `test_skynetIadsUtils.lua` | Vendored Skynet's own scheduler: an overdue first run is armed for the next tick, and repetition, stop time and cancellation are unchanged |
+| `test_veafLive.lua` | Live feed of a mission with no campaign: lease, players, AI aircraft, ground passes in batches, website action, airfields' sides, bullseye, weapons in flight and their cap, tactical notes drawn again at load |
+| `test_veafLive_websiteCommands.lua` | Website commands in a mission with no campaign, through the real interpreter: every request answered, an unreadable parameter refused |
 | `test_veafMath.lua` | Unit conversions, vectors, coordinate shapes, deep copy |
 | `test_veafGeo.lua` | Coordinate text output, zones, average positions, polygons |
 | `test_veafGeo_ported.lua` | Geometry ported off MiST: random point in a circle, units in a circular zone, heading, zone drawing |
@@ -157,7 +159,6 @@ luaunit.assertIsTrue(ok, err)
 | `test_veafDcsSpawner.lua` | Runtime static creation: country, ids, shapes, random heading |
 | `test_csar_init.lua` | CSAR initialisation, in a real mission's load order (CSAR before VEAF): one event handler whatever happens |
 | `test_community_scripts_load.lua` | Every vendored community script loads without raising, against the DCS mocks alone — the gate that was missing when CTLD rc8 shipped a file that did not load (#957). TUM is excluded and says so: it auto-initializes and requires territory zones |
-| `test_aienGroupSA.lua` | AIEN reads a group's situational awareness through `groupSA`, built on demand: an artillery group hit from the start has none, and the counter-battery raised on it (2026-10-29) |
 | `test_stts.lua` | SRS text-to-speech validates its arguments before the system command |
 | `test_veafInterpreter.lua` | Mark text tokenizer |
 | `test_veafTime.lua` | Time parsing, formatting, DCS time helpers |
@@ -167,6 +168,7 @@ luaunit.assertIsTrue(ok, err)
 | `test_veafOpposition.lua` | Opposition level: counted from the players connected or airborne, hysteresis (an immediate rise, a delayed drop), the `_opposition` marker and its security level |
 | `test_veafShortcuts.lua` | Shortcut registration and resolution |
 | `test_veafShortcuts_bypass.lua` | What a player may type after a security-bypassing shortcut |
+| `test_veafShortcuts_delayed.lua` | A shortcut keeps its `delayed` option: the command it launches does not spawn at once |
 | `test_veafShortcuts_handlerLevel.lua` | A shortcut runs at the level of the command it launches, or at the one it declares |
 | `test_veafWeather.lua` | Weather parsing, QNH/wind calculations |
 | `test_dcsDataExport.lua` | Unit data export utilities |
@@ -207,6 +209,11 @@ luaunit.assertIsTrue(ok, err)
 | `test_veafCampaignV15.lua` | Persistent campaign V1.5: factories and depots, resources and production, supply network, paid spawns, sappers, weapon stocks, bombers, territory |
 | `test_veafCampaignSitac.lua` | Persistent campaign: the state file's `sitac` block for the web map (positions, kinds, counts, connections, convoys, sides; players, ranking, ejected pilots, tasks, AWACS and tankers), ignored by the reload |
 | `test_veafCampaignRealtime.lua` | Persistent campaign: real time to DCSServerBot (lease opened, renewed and run out, the players' aircraft every second with heading and speed, ground units in batches, each once per pass), the `campaignRefresh` push after the save that holds a capture |
+| `test_veafCampaignGameMaster.lua` | Persistent campaign: the game master's tasks (`_task`: kinds, nearest zone, defence with or without a time limit, free task on a group or at a point, closing, restored after a restart), the `sitac` block of the tasks and of the campaign menu, the website's actions (marker command at the role's level, purchases, assault order, refusals and answer to the bot) |
+| `test_veafCampaignAircraft.lua` | Persistent campaign: the enemy AI aircraft in flight in the `sitac` block's `units` and in real time (fields, left out: on the ground, not activated, human, support), the `detected` flag from any AI radar of the players' side: AWACS, EWR, SAM, ship, fighter, helicopter, radar and datalink (dead radar, no radar, human pilot, a 10 s pass that does not stick) |
+| `test_veafCampaignScope.lua` | Persistent campaign: what a controller's scope reads (FEAT-CAMPAIGN-SITAC-CONTROLLER part B): a ground unit's true heading and ground speed (moving, still, at its record, live entry), an air defence unit's `threat` (launcher, gun, radar, type measured then asleep, never measured), a players' side aircraft's fuel and weapons (none for an enemy one); a player's slot callsign, spawn time (birth, birth and player-enter together, respawn, player seen with no birth, another player) and object id (ticket 16) |
+| `test_veafCampaignLosses.lua` | Persistent campaign: the `sitac` block's `losses` list (a garrison unit destroyed with and without its wreck's place, a convoy vehicle, an enemy AI aircraft shot down, the ones left out, one loss for several events, a unit brought back dropping out, the wrecks of a zone turned neutral, `at` and `by`, the `detected` rule in its five cases, a list with no holes) |
+| `test_veafCampaignWeapons.lua` | Persistent campaign: the missiles, bombs and rocket salvos in flight (followed with and without a lease, sent with the players' aircraft only during one, shells left out, a pod's rockets as one salvo with its count, the cap on weapons followed, the poll that stops when nothing flies) and the `sitac` block's `impacts` (the last place seen, the target and place an `S_EVENT_HIT` gives, the cap to the latest, cleared at a new mission) |
 | `test_veafCampaignSaveSlots.lua` | Persistent campaign: the save written a little at a time (snapshot in memory, batches, closing keyword, two files in turn), the reload of the newest whole file after a stop in the middle of a write, the one-go write at the end of the campaign and of the mission, the garrison units' place |
 | `test_veafCampaignSceneryFile.lua` | Persistent campaign: the destroyed scenery in its own file, written only when an object falls (a burst, one write), two files in turn with the closing keyword, the state no longer carrying it once the file is whole, the reload and the migration of an older state, the one-go write at the end of the campaign and of the mission |
 | `test_campaignEconomySim.lua` | Persistent campaign: the economy simulator plays the Oronte campaign with the real code and keeps the average team's pacing (first CAP, Hawk) and red's (SEAD); see [Testing the balance](mission-maker/PERSISTENT_CAMPAIGN.en.md#economy-simulator) |

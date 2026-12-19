@@ -278,10 +278,12 @@ temps.
    et pas encore capturée (ou celles nommées par `--theatre`), la commande écrit une mission vide
    dans le dossier `Missions\VEAF-capture-frequencies\` de DCS, dit quoi faire (l'ouvrir, la lancer,
    prendre le slot spectateur), **voit seule** la carte arriver dans DCS, capture, puis nomme la
-   suivante ; à la fin, elle dit qu'on peut fermer DCS. Le TACAN est lu au même moment dans le
-   `Beacons.lua` de l'install (TACAN et VORTAC). Chaque carte est commitée dans
+   suivante ; à la fin, elle dit qu'on peut fermer DCS. Le TACAN et l'ILS (chaque localizer, avec son
+   glide) sont lus au même moment dans le `Beacons.lua` de l'install. Chaque carte est commitée dans
    `veaf_build/dcs_data/airfield_freq_dumps/<Théâtre>.json` ; interrompue, la commande reprend là
    où elle s'était arrêtée.
+   La même capture relève aussi les pistes de la carte (`Airbase:getRunways()`), dans `veaf_build/dcs_data/airbase_dumps/runways/<Théâtre>.json`, pour les [diagrammes d'aérodromes](airfield-diagrams.md) de la SITAC.
+   Une carte n'est donc « déjà capturée » que si elle a ses fréquences **et** ses pistes.
 
    ```bash
    poetry run veaf-build update-dcs-data --airfield-freqs --capture --dcs-path "C:/jeux/DCS World"
@@ -294,6 +296,9 @@ temps.
    ```bash
    veaf-build update-dcs-data --airfield-freqs
    ```
+
+   Avec `--dcs-path` et sans `--capture`, la commande relit d'abord le TACAN et l'ILS dans les `Beacons.lua` de l'install, sans lancer DCS : ce sont des fichiers, pas des données du jeu en marche.
+   Une carte absente de l'install garde sa capture.
 
 Un théâtre jamais capturé sur ce poste garde sa capture commitée : la machine qui lance la
 commande ne touche que la carte qu'elle a chargée. Un test recalcule hors ligne la table et les

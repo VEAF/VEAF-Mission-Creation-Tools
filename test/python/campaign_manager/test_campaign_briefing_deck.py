@@ -229,6 +229,16 @@ class TestAPersistentCampaign:
         assert "se sauvegarde" in annex
         assert "payée sur ses ressources" in annex
 
+    def test_the_annex_tells_both_stocks_and_the_airbases_each_side_holds(self, tmp_path: Path) -> None:
+        # FEAT-CAMPAIGN-AIR-ECONOMY 03: what flies is paid from the air stock, made by the airbases
+        annex = "\n".join(_persistent_deck(tmp_path)[-1])
+        assert "Ses troupes au sol se paient sur la production de ses usines" in annex
+        assert "se paie sur un second stock, produit par les bases aériennes : nous en tenons 1, l'ennemi 1" in annex
+
+    def test_the_annex_says_nothing_of_the_stocks_when_resources_do_not_count(self, tmp_path: Path) -> None:
+        annex = "\n".join(_persistent_deck(tmp_path, resources={"enabled": False})[-1])
+        assert "second stock" not in annex
+
     def test_the_annex_drops_what_the_campaign_turned_off(self, tmp_path: Path) -> None:
         annex = "\n".join(_persistent_deck(tmp_path, attacks=[], bombers={"enabled": False})[-1])
         assert "contre-attaque" not in annex

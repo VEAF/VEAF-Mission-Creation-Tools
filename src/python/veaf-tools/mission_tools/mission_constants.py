@@ -53,6 +53,14 @@ def get_generated_lua_artifacts(map_resource_content: dict[str, str] | None) -> 
     return artifacts
 
 
+def get_retired_community_script_files() -> list[tuple[str, str]]:
+    """Get the community scripts an earlier build injected and no build ships any more.
+
+    A mission built then still holds our copy: taken for a script of the mission, it would be shipped again.
+    """
+    return [("src/scripts/community/AIEN.lua", DEFAULT_SCRIPTS_LOCATION)]
+
+
 def get_legacy_script_files() -> list[tuple[str, str]]:
     """Get list of files that should be removed from any newly extracted mission; they are old VEAF files that are not used anymore"""
 
@@ -79,7 +87,6 @@ def get_community_script_files() -> list[dict[str, str]]:
         {"id": "mist", "path": "src/scripts/community/mist.lua", "dest": DEFAULT_SCRIPTS_LOCATION},
         {"id": "stts", "path": "src/scripts/community/DCS-SimpleTextToSpeech.lua", "dest": DEFAULT_SCRIPTS_LOCATION},
         {"id": "ctld", "path": "src/scripts/community/CTLD.lua", "dest": DEFAULT_SCRIPTS_LOCATION},
-        {"id": "aien", "path": "src/scripts/community/AIEN.lua", "dest": DEFAULT_SCRIPTS_LOCATION},
         {"id": "csar", "path": "src/scripts/community/CSAR.lua", "dest": DEFAULT_SCRIPTS_LOCATION},
         {"id": "skynet", "path": "src/scripts/community/skynet-iads-compiled.lua", "dest": DEFAULT_SCRIPTS_LOCATION},
         {"id": "tum", "path": "src/scripts/community/TheUniversalMission.lua", "dest": DEFAULT_SCRIPTS_LOCATION},

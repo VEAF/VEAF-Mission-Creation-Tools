@@ -97,7 +97,7 @@ veafCampaignEconomy.ITEMS = {
 }
 
 --- What a task is worth when `tasks.rewards` does not say.
-veafCampaignEconomy.REWARDS = { attack = 300, capture = 300, resupply = 200, air = 200, intercept = 400 }
+veafCampaignEconomy.REWARDS = { attack = 300, capture = 300, resupply = 200, air = 200, intercept = 400, defend = 300, free = 200 }
 
 --- The laser code and frequency of a JTAC drone bought in the shop.
 veafCampaignEconomy.JTAC_CODE = 1688
@@ -105,8 +105,13 @@ veafCampaignEconomy.JTAC_CODE = 1688
 --- The players' side's credits.
 veafCampaignEconomy.credits = 0
 
---- The task board: `{ kind, zone, reward, markId, kills }`.
+--- The task board: `{ id, kind, zone, reward, markId, kills }`; a game master's task carries `by = "gm"`, a `defend`
+--- its `ends` (mission time) and `threatened` (not saved), a `free` one its `text` and its target, a `group` name
+--- (`friendly` when it is the side's own) or a `point` (`{ x, z }`) (FEAT-CAMPAIGN-SITAC-GAME-MASTER).
 veafCampaignEconomy.tasks = {}
+
+--- The last id a task took: the game master closes a task by it.
+veafCampaignEconomy.lastTaskId = 0
 
 --- The spy teams under way, by group name: `{ zone, revealed }`.
 veafCampaignEconomy.spies = {}
@@ -121,8 +126,11 @@ local function playerCoalition()
   return veafCampaign.SIDES[veafCampaign.playerSide()]
 end
 
+--- Tell the players' side; the text told, for who needs it too.
 local function tell(key, ...)
-  trigger.action.outTextForCoalition(playerCoalition(), veaf.t(key, ...), 15)
+  local text = veaf.t(key, ...)
+  trigger.action.outTextForCoalition(playerCoalition(), text, 15)
+  return text
 end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -181,8 +189,9 @@ end
 
 --- The session's books, to tune the prices from the log: what each account earned and spent, by kind, from the first
 --- beat a player sits in a slot to the session's summary; nil while closed. By account — `credits`, the players' side's,
---- and each side's resources when they are counted (by the side's name) —: `{ start, earned = { [kind] = { amount,
---- count } }, spent = { … } }`; `order` the accounts, `openedAt` the mission time it opened. Not saved.
+--- and each side's resources when they are counted: its ground stock by the side's name, its air stock as `<side> air`
+--- (FEAT-CAMPAIGN-AIR-ECONOMY) —: `{ start, earned = { [kind] = { amount, count } }, spent = { … }, lost = { … } }`, `lost`
+--- what the air stock's ceiling threw away; `order` the accounts, `openedAt` the mission time it opened. Not saved.
 veafCampaignEconomy.ledger = nil
 
 --- Whether the sides' resources are counted (a persistent campaign's logistics).
@@ -194,6 +203,10 @@ local function balanceOf(account)
   if account == "credits" then
     return veafCampaignEconomy.credits
   end
+  local side = account:match("^(%w+) air$")
+  if side then
+    return veafCampaignLogistics.stock(side, "air")
+  end
   return veafCampaignLogistics.stock(account)
 end
 
@@ -203,19 +216,22 @@ function veafCampaignEconomy.openLedger()
   local accounts = { "credits" }
   if resourcesCounted() then
     local own = veafCampaign.playerSide()
-    table.insert(accounts, veafCampaign.enemyOf(own))
+    local enemy = veafCampaign.enemyOf(own)
+    table.insert(accounts, enemy)
+    table.insert(accounts, enemy .. " air")
     table.insert(accounts, own)
+    table.insert(accounts, own .. " air")
   end
   local ledger = { order = accounts, openedAt = timer.getTime() }
   for _, account in ipairs(accounts) do
-    ledger[account] = { start = balanceOf(account), earned = {}, spent = {} }
+    ledger[account] = { start = balanceOf(account), earned = {}, spent = {}, lost = {} }
   end
   veafCampaignEconomy.ledger = ledger
 end
 
 --- Write a flow in the session's books, when they are open.
---- @param account string "credits", or a side's name for its resources
---- @param direction string "earned" or "spent"
+--- @param account string "credits", a side's name for its ground stock, `<side> air` for its air stock
+--- @param direction string "earned", "spent" or "lost"
 --- @param kind string what for: `capture`, `kill_air`, `shop cap`, `upgrade hawk`, `spawn`, `production`, `flight`…
 --- @param amount number
 --- @param uncounted boolean|nil true for a flow that is not one event: the production, a kill's held share
@@ -262,11 +278,19 @@ local function summarizeLedger(why)
   logger():info("ECONOMY SUMMARY (%s): %d min of play", why, minutes)
   for _, account in ipairs(ledger.order) do
     local books = ledger[account]
-    local label = account == "credits" and (veafCampaign.playerSide() .. " credits") or (account .. " resources")
+    local label = account
+    if account == "credits" then
+      label = veafCampaign.playerSide() .. " credits"
+    elseif not account:match(" air$") then
+      label = account .. " resources"
+    end
     local start, finish = math.floor(books.start + 0.5), math.floor(balanceOf(account) + 0.5)
     logger():info("ECONOMY SUMMARY %s: %d at the start, %d at the end", label, start, finish)
     logger():info("ECONOMY SUMMARY %s earned %d: %s", label, flowText(books.earned))
     logger():info("ECONOMY SUMMARY %s spent %d: %s", label, flowText(books.spent))
+    if next(books.lost) then
+      logger():info("ECONOMY SUMMARY %s lost %d: %s", label, flowText(books.lost))
+    end
   end
 end
 
@@ -618,6 +642,7 @@ end
 function veafCampaignEconomy.charge(price, label, kind)
   if veafCampaignEconomy.credits < price then
     tell("campaign.shop.too_expensive", label, price, veafCampaignEconomy.credits)
+    logger():info("refused [%s]: costs %d, %d credits left", label, price, veafCampaignEconomy.credits)
     return false
   end
   veafCampaignEconomy.credits = veafCampaignEconomy.credits - price
@@ -631,48 +656,42 @@ end
 -- Intelligence (ticket 08)
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
+--- The reveals that see each unit, the « detected » level; the others only inform (FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY).
+local DETECTING = { overflight = true, jtac = true }
+
 --- Reveal an enemy zone to the players' side for a while: its strength on the map, its composition in
---- the Intel menu.
+--- the Intel menu. A low pass and a JTAC (a drone is one) detect it too: its units go on the web map.
 --- @param zone table
 --- @param seconds number|nil the default is `intel.seconds`
 --- @param how string the i18n key's last part: "overflight", "jtac", "purchase", "spy"
 function veafCampaignEconomy.reveal(zone, seconds, how)
   local now = timer.getTime()
-  local already = (zone.revealedUntil or 0) > now
-  zone.revealedUntil = math.max(zone.revealedUntil or 0, now + (seconds or veafCampaign.setting("intel", "seconds")))
+  local untilTime = now + (seconds or veafCampaign.setting("intel", "seconds"))
+  local informed = veafCampaign.isRevealed(zone)
+  local detecting = DETECTING[how] and not veafCampaign.isDetected(zone)
+  if DETECTING[how] then
+    zone.detectedUntil = math.max(zone.detectedUntil or 0, untilTime)
+  end
+  zone.revealedUntil = math.max(zone.revealedUntil or 0, untilTime)
   zone:draw()
-  if not already then
+  local by = veaf.t("campaign.intel.by_" .. how)
+  if not informed then
+    -- a reveal counts the zone once, whatever level it gives
     veafCampaignEconomy.counters.reveals = veafCampaignEconomy.counters.reveals + 1
-    tell("campaign.intel.revealed", veafCampaign.zoneTitle(zone.name), veaf.t("campaign.intel.by_" .. how))
+    tell("campaign.intel.revealed", veafCampaign.zoneTitle(zone.name), by)
     logger():info("zone [%s] revealed by %s", zone.name, how)
+  elseif detecting then
+    -- the garrison was known already: what is new is each unit, on the web map
+    tell("campaign.intel.detected", veafCampaign.zoneTitle(zone.name), by)
+    logger():info("zone [%s] detected by %s", zone.name, how)
   end
 end
 
 --- The composition of a zone's live garrison, air defence first: one line per type, with its count.
 function veafCampaignEconomy.compositionText(zone)
-  local counts, order = {}, {}
-  for _, group in ipairs(zone.entry.garrison or {}) do
-    for _, unit in ipairs(group.units) do
-      if unit.alive then
-        if not counts[unit.type] then
-          counts[unit.type] = 0
-          table.insert(order, unit.type)
-        end
-        counts[unit.type] = counts[unit.type] + 1
-      end
-    end
-  end
-  table.sort(order, function(a, b)
-    local airA = veafCampaign.reserveCategory(a) == "air_defense"
-    local airB = veafCampaign.reserveCategory(b) == "air_defense"
-    if airA ~= airB then
-      return airA
-    end
-    return a < b
-  end)
   local lines = { veaf.t("campaign.intel.report", veafCampaign.zoneTitle(zone.name), zone:strengthPercent()) }
-  for _, typeName in ipairs(order) do
-    table.insert(lines, string.format("- %s x%d", typeName, counts[typeName]))
+  for _, line in ipairs(veafCampaign.garrisonComposition(zone)) do
+    table.insert(lines, string.format("- %s x%d", line.type, line.count))
   end
   return table.concat(lines, "\n")
 end
@@ -691,16 +710,131 @@ function veafCampaignEconomy.reportIntel()
   trigger.action.outTextForCoalition(playerCoalition(), table.concat(reports, "\n\n"), 30)
 end
 
+--- Where each player's unit was at the last check, by unit name: `{ x, y, z, at }`.
+veafCampaignEconomy.lastPlaces = {}
+
+--- Metres per second above which a unit did not fly from its last place: its slot was taken again somewhere else.
+veafCampaignEconomy.MAX_PATH_SPEED = 1000
+
+--- The path each player flew since the last check, `{ from, to }`; `from` is nil when it is not known. An aircraft at
+--- 330 m/s is in and out of a convoy's circle 2.5 km abeam between two beats: its places alone would miss the pass.
+--- @param players table the units
+--- @return table a list
+local function playerPaths(players)
+  local now, places, paths = timer.getTime(), {}, {}
+  for _, unit in ipairs(players) do
+    if unit and unit:isExist() then
+      local point = unit:getPoint()
+      local here = { x = point.x, y = point.y, z = point.z, at = now }
+      local okName, name = pcall(unit.getName, unit)
+      local last = okName and name and veafCampaignEconomy.lastPlaces[name] or nil
+      if last then
+        local elapsed = now - last.at
+        local flown = math.sqrt((here.x - last.x) ^ 2 + (here.z - last.z) ^ 2)
+        if elapsed <= 0 or elapsed > 2 * veafCampaign.BEAT_SECONDS or flown > elapsed * veafCampaignEconomy.MAX_PATH_SPEED then
+          last = nil
+        end
+      end
+      if okName and name then
+        places[name] = here
+      end
+      table.insert(paths, { from = last, to = here })
+    end
+  end
+  veafCampaignEconomy.lastPlaces = places
+  return paths
+end
+
+--- Whether a place is within `range` of a point and lower than `ceiling` above the ground under it.
+local function lowOver(place, point, range, ceiling)
+  return (place.x - point.x) ^ 2 + (place.z - point.z) ^ 2 <= range ^ 2
+    and place.y - land.getHeight({ x = place.x, y = place.z }) <= ceiling
+end
+
+--- Whether a path is a low pass over a point: from where it ends, or from its nearest place to the point.
+local function passesOver(path, point, range, ceiling)
+  local from, to = path.from, path.to
+  if lowOver(to, point, range, ceiling) then
+    return true
+  end
+  if not from then
+    return false
+  end
+  local dx, dz = to.x - from.x, to.z - from.z
+  local length2 = dx * dx + dz * dz
+  local share = length2 > 0 and math.max(0, math.min(1, ((point.x - from.x) * dx + (point.z - from.z) * dz) / length2)) or 0
+  local nearest = { x = from.x + share * dx, y = from.y + share * (to.y - from.y), z = from.z + share * dz }
+  return lowOver(nearest, point, range, ceiling)
+end
+
+--- An enemy convoy is detected by a low pass, for `intel.convoy_seconds` from now: each of its vehicles goes on the web
+--- map where it stands, and the Tasks menu details it. One not reported yet is reported by the same message.
+--- @param record table the convoy's record
+function veafCampaignEconomy.detectConvoy(record)
+  local news = not veafCampaign.isDetected(record)
+  record.detectedUntil = timer.getTime() + veafCampaign.setting("intel", "convoy_seconds")
+  if not record.reported then
+    veafCampaign.markConvoyReported(record)
+  end
+  if news then
+    tell(
+      "campaign.intel.convoy_detected",
+      veafCampaign.zoneTitle(record.from),
+      veafCampaign.zoneTitle(record.to),
+      veaf.t("campaign.intel.by_overflight")
+    )
+    logger():info("convoy [%s] detected by overflight", record.name)
+  end
+end
+
+--- A low pass detects an enemy convoy on the road: a player's path since the last check within `intel.convoy_range` of one
+--- of its living vehicles (FEAT-CAMPAIGN-CONVOY-OVERFLIGHT). As for a zone, a player on the ground there counts.
+--- @param players table the units of the players' side
+--- @param ceiling number metres above the ground
+local function checkConvoyOverflights(players, ceiling)
+  if veafCampaign.setting("intel", "hidden") ~= true then
+    return
+  end
+  local onTheRoad = {}
+  for _, record in ipairs(veafCampaign.convoys) do
+    if record.side ~= veafCampaign.playerSide() and not record.ended then
+      table.insert(onTheRoad, record)
+    end
+  end
+  if #onTheRoad == 0 then
+    return
+  end
+  local paths = playerPaths(players)
+  local range = veafCampaign.setting("intel", "convoy_range")
+  local function flownOver(record)
+    for _, vehicle in ipairs(veafCampaign.convoyUnits(record)) do
+      local point = vehicle:getPoint()
+      for _, path in ipairs(paths) do
+        if passesOver(path, point, range, ceiling) then
+          return true
+        end
+      end
+    end
+    return false
+  end
+  for _, record in ipairs(onTheRoad) do
+    if flownOver(record) then
+      veafCampaignEconomy.detectConvoy(record)
+    end
+  end
+end
+
 --- An overflight reveals an awake enemy zone: a player aircraft of the side within its circle, lower than
---- `intel.overflight_altitude` above the ground.
+--- `intel.overflight_altitude` above the ground. It detects an enemy convoy too (`checkConvoyOverflights`).
 function veafCampaignEconomy.checkOverflights()
   local players = coalition.getPlayers(playerCoalition()) or {}
   if #players == 0 then
     return
   end
   local ceiling = veafCampaign.setting("intel", "overflight_altitude")
+  checkConvoyOverflights(players, ceiling)
   for _, zone in ipairs(veafCampaign.zoneList) do
-    if zone.placed and zone.awake and veafCampaign.hidesFrom(zone, veafCampaign.playerSide()) then
+    if zone.placed and zone.awake and veafCampaign.hidesFrom(zone, veafCampaign.playerSide(), true) then
       local center = zone:getCenter()
       for _, unit in ipairs(players) do
         if unit and unit:isExist() then
@@ -1042,6 +1176,7 @@ function veafCampaignEconomy.buyEscort(parameters)
   end
   if veafCampaignEconomy.credits < price then
     answer("campaign.shop.too_expensive", label, price, veafCampaignEconomy.credits)
+    logger():info("refused [escort] for [%s]: costs %d, %d credits left", group:getName(), price, veafCampaignEconomy.credits)
     return false
   end
   local side = veafCampaign.playerSide()
@@ -1049,6 +1184,7 @@ function veafCampaignEconomy.buyEscort(parameters)
   local origin = nearestAirfield(side, point)
   if not origin then
     answer("campaign.shop.refused", label, veaf.t("campaign.shop.refused_no_airfield"))
+    logger():info("refused [escort] for [%s]: campaign.shop.refused_no_airfield", group:getName())
     return false
   end
   local helicopter = unit:hasAttribute("Helicopters")
@@ -1101,6 +1237,7 @@ end
 --- longer suits, or the effect cannot be had.
 --- @param parameters table `{ itemId, zoneName }`
 --- @return boolean whether it was bought
+--- @return string|nil why not, as told to the side (the website shows it, FEAT-CAMPAIGN-SITAC-GAME-MASTER 06)
 function veafCampaignEconomy.buy(parameters)
   local itemId, zoneName = parameters[1], parameters[2]
   local price = veafCampaignEconomy.price(itemId)
@@ -1113,31 +1250,72 @@ function veafCampaignEconomy.buy(parameters)
   if not item or veafCampaign.over then
     return false
   end
+  -- from here on, every refusal is logged as well as told: on 2026-12-12 a refused click said it on screen only, and dcs.log could
+  -- not tell it from a click that never reached the shop (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 01)
   if veafCampaignEconomy.credits < price then
-    tell("campaign.shop.too_expensive", veaf.t("campaign.shop.item." .. itemId), price, veafCampaignEconomy.credits)
-    return false
+    local told = tell("campaign.shop.too_expensive", veaf.t("campaign.shop.item." .. itemId), price, veafCampaignEconomy.credits)
+    logger():info("refused [%s] for [%s]: costs %d, %d credits left", itemId, tostring(zoneName), price, veafCampaignEconomy.credits)
+    return false, told
   end
   local zone = zoneName and veafCampaign.zones[zoneName]
-  if item.zones and not (zone and zoneSuits(item.zones, zone)) then
-    tell("campaign.shop.refused", veaf.t("campaign.shop.item." .. itemId), veaf.t("campaign.shop.refused_zone"))
-    return false
+  if item.zones and not (zone and zone.placed and zoneSuits(item.zones, zone)) then
+    local told = tell("campaign.shop.refused", veaf.t("campaign.shop.item." .. itemId), veaf.t("campaign.shop.refused_zone"))
+    logger():info("refused [%s] for [%s]: campaign.shop.refused_zone", itemId, tostring(zoneName))
+    return false, told
   end
+  local flightsBefore, helicoptersBefore = #veafCampaignOps.flights, #veafCampaignOps.helicopters
   local ok, done, why = pcall(veafCampaignEconomy.effects[itemId], zone, zoneName)
   if not ok then
     logger():error("shop item [%s] failed: %s", itemId, tostring(done))
     done, why = false, "campaign.shop.refused_spawn"
   end
   if not done then
-    tell("campaign.shop.refused", veaf.t("campaign.shop.item." .. itemId), veaf.t(why or "campaign.shop.refused_spawn"))
-    return false
+    why = why or "campaign.shop.refused_spawn"
+    local told = tell("campaign.shop.refused", veaf.t("campaign.shop.item." .. itemId), veaf.t(why))
+    logger():info("refused [%s] for [%s]: %s", itemId, tostring(zoneName), why)
+    return false, told
   end
   veafCampaignEconomy.credits = veafCampaignEconomy.credits - price
   veafCampaignEconomy.book("credits", "spent", "shop " .. itemId, price)
   veafCampaignEconomy.counters.purchases = veafCampaignEconomy.counters.purchases + 1
+  -- the flights the item put in the world, so that one stuck on the ground gives the credits back
+  local purchase = { item = itemId, price = price }
+  for index = flightsBefore + 1, #veafCampaignOps.flights do
+    veafCampaignOps.flights[index].purchase = purchase
+  end
+  -- and the helicopter, so that one lost before it got away gives them back (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 01)
+  for index = helicoptersBefore + 1, #veafCampaignOps.helicopters do
+    veafCampaignOps.helicopters[index].purchase = purchase
+  end
   tell("campaign.shop.bought", veaf.t("campaign.shop.item." .. itemId), zoneName or "-", price, veafCampaignEconomy.credits)
   logger():info("bought [%s] for [%s], %d credits", itemId, tostring(zoneName), price)
   veafCampaign.debug("SHOP", "%s bought on [%s] for %d credits, %d left", itemId, tostring(zoneName), price, veafCampaignEconomy.credits)
   return true
+end
+
+--- Give a purchase's credits back, once, when a flight it put in the world could not take off: taken away by
+--- `veafCampaignOps.followFlights` (FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK 01); or when its helicopter was lost before it got
+--- away from its start, by `veafCampaignOps.followHelicopter` (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 01).
+--- @param purchase table `{ item, price, refunded }`, shared by the flights of one purchase
+--- @param origin string the name of the zone the flight could not leave
+--- @param key string|nil the message told, `campaign.shop.refund_grounded` when nil
+--- @return number the credits given back, 0 when already given
+function veafCampaignEconomy.refund(purchase, origin, key)
+  if purchase.refunded then
+    return 0
+  end
+  purchase.refunded = true
+  veafCampaignEconomy.credits = veafCampaignEconomy.credits + purchase.price
+  veafCampaignEconomy.book("credits", "earned", "refund " .. purchase.item, purchase.price)
+  tell(
+    key or "campaign.shop.refund_grounded",
+    veaf.t("campaign.shop.item." .. purchase.item),
+    veafCampaign.zoneTitle(origin),
+    purchase.price,
+    veafCampaignEconomy.credits
+  )
+  logger():info("[%s] could not get away from [%s]: %d credits back", purchase.item, origin, purchase.price)
+  return purchase.price
 end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1252,28 +1430,43 @@ end
 --- the zone no longer suits, or the group cannot be placed.
 --- @param parameters table `{ upgradeId, zoneName }`
 --- @return boolean whether it was bought
+--- @return string|nil why not, as told to the side
 function veafCampaignEconomy.buyUpgrade(parameters)
   local upgradeId, zoneName = parameters[1], parameters[2]
   local upgrade = upgradeOf(upgradeId)
-  if not upgrade or veafCampaign.over then
+  -- the campaign's era only, as the menu offers (an order from the website names any id)
+  local offered = false
+  for _, available in ipairs(veafCampaignEconomy.availableUpgrades()) do
+    offered = offered or available == upgrade
+  end
+  if not upgrade or not offered or veafCampaign.over then
     return false
   end
   local label = veaf.t("campaign.shop.upgrade." .. upgradeId)
   local price = veafCampaignEconomy.upgradePrice(upgradeId)
   if not price then
-    tell("campaign.shop.refused", label, veaf.t("campaign.shop.refused_spawn"))
-    return false
+    local told = tell("campaign.shop.refused", label, veaf.t("campaign.shop.refused_spawn"))
+    logger():info("refused upgrade [%s] for [%s]: no price", upgradeId, tostring(zoneName))
+    return false, told
   end
   if veafCampaignEconomy.credits < price then
-    tell("campaign.shop.too_expensive", label, price, veafCampaignEconomy.credits)
-    return false
+    local told = tell("campaign.shop.too_expensive", label, price, veafCampaignEconomy.credits)
+    logger():info(
+      "refused upgrade [%s] for [%s]: costs %d, %d credits left",
+      upgradeId,
+      tostring(zoneName),
+      price,
+      veafCampaignEconomy.credits
+    )
+    return false, told
   end
   local zone = veafCampaign.zones[zoneName]
   local why, argument = upgradeRefusal(upgrade, zone)
   local group = not why and zone:addUpgrade(upgradeId, veafCampaignEconomy.upgradeOffer(upgradeId))
   if not group then
-    tell("campaign.shop.refused", label, veaf.t(why or "campaign.shop.refused_placed", argument))
-    return false
+    local told = tell("campaign.shop.refused", label, veaf.t(why or "campaign.shop.refused_placed", argument))
+    logger():info("refused upgrade [%s] for [%s]: %s", upgradeId, tostring(zoneName), why or "campaign.shop.refused_placed")
+    return false, told
   end
   veafCampaignEconomy.credits = veafCampaignEconomy.credits - price
   veafCampaignEconomy.book("credits", "spent", "upgrade " .. upgradeId, price)
@@ -1434,6 +1627,59 @@ local function kindPosted(kind)
   return false
 end
 
+--- A task's title, as the F10 mark, the menu and the announcements give it: a free task's text, else its zone.
+--- @param task table
+--- @param zoneLabel string|nil how the zone is named, the zone's name by default
+--- @return string
+local function taskTitle(task, zoneLabel)
+  if task.kind == "free" then
+    return veaf.t("campaign.task.free", task.text or "-", task.reward)
+  end
+  return veaf.t("campaign.task." .. task.kind, zoneLabel or task.zone or "-", task.reward)
+end
+
+--- The first living unit of a group, or nil when the group is gone or has no unit left.
+local function livingUnit(groupName)
+  local group = groupName and Group.getByName(groupName)
+  if not (group and group:isExist()) then
+    return nil
+  end
+  for _, unit in ipairs(group:getUnits() or {}) do
+    if unit and unit:isExist() and (unit:getLife() or 0) > 0 then
+      return unit
+    end
+  end
+  return nil
+end
+
+--- Where a task's mark stands: its zone's centre, its group's first living unit, or its point; nil for a task with
+--- none (air superiority).
+--- @param task table
+--- @return table|nil vec3
+local function taskPoint(task)
+  if task.kind == "free" then
+    local unit = livingUnit(task.group)
+    if unit then
+      return unit:getPoint()
+    end
+    return task.point and { x = task.point.x, y = 0, z = task.point.z } or nil
+  end
+  local zone = task.zone and veafCampaign.zones[task.zone]
+  return zone and zone:getCenter() or nil
+end
+
+--- Put a task's mark on the F10 map of the players' side, where `taskPoint` says; none when it has no place.
+--- @param task table
+local function placeMark(task)
+  local point = taskPoint(task)
+  if not point then
+    return
+  end
+  task.markId = veaf.getUniqueIdentifier()
+  task.markedAt = { x = point.x, z = point.z }
+  trigger.action.markToCoalition(task.markId, taskTitle(task), point, playerCoalition(), true)
+end
+
 --- The tasks the situation offers now, in the order they are posted: attack the weakest enemy zone on
 --- the front, capture a neutral zone we border, resupply our most damaged zone, then air superiority.
 --- Targets already posted are left out.
@@ -1476,38 +1722,30 @@ function veafCampaignEconomy.candidateTasks()
 end
 
 --- Post a task: on the board, on the map for the side, and told to it.
+--- A game master's task keeps the reward he set (FEAT-CAMPAIGN-SITAC-GAME-MASTER 01).
 function veafCampaignEconomy.post(task)
-  task.reward = veafCampaignEconomy.reward(task.kind)
+  task.reward = task.reward or veafCampaignEconomy.reward(task.kind)
   task.kills = 0
-  local zone = task.zone and veafCampaign.zones[task.zone]
-  if zone then
-    task.markId = veaf.getUniqueIdentifier()
-    trigger.action.markToCoalition(
-      task.markId,
-      veaf.t("campaign.task." .. task.kind, task.zone, task.reward),
-      zone:getCenter(),
-      playerCoalition(),
-      true
-    )
-  end
+  veafCampaignEconomy.lastTaskId = veafCampaignEconomy.lastTaskId + 1
+  task.id = veafCampaignEconomy.lastTaskId
+  placeMark(task)
   table.insert(veafCampaignEconomy.tasks, task)
   veafCampaignEconomy.counters.posted = veafCampaignEconomy.counters.posted + 1
   local side = veafCampaign.playerSide()
-  veafCampaign.announce(
-    side,
-    side,
-    veaf.t(
-      "campaign.task.posted",
-      veaf.t("campaign.task." .. task.kind, task.zone and veafCampaign.zoneTitle(task.zone) or "-", task.reward)
-    )
-  )
+  veafCampaign.announce(side, side, veaf.t("campaign.task.posted", taskTitle(task, task.zone and veafCampaign.zoneTitle(task.zone))))
 end
 
---- Fill the board's empty places.
+--- Fill the board's empty places. A game master's task takes none: the board fills them around it.
 function veafCampaignEconomy.refreshTasks()
   for _, candidate in ipairs(veafCampaignEconomy.candidateTasks()) do
+    local automatic = 0
+    for _, task in ipairs(veafCampaignEconomy.tasks) do
+      if task.by ~= "gm" then
+        automatic = automatic + 1
+      end
+    end
     -- an interception does not wait for a place: the bombers are out now (ticket 17)
-    if candidate.kind == "intercept" or #veafCampaignEconomy.tasks < veafCampaign.setting("tasks", "count") then
+    if candidate.kind == "intercept" or automatic < veafCampaign.setting("tasks", "count") then
       veafCampaignEconomy.post(candidate)
     end
   end
@@ -1530,8 +1768,37 @@ function veafCampaignEconomy.taskState(task)
     return (zone.entry.owner == own and "done") or (zone.entry.owner ~= "neutral" and "withdrawn") or nil
   elseif task.kind == "resupply" then
     return (zone.entry.owner ~= own and "withdrawn") or (not zone:isRepairable() and "done") or nil
+  elseif task.kind == "defend" then
+    return veafCampaignEconomy.defendState(task, zone)
+  elseif task.kind == "free" then
+    -- a point, or a group the mission cannot judge, waits for the game master to close it
+    return task.group and not task.friendly and not livingUnit(task.group) and "done" or nil
   end
   return nil
+end
+
+--- A `defend` task (FEAT-CAMPAIGN-SITAC-GAME-MASTER 02): withdrawn when the zone falls; done when its time runs out
+--- with the zone still ours, or, with no time, once an enemy assault convoy that headed for the zone is no longer on
+--- the road (destroyed or turned back).
+--- @param task table
+--- @param zone table
+--- @return string|nil "done", "withdrawn" or nil
+function veafCampaignEconomy.defendState(task, zone)
+  local own = veafCampaign.playerSide()
+  if zone.entry.owner ~= own then
+    return "withdrawn"
+  end
+  if task.ends then
+    return timer.getTime() >= task.ends and "done" or nil
+  end
+  local enemy = veafCampaign.enemyOf(own)
+  for _, record in ipairs(veafCampaign.convoys) do
+    if record.side == enemy and record.to == task.zone and not record.ended and record.kind ~= "supply" then
+      task.threatened = true
+      return nil
+    end
+  end
+  return task.threatened and "done" or nil
 end
 
 --- Close what is done or given up: reward, mark removed, told.
@@ -1543,7 +1810,7 @@ function veafCampaignEconomy.checkTasks()
       if task.markId then
         trigger.action.removeMark(task.markId)
       end
-      local title = veaf.t("campaign.task." .. task.kind, task.zone or "-", task.reward)
+      local title = taskTitle(task)
       if state == "done" then
         veafCampaignEconomy.counters.completed = veafCampaignEconomy.counters.completed + 1
         veafCampaignEconomy.earn(task.reward, "campaign.credits.task", title)
@@ -1551,10 +1818,33 @@ function veafCampaignEconomy.checkTasks()
         veafCampaign.announce(veafCampaign.playerSide(), veafCampaign.playerSide(), veaf.t("campaign.task.withdrawn", title))
       end
     else
+      veafCampaignEconomy.followTaskMark(task)
       table.insert(open, task)
     end
   end
   veafCampaignEconomy.tasks = open
+end
+
+--- Metres a free task's group goes before its mark is put again where it is: DCS cannot move a mark.
+veafCampaignEconomy.MARK_FOLLOW_METRES = 1000
+
+--- Move a group task's mark to where its group is now, once it went far enough (FEAT-CAMPAIGN-SITAC-GAME-MASTER 03).
+--- @param task table
+function veafCampaignEconomy.followTaskMark(task)
+  if not (task.group and task.markedAt) then
+    return
+  end
+  local unit = livingUnit(task.group)
+  if not unit then
+    return
+  end
+  local point = unit:getPoint()
+  local dx, dz = point.x - task.markedAt.x, point.z - task.markedAt.z
+  if math.sqrt(dx * dx + dz * dz) < veafCampaignEconomy.MARK_FOLLOW_METRES then
+    return
+  end
+  trigger.action.removeMark(task.markId)
+  placeMark(task)
 end
 
 --- The sitac's ranking (FIX-CAMPAIGN-THIRD-SERVER-FLIGHT 03): each pilot's figures by Foothold's names, `Points` the
@@ -1584,30 +1874,517 @@ function veafCampaignEconomy.sitacTasks()
     if task.kind == "air" then
       description = string.format("%d/%d", task.kills or 0, veafCampaign.setting("tasks", "air_kills"))
     end
+    -- a free task's place is its target, the group where it is now or the point (FEAT-CAMPAIGN-SITAC-GAME-MASTER 04)
+    local target = nil
+    if task.kind == "free" then
+      local point = taskPoint(task)
+      target = point and veafCampaign.latLonPair(point) or nil
+    end
     table.insert(missions, {
-      title = veaf.t("campaign.task." .. task.kind, task.zone and veafCampaign.zoneTitle(task.zone) or "-", task.reward),
+      id = task.id,
+      title = taskTitle(task, task.zone and veafCampaign.zoneTitle(task.zone)),
       description = description,
       isRunning = true,
       isEscortMission = false,
       kind = task.kind,
       zone = task.zone,
       reward = task.reward,
+      by = task.by,
+      text = task.text,
+      target = target,
+      ends = task.ends,
     })
   end
   return missions
 end
 
---- Radio command: the board.
+--- What the side knows of an enemy convoy it was told of: the reminder's line and, while the convoy is detected (a low
+--- pass, or a radar that sees one of its vehicles now), its living vehicles, where its first one is, and the minutes left
+--- of a low pass.
+--- @param record table the convoy's record
+--- @return string
+local function convoyText(record)
+  local text = veafCampaign.convoyLine(record)
+  local vehicles = veafCampaign.convoyUnits(record)
+  local flownOver = veafCampaign.isDetected(record)
+  local detected = flownOver
+  local types = {}
+  for _, vehicle in ipairs(vehicles) do
+    table.insert(types, vehicle:getTypeName())
+    detected = detected or veafCampaign.radarDetectedNames()[vehicle:getName()] == true
+  end
+  if not detected or #vehicles == 0 then
+    return text
+  end
+  local counts = {}
+  for _, line in ipairs(veafCampaign.compositionOf(types)) do
+    table.insert(counts, string.format("%s x%d", line.type, line.count))
+  end
+  local point = vehicles[1]:getPoint()
+  local lat, lon = coord.LOtoLL(point)
+  local place = "MGRS " .. veaf.toStringMGRS(coord.LLtoMGRS(lat, lon), 3)
+  local bullseye = veaf.getBullseye(veafCampaign.playerSide())
+  if bullseye then
+    local from = veaf.makeVec3(bullseye, 0)
+    local bearing = veaf.round(math.deg(veaf.getDir(veaf.vecSub(point, from), from)), 0)
+    local distance = veaf.get2DDist(point, from)
+    place = veaf.t("campaign.convoy_bullseye", bearing, veaf.round(distance / 1000, 0), veaf.round(veaf.metersToNM(distance), 0)) .. place
+  end
+  text = text .. "\n  " .. table.concat(counts, ", ") .. veaf.t("campaign.convoy_position", place)
+  if flownOver then
+    text = text .. veaf.t("campaign.convoy_time_left", math.ceil((record.detectedUntil - timer.getTime()) / 60))
+  end
+  return text
+end
+
+--- Radio command: the board, then the enemy convoys the side was told of, which are no tasks
+--- (FEAT-CAMPAIGN-CONVOY-OVERFLIGHT 03).
 function veafCampaignEconomy.reportTasks()
   local lines = { veaf.t("campaign.task.header") }
   for _, task in ipairs(veafCampaignEconomy.tasks) do
-    local line = "- " .. veaf.t("campaign.task." .. task.kind, task.zone or "-", task.reward)
+    local line = "- " .. taskTitle(task)
     if task.kind == "air" then
       line = line .. string.format(" (%d/%d)", task.kills, veafCampaign.setting("tasks", "air_kills"))
     end
     table.insert(lines, line)
   end
+  local convoys = {}
+  for _, record in ipairs(veafCampaign.convoys) do
+    if veafCampaign.convoyKnownTo(record, veafCampaign.playerSide()) then
+      table.insert(convoys, convoyText(record))
+    end
+  end
+  if #convoys > 0 then
+    table.insert(lines, "\n" .. veafCampaign.convoysHeading() .. table.concat(convoys))
+  end
   trigger.action.outTextForCoalition(playerCoalition(), table.concat(lines, "\n"), 30)
+end
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- The game master's tasks: the `_task` marker command (FEAT-CAMPAIGN-SITAC-GAME-MASTER 01 to 03)
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+--- The marker command's keyword.
+veafCampaignEconomy.TaskKeyphrase = "_task"
+
+--- How far from the marker `nearest` looks for a group, in metres.
+veafCampaignEconomy.NEAREST_GROUP_METRES = 10000
+
+--- Which zones a kind takes: the enemy's, a neutral one, or ours.
+local TASK_ZONES = { attack = "enemy", capture = "neutral", resupply = "own", defend = "own" }
+
+--- The kinds a game master posts.
+local TASK_KINDS = { attack = true, capture = true, resupply = true, air = true, intercept = true, defend = true, free = true }
+
+--- The zone a name gives (its name or its title, any case), or nil.
+local function zoneNamed(name)
+  local wanted = name:lower()
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    -- a zone left out of the mission has no place (`getCenter` has no x)
+    if zone.placed and (zone.name:lower() == wanted or veafCampaign.zoneTitle(zone.name):lower() == wanted) then
+      return zone
+    end
+  end
+  return nil
+end
+
+--- The zone whose centre is nearest a point, or nil.
+local function zoneNearest(point)
+  local best, bestDistance = nil, nil
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    if zone.placed then
+      local center = zone:getCenter()
+      local dx, dz = center.x - point.x, center.z - point.z
+      local distance = dx * dx + dz * dz
+      if not bestDistance or distance < bestDistance then
+        best, bestDistance = zone, distance
+      end
+    end
+  end
+  return best
+end
+
+--- The ground group nearest a point within `NEAREST_GROUP_METRES`, of either side, or nil.
+local function groupNearest(point)
+  local best, bestDistance = nil, veafCampaignEconomy.NEAREST_GROUP_METRES ^ 2
+  for _, side in ipairs({ coalition.side.RED, coalition.side.BLUE }) do
+    for _, group in ipairs(coalition.getGroups(side, Group.Category.GROUND) or {}) do
+      local unit = livingUnit(group:getName())
+      if unit then
+        local p = unit:getPoint()
+        local dx, dz = p.x - point.x, p.z - point.z
+        if dx * dx + dz * dz < bestDistance then
+          best, bestDistance = group:getName(), dx * dx + dz * dz
+        end
+      end
+    end
+  end
+  return best
+end
+
+--- The `_task` text read: its verb and options. Options come after commas, a word then a value (`zone Senaki`,
+--- `reward 500`, `minutes 30`, `group Red convoy`, `id 3`) or a word alone (`nearest`, `paid`, `cancel`); `text`
+--- takes the rest of the marker, commas included, so it comes last.
+--- @param text string
+--- @return string|nil the verb
+--- @return table the options
+local function parseTask(text)
+  local _, keywordEnd = text:lower():find("^%s*" .. veafCampaignEconomy.TaskKeyphrase)
+  local body = keywordEnd and text:sub(keywordEnd + 1) or ""
+  local options = {}
+  local before, free = body:match("^(.-),%s*[Tt][Ee][Xx][Tt]%s+(.+)$")
+  if before then
+    options.text = free:match("^(.-)%s*$")
+    body = before
+  end
+  local verb = nil
+  for part in (body .. ","):gmatch("([^,]*),") do
+    part = part:match("^%s*(.-)%s*$")
+    if part ~= "" then
+      if not verb then
+        verb = part:lower()
+      else
+        local key, value = part:match("^(%S+)%s+(.+)$")
+        if key then
+          options[key:lower()] = value
+        else
+          options[part:lower()] = true
+        end
+      end
+    end
+  end
+  return verb, options
+end
+
+--- The open task of that id, and its place on the board.
+local function taskById(id)
+  for index, task in ipairs(veafCampaignEconomy.tasks) do
+    if task.id == id then
+      return task, index
+    end
+  end
+  return nil, nil
+end
+
+--- Close a task by hand: paid to the side, or cancelled; its mark goes, and the side is told.
+--- @param id number
+--- @param paid boolean
+--- @return boolean whether the task was found
+function veafCampaignEconomy.closeTask(id, paid)
+  local task, index = taskById(id)
+  if not task then
+    return false
+  end
+  table.remove(veafCampaignEconomy.tasks, index)
+  if task.markId then
+    trigger.action.removeMark(task.markId)
+  end
+  local title = taskTitle(task)
+  if paid then
+    veafCampaignEconomy.counters.completed = veafCampaignEconomy.counters.completed + 1
+    veafCampaignEconomy.earn(task.reward, "campaign.credits.task", title)
+  else
+    local side = veafCampaign.playerSide()
+    veafCampaign.announce(side, side, veaf.t("campaign.task.cancelled", title))
+  end
+  return true
+end
+
+--- The task a `_task <kind>` describes, or nil and why not.
+local function taskFrom(kind, options, point)
+  local own = veafCampaign.playerSide()
+  local task = { kind = kind, by = "gm" }
+  -- a word that takes a value, given alone, is read as `true`
+  for _, key in ipairs({ "zone", "group", "text", "reward", "minutes" }) do
+    if options[key] == true then
+      return nil, veaf.t("campaign.gm_task.bad_value", key, "")
+    end
+  end
+  if options.reward then
+    task.reward = tonumber(options.reward)
+    if not task.reward or task.reward < 0 then
+      return nil, veaf.t("campaign.gm_task.bad_value", "reward", tostring(options.reward))
+    end
+    task.reward = math.floor(task.reward)
+  end
+  if kind == "free" then
+    if not options.text then
+      return nil, veaf.t("campaign.gm_task.no_text")
+    end
+    task.text = options.text
+    if options.group then
+      task.group = options.group
+    elseif options.nearest then
+      task.group = groupNearest(point)
+    else
+      task.point = { x = point.x, z = point.z }
+    end
+    if (options.group or options.nearest) and not (task.group and livingUnit(task.group)) then
+      return nil, veaf.t("campaign.gm_task.no_group", tostring(options.group or "nearest"))
+    end
+    -- the loss of one of the side's own groups (an escort) is no success: the game master closes that task
+    local group = task.group and Group.getByName(task.group)
+    task.friendly = group and group:getCoalition() == playerCoalition() or nil
+    return task
+  end
+  if kind == "air" then
+    return task
+  end
+  if kind == "intercept" then
+    local raid = veafCampaignOps and veafCampaignOps.raidUnderway and veafCampaignOps.raidUnderway(veafCampaign.enemyOf(own))
+    if not raid then
+      return nil, veaf.t("campaign.gm_task.no_raid")
+    end
+    task.zone, task.raid = raid.target, raid
+    return task
+  end
+  local zone = options.zone and zoneNamed(options.zone) or (not options.zone and zoneNearest(point))
+  if not zone then
+    return nil, veaf.t("campaign.gm_task.no_zone", tostring(options.zone))
+  end
+  local wanted = TASK_ZONES[kind]
+  local owner = zone.entry.owner
+  local suits = (wanted == "enemy" and owner == veafCampaign.enemyOf(own))
+    or (wanted == "neutral" and owner == "neutral")
+    or (wanted == "own" and owner == own)
+  if not suits then
+    return nil, veaf.t("campaign.gm_task.zone_refused", kind, veafCampaign.zoneTitle(zone.name))
+  end
+  task.zone = zone.name
+  if kind == "defend" and options.minutes then
+    local minutes = tonumber(options.minutes)
+    if not minutes or minutes <= 0 then
+      return nil, veaf.t("campaign.gm_task.bad_value", "minutes", tostring(options.minutes))
+    end
+    task.ends = timer.getTime() + minutes * 60
+  end
+  return task
+end
+
+--- The board with each task's id, as `_task list` gives it.
+local function listTasks()
+  local lines = { veaf.t("campaign.task.header") }
+  for _, task in ipairs(veafCampaignEconomy.tasks) do
+    local line = string.format("#%d %s", task.id or 0, taskTitle(task))
+    if task.by == "gm" then
+      line = line .. " (GM)"
+    end
+    table.insert(lines, line)
+  end
+  return table.concat(lines, "\n")
+end
+
+--- Run a `_task` marker command for the players' side: post a task (`_task <kind>`), list the board (`_task list`),
+--- close one (`_task close, id <n>, paid|cancel`). The game master's level is the marker handler's, not checked here.
+--- @param text string the marker's text
+--- @param point table vec3 where the marker stands
+--- @return boolean whether it was done
+--- @return string what to tell the game master
+function veafCampaignEconomy.taskCommand(text, point)
+  local verb, options = parseTask(text)
+  if verb == "list" then
+    return true, listTasks()
+  elseif verb == "close" then
+    local id = tonumber(options.id)
+    if not id or not (options.paid or options.cancel) then
+      return false, veaf.t("campaign.gm_task.help")
+    end
+    if not veafCampaignEconomy.closeTask(id, options.paid == true) then
+      return false, veaf.t("campaign.gm_task.no_task", id)
+    end
+    return true, veaf.t(options.paid and "campaign.gm_task.closed_paid" or "campaign.gm_task.closed_cancelled", id)
+  elseif not (verb and TASK_KINDS[verb]) then
+    return false, veaf.t("campaign.gm_task.help")
+  end
+  if veafCampaign.over then
+    return false, veaf.t("campaign.gm_task.over")
+  end
+  local task, why = taskFrom(verb, options, point)
+  if not task then
+    return false, why
+  end
+  veafCampaignEconomy.post(task)
+  return true, veaf.t("campaign.gm_task.posted", task.id, taskTitle(task))
+end
+
+--- The marker handler of `_task`, at the admin's level: runs the command, tells its author, logs it.
+function veafCampaignEconomy.onTaskMarker(pos, event)
+  local text = event and event.text
+  if type(text) ~= "string" or not text:lower():match("^%s*" .. veafCampaignEconomy.TaskKeyphrase .. "%f[^%w_]") then
+    return false
+  end
+  local ok, message = veafCampaignEconomy.taskCommand(text, pos)
+  logger():info("[%s] by [%s]: %s", text, tostring(event.author), ok and "done" or message)
+  -- the website hears a refusal too: this handler answers "handled" either way
+  veafCommands.answerDelegated(event, ok, message)
+  veaf.reportToPilot(message, 20, veaf.getRequesterCoalition(event))
+  return true
+end
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- The website's actions (FEAT-CAMPAIGN-SITAC-GAME-MASTER 06): what a user of the campaign map does in the mission,
+-- through the functions a pilot reaches in game. DCSServerBot's campaign plugin checks the user's role and rate,
+-- computes his level, and hands the request over in the mission environment.
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+--- The shop for the website's campaign panel: each item with its title, price and the targets it applies to now (zones,
+--- or tankers), the zone upgrades with the players' zones that take them, and the assault orders. An escort is left
+--- out: it covers the buyer's own group, and a website user has none.
+--- @return table `{ items, upgrades, upgrade_zones, assaults }`
+function veafCampaignEconomy.sitacShop()
+  local items = {}
+  for _, item in ipairs(veafCampaignEconomy.ITEMS) do
+    if item.id ~= "escort" then
+      local entry = { id = item.id, title = veaf.t("campaign.shop.item." .. item.id), price = veafCampaignEconomy.price(item.id) }
+      if item.zones then
+        entry.targets = {}
+        for _, zone in ipairs(veafCampaign.zoneList) do
+          if zone.placed and zoneSuits(item.zones, zone) then
+            table.insert(entry.targets, { name = zone.name, title = veafCampaign.zoneTitle(zone.name) })
+          end
+        end
+      elseif item.id == "tanker" then
+        entry.targets = {}
+        for _, name in ipairs(veafCampaignEconomy.tankers()) do
+          table.insert(entry.targets, { name = name, title = veafCampaignEconomy.tankerTitle(name) })
+        end
+      end
+      table.insert(items, entry)
+    end
+  end
+  local upgrades = {}
+  for _, upgrade in ipairs(veafCampaignEconomy.availableUpgrades()) do
+    local price = veafCampaignEconomy.upgradePrice(upgrade.id)
+    if price then
+      table.insert(upgrades, { id = upgrade.id, title = veaf.t("campaign.shop.upgrade." .. upgrade.id), price = price })
+    end
+  end
+  local upgradeZones = {}
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    if zone.placed and zoneSuits("own", zone) then
+      table.insert(upgradeZones, { name = zone.name, title = veafCampaign.zoneTitle(zone.name) })
+    end
+  end
+  -- the assault order is blue's (`veafCampaign.orderAssault`)
+  local assaults = nil
+  if veafCampaign.playerSide() == "blue" and veafCampaign.orderAssault then
+    assaults = { price = veafCampaignEconomy.price("assault"), orders = {} }
+    for _, zone in ipairs(veafCampaign.zoneList) do
+      if zone.placed and zone.entry.owner == "blue" then
+        for _, neighbour in ipairs(veafCampaign.neighbours(zone.name)) do
+          if neighbour.entry.owner ~= "blue" then
+            table.insert(assaults.orders, { from = zone.name, to = neighbour.name })
+          end
+        end
+      end
+    end
+  end
+  return { items = items, upgrades = upgrades, upgrade_zones = upgradeZones, assaults = assaults }
+end
+
+--- The campaign menu's actions the website may run: the shop function each calls, which answers whether it was done and
+--- why not, what the side is told the user buys, and the level it asks, as its radio menu entry does (a known pilot's
+--- when the entry is open to every player).
+local CAMPAIGN_ACTIONS = {
+  buy = {
+    run = function(request)
+      return veafCampaignEconomy.buy({ request.item, request.target })
+    end,
+    label = function(request)
+      return veaf.t("campaign.shop.item." .. tostring(request.item))
+    end,
+  },
+  upgrade = {
+    run = function(request)
+      return veafCampaignEconomy.buyUpgrade({ request.upgrade, request.zone })
+    end,
+    label = function(request)
+      return veaf.t("campaign.shop.upgrade." .. tostring(request.upgrade))
+    end,
+  },
+  assault = {
+    run = function(request)
+      return veafCampaign.orderAssault({ request.from, request.to })
+    end,
+    label = function()
+      return veaf.t("campaign.shop.item.assault")
+    end,
+    -- blue's order only (`veafCampaign.buildAssaultMenu`); open to every player where it is paid, a secured command (a
+    -- senior pilot's) where it is free
+    allowed = function(level)
+      if veafCampaign.playerSide() ~= "blue" then
+        return false
+      end
+      return veafCampaign.isPersistent() or level >= veafSecurity.LEVEL_SENIOR_PILOT
+    end,
+  },
+}
+
+--- What `websiteAction` runs, for a level of 0 at least (the base pilot: the shop and the open commands).
+--- @return boolean ok
+--- @return string|nil reason
+--- @return string|nil message
+local function runWebsiteAction(request, level, author)
+  local side = playerCoalition()
+  if request.kind == "marker" then
+    return veafLive.runMarkerCommand(request, level, author, side)
+  end
+  local action = request.kind == "campaign" and CAMPAIGN_ACTIONS[request.action]
+  if not action then
+    return false, "bad_request", nil
+  end
+  if action.allowed and not action.allowed(level) then
+    return false, "level", veaf.t("campaign.website.refused_level")
+  end
+  -- said before the purchase: the shop tells the side its outcome after it, as for a pilot's
+  trigger.action.outTextForCoalition(side, veaf.t("campaign.website.action", author, action.label(request)), 15)
+  local ok, done, told = pcall(action.run, request)
+  if not ok then
+    logger():error("website action [%s] raised: %s", tostring(request.action), tostring(done))
+    return false, "error", nil
+  end
+  if done then
+    return true, nil, nil
+  end
+  return false, "refused", told
+end
+
+--- Run an action a website user asked for, on behalf of the players' side, and answer the bot: a VEAF marker command at
+--- a map point (`kind = "marker"`, `lat`, `lon`, `text`), through the marker handlers at the level the bot computed and
+--- never above the admin's; or an action of the campaign menu (`kind = "campaign"`, `action` `buy` with `item` and
+--- `target`, `upgrade` with `upgrade` and `zone`, `assault` with `from` and `to`), paid from the side's credits.
+--- Logged with the user's name and role, told to the side as a pilot's action is, and answered to the bot
+--- (`campaignActionResult`).
+--- @param request table `{ id, user, role, level, kind, ... }`
+--- @return table `{ id, ok, reason, message }`, reason one of "bad_request", "level", "policy", "unknown", "not_run",
+--- "refused", "error"
+function veafCampaignEconomy.websiteAction(request)
+  request = type(request) == "table" and request or {}
+  local level = math.min(tonumber(request.level) or -1, veafSecurity.LEVEL_ADMIN)
+  local author = string.format("%s (site)", tostring(request.user or "?"))
+  local described = request.kind == "marker" and tostring(request.text) or tostring(request.action)
+  local ok, reason, message
+  if veafCampaign.over then
+    ok, reason, message = false, "refused", veaf.t("campaign.gm_task.over")
+  elseif level < 0 then
+    -- no level, or a negative one: acts on nothing, even a command open to all (the bot refuses a visitor first).
+    -- Level 0 is the website's base pilot (FEAT-CAMPAIGN-SITAC-ACCESS): it runs what a player with no level runs in
+    -- game, the shop and the open marker commands; each secured command checks its own level in `executeAs`.
+    ok, reason, message = false, "level", veaf.t("campaign.website.refused_level")
+  else
+    ok, reason, message = runWebsiteAction(request, level, author)
+  end
+  logger():info(
+    "website action [%s] by [%s] (%s, level %d): %s",
+    described,
+    tostring(request.user),
+    tostring(request.role),
+    level,
+    ok and "done" or ("refused, " .. tostring(reason))
+  )
+  local result = { command = "campaignActionResult", id = request.id, ok = ok, reason = reason, message = message }
+  veafCampaign.sendToBot(result)
+  return result
 end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1799,15 +2576,85 @@ function veafCampaignEconomy.beat(now)
   end
 end
 
---- What the save keeps: the credits, and the intelligence still valid, as seconds left.
+--- The board as the save keeps it (FEAT-CAMPAIGN-SITAC-GAME-MASTER 01): each task but an interception, whose raid
+--- does not outlive the mission; a `defend`'s end as seconds left; a group target's place now, for when the group
+--- does not come back with the mission.
+local function savedTasks()
+  local now, saved = timer.getTime(), {}
+  for _, task in ipairs(veafCampaignEconomy.tasks) do
+    if task.kind ~= "intercept" then
+      local point = task.kind == "free" and taskPoint(task) or nil
+      table.insert(saved, {
+        id = task.id,
+        kind = task.kind,
+        zone = task.zone,
+        reward = task.reward,
+        kills = task.kills,
+        by = task.by,
+        text = task.text,
+        group = task.group,
+        friendly = task.friendly,
+        point = point and { x = point.x, z = point.z } or nil,
+        seconds_left = task.ends and math.max(0, math.floor(task.ends - now)) or nil,
+      })
+    end
+  end
+  return saved
+end
+
+--- Put back the board the save kept, marks included, without announcing it again.
+local function loadTasks(saved)
+  local now = timer.getTime()
+  for _, entry in ipairs(saved) do
+    if type(entry) == "table" and TASK_KINDS[entry.kind] and (entry.zone == nil or veafCampaign.zones[entry.zone]) then
+      local task = {
+        id = tonumber(entry.id),
+        kind = entry.kind,
+        zone = entry.zone,
+        reward = tonumber(entry.reward) or veafCampaignEconomy.reward(entry.kind),
+        kills = tonumber(entry.kills) or 0,
+        by = entry.by,
+        text = entry.text,
+        group = entry.group,
+        friendly = entry.friendly == true or nil,
+        point = type(entry.point) == "table" and entry.point or nil,
+        ends = tonumber(entry.seconds_left) and now + tonumber(entry.seconds_left) or nil,
+        -- not `threatened`: the assault's convoy is not restored, and a defence read as held would be paid at once
+      }
+      -- a group the restarted mission has not (a convoy is spawned again under another name) leaves its last place:
+      -- judged by the mission it would be "destroyed" and paid at once, so the game master closes it instead
+      if task.group and not livingUnit(task.group) then
+        task.group = nil
+      end
+      if not task.id then
+        veafCampaignEconomy.lastTaskId = veafCampaignEconomy.lastTaskId + 1
+        task.id = veafCampaignEconomy.lastTaskId
+      end
+      veafCampaignEconomy.lastTaskId = math.max(veafCampaignEconomy.lastTaskId, task.id)
+      placeMark(task)
+      table.insert(veafCampaignEconomy.tasks, task)
+    end
+  end
+end
+
+--- What the save keeps: the credits, the intelligence still valid, as seconds left, and the task board.
 function veafCampaignEconomy.save()
-  local now, revealed = timer.getTime(), {}
+  local now, revealed, detected = timer.getTime(), {}, {}
   for _, zone in ipairs(veafCampaign.zoneList) do
     if (zone.revealedUntil or 0) > now then
       revealed[zone.name] = math.floor(zone.revealedUntil - now)
     end
+    if (zone.detectedUntil or 0) > now then
+      detected[zone.name] = math.floor(zone.detectedUntil - now)
+    end
   end
-  return { credits = veafCampaignEconomy.credits, revealed = revealed, pilots = veafCampaignEconomy.pilots }
+  return {
+    credits = veafCampaignEconomy.credits,
+    revealed = revealed,
+    detected = detected,
+    pilots = veafCampaignEconomy.pilots,
+    tasks = savedTasks(),
+  }
 end
 
 --- Take back what the save kept.
@@ -1819,10 +2666,19 @@ function veafCampaignEconomy.load(saved)
   if type(saved.pilots) == "table" then
     veafCampaignEconomy.pilots = saved.pilots
   end
+  if type(saved.tasks) == "table" then
+    loadTasks(saved.tasks)
+  end
   for name, seconds in pairs(type(saved.revealed) == "table" and saved.revealed or {}) do
     local zone = veafCampaign.zones[name]
     if zone and tonumber(seconds) then
       zone.revealedUntil = timer.getTime() + tonumber(seconds)
+    end
+  end
+  for name, seconds in pairs(type(saved.detected) == "table" and saved.detected or {}) do
+    local zone = veafCampaign.zones[name]
+    if zone and tonumber(seconds) then
+      zone.detectedUntil = timer.getTime() + tonumber(seconds)
     end
   end
 end
@@ -1851,6 +2707,7 @@ function veafCampaignEconomy.initialize()
   veafCampaignEconomy.pilots, veafCampaignEconomy.sessionGains, veafCampaignEconomy.ledger = {}, nil, nil
   veafCampaignEconomy.sessionReasons = nil
   veafCampaignEconomy.tasks, veafCampaignEconomy.spies, veafCampaignEconomy.nextTasks = {}, {}, nil
+  veafCampaignEconomy.lastTaskId, veafCampaignEconomy.lastPlaces = 0, {}
   veafCampaignEconomy.menuBuilt, veafCampaignEconomy.shopPath, veafCampaignEconomy.offers = false, nil, {}
   veafCampaignEconomy.counters = { purchases = 0, posted = 0, completed = 0, reveals = 0, spies = 0 }
   veafCampaignEconomy.load(veafCampaign.savedPart("economy"))
@@ -1898,6 +2755,19 @@ function veafCampaignEconomy.initialize()
   )
   veafCampaignEconomy.watchRescues()
   veafCampaignEconomy.buildRadioMenu()
+  -- once: a handler registered twice would run each `_task` twice
+  local registered = false
+  for _, entry in ipairs(veafCommands and veafCommands.commandHandlers or {}) do
+    registered = registered or entry.fn == veafCampaignEconomy.onTaskMarker
+  end
+  if veafCommands and veafCommands.registerCommandHandler and not registered then
+    veafCommands.registerCommandHandler(
+      veafCampaignEconomy.onTaskMarker,
+      veafCommands.PRIORITY_RADIO,
+      "ADMIN",
+      veafCampaignEconomy.TaskKeyphrase
+    )
+  end
   return true
 end
 

@@ -80,6 +80,8 @@ plugins:
             Live scripts with dcs-hotload: Scripts en direct avec dcs-hotload
             When DCS misbehaves: DCS se comporte mal
             Radio on the website: La radio sur le site
+            Radio recording: L'enregistrement des radios
+            SITAC recording: L'enregistrement de la SITAC
             Pilot Guide: Guide Pilote
             Overview: Aperçu
             Guide: Guide
@@ -114,6 +116,9 @@ plugins:
             Scripts: Scripts
             Developer: Développeur
             Capture a map's airbases: Récupérer les aérodromes d'une carte
+            SITAC airfield diagrams: Les diagrammes d'aérodromes de la SITAC
+            Real airspaces: Les espaces aériens réels
+            NATO names of the air defences: Les noms OTAN des défenses aériennes
             Publish the terrain data: Publier les données de terrain
             References: Références
             CLI Reference: Référence CLI
@@ -128,7 +133,8 @@ plugins:
             Setting up a persistent campaign: Mettre en place une campagne persistante
             How a persistent campaign works: Comment fonctionne une campagne persistante
             Persistent campaign pilot guide: Guide du pilote d'une campagne persistante
-            The campaign map on veaf.org: La carte de campagne sur veaf.org
+            The map on veaf.org: La carte sur veaf.org
+            The map for controllers and game masters: La carte pour les contrôleurs et les game masters
             Administering a persistent campaign: Administrer une campagne persistante
             Persistent campaign reference: Campagne persistante, référence
             Training versions, one per role: Versions d'entraînement par rôle
@@ -157,7 +163,11 @@ nav:
     - Overview: pilot/README.md
     - Guide: pilot/GUIDE.md
     - When DCS misbehaves: pilot/dcs-trouble.md
+    - The map on veaf.org: mission-maker/persistent-campaign/site-map.md
+    - The map for controllers and game masters: pilot/map-controller.md
     - Radio on the website: pilot/web-radio.md
+    - Radio recording: pilot/radio-recording.md
+    - SITAC recording: pilot/sitac-recording.md
     - Aliases: ALIASES.md
   - Mission Maker:
     - Overview: mission-maker/README.md
@@ -195,7 +205,7 @@ nav:
       - How a persistent campaign works: mission-maker/persistent-campaign/how-it-works.md
       - Resupply and rebuilding: mission-maker/persistent-campaign/supply.md
       - Persistent campaign pilot guide: mission-maker/persistent-campaign/pilot-guide.md
-      - The campaign map on veaf.org: mission-maker/persistent-campaign/site-map.md
+      - The map on veaf.org: mission-maker/persistent-campaign/site-map.md
       - Administering a persistent campaign: mission-maker/persistent-campaign/admin.md
       - Persistent campaign reference: mission-maker/PERSISTENT_CAMPAIGN.md
     - Training versions, one per role: mission-maker/TRAINING_VERSIONS.md
@@ -239,6 +249,9 @@ nav:
     - Guide: developer/GUIDE.md
     - DCS data generators: developer/dcs-data.md
     - Capture a map's airbases: developer/capture-airbases.md
+    - SITAC airfield diagrams: developer/airfield-diagrams.md
+    - Real airspaces: developer/airspaces.md
+    - NATO names of the air defences: developer/nato-names.md
     - Publish the terrain data: developer/terrain-data.md
     - Mission editing MCP: developer/mission-editing-mcp.md
     - Radio preset projection: developer/radio-preset-projection.md

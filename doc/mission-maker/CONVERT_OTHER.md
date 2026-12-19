@@ -81,7 +81,7 @@ Voir [FOOTHOLD](FOOTHOLD.md) pour la procédure complète à chaque version.
 
 1. **Extrait** le `.miz` dans le dossier de mission (les scripts arrivent
    dans `src/scripts/`). Les copies tierces des scripts communautaires connus
-   (CTLD, CSAR, AIEN…) sont **conservées** telles quelles (iso-fonctionnel), au
+   (CTLD, CSAR…) sont **conservées** telles quelles (iso-fonctionnel), au
    lieu d'être remplacées par les versions VEAF.
 2. **Détecte** les scripts chargés par les triggers natifs de la mission, dans
    leur **ordre de chargement** (ordre des triggers × ordre des actions).

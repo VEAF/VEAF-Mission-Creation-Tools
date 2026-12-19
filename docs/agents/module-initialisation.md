@@ -69,6 +69,7 @@ a VEAF module — the generator starts it from its own block, before the module 
 | `GROUNDAI` | `veafGroundAI` | 190 | 27 | -- | `initialize()` |
 | `I18N` | `veafI18n` | -- | -- | -- | -- |
 | `INTERPRETER` | `veafInterpreter` | 170 | 32 | -- | `initialize()` |
+| `LIVE` | `veafLive` | -- | -- | -- | -- |
 | `MARKERS` | `veafMarkers` | 4 | 20 | -- | `initialize()` |
 | `MATH` | `veafMath` | -- | -- | -- | `initialize()` |
 | `MISSILEGUARDIAN` | `veafMissileGuardian` | 180 | 21 | -- | `initialize()` |
@@ -110,9 +111,9 @@ the same values positionally, from `_MODULE_INIT_PARAMS` and its per-module bran
   init call.
 - **`OPPOSITION` is in neither list, and is not a library.** The generator starts it from its own root block of `mission.yaml`, `opposition:`, not from `modules:`: `veafOpposition.configure({...})` before the module block, so a combat mission building its radio menu knows there is a level, and `veafOpposition.initialize()` after it, once the radio and the command dispatcher exist. A mission without the block never loads its menu or its marker. The test declares it in `ROOT_BLOCK_MODULES`.
 - **`CAMPAIGNOPS`, `CAMPAIGNECO` and `CAMPAIGNOBJ` are in neither list, and are not libraries.** `veafCampaign.initialize()` starts them in a persistent campaign (FEAT-DYNAMIC-CAMPAIGN), so the mission's configuration only ever names `CAMPAIGN`. The test declares them in `STARTED_BY_A_MODULE`.
-- **`AIRSPAWN`, `GEO`, `I18N`, `MATH`, `REACTIVEZONE`, `SCHEDULER`, `SPAWNER` are in neither list.** They are libraries: they
+- **`AIRSPAWN`, `GEO`, `I18N`, `LIVE`, `MATH`, `REACTIVEZONE`, `SCHEDULER`, `SPAWNER` are in neither list.** They are libraries: they
   publish their functions when their file loads — onto `veaf.*`, or on their own table for
-  `veafAircraftSpawn` and `veafReactiveZone`. `veafI18n`, `veafAircraftSpawn` and `veafReactiveZone` have no `initialize()`; the other four have
+  `veafAircraftSpawn` and `veafReactiveZone`. `veafI18n`, `veafLive`, `veafAircraftSpawn` and `veafReactiveZone` have no `initialize()` (`veafLive` starts its loop when the bot opens a lease, and asks the bot for the website's tactical notes by itself, 5 s after its file loads); the other four have
   one that logs a line and does nothing else.
 - **`EVENTS` and `MISSIONDB` initialise themselves at load.** Both are read from the top level of
   other modules' files, so waiting for an init pass would be too late. Both are then initialised a

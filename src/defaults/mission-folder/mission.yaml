@@ -61,6 +61,8 @@
 #     f10_view: fog_of_war      # all | fog_of_war | allies_only | map_only | my_aircraft
 #     external_views: false     # full list: doc MISSION_YAML_REFERENCE, forced_options
 #                               # absent = the mission's own options
+#   probe_refueling_adapter: false  # DEFAULT true: the build ticks the Probe Refuelling Adapter
+#                               # (DCS 2.9.34) on every A-10C II. false leaves each one as written.
 
 # ── Security ─────────────────────────────────────────────────────────────────
 # security:
@@ -248,7 +250,6 @@ modules:
                             # extended: CTLD -> { enabled: true, manage_logistics: true,
                             #   manage_airbase_logistics: true, airbase_logistics_radius: 250,
                             #   airbase_occupation_radius: 2000, airbase_logistics_tick: 30 }
-  AIEN: false
   CSAR: false               # extended: CSAR -> { enabled: true, settings: { enableAllslots: true } }
   SKYNET: false             # extended: SKYNET -> { enabled: true, include_red_in_radio: false, dynamic_spawn: false, ... }
                             # the spotter network lives here too, and ships off:

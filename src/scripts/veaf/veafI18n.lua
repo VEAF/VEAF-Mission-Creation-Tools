@@ -45,6 +45,10 @@ veaf.i18nCatalog = {
     fr = "VEAF %s : paramètre(s) inconnu(s), commande abandonnée : %s",
     en = "VEAF %s: unknown parameter(s), command aborted: %s",
   },
+  ["marker.unreadable_values"] = {
+    fr = "Valeur illisible, commande abandonnée : %s",
+    en = "Unreadable value, command aborted: %s",
+  },
   ["marker.did_you_mean"] = {
     fr = " (vouliez-vous dire « %s » ?)",
     en = " (did you mean '%s'?)",
@@ -2042,6 +2046,15 @@ veaf.i18nCatalog = {
     fr = ", capture %s en cours, prise dans %s",
     en = ", %s capture in progress, taken in %s",
   },
+  ["campaign.situation.rebuild_depot"] = { fr = ", dépôt reconstruit dans %s", en = ", depot rebuilt in %s" },
+  ["campaign.situation.rebuild_factory"] = {
+    fr = ", un bâtiment de l'usine reconstructible dans %s",
+    en = ", a factory building can be rebuilt in %s",
+  },
+  ["campaign.situation.assault"] = {
+    fr = ", colonne d'assaut du camp %s au départ de %s dans %s",
+    en = ", %s assault convoy leaves %s in %s",
+  },
   ["campaign.situation.objectives"] = { fr = "Objectifs :", en = "Objectives:" },
   ["campaign.objective.capture"] = { fr = "- prendre %s", en = "- capture %s" },
   ["campaign.objective.destroy"] = { fr = "- détruire %s", en = "- destroy %s" },
@@ -2075,6 +2088,27 @@ veaf.i18nCatalog = {
   ["campaign.convoy_sent_enemy"] = {
     fr = "Une colonne ennemie quitte %s en direction de %s.",
     en = "An enemy column is leaving %s towards %s.",
+  },
+  ["campaign.convoys_on_road"] = {
+    fr = "colonnes ennemies signalées en route.",
+    en = "enemy columns reported on the road.",
+  },
+  ["campaign.convoy_on_road"] = {
+    fr = "\n- %s, de %s vers %s",
+    en = "\n- %s, from %s to %s",
+  },
+  ["campaign.convoy_kind.assault"] = { fr = "assaut", en = "assault" },
+  ["campaign.convoy_kind.supply"] = { fr = "ravitaillement", en = "supply" },
+  ["campaign.convoy_distance_left"] = { fr = ", à %d km", en = ", %d km out" },
+  ["campaign.convoy_position"] = { fr = "\n  position : %s", en = "\n  position: %s" },
+  ["campaign.convoy_bullseye"] = { fr = "%03d pour %d km /%d nm du bullseye, ", en = "%03d for %dkm /%dnm from the bullseye, " },
+  ["campaign.convoy_time_left"] = {
+    fr = "\n  repérée par survol, encore %d min",
+    en = "\n  spotted by overflight, %d more min",
+  },
+  ["campaign.convoy_close_in"] = {
+    fr = "Une colonne ennemie est à %d km de %s.",
+    en = "An enemy column is %d km from %s.",
   },
   ["campaign.supply_sent_own"] = {
     fr = "Un convoi de ravitaillement quitte %s pour %s.",
@@ -2223,6 +2257,14 @@ veaf.i18nCatalog = {
     fr = "Renseignement : la garnison de %s est connue (%s). Détail : Campagne > Renseignement.",
     en = "Intelligence: %s's garrison is known (%s). Details: Campaign > Intel.",
   },
+  ["campaign.intel.detected"] = {
+    fr = "Renseignement : les unités de %s sont repérées (%s), chacune à sa position sur la carte du site.",
+    en = "Intelligence: %s's units are spotted (%s), each where it stands on the website map.",
+  },
+  ["campaign.intel.convoy_detected"] = {
+    fr = "Renseignement : colonne ennemie de %s vers %s : ses véhicules sont repérés (%s), chacun à sa position sur la carte du site.",
+    en = "Intelligence: enemy column from %s to %s: its vehicles are spotted (%s), each where it stands on the website map.",
+  },
   ["campaign.intel.by_overflight"] = { fr = "survol", en = "overflight" },
   ["campaign.intel.by_jtac"] = { fr = "drone JTAC", en = "JTAC drone" },
   ["campaign.intel.by_purchase"] = { fr = "renseignement acheté", en = "intel bought" },
@@ -2247,6 +2289,10 @@ veaf.i18nCatalog = {
     fr = "BARCAP : en station à %d km de %s, hors de portée de ses défenses (%d km mesurés), au départ de %s.",
     en = "BARCAP: on station %d km from %s, out of its air defence's reach (%d km measured), from %s.",
   },
+  ["campaign.friendly_cap"] = {
+    fr = "CAP amie en l'air : %d %s décollent de %s pour couvrir %s dans un rayon de %d km.",
+    en = "Friendly CAP up: %d %s take off from %s to cover %s within %d km.",
+  },
   ["campaign.shop.barcap_assumed"] = {
     fr = "BARCAP : en station à %d km de %s, hors de portée supposée de ses défenses (%d km estimés, zone non observée), au départ de %s.",
     en = "BARCAP: on station %d km from %s, out of its air defence's assumed reach (%d km estimated, zone not observed), from %s.",
@@ -2260,6 +2306,14 @@ veaf.i18nCatalog = {
     en = "Escort bought for %s: two fighters leave from %s. %d credits, balance %d",
   },
   ["campaign.shop.bought"] = { fr = "Acheté : %s (%s) pour %d crédits, solde %d", en = "Bought: %s (%s) for %d credits, balance %d" },
+  ["campaign.shop.refund_grounded"] = {
+    fr = "%s n'a pas pu décoller de %s : retiré, %d crédits rendus, solde %d",
+    en = "%s could not take off from %s: taken away, %d credits back, balance %d",
+  },
+  ["campaign.shop.refund_lost_at_start"] = {
+    fr = "%s perdu près de %s, avant de s'en éloigner : %d crédits rendus, solde %d",
+    en = "%s lost near %s before it got away: %d credits back, balance %d",
+  },
   ["campaign.shop.too_expensive"] = {
     fr = "%s coûte %d crédits, la coalition n'en a que %d.",
     en = "%s costs %d credits; the coalition has %d.",
@@ -2278,6 +2332,61 @@ veaf.i18nCatalog = {
   ["campaign.task.air"] = { fr = "Supériorité aérienne%.0s (%d cr.)", en = "Air superiority%.0s (%d cr.)" },
   ["campaign.task.posted"] = { fr = "Nouvelle tâche : %s", en = "New task: %s" },
   ["campaign.task.withdrawn"] = { fr = "Tâche retirée : %s", en = "Task withdrawn: %s" },
+  -- the game master's tasks (FEAT-CAMPAIGN-SITAC-GAME-MASTER 01 to 03)
+  ["campaign.task.defend"] = { fr = "Défendre %s (%d cr.)", en = "Defend %s (%d cr.)" },
+  ["campaign.task.free"] = { fr = "%s (%d cr.)", en = "%s (%d cr.)" },
+  ["campaign.task.cancelled"] = { fr = "Tâche annulée : %s", en = "Task cancelled: %s" },
+  ["campaign.gm_task.posted"] = { fr = "Tâche n°%d postée : %s", en = "Task #%d posted: %s" },
+  ["campaign.gm_task.closed_paid"] = { fr = "Tâche n°%d close, récompense versée", en = "Task #%d closed, reward paid" },
+  ["campaign.gm_task.closed_cancelled"] = { fr = "Tâche n°%d annulée", en = "Task #%d cancelled" },
+  ["campaign.gm_task.no_task"] = { fr = "Aucune tâche ouverte n°%d", en = "No open task #%d" },
+  ["campaign.gm_task.no_zone"] = { fr = "Zone inconnue : %s", en = "Unknown zone: %s" },
+  ["campaign.gm_task.zone_refused"] = {
+    fr = "Une tâche %s ne va pas sur %s (attack : zone ennemie, capture : neutre, resupply et defend : amie)",
+    en = "A %s task does not suit %s (attack: an enemy zone, capture: a neutral one, resupply and defend: ours)",
+  },
+  ["campaign.gm_task.no_group"] = { fr = "Aucun groupe trouvé : %s", en = "No group found: %s" },
+  ["campaign.gm_task.no_text"] = {
+    fr = "Une tâche libre a besoin de son texte, en dernier : _task free, text <votre texte>",
+    en = "A free task needs its text, last: _task free, text <your text>",
+  },
+  ["campaign.gm_task.no_raid"] = { fr = "Aucun raid ennemi en cours à intercepter", en = "No enemy raid under way to intercept" },
+  ["campaign.gm_task.bad_value"] = { fr = "Valeur incorrecte pour %s : %s", en = "Wrong value for %s: %s" },
+  ["campaign.gm_task.over"] = { fr = "La campagne est terminée", en = "The campaign is over" },
+  -- the website's actions (FEAT-CAMPAIGN-SITAC-GAME-MASTER 06)
+  ["campaign.website.action"] = { fr = "%s : %s", en = "%s: %s" },
+  ["campaign.website.refused_level"] = {
+    fr = "Votre rôle sur le site ne donne pas accès à cette commande",
+    en = "Your role on the website does not give this command",
+  },
+  ["campaign.website.refused_policy"] = {
+    fr = "Cette commande est réservée ou coupée dans cette mission",
+    en = "This command is reserved or turned off in this mission",
+  },
+  ["campaign.website.refused_unknown"] = { fr = "Commande inconnue", en = "Unknown command" },
+  ["campaign.website.refused_not_run"] = {
+    fr = "La commande n'a rien fait (paramètres ?)",
+    en = "The command did nothing (its parameters?)",
+  },
+  ["live.note.attack"] = { fr = "Attaque", en = "Attack" },
+  ["live.note.capture"] = { fr = "Capture", en = "Capture" },
+  ["live.note.resupply"] = { fr = "Ravitaillement", en = "Resupply" },
+  ["live.note.defend"] = { fr = "Défense", en = "Defend" },
+  ["live.note.free"] = { fr = "Note", en = "Note" },
+  ["campaign.website.refused_error"] = {
+    fr = "La commande a échoué dans la mission",
+    en = "The command failed in the mission",
+  },
+  ["campaign.gm_task.help"] = {
+    fr = "_task <kind>[, zone <nom>][, reward <crédits>][, minutes <durée>] : attack, capture, resupply, defend, air, intercept\n"
+      .. "_task free[, group <nom> | , nearest][, reward <crédits>], text <votre texte>\n"
+      .. "_task list\n"
+      .. "_task close, id <n>, paid | cancel",
+    en = "_task <kind>[, zone <name>][, reward <credits>][, minutes <duration>]: attack, capture, resupply, defend, air, intercept\n"
+      .. "_task free[, group <name> | , nearest][, reward <credits>], text <your text>\n"
+      .. "_task list\n"
+      .. "_task close, id <n>, paid | cancel",
+  },
   ["menu.campaign.credits"] = { fr = "Crédits", en = "Credits" },
   ["menu.campaign.earnings"] = { fr = "Mes gains", en = "My earnings" },
   ["menu.campaign.earnings_show"] = { fr = "Afficher", en = "Show" },
@@ -2361,8 +2470,8 @@ veaf.i18nCatalog = {
   },
   ["campaign.raid.sent"] = { fr = "Raid de bombardiers : départ de %s vers %s.", en = "Bomber raid: leaving %s for %s." },
   ["campaign.network.header"] = {
-    fr = "Ressources : %d points, production %d par heure. Réseau d'approvisionnement :",
-    en = "Resources: %d points, making %d an hour. Supply network:",
+    fr = "Ressources sol : %d points, production %d par heure. Ressources air : %d points, production %d par heure. Réseau d'approvisionnement :",
+    en = "Ground resources: %d points, making %d an hour. Air resources: %d points, making %d an hour. Supply network:",
   },
   ["campaign.network.zone"] = { fr = "- %s : %d min depuis %s", en = "- %s: %d min from %s" },
   ["campaign.network.cut"] = { fr = "- %s : coupée du réseau", en = "- %s: cut off" },
@@ -2456,8 +2565,8 @@ veaf.i18nCatalog = {
   ["menu.campaign.warehouse_unload"] = { fr = "Décharger l'armement", en = "Unload weapons" },
   ["menu.campaign.warehouse_cargo"] = { fr = "Armement à bord", en = "Cargo" },
   ["campaign.check.resources"] = {
-    fr = "ressources : bleu %d (+%d/h), rouge %d (+%d/h) ; dépensé bleu %d, rouge %d",
-    en = "resources: blue %d (+%d/h), red %d (+%d/h); spent blue %d, red %d",
+    fr = "ressources : bleu sol %d (+%d/h), air %d (+%d/h), rouge sol %d (+%d/h), air %d (+%d/h) ; dépensé bleu %d, rouge %d",
+    en = "resources: blue ground %d (+%d/h), air %d (+%d/h), red ground %d (+%d/h), air %d (+%d/h); spent blue %d, red %d",
   },
   ["campaign.check.resources_off"] = {
     fr = "ressources : non comptées (resources.enabled: false)",

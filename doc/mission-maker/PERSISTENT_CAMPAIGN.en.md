@@ -15,6 +15,7 @@
   A neutral zone is taken by holding the ground: ground units of a single side staying there for `capture_seconds` (120 s by default) — CTLD 2 troops or crate, a convoy, a `_spawn` group, a Combined Arms vehicle, a **landed** helicopter.
   Landed helicopters alone take `helicopter_capture_seconds` (600 s), and leave a token garrison: what a helicopter carries, `helicopter_garrison` soldiers (6) and no vehicle, whatever the zone's size class.
   The F10 map and the situation show the time left until the zone is taken.
+  The situation (*Campaign* → *Situation*) also gives the time left before a depot's buildings are rebuilt ("depot rebuilt in 23 min"), before a destroyed factory building can be rebuilt by a delivery, and before an assault convoy of the reader's own side leaves ("red assault convoy leaves Senaki in 6 min"; in French « colonne d'assaut du camp rouge »): the enemy's assaults stay unknown until their convoy is on the road.
   The new garrison appears at once.
   Its infantry holds one position, within `infantry_radius` (600 m) of the zone's centre, off the concrete and the buildings; armour and air defence keep the whole zone.
   A garrison already in the save keeps its positions: only a garrison drawn anew (a capture, a new draw) is placed this way.
@@ -28,9 +29,10 @@
   Every airfield of the campaign has its slots ready from the build, even those the players' side does not hold yet (see [Building the mission](#build)).
   The campaign alone decides who owns an airfield: DCS's own capture of an airbase by the units around it is turned off on every airfield of the map.
 - **The front moves on its own**: the enemy [counter-attacks](#front), reinforces its zones by helicopter, and sends CAP, strikes and [bombers](#bombers).
-- **The enemy pays for what it sends** with the [resources](#resources) its factories make: destroying its [factories](#zone-kinds) or cutting its [supply network](#network) grounds its CAP in the end.
+- **The enemy pays for what it sends** from [two stocks](#air-stock): its factories and depots pay for its ground forces, its airbases for everything that flies. Destroying its [factories](#zone-kinds) or cutting its [supply network](#network) weakens its troops; taking or destroying its airbases empties its sky. Short of aircraft, it [falls back](#concentration) on a single base.
 - **The map is tinted** by side, each zone holding the [territory](#territory) nearest to it, and the front reads between the two colours.
 - **Every announcement says who speaks**: "Blue command:" (or red) for what a side does or suffers, "Intelligence:" for what is learnt of the enemy — a convoy or a helicopter leaving, a raid inbound.
+- **An enemy column is recalled to the pilots who arrive**: a player taking a slot gets, for his group only, the enemy columns already reported to his side and still on the road, with their distance to their target. A reported assault column that comes within `intel_close_km` (15 km) of its target is announced once to the side it attacks ("An enemy column is 14 km from Jisr al-Shughur."); the distance is measured every `convoy_report_seconds`, so the alert may come a little closer in.
 - **The F10 → Other → VEAF → Campaign menu** gives the situation, the credits, [my earnings](#my-earnings), the tasks, the intelligence and the shop; the "(admin)" commands come last.
 - **The game ends** when one side holds no zone left: a victory if it is the enemy, a defeat if it is us. A mission with [objectives](#objectives) is won by them only.
   Everyone is told, and the campaign starts afresh at the next load of the mission.
@@ -240,6 +242,22 @@ zones:
   - { name: Hama, at: { airfield: Hama }, size: airfield, side: red, medium_range_sam: true }
 ```
 
+### Point defence {#point-defence}
+
+Every garrison drawn for a red zone also gets one point defence launcher: a Tor M2 or a Pantsir S1 in the modern era, an SA-8 (Osa) in the cold war, nothing in WW2.
+Each launcher carries its own radar and fires alone.
+Before, only defence level 5 (an airfield) could draw a Tor or a Pantsir: the outposts of the front, at defence 3, had only Strelas, Shilkas and HQ-7s, and Rex found "no Tor M2 nor Pantsir" (2026-12-12).
+`garrison.point_defense` sets how many per side, `{ red: 1, blue: 0 }` by default; a number alone applies to both sides.
+Blue draws a Roland.
+A declared garrison (`garrison_list`) and the token garrison of a side whose reserve is empty get none.
+The launcher costs the side like any air defence unit of the garrison.
+
+```yaml
+dynamic:
+  garrison:
+    point_defense: { red: 2, blue: 1 }
+```
+
 ## The mission's objectives {#objectives}
 
 A persistent mission can have objectives besides its zones.
@@ -348,6 +366,7 @@ economy:
 - Every mission must hold at least one enemy factory: `campaign validate` refuses a sector without one, because the players must have a factory to destroy.
 - `resources.start` and `resources.background_per_hour` also take a number per side: `{ blue: 800, red: 300 }`. The players' side keeps what the campaign declares.
 - `campaign next` prints the computed economy, and the MCP action returns it in its `economy` field.
+- The [air stock](#air-stock) is not carried from one mission to the next: the runtime computes its start and follows the bases as they change hands. `campaign next` only says how many airbases the enemy holds at the start and what they make (`airbases`, `air_per_hour` in the `economy` field).
 
 ## The save {#save}
 
@@ -415,10 +434,13 @@ The mission never reads this block back: it is computed again at every save.
 ```lua
 sitac = {
   theatre = "Syria", campaign = "Bouclier de l'Oronte", updated = 5432.1, -- simulation time, in seconds
+  started = 1765648800, -- the real time the mission started
   player_side = "blue",
   zones = {
     { name = "Minakh", waypoint = 3, kind = "airfield", lat = 36.52, lon = 37.04, owner = "blue",
-      garrison = { alive = 9, total = 12 }, awake = true },
+      garrison = { alive = 9, total = 12 }, awake = true,
+      weather = { qnh_hpa = 1016, qnh_inhg = 30.00, qfe_hpa = 1003, qfe_inhg = 29.62, temperature_c = 15,
+        wind_from_true = 90, wind_from_mag = 85, wind_kt = 15, wind_mps = 8, calm = false } },
     { name = "Tal Rifaat", kind = "outpost", lat = 36.47, lon = 37.10, owner = "neutral",
       capture = { side = "blue", seconds = 42 }, awake = false },
     { name = "Kafr Naya", kind = "factory", lat = 36.41, lon = 37.02, owner = "red",
@@ -432,7 +454,8 @@ sitac = {
   convoys = { { side = "blue", from = "Minakh", to = "Tal Rifaat", units = 4, group = "convoy 1" } },
   sides = { blue = { credits = 1915, resources = 600 }, red = { resources = 250 } },
   players = {
-    { coalition = "blue", unitType = "A-10C_2", playerName = "Zip", latitude = 36.50, longitude = 37.01, altitude = 3048 },
+    { coalition = "blue", unitType = "A-10C_2", playerName = "Zip", latitude = 36.50, longitude = 37.01, altitude = 3048,
+      callsign = "Enfield11", spawnedAt = 1260 },
   },
   playerStats = {
     Zip = { Points = 420, Air = 1, SAM = 2, ["Ground Units"] = 7, Infantry = 3, Helo = 0, Structure = 1, Deaths = 1,
@@ -454,26 +477,52 @@ sitac = {
     { name = "Overlord", alive = false },
   },
   bullseye = { blue = { latitude = 36.5, longitude = 37.2 }, red = { latitude = 35.9, longitude = 37.3 } },
+  losses = {
+    { side = "red", kind = "garrison", type = "T-72B", role = "heavy_armor", group = "Kafr Naya garrison", lat = 36.41,
+      lon = 37.03, mgrs = "37S BV 12345 67890", zone = "Kafr Naya", at = 4810.5, time = 1765648800, by = "Zip",
+      detected = true },
+  },
+  impacts = {
+    { lat = 36.43, lon = 37.05, mgrs = "37S BV 12345 67890", altitude = 312, elevation = 310, at = 4805.2,
+      time = 1765648795, firedAt = 4771.0, type = "AGM_88", name = "AGM-88C HARM", category = "missile", shooter = "Zip",
+      shooterType = "F-16C_50", side = "blue", count = 1, target = { type = "Kub 1S91 str", side = "red" } },
+  },
 }
 ```
 
 - `zones` follows the order of `campaign.yaml`; `kind` is `airfield`, `outpost`, `factory` or `depot`; `lat`/`lon` are the zone's centre, in decimal degrees.
 - `garrison` gives only the **counts** of units alive and in total, never their type: the composition stays hidden until the zone is reconnoitred, and the map is public. A neutral zone has none.
 - `capture` is there only during a capture; `structures`, only for a factory or a depot that has buildings.
+- `started` is the real time (seconds since 1970, UTC) the mission started: a new value means the mission restarted, and the website then clears the controller's contact cards. Absent when the scripting environment has no `os`.
+- The **running timers** give the mission time they end at, in seconds, on the same clock as `updated` (a countdown is that time minus `updated`, minus the time since the block was read); each is absent when it does not run:
+  `capture_ends`, the zone taken if the side holding it alone stays;
+  `rebuilt_at` with `rebuild_kind`: `depot`, its buildings rebuilt by themselves (`network.depot_rebuild_seconds`), or `factory`, the first destroyed building a delivery may rebuild (`factory.rebuild_seconds`);
+  `assaults`, each assault convoy announced on the zone, `{ side, from, at }`, `at` when it leaves: only its side may know it;
+  `bans`, each kind of sortie a side gave up sending to the zone after its failures, `{ kind, side, ends }` (`kind` is `convoy`, `helicopter` or `cap`, the [friendly CAP](#friendly-cap)): the game master's.
 - `awake` is false for a sleeping zone.
 - `wake_reason` says why the zone is kept awake: `always` (a front zone, or the target of a sortie), `player` (an enemy player comes near), `ai` (an enemy aircraft or vehicle comes near), `friendly` (a player of its own side has landed on it or comes in low and slow). Absent when nothing calls for it. A sleeping zone may have one: it waits for a place among the awake zones (`max_awake_zones`). The bot gives it to the game master's view only.
+- `weather` exists on an airfield only (a zone whose airbase has a runway; not a FARP, not a town): the weather the ATIS gives at the airbase's reference point, computed again at each write of the block, rounded the way the ATIS prints it. `qnh_hpa` and `qfe_hpa` are whole hPa, `qnh_inhg` and `qfe_inhg` inHg to two decimals. `temperature_c` is whole °C, read at sea level like the QNH: it is the ATIS's, not the ground's. The wind is the surface wind, 10 m above the ground: `wind_from_true` and `wind_from_mag` are the direction it blows **from**, in true and magnetic degrees (the ATIS gives the magnetic one), `wind_kt` its speed in whole knots, `wind_mps` in whole m/s; `calm` is true when the ATIS says "calm" (0.5 m/s or less). `runway` is the runway in service as the ATIS recommends it ("09"), computed on the same wind as the ATIS, calm wind included; absent when the ATIS gives none. `clouds` gives the clouds as the ATIS does: `coverage` (`FEW`, `SCT`, `BKN`, `OVC`) and `base_ft` (feet **above the ground**, rounded to 500 ft, like the ATIS's cloud line); `{ coverage = "CAVOK" }` when the ATIS says CAVOK; absent with no clouds.
+- `weather` (on the block itself, not on a zone) carries the mission's weather, the website weather panel's one source: what the ATIS would give at a point at **sea level**, rounded as an airfield's weather is. `qnh_hpa`, `qnh_inhg`, `temperature_c`, `wind_from_true`, `wind_from_mag`, `wind_kt`, `wind_mps` and `calm` as for an airfield (the wind 10 m above the sea); `visibility_m` (rounded as the ATIS does, `10000` meaning 10 km or more); `clouds`, with `coverage` (`FEW`, `SCT`, `BKN`, `OVC`) and `base_ft` (feet **above sea level**, rounded to 500 ft), or `{ coverage = "CAVOK" }` when the ATIS would say CAVOK, absent with no clouds. A DCS cloud preset keeps its coverage (the mission's density is then 0, which the bot cannot read), and its base is read inside the preset's range, as the Mission Editor keeps it.
 - `front` is the **front line** as the F10 map draws it: a list of segments, each `{ { lat, lon }, { lat, lon } }`, the edges between the cells of zones of different owners. It is empty when one side holds every zone.
 - `territory` gives each zone's **cell** (the tinted territory of the F10 map): `zone`, `owner` and `polygon`, a list of `{ lat, lon }` points (Leaflet's order). The cells come from the same computation as the front; their outer edge is the box around the zones, widened by `territory.margin`.
 - `convoys` lists the convoys still on the road, assault and supply alike (without saying which); `units` counts their vehicles alive; `group` is the convoy's group name, the same as the `group` of its vehicles in `units`. The website uses it to place each convoy's truck at its lead vehicle, even when two convoys of one side head for the same zone.
 - `player_side` says which side is the players' (`"blue"` or `"red"`, the `player_side` of `campaign.yaml`): the bot and the website use it to choose the stock, the units and the supply they show the public; when it is absent they take blue.
-- `sides` gives the players' side's credits and each side's resources, when they are counted.
-- `units` lists the units the map can place: `{ side, kind, type, role, group, lat, lon, mgrs, zone, detected }`, plus `route` on the first vehicle of each convoy.
-  `kind` is `garrison` (a living unit of the garrison of a zone held by a side, at its **current** position in the world when its zone is awake; at its recorded point when the zone sleeps or the unit is not in the world yet; a neutral zone has none) or `convoy` (a vehicle of a convoy under way; `zone` is its destination, `route` the two ends of the axis the F10 map draws, as `[lat, lon]` pairs). No aircraft.
+- `sides` gives the players' side's credits and each side's resources, when they are counted: `resources` the ground stock, `air` the [air stock](#air-stock), and `priority_base` the base the side [concentrates](#concentration) on, while it does.
+- `units` lists the units the map can place: `{ side, kind, type, role, group, lat, lon, mgrs, zone, detected, heading, speed }`, `elevation` on a ground unit, plus `route` on the first vehicle of each convoy and `threat` on an air defence unit.
+  `kind` is `garrison` (a living unit of the garrison of a zone held by a side, at its **current** position in the world when its zone is awake; at its recorded point when the zone sleeps or the unit is not in the world yet; a neutral zone has none) or `convoy` (a vehicle of a convoy under way; `zone` is its destination, `route` the two ends of the axis the F10 map draws, as `[lat, lon]` pairs) or `aircraft` (an enemy AI aircraft in flight, [below](#sitac-aircraft)).
+  A destroyed unit is no longer there: it moves to `losses` ([below](#sitac-losses)).
   `role` is the unit's family, which the website's map draws as an icon: `sam` (any piece of a surface-to-air missile system: launcher, radar, command post, and the MANPADS soldier), `aaa` (anti-aircraft artillery), `heavy_armor` (tanks), `light_vehicle` (light armour, armed vehicle, truck, car), `infantry` (soldiers) or `other` (artillery, early-warning radar, train, unknown type). The mission reads it from the type's DCS attributes: a new type is classified with nothing to update.
-  `detected` is true for the players' side; for the other side it is the zone's reveal at the time of the save (garrison) or whether the players were told of the convoy. The file is not public: the bot filters by access level.
+  `detected` is true for the players' side; for the other side it is the zone's reveal at the time of the save (garrison) or a convoy [detected](#convoy-intel) by an overflight; an enemy unit a radar of the players' side sees is detected too. The file is not public: the bot filters by access level.
+  `heading` is where the unit points, in degrees from the **true** north (0 to 360), and `speed` its ground speed in m/s: a unit at its recorded point (a sleeping zone) stands still, `speed = 0`, facing the way it was placed.
+  The mission turns the map's heading into a true one: the DCS map's north is off the true north by a degree or two over a theatre, which a web map would draw as a skewed vector.
+  `threat` is an air defence unit's engagement range in metres (role `sam` or `aaa`): the longest maximum range of the missiles its type carries (`getAmmo`, `rangeMaxAltMax`), read once on a live unit of that type; a gun-only unit gets 3 000 m (`veafCampaign.GUN_THREAT`, an estimation: DCS gives a shell no range).
+  A radar, a command post, and a launcher whose type no unit was read awake of during the mission carry no `threat`.
 - `mgrs`, on every unit and every entry of `zones`, is the string DCS computes with `coord.LLtoMGRS` to 1 m (grid zone, 100 km square, then easting and northing as 5 + 5 digits), for example `37S BV 12345 67890`: the site displays it without converting anything.
+- `elevation` is the terrain elevation, in whole metres above sea level, as DCS gives it (`land.getHeight`) and the F10 map shows it under the cursor. It is on every zone (at its centre, read once per mission: a zone does not move), on every unit that is not an aircraft, on every loss (where the wreck lies) and on every ejected pilot (under him, besides his `altitude`).
+  An aircraft has no `elevation`: it has its `altitude`, in metres above sea level, and its [`pressure_altitude`](#sitac-aircraft). The live feed carries `elevation` with the ground units it moves.
+  For any other point of the map, the website asks the bot for the terrain elevation, which the bot reads in DCS (route `/campaign/point` of the `campaign` plugin).
 - `supply` gives, **per side** (`blue`, `red`), the supply network: `{ stock, per_hour, factories, routes, deliveries }`.
-  `stock` and `per_hour` are the resource points and the production per hour; `sides[side].resources` stays as it is for the other readers.
+  `stock` and `per_hour` are the ground stock's points and its production per hour, `air_stock` and `air_per_hour` the air stock's; `sides[side].resources` stays as it is for the other readers.
   `factories` lists the side's factories: `{ zone, standing, total }` (buildings standing and total).
   `routes` gives, for each zone of the side, `{ zone, source, kind, delay }`: the zone that supplies it, its kind (`factory` or `depot`) and the delay in **seconds**; a zone no source reaches is `{ zone, cut_off = true }`, with no source.
   `deliveries` lists what is on its way: `{ zone, source, how, phase, eta, cost, route }`.
@@ -483,16 +532,126 @@ sitac = {
   `route` is the path, as `[lat, lon]` pairs: a convoy on the road follows the same axis as its entry in `units`; a helicopter, the line from its exact take-off point to its landing spot in the zone it supplies; a staged convoy, the point where it stands; a delivery waiting for calm or for its delay, the line from its source to the zone (one point for a zone that supplies itself).
   The lists have **no hole**, so that they stay lists once the bot converts them to JSON.
 
+#### An enemy aircraft {#sitac-aircraft}
+
+The `units` list also carries the enemy side's AI aircraft and helicopters **in flight**, whatever spawned them (campaign CAP, raid, bomber, QRA, Mission Editor group).
+Left out: an aircraft on the ground, a group not activated yet, a unit with a human pilot (the `players` list has it), and an AWACS or tanker of the SUPPORT module (the `support` list has it).
+The friendly AI aircraft are not listed.
+
+| Field | Type | Unit, values |
+|---|---|---|
+| `side` | string | the enemy side: `"red"` when the players fly blue, `"blue"` when they fly red |
+| `kind` | string | always `"aircraft"` |
+| `type` | string | the DCS type, e.g. `"MiG-29A"` |
+| `role` | string | the family, from the type's DCS attributes, first match in this order: `awacs`, `tanker`, `uav`, `helicopter`, `bomber`, `attack`, `fighter`, `transport`, `other` |
+| `group` | string | the DCS group's name |
+| `lat`, `lon` | number | degrees (WGS 84) |
+| `mgrs` | string | as for any unit, e.g. `"37S BV 12345 67890"` |
+| `altitude` | number | metres above sea level |
+| `pressure_altitude` | number | the pressure altitude, in whole metres: what an altimeter set to 1013.25 hPa reads, hence the flight level. The mission works it out from the pressure DCS gives where the aircraft flies: the pressure and the temperature of the day both count. Absent when DCS gives no pressure |
+| `heading` | number | degrees from the true north, 0 to 360, the players' aircraft's field in the live feed |
+| `speed` | number | ground speed in m/s (the climb left out), the players' aircraft's field in the live feed |
+| `detected` | boolean | true when a radar of the players' side sees it now, directly or by datalink |
+| `name` | string | the DCS unit's name: **live feed only**, as for the ground units |
+
+There is no `zone` and no `route`.
+`detected` comes from `Controller:getDetectedTargets(Controller.Detection.RADAR, Controller.Detection.DLINK)`, asked once of each group of the players' side that holds a working radar: an AWACS, an EWR, a SAM's search or tracking radar, a warship, an AI fighter or helicopter with a radar.
+The mission reads which types carry a radar from DCS (`Unit:hasSensors`, or the attributes `AWACS`, `EWR`, `SAM SR`, `SAM TR` when DCS cannot say), never from a list of types.
+An aircraft's radar counts in the air only, and a human pilot's never: DCS gives no access to what it sees. Visual and optical detection do not count either: they are not on a controller's screen.
+A pass of these radars stands for 10 s (`veafCampaign.DETECTION_SECONDS`) and nothing sticks: an aircraft no radar sees any more is `false` at the next pass.
+Without any radar of the players' side alive, every enemy aircraft is `detected = false`.
+A radar switched off sees nothing: a SAM Skynet IADS keeps dark until it is cued, or a SAM in alarm state green, marks no aircraft.
+Even switched on, a SAM radar may report nothing: measured on 2026-12-12, a Patriot search radar alone, then with its command post, reported no fighter 100 km away for 5 min, when an EWR in the same place saw it.
+In a campaign, a blue SAM may therefore add nothing to what the pilot sees; with no blue EWR (Northern Syria), the map shows no enemy aircraft once the AWACS is down.
+
+Which view sees it, as the bot will filter it: the **game master** (`full`) sees every enemy aircraft; the **pilot** (`advanced`) and the controller see only those with `detected = true`, with their `altitude`, `pressure_altitude`, `heading` and `speed`; the **public** view carries no `units`.
+
+#### A destroyed unit {#sitac-losses}
+
+The `losses` list carries the destroyed units, which the website's map draws in grey on the "Pertes" layer.
+It has the same fields as a unit of `units` (`side`, `kind`, `type`, `role`, `group`, `lat`, `lon`, `mgrs`, `elevation`, `zone`, `detected`), plus:
+
+| Field | Type | Unit, values |
+|---|---|---|
+| `at` | number | the simulation time of the loss, in seconds; absent when the mission does not know it |
+| `time` | number | the real time of the loss, in seconds since 1970 (UTC), for the site's timeline; absent when the DCS scripting environment gives no `os` |
+| `by` | string | the name of the player who destroyed it, or `"ai"` for an AI; absent when no kill event said so |
+
+`kind` says where the wreck comes from, and how long it stays:
+
+- `garrison`: a dead unit of a zone's garrison, where its wreck is (at its recorded place when the mission did not learn it). It stays from one mission to the next, as the death the save records, and leaves the list when a delivery brings it back: the unit takes its colour back on the map. A loss of an earlier mission has neither `at` nor `by`, but keeps its `time`: the save writes it in the unit's record (`diedAt`).
+  A zone that loses its whole garrison turns neutral and forgets its units: its wrecks then stay until the end of the running mission.
+- `convoy`: a destroyed convoy vehicle; `zone` is the convoy's destination.
+- `aircraft`: an enemy side AI aircraft or helicopter shot down, with no `zone`. As in `units`, a human's aircraft, an AWACS or a tanker of the SUPPORT module, and the players' side aircraft are not there.
+
+A convoy or aircraft wreck stays only until the end of the running mission: the save does not keep it, so that the map does not fill with grey over the evenings.
+
+`detected` is true for a loss of the players' side.
+For a loss of the enemy side, it is true when its zone is **detected** at the time of the save (a wreck shows where the living unit would have shown: a zone that is only informed shows none), or when a player of the players' side destroyed it: they know what they hit.
+It is also true for a convoy vehicle the players' side was detecting when it died, by a low pass or by a radar: it stays true until the end of the mission, even after the ten minutes of the low pass.
+It is false otherwise, for example an enemy unit an AI destroyed in a zone the players do not see.
+
+Which view sees it, as the bot filters it: the **game master** (`full`) sees every loss; the **pilot** (`advanced`) sees only those with `detected = true`; the **public** view carries no `losses`.
+
+#### An impact {#sitac-impacts}
+
+The `impacts` list carries where the missiles, bombs and rocket salvos of the running mission ended: the website's map draws them on the "Impacts" layer, for the game master only.
+A weapon ends when DCS no longer has it: it hit something, reached the ground, or destroyed itself in the air.
+
+| Field | Type | Unit, values |
+|---|---|---|
+| `lat`, `lon`, `mgrs` | number, string | the place: where the weapon was last seen, or where it was when it hit |
+| `altitude` | number | metres above sea level; above `elevation` for a weapon that ended in the air |
+| `elevation` | number | the terrain elevation at that place, in metres |
+| `at` | number | the simulation time the mission saw the weapon gone, in seconds |
+| `time` | number | the real time of the impact, in seconds since 1970 (UTC); absent when the DCS scripting environment gives no `os` |
+| `firedAt` | number | the simulation time of the shot, in seconds; absent for an [unknown weapon](#unknown-weapons) |
+| `type` | string | the weapon's DCS type (`AGM_88`); absent for an unknown weapon |
+| `name` | string | its display name (`AGM-88C HARM`); absent when DCS gives none |
+| `category` | string | `missile`, `bomb`, `rocket`, or `unknown` for an unknown weapon |
+| `shooter` | string | the name of the player who fired, else the name of the unit |
+| `shooterType` | string | the shooter's type (`F-16C_50`) |
+| `side` | string | the shooter's side, `blue` or `red` |
+| `count` | number | the rockets of a salvo; 1 for any other weapon |
+| `target` | table | what the weapon hit, when DCS said so (`S_EVENT_HIT`): `type`, `side`, and `player` for a human's aircraft; absent otherwise |
+
+What the mission follows:
+
+- Missiles, bombs and rockets. Shells, gun bursts and torpedoes are left out. Cluster submunitions are not followed: only the dispenser shows, and it keeps the first target they hit.
+- The rockets one aircraft fires less than `shots.salvo_seconds` (1 s) apart are one salvo: one weapon, the first rocket, with their `count`. A pod of 19 rockets is one impact.
+- The mission looks at the weapons in flight every `shots.poll_seconds` (1 s). A weapon that hit nothing ends where it was last seen, up to one look before its end: a fast missile can end some hundred metres further.
+- At most `shots.max_in_flight` (100) weapons are followed at once: a new one beyond that is not followed. At most `shots.max_impacts` (300) impacts are kept, the latest.
+- The impacts stay until the end of the running mission, never from one mission to the next, like the convoy and aircraft wrecks. They are recorded with or without the [real time](#realtime).
+
+Which view sees it, as the bot filters it: the **game master** (`full`) only; the pilot's and the public views carry no `impacts`.
+
+##### An unknown weapon {#unknown-weapons}
+
+A pilot can fire a weapon of a mod the server does not have, an AGM-88F for example.
+DCS then does not tell the server about the shot: the mission cannot follow the weapon, and the map does not show it in flight.
+DCS only tells of the hits, without saying which weapon made them.
+The mission records them as an impact of category `unknown`, at the place of the target hit.
+
+- The hits of one shooter less than 2 s and 150 m apart are one impact.
+- An unknown weapon that hits nothing leaves no impact: DCS says nothing of it.
+- DCS also leaves out the weapon of some hits of a player's stock weapons: a missile, submunitions, the shells of their gun. The mission gives them to the missile or the bomb it follows, and leaves out those of the gun.
+- A hit with no shooter, or whose shooter is of no side (an explosion nearby), and a collision give no impact. The mission takes a shooter less than 100 m from what it hits for a collision.
+- An unknown weapon that hits while its shooter fires their gun, or less than 5 s after, passes for shells: it leaves no impact.
+- An unknown weapon that hits less than 2 km from a bomb of the same shooter, within the next 30 s, passes for that bomb's submunitions. It does not when DCS named what the bomb hit.
+- Beyond `shots.max_in_flight` weapons in flight, the mission follows no new one: a hit DCS does not name is then an unknown weapon's, even for a stock weapon.
+
 The next five lists use the **field names of Foothold's save**, so that the sitac shows them as it shows Foothold's.
 They are as fresh as the save: one every `save_seconds` (60 s) of simulation, and none while the server is paused.
 
-- `players`: each player in a slot, both sides, with his side, aircraft and position (`altitude` in metres).
+- `players`: each player in a slot, both sides, with his side, aircraft and position (`altitude` in metres), and his [`pressure_altitude`](#sitac-aircraft).
+  `callsign` is his slot's callsign as DCS gives it (`Unit.getCallsign`, "Enfield11"), absent when DCS gives none.
+  `spawnedAt` is the mission time, in whole seconds, of his birth in that aircraft: a respawn in the same slot gives a new one. The website's contact card belongs to the pair "player + spawn". When the script did not see his birth, it is the time it first saw him.
 - `playerStats`: the ranking, by pilot name. `Points` is the total of the credits he earned; `Air`, `Helo`, `SAM` (all the ground-based air defence), `Ground Units`, `Infantry` and `Structure` count what he destroyed; `Deaths` his deaths, `Warehouse delivery` his weapon deliveries.
   These figures are kept in the save and start from zero with the campaign. A capture is credited to no pilot: it does not show in the ranking.
   A pilot of the players' side is in it as soon as he takes a slot, at zero if he has earned nothing yet.
-- `ejectedPilots`: the players' side's pilots on the ground the CSAR waits to rescue, AI included; `lostCredits` gives the credits he carried, lost at the ejection (a rescue does not give them back). A pilot picked up leaves the list.
+- `ejectedPilots`: the players' side's pilots on the ground the CSAR waits to rescue, AI included; `lostCredits` gives the credits he carried, lost at the ejection (a rescue does not give them back); `elevation` the terrain elevation under him. A pilot picked up leaves the list.
 - `missions`: the [task board](#tasks), with the title the F10 menu gives; `description` gives an air superiority task's progress; `kind`, `zone` and `reward` on top of Foothold's.
-- `support`: the players' side's [AWACS and tankers](#support), where they fly, with their kind (`awacs`, `tanker_boom`, `tanker_basket`, `tanker_both`, `tanker`), their frequency in MHz and their TACAN; one destroyed has only its name and `alive = false`.
+- `support`: the players' side's [AWACS and tankers](#support), where they fly, with their kind (`awacs`, `tanker_boom`, `tanker_basket`, `tanker_both`, `tanker`), their frequency in MHz, their TACAN and their [`pressure_altitude`](#sitac-aircraft); one destroyed has only its name and `alive = false`.
   One in flight also carries `route`, its waypoints **as planned** in the editor (`latitude`, `longitude`, `altitude` in metres, `speed` in m/s), and `orbit` when a waypoint holds an Orbit task: `pattern` (`Race-Track` or `Circle`), `altitude`, `speed` and `points`, one point for a `Circle`, two for a `Race-Track` (the waypoint holding the task and the next one: DCS flies the leg between the two). This is the editor's plan, static: it follows neither the aircraft nor an orbit the support module moved. It is read once per aircraft, capped at 40 waypoints, and absent when the mission has none.
 - `bullseye`: the bullseye of each side the mission declares one for, `{ latitude, longitude }`; a side with none is absent.
 
@@ -504,16 +663,16 @@ The campaign map is a page of the website: <https://www.veaf.org/campaign>.
 The bot's `campaign` plugin reads `persistent.state` and `persistent.state.b` on the server, keeps the most recent one that is whole, and serves its `sitac` block to the website.
 The website refreshes the map every 30 seconds; it is as fresh as the save (see below).
 
-**Three levels, by website role.**
-The website takes the level from the user's highest campaign role; a visitor with no account, or no role, gets the public view.
+**Three levels, by the campaign's server.**
+The website takes the level from the campaign's DCS server, as in game: a campaign is private when its server has a password ([who is a pilot](persistent-campaign/site-map.en.md#who)).
 
-| Level | Website role | What is shown |
+| Level | Who | What is shown |
 |---|---|---|
-| Visitor | `ROLE_CAMPAIGN_MAP` (or none) | zones, front, territory, links, convoys, credits, players, support (tankers and AWACS, with their racetrack), and only the players' side resources |
-| Advanced pilot | `ROLE_CAMPAIGN_ADVANCED` | also: the detected units (`units` with `detected`) and the supply network (`supply`) of the players' side |
-| Game master | `ROLE_CAMPAIGN_GAMEMASTER` | everything: undetected enemy units, and the resources and supply of both sides |
+| Visitor | everyone; on a private campaign, an account neither cadet nor member | zones, front, territory, links, convoys, credits, players, support (tankers and AWACS, with their racetrack), and only the players' side resources |
+| Pilot | a cadet or a member on a private campaign, any signed-in account on a public one, the controller (same view, with their tools, in a **Controller** profile) | also: the detected units (`units` with `detected`), their losses and the detected enemy losses (`losses`), and the supply network (`supply`) of the players' side |
+| Game master | `ROLE_CAMPAIGN_GAMEMASTER` | everything: undetected enemy units, every loss, and the resources and supply of both sides |
 
-The filter works twice: the bot gives `units` and `supply` only to the levels entitled to them, and the website removes again whatever the user's level does not allow, whatever the bot answered.
+The filter works twice: the bot gives `units`, `losses` and `supply` only to the levels entitled to them, and the website removes again whatever the user's level does not allow, whatever the bot answered.
 `player_side` tells the bot and the website which side to talk about in the public and advanced views.
 
 **On the map.**
@@ -522,25 +681,28 @@ The filter works twice: the bot gives `units` and `supply` only to the levels en
 - A button in the top bar enlarges the map in the same tab; the [map page](persistent-campaign/site-map.en.md) describes everything the pilot sees.
 - Base maps are Satellite, Plan, Relief and, depending on the block's theatre, Olympus; the layers (zones, convoys, players, support, and, for the levels that see them, units and supply) can be ticked.
   The browser remembers the base map and the unticked layers from one visit to the next.
-- A **profile** selector (Public, Advanced pilot, Game master) shows what a lower level sees, up to the user's real level.
-  The page always opens on Public, and the **Personnalisation** menu unticks capability by capability (units, supply, the other side's resources…).
+- A **profile** selector (Public, Pilot, Controller, Game master) shows what a lower level sees, up to the user's real level.
+  The page opens on Public (on Controller for a controller, on Game master for a game master), and the **Personnalisation** menu unticks capability by capability (units, supply, the other side's resources…).
   A profile grants nothing more: it only filters what the server sent.
-- At advanced pilot level, the **Ravitaillement** layer draws each delivery along its `route`, and the panel lists the routes with their delay, and the deliveries with their mode (`convoy`, `staged`, `helicopter`, `timer`), phase, cost and time left: these are the `supply` fields described above, and the rules of the [network](#network) (static convoy visible for `network.staging_seconds`, a factory building rebuilt after at least `factory.rebuild_seconds`, an attacked zone not supplied).
+  The bot does not know the Controller profile: it gives the controller the `advanced` view, as it does the pilot.
+- At pilot level, the **Ravitaillement** layer draws each delivery along its `route`, and the panel lists the routes with their delay, and the deliveries with their mode (`convoy`, `staged`, `helicopter`, `timer`), phase, cost and time left: these are the `supply` fields described above, and the rules of the [network](#network) (static convoy visible for `network.staging_seconds`, a factory building rebuilt after at least `factory.rebuild_seconds`, an attacked zone not supplied).
 
 **For the website administrator.**
-A campaign role is given by hand (Administration, Users) or from Discord: in Administration, Discord roles, one row per Discord role id, mapped to one of the three campaign roles.
+A campaign role is given by hand (Administration, Users) or from Discord: in Administration, Discord roles, a row maps a Discord role id to a site role. One Discord role can have several rows, so give several site roles; only the exact duplicate is refused.
 The roles are then granted or removed at login and every hour, from the member's roles on the VEAF Discord server; a linked Discord account is required.
 On the server side, the `VEAF-Servers` Caddyfile lets through to the bot, from the website's address only, `/serverapi/campaign/list`, `/serverapi/campaign/sitac` and `/serverapi/campaign/live` as GET, and `/serverapi/campaign/live/lease` as POST.
-The last two serve the [game master's real time](#realtime).
+The last two serve [real time](#realtime).
 
-### The game master's real time {#realtime}
+### Real time {#realtime}
 
 The save is written again only every `save_seconds` (60 s): refreshing the map faster shows nothing new.
 To follow the aircraft closely, the mission also sends positions straight to the bot, but only on demand.
 
-- The bot's `campaign` plugin opens a **lease** by calling `veafCampaign.realtimeLease(seconds)` in the mission: 60 s by default, 300 s at most.
-  The website renews the lease while a game master keeps the "Temps réel" (real-time) switch on; with no renewal, the mission stops by itself when the lease runs out.
-- During the lease, the mission sends the bot the players' aircraft every `realtime.players_seconds` (1 s): position, heading, altitude and speed.
+- The bot's `campaign` plugin opens a **lease** by calling `veafLive.lease(seconds)` in the mission (the VMCT module that carries the live feed of [any mission](GUIDE.en.md#live-map), campaign or not): 60 s by default, 300 s at most.
+  The website renews the lease while a pilot, a controller or the game master keeps the "Temps réel" (real-time) switch on; with no renewal, the mission stops by itself when the lease runs out.
+  The website reads the positions once a second for everyone watching the same campaign, and forwards the lease to the bot once every 20 s: ten open browsers make as many reads as one.
+- During the lease, the mission sends the bot the players' aircraft every `realtime.players_seconds` (1 s): position, heading, altitude and speed; the enemy AI aircraft go with them, at the same rate, with their `detected` flag.
+- The missiles, bombs and rocket salvos in flight go with the players' aircraft, at the same rate (the message's `weapons`, below). The bot gives them all to the game master; to a pilot and a controller, it gives only those of their side.
 - It also sends the ground units every `realtime.ground_seconds` (3 s), in batches of `realtime.batch_units` (50) per tick, so that no tick walks every unit.
 - With no lease, the mission sends nothing. Without DCSServerBot, it sends nothing either and reports no error.
 - At each capture, the mission starts a save and, once the file is written, asks the bot to read it again (`campaignRefresh`): the zone changes colour on the map without waiting for the next read. This push goes out with or without a lease.
@@ -549,8 +711,9 @@ The messages sent to the bot, through `dcsbot.sendBotTable`:
 
 | `command` | Content |
 |---|---|
-| `campaignLivePlayers` | `time`, `players`: the shape of `players` in the `sitac` block (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`), plus `name` (the unit), `heading` (degrees from the map's north) and `speed` (m/s) |
-| `campaignLiveUnits` | `time`, `pass` (the pass number), `first` (rank of the batch's first unit in the pass), `count`, `total` (units in the pass), `last` (true on the batch that ends the pass), `units`: the shape of `units` in the `sitac` block, plus `name` |
+| `campaignLivePlayers` | `time`, `started` (when the mission run started, in real time), `side` (the players' side; absent outside a campaign, where both sides play), `players`: the shape of `players` in the `sitac` block (`coalition`, `unitType`, `playerName`, `latitude`, `longitude`, `altitude`, `pressure_altitude`), plus `name` (the unit), `heading` (degrees from the true north) and `speed` (ground speed, m/s), `callsign` and `spawnedAt` as in the block, and `objectId`, the aircraft's DCS object id, the one SRS gives its clients as `unitId`; a players' side aircraft also carries `fuel` (its internal fuel, a fraction of a full internal tank, above 1 with external tanks) and `weapons` (a list of `{ name, count, kind }`, `kind` one of `missile`, `rocket`, `bomb`, `torpedo`, guns left out; an empty list when it carries nothing), never an enemy one; `aircraft`: the enemy AI aircraft in flight, each [an enemy aircraft record](#sitac-aircraft) with its `name`; `weapons` (the message's own, not a player's): the missiles, bombs and rocket salvos in flight, each with `id` (the same through its flight), `latitude`, `longitude`, `altitude`, `heading` (degrees from the true north), `speed` (m/s), and `type`, `name`, `category`, `shooter`, `shooterType`, `side` and `count` as in [an impact](#sitac-impacts) |
+| `campaignLiveUnits` | `time`, `pass` (the pass number), `first` (rank of the batch's first unit in the pass), `count`, `total` (units in the pass), `last` (true on the batch that ends the pass), `units`: the shape of `units` in the `sitac` block, plus `name`; no aircraft (they go with `campaignLivePlayers`) |
+| `campaignLiveAirfields` | `time`, `airfields`: a list of `{ id, name, side }`, the side that holds each airfield; outside a campaign, also `bullseye`: each side's, in the shape of the `sitac` block. It is sent when the lease opens, at each renewal and each time an airfield changes hands |
 | `campaignRefresh` | `time`, `captures`: the list of `{ zone, side }` the save just written holds |
 
 ## Sleeping zones {#dormancy}
@@ -599,22 +762,25 @@ Its garrison comes group by group, about `wake_units_per_beat` (10) units per be
 
 ## Enemy air {#air}
 
-- **CAP**: the enemy keeps one CAP up per `air.cap_per_players` (2) players of the [opposition level](scripts/veafQraManager.en.md#opposition-level), over its front zone nearest our fighters.
+- **CAP**: the enemy keeps one CAP up per `air.cap_per_players` (1) players of the [opposition level](scripts/veafQraManager.en.md#opposition-level), over its front zone nearest our fighters.
   That level follows the **fighters** in the air: the players carrying a radar-guided air-to-air missile (the `air_to_air` follow, set by default when the mission follows nothing else). Helicopters and attack airplanes (A-10, Su-25, AV-8B…) do not count: when no fighter flies, no CAP takes off.
   Its patrol circle (40 km at most) stops 15 km short of our zones' air defence reach; when even a 5 km circle would be in their reach, it takes the next front zone, and does not fly when none suits: it does not throw itself at our SAMs.
   It engages our combat airplanes; a helicopter or an attack airplane it detects is engaged only on a draw of `air.cap_helicopter_chance` (25 %), made once per aircraft, as Foothold's `InvisibleA10` option.
+  Since 2026-12-13 it keeps one per fighter (one per two before): Foothold keeps two for one player, three for two. Its default CAP is a MiG-29S with four R-77, as Foothold's: on 2026-12-12 the CAP's MiG-29A fired only R-60s and R-73s before Rex's F-15E shot them down from 30 km.
   It also **goes for** a player it would engage who is out of its circle but within 30 km of it (`CAP_COMMIT_MARGIN`), and lets go when he leaves that distance; it does not follow him under the air defence of our zones. Before 2026-12-01 it engaged only what its own radar showed inside the circle (22 km over Hama), and a player at 40 km was never met. At most `air.max_flights` (6) flights are up at once, strikes and CAP together.
-- **Light sweeps**: with no fighter up, every minute a roll of `air.sweep_chance` (20 %) may send one light aeroplane (`air.<side>.sweep`: an L-39ZA with two R-60M by default; a Su-25 needs a loadout of the shipped list) after the nearest helicopter or attack airplane within 50 km of a zone of the enemy side, from its nearest usable airfield. It is paid from the side's stock like any sortie, and `air.sweep_cooldown_seconds` (1,800 s) must pass before the next one. It attacks that player's group only.
+- **Light sweeps**: with no fighter up, every minute a roll of `air.sweep_chance` (20 %) may send one light aeroplane (`air.<side>.sweep`: an L-39ZA with two R-60M by default; a Su-25 needs a loadout of the shipped list) after the nearest helicopter or attack airplane within 50 km of a zone of the enemy side, from its nearest usable airfield. It is paid from the side's [air stock](#air-stock) like any sortie, and `air.sweep_cooldown_seconds` (1,800 s) must pass before the next one. It attacks that player's group only.
 - **Strikes**: every `air.strike_seconds` (900 s), a CAS strike (on the zone with the most units) or a SEAD strike (on the one with the most air defence), in turn, on a zone bordering the enemy's territory.
   A CAS strike leaves out a zone under a measured air defence of 15 km or more (a Hawk, an SA-6), the zone's own or a neighbour's: that is the SEAD's job.
   A strike opens fire only on its zone's ground units (ROE open fire, not weapons free), even with air-to-air missiles on board: on 2026-11-22 a Su-25, weapons free, shot the AWACS down with its R-60M.
-- They **take off** from the nearest enemy airfield, hot on free stands (shelters first, open stands after; a large aircraft, bomber or transport, never in a shelter), or from the runway when there are not enough; no airfield, no sortie. So do the CAP, the BARCAP and the Hunter; the flights of a [bomber raid](#bombers) always take off from the runway.
+- They **take off** from the nearest enemy airfield, hot on free stands (shelters first, open stands after; a large aircraft, bomber or transport, never in a shelter), or from the runway when there are not enough; no airfield, no sortie. So do the CAP, the BARCAP and the Hunter; the flights of a [bomber raid](#bombers) take off from the runway, save a bomber that can taxi on no field in reach.
   Nothing takes off from an airfield within `takeoff_threat_range` (40 km) of an enemy air defence whose reach was measured (a Patriot would shoot the aircraft down while they climb); the reach DCS gives is the missile's against a high target, much longer than the range at which the SAM sees an aircraft taking off, hence this cap, an estimation to tune.
   No aeroplane of the AI leaves a field whose longest runway is shorter than `min_runway_length` (1,500 m), and one flight at a time leaves a field's runway: on 2026-11-17 fifteen aircraft sent from Taftanaz piled up on one spot of its strip and never took off.
   A flight still on the ground `takeoff_timeout` (600 s) after its spawn is taken away, its price back in the stock, and its field sends no aeroplane for `grounded_seconds` (3,600 s).
+  Nothing takes off from an airfield a player of the other side flies within 10 km of: on 2026-12-12 MiG-29s spawned under Rex's nose, over the field he was attacking. The nearest other field sends the flight, and none leaves when the side has no other.
   A **SEAD** flight takes off all the same: putting that defence out is its job, and what it destroys frees the field for the strikes.
   Otherwise the sortie leaves from another airfield, or does not leave, and `dcs.log` says so (`[CAMPAIGN DECISION] nothing of red takes off from [Senaki]: it is under the air defence of [Kobuleti]`).
   `air.max_flights` (6) flights in the air at most per side.
+- **Pilots' skill**: every aeroplane the campaign flies (the AI's CAP, strikes, raids, sweeps and Hunter, and the flights bought in the shop) has the skill `air.skill`, `Excellent` by default (`High` before 2026-12-13); DCS's values are `Average`, `Good`, `High`, `Excellent` and `Random`.
 - **Hunter**: a player flying a fighter on a kill streak (between 8 and 16 on the ground, or between 4 and 8 in the air, drawn once per life) then has a 10 % chance at every kill to have two enemy fighters scrambled at that player, whose side is told.
 
 Aircraft are declared by type and loadout **by the name** the Mission Editor gives it; the tools check both and turn them into pylons, so the mission needs no aircraft template.
@@ -623,7 +789,7 @@ Aircraft are declared by type and loadout **by the name** the Mission Editor giv
 dynamic:
   air:
     red:
-      cap:  { type: MiG-29A, loadout: "R-73*2,R-60M*2,R-27R*2", count: 2 }
+      cap:  { type: MiG-29S, loadout: "R-77*4,R-73*2,Fuel-1500", count: 2 }
       cas:  { type: Su-25, loadout: "FAB-250*4,UB-13*2,R-60M*2,Fuel*2", count: 2 }
       sead: { type: MiG-27K, loadout: "Kh-25MPU*2,R-60M*2,Fuel", count: 2 }
     blue:
@@ -631,7 +797,36 @@ dynamic:
 ```
 
 These are the defaults, made for the `MODERN` era: a campaign of another era declares its own.
+A `COLD_WAR` campaign keeps the MiG-29A with `R-73*2,R-60M*2,R-27R*2` for red's CAP on its own: the R-77 entered service in the 1990s.
 An unknown loadout is refused by `campaign validate`, with the list of the type's loadouts.
+
+## The friendly CAP {#friendly-cap}
+
+A side listed in `cap` keeps a CAP up on its own, without the [shop](#shop).
+By default, `cap: [red]`: only the enemy keeps one.
+For a campaign whose players fly blue, `cap: [red, blue]` adds the friendly CAP.
+The players' enemy keeps its CAP whatever the list says: it is sized on the players (see [the enemy air](#air)).
+
+- **When**: a friendly CAP takes off as soon as an enemy fighter is in the air: a CAP, a sweep, or an enemy player armed for air combat.
+  Only one flies at a time.
+  It is replaced when lost, as long as the side can pay for it.
+- **Where**: over our front zone nearest the enemy fighters, from our nearest airfield.
+  Its circle stops 15 km short of the enemy air defence's reach, as the enemy CAP's does.
+  It goes for an enemy fighter within 30 km of its circle.
+- **Who pays**: the side's [air stock](#air-stock), at the price of its aircraft (`air.<side>.cap`, two F-15C by default for blue).
+  The players' credits are not used.
+  A flight stuck on the ground is taken away, and its price goes back to the stock.
+- **The players are told** when it leaves: "Friendly CAP up: 2 F-15C take off from Kobuleti to cover Poti within 30 km."
+  It does not show on the web map yet.
+
+Three safeguards keep it from emptying the stock, as DCS's AI often loses its aircraft:
+
+- **A budget per hour**: a side's automatic sorties spend at most `resources.auto_share` (25%) of its air stock over a sliding hour; that stock counts an hour of its bases' production too, without which 25% of the 220 starting points would not pay a CAP of 60.
+  Beyond that, `dcs.log` says so once: `blue sends no CAP: its automatic sorties spent their 25% of the stock this hour`.
+- **The reserve**: as every sortie of the AI, it does not leave if the air stock would drop below `resources.reserve` (100).
+- **A back-off after failures**: a CAP shot down, or stuck on the ground, with no kill counts as a failure.
+  After `route_failures` (2) failures in a row over a zone, the side sends no CAP there for `route_failure_seconds` (3,600 s), and takes its next front zone if it has one.
+  A CAP that shot an aircraft down clears the count; a CAP back home with no loss counts for nothing.
 
 ## Credits and shop {#shop}
 
@@ -701,6 +896,12 @@ The SEAD leaves at once: it does not wait for a player's order (Foothold's "push
 
 Prices change in `economy.prices` (`jtac`, `illumination`, `smoke`, `intel`, `cap`, `barcap`, `capture`, `resupply`, `bomber` (escorted raid), `bomber_alone` (bomber alone), `cas`, `sead`, `escort`, `tanker`, the [zone upgrades](#upgrades) by their name, and `assault` for the assault order of F10 → Other → VEAF → Campaign → Assaults, 300).
 What the players buy is paid in credits, never from the [resources](#resources).
+The flight a purchase sends at once (a raid's bomber, the CAP, the strike), still on the ground `takeoff_timeout` (600 s) after its spawn, is taken away like the AI's: the purchase is refunded in credits, once, its raid ends with all its flights, and the side gets a message that says so ("Unescorted bomber raid could not take off from Hatay: taken away, 600 credits back").
+The escort, SEAD and BARCAP of an escorted raid leave afterwards: stuck on the ground, they are taken away the same way, with nothing back, since the bomber has left.
+The field sends no aeroplane for `grounded_seconds` (3,600 s), so that the next purchase does not get stuck at the same place.
+A bought helicopter (capture or resupply) lost before it got more than 5 km from its start (`veafCampaignOps.HELICOPTER_REFUND_RADIUS`) is refunded the same way, once; lost farther, shot down or not, it gives nothing back.
+On 2026-12-12 a bought capture UH-1H aborted 5 s after its take-off, no shot and no hit seen, and its 250 credits were lost.
+Every refused purchase is also written in `dcs.log` with its reason (`refused [capture] for [Bassel Al-Assad]: …`), and the line of a lost helicopter says what DCS still answers of it: whether its unit is still in the world, its life, in the air or on the ground, its distance from its start.
 
 ### Zone upgrades {#upgrades}
 
@@ -762,6 +963,7 @@ What the simulator does not play is written in `test/lua/campaign_sim.lua`: the 
 ## The task board {#tasks}
 
 F10 → Other → VEAF → Campaign → **Tasks**: `tasks.count` (3) tasks at once, drawn from the situation and filled up every `tasks.refresh_seconds` (300 s), each marked on our side's map.
+The same menu then lists the known [enemy convoys](#convoy-intel), which are not tasks.
 
 | Task | Done when | Reward |
 |---|---|---|
@@ -783,6 +985,26 @@ An enemy zone's garrison is **unknown** to the players ("strength unknown" on th
 
 A reconnoitred zone shows its strength on the map, and F10 → Other → VEAF → Campaign → **Intel** gives its composition, air defence first.
 `intel.hidden: false` shows every garrison to everyone.
+
+### Enemy convoys {#convoy-intel}
+
+An enemy convoy on the road is **informed** as soon as its departure is announced: its route is known, not its vehicles.
+
+It becomes **detected** when a player passes within `intel.convoy_range` (3,000 m) of one of its vehicles, less than `intel.overflight_altitude` (1,500 m) above the ground.
+All its vehicles then show on the website map, at their real position, for `intel.convoy_seconds` (600 s) after the last pass.
+A new pass starts that time again.
+The side gets one message, when the convoy becomes detected.
+The pass is judged on the aircraft's whole path, so a fast pass counts too.
+A player on the ground near the convoy counts as well, as in a zone's circle.
+
+A radar of the players' side also detects a convoy vehicle, for as long as it sees it.
+
+F10 → Other → VEAF → Campaign → **Tasks** lists the informed enemy convoys under the tasks: kind, departure, destination and distance left, as in the reminder an arriving pilot gets.
+For a detected convoy, it adds its vehicles by type, the position of the first one (bullseye and MGRS) and, after an overflight, the minutes left.
+They are not tasks: they bring no extra reward.
+
+With `intel.hidden: false`, an overflight does not detect convoys, and the menu gives only their reminder line, unless a radar sees a vehicle.
+A convoy on the road does not survive a mission restart, and neither does its detection.
 
 ## Factories and depots {#zone-kinds}
 
@@ -816,7 +1038,8 @@ To take a depot: destroy its buildings first, or it repairs its garrison itself;
 
 ## The AI's resources {#resources}
 
-Each side has **one stock of resource points** (`resources.start`, 1,000), saved with the campaign, and **everything the AI puts into play is paid from it** at the price of its units: the garrison of a captured zone, a reinforcement by the [network](#network), an assault convoy, a supply helicopter, a CAP, a strike, the Hunter, a [bomber raid](#bombers).
+Each side has **one stock of resource points** (`resources.start`, 1,000), saved with the campaign, and **everything the AI puts into play on the ground is paid from it** at the price of its units: the garrison of a captured zone, a reinforcement by the [network](#network), an assault convoy.
+What flies (a supply helicopter, a CAP, a strike, the Hunter, a [bomber raid](#bombers)) is paid from a second stock, the [air stock](#air-stock), which the airbases make.
 An empty stock sends nothing: a sortie leaves only if the stock stays above `resources.reserve` (100) once it is paid, so that the AI keeps what it needs to rebuild its zones.
 A captured zone its side cannot pay gets a token garrison, and so does a zone taken by helicopters alone.
 A [paid spawn](#paid-spawns) can take the stock below zero: the AI then pays for nothing, sortie nor reinforcement, until production brings it back up.
@@ -871,6 +1094,48 @@ These are starting values, to be tuned on a server: one factory pays for about o
 Credits stay the players': what they buy does not come out of the resources, and what survives of a purchase is added to them at the next load.
 `resources.enabled: false` makes the AI free and unlimited, as before.
 
+### The air stock {#air-stock}
+
+Since 2026-12-14, each side has **two stocks**:
+
+| Stock | What makes it | What it pays for |
+|---|---|---|
+| **ground** (`resources`) | the background production, the factories, carried by the depots | garrisons, network reinforcements, convoys, paid ground spawns |
+| **air** | the airbases the side holds | everything the AI flies: CAP, strikes, SEAD, sweeps, the Hunter, bomber raids, the AI's helicopters |
+
+One stock never pays for the other, and the reserve (`resources.reserve`) holds for each.
+Taking or destroying the enemy's airbases therefore empties its sky; its factories and depots only feed its ground forces.
+
+- **Production**: each airfield zone a side holds makes `air.per_base_per_hour` (120) points an hour, times the share of its buildings standing when it has any.
+  A base taken produces for the taker from the next status line.
+- **The start**: `air.start`, or when it is left out, the reserve plus the dearest of two of the side's CAP and its SEAD.
+  On Oronte, red starts with 100 + 200 = 300 points: its SEAD (200) costs more than two CAP (120).
+- **The ceiling**: `air.stock_max`, or when it is left out, the reserve plus the dearest of three CAP (or every CAP the side keeps up, when it wants more) and a whole raid (bomber, BARCAP and SEAD), when bombers fly.
+  What goes over the ceiling is lost, and counted: a side does not hoard while nobody plays, to release ten flights when the players arrive.
+  The session summary writes it on a `lost` line.
+- **An old save**, from before the two stocks, holds one number per side: on loading, `resources.air_share` (40%) of it goes to the air stock, the rest to the ground stock, and `dcs.log` says so.
+
+Each `air` setting above takes one number for both sides, or one per side: `{ blue: 400, red: 250 }`.
+
+The status line of `dcs.log` gives both stocks: `red: 10 zones, ground 861 (+240/h), air 300 (+720/h), …`.
+
+### A side short of aircraft concentrates {#concentration}
+
+A side whose air stock no longer keeps its CAP up **concentrates its defence** on a priority base:
+
+- **When**: the price of the CAP it wants up (one at least) is more than its air stock, less the reserve, plus what its bases make in `air.concentrate_horizon_minutes` (15) minutes.
+  It stops when its air stock alone pays those CAP above the reserve.
+- **Which base**: its airbase that makes the most; on a tie, the nearest to an enemy zone.
+  It keeps it while it holds it.
+- **What changes**:
+  1. its CAP patrols over that base only;
+  2. it sends no strike, sweep or raid any more (a bought raid still leaves);
+  3. its network supplies that base first;
+  4. only that base draws its point defence; its other zones go without.
+- **How to read it**: `dcs.log` writes `[CAMPAIGN DECISION] red concentrates its defence on [Hama]: …` then `red no longer concentrates its defence …`; the status line adds `, concentrated on [Hama]`; the web map's block gives `priority_base`, which the game master's map marks.
+
+The values (120, 15, and the computed start and ceiling) come from a simulation on the Oronte save of 2026-12-13 (`poetry run campaign-sim air`): see ticket 07 of lot `FEAT-CAMPAIGN-AIR-ECONOMY`.
+
 ## The supply network {#network}
 
 > A step-by-step explanation, with diagrams: [Resupply and rebuilding](persistent-campaign/supply.en.md).
@@ -892,7 +1157,7 @@ A side's factories feed its zones hop by hop, along the connections, and only th
   **The delay starts when the zone is quiet**: it no longer runs alongside `network.under_fire_seconds` (300 s), it adds to it. **A damaged factory starts later**: `network.damaged_factory_seconds` (300 s) per destroyed building is added to the start of all its deliveries, to itself as to its neighbours. A zone that feeds itself adds `network.staging_seconds` (120 s). After the last loss of a factory that feeds itself: 7 min (3 of 3 buildings), 12 min (2 of 3), 17 min (1 of 3). The 5 min slope is a first value, to tune on the server.
   A zone lost meanwhile receives nothing and the convoy turns back; a delivery with nothing left to repair, or what it did not spend, goes back to the stock.
   Players who fly logistics go faster: a crate, troops or a helicopter reinforce at once, without waiting for the network; the units brought back are paid from the stock, at their spawn price (see **Resupply** in [A front that moves on its own](#front)).
-- **A zone cut off** from every factory and depot is **no longer repaired** by the network: no convoy leaves for it. The players' own supplies (crates, troops, helicopter) still work, and so does the AI's supply helicopter: it is paid from the side's shared stock, with no factory, as long as that stock covers its price and the reserve. Destroying the factory therefore does not leave the zone damaged: the helicopter must also be shot down, or the stock emptied, which only the background production (`resources.background_per_hour`) then feeds. Setting `network.isolated_seconds` (absent by default) brings the repair back, after that delay and from the background production.
+- **A zone cut off** from every factory and depot is **no longer repaired** by the network: no convoy leaves for it. The players' own supplies (crates, troops, helicopter) still work, and so does the AI's supply helicopter: it is paid from the side's [air stock](#air-stock), with no factory, as long as that stock covers its price and the reserve. Destroying the factory therefore does not leave the zone damaged: the helicopter must also be shot down, or the air stock emptied, by taking or destroying the side's airbases. Setting `network.isolated_seconds` (absent by default) brings the repair back, after that delay and from the background production.
 - **The factory that feeds a cluster of zones can be read**: the network menu says "factory, feeds X, Y" on its line and "N min from the Z factory" on each zone's; the F10 map adds "feeds X, Y" to the factory's label.
 
 F10 → Other → VEAF → Campaign → **Supply network** gives the players their stock, their production, and for each of their zones its delay or "cut off".
@@ -977,11 +1242,16 @@ With no defence to put out, no SEAD and no hold: the bomber climbs toward a poin
 On 2026-12-08, given its target from take-off, a B-1B flew its whole raid at 930 m and never climbed.
 
 No escort by default: the BARCAP holds the approach, and the last leg is the players' interception window; `bombers.escort: true` gives it one back.
-The package is paid whole, from the resources, or does not leave.
+The package is paid whole, from the [air stock](#air-stock), or does not leave.
 The players are told at once, and the [task board](#tasks) posts an intercept task.
 One raid of a side in the air at a time.
 
 The players buy the same package in the [shop](#shop): **Escorted bomber raid**, on an enemy zone, or the bomber alone, cheaper: **Unescorted bomber raid**, with no BARCAP, no SEAD, no escort.
+
+On Syria, a B-1B leaves only from a field where DCS can taxi it: Akrotiri or Gaziantep, the two it took off from (`veafCampaignOps.BOMBER_RUNWAY_FIELDS`), the one nearest the target, 396 km away at most, or farther when it is the nearest field anyway.
+With no listed field in reach, it starts in the air, at its altitude, over the nearest field, and its escort starts in the air beside it.
+On 2026-12-10, two B-1B put on Hatay's runway never moved: DCS found no taxiway wide enough for their wingspan (`No path found … width=41.670 m` in `dcs.log`).
+Any other bomber type, or a B-1B on another map, leaves from the nearest field, on its runway.
 
 The bombers are declared like the other aircraft, role `bomber`:
 
@@ -1077,6 +1347,8 @@ While the campaign is being tuned, `dynamic.debug` (on by default) writes in `dc
 
 In debug mode, a second `[CAMPAIGN FLIGHT]` line follows each bomb or missile impact: `… fired by X, life after the blast: Tech hangar A in [Al-Safira] 47 m 30% of 500 (table), T-72B in [Poti] 80 m dead`. It lists every building, garrison unit and convoy unit within 300 m of the impact, nearest first, with the life left as a percent of the initial life, read **once, 2 s after the weapon ends** (a blast's damage is not applied at the instant of the end). The list stops at **12 targets**, then `… and N more`: a CBU on a garrison hits dozens. `dead`: the unit no longer exists or has no life left; `life ?`: its life cannot be read. DCS gives no initial life for a building: its percent is told against the measured life of its type (`(table)`), and an unknown type shows `life ? (N left)`. No line is written when no target is within 300 m, and nothing is sent to the players.
 
+After each release by a campaign bomber, one `[CAMPAIGN FLIGHT]` line a second follows it until **15 s** after its last release: `… #1, 6 s after its release: 8147 m, heading 152, climbing 0.4 m/s, 221 m/s; nearest of 2 bomb(s): 310 m ahead, 4 m left, 95 m below`. It gives its altitude, heading, vertical speed and speed, and where its nearest bomb lies against its track (ahead or behind, right or left, above or below). A B-1B was hit by its own GBU-38 6 s after its first releases (2026-12-08): on the next raid, these lines tell whether it turns, climbs or dives into its bombs, or whether a bomb rises to it.
+
 `debug: false` turns it off, once the campaign is trusted.
 
 The credits earned are written whether `debug` is on or not:
@@ -1148,12 +1420,16 @@ garrison_types:
 | `realtime.players_seconds` | 1 | seconds between two sends of the players' aircraft to the bot, during the [real time](#realtime) |
 | `realtime.ground_seconds` | 3 | seconds between two passes over the ground units, during the real time |
 | `realtime.batch_units` | 50 | ground units sent per tick of a pass |
+| `shots.poll_seconds` | 1 | seconds between two looks at the [weapons in flight](#sitac-impacts) |
+| `shots.salvo_seconds` | 1 | seconds: rockets one aircraft fires this close together are one salvo |
+| `shots.max_in_flight` | 100 | weapons followed at once; a new one beyond that is not followed |
+| `shots.max_impacts` | 300 | impacts kept for the running mission, the latest |
 | `wake_radius` | 60000 | metres: an enemy player this close wakes a zone |
 | `ground_wake_radius` | 10000 | metres: an enemy ground group that is no garrison, this close, wakes a zone; vehicles placed in the editor wake nothing |
 | `reach_wake_margin` | 20000 | metres: an enemy aircraft this far beyond a zone's air defence reach wakes it |
 | `takeoff_threat_range` | 40000 | metres: nothing but a SEAD takes off this close to an enemy air defence measured |
 | `min_runway_length` | 1500 | metres: no aeroplane of the AI leaves a field whose longest runway is shorter |
-| `takeoff_timeout` | 600 | a flight still on the ground after this long is taken away, its price back |
+| `takeoff_timeout` | 600 | a flight still on the ground after this long is taken away, its price back: to the stock for the AI, in credits for a purchase |
 | `grounded_seconds` | 3600 | a field that kept a flight on the ground sends no aeroplane for this long |
 | `front_depth` | 40000 | metres: a zone this close to the front line drawn on the map is always awake |
 | `sleep_seconds` | 600 | a zone with no player near it for this long goes back to sleep |
@@ -1174,6 +1450,8 @@ garrison_types:
 | `garrison.wander_range` | 400 | metres: a platoon wanders this far from where it was drawn, never beyond 80% of the zone's radius |
 | `garrison.pause` | 600 | seconds between two moves of a platoon, between half and one and a half times this |
 | `garrison.disperse_seconds` | 90 | seconds an attacked platoon scatters for (DCS's "disperse on attack" option); 0: it does not scatter |
+| `garrison.point_defense` | `{ red: 1, blue: 0 }` | [point defence](#point-defence) launchers added to every drawn garrison, per side; a number alone applies to both |
+| `cap` | `[red]` | the sides that keep a [CAP](#friendly-cap) up on their own; the players' enemy keeps its own anyway |
 | `supply` | `[red]` | the sides whose AI helicopters capture and resupply |
 | `supply_seconds` | 600 | interval between two helicopters of a side |
 | `max_helicopters` | 2 | a side's supply helicopters in the air |
@@ -1184,6 +1462,7 @@ garrison_types:
 | `assault_speed` | 55 | km/h: an assault convoy's speed |
 | `supply_speed` | 70 | km/h: a supply convoy's speed |
 | `convoy_report_seconds` | 300 | seconds between two `dcs.log` lines on an assault convoy's progress |
+| `intel_close_km` | 15 | distance (km) to its target under which a reported enemy assault column is announced once to the side it attacks |
 | `fall_back_seconds` | 120 | how long an assault convoy must fall back, without taking its road again, for its assault to be over |
 | `retire_quiet_seconds` | 300 | a convoy to retire leaves only after this long without contact (a shot fired or taken, an enemy newly in sight), and with no player within `wake_radius` |
 | `route_failures` | 2 | helicopters or convoys failed in a row to a zone before the side gives it up |
@@ -1191,11 +1470,11 @@ garrison_types:
 | `helicopter` | `{red: Mi-8MT, blue: UH-1H}` | each side's helicopter type |
 | `supply_crate` | `Zone supplies` | the name of the CTLD 2 crate that resupplies |
 | `hunter` | `{enabled: true, ground_kills: 8, air_kills: 4, chance: 10}` | the Hunter |
-| `air` | see [enemy air](#air) | `strike_seconds` (900), `max_flights` (6), `cap_per_players` (2), `cap_helicopter_chance` (25), `sweep_chance` (20), `sweep_cooldown_seconds` (1800), and each side's aircraft (`cap`, `cas`, `sead`, `bomber`, `sweep`) |
+| `air` | see [enemy air](#air) and [the air stock](#air-stock) | `strike_seconds` (900), `max_flights` (6), `cap_per_players` (1), `cap_helicopter_chance` (25), `sweep_chance` (20), `sweep_cooldown_seconds` (1800), `skill` (`Excellent`), `start` (computed), `per_base_per_hour` (120), `stock_max` (computed), `concentrate_horizon_minutes` (15), and each side's aircraft (`cap`, `cas`, `sead`, `bomber`, `sweep`) |
 | `economy` | see [the shop](#shop) | `start_credits`, `kill_ground`, `kill_sam` (30), `kill_air` (50), `kill_building` (100), `rescue` (200), `capture`, `delivery`, `prices`, `tanker`, `credits_per_point` (6), `demolition` (100), `warehouse_delivery` (50), `landing_share` (50), `upgrades_per_zone` (2) |
 | `tasks` | see [the tasks](#tasks) | `count`, `refresh_seconds`, `air_kills`, `rewards` (`attack`, `capture`, `resupply`, `air`, `intercept`) |
-| `intel` | see [intelligence](#intel) | `hidden`, `seconds`, `overflight_altitude`, `spy_troops`, `spy_range` |
-| `resources` | see [the resources](#resources) | `enabled` (true), `start` (1000), `background_per_hour` (60), `reserve` (100), `prices` |
+| `intel` | see [intelligence](#intel) | `hidden`, `seconds`, `overflight_altitude`, `convoy_range` (3000 m), `convoy_seconds` (600), `spy_troops`, `spy_range` |
+| `resources` | see [the resources](#resources) | `enabled` (true), `start` (1000), `background_per_hour` (60), `reserve` (100), `auto_share` (25), `air_share` (40), `prices` |
 | `factory` | see [the factories](#zone-kinds) | `buildings` (3), `per_hour` (180), `types`, `rebuild_seconds` (1800) |
 | `network` | see [the network](#network) | `hop_seconds` (600), `convoy_units` (6), `isolated_seconds` (absent), `depot_store` (4), `max_deliveries` (3), `under_fire_seconds` (300), `damaged_factory_seconds` (300), `staging_seconds` (120), `threat_radius` (5000), `depot_buildings` (3), `depot_types`, `depot_rebuild_seconds` (2700) |
 | `demolition` | see [demolition](#demolition) | `troops` (`Sappers`), `range` (5000), `fuse` (120) |
@@ -1232,6 +1511,7 @@ These are written and tested outside DCS, not yet measured in game:
 - a zone upgrade bought (a Hawk battery on Hatay): placed in the zone, there after a restart, and the third one refused;
 - a garrison's vehicles driving about their zone and scattering when hit, a zone still repaired and taken as before;
 - the SAM sites under Skynet: one `[CAMPAIGN SKYNET]` line per SAM group as its zone wakes, `Hatay SAM` in a group of its own, Hatay's Gepard and Avenger still firing, and a red site going dark under an anti-radiation missile, then lighting up again;
-- a SEAD flight bought on Aleppo: it takes off from Hatay or Gaziantep and engages Aleppo's air defence, and a second SEAD is refused while it flies.
+- a SEAD flight bought on Aleppo: it takes off from Hatay or Gaziantep and engages Aleppo's air defence, and a second SEAD is refused while it flies;
+- the [two stocks](#air-stock): the status line gives them after 5 minutes, a base taken lowers the air production of the side that loses it, and a side short of aircraft writes its [concentration](#concentration) line.
 
 See also the [`veafCampaign` module reference](scripts/veafCampaign.en.md).

@@ -206,19 +206,14 @@ class TestTripackPresetPlanGeneration(unittest.TestCase):
         preset = self.manager.get_radios_for(coalition="blue", aircraft_type="plane", unit_type="F-86F Sabre")
         self.assertIsNotNone(preset)
 
-    def test_warbird_projected_onto_vhf_from_plan(self) -> None:
-        # The whole point of the plan (FEAT-CONVERTV5-PLAN-PRESETS): a warbird
-        # with no override is projected by the packer onto its VHF-capable radio
-        # straight from the crystallisation — not left on its old FuG16 freqs.
+    def test_warbird_keeps_its_own_band_in_the_plan(self) -> None:
+        # FIX-CONVERT-V5-CHANNEL defect 6: the plan used to fill the Bf 109's FuG 16 (38-42 MHz) with the
+        # VHF list, frequencies that radio cannot tune.
         preset = self.manager.get_radios_for(coalition="blue", aircraft_type="plane", unit_type="Bf-109K-4")
         self.assertIsNotNone(preset)
-        self.assertTrue(preset.radios, msg="packer must project at least one radio onto the warbird")
-        projected = {ch.freq for radio in preset.radios.values() for ch in radio.channels}
-        plan_vhf = set(self.data["channel_lists"]["blue"]["primary_2"].values())
-        self.assertTrue(
-            projected & plan_vhf,
-            msg="warbird radio must carry the plan's VHF (primary_2) crystallisation channels",
-        )
+        projected = [ch.freq for radio in preset.radios.values() for ch in radio.channels]
+        self.assertTrue(projected)
+        self.assertTrue(all(38 <= freq <= 42.4 for freq in projected), msg=str(projected))
 
     # ── Bespoke aircraft: kept iso-functionally in presets.v5.yaml, delegated ──
     # to the packer (best effort) in the lean presets.yaml plan.
@@ -249,9 +244,12 @@ class TestTripackPresetPlanGeneration(unittest.TestCase):
             ("blue", "Mi-24P"),
             ("red", "AJS37"),
             ("blue", "OH58D"),
-            ("blue", "CH-47Fbl1"),
         ):
             self.assertIsNone(_assignment_for(self.data, coalition, aircraft))
+
+    def test_plan_keeps_the_override_of_a_radio_it_would_move_to_another_band(self) -> None:
+        # The packer gives the CH-47F's ARC-186 the FM list; v5 had VHF there (FIX-CONVERT-V5-CHANNEL).
+        self.assertEqual(_assignment_for(self.data, "blue", "CH-47Fbl1"), "blue_ch_47fbl1")
 
     def test_plan_warns_about_best_effort_projection(self) -> None:
         # The maker is told (once) which aircraft the plan projects at best effort.

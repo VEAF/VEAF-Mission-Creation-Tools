@@ -87,20 +87,164 @@ flowchart LR
 
 ### Les trois niveaux et les rôles {#roles}
 
-Le site déduit le niveau du rôle de campagne le plus haut de l'utilisateur. Sans compte ou sans rôle, c'est la vue publique.
+Le site déduit le niveau du serveur DCS de la campagne, comme en jeu : une campagne est **privée** quand son serveur a un mot de passe.
 
-| Niveau | Rôle du site | Ce qu'on voit |
+| Niveau | Qui | Ce qu'on voit |
 |---|---|---|
-| Visiteur | `ROLE_CAMPAIGN_MAP` (ou aucun) | zones, front, territoire, liaisons, convois, crédits, joueurs, soutien, et les seules ressources du camp des joueurs |
-| Pilote avancé | `ROLE_CAMPAIGN_ADVANCED` | en plus : les unités détectées et le réseau de ravitaillement du camp des joueurs |
+| Visiteur | tout le monde ; sur une campagne privée, un compte qui n'est ni cadet ni membre | zones, front, territoire, liaisons, convois, crédits, joueurs, soutien, et les seules ressources du camp des joueurs |
+| Pilote | un cadet ou un membre sur une campagne privée, tout compte connecté sur une campagne publique ; le contrôleur (`ROLE_CAMPAIGN_CONTROLLER`) | en plus : les unités détectées et le réseau de ravitaillement du camp des joueurs, le temps réel, la boutique et les commandes de marqueur |
 | Maître de jeu | `ROLE_CAMPAIGN_GAMEMASTER` | tout, y compris les unités ennemies non détectées et le ravitaillement des deux camps |
+
+Un pilote agit dans la mission au niveau que ses rôles Discord lui donnent en jeu : le bot le lit dans la même table que `veaf-pilots.txt` (plugin `veafpilots`, exceptions comprises).
+Sans compte Discord lié, il agit au niveau de base : la boutique et les commandes ouvertes à tous.
+
+`ROLE_CAMPAIGN_ADVANCED` (« pilote avancé ») est **obsolète** : il ne donne plus rien.
+Retirez-le des lignes d'Administration, Rôles Discord qui le donnent encore.
 
 Le filtre est double : le bot ne donne les unités et le ravitaillement qu'aux niveaux qui y ont droit, et le site retire à nouveau ce que le niveau de l'utilisateur ne permet pas.
 
-**Donner un rôle de campagne.** Soit à la main (Administration, Utilisateurs), soit depuis Discord : dans Administration, Rôles Discord, une ligne par identifiant de rôle Discord, associée à l'un des trois rôles de campagne.
+**Donner un rôle de campagne.** Soit à la main (Administration, Utilisateurs), soit depuis Discord : dans Administration, Rôles Discord, une ligne associe un identifiant de rôle Discord à un rôle du site.
+Un même rôle Discord peut avoir plusieurs lignes, donc donner plusieurs rôles du site : le rôle radio et le rôle contrôleur de campagne, par exemple. Seul le doublon exact est refusé.
 Les rôles sont posés ou retirés à la connexion, puis toutes les heures, d'après les rôles du membre sur le Discord de VEAF. Il faut un compte Discord lié.
 
 Le détail des champs du bloc `sitac` est dans [Le bloc pour la carte web](../PERSISTENT_CAMPAIGN.md#sitac), et le mode d'emploi pour les pilotes dans [La carte sur le site](../PERSISTENT_CAMPAIGN.md#site-map).
+
+## L'historique des sauvegardes {#save-history}
+
+Le bot garde des copies des sauvegardes de chaque campagne, et le site permet de revenir à l'une d'elles.
+Il faut le plugin `campaign` du fork VEAF de DCSServerBot, avec un dossier d'historique réglé.
+
+### Ce qui est gardé {#history-copies}
+
+Toutes les 30 secondes, le bot regarde si `persistent.state` a changé.
+Quand il a changé, le bot en écrit une copie dans `<dossier d'historique>\<campagne>\`, avec un résumé : date réelle, heure de la mission, zones de chaque camp, ressources, stock, crédits, unités, et pertes depuis la copie précédente.
+Une sauvegarde identique à la précédente n'est pas recopiée.
+
+Le bot garde :
+
+| Copies | Espacement | Durée couverte |
+|---|---|---|
+| jusqu'à 10 | une toutes les 6 minutes | une heure |
+| jusqu'à 12 | une par heure | une demi-journée |
+| jusqu'à 30 | une par jour | un mois |
+
+Le dossier d'historique ne doit **jamais** être servi au public : une sauvegarde montre toutes les unités des deux camps.
+À la VEAF, c'est un dossier de la Storage Box hors du CDN public, que le site lit en lecture seule.
+
+Seul `persistent.state` est copié.
+Le décor détruit (`persistent.scenery`) ne l'est pas : après une restauration, ce qui est tombé reste tombé.
+
+### La page de l'historique {#history-page}
+
+Sur la carte du site, le bouton « Historique des sauvegardes » ouvre la page de la campagne.
+On y voit les copies par tranche, leur résumé, la carte de situation de chacune, les copies « avant restauration » et le journal des restaurations.
+
+| Qui | Rôle du site | Ce qu'il peut faire |
+|---|---|---|
+| Maître de jeu | `ROLE_CAMPAIGN_GAMEMASTER` | voir l'historique, et restaurer quand **aucun joueur** n'est connecté |
+| Admin de campagne | `ROLE_CAMPAIGN_ADMIN`, ou administrateur du site | restaurer **même avec des joueurs**, après un préavis |
+
+Le rôle `ROLE_CAMPAIGN_ADMIN` se donne comme les autres, à la main ou depuis un rôle Discord (voir [Les trois niveaux et les rôles](#roles)).
+
+### Restaurer une sauvegarde {#restore}
+
+1. Choisissez la copie dans la page, puis « Restaurer cette copie ».
+2. Admin de campagne seulement : cochez « Prévenir les joueurs avant » et réglez le délai (2 minutes par défaut, 15 au plus).
+3. Confirmez.
+
+Pendant le délai, le bot prévient les joueurs toutes les 30 secondes : un message à l'écran dans DCS et une annonce sur les fréquences de garde par SRS ; il poste aussi un message sur Discord, une seule fois.
+Puis le bot :
+
+1. garde l'état actuel comme copie « avant restauration » (les 5 dernières restent) ;
+2. arrête la mission ;
+3. écrit la copie dans les deux fichiers d'état ;
+4. relance la mission.
+
+Pour annuler une restauration, restaurez la copie « avant restauration » qu'elle a laissée.
+Les avions et les convois en route au moment de l'arrêt sont perdus, comme à tout redémarrage (voir [Ce qui n'est pas repris](#not-restored)).
+Chaque restauration est inscrite au journal : qui, quand, quelle copie, et si elle a réussi.
+
+### Les réglages du bot {#history-config}
+
+Dans `config/plugins/campaign.yaml` du bot, bloc `history` :
+
+| Clé | Rôle | Défaut |
+|---|---|---|
+| `directory` | dossier des copies, un sous-dossier par campagne ; un chemin UNC pour un partage réseau | aucun : sans lui, ni copie ni restauration |
+| `guard_frequencies` | fréquences (MHz, AM) du préavis parlé par SRS | `243.0,121.5` |
+| `warn_message` | texte du préavis ; `{time}` est remplacé par le temps restant | un texte en anglais |
+| `discord_channel` | salon Discord du préavis | le salon des événements du serveur |
+
+L'identifiant d'un partage réseau va dans le gestionnaire d'identification Windows du compte qui fait tourner le bot (`cmdkey`), jamais dans ce fichier.
+Le préavis par SRS demande le plugin `srsgateway` du fork ; sans lui, le bot prévient en jeu et sur Discord seulement.
+
+## Les tâches du game master {#game-master-tasks}
+
+Le game master poste ses propres tâches avec un marqueur F10 qui commence par `_task`.
+Elles s'ajoutent aux trois tâches que la campagne tire d'elle-même, sans en prendre la place.
+Elles sont marquées sur la carte F10 et sur la carte du site, comme les autres, et les pilotes les voient dans le menu F10 « Tâches ».
+Seul le niveau administrateur peut poster `_task`.
+Le site le fait aussi, d'un clic droit sur la carte (voir [Agir dans la mission depuis la carte](site-map.md#actions)).
+
+| Marqueur | Ce qu'il fait |
+|---|---|
+| `_task attack` | attaquer la zone la plus proche du marqueur ; aussi `capture`, `resupply` et `defend` |
+| `_task attack, zone Kutaisi` | la même chose sur la zone nommée |
+| `_task air` | supériorité aérienne |
+| `_task intercept` | intercepter le raid ennemi en cours ; refusée quand aucun raid n'est en route |
+| `_task free, text Escortez le convoi` | une tâche libre, à l'endroit du marqueur : le texte est l'ordre que lisent les pilotes |
+| `_task free, group Convoi-1, text Escortez-le` | une tâche libre sur un groupe ; `nearest` prend le groupe le plus proche du marqueur, à 10 km au plus |
+| `_task list` | les tâches ouvertes, avec leur numéro |
+| `_task close, id 3, paid` | clore la tâche n°3 et verser sa récompense ; `cancel` l'annule sans rien verser |
+
+Deux options valent pour toutes les tâches :
+
+- `reward 500` remplace la récompense par défaut ;
+- `minutes 30` limite une défense dans le temps.
+
+`text` vient en dernier : tout ce qui le suit est l'ordre, virgules comprises.
+
+Chaque sorte va sur une zone précise : une attaque sur une zone ennemie, une prise sur une zone neutre, un ravitaillement ou une défense sur une zone à vous.
+Une zone qui ne convient pas est refusée, avec la raison.
+
+| Tâche | Accomplie quand | Récompense par défaut |
+|---|---|---|
+| Attaque, prise, ravitaillement, supériorité aérienne, interception | comme les tâches de la campagne (voir [Les tâches](pilot-guide.md#tasks)) | 300, 300, 200, 200, 400 |
+| Défense, avec `minutes` | la zone est encore à vous à la fin du temps | 300 |
+| Défense, sans `minutes` | une attaque ennemie a visé la zone, puis plus aucun convoi ennemi ne la vise | 300 |
+| Libre, sur un groupe ennemi | le groupe est détruit | 200 |
+| Libre, sur un groupe ami (une escorte) | le game master la clôt lui-même : la perte du groupe ne se paie pas | 200 |
+| Libre, en un point | le game master la clôt avec `_task close, id <n>, paid`, ou [depuis la carte](#close-from-map) | 200 |
+
+La récompense va au camp des joueurs, comme celle des autres tâches.
+
+### Terminer une tâche depuis la carte {#close-from-map}
+
+Le game master termine aussi ses tâches depuis la carte du site, sans marqueur.
+
+1. Choisissez le profil **Maître de jeu**.
+2. Cliquez sur l'icône de la tâche : le panneau **Missions** s'ouvre dessus.
+   Une tâche sans lieu, comme une supériorité aérienne, n'a pas d'icône : ouvrez le panneau vous-même.
+3. Cliquez sur **Supprimer** pour l'annuler sans rien verser, ou sur **Terminer et payer** pour verser sa récompense.
+4. Confirmez.
+
+La mission termine la tâche tout de suite.
+Sur la carte, la tâche reste grisée jusqu'à la sauvegarde suivante, deux minutes au plus tant que le serveur tourne.
+Si le serveur est en pause ou arrêté, elle reste grisée jusqu'à ce qu'il reprenne.
+« Peut-être déjà close » veut dire que la mission a refusé ou n'a pas répondu : attendez la sauvegarde suivante.
+Si la tâche est toujours ouverte, ses boutons reviennent.
+
+Seules les tâches du game master ont ces boutons, jamais celles que la campagne tire d'elle-même.
+
+### Ce que deviennent les tâches {#task-life}
+
+Une défense dont la zone est perdue est retirée, sans récompense.
+Le marqueur d'une tâche sur un groupe suit le groupe quand il s'éloigne de plus d'un kilomètre.
+
+Les tâches du game master sont reprises après un redémarrage de la mission, sauf une interception, qui suivait un raid perdu à l'arrêt.
+Une défense reprend avec le temps qu'il lui restait.
+Une tâche libre dont le groupe n'existe plus au redémarrage devient une tâche en un point, à sa dernière position : le game master la clôt lui-même.
+Une défense sans `minutes` oublie au redémarrage l'attaque qui la visait, car le convoi de cette attaque ne revient pas : elle attend la suivante, ou le game master la clôt.
 
 ## Les commandes réservées aux administrateurs {#reserved}
 

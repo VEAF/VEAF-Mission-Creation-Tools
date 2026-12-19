@@ -1,6 +1,6 @@
 # DCS aircraft radio frequency specifications
 # Generated from https://github.com/Quaggles/dcs-lua-datamine
-# Source ref: c2e958cb9f66e81831974a4238568627dd206526
+# Source ref: 583a4df0a806220679a60a4d2b669e9f805cc8ee
 # Re-run `veaf-build update-dcs-data --radio` to update after a pin bump.
 #
 # Structure:
@@ -342,6 +342,27 @@ F-100D:
     ranges:
     - max_mhz: 399.9
       min_mhz: 225.0
+      modulation: AM/FM
+F-104G:
+  category: plane
+  human_radio:
+    default_mhz: 127.5
+    max_mhz: 400.0
+    min_mhz: 100.0
+    modulation: AM
+  name: F-104G
+  radios:
+  - channels: 27
+    name: ARC-552
+    ranges:
+    - max_mhz: 399.95
+      min_mhz: 225.0
+      modulation: AM/FM
+  - channels: 2
+    name: TR-3
+    ranges:
+    - max_mhz: 244.0
+      min_mhz: 242.0
       modulation: AM/FM
 F-14A-135-GR:
   category: plane

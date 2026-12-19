@@ -71,7 +71,7 @@ A layer that fixed this itself (BFR replaced `veafRadio.refreshRadioSubmenu`) ca
 | `veafWeatherAtis.getAtisString` returns a fallback sentence without an ATIS | returns `nil`: accept it |
 | VEAF menu labels and messages as text | translation keys; a text that is not a key is shown as is |
 | CTLD v1 (`ctld.initialize(callback)`, `ctld.addCallback`) | CTLD 2, configured by `ctld-config.yaml` (see below) |
-| `WeatherMark`, `HoundElint`, `Hercules_Cargo` shipped | gone |
+| `WeatherMark`, `HoundElint`, `Hercules_Cargo`, `AIEN` shipped | gone |
 
 The tables BFR reads directly still exist, with the fields it uses: `veafCombatZone.zonesList`, `.rootPath`, `veafRadio.USAGE_ForGroup`, `.humanGroups`, `.radioMenu`, `veafQraManager.qras`, `.STATUS_DEAD`, `veafCarrierOperations.carriers`, `.continueCarrierOperations`.
 

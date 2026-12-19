@@ -807,3 +807,87 @@ class TestTankerTaskAlias:
     def test_the_canonical_task_says_nothing(self, tmp_path: Path) -> None:
         result = add_air_group(_caucasus_miz(tmp_path), name="Texaco 1", task="Refueling", **self._TANKER)
         assert "warnings" not in result
+
+
+class TestAwacsDatalink:
+    """FEAT-AWACS-EPLRS-IN-EDITOR: an AWACS without « EPLRS » sends nothing to the F-16 and F/A-18 datalinks.
+
+    The Mission Editor adds the action to every new plane group; the tool does it for an AWACS.
+    """
+
+    def _add(self, tmp_path: Path, task: str, **extra: object) -> dict:
+        miz = _caucasus_miz(tmp_path)
+        add_air_group(
+            miz,
+            coalition="blue",
+            country_id=2,
+            country_name="USA",
+            name="Magic",
+            unit_type="E-3A",
+            task=task,
+            **(extra or {"start": "air", "position": {"x": 0.0, "y": 0.0}}),  # type: ignore[arg-type]
+        )
+        return read_miz(miz).mission_content or {}
+
+    @staticmethod
+    def _first_tasks(group: dict) -> list:
+        points = group["route"]["points"]
+        first = (list(points.values()) if isinstance(points, dict) else points)[0]
+        tasks = (first.get("task") or {}).get("params", {}).get("tasks") or {}
+        return list(tasks.values()) if isinstance(tasks, dict) else list(tasks)
+
+    def test_an_awacs_gets_eplrs_on_naming_its_own_group(self, tmp_path: Path) -> None:
+        group = _slot_group(self._add(tmp_path, "AWACS"), "Magic")
+        tasks = self._first_tasks(group)
+        assert tasks[0] == {
+            "id": "WrappedAction",
+            "auto": True,
+            "enabled": True,
+            "number": 1,
+            "params": {"action": {"id": "EPLRS", "params": {"value": True, "groupId": group["groupId"]}}},
+        }
+        assert [t["number"] for t in tasks] == list(range(1, len(tasks) + 1))
+
+    def test_the_build_check_finds_nothing_to_say(self, tmp_path: Path) -> None:
+        from mission_builder.awacs_eplrs import find_awacs_without_eplrs
+
+        assert find_awacs_without_eplrs(self._add(tmp_path, "AWACS")) == []
+
+    def test_an_awacs_on_the_ramp_gets_it_too(self, tmp_path: Path) -> None:
+        content = self._add(tmp_path, "AWACS", start="parking-cold", airfield="Kobuleti")
+        tasks = self._first_tasks(_slot_group(content, "Magic"))
+        assert tasks[0]["params"]["action"]["id"] == "EPLRS"
+
+    def test_another_task_gets_no_eplrs(self, tmp_path: Path) -> None:
+        tasks = self._first_tasks(_slot_group(self._add(tmp_path, "Transport"), "Magic"))
+        assert all((t.get("params") or {}).get("action", {}).get("id") != "EPLRS" for t in tasks)
+
+
+def test_the_composites_builder_turns_an_awacs_datalink_on_too() -> None:
+    """`insert_air_group_into_content` (composites, carrier group) follows the same rule as `add_air_group`."""
+    from mission_builder.awacs_eplrs import find_awacs_without_eplrs
+    from veaf_mission_mcp.add_air_group import insert_air_group_into_content
+
+    content = {"coalition": {"blue": {"country": []}, "red": {"country": []}}, "coalitions": {"blue": [], "red": []}}
+    for name, task in (("Wizard", "AWACS"), ("Texaco", "Refueling")):
+        insert_air_group_into_content(
+            content,
+            coalition="blue",
+            country_id=2,
+            country_name="USA",
+            name=name,
+            unit_type="E-3A" if task == "AWACS" else "KC-135",
+            count=1,
+            position={"x": 0.0, "y": 0.0},
+            task=task,
+            route=[{"x": 0.0, "y": 40000.0}],
+        )
+    assert find_awacs_without_eplrs(content) == []
+    texaco = _slot_group(content, "Texaco")
+    first = (
+        list(texaco["route"]["points"].values())
+        if isinstance(texaco["route"]["points"], dict)
+        else texaco["route"]["points"]
+    )[0]
+    tasks = first["task"]["params"]["tasks"]
+    assert all(t.get("params", {}).get("action", {}).get("id") != "EPLRS" for t in tasks.values())

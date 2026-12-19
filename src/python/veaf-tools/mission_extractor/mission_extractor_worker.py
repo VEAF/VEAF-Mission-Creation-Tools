@@ -14,6 +14,7 @@ from mission_tools import (
     get_generated_lua_artifacts,
     get_legacy_script_files,
     get_mission_files_to_cleanup_on_extract,
+    get_retired_community_script_files,
     get_veaf_script_files,
     read_miz,
     write_miz,
@@ -46,7 +47,7 @@ class MissionExtractorWorker(BaseWorker):
             mission_folder: Destination VEAF mission folder.
             input_mission_path: The ``.miz`` to extract.
             keep_community_scripts: When True, do not strip the known community
-                scripts (CTLD, CSAR, AIEN, …) — used when adopting a third-party
+                scripts (CTLD, CSAR, Skynet, …) — used when adopting a third-party
                 mission whose own (possibly customized) copies must be preserved
                 iso-functionally. Defaults to False (VEAF re-injects them).
             refresh: When True, overwrite scripts already present in
@@ -143,6 +144,7 @@ class MissionExtractorWorker(BaseWorker):
             script_files: list[tuple[str, str]] = list(get_veaf_script_files()) + list(get_legacy_script_files())
             if not self.keep_community_scripts:
                 script_files += [(s["path"], s["dest"]) for s in get_community_script_files()]
+                script_files += get_retired_community_script_files()
             for veaf_file_in_mission in [Path(dest) / Path(path).name for path, dest in script_files]:
                 file_in_temp: Path = temp_dir / veaf_file_in_mission
                 rm_file_or_dir(file_in_temp)

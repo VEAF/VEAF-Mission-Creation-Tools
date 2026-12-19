@@ -17,6 +17,7 @@ dofile(src .. "/veafUnits.lua")
 dofile(src .. "/veafCasMission.lua")
 dofile(src .. "/veafEventHandler.lua")
 dofile(src .. "/veafRadio.lua")
+dofile(src .. "/veafLive.lua")
 dofile(src .. "/veafCampaign.lua")
 
 -- ---------------------------------------------------------------------------
@@ -286,7 +287,7 @@ function TestCampaignRealtime:test_a_player_carries_position_heading_altitude_an
   luaunit.assertAlmostEquals(player.latitude, 36.5, 1e-9)
   luaunit.assertAlmostEquals(player.longitude, 37, 1e-9)
   luaunit.assertEquals(player.altitude, 3000)
-  luaunit.assertAlmostEquals(player.heading, 90, 1e-9)
+  luaunit.assertAlmostEquals(player.heading, 90, 0.01) -- a true bearing, a great circle's: 0.003 degree off due east
   luaunit.assertAlmostEquals(player.speed, 200, 1e-9)
 end
 
@@ -418,7 +419,7 @@ function TestCampaignRealtime:test_a_capture_during_an_older_save_waits_for_the_
 end
 
 function TestCampaignRealtime:test_a_capture_pushes_without_a_lease()
-  luaunit.assertNil(veafCampaign.realtimeLeaseUntil)
+  luaunit.assertNil(veafLive.leaseUntil)
   veafCampaign.zones["Tal Rifaat"]:capturedBy("red")
   dcs_mocks.runScheduled(5)
   luaunit.assertEquals(#self:sentOf("campaignRefresh"), 1)

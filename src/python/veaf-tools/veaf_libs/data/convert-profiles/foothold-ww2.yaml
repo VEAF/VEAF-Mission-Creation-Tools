@@ -46,7 +46,6 @@ incompatible_modules: []
 # dependency and cannot be disabled.
 disabled_community_scripts:
   - stts
-  - aien
   - csar
   - skynet
   - tum

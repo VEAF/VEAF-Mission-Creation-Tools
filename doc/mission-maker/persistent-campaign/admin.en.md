@@ -87,20 +87,164 @@ flowchart LR
 
 ### The three levels and the roles {#roles}
 
-The website derives the level from the user's highest campaign role. With no account or no role, it is the public view.
+The website derives the level from the campaign's DCS server, as in game: a campaign is **private** when its server has a password.
 
-| Level | Website role | What you see |
+| Level | Who | What you see |
 |---|---|---|
-| Visitor | `ROLE_CAMPAIGN_MAP` (or none) | zones, front, territory, links, convoys, credits, players, support, and only the players' side resources |
-| Advanced pilot | `ROLE_CAMPAIGN_ADVANCED` | in addition: the detected units and the players' side supply network |
+| Visitor | everyone; on a private campaign, an account that is neither cadet nor member | zones, front, territory, links, convoys, credits, players, support, and only the players' side resources |
+| Pilot | a cadet or a member on a private campaign, any signed-in account on a public one; the controller (`ROLE_CAMPAIGN_CONTROLLER`) | in addition: the detected units and the players' side supply network, real time, the shop and the marker commands |
 | Game master | `ROLE_CAMPAIGN_GAMEMASTER` | everything, including undetected enemy units and both sides' supply |
+
+A pilot acts in the mission at the level their Discord roles give them in game: the bot reads it in the same table as `veaf-pilots.txt` (`veafpilots` plugin, exceptions included).
+Without a linked Discord account, they act at the base level: the shop and the commands open to all.
+
+`ROLE_CAMPAIGN_ADVANCED` ("advanced pilot") is **obsolete**: it gives nothing any more.
+Remove it from the lines of Administration, Discord roles that still give it.
 
 The filter is double: the bot gives units and supply only to the levels entitled to them, and the website removes again what the user's level does not allow.
 
-**Giving a campaign role.** Either by hand (Administration, Users), or from Discord: in Administration, Discord roles, one line per Discord role identifier, tied to one of the three campaign roles.
+**Giving a campaign role.** Either by hand (Administration, Users), or from Discord: in Administration, Discord roles, a line ties a Discord role identifier to a site role.
+One Discord role can have several lines, so give several site roles: the radio role and the campaign controller role, for instance. Only the exact duplicate is refused.
 Roles are set or removed at login, then every hour, from the member's roles on the VEAF Discord. A linked Discord account is required.
 
 The `sitac` block's fields are in [The block for the web map](../PERSISTENT_CAMPAIGN.en.md#sitac), and the pilots' how-to is in [The map on the website](../PERSISTENT_CAMPAIGN.en.md#site-map).
+
+## The save history {#save-history}
+
+The bot keeps copies of each campaign's saves, and the site can go back to one of them.
+It needs the `campaign` plugin of the VEAF fork of DCSServerBot, with a history folder set.
+
+### What is kept {#history-copies}
+
+Every 30 seconds, the bot checks whether `persistent.state` has changed.
+When it has, the bot writes a copy into `<history folder>\<campaign>\`, with a summary: real date, mission time, each side's zones, resources, stock, credits, units, and losses since the previous copy.
+A save identical to the previous one is not copied again.
+
+The bot keeps:
+
+| Copies | Spacing | Time covered |
+|---|---|---|
+| up to 10 | one every 6 minutes | one hour |
+| up to 12 | one per hour | half a day |
+| up to 30 | one per day | a month |
+
+The history folder must **never** be served publicly: a save shows every unit of both sides.
+At VEAF, it is a Storage Box folder outside the public CDN, which the site reads read-only.
+
+Only `persistent.state` is copied.
+The destroyed scenery (`persistent.scenery`) is not: after a restore, what has fallen stays fallen.
+
+### The history page {#history-page}
+
+On the site's map, the "Save history" button opens the campaign's page.
+It shows the copies by tier, their summary, each one's situation map, the "before restore" copies and the restore log.
+
+| Who | Site role | What they can do |
+|---|---|---|
+| Game master | `ROLE_CAMPAIGN_GAMEMASTER` | see the history, and restore when **no player** is connected |
+| Campaign admin | `ROLE_CAMPAIGN_ADMIN`, or site administrator | restore **even with players**, after a warning |
+
+The `ROLE_CAMPAIGN_ADMIN` role is given like the others, by hand or from a Discord role (see [The three levels and the roles](#roles)).
+
+### Restore a save {#restore}
+
+1. Pick the copy on the page, then "Restaurer cette copie".
+2. Campaign admin only: tick "Prévenir les joueurs avant" and set the delay (2 minutes by default, 15 at most).
+3. Confirm.
+
+During the delay, the bot warns the players every 30 seconds: an on-screen message in DCS and an announcement on the guard frequencies through SRS; it also posts a message on Discord, once.
+Then the bot:
+
+1. keeps the current state as a "before restore" copy (the last 5 stay);
+2. stops the mission;
+3. writes the copy into both state files;
+4. starts the mission again.
+
+To undo a restore, restore the "before restore" copy it left.
+Aircraft and convoys under way at the moment of the stop are lost, as at any restart (see [What is not restored](#not-restored)).
+Each restore goes into the log: who, when, which copy, and whether it succeeded.
+
+### The bot settings {#history-config}
+
+In the bot's `config/plugins/campaign.yaml`, block `history`:
+
+| Key | Role | Default |
+|---|---|---|
+| `directory` | folder of the copies, one sub-folder per campaign; a UNC path for a network share | none: without it, no copy and no restore |
+| `guard_frequencies` | frequencies (MHz, AM) of the warning spoken through SRS | `243.0,121.5` |
+| `warn_message` | the warning text; `{time}` is replaced by the time left | an English text |
+| `discord_channel` | Discord channel of the warning | the server's events channel |
+
+A network share's credential goes into the Windows credential store of the account running the bot (`cmdkey`), never into this file.
+The SRS warning needs the fork's `srsgateway` plugin; without it, the bot warns in game and on Discord only.
+
+## The game master's tasks {#game-master-tasks}
+
+The game master posts their own tasks with an F10 marker that starts with `_task`.
+They come on top of the three tasks the campaign draws by itself, and take none of their places.
+They are marked on the F10 map and on the website's map, like the others, and the pilots see them in the F10 menu « Tâches » (Tasks).
+Only the administrator level may post `_task`.
+The website does it too, with a right click on the map (see [Acting in the mission from the map](site-map.en.md#actions)).
+
+| Marker | What it does |
+|---|---|
+| `_task attack` | attack the zone nearest the marker; also `capture`, `resupply` and `defend` |
+| `_task attack, zone Kutaisi` | the same on the named zone |
+| `_task air` | air superiority |
+| `_task intercept` | intercept the enemy raid under way; refused when no raid is on its way |
+| `_task free, text Escort the convoy` | a free task, at the marker: the text is the order the pilots read |
+| `_task free, group Convoy-1, text Escort it` | a free task on a group; `nearest` takes the group nearest the marker, 10 km at most |
+| `_task list` | the open tasks, with their number |
+| `_task close, id 3, paid` | close task #3 and pay its reward; `cancel` cancels it and pays nothing |
+
+Two options apply to every task:
+
+- `reward 500` replaces the default reward;
+- `minutes 30` limits a defence in time.
+
+`text` comes last: everything after it is the order, commas included.
+
+Each kind goes on a given zone: an attack on an enemy zone, a capture on a neutral zone, a resupply or a defence on a zone of yours.
+A zone that does not suit is refused, with the reason.
+
+| Task | Done when | Default reward |
+|---|---|---|
+| Attack, capture, resupply, air superiority, intercept | as the campaign's tasks (see [Tasks](pilot-guide.en.md#tasks)) | 300, 300, 200, 200, 400 |
+| Defence, with `minutes` | the zone is still yours when the time is up | 300 |
+| Defence, without `minutes` | an enemy attack targeted the zone, then no enemy convoy targets it any more | 300 |
+| Free, on an enemy group | the group is destroyed | 200 |
+| Free, on a friendly group (an escort) | the game master closes it by hand: losing the group pays nothing | 200 |
+| Free, at a point | the game master closes it with `_task close, id <n>, paid`, or [from the map](#close-from-map) | 200 |
+
+The reward goes to the players' side, like the other tasks' rewards.
+
+### Ending a task from the map {#close-from-map}
+
+The game master also ends their tasks from the website's map, without a marker.
+
+1. Choose the **Game master** profile.
+2. Click the task's icon: the **Missions** panel opens on it.
+   A task with no place, such as air superiority, has no icon: open the panel yourself.
+3. Click **Delete** to cancel it and pay nothing, or **End and pay** to pay its reward.
+4. Confirm.
+
+The mission ends the task at once.
+On the map, the task stays greyed until the next save, two minutes at most while the server runs.
+If the server is paused or stopped, it stays greyed until it runs again.
+"Maybe closed already" means that the mission refused or did not answer: wait for the next save.
+If the task is still open, its buttons come back.
+
+Only the game master's tasks have these buttons, never those the campaign draws by itself.
+
+### What becomes of the tasks {#task-life}
+
+A defence whose zone is lost is withdrawn, with no reward.
+The marker of a task on a group follows the group when it moves more than a kilometre away.
+
+The game master's tasks are restored after a mission restart, except an intercept, which followed a raid lost at the stop.
+A defence resumes with the time it had left.
+A free task whose group no longer exists at the restart becomes a task at a point, at its last position: the game master closes it by hand.
+A defence with no `minutes` forgets at the restart the attack that targeted it, since that attack's convoy does not come back: it waits for the next one, or the game master closes it.
 
 ## Commands reserved to administrators {#reserved}
 

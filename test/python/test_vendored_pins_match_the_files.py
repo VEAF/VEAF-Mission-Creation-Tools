@@ -7,7 +7,7 @@ against the pin, so it spent those nine days reporting rc4, rc5, rc6 and rc7 as 
 had in fact already been applied. A watcher whose alarms are known-wrong is a watcher nobody reads, and
 then the real alarm is missed too.
 
-**What this does not do.** Only a few of the eleven vendored artefacts declare a version this can read:
+**What this does not do.** Only a few of the vendored artefacts declare a version this can read:
 two are directories, and most of the rest are scripts with no machine-readable version at all. So this
 is deliberately a table of named entries rather than a heuristic sweep. A heuristic was tried first and
 rejected: matching "the pin appears somewhere in the file's version string" reported AIEN as consistent

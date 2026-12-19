@@ -149,6 +149,8 @@ luaunit.assertIsTrue(ok, err)
 | `test_veafCacheManager.lua` | Cache get/set/invalidate |
 | `test_veafScheduler.lua` | Planificateur sur le timer natif : répétition, heure d'arrêt, tâche en échec |
 | `test_skynetIadsUtils.lua` | Planificateur interne du Skynet vendorisé : une première exécution déjà passée est armée pour le tick suivant, répétition, heure d'arrêt et annulation inchangées |
+| `test_veafLive.lua` | Flux temps réel d'une mission sans campagne : bail, joueurs, avions IA, passes au sol par lots, action du site, camp des aérodromes, bullseye, armes en vol et leur plafond, notes tactiques redessinées au chargement |
+| `test_veafLive_websiteCommands.lua` | Commandes du site dans une mission sans campagne, par le vrai interpréteur : une réponse à chaque demande, refus d'un paramètre illisible |
 | `test_veafMath.lua` | Conversions d'unités, vecteurs, formes de coordonnées, copie profonde |
 | `test_veafGeo.lua` | Rendu texte des coordonnées, zones, positions moyennes, polygones |
 | `test_veafGeo_ported.lua` | Géométrie portée depuis MiST : tirage dans un cercle, unités en zone circulaire, cap, dessin de zone |
@@ -157,7 +159,6 @@ luaunit.assertIsTrue(ok, err)
 | `test_veafDcsSpawner.lua` | Création de statiques à l'exécution : pays, identifiants, formes, cap aléatoire |
 | `test_csar_init.lua` | Initialisation de CSAR, dans l'ordre de chargement d'une vraie mission (CSAR avant VEAF) : un seul gestionnaire d'événements quoi qu'il arrive |
 | `test_community_scripts_load.lua` | Chaque script communautaire vendorisé se charge sans lever d'erreur, avec les seuls mocks DCS — le contrôle qui manquait quand CTLD rc8 a livré un fichier qui ne se chargeait pas (#957). TUM en est exclu et le dit : il s'auto-initialise et exige des zones de territoire |
-| `test_aienGroupSA.lua` | AIEN lit la conscience de situation d'un groupe par `groupSA`, construite à la demande : une artillerie touchée dès le début n'en a pas, et la contre-batterie plantait dessus (29/10/2026) |
 | `test_stts.lua` | La synthèse vocale SRS valide ses paramètres avant la commande système |
 | `test_veafInterpreter.lua` | Tokeniseur de texte marqueur |
 | `test_veafTime.lua` | Parsing de temps, formatage, helpers temps DCS |
@@ -167,6 +168,7 @@ luaunit.assertIsTrue(ok, err)
 | `test_veafOpposition.lua` | Niveau d'opposition : compté sur les joueurs connectés ou en vol, hystérésis (hausse immédiate, baisse après un délai), marqueur `_opposition` et son niveau de sécurité |
 | `test_veafShortcuts.lua` | Enregistrement et résolution des raccourcis |
 | `test_veafShortcuts_bypass.lua` | Ce qu'un joueur peut taper après un raccourci qui contourne la sécurité |
+| `test_veafShortcuts_delayed.lua` | Un raccourci garde son option `delayed` : la commande lancée n'apparaît pas tout de suite |
 | `test_veafShortcuts_handlerLevel.lua` | Un raccourci s'exécute au palier de la commande qu'il lance, ou à celui qu'il déclare |
 | `test_veafWeather.lua` | Parsing météo, calculs QNH/vent |
 | `test_dcsDataExport.lua` | Utilitaires d'export de données unités |
@@ -207,6 +209,11 @@ luaunit.assertIsTrue(ok, err)
 | `test_veafCampaignV15.lua` | Campagne persistante V1.5 : usines et dépôts, ressources et production, réseau d'approvisionnement, spawns payants, sapeurs, stocks d'armement, bombardiers, territoire |
 | `test_veafCampaignSitac.lua` | Campagne persistante : bloc `sitac` du fichier d'état pour la carte web (positions, types, compteurs, liaisons, convois, camps ; joueurs, classement, pilotes éjectés, tâches, AWACS et ravitailleurs), ignoré au rechargement |
 | `test_veafCampaignRealtime.lua` | Campagne persistante : temps réel vers DCSServerBot (bail ouvert, renouvelé et échu, avions des joueurs chaque seconde avec cap et vitesse, unités au sol par lots, une fois chacune par passage), push `campaignRefresh` après la sauvegarde qui contient une capture |
+| `test_veafCampaignGameMaster.lua` | Campagne persistante : tâches du game master (`_task` : sortes, zone la plus proche, défense limitée ou non, tâche libre sur un groupe ou en un point, clôture, reprise après redémarrage), bloc `sitac` des tâches et du menu de campagne, actions du site (commande de marqueur au niveau du rôle, achats, ordre d'assaut, refus et réponse au bot) |
+| `test_veafCampaignAircraft.lua` | Campagne persistante : avions IA ennemis en vol dans `units` du bloc `sitac` et dans le temps réel (champs, exclusions : au sol, pas activé, humain, support), drapeau `detected` par tout radar IA du camp des joueurs : AWACS, EWR, SAM, navire, chasseur, hélicoptère, radar et liaison de données (radar mort, aucun radar, pilote humain, passage de 10 s qui ne reste pas acquis) |
+| `test_veafCampaignScope.lua` | Campagne persistante : ce que lit le scope d'un contrôleur (FEAT-CAMPAIGN-SITAC-CONTROLLER partie B) : cap vrai et vitesse sol d'une unité au sol (en mouvement, à l'arrêt, à son point enregistré, entrée temps réel), `threat` d'une unité de défense aérienne (lanceur, canon, radar, type mesuré puis endormi, jamais mesuré), carburant et armement d'un avion du camp des joueurs (rien pour un avion ennemi) ; indicatif du slot, heure de spawn (naissance, naissance et entrée du joueur ensemble, respawn, joueur vu sans naissance, autre joueur) et identifiant d'objet d'un joueur (ticket 16) |
+| `test_veafCampaignLosses.lua` | Campagne persistante : la liste `losses` du bloc `sitac` (unité de garnison détruite avec et sans lieu de carcasse, véhicule de convoi, avion IA ennemi abattu, exclusions, une seule perte pour plusieurs événements, unité ramenée qui sort de la liste, carcasses d'une zone devenue neutre, `at` et `by`, règle de `detected` dans ses cinq cas, liste sans trou) |
+| `test_veafCampaignWeapons.lua` | Campagne persistante : les missiles, bombes et salves de roquettes en vol (suivis avec et sans bail, envoyés avec les avions des joueurs seulement pendant un bail, obus exclus, roquettes d'un panier en une salve avec leur nombre, plafond d'armes suivies, suivi qui s'arrête quand rien ne vole) et la liste `impacts` du bloc `sitac` (dernier lieu vu, cible et lieu donnés par un `S_EVENT_HIT`, plafond aux plus récents, vidée à une nouvelle mission) |
 | `test_veafCampaignSaveSlots.lua` | Campagne persistante : sauvegarde écrite petit à petit (instantané en mémoire, écriture par lots, mot-clé de fin, deux fichiers tour à tour), rechargement du plus récent fichier entier après un arrêt en pleine écriture, écriture d'un coup en fin de campagne et de mission, position des unités de garnison |
 | `test_veafCampaignSceneryFile.lua` | Campagne persistante : le décor détruit dans son fichier à part, écrit seulement quand un objet tombe (une rafale, une seule écriture), deux fichiers tour à tour avec mot-clé de fin, l'état qui ne le porte plus une fois le fichier entier, rechargement et migration d'un ancien état, écriture d'un coup en fin de campagne et de mission |
 | `test_campaignEconomySim.lua` | Campagne persistante : le simulateur d'économie joue la campagne Oronte avec le vrai code et garde le rythme de l'équipe moyenne (première CAP, Hawk) et du rouge (SEAD) ; voir [Tester l'équilibrage](mission-maker/PERSISTENT_CAMPAIGN.md#economy-simulator) |

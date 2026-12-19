@@ -44,8 +44,8 @@ One at a time:
    - `standard` — the core, plus CTLD and CSAR, tanker moves, weather, named points, CAS and
      transport missions; combat zones and QRA are there as **commented examples**, which
      `create_combat_zone` and `create_qra` turn on at their first call. **Recommended**: it is the
-     base of an Open Training; add what is missing (assets, CAP missions, Skynet, AIEN).
-   - `full` — everything, including Skynet, AIEN, assets, CAP missions, sanctuaries, air waves, TUM,
+     base of an Open Training; add what is missing (assets, CAP missions, Skynet).
+   - `full` — everything, including Skynet, assets, CAP missions, sanctuaries, air waves, TUM,
      with the advanced configuration as commented examples. Heavier to read.
    (Check these contents in the generated `mission.yaml`: they may have changed.)
 4. **An existing mission to draw on?** If so, section 3.
@@ -167,7 +167,7 @@ why.
     local test faster.
 - **Mission date and time**: `set_mission_date`.
 - **Base weather** (`set_weather`): plausible for the date and place, since it is the only one the mission carries.
-  The scaffold's blank mission has its cloud base on the ground (Preset1 at 0 m): replace it.
+  The scaffold's blank mission has its cloud base at the lowest its preset allows (Preset1 at 840 m): replace it.
   **Helicopters fly: little turbulence and a moderate wind** — on the wind DCS *simulates*, not on the setting. `set_weather` takes the wind wanted 10 m above a reference airfield and writes the setting that gives it; its answer (`simulated_wind`, and `inspect_built_mission` after the build) gives the wind by layer. The rule: from 0 to 600 m above each helicopter departure, objective and route point, the simulated wind stays at 20 kt or less and no more than 15 kt above the surface wind there — `set_weather`, `inspect_built_mission` and `veaf-tools dcs mission-check` warn otherwise. Turbulence near 0. On 2026-10-29 the real weather made the AH-64s of *Marteau du Golan* almost unflyable; on 2026-10-31, 17 kt set at the ground became 24 kt at the surface and 36 kt at 1,000 ft.
   **The briefing's wind is the simulated one**, read layer by layer from `set_weather`'s or `inspect_built_mission`'s answer — never the setting copied. A wind shift aloft is set with `wind_veer` (30° at most), never an upper wind opposed to the surface one: between them DCS makes a layer without wind.
 - **Bullseye** (`set_bullseye`): a **landmark the pilots can name**, at the centre of the front, the
@@ -401,7 +401,7 @@ Rules:
 ### 4.11 Modules
 
 `COMBATZONE`, `QRA`, `COMBATMISSION` (CAP, scripted missions), `ASSETS`, `MOVE`, `CTLD`, `CSAR`,
-`AIEN`, `STTS`, and **`SKYNET` with the spotter network** (`spotter_network: true`, F10 view off:
+`STTS`, and **`SKYNET` with the spotter network** (`spotter_network: true`, F10 view off:
 `spotter_view: "off"`, neither drawn nor offered on the radio menu). Depending on the options kept:
 `SANCTUARY` (4.1), `CARRIER` (4.3). A sound named in the CSAR / CTLD settings must exist in the mission.
 

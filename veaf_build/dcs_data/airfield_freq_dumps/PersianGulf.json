@@ -22,7 +22,22 @@
         251.0,
         4.25
       ],
-      "tacan": "78X"
+      "tacan": "78X",
+      "ils": [
+        {
+          "callsign": "IBND",
+          "freq": 109.9,
+          "direction": 28.0,
+          "localizer": [
+            113693.7,
+            13154.1
+          ],
+          "glideslope": [
+            116974.8,
+            14981.9
+          ]
+        }
+      ]
     },
     {
       "id": 3,
@@ -45,7 +60,61 @@
         251.1,
         4.3
       ],
-      "tacan": "96X"
+      "tacan": "96X",
+      "ils": [
+        {
+          "callsign": "MMA",
+          "freq": 109.1,
+          "direction": 127.9,
+          "localizer": [
+            -209686.1,
+            -174967.0
+          ],
+          "glideslope": [
+            -211760.8,
+            -172123.6
+          ]
+        },
+        {
+          "callsign": "RMA",
+          "freq": 108.7,
+          "direction": 127.9,
+          "localizer": [
+            -211626.9,
+            -174631.7
+          ],
+          "glideslope": [
+            -214110.3,
+            -171098.1
+          ]
+        },
+        {
+          "callsign": "LMA",
+          "freq": 108.7,
+          "direction": -52.1,
+          "localizer": [
+            -214278.0,
+            -171226.9
+          ],
+          "glideslope": [
+            -211951.5,
+            -174070.8
+          ]
+        },
+        {
+          "callsign": "IMA",
+          "freq": 111.1,
+          "direction": -52.1,
+          "localizer": [
+            -212361.5,
+            -171526.8
+          ],
+          "glideslope": [
+            -210016.3,
+            -174357.8
+          ]
+        }
+      ]
     },
     {
       "id": 5,
@@ -56,6 +125,60 @@
         118.75,
         251.15,
         4.325
+      ],
+      "ils": [
+        {
+          "callsign": "IDBW",
+          "freq": 109.5,
+          "direction": -57.96,
+          "localizer": [
+            -103160.3,
+            -85509.2
+          ],
+          "glideslope": [
+            -101020.2,
+            -88667.9
+          ]
+        },
+        {
+          "callsign": "IDBR",
+          "freq": 110.1,
+          "direction": -58.01,
+          "localizer": [
+            -101655.8,
+            -87173.2
+          ],
+          "glideslope": [
+            -99715.6,
+            -90031.4
+          ]
+        },
+        {
+          "callsign": "IDBE",
+          "freq": 111.3,
+          "direction": 122.06,
+          "localizer": [
+            -100336.2,
+            -90012.0
+          ],
+          "glideslope": [
+            -102608.0,
+            -86169.9
+          ]
+        },
+        {
+          "callsign": "IDBL",
+          "freq": 110.9,
+          "direction": 122.07,
+          "localizer": [
+            -99354.2,
+            -90856.5
+          ],
+          "glideslope": [
+            -101331.3,
+            -87516.2
+          ]
+        }
       ]
     },
     {
@@ -67,6 +190,34 @@
         118.6,
         251.2,
         4.35
+      ],
+      "ils": [
+        {
+          "callsign": "IJEA",
+          "freq": 111.75,
+          "direction": -58.08,
+          "localizer": [
+            -141530.7,
+            -107812.9
+          ],
+          "glideslope": [
+            -139039.5,
+            -111508.4
+          ]
+        },
+        {
+          "callsign": "IJWA",
+          "freq": 109.75,
+          "direction": 121.95,
+          "localizer": [
+            -138832.7,
+            -112149.8
+          ],
+          "glideslope": [
+            -141086.5,
+            -108300.0
+          ]
+        }
       ]
     },
     {
@@ -78,6 +229,21 @@
         124.6,
         251.25,
         4.375
+      ],
+      "ils": [
+        {
+          "callsign": "IFJR",
+          "freq": 111.5,
+          "direction": 112.59,
+          "localizer": [
+            -116548.8,
+            5567.0
+          ],
+          "glideslope": [
+            -118135.5,
+            9027.3
+          ]
+        }
       ]
     },
     {
@@ -96,7 +262,22 @@
         251.3,
         4.4
       ],
-      "tacan": "47X"
+      "tacan": "47X",
+      "ils": [
+        {
+          "callsign": "IBHD",
+          "freq": 108.9,
+          "direction": -101.0,
+          "localizer": [
+            109565.6,
+            -4888.8
+          ],
+          "glideslope": [
+            109172.1,
+            -7163.8
+          ]
+        }
+      ]
     },
     {
       "id": 10,
@@ -107,6 +288,21 @@
         124.35,
         250.0,
         3.75
+      ],
+      "ils": [
+        {
+          "callsign": "IBKS",
+          "freq": 110.3,
+          "direction": 14.03,
+          "localizer": [
+            -1521.3,
+            -503.1
+          ],
+          "glideslope": [
+            673.3,
+            101.8
+          ]
+        }
       ]
     },
     {
@@ -130,7 +326,35 @@
         250.1,
         3.8
       ],
-      "tacan": "99X"
+      "tacan": "99X",
+      "ils": [
+        {
+          "callsign": "IMNW",
+          "freq": 110.7,
+          "direction": -90.01,
+          "localizer": [
+            -126014.8,
+            -86793.4
+          ],
+          "glideslope": [
+            -125893.4,
+            -90741.0
+          ]
+        },
+        {
+          "callsign": "IMNR",
+          "freq": 110.75,
+          "direction": 89.98,
+          "localizer": [
+            -126016.0,
+            -91371.8
+          ],
+          "glideslope": [
+            -125895.1,
+            -87437.2
+          ]
+        }
+      ]
     },
     {
       "id": 13,
@@ -152,6 +376,34 @@
         118.6,
         250.2,
         3.85
+      ],
+      "ils": [
+        {
+          "callsign": "ISRE",
+          "freq": 108.55,
+          "direction": -57.03,
+          "localizer": [
+            -93835.0,
+            -71385.2
+          ],
+          "glideslope": [
+            -91604.4,
+            -74424.0
+          ]
+        },
+        {
+          "callsign": "ISHW",
+          "freq": 111.95,
+          "direction": 122.97,
+          "localizer": [
+            -91290.9,
+            -75307.1
+          ],
+          "glideslope": [
+            -93187.6,
+            -72018.8
+          ]
+        }
       ]
     },
     {
@@ -205,7 +457,22 @@
         250.35,
         3.95
       ],
-      "tacan": "94X"
+      "tacan": "94X",
+      "ils": [
+        {
+          "callsign": "ISYZ",
+          "freq": 108.5,
+          "direction": 116.71,
+          "localizer": [
+            381848.6,
+            -354141.9
+          ],
+          "glideslope": [
+            379767.8,
+            -350292.9
+          ]
+        }
+      ]
     },
     {
       "id": 20,

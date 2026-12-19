@@ -4,13 +4,21 @@ import {
   chunkMarkdown,
   MAX_CHARS,
   buildLanguageValues,
+  embedMissing,
+  readCache,
+  writeCache,
+  BATCH,
+  BATCH_WAIT_MS,
+  DAILY_EMBED_QUOTA,
   KV_KEYS_PER_LANGUAGE,
   KV_WRITE_COST_FILE,
 } from "../scripts/build-index.mjs";
 import { compareBytes, parseChecks, KV_MISSING_SENTINEL } from "../scripts/verify-index-upload.mjs";
 import { l2normalize, topScore, summarise, separation, readVectors } from "../scripts/calibrate-floor.mjs";
 import { verdict, parseStream, conversation, askLive, exitCode } from "../scripts/replay-answers.mjs";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import worker, {
   latestQuery,
   toGeminiContents,
@@ -135,6 +143,116 @@ function fakeRecords(n) {
   }
   return { recs, cache };
 }
+
+// ── partial progress: a rebuild that stops midway keeps what it paid for ──
+// From 2026-12-08 to 2026-12-15 no rebuild finished. 892 chunks were missing, the job was killed by
+// its 10-minute timeout near 500, and the vectors were only written at the very end: every run
+// started over, and two killed runs a day spent the whole Gemini allowance.
+
+test("embedMissing saves after every batch, so a quota failure keeps the earlier batches", async () => {
+  const { recs } = fakeRecords(BATCH * 2 + 5);
+  const cache = {};
+  const saved = [];
+  let calls = 0;
+  await assert.rejects(
+    embedMissing(recs, cache, {
+      embed: async (texts) => {
+        if (++calls === 3) throw new Error("Daily embeddings free-tier quota is exhausted");
+        return texts.map((t) => [t]);
+      },
+      save: async () => void saved.push(Object.keys(cache).length),
+      wait: async () => {},
+    }),
+    /Daily embeddings/,
+    "the failure must still reach the caller: it is what keeps the upload from running",
+  );
+  assert.deepEqual(saved, [BATCH, BATCH * 2]);
+  assert.deepEqual(cache.h0, ["chunk 0"]);
+});
+
+test("embedMissing saves before it waits, so a kill during the pause loses nothing", async () => {
+  const { recs } = fakeRecords(BATCH + 1);
+  const events = [];
+  await embedMissing(recs, {}, {
+    embed: async (texts) => texts.map(() => [1]),
+    save: async () => void events.push("save"),
+    wait: async (ms) => void events.push(`wait ${ms}`),
+  });
+  assert.deepEqual(events, ["save", `wait ${BATCH_WAIT_MS}`, "save"]);
+});
+
+test("the next run only embeds what the stopped one left", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "embed-cache-"));
+  const file = path.join(dir, ".embed-cache.json");
+  try {
+    const { recs } = fakeRecords(BATCH + 3);
+    const first = {};
+    let calls = 0;
+    await assert.rejects(
+      embedMissing(recs, first, {
+        embed: async (texts) => {
+          if (++calls === 2) throw new Error("quota");
+          return texts.map(() => [1]);
+        },
+        save: () => writeCache(file, recs, first),
+        wait: async () => {},
+      }),
+    );
+    const second = await readCache(file);
+    const left = recs.filter((r) => !second[r.hash]).map((r) => r.hash);
+    assert.deepEqual(left, recs.slice(BATCH).map((r) => r.hash));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("writeCache drops the chunks that are gone and leaves no temporary file", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "embed-cache-"));
+  const file = path.join(dir, ".embed-cache.json");
+  try {
+    await writeFile(file, "{}");
+    await writeCache(file, [{ hash: "kept" }, { hash: "missing" }], { kept: [1], stale: [2] });
+    assert.deepEqual(await readCache(file), { kept: [1] });
+    assert.deepEqual(await readdir(dir), [".embed-cache.json"]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+/** The workflow's text, and one of its steps cut out by name. */
+async function indexWorkflow() {
+  const url = new URL("../../../../.github/workflows/docs-chatbot-index.yml", import.meta.url);
+  const yaml = (await readFile(url, "utf8")).replace(/\r\n/g, "\n");
+  const step = (name) => {
+    const found = yaml.split(/\n(?= {6}- name: )/).find((s) => s.trimStart().startsWith(`- name: ${name}\n`));
+    assert.ok(found, `no step named "${name}"`);
+    return found;
+  };
+  return { yaml, step };
+}
+
+test("the job's timeout leaves room for a whole day's embeddings", async () => {
+  const { yaml } = await indexWorkflow();
+  const minutes = Number(yaml.match(/timeout-minutes: (\d+)/)[1]);
+  const needed = ((DAILY_EMBED_QUOTA / BATCH) * BATCH_WAIT_MS) / 60000;
+  assert.ok(minutes >= needed + 5, `${minutes} min, but a day's quota takes ${needed.toFixed(1)} min to spend`);
+});
+
+test("the workflow saves the cache after a failed build, under a key no earlier run has taken", async () => {
+  const { step } = await indexWorkflow();
+  const save = step("Save embeddings cache");
+  assert.match(save, /actions\/cache\/save@/);
+  assert.match(save, /if: .*always\(\)/);
+  // A cache key is written once: one derived from the documentation would be refused on a re-run.
+  assert.match(save, /key: doc-embeddings-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}/);
+});
+
+test("the upload runs only after a build that succeeded", async () => {
+  const { step } = await indexWorkflow();
+  // With no condition, a step is skipped when an earlier one failed.
+  assert.doesNotMatch(step("Upload the index to KV"), /^ {8}(if|continue-on-error):/m);
+  assert.doesNotMatch(step("Build the embeddings index"), /continue-on-error/);
+});
 
 test("the cost file keeps the name the workflow reads", () => {
   // `.github/workflows/docs-chatbot-index.yml` cats this name to build the job summary. A rename

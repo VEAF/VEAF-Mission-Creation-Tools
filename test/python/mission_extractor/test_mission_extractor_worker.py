@@ -80,6 +80,35 @@ class TestMissionExtractorWorkerExtract(unittest.TestCase):
             self.assertFalse(extracted.exists(), "community script should have been removed on extract")
 
 
+class TestRetiredCommunityScripts(unittest.TestCase):
+    """AIEN.lua in a mission built before its removal is our copy, not a source (CHORE-REMOVE-AIEN)."""
+
+    def _extract(self, folder: Path, *, keep_community_scripts: bool) -> bool:
+        from mission_extractor.mission_extractor_worker import MissionExtractorWorker
+
+        miz = folder / "test.miz"
+        with zipfile.ZipFile(miz, "w") as zf:
+            zf.writestr("mission", MINIMAL_MISSION_LUA)
+            zf.writestr("options", MINIMAL_OPTIONS_LUA)
+            zf.writestr("warehouses", MINIMAL_WAREHOUSES_LUA)
+            zf.writestr("theatre", b"Caucasus")
+            zf.writestr("l10n/DEFAULT/dictionary", b"dictionary = {\n}\n")
+            zf.writestr("l10n/DEFAULT/mapResource", b"mapResource = {\n}\n")
+            zf.writestr("l10n/DEFAULT/AIEN.lua", b"-- AIEN\n")
+        MissionExtractorWorker(
+            mission_folder=folder, input_mission_path=miz, keep_community_scripts=keep_community_scripts
+        ).extract_mission()
+        return (folder / "src" / "scripts" / "AIEN.lua").exists()
+
+    def test_the_copy_of_an_earlier_build_does_not_become_a_source(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            self.assertFalse(self._extract(Path(tmpdir), keep_community_scripts=False))
+
+    def test_a_third_party_mission_keeps_its_own(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            self.assertTrue(self._extract(Path(tmpdir), keep_community_scripts=True))
+
+
 class TestMissionExtractorRefresh(unittest.TestCase):
     """`refresh=True` overwrites existing scripts instead of keeping the old copy (FOOTHOLD-V6-005)."""
 

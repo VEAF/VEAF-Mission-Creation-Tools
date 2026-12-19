@@ -1,0 +1,298 @@
+{
+  "theatre": "Afghanistan",
+  "airdromes": [
+    {
+      "id": 1,
+      "name": "Herat",
+      "source": "radio",
+      "freqs": [
+        38.4,
+        123.35,
+        240.3,
+        3.75
+      ],
+      "tacan": "54X"
+    },
+    {
+      "id": 2,
+      "name": "Farah",
+      "source": "radio",
+      "freqs": [
+        38.85,
+        118.1,
+        250.3,
+        3.975
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Shindand",
+      "source": "radio",
+      "freqs": [
+        38.5,
+        134.75,
+        265.65,
+        3.8
+      ],
+      "tacan": "48X"
+    },
+    {
+      "id": 4,
+      "name": "Maymana Zahiraddin Faryabi",
+      "source": "radio",
+      "freqs": [
+        38.65,
+        118.15,
+        250.15,
+        3.875
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Chaghcharan",
+      "source": "radio",
+      "freqs": [
+        38.55,
+        118.0,
+        250.05,
+        3.825
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Qala i Naw",
+      "source": "radio",
+      "freqs": [
+        38.9,
+        118.35,
+        250.35,
+        4.0
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Kandahar",
+      "source": "radio",
+      "freqs": [
+        38.95,
+        125.5,
+        360.2,
+        4.025
+      ],
+      "tacan": "75X"
+    },
+    {
+      "id": 8,
+      "name": "Bost",
+      "source": "radio",
+      "freqs": [
+        39.0,
+        131.25,
+        243.0,
+        4.05
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Tarinkot",
+      "source": "radio",
+      "freqs": [
+        39.05,
+        128.0,
+        250.4,
+        4.075
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Camp Bastion",
+      "source": "radio",
+      "freqs": [
+        38.7,
+        123.3,
+        250.1,
+        3.9
+      ],
+      "tacan": "98X"
+    },
+    {
+      "id": 11,
+      "name": "Dwyer",
+      "source": "radio",
+      "freqs": [
+        38.45,
+        121.75,
+        343.0,
+        3.775
+      ],
+      "tacan": "46X"
+    },
+    {
+      "id": 12,
+      "name": "Nimroz",
+      "source": "radio",
+      "freqs": [
+        38.6,
+        118.05,
+        250.0,
+        3.85
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Camp Bastion Heliport",
+      "source": "radio",
+      "freqs": [
+        39.1,
+        118.2,
+        250.2,
+        4.1
+      ]
+    },
+    {
+      "id": 14,
+      "name": "Shindand Heliport",
+      "source": "radio",
+      "freqs": [
+        38.75,
+        121.5,
+        344.0,
+        3.925
+      ]
+    },
+    {
+      "id": 15,
+      "name": "Kandahar Heliport",
+      "source": "radio",
+      "freqs": [
+        38.8,
+        119.5,
+        300.2,
+        3.95
+      ]
+    },
+    {
+      "id": 16,
+      "name": "Bagram",
+      "source": "radio",
+      "freqs": [
+        39.15,
+        120.1,
+        325.75,
+        4.125
+      ],
+      "tacan": "74X"
+    },
+    {
+      "id": 17,
+      "name": "Kabul",
+      "source": "radio",
+      "freqs": [
+        39.3,
+        120.6,
+        284.25,
+        4.2
+      ],
+      "tacan": "65X"
+    },
+    {
+      "id": 18,
+      "name": "Bamyan",
+      "source": "radio",
+      "freqs": [
+        39.55,
+        118.55,
+        250.65,
+        4.325
+      ]
+    },
+    {
+      "id": 19,
+      "name": "Jalalabad",
+      "source": "radio",
+      "freqs": [
+        39.4,
+        129.7,
+        231.0,
+        4.25
+      ]
+    },
+    {
+      "id": 20,
+      "name": "Gardez",
+      "source": "radio",
+      "freqs": [
+        39.6,
+        118.6,
+        250.7,
+        4.35
+      ]
+    },
+    {
+      "id": 21,
+      "name": "Ghazni Heliport",
+      "source": "radio",
+      "freqs": [
+        39.5,
+        118.45,
+        250.55,
+        4.3
+      ]
+    },
+    {
+      "id": 22,
+      "name": "Sharana",
+      "source": "radio",
+      "freqs": [
+        39.25,
+        118.3,
+        250.45,
+        4.175
+      ]
+    },
+    {
+      "id": 23,
+      "name": "FOB Salerno",
+      "source": "radio",
+      "freqs": [
+        39.45,
+        121.5,
+        243.0,
+        4.275
+      ]
+    },
+    {
+      "id": 24,
+      "name": "Urgoon Heliport",
+      "source": "radio",
+      "freqs": [
+        39.2,
+        118.25,
+        250.25,
+        4.15
+      ]
+    },
+    {
+      "id": 25,
+      "name": "Khost",
+      "source": "radio",
+      "freqs": [
+        39.35,
+        118.4,
+        250.5,
+        4.225
+      ]
+    },
+    {
+      "id": 37,
+      "name": "Zaranj",
+      "source": "radio",
+      "freqs": [
+        39.75,
+        118.5,
+        250.6,
+        4.425
+      ]
+    }
+  ]
+}

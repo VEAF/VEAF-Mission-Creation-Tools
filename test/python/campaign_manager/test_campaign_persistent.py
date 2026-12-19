@@ -103,8 +103,11 @@ class TestTheDynamicBlock:
                 "start": 800,
                 "background_per_hour": 10,
                 "reserve": 50,
+                "auto_share": 40,
+                "air_share": 30,
                 "prices": {"T-72B": 7},
             },
+            "cap": ["red", "blue"],
             "factory": {"buildings": 4, "per_hour": 90, "types": ["Workshop A"]},
             "network": {
                 "hop_seconds": 300,
@@ -115,7 +118,13 @@ class TestTheDynamicBlock:
                 "threat_radius": 4000,
             },
             "infantry_radius": 800,
-            "garrison": {"behaviour": "static", "wander_range": 300, "pause": 120, "disperse_seconds": 0},
+            "garrison": {
+                "behaviour": "static",
+                "wander_range": 300,
+                "pause": 120,
+                "disperse_seconds": 0,
+                "point_defense": {"red": 2, "blue": 1},
+            },
             "demolition": {"troops": "Sapeurs", "range": 4000, "fuse": 90},
             "warehouse": {"enabled": False, "load": 5},
             "bombers": {"enabled": True, "seconds": 1800, "min_distance": 60000, "escort": True, "package_delay": 120},
@@ -125,6 +134,7 @@ class TestTheDynamicBlock:
             "support": {"assets": ["AWACS Magic"], "awacs_standoff": 120000},
             "skynet": {"enabled": False},
             "realtime": {"players_seconds": 2, "ground_seconds": 5, "batch_units": 30},
+            "shots": {"poll_seconds": 2, "salvo_seconds": 2, "max_in_flight": 50, "max_impacts": 100},
             "friendly_wake_radius": 4000,
             "friendly_wake_altitude": 200,
             "friendly_wake_speed": 120,
@@ -142,12 +152,17 @@ class TestTheDynamicBlock:
             ({"realtime": {"players_seconds": 0}}, "dynamic.realtime.players_seconds"),
             ({"realtime": {"batch_units": 1.5}}, "dynamic.realtime.batch_units"),
             ({"realtime": {"rate": 1}}, "dynamic.realtime.rate"),
+            ({"shots": {"max_impacts": 0}}, "dynamic.shots.max_impacts"),
+            ({"shots": {"trail": 3}}, "dynamic.shots.trail"),
             ({"ground_wake_radius": 0}, "dynamic.ground_wake_radius"),
             ({"reach_wake_margin": -1}, "dynamic.reach_wake_margin"),
             ({"front_depth": 0}, "dynamic.front_depth"),
             ({"support": {"awacs_standoff": 0}}, "dynamic.support.awacs_standoff"),
             ({"takeoff_threat_range": 0}, "dynamic.takeoff_threat_range"),
             ({"attacks": ["green"]}, "dynamic.attacks"),
+            ({"cap": ["green"]}, "dynamic.cap"),
+            ({"resources": {"auto_share": 150}}, "dynamic.resources.auto_share"),
+            ({"resources": {"air_share": 150}}, "dynamic.resources.air_share"),
             ({"players_per_convoy": 0}, "dynamic.players_per_convoy"),
             ({"defended_radius": -1}, "dynamic.defended_radius"),
             ({"helicopter": {"red": "MiG-29A"}}, "dynamic.helicopter"),
@@ -159,6 +174,8 @@ class TestTheDynamicBlock:
             ({"garrison": {"wander_range": 0}}, "dynamic.garrison.wander_range"),
             ({"garrison": {"pause": 0}}, "dynamic.garrison.pause"),
             ({"garrison": {"disperse_seconds": -1}}, "dynamic.garrison.disperse_seconds"),
+            ({"garrison": {"point_defense": -1}}, "dynamic.garrison.point_defense"),
+            ({"garrison": {"point_defense": {"green": 1}}}, "dynamic.garrison.point_defense"),
             ({"weather": 1}, "dynamic.weather"),
             ({"resources": {"start": -5}}, "dynamic.resources.start"),
             ({"resources": {"prices": {"T-72B": "cheap"}}}, "dynamic.resources.prices"),
@@ -244,10 +261,59 @@ class TestTheAircraft:
             for pylon in sweep["payload"]["pylons"].values()
         )
 
+    def test_red_s_cap_flies_the_mig_29s_with_r_77_as_in_foothold(self) -> None:
+        # FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 03: the MiG-29A's R-27R needs its radar on the target to the end
+        cap = _persistent().dynamic["air"]["red"]["cap"]
+        assert cap["type"] == "MiG-29S"
+        assert (
+            cap["payload"]["pylons"]
+            == _persistent(
+                dynamic={"air": {"red": {"cap": {"type": "MiG-29S", "loadout": "R-77*4,R-73*2,Fuel-1500"}}}}
+            ).dynamic["air"]["red"]["cap"]["payload"]["pylons"]
+        )
+
+    def test_a_cold_war_campaign_keeps_the_mig_29a(self) -> None:
+        # the R-77 entered service in the 1990s
+        cap = _persistent(head={"era": "COLD_WAR"}).dynamic["air"]["red"]["cap"]
+        assert cap["type"] == "MiG-29A"
+
+    def test_a_declared_cap_wins_over_the_era_s(self) -> None:
+        air = {"red": {"cap": {"count": 4}}}
+        cap = _persistent(head={"era": "COLD_WAR"}, dynamic={"air": air}).dynamic["air"]["red"]["cap"]
+        assert (cap["type"], cap["count"]) == ("MiG-29A", 4)
+
+    def test_the_skill_of_the_campaign_s_aircraft_is_a_setting(self) -> None:
+        assert _persistent(dynamic={"air": {"skill": "Good"}}).dynamic["air"]["skill"] == "Good"
+
+    def test_an_unknown_skill_is_refused(self) -> None:
+        campaign, issues = _parse(head={"mode": "persistent"}, dynamic={"air": {"skill": "Ace"}})
+        assert campaign is None
+        assert any("dynamic.air.skill" in m for m in _errors(issues))
+
     def test_a_sweep_chance_above_a_hundred_is_refused(self) -> None:
         campaign, issues = _parse(head={"mode": "persistent"}, dynamic={"air": {"sweep_chance": 101}})
         assert campaign is None
         assert any("dynamic.air.sweep_chance" in m for m in _errors(issues))
+
+    def test_the_air_stock_settings_take_a_number_or_one_per_side(self) -> None:
+        # FEAT-CAMPAIGN-AIR-ECONOMY: the air stock is made by the airbases, and each side may have its own figures
+        settings = {
+            "start": {"blue": 400, "red": 250},
+            "per_base_per_hour": 120,
+            "stock_max": {"red": 300},
+            "concentrate_horizon_minutes": 15,
+        }
+        air = _persistent(dynamic={"air": settings}).dynamic["air"]
+        assert {key: air[key] for key in settings} == settings
+
+    @pytest.mark.parametrize(
+        "setting",
+        ["start", "per_base_per_hour", "stock_max", "concentrate_horizon_minutes"],
+    )
+    def test_a_negative_air_stock_setting_is_refused(self, setting: str) -> None:
+        campaign, issues = _parse(head={"mode": "persistent"}, dynamic={"air": {setting: {"red": -1}}})
+        assert campaign is None
+        assert any(f"dynamic.air.{setting}" in m for m in _errors(issues))
 
 
 class TestTheDataTable:

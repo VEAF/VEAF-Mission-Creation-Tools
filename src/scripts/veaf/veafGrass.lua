@@ -1738,6 +1738,25 @@ end
 --- Seconds between two looks at a FARP whose CTLD zones are ours (see `watchFarpCtldZones`).
 veafGrass.FARP_ZONES_WATCH_PERIOD = 10
 
+--- Tell CTLD a FARP's troop zone appeared or went, so a helicopter already on the ground there sees it.
+---
+--- CTLD refreshes an on-ground player's troop menu on `OnTroopZoneUpdated`, which its
+--- `registerFOBAsTroopZone` and `unregisterTroopZone` do not publish, where the logistic pair does.
+--- Measured 2026-12-07 (R57): a `-farp` laid 80 m from a landed UH-1H registered both zones, and the
+--- troop menu showed nothing to board until `refreshMenuSection` was called by hand
+--- (FIX-DCS-CHECKS-2026-12-07 ticket 05). The publisher is CTLD's own, so the refresh is CTLD's.
+--- @param zoneManager table `CTLDZoneManager.getInstance()`
+--- @param added table zones added, `{ { name, coalition } }`
+--- @param removed table zones removed, `{ { name, coalition, reason } }`
+local function publishTroopZoneChange(zoneManager, added, removed)
+  if type(zoneManager._publishTroopZoneUpdated) == "function" then
+    zoneManager:_publishTroopZoneUpdated(added, removed)
+  else
+    -- a CTLD update renamed it: say so, or a helicopter on the ground misses the FARP again unseen
+    veaf.loggers.get(veafGrass.Id):warn("CTLD has no _publishTroopZoneUpdated: troop menus are not refreshed for the FARP's zone")
+  end
+end
+
 ------------------------------------------------------------------------------
 -- Remove the CTLD logistic and troop zones of a FARP once it is destroyed (#1320).
 --
@@ -1750,8 +1769,9 @@ veafGrass.FARP_ZONES_WATCH_PERIOD = 10
 -- static no longer found by name is gone too, but only once it has been found: a name that never
 -- resolved says nothing about the FARP, and its zones stay as they were before #1320.
 -- @param name string the FARP static's name, which is also the name of both zones
+-- @param side number|nil the zones' coalition, for CTLD's update of its troop menus
 ------------------------------------------------------------------------------
-function veafGrass.watchFarpCtldZones(name)
+function veafGrass.watchFarpCtldZones(name, side)
   local seen = false
   local function isStanding()
     local static = StaticObject.getByName(name)
@@ -1784,6 +1804,7 @@ function veafGrass.watchFarpCtldZones(name)
     local zoneManager = CTLDZoneManager.getInstance()
     zoneManager:unregisterLogistic(name)
     zoneManager:unregisterTroopZone(name)
+    publishTroopZoneChange(zoneManager, {}, { { name = name, coalition = side, reason = "removed" } })
   end
 
   local period = veafGrass.FARP_ZONES_WATCH_PERIOD
@@ -1831,7 +1852,8 @@ function veafGrass.buildFarpUnits(farp, grassRunwayUnits, groupName, hiddenOnMFD
     local zoneManager = CTLDZoneManager.getInstance()
     if zoneManager:registerFOBAsLogistic(name, farpPoint, nil, farpSide) then
       zoneManager:registerFOBAsTroopZone(name, farpPoint, nil, farpSide)
-      veafGrass.watchFarpCtldZones(name)
+      publishTroopZoneChange(zoneManager, { { name = name, coalition = farpSide } }, {})
+      veafGrass.watchFarpCtldZones(name, farpSide)
     end
   end
 

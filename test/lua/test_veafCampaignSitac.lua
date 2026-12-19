@@ -16,6 +16,7 @@ dofile(src .. "/veafUnits.lua")
 dofile(src .. "/veafCasMission.lua")
 dofile(src .. "/veafEventHandler.lua")
 dofile(src .. "/veafRadio.lua")
+dofile(src .. "/veafLive.lua")
 dofile(src .. "/veafCampaign.lua")
 
 -- ---------------------------------------------------------------------------
@@ -143,6 +144,7 @@ function TestCampaignSitac:setUp()
     fileSystem = veafCampaign.fileSystem,
     callbacks = veafEventHandler.callbacks,
     surface = land.getSurfaceType,
+    height = land.getHeight,
     LOtoLL = coord.LOtoLL,
     mission = env.mission,
     economy = veafCampaignEconomy,
@@ -152,7 +154,11 @@ function TestCampaignSitac:setUp()
     getPlayers = coalition.getPlayers,
     getTankerData = veaf.getTankerData,
     getGroupData = veaf.getGroupData,
+    getAirbase = Airbase.getByName,
+    weather = veafWeather,
+    move = veafMove,
   }
+  veafMove = nil
   veafEventHandler.callbacks = {}
   land.getSurfaceType = function()
     return land.SurfaceType.LAND
@@ -179,12 +185,16 @@ function TestCampaignSitac:tearDown()
   veafCampaign.fileSystem = self.saved.fileSystem
   veafEventHandler.callbacks = self.saved.callbacks
   land.getSurfaceType = self.saved.surface
+  land.getHeight = self.saved.height
   coord.LOtoLL = self.saved.LOtoLL
   env.mission = self.saved.mission
   veafCampaignEconomy, veafCampaignLogistics = self.saved.economy, self.saved.logistics
   veafSupport, csar = self.saved.support, self.saved.csar
   coalition.getPlayers, veaf.getTankerData = self.saved.getPlayers, self.saved.getTankerData
   veaf.getGroupData = self.saved.getGroupData
+  Airbase.getByName = self.saved.getAirbase
+  veafWeather = self.saved.weather
+  veafMove = self.saved.move
   veafCampaign.supportRoutes = {}
   veafCampaign.data = nil
   veafCampaign.listeners = {}
@@ -256,6 +266,115 @@ function TestCampaignSitac:test_a_zone_says_whether_it_is_awake()
   luaunit.assertFalse(sitacZone(sitac, "Kafr Naya").awake)
 end
 
+--- FEAT-CAMPAIGN-SITAC-WEATHER 01: an airfield zone carries the weather the ATIS gives at its airbase.
+--- `veafWeather.sitacWeather` itself, and its agreement with the ATIS, are tested in test_veafWeather.lua.
+
+--- Airbases by name, each of a category, at a point of its own; and a `veafWeather` that records the points it reads.
+local function airbasesAndWeather(self, categories)
+  Airbase.getByName = function(name)
+    local category = categories[name]
+    if category == nil then
+      return nil
+    end
+    return {
+      getDesc = function()
+        return { category = category }
+      end,
+      getPoint = function()
+        return { x = 1000, y = 350, z = 2000, name = name }
+      end,
+    }
+  end
+  self.weatherPoints = {}
+  local points = self.weatherPoints
+  veafWeather = {
+    sitacWeather = function(vec3)
+      table.insert(points, vec3.name)
+      return { qnh_hpa = 1016, wind_from_mag = 85 }
+    end,
+  }
+end
+
+function TestCampaignSitac:test_an_airfield_zone_carries_the_weather_at_its_airbase()
+  airbasesAndWeather(self, { Minakh = Airbase.Category.AIRDROME })
+  local sitac = veafCampaign.stateTable().sitac
+  luaunit.assertEquals(sitacZone(sitac, "Minakh").weather, { qnh_hpa = 1016, wind_from_mag = 85 })
+  -- read at the airbase's own point, as the ATIS reads it, and once per write
+  luaunit.assertEquals(self.weatherPoints, { "Minakh" })
+end
+
+function TestCampaignSitac:test_the_weather_is_asked_with_the_veaf_airbase_for_the_runway()
+  airbasesAndWeather(self, { Minakh = Airbase.Category.AIRDROME })
+  local savedAirbases = veafAirbases
+  local veafAirbase = { Name = "Minakh" }
+  veafAirbases = {
+    getAirbaseByName = function(name)
+      return name == "Minakh" and veafAirbase or nil
+    end,
+  }
+  local given
+  veafWeather.sitacWeather = function(_, airbase)
+    given = airbase
+    return {}
+  end
+  veafCampaign.stateTable()
+  veafAirbases = savedAirbases
+  luaunit.assertIs(given, veafAirbase)
+end
+
+function TestCampaignSitac:test_the_sitac_carries_the_mission_weather()
+  airbasesAndWeather(self, {})
+  local weather = { qnh_hpa = 1013, calm = true, visibility_m = 10000, clouds = { coverage = "BKN", base_ft = 7500 } }
+  veafWeather.sitacMissionWeather = function()
+    return weather
+  end
+  luaunit.assertEquals(veafCampaign.stateTable().sitac.weather, weather)
+end
+
+function TestCampaignSitac:test_a_failing_mission_weather_does_not_break_the_block()
+  airbasesAndWeather(self, {})
+  veafWeather.sitacMissionWeather = function()
+    error("boom")
+  end
+  luaunit.assertNil(veafCampaign.stateTable().sitac.weather)
+end
+
+function TestCampaignSitac:test_a_town_zone_carries_no_weather()
+  airbasesAndWeather(self, { Minakh = Airbase.Category.AIRDROME })
+  local sitac = veafCampaign.stateTable().sitac
+  luaunit.assertNil(sitacZone(sitac, "Kafr Naya").weather)
+  luaunit.assertNil(sitacZone(sitac, "Tal Rifaat").weather)
+end
+
+function TestCampaignSitac:test_a_farp_zone_carries_no_weather()
+  airbasesAndWeather(self, { Minakh = Airbase.Category.AIRDROME, ["FARP Anadan"] = Airbase.Category.HELIPAD })
+  veafCampaign.zones["Anadan"].entry.airbase = "FARP Anadan"
+  local sitac = veafCampaign.stateTable().sitac
+  luaunit.assertNil(sitacZone(sitac, "Anadan").weather)
+  luaunit.assertEquals(self.weatherPoints, { "Minakh" })
+end
+
+function TestCampaignSitac:test_an_airfield_missing_from_the_map_carries_no_weather()
+  airbasesAndWeather(self, {})
+  luaunit.assertNil(sitacZone(veafCampaign.stateTable().sitac, "Minakh").weather)
+end
+
+function TestCampaignSitac:test_without_the_weather_module_the_block_is_written_without_weather()
+  airbasesAndWeather(self, { Minakh = Airbase.Category.AIRDROME })
+  veafWeather = nil
+  luaunit.assertNil(sitacZone(veafCampaign.stateTable().sitac, "Minakh").weather)
+end
+
+function TestCampaignSitac:test_a_weather_error_leaves_the_zone_without_weather_and_the_block_written()
+  airbasesAndWeather(self, { Minakh = Airbase.Category.AIRDROME })
+  veafWeather.sitacWeather = function()
+    error("atmosphere unavailable")
+  end
+  local sitac = veafCampaign.stateTable().sitac
+  luaunit.assertNil(sitacZone(sitac, "Minakh").weather)
+  luaunit.assertEquals(sitacZone(sitac, "Minakh").owner, "blue")
+end
+
 --- FEAT-CAMPAIGN-SITAC-PARITY 05: the game master sees on the website why a zone is awake. The block carries what
 --- the dormancy pass decided, nothing more: no reason when nothing keeps the zone awake.
 function TestCampaignSitac:test_a_zone_says_why_it_is_awake()
@@ -290,7 +409,11 @@ function TestCampaignSitac:test_a_convoy_under_way_gives_its_side_route_and_unit
   }
   local sitac = veafCampaign.stateTable().sitac
   veafCampaign.refreshConvoy = saved
-  luaunit.assertEquals(sitac.convoys, { { side = "blue", from = "Minakh", to = "Kafr Naya", units = 2, group = "convoy 1" } })
+  -- the players' side knows its own convoy: informed (no axis recorded here, so no route)
+  luaunit.assertEquals(
+    sitac.convoys,
+    { { side = "blue", from = "Minakh", to = "Kafr Naya", units = 2, group = "convoy 1", informed = true } }
+  )
 end
 
 --- FEAT-CAMPAIGN-SITAC-PARITY: the website places a convoy's truck at its lead vehicle, and reads its vehicles in the
@@ -363,9 +486,12 @@ function TestCampaignSitac:test_a_dead_garrison_unit_is_left_out()
   luaunit.assertEquals(count, 1)
 end
 
-function TestCampaignSitac:test_red_garrison_units_are_tagged_with_the_reveal_of_their_zone()
+function TestCampaignSitac:test_red_garrison_units_are_tagged_with_the_detection_of_their_zone()
   dcs_mocks.currentTime = 100
   veafCampaign.zones["Kafr Naya"].revealedUntil = 500
+  veafCampaign.zones["Kafr Naya"].detectedUntil = 500
+  -- informed only: the garrison is known, not its units one by one
+  veafCampaign.zones["Anadan"].revealedUntil = 500
   local units = sitacUnits(veafCampaign.stateTable().sitac, "garrison")
   local seen = {}
   for _, unit in ipairs(units) do
@@ -431,7 +557,7 @@ function TestCampaignSitac:test_a_convoy_lists_its_vehicles_and_its_route_on_the
   luaunit.assertNil(convoy[2].route)
 end
 
-function TestCampaignSitac:test_a_red_convoy_is_detected_once_the_players_were_told()
+function TestCampaignSitac:test_a_red_convoy_is_informed_once_the_players_were_told()
   local saved = veafCampaign.convoyUnits
   veafCampaign.convoyUnits = function()
     return {
@@ -456,10 +582,64 @@ function TestCampaignSitac:test_a_red_convoy_is_detected_once_the_players_were_t
     axisTo = { x = 1, y = 0, z = 1 },
   }
   veafCampaign.convoys = { record }
-  luaunit.assertFalse(sitacUnits(veafCampaign.stateTable().sitac, "convoy")[1].detected)
+  local sitac = veafCampaign.stateTable().sitac
+  luaunit.assertFalse(sitacUnits(sitac, "convoy")[1].detected)
+  luaunit.assertNil(sitac.convoys[1].informed)
+  luaunit.assertNil(sitac.convoys[1].route)
+  -- reported: informed, its axis known, its vehicles still not detected
   record.reported = true
-  luaunit.assertTrue(sitacUnits(veafCampaign.stateTable().sitac, "convoy")[1].detected)
+  sitac = veafCampaign.stateTable().sitac
+  luaunit.assertFalse(sitacUnits(sitac, "convoy")[1].detected)
+  luaunit.assertTrue(sitac.convoys[1].informed)
+  luaunit.assertEquals(sitac.convoys[1].route, { { 36, 37 }, { 36.00001, 37.00001 } })
   veafCampaign.convoyUnits = saved
+end
+
+function TestCampaignSitac:test_an_enemy_zone_carries_its_intelligence_level_and_composition()
+  dcs_mocks.currentTime = 100
+  local sitac = veafCampaign.stateTable().sitac
+  luaunit.assertNil(sitacZone(sitac, "Kafr Naya").intel)
+  luaunit.assertNil(sitacZone(sitac, "Kafr Naya").composition)
+  veafCampaign.zones["Kafr Naya"].revealedUntil = 700
+  sitac = veafCampaign.stateTable().sitac
+  luaunit.assertEquals(sitacZone(sitac, "Kafr Naya").intel, { level = "informed", seconds = 600 })
+  luaunit.assertEquals(sitacZone(sitac, "Kafr Naya").composition, {
+    { type = "BMP-2", count = 1 },
+    { type = "T-72B", count = 1 },
+    { type = "Ural-375", count = 1 },
+  })
+  veafCampaign.zones["Kafr Naya"].detectedUntil = 400
+  luaunit.assertEquals(sitacZone(veafCampaign.stateTable().sitac, "Kafr Naya").intel, { level = "detected", seconds = 300 })
+end
+
+function TestCampaignSitac:test_a_zone_of_the_players_side_carries_its_composition_and_no_intel()
+  local entry = sitacZone(veafCampaign.stateTable().sitac, "Minakh")
+  luaunit.assertNil(entry.intel)
+  luaunit.assertEquals(#entry.composition, 3)
+end
+
+function TestCampaignSitac:test_a_blue_convoy_is_informed_with_its_route()
+  local saved, savedRefresh = veafCampaign.convoyUnits, veafCampaign.refreshConvoy
+  veafCampaign.refreshConvoy = function() end
+  veafCampaign.convoyUnits = function()
+    return {}
+  end
+  veafCampaign.convoys = {
+    {
+      name = "convoy 1",
+      side = "blue",
+      from = "Minakh",
+      to = "Kafr Naya",
+      alive = {},
+      absorbed = {},
+      axisFrom = { x = 0, y = 0, z = 0 },
+      axisTo = { x = 50000, y = 0, z = 0 },
+    },
+  }
+  local convoy = veafCampaign.stateTable().sitac.convoys[1]
+  veafCampaign.convoyUnits, veafCampaign.refreshConvoy = saved, savedRefresh
+  luaunit.assertTrue(convoy.informed)
+  luaunit.assertEquals(convoy.route, { { 36, 37 }, { 36.5, 37 } })
 end
 
 function TestCampaignSitac:test_an_ended_convoy_is_not_listed()
@@ -477,13 +657,17 @@ function TestCampaignSitac:test_each_side_has_its_credits_and_stock()
   veafCampaignEconomy = { credits = 1915 }
   veafCampaignLogistics = {
     active = true,
-    stock = function(side)
+    stock = function(side, pool)
+      if pool == "air" then
+        return ({ blue = 300, red = 120 })[side]
+      end
       return ({ blue = 600, red = 250 })[side]
     end,
   }
   local sitac = veafCampaign.stateTable().sitac
-  luaunit.assertEquals(sitac.sides.blue, { credits = 1915, resources = 600 })
-  luaunit.assertEquals(sitac.sides.red, { resources = 250 })
+  -- `resources` the ground stock, `air` the air stock (FEAT-CAMPAIGN-AIR-ECONOMY)
+  luaunit.assertEquals(sitac.sides.blue, { credits = 1915, resources = 600, air = 300 })
+  luaunit.assertEquals(sitac.sides.red, { resources = 250, air = 120 })
 end
 
 function TestCampaignSitac:test_without_economy_nor_resources_the_sides_are_empty()
@@ -882,6 +1066,57 @@ function TestCampaignSitac:test_a_mission_with_no_route_for_the_asset_writes_nei
   luaunit.assertNil(arco.orbit)
 end
 
+--- FIX-CAMPAIGN-SITAC-SUPPORT-ORBIT: a tanker moved by the SUPPORT module or by a player's marker flies the orbit
+--- `veafMove.moveTanker` recorded, not its Mission Editor one; the route leading to the old orbit is left out.
+local function arcoMovedTo(orbits)
+  supportWithRoutes({
+    Arco = {
+      waypoint(0, 0, 3000, 150),
+      waypoint(10000, 20000, 7000, 200, { pattern = "Race-Track", altitude = 7620, speed = 210 }),
+      waypoint(10000, 60000, 7000, 200),
+    },
+  })
+  veafMove = { orbits = orbits }
+  groupOf("Arco", flying("KC-135", 0, 7000, { attributes = { Tankers = true } }))
+  return veafCampaign.stateTable().sitac.support[1]
+end
+
+function TestCampaignSitac:test_a_moved_tanker_carries_the_orbit_it_was_given_and_no_route()
+  local arco = arcoMovedTo({
+    Arco = {
+      pattern = "Race-Track",
+      altitude = 6000,
+      speed = 190,
+      points = { { x = 50000, y = 10000, alt = 6000, speed = 190 }, { x = 50000, y = 40000, alt = 6000, speed = 190 } },
+    },
+  })
+  luaunit.assertNil(arco.route)
+  luaunit.assertEquals({ arco.orbit.pattern, arco.orbit.altitude, arco.orbit.speed }, { "Race-Track", 6000, 190 })
+  luaunit.assertEquals(#arco.orbit.points, 2)
+  luaunit.assertAlmostEquals(arco.orbit.points[1].latitude, 36.5, 1e-9)
+  luaunit.assertAlmostEquals(arco.orbit.points[1].longitude, 37.1, 1e-9)
+  luaunit.assertAlmostEquals(arco.orbit.points[2].longitude, 37.4, 1e-9)
+  luaunit.assertEquals({ arco.orbit.points[2].altitude, arco.orbit.points[2].speed }, { 6000, 190 })
+end
+
+function TestCampaignSitac:test_a_tanker_never_moved_keeps_its_mission_editor_orbit_and_route()
+  local arco = arcoMovedTo({ Somebody = { pattern = "Circle", points = { { x = 0, y = 0 } } } })
+  luaunit.assertEquals(#arco.route, 3)
+  luaunit.assertEquals({ arco.orbit.altitude, arco.orbit.speed }, { 7620, 210 })
+  luaunit.assertAlmostEquals(arco.orbit.points[1].longitude, 37.2, 1e-9)
+end
+
+function TestCampaignSitac:test_a_tanker_whose_record_was_cleared_is_back_on_its_mission_editor_orbit()
+  local orbits = { Arco = { pattern = "Circle", altitude = 6000, speed = 190, points = { { x = 0, y = 0 } } } }
+  luaunit.assertNil(arcoMovedTo(orbits).route)
+  -- respawned: `veafSupport.onBirth` clears the record
+  orbits.Arco = nil
+  local arco = veafCampaign.stateTable().sitac.support[1]
+  luaunit.assertEquals(#arco.route, 3)
+  luaunit.assertEquals(arco.orbit.pattern, "Race-Track")
+  luaunit.assertAlmostEquals(arco.orbit.points[1].longitude, 37.2, 1e-9)
+end
+
 function TestCampaignSitac:test_a_support_that_is_gone_carries_no_route()
   supportWithRoutes({ Shell = { waypoint(0, 0, 3000, 150), waypoint(10000, 20000, 3000, 150) } })
   luaunit.assertEquals(veafCampaign.stateTable().sitac.support, { { name = "Shell", alive = false } })
@@ -961,6 +1196,93 @@ function TestCampaignSitac:test_a_sitac_unit_carries_its_family()
     luaunit.assertEquals(unit.role, veafCampaign.unitRole(unit.type), unit.type)
   end
   luaunit.assertEquals(veafCampaign.sitacUnitOf({ x = 10, z = 20, type = "T-72B" }).role, "heavy_armor")
+end
+
+-- FEAT-CAMPAIGN-SITAC-ELEVATION 01: the terrain elevation, in metres, of every place on the ground
+
+--- A terrain that tells the northing from the easting: `x + 2 * y` metres above sea level, plus 0.4 m that the block
+--- rounds off. Records each vec2 it is asked for.
+local function slopedTerrain()
+  local asked = {}
+  land.getHeight = function(vec2)
+    table.insert(asked, vec2)
+    return vec2.x + 2 * vec2.y + 0.4
+  end
+  return asked
+end
+
+function TestCampaignSitac:test_a_ground_unit_carries_the_terrain_elevation_at_its_place()
+  slopedTerrain()
+  -- x = 10 north, z = 20 east: land.getHeight takes the easting as y
+  luaunit.assertEquals(veafCampaign.sitacUnitOf({ x = 10, z = 20, kind = "garrison", type = "T-72B" }).elevation, 50)
+  for _, unit in ipairs(sitacUnits(veafCampaign.stateTable().sitac, "garrison")) do
+    luaunit.assertNotNil(unit.elevation, unit.type)
+  end
+end
+
+function TestCampaignSitac:test_an_aircraft_carries_its_altitude_and_no_elevation()
+  slopedTerrain()
+  local unit = veafCampaign.sitacUnitOf({ x = 10, z = 20, kind = "aircraft", type = "MiG-29A", altitude = 3000 })
+  luaunit.assertEquals(unit.altitude, 3000)
+  luaunit.assertNil(unit.elevation)
+end
+
+function TestCampaignSitac:test_every_aircraft_of_the_save_carries_its_pressure_altitude()
+  -- FEAT-CAMPAIGN-SITAC-WEAPONS 06: the pressure where it flies, each at its own point
+  local saved, asked = atmosphere, {}
+  atmosphere = {
+    getTemperatureAndPressure = function(point)
+      asked[point.y] = point
+      return 268, 69682 -- 10,000 ft in the standard atmosphere
+    end,
+  }
+  coalition.getPlayers = function(side)
+    return side == coalition.side.BLUE and { flying("A-10C_2", 50000, 3000, { player = "Zip" }) } or {}
+  end
+  veafSupport = {
+    setting = function(key)
+      return key == "assets" and { "Overlord" } or nil
+    end,
+  }
+  groupOf("Overlord", flying("E-3A", 50000, 9000, { attributes = { AWACS = true } }))
+  groupOf("Downed Pilot #1", flying("Soldier M4", 50000, 120, {}))
+  csar = { woundedGroups = { ["Downed Pilot #1"] = { side = coalition.side.BLUE, originalUnit = "Zip's Hog", player = "Zip" } } }
+  local sitac = veafCampaign.stateTable().sitac
+  local enemy = veafCampaign.sitacUnitOf({ x = 10, z = 20, kind = "aircraft", type = "MiG-29A", altitude = 3100 })
+  local truck = veafCampaign.sitacUnitOf({ x = 10, z = 20, kind = "garrison", type = "T-72B" })
+  atmosphere = saved
+  for _, entry in ipairs({ sitac.players[1], sitac.support[1], enemy }) do
+    luaunit.assertAlmostEquals(entry.pressure_altitude, 3048, 10)
+  end
+  luaunit.assertEquals({ asked[3100].x, asked[3100].z, asked[9000].x }, { 10, 20, 50000 })
+  luaunit.assertNil(sitac.ejectedPilots[1].pressure_altitude)
+  luaunit.assertNil(truck.pressure_altitude)
+end
+
+function TestCampaignSitac:test_a_zone_carries_the_terrain_elevation_at_its_centre_read_once()
+  local asked = slopedTerrain()
+  local zone = sitacZone(veafCampaign.stateTable().sitac, "Kafr Naya")
+  local centre = veafCampaign.zones["Kafr Naya"]:getCenter()
+  luaunit.assertEquals(zone.elevation, math.floor(centre.x + 2 * centre.z + 0.5))
+  local first = #asked
+  veafCampaign.stateTable()
+  -- a zone does not move: the second block asks the terrain for the units only, never the zones again
+  local again = 0
+  for index = first + 1, #asked do
+    if asked[index].x == centre.x and asked[index].y == centre.z then
+      again = again + 1
+    end
+  end
+  luaunit.assertEquals(again, 0)
+end
+
+function TestCampaignSitac:test_an_ejected_pilot_carries_the_elevation_under_him_and_his_altitude()
+  slopedTerrain()
+  csar = { woundedGroups = { ["Downed Pilot #1"] = { side = coalition.side.BLUE, originalUnit = "Zip's Hog", player = "Zip" } } }
+  groupOf("Downed Pilot #1", flying("Soldier M4", 50000, 120, {}))
+  local pilot = veafCampaign.stateTable().sitac.ejectedPilots[1]
+  luaunit.assertEquals(pilot.altitude, 120)
+  luaunit.assertEquals(pilot.elevation, 50000)
 end
 
 os.exit(luaunit.LuaUnit.run())

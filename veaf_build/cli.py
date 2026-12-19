@@ -609,6 +609,7 @@ def _capture_each_theatre(
             path, records, tacans = session.capture_theatre(
                 lambda code: bridge.run_in("gui", code, timeout=60.0), theatre, install
             )
+            runway_path, runway_count = session.capture_runways(lambda code: bridge.run(code, timeout=60.0), theatre)
         except (TimeoutError, ValueError, RuntimeError) as exc:
             console.print(f"[red]✗ {exc}[/red]")
             console.print("[yellow]The maps captured so far are kept; run the same command again to resume.[/yellow]")
@@ -616,9 +617,105 @@ def _capture_each_theatre(
         sources = {s: sum(1 for r in records if r["source"] == s) for s in ("terrain", "radio", "none")}
         console.print(
             f"[green]✓ {theatre}: {len(records)} airfields (terrain config {sources['terrain']}, "
-            f"Radio.lua {sources['radio']}, none {sources['none']}), {len(tacans)} TACAN → {path.name}[/green]\n"
+            f"Radio.lua {sources['radio']}, none {sources['none']}), {len(tacans)} TACAN → {path.name}; "
+            f"{runway_count} runways → runways/{runway_path.name}[/green]\n"
         )
     console.print("[bold green]All maps captured — you can leave the mission and close DCS.[/bold green]")
+
+
+@app.command(name="airfield-diagrams")
+def airfield_diagrams(
+    output: str = typer.Option(
+        "build/airfield-diagrams", "--output", help="Folder the airfields-<Theatre>.json files are written to."
+    ),
+    theatre: list[str] = typer.Option([], "--theatre", help="A theatre to write (repeatable; default: every one)."),
+    verbose: bool = typer.Option(False, help=VERBOSE_HELP),
+) -> None:
+    """Write one airfield file per theatre for the website's SITAC diagrams (FEAT-SITAC-AIRFIELD-DIAGRAMS).
+
+    Runways, parking stands, frequencies, TACAN and ILS, from the data VMCT commits. See
+    doc/developer/airfield-diagrams.md.
+    """
+    logger.set_verbose(verbose)
+    from veaf_build.dcs_data import airfield_diagrams as diagrams
+
+    written = diagrams.write_files(diagrams.load_sources(), Path(output), theatre)
+    for path in written:
+        console.print(f"  {path.name:<36} {path.stat().st_size / 1e3:7.1f} kB")
+    console.print(f"[green]✓ {len(written)} airfield file(s) → {output}[/green]")
+
+
+@app.command(name="nato-names")
+def nato_names(
+    output: str = typer.Option("build/nato-names", "--output", help="Folder the nato-names.json file is written to."),
+    verbose: bool = typer.Option(False, help=VERBOSE_HELP),
+) -> None:
+    """Check the NATO names of the air defence types and write the website's file (FEAT-SITAC-NATO-NAMES).
+
+    The table is veaf_libs/data/dcsUnits-nato-names.yaml. See doc/developer/nato-names.md.
+    """
+    logger.set_verbose(verbose)
+    from veaf_build.dcs_data import nato_names as names
+
+    table = names.load_table()
+    errors = names.check(table, names.air_defence_types())
+    if errors:
+        for error in errors:
+            console.print(f"[red]✗ {error}[/red]")
+        raise typer.Exit(1)
+    path = names.write_file(table, Path(output))
+    named = sum(1 for entry in table["units"] if entry["nato"])
+    console.print(f"[green]✓ {len(table['units'])} types, {named} with a NATO name → {path}[/green]")
+
+
+@app.command(name="airspaces")
+def airspaces(
+    theatre: list[str] = typer.Option([], "--theatre", help="A theatre to write (repeatable; default: every one)."),
+    output: str | None = typer.Option(
+        None, "--output", help="Folder of the airspaces-<Theatre>.json files (default: the committed folder)."
+    ),
+    cache: str | None = typer.Option(
+        None, "--cache", help="Cache of openAIP's raw answers (default: ~/.cache/veaf/openaip, outside the repository)."
+    ),
+    api_key: str | None = typer.Option(
+        None, "--api-key", help="openAIP key (default: OPENAIP_API_KEY, then ~/.openaip-key). Never printed."
+    ),
+    refresh: bool = typer.Option(False, "--refresh", help="Fetch again the countries already cached."),
+    merge: bool = typer.Option(
+        False, "--merge", help="Only put the hand-drawn zones in the existing files: no openAIP call, no key."
+    ),
+    verbose: bool = typer.Option(False, help=VERBOSE_HELP),
+) -> None:
+    """Write one airspace file per theatre: openAIP's zones clipped to the theatre, plus the hand-drawn ones.
+
+    For the website's SITAC layer (FEAT-SITAC-AIRSPACES). See doc/developer/airspaces.md.
+    """
+    logger.set_verbose(verbose)
+    from veaf_build.dcs_data import airspaces as spaces
+
+    folder = Path(output) if output else spaces.DEFAULT_OUTPUT_DIR
+    try:
+        if merge:
+            written = spaces.merge_files(theatre, folder)
+        else:
+            cache_dir = Path(cache) if cache else spaces.DEFAULT_CACHE_DIR
+            written = spaces.build_files(theatre, folder, cache_dir, api_key, refresh)
+    except spaces.AirspacesError as error:
+        console.print(f"[red]✗ {error}[/red]")
+        raise typer.Exit(1) from error
+    for path in written:
+        counts = spaces.count_by_type(path)
+        detail = ", ".join(f"{kind} {count}" for kind, count in counts.items())
+        console.print(f"  {path.name:<34} {sum(counts.values()):5} ({detail})")
+    _, zones = spaces.load_hand_zones()
+    positions = yaml.safe_load((spaces.BOUNDS_FILE.parent / "airdrome-positions.yaml").read_text(encoding="utf-8"))[
+        "theatres"
+    ]
+    for zone, airfield, offset in spaces.hand_zone_offsets(zones, positions):
+        flag = "[yellow]beyond 1 NM[/yellow]" if offset is None or offset > 1 else "ok"
+        shown = "airfield not found" if offset is None else f"{offset:.1f} NM"
+        console.print(f"  hand zone {zone} ↔ {airfield}: {shown} {flag}")
+    console.print(f"[green]✓ {len(written)} airspace file(s) → {folder}[/green]")
 
 
 @app.command(name="terrain-data")
@@ -690,7 +787,8 @@ def update_dcs_data(
         False,
         "--airfield-freqs",
         help="Regenerate the airfield ATC-frequency table and the default airports-* channel collections "
-        "from the committed captures (with --capture: capture the running theatre first, needs --dcs-path).",
+        "from the committed captures (with --capture: capture the running theatre first, needs --dcs-path; "
+        "with --dcs-path alone: read TACAN and ILS again from the install's Beacons.lua).",
     ),
     cockpit_controls: bool = typer.Option(
         False, "--cockpit-controls", help="Regenerate the cockpit-control indexes (needs --dcs-path)."
@@ -815,6 +913,13 @@ def update_dcs_data(
 
         if capture:
             _capture_airfield_freqs(dcs_path, theatre or [], wait, missions_dir, serve_url, api_key, bridge_lua)
+        elif dcs_path:
+            # no DCS running needed: TACAN and ILS are a file of the install (FEAT-SITAC-AIRFIELD-DIAGRAMS)
+            # `pathlib.Path`: this function imports `Path` again further down, which makes the name local here
+            import pathlib
+
+            for name, (tacans, ils) in airfield_freqs_provider.refresh_beacons(pathlib.Path(dcs_path)).items():
+                console.print(f"[green]✓ {name}: {tacans} TACAN, {ils} airfields with an ILS (Beacons.lua)[/green]")
 
         console.print("[cyan]Generating airfield ATC-frequency table and channel collections from dumps...[/cyan]")
         count = airfield_freqs_provider.generate()

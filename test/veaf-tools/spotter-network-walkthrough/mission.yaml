@@ -198,7 +198,6 @@ modules:
   # (MiST is opt-in and lives among the community scripts above.)
   STTS: false
   CTLD: false               # configured in ctld-config.yaml, beside this file (edit it with ctld-tools)
-  AIEN: false
   CSAR: false               # extended: CSAR -> { enabled: true, settings: { enableAllslots: true } }
   SKYNET:
     enabled: true

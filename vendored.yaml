@@ -14,7 +14,8 @@
 #   upstream:     reference origin repo (== source when not forked)
 #   pinned:       human-readable shipped version (display only; per-watch baselines
 #                 live under `watch[].pinned`)
-#   vendoring:    verbatim | adapted | fork | compiled
+#   vendoring:    verbatim | adapted | patched | fork | compiled
+#                 (patched: the upstream release plus a short list of marked changes, kept here only)
 #   path:         repo-relative path of the vendored copy
 #   manual_steps: the real update work (required for every non-`verbatim` entry)
 #   watch:        list of drift checks, each:
@@ -65,7 +66,7 @@ artifacts:
   # See docs/adr/0016-ctld2-sidecar-configuration.md.
   - id: ctld
     source: https://github.com/VEAF/CTLD
-    pinned: "2.2.1"
+    pinned: "2.2.2"
     vendoring: verbatim
     path: src/scripts/community/CTLD.lua
     manual_steps: "(verbatim) re-download the CTLD.lua asset from the matching VEAF/CTLD release."
@@ -73,7 +74,7 @@ artifacts:
       - {
           kind: github-release,
           repo: VEAF/CTLD,
-          pinned: "published-v2.2.1",
+          pinned: "published-v2.2.2",
           prereleases: true,
           tag_pattern: "^published-v",
         }
@@ -88,17 +89,6 @@ artifacts:
     watch:
       - { kind: github-file, repo: VEAF/DCS-CSAR, ref: master, pinned: "dd9eaa3aa245" }
       - { kind: github-release, repo: ciribob/DCS-CSAR, pinned: "1.9.1", role: upstream-ref }
-
-  - id: aien
-    source: https://github.com/VEAF/AIEN
-    upstream: https://github.com/Chromium18/AIEN
-    pinned: "1.0 build 0154-VEAF-2025.04.29"
-    vendoring: fork
-    path: src/scripts/community/AIEN.lua
-    manual_steps: "Rebase the VEAF/AIEN fork onto the latest Chromium18/AIEN release, re-apply the '-VEAF' build tag, then copy AIEN.lua in."
-    watch:
-      - { kind: github-file, repo: VEAF/AIEN, ref: stable, pinned: "f239b4bb7529" }
-      - { kind: github-release, repo: Chromium18/AIEN, pinned: "v1.4.0191", role: upstream-ref }
 
   # Two traps, both met while syncing v0.1 -> v0.3 (#618, 2026-09-12).
   #
@@ -194,16 +184,6 @@ artifacts:
     manual_steps: "Diff the vendored package against the target luadata release, re-apply the VEAF DCS key-priority sort block + the extra serialize() params, then re-vendor."
     watch:
       - { kind: github-release, repo: leafvmaple/luadata, pinned: "v1.0.5" }
-
-  - id: hercules
-    source: ""
-    upstream: ""
-    pinned: "unknown (Anubis C-130J Hercules mod bundle; no embedded version)"
-    vendoring: verbatim
-    path: src/scripts/community/Hercules_Cargo.lua
-    manual_steps: "No canonical repo. Re-download Hercules_Cargo.lua from the latest Anubis C-130J Hercules mod package and diff against the vendored copy."
-    watch:
-      - { kind: manual }
 
   - id: sounds
     source: ""

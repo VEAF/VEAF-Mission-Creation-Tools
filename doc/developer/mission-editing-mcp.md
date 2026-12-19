@@ -651,6 +651,11 @@ ou un `.miz` (transitoire).
   plutôt que de se voir inventer un chiffre.
 - Un théâtre sans capture, un aérodrome inconnu, ou trop peu de places libres sont refusés en nommant
   la cause. Assigne le pays à son camp dans `coalitions`.
+- **Un AWACS a son datalink allumé.** Avec `task: "AWACS"`, le premier point reçoit en tête l'action
+  `EPLRS` activée, avec le `groupId` du groupe, comme l'éditeur de mission le fait pour tout nouvel avion.
+  Sans elle, l'AWACS n'envoie aucun contact au datalink des F-16C et F/A-18C (mesuré sur DCS 2.9.33,
+  lot FEAT-AWACS-EPLRS-IN-EDITOR). Les composites qui posent un AWACS (le groupe aéronaval) suivent la
+  même règle. Pour l'éteindre, une action `eplrs` à `value: false` avec `edit_route`.
 
 ### `remove_group` (lot FIX-MCP-AUTHORING-GAPS, ticket 02)
 
@@ -1223,7 +1228,7 @@ un `add_group`.
 Lecture seule. **Localisateur** (pas un validateur de schéma) : vérifie qu'un module VEAF existe
 (via la liste canonique `lua_module_scanner`), renvoie sa page de doc, et — si `mission_yaml_path`
 est fourni — son état activé. Les clés de config de chaque module vivent dans sa page de doc.
-Il connaît aussi les scripts communautaires que le build embarque (CTLD, CSAR, AIEN, STTS, TUM, MIST, Skynet) : `kind` vaut `veaf` ou `community`.
+Il connaît aussi les scripts communautaires que le build embarque (CTLD, CSAR, STTS, TUM, MIST, Skynet) : `kind` vaut `veaf` ou `community`.
 
 ```json
 {"module_id": "QRA", "mission_yaml_path": "chemin/vers/mission.yaml"}

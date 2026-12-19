@@ -199,6 +199,20 @@ limitations:
   workaround: |
     None in flight; an escorted convoy rarely meets a second contact after taking its zone.
 
+- id: website-marker-command-done-is-handled-not-done
+  kind: tool
+  area: runtime
+  title: "A marker command sent from the campaign website reads « done » when its handler took it, even if the handler then refused it"
+  symptom: |
+    The website runs a VEAF marker command through `veafCommands.executeAs` (FEAT-CAMPAIGN-SITAC-GAME-MASTER).
+    A handler answers only whether it took the command: many take it, then refuse it themselves (a wrong option,
+    nothing to spawn there) and tell the author in a DCS message. The website then says « fait » while nothing
+    happened. `_task` reports its own verdict (`veafCommands.answerDelegated`), so the game master's tasks are
+    exact; the other handlers do not yet.
+  workaround: |
+    Read the side's messages in DCS for a command with options; the menu's smoke, flare, illumination and
+    shelling entries take no option a handler could refuse.
+
 - id: persistent-campaign-loses-what-is-in-flight
   kind: tool
   area: runtime
@@ -896,6 +910,20 @@ limitations:
     The combat zone watchdog counted every static it found, so **a zone holding a static never
     completed** — and the F10 report kept listing the destroyed targets. Found by the test mission of
     FEAT-OBJECTIVE-MISSION-PROMPT, whose static zone stayed open with its truck destroyed.
+- id: invisible-farp-does-not-die-from-explosions
+  kind: dcs
+  area: scripting
+  title: "An `Invisible FARP` static does not die from explosions"
+  measured: "2026-12-07"
+  symptom: |
+    `trigger.action.explosion` on the `Invisible FARP` static of a `-farp`, power **1 000, 5 000 and
+    20 000**: after each one, `isExist()` is true and `getLife()` **3600**.
+  workaround: |
+    Tell a FARP destroyed in a fight by its visible statics (tents, fuel, ammo), or remove it by script
+    (`StaticObject:destroy()`), which `veafGrass.watchFarpCtldZones` sees within 15 s.
+  cost: |
+    The CTLD zones of a `-farp` go only when its static disappears (#1320), so a FARP blown up in a
+    fight would keep serving crates and troops (FIX-DCS-CHECKS-2026-12-07 ticket 05).
 - id: destroyed-units-are-still-found-by-searchobjects
   kind: dcs
   area: spawning
@@ -1109,6 +1137,11 @@ limitations:
     Give every CAP an `EngageTargets` (or `EngageTargetsInZone`) task numbered before its `Orbit`, as
     the Mission Editor does when the CAP task is chosen. `create_cap_mission` writes it that way, and
     `edit_route add_task` takes `task_position` to insert a task before an orbit instead of appending.
+
+    Not for the CAPs VEAF spawns (`-cap`, a QRA or air wave given `zone_defense`): their watchdog pushes an
+    `EngageUnit` per target and owns the engagement, so their template's `EngageTargets` is left out
+    (FIX-DCS-CHECKS-2026-12-07 ticket 02: unbounded, it chased a leaving target 79 km from the zone's
+    centre). That `EngageUnit` alone makes them fire is not measured yet: R42 item 2 checks it.
   cost: |
     The on-demand CAPs `create_cap_mission` built before FIX-SCRATCH-MISSION-FINDINGS ticket 17 carried
     an `Orbit` alone: they patrolled and never fought.
@@ -1260,6 +1293,62 @@ limitations:
     the F-16C, measured 2026-10-08), and a squadron or mod skin installed on a server is legitimate
     and absent from any stock list.
   workaround: Check the livery in the Mission Editor, or copy it from a unit that already shows it.
+- id: getrunways-mixup
+  kind: dcs
+  area: scripting
+  title: "`getRunways()` mixes up names and lengths at multi-runway fields"
+  measured: "2026-12-14"
+  symptom: |
+    At a field with several runways, each element of `getRunways()` has its own `course`, but its `Name`,
+    `length` and `width` are those of runway ceil(k / 2), listed end by end: element 2k - 1 carries runway
+    k's name. Its `position` is usually its runway's centre, and sometimes a point on the runway's axis
+    far from it. No error: every value is plausible. Measured on the runway captures of ten theatres
+    (2026-12-14):
+
+    | field | element | course | `Name` | `length` | the runway, from its spawn points |
+    |---|---|---|---|---|---|
+    | Ramat David (Syria) | 2 | 110° | 15 | 2 320 m | 11/29, 2 296 m |
+    | Ramat David (Syria) | 3 | 89° | 11 | 2 296 m | 09/27, 2 269 m |
+    | Ben Gurion (Syria) | 3 | 262° | 21 | 2 696 m | 08/26, 2 973 m |
+    | Cologne (GermanyCW) | 3 | 148° | 7 | 2 318 m | 14/32, the short parallel, 1 668 m |
+    | Abu Dhabi Intl (Persian Gulf) | 2, 3 | 309°, 129° | 31, 31 | 3 907 m, 3 032 m | the second runway, 368 m and 1 515 m from its centre |
+
+    The runway spawn points (parking `Term_Type` 16) stand at both ends of every runway: at the 308 fields
+    with one runway of nine theatres, they are the captured `length` apart, to the metre.
+  workaround: |
+    Trust the first element and every element's `course`. Name runway k from element 2k - 1, else from its
+    course; measure it, and place it when its position is off, between the two runway spawn points on its
+    axis (`veaf_build/dcs_data/airfield_diagrams.py` does both for the website's airfield diagrams; in the
+    mission, `veafAirbases.ownRunwayNames` names the runways the ATIS announces, and
+    `veafCampaignOps.runwayLength` measures them between their spawn points).
+  cost: |
+    Before the fix, the website's diagrams named Ramat David's 09/27 « 11/29 » and drew Ben Gurion's 08/26
+    with 03/21's length. Until CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14, `veafAirbases` corrected the names of
+    14 fields by hand, keyed on courses DCS no longer gives, and numbered a runway wrong at 66 fields of
+    the ten captured theatres; `veafCampaignOps.runwayLength` read the longest `length`, short at 45
+    fields (Ben Gurion 2 696 m for 2 973 m), 9 of them in Normandy under the 1 500 m below which no
+    campaign aeroplane takes off.
+
+- id: ctld-troop-menu-stale-on-zone-change
+  kind: tool
+  area: runtime
+  title: "CTLD's troop menu does not see a troop zone appear, go dark or change sides under a helicopter already on the ground"
+  fixed_in: "6.44.0"
+  symptom: |
+    CTLD 2.2.1 rebuilds a grounded player's troop menu on `OnTroopZoneUpdated`, but
+    `registerFOBAsTroopZone`, `unregisterTroopZone` and `setTroopZoneActive` publish no such event.
+    The pilot who builds a FOB and stays landed in it gets no « Load from » entry for it; when an
+    airfield changes hands, a helicopter of the old side already on it keeps the entry (loading is then
+    refused: « This pickup zone is not available to your coalition »), and one of the new side does not
+    get it. The zones themselves are right: measured 2026-12-15 on the vendored `CTLD.lua` under the
+    Lua mocks, the troop zone follows every change of hands `veafTransportMission` makes.
+  workaround: |
+    Take off and land again: the landing rebuilds the menu from the zones as they stand.
+    Fixed in VEAF/CTLD 2.2.2 (VEAF/CTLD#375): those three functions publish `OnTroopZoneUpdated`.
+  cost: |
+    Reported twice in campaign sessions as « troops cannot be boarded at a FOB » and « the troop zone
+    keeps serving the old side » (CHORE-CAMPAIGN-FOLLOWUPS-2026-12-14 tickets 03 and 04).
+
 - id: airfield-aircraft-ignores-warehouses-yaml
   kind: tool
   area: mcp
@@ -1919,6 +2008,22 @@ limitations:
   workaround: |
     Declare the shortcut in `mission-script.lua` with `VeafAlias:new()…:setBypassSecurity(true)
     :setAllowedOptions({ laser = "laser" })`, or leave it under the password.
+
+- id: convert-v5-drops-unknown-calls
+  kind: tool
+  area: pipeline
+  title: "convert v5 says nothing of the calls of missionConfig.lua it does not know"
+  symptom: |
+    `convert v5` reads the assignments and the builder chains it knows (QRA, combat missions, zones,
+    aliases, assets…), and reports what it recognises and cannot translate. Any other call of
+    `missionConfig.lua` is left out of `mission.yaml` and of the report:
+    `veafSkynet.addCommandCenterOfCoalition(…)`, `veafCombatMission.ActivateMission(…)`,
+    `veafRadio.addCommand(…)`, or a function the mission defines itself.
+  workaround: |
+    Read the former `missionConfig.lua`, kept in `backup_v5/`, next to the `mission.yaml` it gave, and
+    copy the calls that are missing into a script declared under `custom_scripts:`.
+  cost: |
+    Measured 2026-12-17 on three such calls in a small v5 mission: no warning, no line in the report.
 
 - id: convert-v5-reads-module-starts-by-name
   kind: tool
@@ -2640,6 +2745,30 @@ limitations:
   cost: |
     The campaign raids started from the parking and their flights reached the hold minutes apart
     (FIX-CAMPAIGN-RAID-EFFECTIVENESS 02).
+- id: b-1b-finds-no-taxi-path-at-hatay
+  kind: dcs
+  area: spawning
+  title: "A B-1B spawned `From Runway` at Hatay never moves: DCS finds no taxi path as wide as its wingspan"
+  measured: "2026-12-10"
+  theatres: [Syria]
+  symptom: |
+    Two B-1B added by script `From Runway` at Hatay, on the Campagne server (`Campagne_Oronte`). The same
+    second, `dcs.log` says twice:
+
+    `WARNING FLIGHT (Main): Hatay: No path found for 'B-1B' … from parking 'None' (for airplane) 0.000 X 0.000 m (index:0) to runway '04' (index:1) with width=41.670 m`
+
+    41.67 m is the B-1B's wingspan. The aircraft never moved, and no scripting event says so: the group
+    exists, on the ground, for good. A runway start still taxis to the threshold DCS picks (a B-1B taxied
+    5 min 30 at a local field on 2026-12-08), so it needs a path as wide as the aircraft too.
+    The same B-1B took off from Akrotiri and from Gaziantep (2026-12-08). The other Syria fields are not
+    measured for it.
+  workaround: |
+    Start a wide aircraft only from a field it is measured to taxi on, else in the air over its field.
+    The persistent campaign does it for its bombers (`veafCampaignOps.BOMBER_RUNWAY_FIELDS`), and takes
+    away any flight still on the ground `takeoff_timeout` after its spawn.
+  cost: |
+    A `bomber_alone` bought for 600 credits sat on Hatay's ground; the credits were lost
+    (FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK).
 - id: weapons-free-bomber-attacks-what-it-flies-past
   kind: dcs
   area: scripting
@@ -2689,3 +2818,252 @@ limitations:
     name with another id was spawned again; give the attacker its targets anew.
   cost: |
     The unescorted raid of the FIX-CAMPAIGN-RAID-EFFECTIVENESS measurements: 600 credits, nothing hit.
+- id: cloud-preset-base-outside-its-range
+  kind: dcs
+  area: weather
+  title: "A cloud preset has a base range the Mission Editor enforces, but a mission file may hold any base"
+  measured: "2026-12-12"
+  symptom: |
+    Each DCS cloud preset has a base range, `presetAltMin` / `presetAltMax` in metres above the sea in
+    `Config/Effects/clouds.lua` (Preset1: 840 to 4200 m; Preset17 to Preset20 start at 0). The Mission
+    Editor keeps the base inside it, a tool writing the mission file does not have to: the VEAF blank
+    mission held `Preset1` at base 0, and the Campagne mission inherited it. DCS loads it without a
+    word; the VEAF ATIS read the base as it was and announced the clouds 1000 ft under Taftanaz, the
+    campaign map "FEW 0 ft". Not measured: that DCS itself draws such a sky at the range's bottom.
+  workaround: |
+    Write a preset's base inside its range (`veaf_libs.cloud_presets.cloud_base_in_range`, the same
+    table as `_dcsPresetBaseRange` in `veafWeather.lua`): `set_weather` and the weather variants pick
+    a base in range, `campaign next` moves one that is outside, and the VEAF ATIS reads the base inside
+    the range.
+  cost: |
+    The cloud line of `/atis` and of the campaign map was wrong on the Campagne server
+    (FEAT-CAMPAIGN-SITAC-WEATHER ticket 05).
+- id: patriot-search-radar-reports-no-fighter
+  kind: dcs
+  area: air-defence
+  title: "A Patriot search radar, emitting and in line of sight, reported no fighter at 100 km in 5 minutes"
+  measured: "2026-12-12"
+  symptom: |
+    Measured on Caucasus, through the in-game check of FEAT-CAMPAIGN-SITAC-ENEMY-AIRCRAFT: a blue
+    `Patriot str` alone, then the same with a `Patriot ECS`, both in alarm state RED with ROE
+    WEAPON_HOLD, `getRadar` true, `land.isVisible` true to a red MiG-29A orbiting 97 to 104 km away
+    at 7000 m. For 5 minutes each, the group controller's `getDetectedTargets()` returned 0 targets,
+    unfiltered and radar only. In the same place, a lone `55G6 EWR` reported the same MiG-29A.
+    Not established: whether it is the range against a fighter or WEAPON_HOLD that keeps the report
+    empty; no closer or weapons-free pass was run.
+  workaround: |
+    Count on an EWR or an AWACS, not on a SAM search radar, for what the players' side detects. The
+    campaign map still asks SAM radars (`veafCampaign.radarDetectedNames`), so a SAM that does report
+    a target counts.
+  cost: |
+    In a campaign, a blue SAM may add nothing to the advanced pilot's picture. With no blue EWR (Northern
+    Syria), the map shows no enemy aircraft once the AWACS is down.
+- id: ai-helicopter-lost-at-take-off-no-hit
+  kind: dcs
+  area: scripting
+  title: "A scripted AI UH-1H aborted 5 s after its take-off, no hit seen, then crashed"
+  measured: "2026-12-12"
+  theatres: [Syria]
+  symptom: |
+    Measured in the Campagne server's `dcs.log` (Syria, persistent campaign « Bouclier de l'Oronte »).
+    A capture UH-1H bought by the players was spawned on the ground near the centre of Jisr al-Shughur (`veaf.findSpawnPoint`, 600 m, 30 m clearance).
+    These events, and nothing else, name its unit:
+
+    | Time | Event |
+    |---|---|
+    | 20:42:16 | spawn, `engine startup` |
+    | 20:42:52 | `takeoff` |
+    | 20:42:57 | `ai abort mission` |
+    | 20:43:01 | the campaign's follower no longer finds a live unit (`isExist()` and `getLife() >= 1`) |
+    | 20:43:07 | `eject` |
+    | 20:43:47 | `engine shutdown` |
+    | 20:45:10 | `crash` |
+
+    No `shot`, `hit` or `kill` names it.
+    Not established: what damaged it (a building, a tree, a power line, a vehicle at its take-off point), nor whether it repeats.
+  workaround: |
+    None known yet.
+    The campaign refunds a bought helicopter that never got farther than `HELICOPTER_REFUND_RADIUS` (5 km) from its start.
+    It logs what DCS still answers of a lost helicopter (life, in the air, distance from its start), to tell the cause next time.
+    An in-game check through the bridge, at the same take-off point, is the measure still to take.
+  cost: |
+    250 credits lost by the players, and a capture they could not explain (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 ticket 01).
+- id: bomber-hit-by-its-own-guided-bomb
+  kind: dcs
+  area: scripting
+  title: "An AI B-1B was hit by one of its own GBU-38 seconds after releasing it"
+  measured: "2026-12-08"
+  symptom: |
+    Raid 5 of FIX-CAMPAIGN-RAID-EFFECTIVENESS, on a local server: a lone B-1B with 84 GBU-38, ROE open
+    fire, one `AttackUnit` per garrison vehicle, at 8 147 m and about 220 m/s straight at Idlib. It
+    released one GBU-38 at t = 834 s and one at t = 835 s, 28.4 and 28.2 km from its aim. At t = 841 s
+    DCS sent a `hit` event with the B-1B as both initiator and target, weapon GBU-38; then the AI
+    aborted, the engines stopped and the crew ejected. One bomb ended 26 km from the aim, some 2 km
+    on from where both were released. No bomber was hit in the two other raids of that day that
+    released GBU-38 (26 to 33 km out), nor in the B-1B attack tests of the same lot at 7 000 m
+    (releases from about 25 km).
+    Not established: why. The bomber's track and the bombs' positions between the release and the hit
+    were not recorded.
+  workaround: |
+    None known. With the campaign's debug mode on, a campaign bomber and its nearest bomb are now logged
+    every second after each release (`RELEASE_TRACK_SECONDS`), to measure it on the next raid.
+  cost: |
+    The bomber and its 82 remaining bombs lost; nothing of the garrison hit (17 → 17).
+- id: sitac-threat-circle-needs-a-unit-read-awake
+  kind: tool
+  area: air-defence
+  title: "The web map's threat circle of a SAM site appears only once a launcher of its type was read awake"
+  symptom: |
+    An air defence unit's `threat` in the sitac block (FEAT-CAMPAIGN-SITAC-CONTROLLER 12) is its type's longest
+    missile range, read from DCS (`getAmmo`, `rangeMaxAltMax`) on a live unit of that type. A zone that sleeps
+    has no live unit: its launchers carry a `threat` only when a unit of the same type was read awake earlier in
+    the mission, anywhere. The ranges are not saved: after a restart, a sleeping SAM site has no circle until a
+    launcher of its type wakes somewhere.
+    A gun's range is not read at all (DCS gives a shell no range): every gun-only unit gets 3 000 m
+    (`veafCampaign.GUN_THREAT`), an estimation that is short for a 57 mm or a 100 mm gun.
+  workaround: |
+    None needed in flight: a site the players come near wakes, and its circle appears with it.
+- id: dcs-units-name-misses-single-quoted-display-names
+  kind: tool
+  area: pipeline
+  title: "`dcsUnits.yaml` gives 37 unit types a stale name: the generator does not read a DCS `DisplayName` written between single quotes"
+  symptom: |
+    `veaf-build update-dcs-data --units` reads a type's `DisplayName` with a pattern that only matches double quotes.
+    DCS writes the names that hold a double quote between single quotes (`DisplayName = 'SAM SA-11 Buk "Gadfly" Fire Dome TEL'`):
+    for those 37 types at the pinned datamine ref, the generator falls back on `Name` or the type, and `dcsUnits.yaml`,
+    `dcsUnits.lua` and the MCP `list_unit_types` carry an older name (« SA-11 Buk LN 9A310M1 », « Kub 1S91 str »).
+    Found by FEAT-SITAC-NATO-NAMES (2026-12-15), which quotes the right names from the datamine itself.
+  workaround: |
+    Use the type, not the name: the type is right. For the NATO name of an air defence type, read
+    `veaf_libs/data/dcsUnits-nato-names.yaml`.
+- id: veaf-servers-sanitize-os
+  kind: dcs
+  area: scripting
+  title: "The VEAF servers sanitize `os` but leave `io` and `lfs` open: `os.time()` is nil in production"
+  measured: "2026-10-03"
+  symptom: |
+    The `MissionScripting.lua` of the VEAF production servers (`C:\DCS World OpenBeta Server\Scripts\MissionScripting.lua`,
+    measured 2026-10-03, read again 2026-12-14) runs `sanitizeModule('os')` and `sanitizeModule('loadlib')`, and leaves
+    `io` and `lfs` open. A mission script sees no `os` at
+    all: `os.time()`, `os.date()`, `os.getenv()` raise or, guarded, return nothing. No error otherwise: a script
+    that tests for `os` and falls back to nil goes silently without. On a mission maker's PC `os` is usually open,
+    so every test passes there.
+  workaround: |
+    Never rely on `os` in a mission script. For the real time, write a small file under `lfs.writedir()` and read
+    `lfs.attributes(path, "modification")` (`veafCampaign.wallClock`, FIX-CAMPAIGN-WALLCLOCK-NO-OS); throttle it,
+    since a burst of events would write one file each.
+  cost: |
+    `veafCampaign.wallClock()` returned nil in production: the SITAC block had no `started`, so the website showed
+    no controller contact card on a campaign (callsign renaming did not work), and the losses on the map's
+    timeline had no time.
+- id: awacs-without-eplrs-sends-no-datalink-track
+  kind: dcs
+  area: players
+  title: "An AWACS whose first waypoint has no « EPLRS » action sends no track to the F-16C and F/A-18C datalinks"
+  measured: "2026-12-15"
+  symptom: |
+    Measured by David on DCS 2.9.33.31054 (FEAT-AWACS-EPLRS-IN-EDITOR): two E-3A placed in the Mission Editor on the
+    same race-track, activated one after the other, a red An-26B behind the players and out of their radar.
+
+    | AWACS active | F-16C, HSD (`A SURV` on) | F/A-18C, SA page (`SURV` boxed) |
+    |---|---|---|
+    | without « EPLRS » | no contact, about 2 min | no contact, about 40 s |
+    | with « EPLRS » on | contacts | contacts within 3 s |
+
+    Nothing says it: the AWACS flies, talks on the radio and answers « Picture »; only its datalink stays silent.
+    The Mission Editor adds the action by itself to every new plane group (`me_action_db.lua`,
+    `autoActions.plane.Default`), so a group lacks it when the mission maker deleted it or a tool wrote the
+    group without it. Up to 6.43, the MCP action `add_air_group` wrote an AWACS without it (the Syria
+    dynamic campaign's « AWACS Magic »); it now adds it for `task: "AWACS"`, and so do the composites that
+    place one. A group written by hand, by another tool, or edited with `edit_route` can still lack it.
+    An AWACS spawned by VEAF (`-awacs`, the campaign's `awacs` air command) gets it from `veafAircraftSpawn.lua`.
+  workaround: |
+    Put an « EPLRS » action set on at the AWACS's first waypoint: in the Mission Editor, advanced actions, « Perform
+    Command » > « EPLRS » (French editor: « Effectuer la commande » > « EPLRS activé/désactivé »); through the MCP, an `eplrs` action at the first point with `edit_route`.
+    `veaf-tools mission build` and `mission validate` warn on any AWACS group without it.
+- id: aien-is-loaded-and-never-started
+  kind: tool
+  area: ground-ai
+  title: "AIEN: true loads AIEN, and nothing starts it"
+  fixed_in: "6.44.0"
+  symptom: |
+    With `AIEN: true`, the build loads the script and gives it VEAF's settings, but no generated code calls
+    `AIEN.performPhaseCycle()`. The v5 template did it in `missionConfig.lua`, and `convert v5` does not carry the call.
+    Only AIEN's hit handler then runs: a vehicle that is hit stops its group; armour hit from the air or by
+    artillery holds its fire for a moment; and an artillery group of the side that was hit, in range and with a
+    radar of its side within 50 km of the hit, can fire at the shooter, whatever the shooter is.
+    No automatic artillery fire mission and no dismount. A group does not react either (cover, withdrawal, smoke),
+    but for those the counter-battery has already assessed, mostly artillery. Nothing says it.
+  workaround: |
+    Call `AIEN.performPhaseCycle()` in `src/scripts/mission-script.lua`. The groups then move by themselves when
+    they are hit: try the mission before players fly it. With CTLD or CSAR, AIEN turns its dismounts off.
+    Each hit stops the group again: one that is hit without a pause stays where it is (DCS, 2026-12-17).
+  cost: |
+    Eight Open Trainings, the demo mission and Marteau du Golan load it and none calls it (read 2026-12-17).
+- id: convoy-truck-killed-as-it-splits-leaves-no-wreck
+  kind: tool
+  area: ground-ai
+  title: "A convoy's truck killed just after the convoy meets the enemy leaves no wreck on the campaign's map"
+  fixed_in: "6.44.0"
+  symptom: |
+    When a convoy meets an enemy, its unarmed vehicles leave it as a new group, under new names. The campaign learns
+    those names the next time it reads the convoy. A truck destroyed before that is not in the mission's losses:
+    no wreck on the web map. The count of the convoy's vehicles is right.
+  workaround: |
+    None. The other vehicles of the convoy are recorded.
+  cost: |
+    Measured in DCS on 2026-12-17: a KrAZ-6322 killed less than a second after the split, one loss missing out of six.
+- id: live-map-of-a-server-is-cut-for-blue
+  kind: tool
+  area: runtime
+  title: "The website's live map of a mission outside a campaign gives its controllers the blue side's cut"
+  fixed_in: "6.44.0"
+  symptom: |
+    Outside a campaign, the mission does not say which side its controllers play (FEAT-SITAC-LIVE-ANY-MISSION).
+    The website asks the bot for the blue side: a controller sees the blue aircraft and what the blue radars detect.
+    On a mission whose players fly red, the controller's map shows the enemy's picture instead of his own.
+    A game master sees both sides whatever the mission.
+  workaround: |
+    Make the mission a campaign, whose `player_side` the map follows; or open the map as a game master.
+- id: live-map-weather-is-read-once
+  kind: tool
+  area: weather
+  title: "The website's live map of a server shows the weather read when the map was first opened, and does not follow DCS's dynamic weather"
+  symptom: |
+    Outside a campaign, the mission reads its weather and each airfield's once, the first time a website map asks for the
+    live feed, and never again (FEAT-SITAC-LIVE-WEATHER): a mission's static weather does not change.
+    With DCS's dynamic weather, the « Météo » panel and the airfields' popups keep the figures of that first reading,
+    while the ATIS in game gives the weather of the moment.
+  workaround: |
+    Use DCS's static weather, as VEAF missions do. With dynamic weather, ask the ATIS in game (`/atis`).
+- id: hits-without-a-weapon
+  kind: dcs
+  area: scripting
+  title: "A weapon of a mod the server lacks raises no shot, and its hits carry no weapon; some hits of stock weapons carry none either"
+  measured: "2026-12-16"
+  symptom: |
+    On a dedicated server, some `S_EVENT_HIT` give no weapon and no weapon name. No error: a script that reads
+    the weapon of a hit sees nothing. Read in the logs of the VEAF servers, 2026-12-08 to 2026-12-16:
+
+    | What was fired, by a player | Its `shot` | Its `hit` |
+    |---|---|---|
+    | AGM-88F of a mod the server does not have | none | no weapon, some 14 hits on 4 units in 0.8 s (t=6122.2 to 6123.0) |
+    | AGM-65F, AGM-65D, AIM-120C (stock) | named | named for some shots, no weapon for others, 18 to 31 s after the shot |
+    | CBU-97 (stock) | named, the dispenser's | the submunitions': no weapon, 12 to 41 s after the release, over 3 to 6 s |
+    | CBU Mk-20 Rockeye (stock) | named | named, `Mk 118` |
+    | M-61 gun | none; `start shooting` and `end shooting` name it | no weapon, up to 1.5 s after `end shooting` |
+
+    An AI's gun hits name their shell (« 35mm HE »). A secondary explosion gives a hit with neither weapon nor
+    shooter (a ZIL-131 beside the radar, t=6122.238), or with one of the map's own vehicles as the shooter, of no
+    side (`KAMAZ-TENT-P_1`, combat log of 2026-11-16, t=1118.827). An AI unit that rams another, or blows up beside
+    it, is itself the weapon of the hit: `getTypeName` gives the unit's type, with no weapon name (a Leopard-2 into a
+    T-80UD). A hit may also carry a weapon object that gives no type (a Marder, 2026-11-16, t=2641.41): test what the
+    object answers, not only whether there is one. Not measured: a player's own collision.
+  workaround: |
+    Do not take a hit without a weapon for a mod's weapon. First look for what explains it: a followed weapon of
+    the same shooter near the target, a bomb of theirs that opened in the last 30 s, their gun since its last
+    `S_EVENT_SHOOTING_END`, no shooter at all or one of no side (`onUnnamedHit` in `veafCampaign.lua`).
+    For a mod's weapon to be seen in flight, the server needs the mod.
+  cost: |
+    AGM-88F fired on an SA-5 site of the campaign showed nowhere on the game master's map, neither in flight nor
+    as an impact; and the impacts of stock missiles lost what they had hit.

@@ -38,7 +38,7 @@ Le mission maker, lui, décrit le théâtre une fois (zones, liaisons, usines) e
 ```mermaid
 flowchart LR
     P["Les pilotes\nattaquent, détruisent, capturent"] --> C["Crédits\net tâches"]
-    P --> E["L'ennemi perd\nzones, usines, routes"]
+    P --> E["L'ennemi perd\nzones, usines, bases, routes"]
     E --> R["Ses ressources\nbaissent"]
     R --> A["Moins de CAP, de frappes\net de renforts"]
     A --> P
@@ -49,7 +49,7 @@ flowchart LR
 ```
 
 Chaque victoire des pilotes rapporte des crédits, qu'ils dépensent à la boutique.
-Chaque usine détruite fait baisser les ressources de l'ennemi, donc ce qu'il peut engager.
+Chaque usine détruite fait baisser ce que l'ennemi peut engager au sol, chaque base aérienne perdue ce qu'il peut faire voler.
 Un ennemi plus faible laisse plus de place aux pilotes.
 L'ennemi, lui, ne reste pas passif : il contre-attaque et ravitaille ses zones.
 

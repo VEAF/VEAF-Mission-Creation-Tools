@@ -19,11 +19,16 @@
   La reconnaissance a deux niveaux, qui durent chacun le temps du renseignement.
   Le renseignement acheté et l'équipe espion rendent la zone **renseignée** : on connaît sa garnison et sa composition, mais pas la place de chaque unité.
   Un survol bas, un drone ou un JTAC rendent la zone **détectée** : chaque unité apparaît sur la carte du site, à sa position.
-  Une unité ennemie (garnison ou convoi) qu'un radar de votre camp voit est aussi **détectée**, quel que soit le niveau de sa zone : AWACS, EWR, SAM, navire ou avion piloté par l'IA, et ce qu'ils reçoivent en datalink. La vue d'un pilote et le radar d'un joueur ne comptent pas.
+  Une unité ennemie (garnison ou convoi) qu'un radar de votre camp voit est aussi **détectée**, quel que soit le niveau de sa zone : AWACS, EWR, SAM, navire ou avion piloté par l'IA, et ce qu'ils reçoivent en datalink.
+  La vue d'un pilote et le radar d'un joueur ne comptent pas.
   Un convoi ennemi annoncé est renseigné : on connaît son axe, pas ses véhicules.
-  Passez à moins de 3 km d'un de ses véhicules, à moins de 1 500 m du sol : le convoi est **détecté** pendant 10 minutes. Tous ses véhicules apparaissent sur la carte du site et y bougent. Un nouveau passage relance les 10 minutes.
+  Passez à moins de 3 km d'un de ses véhicules, à moins de 1 500 m du sol : le convoi est **détecté** pendant 10 minutes.
+  Tous ses véhicules apparaissent sur la carte du site et y bougent.
+  Un nouveau passage relance les 10 minutes.
 - **Chaque annonce dit qui parle** : « Commandement bleu » ou « Commandement rouge » pour ce que fait un camp, « Renseignement » pour ce qu'on apprend de l'ennemi : un convoi qui part, un raid qui arrive.
-- **Une colonne ennemie n'est annoncée qu'une fois, à son départ.** En prenant un slot, vous recevez la liste des colonnes ennemies déjà signalées et encore en route : assaut ou ravitaillement, d'où, vers où, à combien de kilomètres de leur cible. Et quand une colonne d'assaut arrive à 15 km de sa cible, tout votre camp est prévenu une fois.
+- **Une colonne ennemie n'est annoncée qu'une fois, à son départ.**
+  En prenant un slot, vous recevez la liste des colonnes ennemies déjà signalées et encore en route : assaut ou ravitaillement, d'où, vers où, à combien de kilomètres de leur cible.
+  Et quand une colonne d'assaut arrive à 15 km de sa cible, tout votre camp est prévenu une fois.
 - **Le dossier de théâtre** et la **planchette** donnent la situation du jour, le réseau, l'ennemi, vos moyens et la radio.
 
 ## Le menu F10 {#f10-menu}
@@ -176,7 +181,8 @@ Voir [Les commandes réservées](../PERSISTENT_CAMPAIGN.md#reserved-commands).
 
 [veaf.org/campaign](https://www.veaf.org/campaign) montre la campagne : zones, front, convois, joueurs en vol, ravitailleurs et AWACS, missions, pilotes éjectés et classement.
 Elle donne aussi une règle (distance, cap et temps de vol), des repères à vous, et les coordonnées des objets qu'on clique.
-La bulle d'un aérodrome donne sa météo comme l'ATIS : vent, QNH et QFE, piste en service, nuages. Le panneau **Météo** donne celle de la mission.
+La bulle d'un aérodrome donne sa météo comme l'ATIS : vent, QNH et QFE, piste en service, nuages.
+Le panneau **Météo** donne celle de la mission.
 Elle se met à jour avec la sauvegarde de la campagne, environ une fois par minute.
 
 Tout est décrit dans [La carte sur veaf.org](site-map.md).

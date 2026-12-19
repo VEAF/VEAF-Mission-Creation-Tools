@@ -54,7 +54,9 @@ See [A front that moves on its own](../PERSISTENT_CAMPAIGN.en.md#front).
 
 ## The economy: resources, factories, credits {#economy}
 
-Each side has **two stocks**. The ground stock pays for what the AI commits on the ground: convoys, garrisons, reinforcements. The air stock pays for everything that flies: CAP, strikes, raids, helicopters.
+Each side has **two stocks**.
+The ground stock pays for what the AI commits on the ground: convoys, garrisons, reinforcements.
+The air stock pays for everything that flies: CAP, strikes, raids, helicopters.
 
 - **Factories** fill the stock as long as their buildings stand (`factory.per_hour`, 180 per hour, plus a small background production of 60 per hour).
 - **Destroying a factory** therefore reduces what the enemy can commit on the ground.

@@ -56,3 +56,4 @@ All by David on 2026-12-18 unless noted.
 | 04 | [Export and import](tickets/04-export-import.md) | `VEAF/website-2026` |
 | 05 | [Discord and DCS chat commands](tickets/05-commands.md) | `VEAF/DCSServerBot` |
 | 06 | [Documentation](tickets/06-doc.md) | VMCT (this one) |
+| 07 | [Marks in the timeline](tickets/07-marks.md) | `VEAF/website-2026`, `VEAF/DCSServerBot` |

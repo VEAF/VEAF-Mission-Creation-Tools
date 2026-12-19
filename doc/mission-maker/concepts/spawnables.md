@@ -7,7 +7,7 @@ Deux familles de « choses à faire apparaître en jeu », qui ne se déclarent 
 | | Fichier | Ce que c'est | Comment on l'appelle |
 |---|---|---|---|
 | **Aéronefs** | `src/spawnables.yaml` | des groupes d'aéronefs modèles, préfixés `veafSpawn-` | commandes du menu radio / marqueurs |
-| **Sol et mer** | `src/spawn-groups.yaml` | des alias vers des compositions d'unités | `_spawn unit <alias>` / `_spawn group <alias>` |
+| **Sol et mer** | `src/spawn-groups.yaml` | des alias vers des compositions d'unités | `_spawn unit, name <alias>` / `_spawn group, name <alias>` |
 
 ## Le plus petit exemple qui marche — sol et mer {#minimal-example}
 
@@ -85,4 +85,4 @@ Autre piège : une entrée de `spawn-groups.yaml` qui reprend un alias déjà co
 - [Référence Pipeline — étape 5, données de spawn](../../PIPELINE_REFERENCE.md#pipeline-step-5-spawn-data)
 - [veafSpawn](../scripts/veafSpawn.md) — les commandes en jeu
 - [Alias de marqueurs](../../ALIASES.md)
-- [Slots dynamiques](dynamic-slots.md) — la troisième famille de groupes d'aéronefs
+- [Slots dynamiques](dynamic-slots.md) — l'autre famille de groupes d'aéronefs

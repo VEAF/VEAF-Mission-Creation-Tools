@@ -70,6 +70,7 @@ Le build écrit donc le réglage qui donne le vent voulu, et le journal dit pour
   Une direction donnée seule (`wind_direction_2000` ou `wind_direction_8000` sans sa vitesse) est appliquée à la vitesse que ce niveau aurait sans elle ; à 2 000 m, elle prend le pas sur `wind_veer`, et le réglage au sol est recalculé pour garder le vent voulu à 10 m.
   Ne réglez jamais un vent d'altitude opposé à celui du sol : DCS fait entre les deux une couche sans vent.
 - **`clearsky: true`**, une clé de la variante à côté de `time:` (pas dans `weather:`), plafonne le vent voulu à 15 kt, donc le vent simulé au sol au terrain de référence, et retire les rafales.
+  Il limite aussi le reste du ciel : nuages FEW au plus, visibilité de 10 km au moins, ni pluie ni brouillard.
 - **Les rafales** : le groupe `G` d'un METAR (`27015G25KT`), ou `wind_gust` (m/s), devient la turbulence de DCS (`groundTurbulence`), d'après la mesure en jeu : un écart rafale − vent moyen de G demande une turbulence de G / 0,62, plafonnée à 3 m/s. `turbulence` (m/s, comme l'éditeur l'affiche) l'emporte sur la rafale.
 
 ```yaml

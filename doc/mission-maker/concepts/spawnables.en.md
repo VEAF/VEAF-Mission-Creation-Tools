@@ -7,7 +7,7 @@ Two families of "things to spawn in game", declared in different places.
 | | File | What it is | How you call it |
 |---|---|---|---|
 | **Aircraft** | `src/spawnables.yaml` | template aircraft groups, prefixed `veafSpawn-` | radio menu commands / markers |
-| **Ground and sea** | `src/spawn-groups.yaml` | aliases pointing at unit compositions | `_spawn unit <alias>` / `_spawn group <alias>` |
+| **Ground and sea** | `src/spawn-groups.yaml` | aliases pointing at unit compositions | `_spawn unit, name <alias>` / `_spawn group, name <alias>` |
 
 ## The smallest example that works — ground and sea {#minimal-example}
 
@@ -83,4 +83,4 @@ Another gotcha: an entry in `spawn-groups.yaml` reusing an alias the framework a
 - [Pipeline reference — step 5, spawn data](../../PIPELINE_REFERENCE.en.md#pipeline-step-5-spawn-data)
 - [veafSpawn](../scripts/veafSpawn.en.md) — the in-game commands
 - [Marker aliases](../../ALIASES.en.md)
-- [Dynamic slots](dynamic-slots.en.md) — the third family of aircraft groups
+- [Dynamic slots](dynamic-slots.en.md) — the other family of aircraft groups

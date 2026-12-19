@@ -80,6 +80,7 @@ A few aircraft declare none (Flaming Cliffs, the La-7, the MiG-15bis): their lis
 
 Each aircraft type gets its page `KNEEBOARD/<type>/IMAGES/presets.png`: one column per radio, titled with the cockpit set (`1. COMM 1 · ARC-210`) and its band, then the channel number, the name and the frequency.
 A radio stops at its last channel; a page that is not enough continues on `presets_2.png`.
+A type that flies for both sides gets one page per side: `presets-blue.png` and `presets-red.png`.
 
 DCS **stretches the image to fill the kneeboard window**, whatever its proportions.
 The pages are drawn at 2:3, the shape of the cockpit kneeboard and of the default window.

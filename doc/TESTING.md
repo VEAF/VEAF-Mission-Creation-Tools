@@ -315,8 +315,9 @@ Le workflow GitHub Actions (`.github/workflows/lua-ci.yml`) s'exécute à chaque
 **`lua-coverage`** — Ubuntu latest
 1. Checkout du dépôt
 2. Installation de `lua5.1` + `luacov` via LuaRocks, puis de Poetry et des dépendances
-3. Exécution de `poetry run test-lua --cov-fail-under 86.0` (couverture ligne via luacov)
+3. Exécution de `poetry run test-lua --cov-fail-under <plancher>` (couverture ligne via luacov ; le plancher est écrit dans `lua-ci.yml`)
 4. Échec si la couverture passe sous le plancher à effet cliquet (le nombre ne fait que monter)
+5. Exécution du bundle statique concaténé sous Lua 5.1 (`test/python/veaf_build/test_lua_bundle_runs.py`) : DCS refuse un chunk de plus de 200 variables locales au premier niveau, ce que les tests module par module ne voient pas
 
 ### Exécuter StyLua localement
 

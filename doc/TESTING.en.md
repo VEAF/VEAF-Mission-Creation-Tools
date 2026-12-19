@@ -315,8 +315,9 @@ The GitHub Actions workflow (`.github/workflows/lua-ci.yml`) runs on every push 
 **`lua-coverage`** — Ubuntu latest
 1. Checkout repository
 2. Install `lua5.1` + `luacov` via LuaRocks, then Poetry and dependencies
-3. Run `poetry run test-lua --cov-fail-under 86.0` (luacov line coverage)
+3. Run `poetry run test-lua --cov-fail-under <floor>` (luacov line coverage; the floor is written in `lua-ci.yml`)
 4. Fail if coverage drops below the ratchet floor (the number only ever goes up)
+5. Run the concatenated static bundle under Lua 5.1 (`test/python/veaf_build/test_lua_bundle_runs.py`): DCS refuses a chunk with more than 200 top-level locals, which the module-by-module tests do not see
 
 ### Running StyLua Locally
 

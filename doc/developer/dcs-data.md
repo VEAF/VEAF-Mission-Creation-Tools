@@ -201,11 +201,11 @@ Pour une base plus récente, changez ensemble `REFERENCE_TAG`, `REFERENCE_ASSET`
 (donc dans l'exe distribué, utilisable par un non-dev) produisent le dump riche
 `airbase_dumps/<theatre>.json` (`{id, name, lat, lon, coalition}` par aérodrome) :
 
-```bash
+```powershell
 # 1. injecter le pont dans n'importe quelle mission du théâtre voulu
-veaf-tools dcs inject-bridge maMission.miz
+.\veaf-tools.exe dcs inject-bridge maMission.miz
 # 2. lancer maMission.miz dans DCS + démarrer dcs-serve, puis capturer
-veaf-tools dcs capture-map --api-key <token superuser dcs-serve> --out-dir <dossier>
+.\veaf-tools.exe dcs capture-map --api-key <token superuser dcs-serve> --out-dir <dossier>
 ```
 
 Le `veaf-build update-dcs-data --airdromes` (côté dev) fusionne ensuite les `.json`
@@ -226,8 +226,8 @@ besoin d'être refaits, et la capture des aérodromes reste la moitié utile si 
 
 Capturé en jeu avec le **VEAF dcs-bridge**, `Airbase:getParking(false)` par aérodrome :
 
-```bash
-veaf-tools dcs capture-map --parking
+```powershell
+.\veaf-tools.exe dcs capture-map --parking
 ```
 
 La capture riche va dans `veaf_build/dcs_data/airbase_dumps/parking/<Théâtre>.json`.
@@ -259,6 +259,7 @@ id d'aérodrome DCS** (la clé des `warehouses` d'une mission), le nom de l'aér
 alimente les collections `airports-<théâtre>` du `presets.yaml` par défaut, la commande
 `content airfield-channels` et les actions MCP `describe_airfield_channels` /
 `set_airfield_channels`, et `convert-v5` pour remplacer des fréquences en dur par des alias.
+En mission, l'ATIS (`veafAirbases`) la lit dans `src/scripts/veaf/veafAirfieldFrequencies.lua`, rendu depuis elle.
 
 **D'où viennent les fréquences.** L'éditeur de mission
 (`MissionEditor/modules/Mission/AirdromeData.lua`) demande à DCS les fréquences de chaque radio de
@@ -289,9 +290,7 @@ temps.
    poetry run veaf-build update-dcs-data --airfield-freqs --capture --dcs-path "C:/jeux/DCS World"
    ```
 
-2. **Génération**, hors DCS et reproductible, depuis les captures commitées : la table, et les
-   collections `airports-<théâtre>` du `presets.yaml` par défaut, réécrites **entre leurs deux
-   balises seulement**. Une seconde exécution ne change rien.
+2. **Génération**, hors DCS et reproductible, depuis les captures commitées : la table, son rendu Lua `veafAirfieldFrequencies.lua`, et les collections `airports-<théâtre>` du `presets.yaml` par défaut, réécrites **entre leurs deux balises seulement**. Une seconde exécution ne change rien.
 
    ```bash
    veaf-build update-dcs-data --airfield-freqs

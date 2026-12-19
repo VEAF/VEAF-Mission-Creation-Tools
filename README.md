@@ -35,7 +35,7 @@ Choose the guide that matches your role:
 
 | Role | Guide | Description |
 |------|-------|-------------|
-| **Player / Pilot** | [Pilot Guide](doc/pilot/README.en.md) | F10 menus, marker commands, assets, combat zones |
+| **Player / Pilot** | [Pilot Guide](doc/pilot/README.en.md) | F10 menus, marker commands, assets, combat zones, the website map and radio |
 | **Mission Maker** | [Mission Maker Guide](doc/mission-maker/README.en.md) | Install, configure, build — all scripts documented |
 | **Developer** | [Developer Guide](doc/developer/README.en.md) | Architecture, build pipeline, quality gates, contributing |
 
@@ -196,7 +196,7 @@ Choisissez le guide correspondant à votre rôle :
 
 | Rôle | Guide | Description |
 |------|-------|-------------|
-| **Joueur / Pilote** | [Guide du pilote](doc/pilot/README.md) | Menus F10, commandes marqueurs, assets, zones de combat |
+| **Joueur / Pilote** | [Guide du pilote](doc/pilot/README.md) | Menus F10, commandes marqueurs, assets, zones de combat, carte et radio du site |
 | **Créateur de missions** | [Guide créateur de missions](doc/mission-maker/README.md) | Installation, configuration, build — tous les scripts documentés |
 | **Développeur** | [Guide du développeur](doc/developer/README.md) | Architecture, pipeline de build, qualité, contribution |
 

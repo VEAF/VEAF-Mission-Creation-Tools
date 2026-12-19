@@ -23,7 +23,7 @@ C'est tout. Vous utilisez les VEAF Mission Creation Tools.
 | **Activer des missions** | Menu F10 → MISSIONS → [Nom] → Activer la mission | Scénarios de combat pré-construits (CAP, strike, SEAD…) |
 | **Zones de combat** | Menu F10 → ZONES DE COMBAT → [Zone] → Activer la zone | Zones de combat persistantes avec objectifs |
 | **Gérer les assets** | Menu F10 → MOYENS | Infos ravitailleur/AWACS, réapparition, retrait ; les opérations porte-avions ont leur propre menu, **OPS PORTE-AVIONS** |
-| **Checklists guidées** | Menu F10 → ASSISTANCE → [procédure] | La mission encadre le bon interrupteur dans votre cockpit et coche la ligne dès qu'il est dans la bonne position — voir [checklists guidées](../mission-maker/scripts/veafAssist.md#for-pilots) |
+| **Checklists guidées** | Menu F10 → Assistance → [procédure] | La mission encadre le bon interrupteur dans votre cockpit et coche la ligne dès qu'il est dans la bonne position — voir [checklists guidées](../mission-maker/scripts/veafAssist.md#for-pilots) |
 | **Élever son groupe** | Marqueur F10 : `_auth elevate` | Monter le groupe à votre propre niveau pendant 2 minutes (le menu F10 agit au niveau du membre le moins gradé du groupe) |
 | **Carte du site** | <https://www.veaf.org/servers>, puis la parabole à côté du serveur | La situation en direct dans votre navigateur : avions, unités, aérodromes — voir [la carte sur veaf.org](../mission-maker/persistent-campaign/site-map.md). Contrôleurs et game masters : [leur mode d'emploi](map-controller.md) |
 | **Radio du site** | <https://www.veaf.org/radio> | Écouter et parler sur SRS sans DCS — voir [la radio sur le site](web-radio.md) |

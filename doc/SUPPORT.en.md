@@ -113,7 +113,7 @@ The button goes away after an hour; after that, mention the bot with `bug` or `s
 
 ## Reporting a bug from Discord: `/bug` {#bug}
 
-On the VEAF Discord, `/bug` opens a **form**: what happened, what you expected, the steps, and the
+On the VEAF Discord, `/bug` opens a **form**: the problem in one line, what happened, what you expected, the steps, and the
 [`veaf-tools doctor`](#doctor) block. You can attach a log, a mission, a configuration file.
 
 The form, like the command descriptions, is shown **in your Discord client's language** — French or
@@ -143,7 +143,7 @@ The bot shows you the issue **as it will be filed**, then waits. Three buttons: 
 (the form comes back with your answers), **cancel**. If you do not click, the preview expires after
 eight minutes and nothing is filed.
 
-That matters because you typed three fields and about twenty lines are about to be published: the
+That matters because you typed a few fields and about twenty lines are about to be published: the
 log excerpt, the code, your environment. The click is where you see the difference and can say *not
 that*.
 

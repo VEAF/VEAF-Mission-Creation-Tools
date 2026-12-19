@@ -71,7 +71,7 @@ Le bouton **Préparer un rapport**, dans la même fenêtre, met dans le presse-p
 contient d'un coup : la description de votre machine et de votre installation, l'extrait du journal,
 et ce que l'analyse a conclu — y compris ce qu'elle n'a pas su expliquer.
 
-Collez-le sur le [Discord VEAF](https://www.veaf.org/discord), canal `#support`. Rien n'est envoyé
+Collez-le sur le [Discord VEAF](https://www.veaf.org/discord), dans le formulaire de [`/bug`](../SUPPORT.md#bug) (c'est ce que propose la fenêtre), ou dans le canal `#support`. Rien n'est envoyé
 tout seul : c'est vous qui décidez où le coller, et le bloc est du texte, vous pouvez le relire.
 
 Il est taillé pour tenir dans un message Discord. Quand tout ne rentre pas, il le dit et nomme ce qui

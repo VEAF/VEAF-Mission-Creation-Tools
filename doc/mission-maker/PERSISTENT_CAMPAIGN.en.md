@@ -246,10 +246,11 @@ zones:
 
 Every garrison drawn for a red zone also gets one point defence launcher: a Tor M2 or a Pantsir S1 in the modern era, an SA-8 (Osa) in the cold war, nothing in WW2.
 Each launcher carries its own radar and fires alone.
-Before, only defence level 5 (an airfield) could draw a Tor or a Pantsir: the outposts of the front, at defence 3, had only Strelas, Shilkas and HQ-7s, and Rex found "no Tor M2 nor Pantsir" (2026-12-12).
+Before, only the highest defence levels (4 and 5) could draw a Tor or a Pantsir: the outposts of the front, at defence 3, had only Strelas, Shilkas and HQ-7s, and Rex found "no Tor M2 nor Pantsir" (2026-12-12).
 `garrison.point_defense` sets how many per side, `{ red: 1, blue: 0 }` by default; a number alone applies to both sides.
 Blue draws a Roland.
-A declared garrison (`garrison_list`) and the token garrison of a side whose reserve is empty get none.
+A declared garrison (`garrison_list`), the token garrison a helicopter capture leaves and the token garrison of a side whose reserve is empty get none.
+While a side [concentrates](#concentration), only its priority base gets one.
 The launcher costs the side like any air defence unit of the garrison.
 
 ```yaml
@@ -493,7 +494,7 @@ sitac = {
 - `zones` follows the order of `campaign.yaml`; `kind` is `airfield`, `outpost`, `factory` or `depot`; `lat`/`lon` are the zone's centre, in decimal degrees.
 - `garrison` gives only the **counts** of units alive and in total, never their type: the composition stays hidden until the zone is reconnoitred, and the map is public. A neutral zone has none.
 - `capture` is there only during a capture; `structures`, only for a factory or a depot that has buildings.
-- `started` is the real time (seconds since 1970, UTC) the mission started: a new value means the mission restarted, and the website then clears the controller's contact cards. Absent when the scripting environment has no `os`.
+- `started` is the real time (seconds since 1970, UTC) the mission started: a new value means the mission restarted, and the website then clears the controller's contact cards. Without `os`, the mission reads the time from a file's date (see [The state file](CAMPAIGN.en.md#state-file)); absent when the scripting environment has neither `os` nor `io` and `lfs`.
 - The **running timers** give the mission time they end at, in seconds, on the same clock as `updated` (a countdown is that time minus `updated`, minus the time since the block was read); each is absent when it does not run:
   `capture_ends`, the zone taken if the side holding it alone stays;
   `rebuilt_at` with `rebuild_kind`: `depot`, its buildings rebuilt by themselves (`network.depot_rebuild_seconds`), or `factory`, the first destroyed building a delivery may rebuild (`factory.rebuild_seconds`);
@@ -574,7 +575,7 @@ It has the same fields as a unit of `units` (`side`, `kind`, `type`, `role`, `gr
 | Field | Type | Unit, values |
 |---|---|---|
 | `at` | number | the simulation time of the loss, in seconds; absent when the mission does not know it |
-| `time` | number | the real time of the loss, in seconds since 1970 (UTC), for the site's timeline; absent when the DCS scripting environment gives no `os` |
+| `time` | number | the real time of the loss, in seconds since 1970 (UTC), for the site's timeline; absent when the DCS scripting environment gives neither `os` nor `io` and `lfs` |
 | `by` | string | the name of the player who destroyed it, or `"ai"` for an AI; absent when no kill event said so |
 
 `kind` says where the wreck comes from, and how long it stays:
@@ -604,7 +605,7 @@ A weapon ends when DCS no longer has it: it hit something, reached the ground, o
 | `altitude` | number | metres above sea level; above `elevation` for a weapon that ended in the air |
 | `elevation` | number | the terrain elevation at that place, in metres |
 | `at` | number | the simulation time the mission saw the weapon gone, in seconds |
-| `time` | number | the real time of the impact, in seconds since 1970 (UTC); absent when the DCS scripting environment gives no `os` |
+| `time` | number | the real time of the impact, in seconds since 1970 (UTC); absent when the DCS scripting environment gives neither `os` nor `io` and `lfs` |
 | `firedAt` | number | the simulation time of the shot, in seconds; absent for an [unknown weapon](#unknown-weapons) |
 | `type` | string | the weapon's DCS type (`AGM_88`); absent for an unknown weapon |
 | `name` | string | its display name (`AGM-88C HARM`); absent when DCS gives none |
@@ -822,7 +823,7 @@ The players' enemy keeps its CAP whatever the list says: it is sized on the play
 Three safeguards keep it from emptying the stock, as DCS's AI often loses its aircraft:
 
 - **A budget per hour**: a side's automatic sorties spend at most `resources.auto_share` (25%) of its air stock over a sliding hour; that stock counts an hour of its bases' production too, without which 25% of the 220 starting points would not pay a CAP of 60.
-  Beyond that, `dcs.log` says so once: `blue sends no CAP: its automatic sorties spent their 25% of the stock this hour`.
+  Beyond that, `dcs.log` says so once: `blue sends no CAP: its automatic sorties spent their 25% of the stock this hour (… points left, a CAP costs …)`.
 - **The reserve**: as every sortie of the AI, it does not leave if the air stock would drop below `resources.reserve` (100).
 - **A back-off after failures**: a CAP shot down, or stuck on the ground, with no kill counts as a failure.
   After `route_failures` (2) failures in a row over a zone, the side sends no CAP there for `route_failure_seconds` (3,600 s), and takes its next front zone if it has one.
@@ -896,7 +897,7 @@ The SEAD leaves at once: it does not wait for a player's order (Foothold's "push
 
 Prices change in `economy.prices` (`jtac`, `illumination`, `smoke`, `intel`, `cap`, `barcap`, `capture`, `resupply`, `bomber` (escorted raid), `bomber_alone` (bomber alone), `cas`, `sead`, `escort`, `tanker`, the [zone upgrades](#upgrades) by their name, and `assault` for the assault order of F10 → Other → VEAF → Campaign → Assaults, 300).
 What the players buy is paid in credits, never from the [resources](#resources).
-The flight a purchase sends at once (a raid's bomber, the CAP, the strike), still on the ground `takeoff_timeout` (600 s) after its spawn, is taken away like the AI's: the purchase is refunded in credits, once, its raid ends with all its flights, and the side gets a message that says so ("Unescorted bomber raid could not take off from Hatay: taken away, 600 credits back").
+The flight a purchase sends at once (a raid's bomber, the CAP, the strike), still on the ground `takeoff_timeout` (600 s) after its spawn, is taken away like the AI's: the purchase is refunded in credits, once, its raid ends with all its flights, and the side gets a message that says so ("Unescorted bomber raid could not take off from Hatay: taken away, 600 credits back, balance …").
 The escort, SEAD and BARCAP of an escorted raid leave afterwards: stuck on the ground, they are taken away the same way, with nothing back, since the bomber has left.
 The field sends no aeroplane for `grounded_seconds` (3,600 s), so that the next purchase does not get stuck at the same place.
 A bought helicopter (capture or resupply) lost before it got more than 5 km from its start (`veafCampaignOps.HELICOPTER_REFUND_RADIUS`) is refunded the same way, once; lost farther, shot down or not, it gives nothing back.
@@ -1107,7 +1108,7 @@ One stock never pays for the other, and the reserve (`resources.reserve`) holds 
 Taking or destroying the enemy's airbases therefore empties its sky; its factories and depots only feed its ground forces.
 
 - **Production**: each airfield zone a side holds makes `air.per_base_per_hour` (120) points an hour, times the share of its buildings standing when it has any.
-  A base taken produces for the taker from the next status line.
+  A base taken produces for the taker from the capture on; the next status line shows it.
 - **The start**: `air.start`, or when it is left out, the reserve plus the dearest of two of the side's CAP and its SEAD.
   On Oronte, red starts with 100 + 200 = 300 points: its SEAD (200) costs more than two CAP (120).
 - **The ceiling**: `air.stock_max`, or when it is left out, the reserve plus the dearest of three CAP (or every CAP the side keeps up, when it wants more) and a whole raid (bomber, BARCAP and SEAD), when bombers fly.

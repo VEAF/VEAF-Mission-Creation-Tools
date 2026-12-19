@@ -1,6 +1,6 @@
 # 09 — Mark the shown time, not only the live one
 
-Status: ⬜ ready
+Status: ✅ done — website-2026#342, deployed 2026-12-19
 Type: feature
 Repository: `VEAF/website-2026`
 

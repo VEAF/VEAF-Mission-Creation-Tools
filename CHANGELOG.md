@@ -109,6 +109,12 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Players are told when a server records its radios** (FEAT-RADIO-RECORDING-REPLAY 03, David, 2026-12-18).
   A new page of the pilot guide, « L'enregistrement des radios » / « Radio recording », says what the SRS gateway records, on which servers, for 30 days, who can listen to it, and how to have one's voice removed; its administrators' section gives the MOTD line to add before switching recording on.
   The website radio page points to it. Recording itself is in VEAF-SRS-Gateway#11, off on every server.
+- **The build ticks the A-10C II « Probe Refuelling Adapter » on every A-10C II** (FEAT-PRA-DEFAULT, David, 2026-12-19).
+  DCS 2.9.34 added the option to the Mission Editor (`AddPropAircraft.AirRefuelingProbeAdapter`): it lets the A-10C II refuel from a drogue tanker.
+  The build now sets it on the A-10C II placed in the Mission Editor and on those injected from `dynamic-slot-templates.yaml` and `spawnables.yaml`, player slots and AI alike.
+  `mission.probe_refueling_adapter: false` turns it off and leaves each aircraft as written; `validate` refuses a value that is not a boolean.
+  Whether an A-10C II with the adapter can still use a boom tanker (KC-135, KC-10) has not been measured in DCS.
+  A mission gets the change when it is rebuilt.
 
 ## [6.43.0] — 2026-12-08
 

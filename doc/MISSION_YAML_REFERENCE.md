@@ -155,6 +155,7 @@ mission:
 | `third_party_mods` | liste de strings | `[]` | Non | Mods DCS **tiers** (avions payants/communautaires) à rendre **non bloquants** : leurs identifiants sont retirés de la table `requiredModules` du `.miz` au build, si bien qu'un pilote qui ne possède pas le mod peut quand même **charger** la mission (le slot correspondant est simplement indisponible). La liste est **fusionnée** avec une liste VEAF par défaut couvrant les mods courants (Hercules, UH-60L, A-4E-C, T-45, AM2, SU-30/FlankerEx, Bronco-OV-10A) — n'y déclarer que les mods non déjà pris en charge. À ne pas confondre avec les *Modules* VEAF (bloc `modules:`, qui sont des capacités, pas des add-ons DCS) |
 | `ground_control` | dictionnaire | *absent* | Non | Slots des rôles sans avion et conduite des véhicules — voir [ci-dessous](#ground-control) |
 | `forced_options` | dictionnaire | *absent* | Non | Options imposées à tous les joueurs (étiquettes, vue F10…) — voir [ci-dessous](#forced-options) |
+| `probe_refueling_adapter` | booléen | `true` | Non | Le build coche l'adaptateur de ravitaillement par perche (PRA) sur chaque A-10C II — voir [ci-dessous](#probe-refueling-adapter) |
 
 #### Le nom du `.miz` est une interface — `_ICAO_<code>` et la météo réelle {#icao-naming}
 
@@ -286,6 +287,29 @@ mission:
 - Rôles : `pilot`, `jtac`, `tactical_commander`, `observer`, `spectator`, `airboss` ; un rôle absent voit tout.
 - Une vue seule, ou `{view: …, hide: […]}` avec les couches à masquer : `<camp>_<catégorie>`, camp `allies`, `enemies` ou `neutral`, catégorie `planes`, `helicopters`, `ground`, `naval` ou `weapons`.
 - Ce que DCS en fait en jeu n'a pas encore été vu : la forme vient du code de l'éditeur, aucune mission enregistrée ne l'utilisait.
+
+#### `probe_refueling_adapter` : l'adaptateur de ravitaillement par perche de l'A-10C II {#probe-refueling-adapter}
+
+DCS 2.9.34 ajoute à l'A-10C II une case de l'éditeur, « Probe Refueling Adapter (PRA) ».
+L'adaptateur se monte dans le réceptacle du boom et permet à l'A-10C II de se ravitailler à un panier (KC-135MPRS, KC-130, S-3B ravitailleur).
+Il pèse 45 kg.
+
+Le build coche cette case sur chaque A-10C II de la mission, slot joueur ou IA, quel que soit le camp :
+
+- les A-10C II posés dans l'éditeur de mission ;
+- ceux que le build injecte depuis `dynamic-slot-templates.yaml` et `spawnables.yaml`.
+
+Pour le désactiver :
+
+```yaml
+mission:
+  probe_refueling_adapter: false
+```
+
+- Avec `false`, le build laisse chaque avion comme l'éditeur ou le catalogue l'a écrit : cochez alors la case avion par avion dans l'éditeur.
+- Avec l'interrupteur actif, le build coche tous les A-10C II : l'éditeur ne distingue pas une case jamais cochée d'une case décochée exprès.
+- Une valeur autre que `true` ou `false` : `validate` le signale et le build s'arrête.
+- **Pas encore vérifié en jeu** : un A-10C II équipé de l'adaptateur peut-il encore se ravitailler au boom (KC-135, KC-10) ? Sur l'avion réel, l'adaptateur remplace le boom. Si votre mission n'offre qu'un ravitailleur à boom aux A-10, mettez `false`.
 
 ---
 

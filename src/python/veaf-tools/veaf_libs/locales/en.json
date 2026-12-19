@@ -106,6 +106,8 @@
   "builder.generating_config": "Generating veaf-config.lua from mission.yaml...",
   "builder.generating_dynamic_config": "Generating veafDynamicConfig.lua (dynamic mission scripts)...",
   "builder.forced_options_applied": "Mission options enforced from mission.forced_options: {options}",
+  "builder.probe_refueling_adapter_applied": "Probe Refuelling Adapter ticked on {count} A-10C II (mission.probe_refueling_adapter: false turns it off)",
+  "builder.probe_refueling_adapter_not_boolean": "mission.probe_refueling_adapter must be true or false, not {value}",
   "builder.ground_control_applied": "Unattached roles set from mission.ground_control: {roles}",
   "builder.incompatible_modules": "Cannot build: module(s) {modules} are incompatible with the '{profile}' conversion profile. Disable them in mission.yaml.",
   "builder.inject_dcs_bridge": "Injecting dcs-bridge.lua",

@@ -1762,6 +1762,35 @@ class MissionBuilderWorker(BaseWorker):
         if not silent:
             logger.detail(t("builder.forced_options_applied", options=", ".join(block)))
 
+    def apply_probe_refueling_adapter(self, silent: bool = False) -> None:
+        """Tick the A-10C II Probe Refuelling Adapter on every A-10C II placed in the Mission Editor.
+
+        On unless ``mission.probe_refueling_adapter`` is ``false``; the groups injected from YAML later in the
+        build get it from :class:`AircraftGroupsInjectorWorker`. See :mod:`veaf_libs.probe_refueling_adapter`.
+
+        Args:
+            silent: When true, do not log how many aircraft were ticked.
+
+        Raises:
+            typer.Abort: When the switch is not a boolean.
+        """
+        from veaf_libs.probe_refueling_adapter import (
+            probe_refueling_adapter_enabled,
+            probe_refueling_adapter_errors,
+            tick_mission_probe_refueling_adapters,
+        )
+
+        if not self.dcs_mission or self.dcs_mission.mission_content is None:
+            return
+        errors = probe_refueling_adapter_errors(self.mission_yaml)
+        if errors:
+            logger.error("\n".join(errors))
+        if not probe_refueling_adapter_enabled(self.mission_yaml):
+            return
+        count = tick_mission_probe_refueling_adapters(self.dcs_mission.mission_content)
+        if count and not silent:
+            logger.detail(t("builder.probe_refueling_adapter_applied", count=count))
+
     def _drop_orphaned_map_resources(self, removed: list[object]) -> None:
         """Remove the ``mapResource`` entries only the removed v5 triggers used, and report the scripts lost.
 
@@ -2999,6 +3028,8 @@ class MissionBuilderWorker(BaseWorker):
         self.apply_ground_control(silent=silent)
         # Enforced mission options (labels, F10 view…) from mission.forced_options
         self.apply_forced_options(silent=silent)
+        # The A-10C II Probe Refuelling Adapter, ticked unless mission.probe_refueling_adapter is false
+        self.apply_probe_refueling_adapter(silent=silent)
 
         # Then, add all the VEAF triggers we need
         if not self.no_veaf_triggers:

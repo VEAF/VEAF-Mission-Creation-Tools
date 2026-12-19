@@ -106,6 +106,8 @@
   "builder.generating_config": "Génération de veaf-config.lua depuis mission.yaml...",
   "builder.generating_dynamic_config": "Génération de veafDynamicConfig.lua (scripts de mission dynamiques)...",
   "builder.forced_options_applied": "Options de mission imposées depuis mission.forced_options : {options}",
+  "builder.probe_refueling_adapter_applied": "Adaptateur de ravitaillement par perche (PRA) coché sur {count} A-10C II (mission.probe_refueling_adapter: false le désactive)",
+  "builder.probe_refueling_adapter_not_boolean": "mission.probe_refueling_adapter doit valoir true ou false, pas {value}",
   "builder.ground_control_applied": "Rôles sans avion fixés depuis mission.ground_control : {roles}",
   "builder.incompatible_modules": "Build impossible : le(s) module(s) {modules} sont incompatibles avec le profil de conversion « {profile} ». Désactivez-les dans mission.yaml.",
   "builder.inject_dcs_bridge": "Injection de dcs-bridge.lua",

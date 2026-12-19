@@ -1,6 +1,6 @@
 # FEAT-PRA-DEFAULT — the A-10C II Probe Refuelling Adapter on by default
 
-Status: 🔄 in-progress
+Status: ✅ done — VMCT#1534 merged 2026-12-19; boom refuelling with the adapter not verified in game
 
 DCS 2.9.34.31370 (2026-12-17), A-10C II changelog: « Added the Probe Refuelling Adapter (PRA) option in the Mission Editor ».
 David, 2026-12-19: every VEAF mission should have it on, without each mission maker ticking it by hand.

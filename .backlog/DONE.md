@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FEAT-PRA-DEFAULT](FEAT-PRA-DEFAULT/PRD.md) · ✅
+
+The A-10C II « Probe Refuelling Adapter » (DCS 2.9.34) ticked by the build on every A-10C II, the Mission Editor's and the injected templates, unless `mission.probe_refueling_adapter: false`. Asked by David (2026-12-19). Whether DCS still allows a boom tanker with the adapter is not measured.
+
 ### [PERF-SITAC-MAP-RENDERING](PERF-SITAC-MAP-RENDERING/PRD.md) · ✅
 
 The map of veaf.org draws only what changed: a live update takes 15 to 20 ms of browser work instead of 109 to 165, with no task over 50 ms. Asked by David and deployed on 2026-12-17 (VEAF/website-2026#324); closed on 2026-12-18 after his eye on his own screen.

@@ -4,10 +4,6 @@
 
 Lots written up and ready to take.
 
-### [FEAT-SITAC-FLIGHT-RECORDING](FEAT-SITAC-FLIGHT-RECORDING/PRD.md) · ⬜
-
-The SITAC keeps the last 2 h of every flight (each side's view, drawings, tasks, cards) and can save them, record like a video recorder, or by schedule; replays on the site, export and import as one file with the radio. Driven from the site, Discord and the DCS chat, behind three roles. Asked by David (2026-12-18).
-
 ### [FIX-COMBATZONE-BUILDING-COMPLETION](FIX-COMBATZONE-BUILDING-COMPLETION/PRD.md) · ⬜
 
 A combat zone whose six buildings are destroyed according to DCS never announced its end, nor did its operation. First a measurement in DCS of what a destroyed building answers (R66 of `DCS-SESSION-TODO.md`, no pilot needed), then the fix. Reported by Paluche and David on Privé 1 (2026-12-17).

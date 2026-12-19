@@ -1,6 +1,6 @@
 # 03 — Documentation
 
-Status: 🔄 in-progress — the players' page and the gateway's README are written; the SITAC page waits for ticket 02
+Status: 🔄 in-progress — the players' page and the gateway's README are written; the SITAC page comes with FEAT-SITAC-FLIGHT-RECORDING ticket 06
 Type: doc
 
 A page for the players, in French and English: what is recorded, for how long, who can hear it, how to have a recording of one's voice removed (D2, D3).

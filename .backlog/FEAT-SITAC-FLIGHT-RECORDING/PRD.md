@@ -1,6 +1,6 @@
 # FEAT-SITAC-FLIGHT-RECORDING — the SITAC records what it showed, to replay a flight as it was seen
 
-Status: ⬜ ready
+Status: 🔄 in-progress — tickets 02–05 and 07–10 deployed 2026-12-19; 06 (doc) and 11 in progress; 01 waits for a real group flight
 
 David, 2026-12-18: « il faut faire l'enregistrement de la mission aussi », then « on a le plan avec Tacview mais pas encore l'enregistrement autonome ».
 Then, on the recorder: « uniquement quand un pilote le demande ; un peu comme un magnétoscope : on le démarre et on l'arrête (ou il s'arrête tout seul 30 minutes après la déconnexion du joueur qui l'a démarré), et on peut le programmer (démarrer à telle heure, tels jours, et s'arrêter à telle heure - comme un cron) ».

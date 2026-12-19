@@ -1,6 +1,6 @@
 # 01 — Record in the gateway
 
-Status: 🔄 in-progress — VEAF/VEAF-SRS-Gateway#11 open, not merged, not deployed
+Status: ✅ done — VEAF/VEAF-SRS-Gateway#11 merged 2026-12-18 and deployed
 Type: feature
 Repository: VEAF/VEAF-SRS-Gateway
 

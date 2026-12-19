@@ -1,6 +1,6 @@
 # 01 — Tick the PRA on every A-10C II at build
 
-Status: 🔄 in-progress
+Status: ✅ done — VMCT#1534 merged 2026-12-19
 Repository: VMCT (build tools).
 
 The build sets `AddPropAircraft.AirRefuelingProbeAdapter = true` on every A-10C II unit of the mission, player slot or AI, whatever the coalition:

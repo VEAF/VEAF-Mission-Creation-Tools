@@ -6,9 +6,9 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
-### [FEAT-PRA-DEFAULT](FEAT-PRA-DEFAULT/PRD.md) · 🔄
+### [FEAT-SITAC-FLIGHT-RECORDING](FEAT-SITAC-FLIGHT-RECORDING/PRD.md) · 🔄
 
-The A-10C II « Probe Refuelling Adapter » (DCS 2.9.34) ticked by the build on every A-10C II, the Mission Editor's and the injected templates, unless `mission.probe_refueling_adapter: false`. Asked by David (2026-12-19). Whether DCS still allows a boom tanker with the adapter is not measured.
+The SITAC keeps the last 2 h of every flight (each side's view, drawings, tasks, cards) and can save them, record like a video recorder, or by schedule; replays on the site, export and import as one file with the radio. Driven from the site, Discord and the DCS chat, behind three roles. Asked by David (2026-12-18).
 
 ### [FEAT-RADIO-RECORDING-REPLAY](FEAT-RADIO-RECORDING-REPLAY/PRD.md) · 🔄
 

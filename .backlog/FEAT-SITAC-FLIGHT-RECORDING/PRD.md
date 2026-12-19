@@ -36,7 +36,7 @@ All by David on 2026-12-18 unless noted.
 | D9 | What a replay shows | Every view (blue, red, game master), during the mission too: we fly together, in PvE, and a training is best understood seen whole. Access to the buffer is the role of D8, which David grants or removes |
 | D10 | Who watches a saved recording | The rule of the Tacview Replays page (David, 2026-12-19: « un pilote sans plus de droits que ça ne doit voir que ses vols »): a member sees only the recordings where one of their aircraft flies, matched by the UCID of their linked DCS player, never by name; `ROLE_REPLAYS_ALL` (already in `MAPPABLE_ROLES`, VEAF/website-2026#330) sees them all. One reading rule for the whole Replays page, Tacview and SITAC. The three roles of D8 keep what is the SITAC's own |
 | D11 | What is recorded | The live frame of each side and the game master's, as the bot cuts them, plus every change of the SITAC's own objects (drawings, tasks, cards, callsigns) with who made it and when |
-| D12 | How often | Aircraft and weapons every 2 s, ground units every 10 s, the SITAC's objects at each change. Ticket 01 may change these figures |
+| D12 | How often | Aircraft and weapons every 2 s, ground units every 10 s, the SITAC's objects at each change. Settings, not constants; ticket 01 may change them |
 | D13 | Storage = export format | Control session's proposal. Compressed files on docker2, one folder per recording, with an index in the site's database. The folder holds exactly what the export holds: a version number, the frames, the object changes, and the radio of the period. Export is a zip of it; import unzips and checks it |
 | D14 | The radio in a recording | When a recording is saved, the site copies the radio of that period from the gateway into its folder, so it outlives the gateway's 30 days |
 | D15 | How long | The buffer: 2 h. A saved recording: 30 days, unless the admin role keeps it. An exported file belongs to whoever downloaded it |
@@ -49,7 +49,7 @@ All by David on 2026-12-18 unless noted.
 
 | # | Ticket | Repository |
 |---|---|---|
-| 01 | [Measure a real evening](tickets/01-measure.md) | `VEAF/website-2026` |
+| 01 | [Measure a real evening, with the recorder itself](tickets/01-measure.md) — after 02 | `VEAF/website-2026` |
 | 02 | [The buffer and the recorder](tickets/02-recorder.md) | `VEAF/website-2026` |
 | 03 | [The replay on the SITAC](tickets/03-replay.md) | `VEAF/website-2026` |
 | 04 | [Export and import](tickets/04-export-import.md) | `VEAF/website-2026` |

@@ -56,7 +56,7 @@ Recalcule la route d'orbite du ravitailleur nommé pour qu'elle commence à la p
 _move tankermission, name [NOM_GROUPE]
 ```
 
-Trouve le ravitailleur le plus proche du marqueur et modifie sa vitesse (`speed`/`spd`, en nœuds) et son altitude (`alt`/`altitude`, en pieds) sans déplacer l'orbite.
+Prend un ravitailleur à moins de 2 km du marqueur (le premier trouvé, pas forcément le plus proche) et modifie sa vitesse (`speed`/`spd`, en nœuds) et son altitude (`alt`/`altitude`, en pieds) sans déplacer l'orbite.
 Le `name` est exigé par la commande mais n'est pas lu : c'est la position du marqueur qui désigne le ravitailleur.
 
 ### Déplacer un AFAC
@@ -83,7 +83,7 @@ Les ravitailleurs listés sont ceux dont le type est `KC130`, `KC-135`, `KC135MP
 
 ### Modifier l'orbite d'un ravitailleur
 
-`veafMove.changeTanker(eventPos, speed, alt)` — trouve le ravitailleur le plus proche de `eventPos` et change sa vitesse (nœuds) et son altitude (pieds) sans déplacer l'orbite.
+`veafMove.changeTanker(eventPos, speed, alt)` — prend un ravitailleur à moins de 2 km de `eventPos` et change sa vitesse (nœuds) et son altitude (pieds) sans déplacer l'orbite.
 
 ```lua
 -- Régler le ravitailleur proche du marqueur à 430 kn / 7000 ft
@@ -102,7 +102,7 @@ veafMove.moveTanker(eventPos, "KC-135 Texaco", 430, 7000, 270, 30, false, false)
 
 ## Comment l'orbite est trouvée {#orbit-search}
 
-Les deux commandes de ravitailleur travaillent sur le point de route qui porte la tâche **ORBIT**. Depuis la 6.15.12, ce point est **cherché dans toute la route**. Avant, il était supposé être l'avant-dernier : vrai pour les templates VEAF, dont la route est [approche, orbite, fin de branche], faux pour un ravitailleur généré par DCS-Liberation, dont la route est plus longue et finit par un point d'atterrissage — les deux commandes refusaient alors avec « aucune tâche ORBIT définie ».
+Les deux commandes de ravitailleur travaillent sur le waypoint qui porte la tâche **ORBIT**. Depuis la 6.15.12, ce point est **cherché dans toute la route**. Avant, il était supposé être l'avant-dernier : vrai pour les templates VEAF, dont la route est [approche, orbite, fin de branche], faux pour un ravitailleur généré par DCS-Liberation, dont la route est plus longue et finit par un point d'atterrissage — les deux commandes refusaient alors avec « aucune tâche ORBIT définie ».
 
 - **Si la route porte plusieurs orbites, la première l'emporte** : c'est celle que le ravitailleur atteint d'abord, donc celle qui est en cours ou imminente.
 - **Sans aucune tâche ORBIT, la commande refuse** et le dit. Déplacer un ravitailleur au mauvais endroit est pire que de dire que ce n'est pas possible.

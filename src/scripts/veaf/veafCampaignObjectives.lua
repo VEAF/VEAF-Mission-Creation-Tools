@@ -202,9 +202,9 @@ local function judge(index, objective, state)
     if state.met or state.failed then
       return state.met, state.failed
     end
-    state.inside = state.inside or {}
+    state.seen = state.seen or {}
     local entries = veafCampaignDirected ~= nil
-        and veafCampaignDirected.countEntries(objective.target, objective.ground ~= false, objective.ceiling, state.inside)
+        and veafCampaignDirected.countEntries(objective.target, objective.ground ~= false, objective.ceiling, state.seen)
       or 0
     state.count = (state.count or 0) + entries
     if state.count > (objective.limit or 0) then

@@ -236,10 +236,30 @@ class TestTheObjectives:
         assert campaign is None
         assert t("campaign.issue.objective_kind_mismatch", zone="Gudauta depot", kind="civilian") in _errors(issues)
         raw_zones = copy.deepcopy(VALID["zones"])
-        raw_zones[2]["kind"] = "civilian"
+        raw_zones[2].update({"kind": "civilian", "side": "blue"})
         campaign = _valid(head={"objectives": [objective]}, zones=raw_zones)
         assert campaign.objectives[0].limit == 2
         assert campaign.objectives[0].hold_seconds == 3600
+
+    def test_defend_site_needs_a_site_the_players_hold_at_the_start(self) -> None:
+        # a site of the enemy's, or neutral, would fail at the first look and lose the mission
+        objective = {"defend_site": {"zone": "Gudauta depot", "hold_minutes": 60}}
+        raw_zones = copy.deepcopy(VALID["zones"])
+        raw_zones[2]["kind"] = "civilian"
+        campaign, issues = _parse(head={"objectives": [objective]}, zones=raw_zones)
+        assert campaign is None
+        assert t("campaign.issue.objective_site_not_held", zone="Gudauta depot", side="blue") in _errors(issues)
+
+    @pytest.mark.parametrize("vehicles", [4, ["M 818", "M 818", "M 818", "M 818"]])
+    def test_escort_convoy_cannot_ask_more_vehicles_than_the_convoy_brings(self, vehicles: Any) -> None:
+        # the convoy would leave already short of them, and the objective fail at once
+        convoy = {**CONVOY, "vehicles": vehicles}
+        objective = {"escort_convoy": {"convoy": "UN 1", "arrive": 5}}
+        campaign, issues = _parse(head={"objectives": [objective]}, humanitarian_convoys=[convoy])
+        assert campaign is None
+        assert t("campaign.issue.objective_convoy_too_small", convoy="UN 1", brought=4) in _errors(issues)
+        objective["escort_convoy"]["arrive"] = 4
+        _valid(head={"objectives": [objective]}, humanitarian_convoys=[convoy])
 
     @pytest.mark.parametrize(
         ("objective", "name"),

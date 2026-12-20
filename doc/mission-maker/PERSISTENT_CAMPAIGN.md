@@ -301,6 +301,7 @@ Un `destroy` sans `kind: factory` ou `depot` est refusé : la mission ne mesure 
 Un `destroy_battery` sur une zone sans `long_range_sam: true` est refusé aussi, de même que sur une zone qui liste sa propre `garrison` : cette liste ne tire aucune batterie, l'objectif ne pourrait jamais être atteint.
 Les objectifs `intercept_convoys`, `intercept_raids`, `destroy_battery` et `spare` n'existent que dans une campagne persistante, comme `capture` avec `hold_minutes`, `destroy_group`, `defend_site`, `escort_convoy` et `deny_area`.
 Un objectif qui nomme un groupe, un convoi, une zone interdite ou un site civil que la campagne ne déclare pas est refusé.
+Un `defend_site` sur un site que les joueurs ne tiennent pas au départ est refusé, de même qu'un `escort_convoy` qui attend plus de véhicules que le convoi n'en emmène : l'un et l'autre seraient manqués dès le départ.
 Un objectif manqué fait perdre la mission, comme un `spare` touché.
 
 Un objectif atteint est annoncé aux joueurs par un message radio.
@@ -352,7 +353,8 @@ C'est la cible de l'objectif `escort_convoy`.
 
 **`areas:`** déclare une zone interdite : un cercle (`lat`, `lon`, `radius_km`) ou un polygone (`points`, trois coins au moins).
 L'objectif `deny_area` y compte chaque entrée d'un groupe ennemi : au sol si `ground` est vrai (par défaut), en vol sous `ceiling` mètres au-dessus du sol s'il est donné.
-Un groupe qui reste dans la zone n'entre qu'une fois ; un groupe qui en sort et revient entre une seconde fois.
+Une entrée, c'est un groupe vu hors de la zone puis dedans : un groupe qui reste dans la zone n'entre qu'une fois, un groupe qui en sort et revient entre une seconde fois.
+Un groupe vu dedans dès le premier regard ne compte pas : la garnison d'une zone qui chevauche la zone interdite, une zone qui se réveille, le premier regard après un redémarrage.
 Chaque entrée est annoncée aux joueurs avec sa position MGRS, et un convoi de la campagne qui entre est détecté comme par un passage bas : ses véhicules vont sur la carte web.
 
 **`directed_attacks:`** envoie l'IA contre une cible que la campagne choisit, plutôt que celle que l'IA aurait prise : une zone, un convoi humanitaire ou une zone interdite.
@@ -367,6 +369,7 @@ Chacune est payée sur le stock du camp, et refusée si elle ferait passer le st
 Elles ne dépensent pas plus de `resources.auto_share` % (25 %) du stock du camp par heure.
 Deux attaques perdues de suite contre une cible la font laisser de côté pendant `route_failure_seconds` (une heure).
 Une attaque ne repart pas tant que la précédente est en route.
+Une attaque sur une zone que le camp attaquant tient déjà ne part pas.
 Une attaque refusée est revue `directed.retry_seconds` (300 s) plus tard, et `dcs.log` dit pourquoi.
 
 ## Des missions enchaînées {#chain}

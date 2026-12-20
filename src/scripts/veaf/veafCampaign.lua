@@ -3702,15 +3702,17 @@ end
 --- @param from table the zone it leaves from
 --- @param to table the zone it goes to
 --- @param purchased boolean|nil true for a convoy the players paid for
+--- @param armor table|nil the armour's types, already drawn and priced by the caller (a directed attack,
+---   FEAT-CAMPAIGN-DIRECTED-OBJECTIVES), so that what leaves is what was priced
 --- @return table|nil the convoy's record, or nil when none could be sent
-function veafCampaign.sendConvoy(side, from, to, purchased)
+function veafCampaign.sendConvoy(side, from, to, purchased, armor)
   local reserve = veafCampaign.reserveOf(side)
   if reserve and reserveTotal(reserve) == 0 then
     veaf.loggers.get(veafCampaign.Id):info("%s has nothing left in reserve for an assault from [%s] to [%s]", side, from.name, to.name)
     return nil
   end
   local size = from.entry.size or { defense = 1, armor = 1 }
-  local armor = veafCampaign.composeAssaultArmor(veafCampaign.SIDES[side], size)
+  armor = armor or veafCampaign.composeAssaultArmor(veafCampaign.SIDES[side], size)
   local estimate = veafCampaign.unitsPrice(armor) + veafCampaign.ASSAULT_TRUCKS * veafCampaign.UNIT_PRICES.unarmed
   if not purchased and not veafCampaign.canPay(side, estimate) then
     veaf.loggers.get(veafCampaign.Id):info("%s cannot pay an assault from [%s] to [%s] (%d points)", side, from.name, to.name, estimate)

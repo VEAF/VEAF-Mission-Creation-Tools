@@ -179,18 +179,25 @@ local function book(side, pool, points, now)
   table.insert(veafCampaignDirected.spent[side], { at = now, points = points, pool = pool })
 end
 
---- What an assault convoy from a zone is priced at before it leaves: its armour as `sendConvoy` draws it, its trucks,
---- and its air defence at the price of a short-range SAM, the dearest it may bring. `sendConvoy` pays what really left.
+--- What an assault convoy from a zone is priced at before it leaves: its armour, drawn here and handed to `sendConvoy`
+--- so that what leaves is what was priced, its trucks, and its air defence at the price of a short-range SAM, the
+--- dearest it may bring; `sendConvoy` pays what really left, never more.
 --- @param side string
 --- @param from table the zone it leaves from
---- @return number points
+--- @return number|nil points, nil when the era has no armour to draw: the platoon `spawnConvoy` would generate instead
+---   has no price known before it leaves, and a directed sortie never risks the reserve
+--- @return table|nil the armour's types
 function veafCampaignDirected.convoyEstimate(side, from)
   local size = from.entry.size or { defense = 1, armor = 1 }
-  local armor = veafCampaign.composeAssaultArmor(veafCampaign.SIDES[side], size) or {}
+  local armor = veafCampaign.composeAssaultArmor(veafCampaign.SIDES[side], size)
+  if not armor then
+    return nil
+  end
   local prices = veafCampaign.UNIT_PRICES
-  return veafCampaign.unitsPrice(armor)
+  local price = veafCampaign.unitsPrice(armor)
     + veafCampaign.ASSAULT_TRUCKS * prices.unarmed
     + math.min(veafCampaign.ASSAULT_DEFENSE, size.defense or 1) * prices.sam_short
+  return price, armor
 end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -264,10 +271,12 @@ end
 function veafCampaignDirected.sendSortie(kind, side, target, attack, now)
   local name = targetName(attack)
   local pool = kind == "convoy" and "ground" or "air"
-  local from, price
+  local from, price, armor
   if kind == "convoy" then
     from = veafCampaignOps.nearestOwnZone(side, target, false)
-    price = from and veafCampaignDirected.convoyEstimate(side, from)
+    if from then
+      price, armor = veafCampaignDirected.convoyEstimate(side, from)
+    end
   elseif kind == "raid" then
     from = target.placed and veafCampaignOps.raidOrigin(side, target)
     price = from and veafCampaignOps.raidPrice(side, veafCampaignOps.coveringAirDefence(target) ~= nil)
@@ -278,6 +287,8 @@ function veafCampaignDirected.sendSortie(kind, side, target, attack, now)
   local refusal
   if not from then
     refusal = kind == "convoy" and "no zone to leave from" or "no airfield to leave from"
+  elseif not price then
+    refusal = "no armour of the era to price"
   elseif price > veafCampaignDirected.budgetLeft(side, pool, now) then
     refusal = string.format("%d points, over its hour's budget of %d", price, math.floor(veafCampaignDirected.budgetLeft(side, pool, now)))
   elseif not veafCampaign.canPay(side, price, nil, pool) then
@@ -289,7 +300,7 @@ function veafCampaignDirected.sendSortie(kind, side, target, attack, now)
   end
   local sortie
   if kind == "convoy" then
-    local record = veafCampaign.sendConvoy(side, from, target)
+    local record = veafCampaign.sendConvoy(side, from, target, nil, armor)
     if record then
       record.directed = true
       price = veafCampaign.unitsPrice(record.sent)
@@ -339,6 +350,9 @@ function veafCampaignDirected.launch(attack, state, now)
   local side, name = attacker(), targetName(attack)
   local target, missing = veafCampaignDirected.resolveTarget(attack)
   local reason = waitReason(attack, state) or missing
+  if not reason and target.entry.owner == side then
+    reason = "its target is its side's already"
+  end
   if reason then
     logger():info("%s sends no directed attack at [%s]: %s", side, name, reason)
     state.nextAt = now + veafCampaign.setting("directed", "retry_seconds")
@@ -575,7 +589,8 @@ end
 --- @return boolean whether it is an aircraft
 local function countedPoint(group, area, ground, ceiling)
   for _, unit in ipairs(group:getUnits() or {}) do
-    if unit:isExist() then
+    -- a late-activated unit answers isExist() true where it stands, unseen: not there yet (dcs-runtime-traps)
+    if unit:isExist() and (unit.isActive == nil or unit:isActive()) then
       local point, category = unit:getPoint(), unit:getDesc().category
       local air = category == Unit.Category.AIRPLANE or category == Unit.Category.HELICOPTER
       local counted
@@ -607,38 +622,32 @@ local function tellEntry(areaName, groupName, point, air)
   end
 end
 
---- Count the enemy groups that entered an area since the last look: a group inside now and not at the last look is one
---- entry, told to the players; one that left and comes back is another.
+--- Count the enemy groups that entered an area since the last look: a group seen outside it at an earlier look and
+--- inside now is one entry, told to the players; one that left and comes back is another. A group first seen inside
+--- does not count: a garrison that stands there, a zone woken up, the first look after a restart; nor does one that
+--- vanished and spawned again there (a zone gone to sleep and woken), its last look being inside.
 --- @param areaName string
 --- @param ground boolean whether ground units count
 --- @param ceiling number|nil metres above the ground under which aircraft count; nil counts none
---- @param inside table the groups inside at the last look, by name, kept by the caller and updated here
+--- @param seen table by group name, whether it was inside at its last look; kept by the caller and updated here
 --- @return number the new entries
-function veafCampaignDirected.countEntries(areaName, ground, ceiling, inside)
+function veafCampaignDirected.countEntries(areaName, ground, ceiling, seen)
   local area = veafCampaignDirected.areaIndex[areaName]
   if not area then
     return 0
   end
   local enemy = veafCampaign.SIDES[veafCampaign.enemyOf(veafCampaign.playerSide())]
-  local seen, entries = {}, 0
+  local entries = 0
   for _, group in ipairs(coalition.getGroups(enemy) or {}) do
     if group:isExist() then
       local name = group:getName()
       local point, air = countedPoint(group, area, ground, ceiling)
-      if point then
-        seen[name] = true
-        if not inside[name] then
-          entries = entries + 1
-          tellEntry(areaName, name, point, air)
-        end
+      if point and seen[name] == false then
+        entries = entries + 1
+        tellEntry(areaName, name, point, air)
       end
+      seen[name] = point ~= nil
     end
-  end
-  for name in pairs(inside) do
-    inside[name] = nil
-  end
-  for name in pairs(seen) do
-    inside[name] = true
   end
   return entries
 end

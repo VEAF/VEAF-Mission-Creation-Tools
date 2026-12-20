@@ -1672,6 +1672,8 @@
   "campaign.issue.objectives_in_sectors": "campaign.yaml: a campaign with `sectors` declares its objectives in each sector, not at the top.",
   "campaign.issue.sectors_missions": "campaign.yaml: `missions` is {missions} but there are {sectors} sectors.",
   "campaign.issue.bad_objective": "campaign.yaml: objective #{index} must be `capture: [<zones>]` or `destroy: {{zone: <name>}}`.",
+  "campaign.issue.objective_site_not_held": "campaign.yaml: an objective defends `{zone}`, a site the players do not hold at the start: give it `side: {side}`.",
+  "campaign.issue.objective_convoy_too_small": "campaign.yaml: an objective wants more vehicles of the convoy `{convoy}` to arrive than the {brought} it brings.",
   "campaign.issue.objective_kind_mismatch": "campaign.yaml: an objective destroys `{zone}` as `{kind}`, but the zone is not of that kind.",
   "campaign.issue.objective_persistent_only": "campaign.yaml: objective #{index} (`{kind}`) exists in a persistent campaign only: an episodic one is judged between its missions.",
   "campaign.issue.objective_not_measurable": "campaign.yaml: a persistent mission cannot measure the destruction of `{zone}`. Name a factory or a depot (`destroy: {{zone: <name>, kind: factory}}`).",

@@ -768,13 +768,27 @@ def _parse_persistent_objective(kind: str, value: Any) -> Objective | None:
 
 
 def _check_objectives(campaign: CampaignDefinition, issues: list[ValidationIssue]) -> None:
-    """Refuse an objective the zone it names cannot meet: a battery that no zone holds.
+    """Refuse an objective the campaign cannot meet: a battery that no zone holds, a site the players do not hold at
+    the start, more vehicles to arrive than the convoy brings.
 
     Args:
         campaign: The campaign, parsed.
         issues: Where every problem found is appended.
     """
+    convoys = {convoy["name"]: convoy for convoy in campaign.directed.get("humanitarian_convoys", [])}
     for objective in campaign.objectives:
+        if objective.kind == "defend_site":
+            # failed at the first look otherwise: a site the players do not hold is a site already lost
+            site = campaign.zone(objective.zones[0])
+            if site.side != campaign.player_side:
+                issues.append(_error("objective_site_not_held", zone=site.name, side=campaign.player_side))
+            continue
+        if objective.kind == "escort_convoy" and objective.target in convoys:
+            vehicles = convoys[objective.target]["vehicles"]
+            brought = len(vehicles) if isinstance(vehicles, list) else int(vehicles)
+            if (objective.limit or 1) > brought:
+                issues.append(_error("objective_convoy_too_small", convoy=objective.target, brought=brought))
+            continue
         if objective.kind != "destroy_battery":
             continue
         zone = campaign.zone(objective.zones[0])

@@ -301,6 +301,7 @@ A `destroy` without `kind: factory` or `depot` is refused: the mission does not 
 A `destroy_battery` on a zone without `long_range_sam: true` is refused too, and so is one on a zone that lists its own `garrison`: that list draws no battery, so the objective could never be met.
 The `intercept_convoys`, `intercept_raids`, `destroy_battery` and `spare` objectives exist in a persistent campaign only, as do `capture` with `hold_minutes`, `destroy_group`, `defend_site`, `escort_convoy` and `deny_area`.
 An objective that names a group, a convoy, an area or a civilian site the campaign does not declare is refused.
+A `defend_site` on a site the players do not hold at the start is refused, and so is an `escort_convoy` that wants more vehicles than the convoy brings: either would be failed from the start.
 A failed objective loses the mission, as a `spare` hit does.
 
 A met objective is announced to the players by a radio message.
@@ -352,7 +353,8 @@ It is the target of the `escort_convoy` objective.
 
 **`areas:`** declares a no-go area: a circle (`lat`, `lon`, `radius_km`) or a polygon (`points`, three corners at least).
 The `deny_area` objective counts each entry of an enemy group into it: on the ground if `ground` is true (the default), in the air under `ceiling` metres above the ground if it is given.
-A group that stays in the area enters once; a group that leaves and comes back enters a second time.
+An entry is a group seen outside the area, then inside: a group that stays in the area enters once, a group that leaves and comes back enters a second time.
+A group seen inside at its first look does not count: the garrison of a zone that overlaps the area, a zone waking up, the first look after a restart.
 Each entry is announced to the players with its MGRS position, and a campaign convoy that enters is detected as by a low pass: its vehicles go on the web map.
 
 **`directed_attacks:`** sends the AI at a target the campaign chooses, rather than the one the AI would have picked: a zone, a humanitarian convoy or a no-go area.
@@ -367,6 +369,7 @@ Each is paid from the side's stock, and refused if it would take the stock under
 They spend no more than `resources.auto_share` % (25 %) of the side's stock per hour.
 Two attacks lost in a row against a target make the side leave it aside for `route_failure_seconds` (one hour).
 An attack does not leave again while the previous one is on its way.
+An attack on a zone the attacking side already holds does not leave.
 A refused attack is looked at again `directed.retry_seconds` (300 s) later, and `dcs.log` says why.
 
 ## Chained missions {#chain}

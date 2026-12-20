@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [FEAT-CAMPAIGN-DIRECTED-OBJECTIVES](FEAT-CAMPAIGN-DIRECTED-OBJECTIVES/PRD.md) · ⬜
+
+Red attacks a target the campaign chooses, under the rule that an automatic sortie never drains the stocks; then the objectives that need it: escort a humanitarian convoy, defend a refugee camp, military interdiction of a zone; plus `destroy_group` and « hold N minutes ». Six tickets, one PR, before the Israel campaign is written. Decided by David (2026-12-20).
+
 ### [FEAT-REPLAYS-ONE-PAGE](FEAT-REPLAYS-ONE-PAGE/PRD.md) · ⬜
 
 One Replays page on the site with three tabs: the Tacview files, the SITAC recordings, and both grouped by mission run. The old SITAC recordings address redirects. Asked by David on 2026-12-20; one PR on website-2026.

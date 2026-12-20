@@ -1,6 +1,6 @@
 # 07 — Second-wave objectives: escort a convoy, defend a civilian site
 
-Status: ⬜ ready
+Status: 🚫 wontfix — taken over by [FEAT-CAMPAIGN-DIRECTED-OBJECTIVES](../../FEAT-CAMPAIGN-DIRECTED-OBJECTIVES/PRD.md) (David, 2026-12-20)
 
 Objective types for after the first wave of ticket 01 (David, 2026-12-06).
 **Required by the Israel campaign since 2026-12-20** (ticket 06, now a single persistent mission): David keeps « défense de convoi humanitaire, de camp de réfugiés, interdiction militaire d'une zone, etc. ». A third type is added below.

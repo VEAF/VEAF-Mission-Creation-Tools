@@ -40,7 +40,7 @@ Seven tickets, **one PR** (the lot stays one PR however large). Ticket 05 does n
 | 04 | [National capacity and the starting stock](tickets/04-national-capacity.md) | 🧑 |
 | 05 | [Garrison and SAM tables per campaign](tickets/05-garrison-tables.md) | 🧑 |
 | 06 | [Demonstration campaign: Israel in six missions](tickets/06-israel-campaign.md) | ⬜ |
-| 07 | [Second-wave objectives: escort a convoy, defend a civilian site](tickets/07-second-wave-objectives.md) | ⬜ |
+| 07 | [Second-wave objectives: escort a convoy, defend a civilian site](tickets/07-second-wave-objectives.md) | 🚫 |
 
 Ticket 07 is a second wave (David, 2026-12-06): it does not slow the first pass and is taken after tickets 01 to 05.
 

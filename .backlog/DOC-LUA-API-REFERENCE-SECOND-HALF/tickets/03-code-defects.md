@@ -9,6 +9,8 @@ Found by the 6.43.0 review of CLI_REFERENCE and TOOLS_REFERENCE, not fixed:
 3. `veaf_build/cli.py:65-75`: `publish` and `build-and-publish` without `--version` look for a `package.json` the repository does not have, while `build` takes its version from `pyproject.toml`.
 4. `veaf-tools-config.example.yaml`: `releaseAssetName`, `metadataAssetName`, `verifyChecksum`, `autoConfirm` and `publish.*` are read by no tool.
 
+Items 2 and 3 are fixed by [FIX-DOC-REVIEW-6-44-CLI ticket 06](../../FIX-DOC-REVIEW-6-44-CLI/tickets/06-veaf-build-version.md): this ticket keeps items 1 and 4.
+
 Also stale: the root `ROADMAP.md` ("Refreshed 2026-08-19").
 
 The updater's suffixed versions moved to [FIX-DOC-REVIEW-CODE-DEFECTS ticket 05](../../FIX-DOC-REVIEW-CODE-DEFECTS/tickets/05-updater-suffixed-version.md).

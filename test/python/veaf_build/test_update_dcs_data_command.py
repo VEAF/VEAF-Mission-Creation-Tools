@@ -62,8 +62,7 @@ class TestUpdateDcsDataDispatch(unittest.TestCase):
     def test_all_runs_countries_but_skips_radio(self) -> None:
         """--all (and the no-flag default) regenerates countries but skips radio.
 
-        Radio carries manual overlays the generator cannot reproduce, so it must
-        not be regenerated implicitly.
+        Radio is regenerated only on an explicit --radio.
         """
         gen_countries, gen_radio, code = self._run("--all")
         self.assertEqual(code, 0)

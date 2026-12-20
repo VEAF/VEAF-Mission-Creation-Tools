@@ -416,6 +416,16 @@ function veafCampaignDirected.beatAttacks(now)
     local state = veafCampaignDirected.attacks[index]
     veafCampaignDirected.reviewSorties(attack, state)
     schedule(attack, state)
+    -- FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 04: an attack whose target's objectives are all settled stops, unless it says not
+    if
+      not state.done
+      and attack.stop_when_settled ~= false
+      and veafCampaignObjectives ~= nil
+      and veafCampaignObjectives.targetSettled(attack.target)
+    then
+      state.done, state.nextAt = true, nil
+      logger():info("%s sends no more directed attack at [%s]: every objective on it is settled", attacker(), targetName(attack))
+    end
     if not state.done and state.nextAt and now >= state.nextAt then
       veafCampaignDirected.launch(attack, state, now)
     end

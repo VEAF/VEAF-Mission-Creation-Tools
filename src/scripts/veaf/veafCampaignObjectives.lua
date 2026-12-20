@@ -245,6 +245,44 @@ local function judge(index, objective, state)
   return false
 end
 
+--- Whether an objective aims at a directed attack's target: a zone it names, the humanitarian convoy of an
+--- `escort_convoy`, the area of a `deny_area`.
+local function aimsAt(objective, target)
+  if target.zone then
+    for _, name in ipairs(objective.zones or {}) do
+      if name == target.zone then
+        return true
+      end
+    end
+    return false
+  end
+  return (target.convoy ~= nil and objective.kind == "escort_convoy" and objective.target == target.convoy)
+    or (target.area ~= nil and objective.kind == "deny_area" and objective.target == target.area)
+end
+
+--- Whether every objective on a directed attack's target is settled for good, met or failed, and at least one aims at
+--- it (FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 04). A zone to spare and a capture with no time to hold are met only as things
+--- stand: they never settle while met.
+--- @param target table the attack's `target`: `{ zone }`, `{ convoy }` or `{ area }`
+--- @return boolean
+function veafCampaignObjectives.targetSettled(target)
+  if not veafCampaignObjectives.active or type(target) ~= "table" then
+    return false
+  end
+  local any = false
+  for index, objective in ipairs(veafCampaignObjectives.list()) do
+    if aimsAt(objective, target) then
+      local state = veafCampaignObjectives.states[index] or {}
+      local metForGood = state.met and objective.kind ~= "spare" and not (objective.kind == "capture" and not objective.hold_seconds)
+      if not (state.failed or metForGood) then
+        return false
+      end
+      any = true
+    end
+  end
+  return any
+end
+
 --- Tell the players an objective is met.
 local function announceMet(index)
   veafCampaign.announce(

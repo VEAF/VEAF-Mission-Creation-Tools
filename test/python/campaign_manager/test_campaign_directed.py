@@ -123,13 +123,22 @@ class TestDirectedAttacks:
             "directed_attacks[1].by", areas=[AREA], directed_attacks=[{"target": {"area": "Golan"}, "by": ["raid"]}]
         )
 
-    @pytest.mark.parametrize(("key", "value"), [("at_minutes", -1), ("every_minutes", 0), ("players_only", "yes")])
+    @pytest.mark.parametrize(
+        ("key", "value"),
+        [("at_minutes", -1), ("every_minutes", 0), ("players_only", "yes"), ("stop_when_settled", "no")],
+    )
     def test_its_timing_is_checked(self, key: str, value: Any) -> None:
         attack = {"target": {"zone": "Senaki"}, "by": ["strike"], key: value}
         _refused(f"directed_attacks[1].{key}", directed_attacks=[attack])
 
     def test_an_unknown_key_is_refused(self) -> None:
         _refused("directed_attacks[1].when", directed_attacks=[{**ATTACK, "when": 3}])
+
+    def test_an_attack_that_goes_on_once_its_objectives_are_settled_says_so_in_the_data_table(self) -> None:
+        # FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 04: it stops by default, so only `false` is written
+        campaign = _valid(directed_attacks=[{**ATTACK, "stop_when_settled": False}])
+        data = mission_data(campaign, initial_state(campaign))
+        assert data["directed_attacks"][0]["stop_when_settled"] is False
 
 
 class TestGroups:

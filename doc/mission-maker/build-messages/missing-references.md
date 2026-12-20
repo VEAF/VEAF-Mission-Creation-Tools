@@ -24,7 +24,7 @@ dont vous avez besoin pour corriger.
 **Comment relire la liste sans reconstruire :**
 
 ```powershell
-.\veaf-tools.exe validate
+.\veaf-tools.exe mission validate
 ```
 
 > **Le `.\` est obligatoire.** PowerShell ne cherche pas dans le dossier courant — exprès. Voir

@@ -22,7 +22,7 @@ versions:
       fog_enabled: false
 ```
 
-`build My-Mission.miz` then produces `My-Mission.miz` **and** `missions/My-Mission_noon.miz`.
+`mission build My-Mission.miz` then produces `My-Mission.miz` **and** `missions/My-Mission_noon.miz`.
 
 ## Solar times and real weather {#solar-and-metar}
 

@@ -22,7 +22,7 @@ versions:
       fog_enabled: false
 ```
 
-`build Ma-Mission.miz` produit alors `Ma-Mission.miz` **et** `missions/Ma-Mission_noon.miz`.
+`mission build Ma-Mission.miz` produit alors `Ma-Mission.miz` **et** `missions/Ma-Mission_noon.miz`.
 
 ## Horaires solaires et météo réelle {#solar-and-metar}
 

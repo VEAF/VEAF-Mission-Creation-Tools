@@ -161,7 +161,7 @@ To hand out equipped aircraft, configure them once in a mission in the DCS edito
 the file from that mission.
 
 ```powershell
-.\veaf-tools.exe extract-aircraft-groups my-mission.miz --kind dynamic-template
+.\veaf-tools.exe content extract-aircraft-groups my-mission.miz --kind dynamic-template
 ```
 
 From then on your file is no longer empty: it stands alone, and the shipped catalogue is no longer

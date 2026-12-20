@@ -263,7 +263,7 @@ dynamic:
 
 A persistent mission can have objectives besides its zones.
 With none, it is won when the enemy holds no zone left.
-With objectives, it ends once every objective is settled, met or failed: it is won when at least one is met, lost when all failed.
+With objectives, it ends once every objective is met or failed: it is won when none failed, or when at least one objective other than a `spare` is met; otherwise it is lost. A `spare` untouched is a constraint: it does not win a campaign whose other objectives all failed.
 A failed objective stays failed, but the campaign goes on: one quiet evening must not end a campaign meant to last weeks.
 It is also lost when you hold no zone left.
 
@@ -378,7 +378,7 @@ A refused attack is looked at again `directed.retry_seconds` (300 s) later, and 
 ## Chained missions {#chain}
 
 A persistent campaign can be played as **several persistent missions, one after the other**.
-Each mission is a sector of the theatre: it has its own zones and objectives, and ends when all its objectives are met.
+Each mission is a sector of the theatre: it has its own zones and objectives, and ends once each of its objectives is met or failed.
 You declare the whole theatre once in `campaign.yaml`, then cut it into `sectors`.
 
 ```yaml

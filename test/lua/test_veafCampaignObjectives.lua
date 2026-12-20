@@ -441,6 +441,20 @@ function TestObjectives:test_a_campaign_whose_every_objective_failed_is_lost()
   luaunit.assertEquals(veafCampaignObjectives.evaluate(), "defeat")
 end
 
+function TestObjectives:test_a_zone_still_spared_does_not_turn_the_failure_of_the_rest_into_a_victory()
+  -- review of FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 03: a spare untouched is met as things stand, not an achievement
+  start({ { kind = "spare", zones = { "Senaki" } }, DESTROY_POTI, CAPTURE_SENAKI })
+  veafCampaignObjectives.states[2].failed = true
+  veafCampaignObjectives.states[3].failed = true
+  luaunit.assertEquals(veafCampaignObjectives.evaluate(), "defeat")
+end
+
+function TestObjectives:test_a_campaign_with_nothing_failed_is_won_its_zone_spared_included()
+  start({ { kind = "spare", zones = { "Senaki" } }, DESTROY_POTI })
+  destroyBuildings("Poti")
+  luaunit.assertEquals(veafCampaign.over, "victory")
+end
+
 function TestObjectives:test_a_failed_objective_stays_failed_across_a_restart()
   local objectives = { { kind = "spare", zones = { "Senaki" } }, DESTROY_POTI }
   start(objectives)

@@ -263,7 +263,7 @@ dynamic:
 
 Une mission persistante peut avoir des objectifs, en plus de ses zones.
 Sans objectif, elle se gagne quand l'ennemi ne tient plus aucune zone.
-Avec des objectifs, elle se termine quand chaque objectif est réglé, atteint ou manqué : elle est gagnée si au moins un objectif est atteint, perdue si tous sont manqués.
+Avec des objectifs, elle se termine quand chaque objectif est atteint ou manqué : elle est gagnée si aucun n'est manqué, ou si au moins un objectif autre qu'un `spare` est atteint ; sinon elle est perdue. Un `spare` intact est une contrainte : il ne suffit pas à gagner une campagne dont tous les autres objectifs sont manqués.
 Un objectif manqué reste manqué, mais la campagne continue : une soirée calme ne doit pas mettre fin à une campagne prévue pour durer des semaines.
 Elle se perd aussi quand vous ne tenez plus aucune zone.
 
@@ -378,7 +378,7 @@ Une attaque refusée est revue `directed.retry_seconds` (300 s) plus tard, et `d
 ## Des missions enchaînées {#chain}
 
 Une campagne persistante peut se jouer en **plusieurs missions persistantes qui se suivent**.
-Chaque mission est un secteur du théâtre : elle a ses zones et ses objectifs, et elle se termine quand tous ses objectifs sont atteints.
+Chaque mission est un secteur du théâtre : elle a ses zones et ses objectifs, et elle se termine quand chacun de ses objectifs est atteint ou manqué.
 Vous déclarez tout le théâtre une seule fois dans `campaign.yaml`, puis vous le découpez en `sectors`.
 
 ```yaml

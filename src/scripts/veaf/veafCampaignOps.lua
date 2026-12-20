@@ -2741,11 +2741,26 @@ function veafCampaignOps.sendRaid(side, target, purchased, alone)
     veafCampaign.debug("DECISION", "%s sends no raid on [%s]: its air stock goes to its defence", side, target.name)
     return nil
   end
+  local unpaidKey = "unpaid " .. side .. " raid"
   if not purchased and not veafCampaign.canPay(side, price, nil, "air") then
-    veafCampaignOps.counters.unpaid = veafCampaignOps.counters.unpaid + 1
-    logger():info("%s cannot pay a raid on [%s] (%d points)", side, target.name, price)
-    veafCampaign.debug("DECISION", "%s does not send a raid on [%s]: the package costs %d", side, target.name, price)
+    -- counted and said once until a raid is paid: an unpaid raid is looked at again every `bombers.retry_seconds`
+    if veafCampaign.toldOnce[unpaidKey] == nil then
+      veafCampaignOps.counters.unpaid = veafCampaignOps.counters.unpaid + 1
+      logger():info("%s cannot pay a raid on [%s] (%d points)", side, target.name, price)
+    end
+    veafCampaign.debugOnce(
+      unpaidKey,
+      "unpaid",
+      "DECISION",
+      "%s does not send a raid on [%s]: the package costs %d",
+      side,
+      target.name,
+      price
+    )
     return nil
+  end
+  if not purchased then
+    veafCampaign.forgetTold(unpaidKey)
   end
   local now = timer.getTime()
   local airbase = Airbase.getByName(origin.entry.airbase)
@@ -3112,7 +3127,8 @@ function veafCampaignOps.launchRaids(side, now)
   end
   local target = veafCampaignOps.raidTarget(side)
   if target then
-    if not veafCampaignOps.sendRaid(side, target) then
+    -- a side with no bomber declared will not have one in 5 minutes: it waits the whole cadence
+    if not veafCampaignOps.sendRaid(side, target) and veafCampaignOps.aircraft(side, "bomber") then
       veafCampaignOps.nextRaid[side] = now + veafCampaign.setting("bombers", "retry_seconds")
     end
   else

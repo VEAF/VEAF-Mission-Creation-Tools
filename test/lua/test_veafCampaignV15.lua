@@ -2422,6 +2422,16 @@ function TestCampaignBombers:test_a_raid_it_could_not_pay_is_tried_again_after_r
   luaunit.assertEquals(veafCampaignOps.nextRaid.red, 3900 + 3600)
 end
 
+function TestCampaignBombers:test_a_raid_short_of_points_is_counted_unpaid_once_however_often_it_is_tried()
+  start({ bombers = { seconds = 3600, retry_seconds = 300, min_distance = 50000 } })
+  veafCampaignLogistics.airStocks.red = 150
+  veafCampaignOps.launchRaids("red", 0)
+  for now = 3600, 3600 + 5 * 300, 300 do
+    veafCampaignOps.launchRaids("red", now)
+  end
+  luaunit.assertEquals(veafCampaignOps.counters.unpaid, 1)
+end
+
 --- Put a raid's flight at a point, in the air or not.
 local function flightAt(name, point, inAir)
   dcs_mocks.addGroup(name, {

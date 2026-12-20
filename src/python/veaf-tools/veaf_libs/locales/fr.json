@@ -1777,7 +1777,7 @@
   "campaign.briefing.outcome.out_of_missions": "Les missions prévues ont toutes été jouées.",
   "campaign.briefing.header_persistent": "SITUATION STRATÉGIQUE — campagne persistante",
   "campaign.briefing.outcome.persistent": "La campagne est gagnée quand l'ennemi ne tient plus aucune zone.",
-  "campaign.briefing.outcome.persistent_objectives": "La mission est gagnée quand tous les objectifs ci-dessus sont atteints.",
+  "campaign.briefing.outcome.persistent_objectives": "La mission se termine quand chaque objectif ci-dessus est atteint ou manqué : gagnée si aucun n'est manqué, ou si un objectif autre qu'une zone à épargner est atteint.",
   "cmd.campaign_next.opt.players": "Combien de joueurs sont attendus ce soir : un nombre (6) ou une fourchette (5-7). Dimensionne l'opposition aérienne, prime sur le `players` de campaign.yaml.",
   "campaign.issue.chain_finished": "campagne : toutes les missions de l'enchaînement sont terminées, il n'y a pas de suivante.",
   "campaign.issue.result_without_sectors": "campagne : `--result` sert à une campagne de missions enchaînées (`sectors` dans campaign.yaml).",

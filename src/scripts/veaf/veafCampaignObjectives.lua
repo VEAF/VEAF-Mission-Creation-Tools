@@ -211,6 +211,24 @@ local function judge(index, objective, state)
       return false, true
     end
     return veafCampaignObjectives.holdFor(state, true, objective.hold_seconds or 0)
+  elseif kind == "escort_convoy" then
+    -- arrived with enough vehicles, it is met; destroyed, too few left or late, it failed; either for good
+    if state.met or state.failed then
+      return state.met, state.failed
+    end
+    local convoy = veafCampaignDirected ~= nil and veafCampaignDirected.convoys[objective.target]
+    local need = objective.limit or 1
+    if not convoy then
+      return false
+    elseif convoy.status == "arrived" then
+      return (convoy.arrived or 0) >= need, (convoy.arrived or 0) < need
+    elseif convoy.status == "lost" then
+      return false, true
+    elseif convoy.status == "road" then
+      local late = (convoy.elapsed or 0) > veafCampaignDirected.convoyDeadline(convoy)
+      return false, late or (convoy.alive or 0) < need
+    end
+    return false
   elseif kind == "destroy_group" then
     return state.met or (veafCampaignDirected ~= nil and veafCampaignDirected.groupDestroyed(objective.target))
   elseif kind == "intercept_convoys" or kind == "intercept_raids" then
@@ -362,6 +380,7 @@ function veafCampaignObjectives.initialize()
   veafCampaign.listen("captured", veafCampaignObjectives.evaluate)
   veafCampaign.listen("structure_lost", veafCampaignObjectives.evaluate)
   veafCampaign.listen("group_destroyed", veafCampaignObjectives.evaluate)
+  veafCampaign.listen("humanitarian_ended", veafCampaignObjectives.evaluate)
   return true
 end
 

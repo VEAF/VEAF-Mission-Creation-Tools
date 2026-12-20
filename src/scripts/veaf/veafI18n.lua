@@ -2074,6 +2074,16 @@ veaf.i18nCatalog = {
   ["campaign.area.entry"] = { fr = "Ennemi entré dans %s (%s) : MGRS %s", en = "Enemy entered %s (%s): MGRS %s" },
   ["campaign.area.ground"] = { fr = "au sol", en = "ground" },
   ["campaign.area.air"] = { fr = "en vol", en = "air" },
+  ["campaign.objective.escort_convoy"] = { fr = "escorter le convoi %s", en = "escort the convoy %s" },
+  ["campaign.humanitarian.left"] = {
+    fr = "Le convoi humanitaire %s part de %s pour %s.",
+    en = "The humanitarian convoy %s leaves %s for %s.",
+  },
+  ["campaign.humanitarian.arrived"] = {
+    fr = "Le convoi humanitaire %s est arrivé : %d véhicule(s) sur %d.",
+    en = "The humanitarian convoy %s arrived: %d vehicle(s) of %d.",
+  },
+  ["campaign.humanitarian.lost"] = { fr = "Le convoi humanitaire %s est détruit.", en = "The humanitarian convoy %s is destroyed." },
   ["campaign.objective.site_losses"] = { fr = " (%d bâtiment(s) perdu(s), %d au plus)", en = " (%d building(s) lost, %d at most)" },
   ["campaign.objective.held"] = { fr = " (tenu %d min sur %d)", en = " (held %d min of %d)" },
   ["campaign.objective.met"] = { fr = "Objectif atteint : %s", en = "Objective met: %s" },

@@ -13,6 +13,10 @@
 --   `campaign.yaml` as vehicles or statics; what dies stays dead across restarts, for the `destroy_group` objective.
 -- * Areas (ticket 04): a circle or a polygon the enemy must not enter, for the `deny_area` objective; each entry of
 --   an enemy group is counted and told to the players with its position, a convoy detected as by a low pass.
+-- * Humanitarian convoys (ticket 02): a convoy of the players' side that leaves a zone for another at its time, under a
+--   peacekeeping flag when the mission has one, for the `escort_convoy` objective. Outside the supply network and the
+--   AI's convoys: no `convoy_timeout`, no refund to a reserve; a convoy on the road when the server stops leaves again
+--   from where it stood with what was left of it.
 --
 -- Runs inside veafCampaign's single loop, and only in a persistent campaign whose data table declares something.
 --
@@ -42,6 +46,15 @@ veafCampaignDirected.groups = {}
 
 --- The declared groups' units, by DCS name: `{ group, index }`.
 veafCampaignDirected.unitIndex = {}
+
+--- Each humanitarian convoy, by name (ticket 02): `{ entry, name, kind, status, types, sent, alive, arrived, elapsed,
+--- point, groupName, departedAt, axisId }`, `status` one of `waiting`, `road`, `arrived`, `lost`; `alive` and `arrived`
+--- count vehicles, `elapsed` its seconds on the road.
+veafCampaignDirected.convoys = {}
+
+--- The country a humanitarian convoy flies by default: DCS's United Nations Peacekeepers (id 82), used when the mission
+--- puts it in the players' coalition.
+veafCampaignDirected.HUMANITARIAN_COUNTRY = "UN_PEACEKEEPERS"
 
 --- Each declared area, by name: `{ entry, center = { x, z }, radius, polygon }` (ticket 04).
 veafCampaignDirected.areaIndex = {}
@@ -631,12 +644,232 @@ function veafCampaignDirected.countEntries(areaName, ground, ceiling, inside)
 end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- Humanitarian convoys (ticket 02)
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+--- The humanitarian convoys of the data table.
+--- @return table
+function veafCampaignDirected.convoyList()
+  local data = veafCampaign.data
+  return data and type(data.humanitarian_convoys) == "table" and data.humanitarian_convoys or {}
+end
+
+--- The country a humanitarian convoy spawns under: the one it names, or the peacekeepers, when the mission puts it in
+--- the players' coalition; else the coalition's first country, with a log line saying so.
+--- @param entry table the convoy, as the data table declares it
+--- @return string
+function veafCampaignDirected.humanitarianCountry(entry)
+  local coalitionId = veafCampaign.SIDES[veafCampaign.playerSide()]
+  local wanted = entry.country or veafCampaignDirected.HUMANITARIAN_COUNTRY
+  if veaf.getCoalitionForCountry(wanted, true) == coalitionId then
+    return wanted
+  end
+  local fallback = veaf.getCountryForCoalition(coalitionId)
+  logger():warn("humanitarian convoy [%s]: %s is not in the players' coalition, it leaves as %s", entry.name, wanted, tostring(fallback))
+  return fallback
+end
+
+--- The vehicles a humanitarian convoy brings: the types it lists, or as many of the side's first transport truck.
+--- @param entry table the convoy, as the data table declares it
+--- @return table the type names
+function veafCampaignDirected.humanitarianTypes(entry)
+  if type(entry.vehicles) == "table" then
+    return { unpack(entry.vehicles) }
+  end
+  local coalitionId = veafCampaign.SIDES[veafCampaign.playerSide()]
+  local trucks = veafCasMission.TRANSPORT_TYPES[coalitionId][veaf.config.era][0]
+  local types = {}
+  for _ = 1, tonumber(entry.vehicles) or 6 do
+    table.insert(types, trucks[1])
+  end
+  return types
+end
+
+--- The live vehicles of a humanitarian convoy on the road, the pathfinding unit of its first seconds left out.
+--- @return table the units
+local function convoyUnits(convoy)
+  local group = convoy.groupName and Group.getByName(convoy.groupName)
+  local units = {}
+  if group and group:isExist() then
+    for _, unit in ipairs(group:getUnits() or {}) do
+      local fixer = veafUnits and unit:getTypeName() == veafUnits.DefaultPathfindingUnitType
+      if not fixer and unit:isExist() and unit:getLife() >= 1 then
+        table.insert(units, unit)
+      end
+    end
+  end
+  return units
+end
+
+--- Put a humanitarian convoy on the road: from its zone, or from where it stood when the server stopped, with the
+--- vehicles it had left, toward its destination; the axis drawn and the players told.
+--- @param convoy table
+--- @return boolean whether it left
+function veafCampaignDirected.launchConvoy(convoy)
+  local entry = convoy.entry
+  local from, to = veafCampaign.zones[entry.from], veafCampaign.zones[entry.to]
+  if not (from and to) then
+    logger():error("humanitarian convoy [%s]: no zone %s or %s", entry.name, tostring(entry.from), tostring(entry.to))
+    convoy.status = "lost"
+    return false
+  end
+  local side = veafCampaign.playerSide()
+  local coalitionId = veafCampaign.SIDES[side]
+  local destination = "CAMPAIGN " .. to.name
+  local target = to:getCenter()
+  veafNamedPoints.addPoint(destination, { x = target.x, y = target.y, z = target.z })
+  local start = convoy.point and { x = convoy.point.x, y = 0, z = convoy.point.z } or from:getCenter()
+  local groupName = veafSpawn.spawnConvoy(
+    start,
+    entry.name,
+    nil,
+    convoy.point and 100 or math.min(500, from.entry.radius or 2000),
+    veafCampaignDirected.humanitarianCountry(entry),
+    coalitionId,
+    0,
+    5,
+    veafCampaign.convoySpeed("humanitarian"),
+    false,
+    false,
+    destination,
+    0,
+    nil,
+    nil,
+    true,
+    false,
+    nil,
+    convoy.types
+  )
+  if not groupName then
+    logger():error("humanitarian convoy [%s] could not be spawned", entry.name)
+    return false
+  end
+  convoy.groupName, convoy.status, convoy.departedAt = groupName, "road", timer.getTime()
+  convoy.lastAt = convoy.departedAt
+  convoy.alive = #convoy.types
+  convoy.axisId = veaf.getUniqueIdentifier()
+  trigger.action.lineToAll(coalitionId, convoy.axisId, from:getCenter(), target, veafCampaign.AXIS_COLORS[side], 1, true)
+  veafCampaign.planConvoyTime(convoy, from, to)
+  veafCampaign.announce(
+    side,
+    side,
+    veaf.t("campaign.humanitarian.left", entry.name, veafCampaign.zoneTitle(from.name), veafCampaign.zoneTitle(to.name)),
+    20
+  )
+  logger():info("humanitarian convoy [%s] left [%s] for [%s], %d vehicle(s)", entry.name, from.name, to.name, #convoy.types)
+  return true
+end
+
+--- The convoy's time on the road after which it is late: its `deadline`, or the campaign's estimate half as long again.
+--- @param convoy table
+--- @return number seconds
+function veafCampaignDirected.convoyDeadline(convoy)
+  return convoy.entry.deadline or convoy.timeout or veafCampaign.setting("convoy_timeout")
+end
+
+--- A humanitarian convoy's journey is over: its axis taken off, the players told, the objectives judged.
+local function endConvoy(convoy, status, key)
+  convoy.status = status
+  if convoy.axisId then
+    trigger.action.removeMark(convoy.axisId)
+    convoy.axisId = nil
+  end
+  local side = veafCampaign.playerSide()
+  veafCampaign.announce(side, side, veaf.t(key, convoy.entry.name, convoy.arrived or 0, #convoy.types), 20)
+  logger():info("humanitarian convoy [%s] %s, %d of %d vehicle(s)", convoy.entry.name, status, convoy.alive or 0, #convoy.types)
+  veafCampaign.notify("humanitarian_ended", convoy)
+end
+
+--- Follow a humanitarian convoy: leave at its time, count its vehicles and its time on the road, arrive once one of
+--- them is in its destination zone, end lost with the last one.
+--- @param convoy table
+--- @param now number the mission time
+function veafCampaignDirected.followConvoy(convoy, now)
+  if convoy.status == "waiting" then
+    if now >= (convoy.entry.at or 0) then
+      veafCampaignDirected.launchConvoy(convoy)
+    end
+    return
+  end
+  if convoy.status ~= "road" then
+    return
+  end
+  convoy.elapsed = (convoy.elapsed or 0) + math.max(0, now - (convoy.lastAt or now))
+  convoy.lastAt = now
+  local units = convoyUnits(convoy)
+  convoy.alive = #units
+  if #units == 0 then
+    endConvoy(convoy, "lost", "campaign.humanitarian.lost")
+    return
+  end
+  local to = veafCampaign.zones[convoy.entry.to]
+  local center, radius = to:getCenter(), to.entry.radius or 2000
+  local x, z, types, arrived = 0, 0, {}, false
+  for _, unit in ipairs(units) do
+    local point = unit:getPoint()
+    x, z = x + point.x, z + point.z
+    table.insert(types, unit:getTypeName())
+    if (point.x - center.x) ^ 2 + (point.z - center.z) ^ 2 <= radius * radius then
+      arrived = true
+    end
+  end
+  convoy.point, convoy.aliveTypes = { x = x / #units, z = z / #units }, types
+  if arrived then
+    convoy.arrived = #units
+    endConvoy(convoy, "arrived", "campaign.humanitarian.arrived")
+  end
+end
+
+--- Where a humanitarian convoy on the road stands now, for a strike aimed at it.
+--- @param name string
+--- @return table|nil the point
+function veafCampaignDirected.convoyPoint(name)
+  local convoy = veafCampaignDirected.convoys[name]
+  if not (convoy and convoy.status == "road" and convoy.point) then
+    return nil
+  end
+  return { x = convoy.point.x, y = 0, z = convoy.point.z }
+end
+
+--- When a humanitarian convoy left, in mission time, for an attack timed from its departure.
+--- @param name string
+--- @return number|nil
+function veafCampaignDirected.convoyDeparture(name)
+  local convoy = veafCampaignDirected.convoys[name]
+  return convoy and convoy.departedAt
+end
+
+--- Read the humanitarian convoys, take back where the save left them, and put back on the road those that were on it.
+--- @param saved table|nil the save's `convoys`, by name
+local function startConvoys(saved)
+  veafCampaignDirected.convoys = {}
+  for _, entry in ipairs(veafCampaignDirected.convoyList()) do
+    local kept = type(saved) == "table" and type(saved[entry.name]) == "table" and saved[entry.name] or {}
+    local convoy = { entry = entry, name = entry.name, kind = "humanitarian", status = "waiting" }
+    convoy.types = veafCampaignDirected.humanitarianTypes(entry)
+    convoy.sent = #convoy.types
+    if kept.status == "arrived" or kept.status == "lost" then
+      convoy.status, convoy.arrived, convoy.alive = kept.status, tonumber(kept.arrived), tonumber(kept.alive)
+    elseif kept.status == "road" and type(kept.vehicles) == "table" and #kept.vehicles > 0 then
+      convoy.types, convoy.elapsed = kept.vehicles, tonumber(kept.elapsed) or 0
+      convoy.point = type(kept.point) == "table" and kept.point or nil
+      veafCampaignDirected.launchConvoy(convoy)
+    end
+    veafCampaignDirected.convoys[entry.name] = convoy
+  end
+end
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
 -- The module
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 --- The beat of the single loop.
 function veafCampaignDirected.beat(now)
-  veafCampaignDirected.beatAttacks(now or timer.getTime())
+  now = now or timer.getTime()
+  for _, convoy in pairs(veafCampaignDirected.convoys) do
+    veafCampaignDirected.followConvoy(convoy, now)
+  end
+  veafCampaignDirected.beatAttacks(now)
 end
 
 --- What the save keeps: each attack's wait and whether a single one went, the hour's spending as ages.
@@ -657,7 +890,18 @@ function veafCampaignDirected.save()
   for name, group in pairs(veafCampaignDirected.groups) do
     groups[name] = { unpack(group.alive) }
   end
-  return { attacks = attacks, spent = spent, groups = groups }
+  local convoys = {}
+  for name, convoy in pairs(veafCampaignDirected.convoys) do
+    convoys[name] = {
+      status = convoy.status,
+      arrived = convoy.arrived,
+      alive = convoy.alive,
+      vehicles = convoy.status == "road" and (convoy.aliveTypes or convoy.types) or nil,
+      elapsed = convoy.elapsed,
+      point = convoy.point,
+    }
+  end
+  return { attacks = attacks, spent = spent, groups = groups, convoys = convoys }
 end
 
 --- Take back what the save kept, when the list of attacks is the one it was written for.
@@ -690,11 +934,13 @@ function veafCampaignDirected.initialize()
   veafCampaignDirected.active = false
   veafCampaignDirected.attacks, veafCampaignDirected.spent = {}, {}
   veafCampaignDirected.groups, veafCampaignDirected.unitIndex, veafCampaignDirected.areaIndex = {}, {}, {}
+  veafCampaignDirected.convoys = {}
   if not veafCampaign.isPersistent() then
     return true
   end
   veafCampaignDirected.readAreas()
-  if #veafCampaignDirected.list() == 0 and #veafCampaignDirected.groupList() == 0 then
+  local declared = #veafCampaignDirected.list() + #veafCampaignDirected.groupList() + #veafCampaignDirected.convoyList()
+  if declared == 0 then
     return true
   end
   veafCampaignDirected.active = true
@@ -704,6 +950,7 @@ function veafCampaignDirected.initialize()
   local saved = veafCampaign.savedPart("directed")
   veafCampaignDirected.load(saved)
   startGroups(type(saved) == "table" and saved.groups or nil)
+  startConvoys(type(saved) == "table" and saved.convoys or nil)
   veafEventHandler.addCallback("veafCampaignDirected.onUnitDead", { "S_EVENT_DEAD", "S_EVENT_UNIT_LOST" }, veafCampaignDirected.onUnitDead)
   veafCampaign.saveParts.directed = { save = veafCampaignDirected.save }
   table.insert(veafCampaign.beatHooks, veafCampaignDirected.beat)

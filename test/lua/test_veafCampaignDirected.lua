@@ -762,6 +762,158 @@ function TestDirectedAttack:test_an_area_past_its_entries_is_failed_for_good()
 end
 
 -- ---------------------------------------------------------------------------
+-- Humanitarian convoys (ticket 02)
+-- ---------------------------------------------------------------------------
+
+local UN1 = { name = "UN 1", from = "Kobuleti", to = "Poti", at = 600, vehicles = 4 }
+
+--- The campaign with its humanitarian convoys and their objectives; `spawnConvoy` stands each convoy's trucks at one
+--- point, `self.road[name]`, that a test moves and whose units a test kills.
+local function startWithConvoys(self, convoys, objectives, attacks)
+  self.road = {}
+  local this = self
+  veafSpawn.spawnConvoy = function(start, name, ...)
+    local types = select(17, ...)
+    local country = select(3, ...)
+    local road = { point = { x = start.x, y = 0, z = start.z }, units = {}, country = country, start = start }
+    for _, typeName in ipairs(types) do
+      table.insert(road.units, unitAt(road.point, { type = typeName }))
+    end
+    this.road[name] = road
+    dcs_mocks.addGroup(name, {
+      _coalition = BLUE,
+      getUnits = function()
+        return road.units
+      end,
+    })
+    return name
+  end
+  veafCampaign.data = data(attacks, nil, objectives)
+  veafCampaign.data.humanitarian_convoys = convoys or { UN1 }
+  veafCampaign.initialize()
+end
+
+local function escortUN1(arrive)
+  return { { kind = "escort_convoy", target = "UN 1", limit = arrive or 3 }, { kind = "capture", zones = { "Zugdidi" } } }
+end
+
+--- Kill `count` of the convoy's trucks.
+local function hit(road, count)
+  for _ = 1, count do
+    table.remove(road.units)
+  end
+end
+
+function TestDirectedAttack:test_a_humanitarian_convoy_leaves_at_its_time()
+  startWithConvoys(self)
+  beat(599)
+  luaunit.assertNil(self.road["UN 1"])
+  beat(600)
+  local road = self.road["UN 1"]
+  luaunit.assertEquals(#road.units, 4)
+  luaunit.assertEquals(veafCampaignDirected.convoys["UN 1"].status, "road")
+  luaunit.assertEquals(#dcs_mocks.messagesContaining("The humanitarian convoy UN 1 leaves"), 1)
+  -- outside the AI's convoys: `convoy_timeout` and the refunds of a restart never see it
+  luaunit.assertEquals(#veafCampaign.convoys, 0)
+end
+
+function TestDirectedAttack:test_a_humanitarian_convoy_flies_the_country_it_can()
+  startWithConvoys(self)
+  beat(600)
+  -- the peacekeepers are not in the players' coalition of the mocks: the coalition's own country
+  luaunit.assertEquals(self.road["UN 1"].country, veaf.getCountryForCoalition(BLUE))
+  local coalitionFor = veaf.getCoalitionForCountry
+  veaf.getCoalitionForCountry = function(name, asNumber)
+    return name == "UN_PEACEKEEPERS" and BLUE or coalitionFor(name, asNumber)
+  end
+  luaunit.assertEquals(veafCampaignDirected.humanitarianCountry(UN1), "UN_PEACEKEEPERS")
+  veaf.getCoalitionForCountry = coalitionFor
+end
+
+function TestDirectedAttack:test_a_convoy_arriving_with_enough_vehicles_meets_its_objective()
+  startWithConvoys(self, nil, escortUN1(3))
+  beat(600)
+  local road = self.road["UN 1"]
+  hit(road, 1)
+  road.point.x = 49000
+  beat(900)
+  luaunit.assertEquals(veafCampaignDirected.convoys["UN 1"].status, "arrived")
+  luaunit.assertTrue(veafCampaignObjectives.states[1].met)
+  luaunit.assertEquals(#dcs_mocks.messagesContaining("arrived: 3 vehicle(s) of 4"), 1)
+end
+
+function TestDirectedAttack:test_a_convoy_with_too_few_vehicles_left_fails_its_objective()
+  startWithConvoys(self, nil, escortUN1(3))
+  beat(600)
+  hit(self.road["UN 1"], 2)
+  beat(700)
+  evaluateAt(700)
+  luaunit.assertTrue(veafCampaignObjectives.states[1].failed)
+end
+
+function TestDirectedAttack:test_a_convoy_destroyed_fails_its_objective()
+  startWithConvoys(self, nil, escortUN1(1))
+  beat(600)
+  hit(self.road["UN 1"], 4)
+  beat(700)
+  luaunit.assertEquals(veafCampaignDirected.convoys["UN 1"].status, "lost")
+  luaunit.assertTrue(veafCampaignObjectives.states[1].failed)
+end
+
+function TestDirectedAttack:test_a_convoy_past_its_deadline_fails_its_objective()
+  local late = { name = "UN 1", from = "Kobuleti", to = "Poti", at = 0, vehicles = 4, deadline = 1800 }
+  startWithConvoys(self, { late }, escortUN1(1))
+  beat(0)
+  beat(1800)
+  evaluateAt(1800)
+  luaunit.assertNotEquals(veafCampaignObjectives.states[1].failed, true)
+  beat(1801)
+  evaluateAt(1801)
+  luaunit.assertTrue(veafCampaignObjectives.states[1].failed)
+end
+
+function TestDirectedAttack:test_a_convoy_on_the_road_at_a_restart_leaves_again_from_where_it_stood()
+  startWithConvoys(self, nil, escortUN1(1))
+  beat(600)
+  local road = self.road["UN 1"]
+  hit(road, 1)
+  road.point.x = 20000
+  beat(1200)
+  veafCampaign.writeState()
+  timer.setTime(0)
+  startWithConvoys(self, nil, escortUN1(1))
+  local again = self.road["UN 1"]
+  luaunit.assertEquals(#again.units, 3)
+  luaunit.assertEquals(again.start.x, 20000)
+  luaunit.assertEquals(veafCampaignDirected.convoys["UN 1"].elapsed, 600)
+end
+
+function TestDirectedAttack:test_a_convoy_arrived_stays_arrived_after_a_restart()
+  startWithConvoys(self)
+  beat(600)
+  self.road["UN 1"].point.x = 50000
+  beat(700)
+  veafCampaign.writeState()
+  self.road = {}
+  startWithConvoys(self)
+  luaunit.assertNil(self.road["UN 1"])
+  luaunit.assertEquals(veafCampaignDirected.convoys["UN 1"].status, "arrived")
+  luaunit.assertEquals(veafCampaignDirected.convoys["UN 1"].arrived, 4)
+end
+
+function TestDirectedAttack:test_a_strike_on_the_convoy_leaves_after_its_departure_toward_where_it_is()
+  local attack = { target = { convoy = "UN 1" }, by = { "strike" }, at = 300 }
+  startWithConvoys(self, nil, nil, { attack })
+  beat(600)
+  self.road["UN 1"].point.x = 15000
+  beat(899)
+  luaunit.assertEquals(#self.flights, 0)
+  beat(900)
+  luaunit.assertEquals(#self.flights, 1)
+  luaunit.assertEquals(self.flights[1].params.target.x, 15000)
+end
+
+-- ---------------------------------------------------------------------------
 -- The worst case of the rule (David, 2026-12-13)
 -- ---------------------------------------------------------------------------
 

@@ -4001,7 +4001,8 @@ veafCampaign.CONVOY_START_SECONDS = 420
 --- @param kind string|nil the convoy record's `kind`: "supply", or nil for an assault
 --- @return number
 function veafCampaign.convoySpeed(kind)
-  if kind == "supply" then
+  -- a humanitarian convoy (FEAT-CAMPAIGN-DIRECTED-OBJECTIVES 02) is trucks on a road, like a supply convoy
+  if kind == "supply" or kind == "humanitarian" then
     return veafCampaign.setting("supply_speed")
   end
   return veafCampaign.setting("assault_speed")

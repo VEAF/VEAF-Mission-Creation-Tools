@@ -29,7 +29,7 @@ DCS, with no message at all.
 The same checks run without rebuilding:
 
 ```powershell
-.\veaf-tools.exe validate
+.\veaf-tools.exe mission validate
 ```
 
 > **The `.\` is required.** The default Windows terminal is PowerShell, which does not search the
@@ -53,8 +53,8 @@ non-zero on a mere warning too. That is the command for a script; the build pref
 ## If your message is not here {#not-listed}
 
 These pages do not cover everything, and there is no point pretending otherwise: the tools can print
-**several hundred** different messages, many of which are plain progress reports ("Injecting VEAF
-scripts…") or say everything they have to say in their own sentence.
+**several hundred** different messages, many of which are plain progress reports ("Pipeline: weather variants
+(versions.yaml)") or say everything they have to say in their own sentence.
 
 What these pages cover are the messages that actually cost somebody something: the ones that block,
 the ones that leave a feature silent in the air, and the ones that have already sent a mission maker

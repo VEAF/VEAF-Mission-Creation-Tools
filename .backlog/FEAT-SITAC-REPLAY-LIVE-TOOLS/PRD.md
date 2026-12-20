@@ -1,6 +1,6 @@
 # FEAT-SITAC-REPLAY-LIVE-TOOLS — the replay gets the live map's tools: radar, contact sheet, follow a pilot
 
-Status: ⬜ ready
+Status: ✅ done — website-2026#344 and VMCT#1537, deployed 2026-12-20
 
 David, 2026-12-20: « mettre les fonctions dispo dans la map en direct qui peuvent faire du sens dans un replay (suivi d'un pilote, fiche d'un pilote par exemple) », then « la marque sur les avions qui indique leur cap et vitesse », then « tous » for the whole list below.
 
@@ -24,14 +24,14 @@ In replay an aircraft is only drawn turned on its heading, with a tooltip.
 
 | # | Ticket | Status |
 |---|---|---|
-| 01 | [The radar in the replay: speed vector, minute marks, trail, label, leader line, its settings](tickets/01-radar-in-replay.md) | ⬜ |
-| 02 | [Contact sheet, pin, range rings, follow a pilot](tickets/02-sheet-and-follow.md) | ⬜ |
-| 03 | [BRAA lines and the bullseye under the cursor](tickets/03-braa-bullseye.md) | ⬜ |
-| 04 | [The Radar panel: contacts list, search, sort, filters, sheet fields](tickets/04-radar-panel.md) | ⬜ |
-| 05 | [Low fuel and Winchester alerts](tickets/05-fuel-winchester.md) | ⬜ |
-| 06 | [Tactical notes and control zones, read-only](tickets/06-notes-zones-read-only.md) | ⬜ |
-| 07 | [Click on an empty point: its coordinates](tickets/07-point-coordinates.md) | ⬜ |
-| 08 | [The profile menu and its customisation in the replay](tickets/08-profile-menu.md) | ⬜ |
-| 09 | [Weather and Pilots panels show the recorded data](tickets/09-weather-pilots-panels.md) | ⬜ |
-| 10 | [The same tools in the live map's timeshift, verified](tickets/10-timeshift.md) | ⬜ |
-| 11 | [Documentation](tickets/11-doc.md) | ⬜ |
+| 01 | [The radar in the replay: speed vector, minute marks, trail, label, leader line, its settings](tickets/01-radar-in-replay.md) | ✅ |
+| 02 | [Contact sheet, pin, range rings, follow a pilot](tickets/02-sheet-and-follow.md) | ✅ |
+| 03 | [BRAA lines and the bullseye under the cursor](tickets/03-braa-bullseye.md) | ✅ |
+| 04 | [The Radar panel: contacts list, search, sort, filters, sheet fields](tickets/04-radar-panel.md) | ✅ |
+| 05 | [Low fuel and Winchester alerts](tickets/05-fuel-winchester.md) | ✅ |
+| 06 | [Tactical notes and control zones, read-only](tickets/06-notes-zones-read-only.md) | ✅ |
+| 07 | [Click on an empty point: its coordinates](tickets/07-point-coordinates.md) | ✅ |
+| 08 | [The profile menu and its customisation in the replay](tickets/08-profile-menu.md) | ✅ |
+| 09 | [Weather and Pilots panels show the recorded data](tickets/09-weather-pilots-panels.md) | ✅ |
+| 10 | [The same tools in the live map's timeshift, verified](tickets/10-timeshift.md) | ✅ |
+| 11 | [Documentation](tickets/11-doc.md) | ✅ |

@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FEAT-SITAC-REPLAY-LIVE-TOOLS](FEAT-SITAC-REPLAY-LIVE-TOOLS/PRD.md) · ✅
+
+The replay of a SITAC recording gets the live map's tools, read-only: the radar (speed vector, trail, label), the contact sheet, follow a pilot, BRAA, the Radar panel, fuel and Winchester alerts, notes and control zones, point coordinates, the profile menu. Asked by David on 2026-12-20; one PR on website-2026.
+
 ### [FEAT-RADIO-RECORDING-REPLAY](FEAT-RADIO-RECORDING-REPLAY/PRD.md) · ✅
 
 Record every SRS transmission of a server in the gateway, then replay a past flight on the SITAC with its radios. The radios in the Tacview file are proposed on VEAF/VEAF-Servers#59, where the replays are indexed. The rules on recording voices (switch, notice, retention) were confirmed by David on 2026-12-18. Asked by David (2026-12-17). Recording is in VEAF/VEAF-SRS-Gateway#11 (open, off on every server); the players' page is written; the replay on the SITAC (ticket 02) waits for VEAF/VEAF-Servers#59.

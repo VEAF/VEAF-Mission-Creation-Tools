@@ -311,7 +311,7 @@ def _enable_campaign_module(mission_yaml: Path, era: str) -> None:
     modules = data.setdefault("modules", {})
     if modules is None:
         modules = data["modules"] = {}
-    modules["CAMPAIGN"] = {"enable": True, "data_file": DATA_FILE}
+    modules["CAMPAIGN"] = {"enabled": True, "data_file": DATA_FILE}
     mission = data.setdefault("mission", {})
     if mission is None:
         mission = data["mission"] = {}

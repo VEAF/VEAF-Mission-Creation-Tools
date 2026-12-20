@@ -51,7 +51,7 @@ Build a DCS mission (.miz) from a VEAF mission folder.
 
 | Name | Type | Required | Description |
 |---|---|---|---|
-| `MISSION_NAME_OR_FILE` | `str` | no | Mission name; will build the mission with this name and the current date; can be set to a .miz file. Default `mission.miz`. |
+| `MISSION_NAME_OR_FILE` | `str` | no | Mission name; will build the mission with this name and the current date; can be set to a .miz file. With no argument: the `mission.name` of `mission.yaml`, else `mission_<date>.miz`. |
 | `MISSION_FOLDER` | `str` | no | Folder with the mission files. Default `.`. |
 
 | Options | Type | Default | Description |

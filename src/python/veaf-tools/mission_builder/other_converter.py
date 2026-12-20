@@ -615,6 +615,7 @@ def build_scaffold_yaml(
     strip_triggers: list[tuple[int, str]],
     profile: ConversionProfile | None = None,
     now: datetime | None = None,
+    mission_name: str | None = None,
 ) -> str:
     """Build the scaffold ``mission.yaml`` content for an adopted mission.
 
@@ -631,6 +632,8 @@ def build_scaffold_yaml(
         strip_triggers: Detected native loader triggers ``(index, comment)``.
         profile: The conversion profile applied, or ``None`` for a generic scaffold.
         now: Timestamp for the header (defaults to the current time).
+        mission_name: The ``mission.name`` to write, the adopted ``.miz`` name; without one the build
+            falls back to a dated ``mission_<date>.miz``.
 
     Returns:
         The ``mission.yaml`` text.
@@ -648,6 +651,13 @@ def build_scaffold_yaml(
             "# Marks this mission as adopted with the named profile; validate/build",
             "# enforce the profile's module incompatibilities.",
             f"conversion_profile: {profile.name}",
+            "",
+        ]
+    if mission_name:
+        lines += [
+            "# Names the built .miz (<name>_<date>.miz) and the mission in radio menus and logs.",
+            "mission:",
+            f"  name: {_yaml_dquote(mission_name)}",
             "",
         ]
     lines += [
@@ -777,7 +787,16 @@ class OtherMissionConverter:
         if update:
             self._report_update(report, scripts_dir, before, loaders, output_mission_folder, was_upstream)
         else:
-            self._scaffold_mission_yaml(report, output_mission_folder, loaders, strip_triggers, profile, force, backup)
+            self._scaffold_mission_yaml(
+                report,
+                output_mission_folder,
+                loaders,
+                strip_triggers,
+                profile,
+                force,
+                backup,
+                mission_name=input_mission_path.stem,
+            )
 
         # Last, so `_report_update` compares against the *previous* release's manifest.
         write_upstream_manifest(output_mission_folder, loaders)
@@ -797,8 +816,9 @@ class OtherMissionConverter:
         profile: ConversionProfile | None,
         force: bool,
         backup: bool,
+        mission_name: str | None = None,
     ) -> None:
-        """Write (or skip) the scaffold ``mission.yaml`` for a first-time adoption."""
+        """Write (or skip) the scaffold ``mission.yaml`` for a first-time adoption, named *mission_name*."""
         dest = output_mission_folder / "mission.yaml"
         if dest.exists() and not force:
             report.mission_yaml_existed = True
@@ -807,7 +827,7 @@ class OtherMissionConverter:
         else:
             if dest.exists() and backup:
                 shutil.copy2(dest, dest.with_name("mission.yaml.bak"))
-            dest.write_text(build_scaffold_yaml(loaders, strip_triggers, profile), encoding="utf-8")
+            dest.write_text(build_scaffold_yaml(loaders, strip_triggers, profile, mission_name=mission_name), encoding="utf-8")
             report.mission_yaml_generated = True
             report.mission_yaml_path = dest
             report.actions.append(

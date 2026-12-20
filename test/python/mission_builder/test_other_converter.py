@@ -150,6 +150,13 @@ class TestBuildScaffoldYaml(unittest.TestCase):
         self.assertTrue(i_moose < i_config < i_aien)
         self.assertIn("custom_scripts:", yaml)
 
+    def test_the_mission_is_named_after_the_adopted_miz(self) -> None:
+        """FIX-DOC-REVIEW-6-44-CLI 02: without a name, the build of an adopted mission wrote ``mission.miz``."""
+        import yaml as pyyaml
+
+        data = pyyaml.safe_load(build_scaffold_yaml(self._loaders(), [], mission_name="Foothold Caucasus 2.3"))
+        self.assertEqual(data["mission"]["name"], "Foothold Caucasus 2.3")
+
     def test_paths_with_spaces_are_quoted(self) -> None:
         yaml = build_scaffold_yaml(self._loaders(), [])
 

@@ -63,6 +63,10 @@ def _resolve_output_mission(
       ``mission.yaml`` is present, its ``mission.name`` field supplies the name,
       and ``mission.date_suffix: false`` drops the ``_<date>``
       (FEAT-CAMPAIGN-MISSION-FILE: a server that replaces the file keeps its name).
+    - The default with no ``mission.name`` yields ``mission_<date>.miz`` in the
+      mission folder, never ``mission.miz``: in the vanilla flow that file is the
+      copy of the source mission, and the build must not overwrite it
+      (FIX-DOC-REVIEW-6-44-CLI 02).
 
     Anchoring a bare-name output in the mission folder keeps the path absolute so
     every pipeline step (build, presets, weather, …) agrees on its location.
@@ -90,6 +94,8 @@ def _resolve_output_mission(
             if yaml_name := yaml_mission.get("name"):
                 name_source = str(yaml_name)
                 dated = yaml_mission.get("date_suffix") is not False
+        if name_source == default_mission_file:
+            name_source = Path(default_mission_file).stem
 
     # An explicit .miz file is used directly; a bare name becomes
     # "<name>_<date>.miz" inside the mission folder.
@@ -384,7 +390,7 @@ def build(
         help=t("cmd.build.opt.log_modules_detail"),
     ),
     mission_name_or_file: str | None = typer.Argument(
-        DEFAULT_MISSION_FILE,
+        None,
         help=t("cmd.build.opt.mission_name_or_file"),
     ),
     mission_folder: str | None = typer.Argument(".", help=t("cmd.build.opt.folder")),

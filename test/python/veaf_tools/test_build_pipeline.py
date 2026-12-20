@@ -110,11 +110,29 @@ class TestResolveOutputMission(unittest.TestCase):
 
         return _resolve_output_mission(name, folder, self.DEFAULT)
 
-    def test_default_without_yaml_uses_static_name(self) -> None:
+    def test_default_without_yaml_name_never_writes_mission_miz(self) -> None:
+        """FIX-DOC-REVIEW-6-44-CLI 02: with no ``mission.name``, the build wrote ``mission.miz`` in the current
+        folder — in the vanilla flow, the very copy of the source it had just extracted. It now writes a dated
+        ``mission_<date>.miz`` in the mission folder, which no source carries.
+        """
         with tempfile.TemporaryDirectory() as td:
-            path, base = self._resolve(self.DEFAULT, Path(td))
-        self.assertEqual(path.name, "mission.miz")
+            folder = Path(td)
+            path, base = self._resolve(self.DEFAULT, folder)
+            (folder / "mission.yaml").write_text("mission:\n  era: MODERN\n", encoding="utf-8")
+            with patch("veaf_tools.commands.build.validate_yaml_file"):
+                path_no_name, _ = self._resolve(self.DEFAULT, folder)
         self.assertEqual(base, "mission")
+        self.assertEqual(path.parent, folder)
+        self.assertRegex(path.name, r"^mission_\d{8}\.miz$")
+        self.assertEqual(path_no_name, path)
+
+    def test_the_shipped_mission_yaml_names_the_mission(self) -> None:
+        """FIX-DOC-REVIEW-6-44-CLI 02: the default ``mission.yaml`` the build copies carries a ``mission.name``."""
+        import yaml
+
+        shipped = Path(__file__).parents[3] / "src" / "defaults" / "mission-folder" / "mission.yaml"
+        data = yaml.safe_load(shipped.read_text(encoding="utf-8"))
+        self.assertTrue((data.get("mission") or {}).get("name"))
 
     def test_default_with_yaml_derives_name_anchored_in_folder(self) -> None:
         with tempfile.TemporaryDirectory() as td:

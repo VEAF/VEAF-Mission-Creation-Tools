@@ -32,8 +32,8 @@
 
 # ── Mission ──────────────────────────────────────────────────────────────────
 # Identity (name, export path, era) and mission-wide options (silence_atc…).
-# mission:
-#   name: My-Mission            # shown in radio menus and log messages
+mission:
+  name: My-Mission              # names the built .miz (My-Mission_<date>.miz), radio menus and logs
 #   export_path: null           # null = default DCS Saved Games path
 #   era: MODERN                 # MODERN | COLD_WAR | WW2
 #   language: fr                # in-game VEAF message language: fr | en (default: the tools' language)

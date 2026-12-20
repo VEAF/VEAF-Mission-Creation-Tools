@@ -224,7 +224,7 @@
   "cmd.build.opt.migrate_from_v5": "Si activé, le builder analysera la mission pour supprimer les anciens triggers v5.",
   "cmd.build.opt.migrate_v5": "Migration automatique des triggers DCS v5 vers le format v6.",
   "cmd.build.opt.mission_folder": "Dossier contenant les sources de la mission VEAF.",
-  "cmd.build.opt.mission_name_or_file": "Nom de mission ; construira la mission avec ce nom et la date du jour ; peut être un fichier .miz.",
+  "cmd.build.opt.mission_name_or_file": "Nom de mission ; construira la mission avec ce nom et la date du jour ; peut être un fichier .miz. Sans argument : le mission.name de mission.yaml, sinon mission_<date>.miz.",
   "cmd.build.opt.no_veaf_triggers": "Si activé, les triggers VEAF ne seront pas injectés dans la mission résultante.",
   "cmd.build.opt.output": "Chemin du fichier .miz de sortie.",
   "cmd.build.opt.profile": "Applique un profil de build nommé depuis mission.yaml (ex : TEST ou SERVER). Les clés du profil fusionnent en profondeur sur la config de base.",

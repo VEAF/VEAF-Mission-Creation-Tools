@@ -86,6 +86,7 @@ See [FOOTHOLD](FOOTHOLD.en.md) for the full per-version procedure.
 2. **Detects** the scripts loaded by the mission's native triggers, in their
    **load order** (trigger order × action order).
 3. **Generates** a scaffold `mission.yaml`:
+   - a `mission.name`, the adopted `.miz` name: the build writes `<name>_<date>.miz`;
    - an **ordered** `custom_scripts:` block (the original load order);
    - a `strip_native_triggers:` list of the detected native loader triggers (by
      comment or glob pattern) — the **build strips them** (trigrule + `trig`

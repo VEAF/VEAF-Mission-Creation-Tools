@@ -252,7 +252,7 @@ This:
 1. `extract` extracts `vanilla.miz` into `src/mission/`
 2. `build` creates the missing default files: `mission.yaml`, `src/scripts/mission-script.lua`…
 3. `build` injects the v6 VEAF loading triggers
-4. `build` writes the `.miz`: `mission.miz` in the current folder, because the `mission.yaml` created by default gives no `mission.name` (see step 7)
+4. `build` writes the `.miz` in the mission folder: `My-Mission_YYYYMMDD.miz`, from the `mission.name` of the `mission.yaml` created by default (see step 5)
 
 #### 4. Optionally: prepare the folder with defaults only
 
@@ -263,8 +263,6 @@ If you want to set up the folder structure without converting a mission yet, use
 ```
 
 Then copy your `.miz` as `mission.miz` and run:
-
-> **Keep the original elsewhere.** With no `mission.name` in `mission.yaml`, the build writes its output into that same `mission.miz`, replacing your copy.
 
 ```powershell
 .\veaf-tools.exe mission extract mission.miz .
@@ -313,7 +311,7 @@ Your custom triggers, statics, and groups are untouched.
 ```
 
 With a `mission.name` (`My Vanilla Mission` in the example above), each build produces a dated `.miz` file: `My Vanilla Mission_20260516.miz`.
-With no `mission.name`, it rewrites `mission.miz` every time.
+With no `mission.name`, it writes `mission_20260516.miz`: the build never replaces your `mission.miz`.
 Open it in DCS and test.
 
 ---

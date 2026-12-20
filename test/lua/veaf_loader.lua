@@ -58,6 +58,7 @@ local _moduleOrder = {
   "veafMissileGuardian",
   "veafLive",
   "veafCampaign",
+  "veafCampaignDirected",
   "veafCampaignObjectives",
   "veafCampaignOps",
   "veafCampaignEconomy",

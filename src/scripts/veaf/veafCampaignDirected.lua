@@ -1,0 +1,425 @@
+------------------------------------------------------------------
+-- VEAF persistent campaign: the attacks the campaign aims, and what they aim at
+-- By Zip (2026)
+--
+-- Features (FEAT-CAMPAIGN-DIRECTED-OBJECTIVES):
+-- ---------
+-- * A directed attack (ticket 01): the campaign sends the AI's assault convoy, CAS strike or bomber raid at a target
+--   it names in `campaign.yaml` — a zone, a humanitarian convoy, an area — at a time or at an interval, rather than at
+--   the target the AI would pick. Paid from the side's stocks like any sortie, and bound by the rule on every automatic
+--   sortie (David, 2026-12-13): a budget per hour, the reserve kept, a back-off after losses, one at a time per target,
+--   a log line per sortie and per refusal.
+--
+-- Runs inside veafCampaign's single loop, and only in a persistent campaign whose data table declares something.
+--
+-- See the documentation : https://veaf.github.io/documentation/
+------------------------------------------------------------------
+veafCampaignDirected = {}
+
+--- Identifier. All output in DCS.log will start with this.
+veafCampaignDirected.Id = "CAMPAIGNDIR"
+
+-- trace level, specific to this module
+--veafCampaignDirected.LogLevel = "trace"
+veaf.loggers.new(veafCampaignDirected.Id, veafCampaignDirected.LogLevel)
+
+--- Whether the mission declares anything this module runs.
+veafCampaignDirected.active = false
+
+--- Each directed attack's state, in the data table's order: `{ nextAt, done, sorties }`. `nextAt` is the mission time it
+--- is due, nil while it waits for its target (a convoy not yet on the road); `done` once a single attack has gone.
+veafCampaignDirected.attacks = {}
+
+--- What the directed attacks spent in the past hour, by side: `{ { at, points, pool } }`.
+veafCampaignDirected.spent = {}
+
+local function logger()
+  return veaf.loggers.get(veafCampaignDirected.Id)
+end
+
+--- The directed attacks of the data table.
+--- @return table
+function veafCampaignDirected.list()
+  local data = veafCampaign.data
+  return data and type(data.directed_attacks) == "table" and data.directed_attacks or {}
+end
+
+--- The side that sends the directed attacks: the players' enemy.
+local function attacker()
+  return veafCampaign.enemyOf(veafCampaign.playerSide())
+end
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- The target
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+--- A target that is no zone, shaped as one for the sorties' code: a name, a radius, a centre.
+--- @param name string
+--- @param point table `{ x, y, z }`
+--- @param radius number metres
+--- @return table
+function veafCampaignDirected.pointTarget(name, point, radius)
+  return {
+    name = name,
+    entry = { radius = radius },
+    getCenter = function()
+      return { x = point.x, y = point.y or 0, z = point.z }
+    end,
+  }
+end
+
+--- What an attack's target is now, or why it has none: a zone (placed), a humanitarian convoy on the road (where it is
+--- now), an area (its centre).
+--- @param attack table the attack, as the data table declares it
+--- @return table|nil the target, a zone or shaped as one
+--- @return string|nil why there is none
+function veafCampaignDirected.resolveTarget(attack)
+  local target = attack.target or {}
+  if target.zone then
+    local zone = veafCampaign.zones[target.zone]
+    if zone and zone.placed then
+      return zone
+    end
+    return nil, "no zone " .. tostring(target.zone)
+  elseif target.convoy then
+    local point = veafCampaignDirected.convoyPoint and veafCampaignDirected.convoyPoint(target.convoy)
+    if not point then
+      return nil, "the convoy " .. tostring(target.convoy) .. " is not on the road"
+    end
+    return veafCampaignDirected.pointTarget(target.convoy, point, veafCampaign.setting("directed", "strike_radius"))
+  elseif target.area then
+    local area = veafCampaignDirected.areaCenter and veafCampaignDirected.areaCenter(target.area)
+    if not area then
+      return nil, "no area " .. tostring(target.area)
+    end
+    return veafCampaignDirected.pointTarget(target.area, area.point, area.radius)
+  end
+  return nil, "no target declared"
+end
+
+--- The name the back-off and the logs know a target by.
+local function targetName(attack)
+  local target = attack.target or {}
+  return tostring(target.zone or target.convoy or target.area)
+end
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- The budget
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+--- What a side's directed attacks may still spend this hour from one of its stocks, in points: `resources.auto_share`
+--- percent of that stock as it stood before the past hour's attacks and of an hour of its production, less what they
+--- spent — the friendly CAP's rule (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12), with a ledger of its own. Unbounded when
+--- nothing counts the stocks.
+--- @param side string
+--- @param pool string "ground" or "air"
+--- @param now number the mission time
+--- @return number points
+function veafCampaignDirected.budgetLeft(side, pool, now)
+  local logistics = veafCampaignLogistics
+  if not (logistics and logistics.active) then
+    return math.huge
+  end
+  local spent, kept = 0, {}
+  for _, entry in ipairs(veafCampaignDirected.spent[side] or {}) do
+    if now - entry.at < 3600 then
+      table.insert(kept, entry)
+      if entry.pool == pool then
+        spent = spent + entry.points
+      end
+    end
+  end
+  veafCampaignDirected.spent[side] = kept
+  local share = veafCampaign.setting("resources", "auto_share") / 100
+  return share * (logistics.stock(side, pool) + spent + logistics.productionPerHour(side, pool)) - spent
+end
+
+--- Book what a directed sortie cost against the hour's budget.
+local function book(side, pool, points, now)
+  veafCampaignDirected.spent[side] = veafCampaignDirected.spent[side] or {}
+  table.insert(veafCampaignDirected.spent[side], { at = now, points = points, pool = pool })
+end
+
+--- What an assault convoy from a zone is priced at before it leaves: its armour as `sendConvoy` draws it, its trucks,
+--- and its air defence at the price of a short-range SAM, the dearest it may bring. `sendConvoy` pays what really left.
+--- @param side string
+--- @param from table the zone it leaves from
+--- @return number points
+function veafCampaignDirected.convoyEstimate(side, from)
+  local size = from.entry.size or { defense = 1, armor = 1 }
+  local armor = veafCampaign.composeAssaultArmor(veafCampaign.SIDES[side], size) or {}
+  local prices = veafCampaign.UNIT_PRICES
+  return veafCampaign.unitsPrice(armor)
+    + veafCampaign.ASSAULT_TRUCKS * prices.unarmed
+    + math.min(veafCampaign.ASSAULT_DEFENSE, size.defense or 1) * prices.sam_short
+end
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- The sorties
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+--- The flight record of a group the AI flies, or nil.
+local function flightRecord(name)
+  for _, flight in ipairs(veafCampaignOps.flights or {}) do
+    if flight.name == name then
+      return flight
+    end
+  end
+  return nil
+end
+
+--- Whether a sortie of an attack is still out.
+--- @param sortie table `{ kind, record | name | raid }`
+--- @return boolean
+local function sortieOut(sortie)
+  if sortie.kind == "convoy" then
+    return not sortie.record.ended
+  elseif sortie.kind == "raid" then
+    return not sortie.raid.done
+  end
+  local flight = flightRecord(sortie.name)
+  return flight ~= nil and not flight.done
+end
+
+--- Whether a finished sortie was lost with nothing to show: a convoy with nobody left, a flight that lost an aircraft
+--- and shot nothing, a raid shot down.
+--- @param sortie table
+--- @return boolean
+local function sortieLost(sortie)
+  if sortie.kind == "convoy" then
+    return #(sortie.record.alive or {}) == 0
+  elseif sortie.kind == "raid" then
+    return sortie.raid.outcome == "destroyed"
+  end
+  local flight = flightRecord(sortie.name)
+  return veafCampaignOps.deaths[sortie.name] == true and not (flight and (flight.kills or 0) > 0)
+end
+
+--- Judge an attack's sorties that ended: a loss is a failure (`veafCampaign.recordFailure`), and two in a row give the
+--- target up for `route_failure_seconds`; anything else clears the failures. The sorties still out are kept.
+--- @param attack table
+--- @param state table
+function veafCampaignDirected.reviewSorties(attack, state)
+  local side, name = attacker(), targetName(attack)
+  veafCampaignOps.flightsUp(side) -- marks the flights that no longer fly as done
+  local out = {}
+  for _, sortie in ipairs(state.sorties) do
+    if sortieOut(sortie) then
+      table.insert(out, sortie)
+    elseif sortieLost(sortie) then
+      veafCampaign.recordFailure("directed", side, sortie.from, name, sortie.kind .. " lost")
+    else
+      veafCampaign.recordSuccess("directed", side, name)
+    end
+  end
+  state.sorties = out
+end
+
+--- Send one sortie of an attack, or say why not, in the log.
+--- @param kind string "convoy", "strike" or "raid"
+--- @param side string
+--- @param target table the target, a zone or shaped as one
+--- @param attack table
+--- @param now number
+--- @return table|nil the sortie
+function veafCampaignDirected.sendSortie(kind, side, target, attack, now)
+  local name = targetName(attack)
+  local pool = kind == "convoy" and "ground" or "air"
+  local from, price
+  if kind == "convoy" then
+    from = veafCampaignOps.nearestOwnZone(side, target, false)
+    price = from and veafCampaignDirected.convoyEstimate(side, from)
+  elseif kind == "raid" then
+    from = target.placed and veafCampaignOps.raidOrigin(side, target)
+    price = from and veafCampaignOps.raidPrice(side, veafCampaignOps.coveringAirDefence(target) ~= nil)
+  else
+    from = veafCampaignOps.nearestOwnZone(side, target, true, "cas")
+    price = from and veafCampaignOps.flightPrice(side, "cas")
+  end
+  local refusal
+  if not from then
+    refusal = kind == "convoy" and "no zone to leave from" or "no airfield to leave from"
+  elseif price > veafCampaignDirected.budgetLeft(side, pool, now) then
+    refusal = string.format("%d points, over its hour's budget of %d", price, math.floor(veafCampaignDirected.budgetLeft(side, pool, now)))
+  elseif not veafCampaign.canPay(side, price, nil, pool) then
+    refusal = string.format("%d points would take its %s stock under its reserve", price, pool)
+  end
+  if refusal then
+    logger():info("%s sends no directed %s at [%s]: %s", side, kind, name, refusal)
+    return nil
+  end
+  local sortie
+  if kind == "convoy" then
+    local record = veafCampaign.sendConvoy(side, from, target)
+    if record then
+      record.directed = true
+      price = veafCampaign.unitsPrice(record.sent)
+      sortie = { kind = kind, record = record }
+    end
+  elseif kind == "raid" then
+    local raid = veafCampaignOps.sendRaid(side, target)
+    sortie = raid and { kind = kind, raid = raid }
+  else
+    local flight = veafCampaignOps.paidSortie(side, price, "a directed cas strike", function()
+      return veafCampaignOps.spawnStrike(side, "cas", target, from)
+    end)
+    sortie = flight and { kind = kind, name = flight }
+  end
+  if not sortie then
+    logger():info("%s sends no directed %s at [%s]: it could not be spawned", side, kind, name)
+    return nil
+  end
+  sortie.from = from.name
+  book(side, pool, price, now)
+  logger():info("%s sends a directed %s at [%s] from [%s], %d points", side, kind, name, from.name, price)
+  return sortie
+end
+
+--- Whether an attack may go now, and why not: players on the server (unless `players_only` is false), none of its
+--- sorties still out, its target not given up after its losses.
+--- @return string|nil the reason it waits
+local function waitReason(attack, state)
+  local side = attacker()
+  if attack.players_only ~= false and #veafCampaign.playerPoints(veafCampaign.playerSide()) == 0 then
+    return "no player on the server"
+  end
+  if #state.sorties > 0 then
+    return "its last one is still out"
+  end
+  if veafCampaign.givenUp("directed", side, targetName(attack)) then
+    return "given up after its losses, for now"
+  end
+  return nil
+end
+
+--- Send an attack that is due, or put it off by `directed.retry_seconds` and say why.
+--- @param attack table
+--- @param state table
+--- @param now number
+function veafCampaignDirected.launch(attack, state, now)
+  local side, name = attacker(), targetName(attack)
+  local target, missing = veafCampaignDirected.resolveTarget(attack)
+  local reason = waitReason(attack, state) or missing
+  if reason then
+    logger():info("%s sends no directed attack at [%s]: %s", side, name, reason)
+    state.nextAt = now + veafCampaign.setting("directed", "retry_seconds")
+    return
+  end
+  for _, kind in ipairs(attack.by or {}) do
+    local sortie = veafCampaignDirected.sendSortie(kind, side, target, attack, now)
+    if sortie then
+      table.insert(state.sorties, sortie)
+    end
+  end
+  if #state.sorties == 0 then
+    state.nextAt = now + veafCampaign.setting("directed", "retry_seconds")
+  elseif attack.every then
+    state.nextAt = now + attack.every
+  else
+    state.done, state.nextAt = true, nil
+  end
+end
+
+--- The moment a waiting attack becomes due: its `at` from the start, or from its convoy's departure.
+--- @param attack table
+--- @param state table
+local function schedule(attack, state)
+  if state.nextAt or state.done then
+    return
+  end
+  local convoy = attack.target and attack.target.convoy
+  if convoy then
+    local departed = veafCampaignDirected.convoyDeparture and veafCampaignDirected.convoyDeparture(convoy)
+    if departed then
+      state.nextAt = departed + (attack.at or 0)
+    end
+  else
+    state.nextAt = attack.at or 0
+  end
+end
+
+--- The beat of the directed attacks.
+--- @param now number the mission time
+function veafCampaignDirected.beatAttacks(now)
+  if veafCampaign.over then
+    return
+  end
+  for index, attack in ipairs(veafCampaignDirected.list()) do
+    local state = veafCampaignDirected.attacks[index]
+    veafCampaignDirected.reviewSorties(attack, state)
+    schedule(attack, state)
+    if not state.done and state.nextAt and now >= state.nextAt then
+      veafCampaignDirected.launch(attack, state, now)
+    end
+  end
+end
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- The module
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+--- The beat of the single loop.
+function veafCampaignDirected.beat(now)
+  veafCampaignDirected.beatAttacks(now or timer.getTime())
+end
+
+--- What the save keeps: each attack's wait and whether a single one went, the hour's spending as ages.
+--- @return table
+function veafCampaignDirected.save()
+  local now = timer.getTime()
+  local attacks, spent = {}, {}
+  for index, state in ipairs(veafCampaignDirected.attacks) do
+    attacks[index] = { done = state.done or false, wait = state.nextAt and math.max(0, state.nextAt - now) or -1 }
+  end
+  for side, entries in pairs(veafCampaignDirected.spent) do
+    spent[side] = {}
+    for _, entry in ipairs(entries) do
+      table.insert(spent[side], { age = now - entry.at, points = entry.points, pool = entry.pool })
+    end
+  end
+  return { attacks = attacks, spent = spent }
+end
+
+--- Take back what the save kept, when the list of attacks is the one it was written for.
+--- @param saved table|nil
+function veafCampaignDirected.load(saved)
+  if type(saved) ~= "table" then
+    return
+  end
+  local now = timer.getTime()
+  local kept = type(saved.attacks) == "table" and saved.attacks or {}
+  if #kept == #veafCampaignDirected.list() then
+    for index, entry in ipairs(kept) do
+      local state = veafCampaignDirected.attacks[index]
+      state.done = entry.done == true
+      local wait = tonumber(entry.wait) or -1
+      state.nextAt = (not state.done and wait >= 0) and now + wait or nil
+    end
+  end
+  for side, entries in pairs(type(saved.spent) == "table" and saved.spent or {}) do
+    veafCampaignDirected.spent[side] = {}
+    for _, entry in ipairs(entries) do
+      book(side, entry.pool, tonumber(entry.points) or 0, now - (tonumber(entry.age) or 0))
+    end
+  end
+end
+
+--- Start the module in a persistent campaign that declares something for it. Called by veafCampaign.initialize.
+function veafCampaignDirected.initialize()
+  logger():info("Initializing module")
+  veafCampaignDirected.active = false
+  veafCampaignDirected.attacks, veafCampaignDirected.spent = {}, {}
+  if not veafCampaign.isPersistent() or #veafCampaignDirected.list() == 0 then
+    return true
+  end
+  veafCampaignDirected.active = true
+  for index = 1, #veafCampaignDirected.list() do
+    veafCampaignDirected.attacks[index] = { sorties = {} }
+  end
+  veafCampaignDirected.load(veafCampaign.savedPart("directed"))
+  veafCampaign.saveParts.directed = { save = veafCampaignDirected.save }
+  table.insert(veafCampaign.beatHooks, veafCampaignDirected.beat)
+  return true
+end
+
+logger():info(logger():getVersionInfo())

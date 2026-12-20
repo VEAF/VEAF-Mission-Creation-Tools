@@ -262,6 +262,9 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   demolition = { troops = "Sappers", range = 5000, fuse = 120 },
   warehouse = { enabled = true, load = 10 },
   bombers = { enabled = true, seconds = 3600, min_distance = 80000, escort = false, package_delay = 30 },
+  -- FEAT-CAMPAIGN-DIRECTED-OBJECTIVES 01: an attack aimed by `campaign.yaml` that cannot go is looked at again after
+  -- `retry_seconds`; a strike on a convoy or an area searches `strike_radius` metres around where it was aimed
+  directed = { retry_seconds = 300, strike_radius = 10000 },
   territory = { enabled = true, margin = 70000, hatch_spacing = 3000, hatch_length = 2500 },
   -- the testing period: every decision of the AI and its reason in dcs.log, a status every
   -- `debug_status_seconds`, the fate of every campaign aircraft (David, 2026-11-16); off once trusted
@@ -7999,7 +8002,13 @@ function veafCampaign.initialize()
   veafCampaign.drawTerritory()
   if veafCampaign.isPersistent() then
     -- logistics first: the others pay their sorties and purchases from what it loaded
-    for _, name in ipairs({ "veafCampaignLogistics", "veafCampaignOps", "veafCampaignEconomy", "veafCampaignObjectives" }) do
+    for _, name in ipairs({
+      "veafCampaignLogistics",
+      "veafCampaignOps",
+      "veafCampaignEconomy",
+      "veafCampaignDirected",
+      "veafCampaignObjectives",
+    }) do
       local module = _G[name] -- by name: a module left out of the mission is skipped, not the end of the list
       if module and module.initialize then
         local ok, problem = pcall(module.initialize)

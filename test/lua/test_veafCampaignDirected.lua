@@ -1,0 +1,450 @@
+--- Tests for veafCampaignDirected.lua (FEAT-CAMPAIGN-DIRECTED-OBJECTIVES): the attacks the campaign aims at a target it
+--- chooses, bound by the rule on every automatic sortie.
+local _base = debug.getinfo(1, "S").source:match("^@(.+)[\\/]") or "."
+luaunit = dofile(_base .. "/luaunit.lua")
+dofile(_base .. "/dcs_mocks.lua")
+local src = _base .. "/../../src/scripts/veaf"
+dofile(src .. "/veaf.lua")
+dofile(src .. "/veafI18n.lua")
+dofile(src .. "/veafScheduler.lua")
+dofile(src .. "/veafMath.lua")
+dofile(src .. "/veafGeo.lua")
+dofile(src .. "/veafMissionDb.lua")
+dofile(src .. "/veafDcsSpawner.lua")
+dofile(src .. "/dcsUnits.lua")
+dofile(src .. "/veafUnits.lua")
+dofile(src .. "/veafCasMission.lua")
+dofile(src .. "/veafEventHandler.lua")
+dofile(src .. "/veafRadio.lua")
+dofile(src .. "/veafNamedPoints.lua")
+veafAircraftSpawn = { roles = {} }
+dofile(src .. "/veafLive.lua")
+dofile(src .. "/veafCampaign.lua")
+dofile(src .. "/veafCampaignOps.lua")
+dofile(src .. "/veafCampaignEconomy.lua")
+dofile(src .. "/veafCampaignLogistics.lua")
+dofile(src .. "/veafCampaignDirected.lua")
+dofile(src .. "/veafCampaignObjectives.lua")
+
+local BLUE = coalition.side.BLUE
+
+-- ---------------------------------------------------------------------------
+-- Helpers
+-- ---------------------------------------------------------------------------
+
+local function garrison(name)
+  local units = {}
+  for index, typeName in ipairs({ "T-72B", "BMP-2", "Ural-375" }) do
+    table.insert(units, { type = typeName, x = 10 * index, z = 20, heading = 0, alive = true })
+  end
+  return { { name = name .. " garrison", units = units } }
+end
+
+local function zone(name, owner, x, extra)
+  local entry = {
+    name = name,
+    x = x,
+    z = 0,
+    radius = 2000,
+    owner = owner,
+    size = { size = 1, defense = 1, armor = 1, long_range_sam = false },
+    garrison = owner ~= "neutral" and garrison(name) or nil,
+  }
+  for key, value in pairs(extra or {}) do
+    entry[key] = value
+  end
+  return entry
+end
+
+local AIRCRAFT = { type = "MiG-29A", count = 2, payload = { pylons = {} } }
+local BOMBER = { type = "Tu-22M3", count = 1, payload = { pylons = {} } }
+
+--- Kobuleti (blue airfield) — Poti (blue) — Senaki (red airfield) — Zugdidi (red), 50 km apart along x.
+local function data(attacks, dynamic, objectives)
+  dynamic = dynamic or {}
+  dynamic.air = dynamic.air or {}
+  dynamic.air.red = dynamic.air.red or { cap = AIRCRAFT, cas = AIRCRAFT, sead = AIRCRAFT, bomber = BOMBER }
+  dynamic.air.blue = dynamic.air.blue or { cap = AIRCRAFT, bomber = BOMBER }
+  return {
+    format_version = 1,
+    campaign = "Directed",
+    mission = 1,
+    persistent = true,
+    player_side = "blue",
+    dynamic = dynamic,
+    objectives = objectives,
+    directed_attacks = attacks,
+    zones = {
+      zone("Kobuleti", "blue", 0, { airbase = "Kobuleti" }),
+      zone("Poti", "blue", 50000),
+      zone("Senaki", "red", 100000, { airbase = "Senaki-Kolkhi" }),
+      zone("Zugdidi", "red", 150000),
+    },
+    connections = { { "Kobuleti", "Poti" }, { "Poti", "Senaki" }, { "Senaki", "Zugdidi" } },
+    sides = {},
+  }
+end
+
+--- A file system in memory that can read what it holds.
+local function memoryFileSystem(self)
+  self.files = {}
+  local files = self.files
+  local fsIo = {
+    open = function(path, mode)
+      if mode == "r" then
+        local content = files[path]
+        if content == nil then
+          return nil
+        end
+        return {
+          read = function()
+            return content
+          end,
+          close = function()
+            return true
+          end,
+        }
+      end
+      local chunks, file = {}, {}
+      file.write = function(_, text)
+        table.insert(chunks, text)
+        return file
+      end
+      file.close = function()
+        files[path] = table.concat(chunks)
+        return true
+      end
+      return file
+    end,
+  }
+  local fsLfs = {
+    writedir = function()
+      return "C:\\Saved Games\\DCS\\"
+    end,
+    mkdir = function()
+      return true
+    end,
+  }
+  veafCampaign.fileSystem = function()
+    return fsIo, fsLfs, nil
+  end
+end
+
+local function unitAt(point, options)
+  options = options or {}
+  return {
+    isExist = function()
+      return true
+    end,
+    getLife = function()
+      return 1
+    end,
+    getPoint = function()
+      return { x = point.x, y = point.y or 0, z = point.z or 0 }
+    end,
+    inAir = function()
+      return options.inAir == true
+    end,
+    getTypeName = function()
+      return options.type or "T-72B"
+    end,
+    getName = function()
+      return options.name or "unit"
+    end,
+    getDesc = function()
+      return { category = options.category or Unit.Category.GROUND_UNIT, attributes = options.attributes or {} }
+    end,
+  }
+end
+
+local function setUpSuite(self)
+  dcs_mocks.reset()
+  self.saved = {
+    fileSystem = veafCampaign.fileSystem,
+    getPlayers = coalition.getPlayers,
+    callbacks = veafEventHandler.callbacks,
+    spawnAirplaneGroup = veafAircraftSpawn.spawnAirplaneGroup,
+    language = veaf.config.language,
+    airbase = Airbase.getByName,
+    surface = land.getSurfaceType,
+    sendConvoy = veafCampaign.sendConvoy,
+    spawn = veafSpawn,
+  }
+  veaf.config.language = "en"
+  veafEventHandler.callbacks = {}
+  land.getSurfaceType = function()
+    return land.SurfaceType.LAND
+  end
+  memoryFileSystem(self)
+  self.players = { unitAt({ x = 10000 }, { inAir = true }) }
+  local this = self
+  coalition.getPlayers = function(side)
+    return side == BLUE and this.players or {}
+  end
+  Airbase.getByName = function(name)
+    return {
+      getID = function()
+        return name == "Kobuleti" and 24 or 23
+      end,
+      getPoint = function()
+        return { x = 0, y = 0, z = 0 }
+      end,
+      getRunways = function()
+        return { { length = 2400 } }
+      end,
+      getParking = function()
+        return {}
+      end,
+    }
+  end
+  self.flights, self.convoys = {}, {}
+  veafAircraftSpawn.spawnAirplaneGroup = function(groupData, role, params)
+    table.insert(this.flights, { group = groupData, role = role, params = params })
+    dcs_mocks.addGroup(groupData.name, {
+      getUnits = function()
+        return { unitAt({ x = 0 }, { inAir = true }) }
+      end,
+    })
+    return groupData.name
+  end
+  -- an assault convoy as `sendConvoy` makes it: paid once it leaves, what really left
+  veafCampaign.sendConvoy = function(side, from, to)
+    local sent = { "T-72B", "T-72B", "BMP-2", "Ural-375" }
+    local record = { name = "convoy " .. #this.convoys, side = side, from = from.name, to = to.name, sent = sent, alive = sent }
+    veafCampaign.pay(side, veafCampaign.unitsPrice(sent), "partial", "convoy", "convoy")
+    table.insert(veafCampaign.convoys, record)
+    table.insert(this.convoys, { record = record, to = to })
+    return record
+  end
+  veafSpawn = {}
+  veafCampaign.listeners = {}
+  veafCampaign.saveParts = {}
+  veafCampaign.failures = {}
+end
+
+local function tearDownSuite(self)
+  veafCampaign.fileSystem = self.saved.fileSystem
+  coalition.getPlayers = self.saved.getPlayers
+  veafEventHandler.callbacks = self.saved.callbacks
+  veafAircraftSpawn.spawnAirplaneGroup = self.saved.spawnAirplaneGroup
+  veaf.config.language = self.saved.language
+  Airbase.getByName = self.saved.airbase
+  land.getSurfaceType = self.saved.surface
+  veafCampaign.sendConvoy = self.saved.sendConvoy
+  veafSpawn = self.saved.spawn
+  veafCampaign.data = nil
+  veafCampaign.listeners = {}
+  veafCampaign.saveParts = {}
+  veafCampaign.failures = {}
+end
+
+local function start(attacks, dynamic, objectives)
+  veafCampaign.data = data(attacks, dynamic, objectives)
+  veafCampaign.initialize()
+end
+
+local function beat(now)
+  timer.setTime(now)
+  veafCampaignDirected.beat(now)
+end
+
+--- The last directed strike is shot down: its group gone with a death seen, `FLIGHT_GRACE` past.
+local function loseLastFlight(self)
+  local name = self.flights[#self.flights].group.name
+  dcs_mocks.removeGroup(name)
+  veafCampaignOps.deaths[name] = true
+  return name
+end
+
+--- The last directed convoy is destroyed to its last vehicle.
+local function loseLastConvoy(self)
+  local record = self.convoys[#self.convoys].record
+  record.ended, record.alive = true, {}
+end
+
+local STRIKE_POTI = { target = { zone = "Poti" }, by = { "strike" }, at = 600 }
+
+--- An air stock deep enough that the hour's budget pays several flights.
+local function rich()
+  return { air = { start = 2000, stock_max = 5000 } }
+end
+
+TestDirectedAttack = { setUp = setUpSuite, tearDown = tearDownSuite }
+
+-- ---------------------------------------------------------------------------
+-- It leaves on time, toward its target
+-- ---------------------------------------------------------------------------
+
+function TestDirectedAttack:test_nothing_runs_without_a_declared_attack()
+  start(nil)
+  luaunit.assertFalse(veafCampaignDirected.active)
+end
+
+function TestDirectedAttack:test_a_strike_leaves_at_its_time_toward_its_target()
+  start({ STRIKE_POTI })
+  beat(599)
+  luaunit.assertEquals(#self.flights, 0)
+  beat(600)
+  luaunit.assertEquals(#self.flights, 1)
+  luaunit.assertEquals(self.flights[1].params.target.x, 50000) -- Poti, not the zone red would have picked
+  luaunit.assertEquals(self.flights[1].params.task, "CAS")
+  luaunit.assertTrue(veafCampaignDirected.attacks[1].done)
+end
+
+function TestDirectedAttack:test_an_assault_convoy_leaves_from_the_nearest_zone_of_its_side()
+  start({ { target = { zone = "Kobuleti" }, by = { "convoy" }, at = 0 } })
+  beat(1)
+  luaunit.assertEquals(#self.convoys, 1)
+  luaunit.assertEquals(self.convoys[1].record.from, "Senaki")
+  luaunit.assertEquals(self.convoys[1].to.name, "Kobuleti")
+  luaunit.assertTrue(self.convoys[1].record.directed)
+end
+
+function TestDirectedAttack:test_both_kinds_leave_together()
+  start({ { target = { zone = "Poti" }, by = { "convoy", "strike" }, at = 0 } })
+  beat(1)
+  luaunit.assertEquals(#self.convoys, 1)
+  luaunit.assertEquals(#self.flights, 1)
+  luaunit.assertEquals(#veafCampaignDirected.attacks[1].sorties, 2)
+end
+
+function TestDirectedAttack:test_an_attack_at_an_interval_goes_again_once_the_last_one_is_over()
+  start({ { target = { zone = "Poti" }, by = { "strike" }, at = 0, every = 1800 } }, rich())
+  beat(1)
+  beat(1801)
+  luaunit.assertEquals(#self.flights, 1, "the first is still out")
+  dcs_mocks.removeGroup(self.flights[1].group.name) -- home, nothing lost
+  beat(1802 + veafCampaignOps.FLIGHT_GRACE)
+  luaunit.assertEquals(#self.flights, 1, "put off by the retry delay")
+  beat(1802 + veafCampaignOps.FLIGHT_GRACE + veafCampaign.setting("directed", "retry_seconds"))
+  luaunit.assertEquals(#self.flights, 2)
+end
+
+function TestDirectedAttack:test_a_strike_on_an_area_aims_at_its_centre_with_the_search_radius_set()
+  start({ { target = { area = "Golan" }, by = { "strike" }, at = 0 } })
+  veafCampaignDirected.areaCenter = function(name)
+    return name == "Golan" and { point = { x = 70000, z = 5000 }, radius = 8000 } or nil
+  end
+  beat(1)
+  veafCampaignDirected.areaCenter = nil
+  luaunit.assertEquals(self.flights[1].params.target.x, 70000)
+  luaunit.assertEquals(self.flights[1].params.radius, 8000)
+end
+
+-- ---------------------------------------------------------------------------
+-- It is refused, with a log line, when the rule says no
+-- ---------------------------------------------------------------------------
+
+function TestDirectedAttack:test_no_player_on_the_server_puts_it_off()
+  start({ STRIKE_POTI })
+  self.players = {}
+  beat(600)
+  luaunit.assertEquals(#self.flights, 0)
+  luaunit.assertEquals(veafCampaignDirected.attacks[1].nextAt, 600 + veafCampaign.setting("directed", "retry_seconds"))
+  luaunit.assertFalse(veafCampaignDirected.attacks[1].done == true)
+end
+
+function TestDirectedAttack:test_an_attack_may_say_it_goes_without_players()
+  start({ { target = { zone = "Poti" }, by = { "strike" }, at = 0, players_only = false } })
+  self.players = {}
+  beat(1)
+  luaunit.assertEquals(#self.flights, 1)
+end
+
+function TestDirectedAttack:test_a_sortie_over_the_hour_s_budget_is_refused()
+  start({ STRIKE_POTI }, { air = { start = 300, stock_max = 5000, per_base_per_hour = 0 } })
+  -- a quarter of 300 points is 75: a CAS flight of two MiG-29 costs 60, then nothing more this hour
+  luaunit.assertTrue(veafCampaignDirected.budgetLeft("red", "air", 0) < 2 * veafCampaignOps.flightPrice("red", "cas"))
+  beat(600)
+  luaunit.assertEquals(#self.flights, 1)
+  luaunit.assertTrue(veafCampaignDirected.budgetLeft("red", "air", 600) < veafCampaignOps.flightPrice("red", "cas"))
+end
+
+function TestDirectedAttack:test_a_sortie_that_would_take_the_stock_under_its_reserve_is_refused()
+  start({ STRIKE_POTI }, { resources = { auto_share = 100 } })
+  veafCampaignLogistics.airStocks.red = veafCampaign.setting("resources", "reserve") + 10
+  beat(600)
+  luaunit.assertEquals(#self.flights, 0)
+end
+
+function TestDirectedAttack:test_two_losses_in_a_row_give_the_target_up_for_a_while()
+  start({ { target = { zone = "Poti" }, by = { "strike" }, at = 0, every = 600 } }, rich())
+  for loss = 1, 2 do
+    beat(loss * 1000)
+    luaunit.assertEquals(#self.flights, loss)
+    loseLastFlight(self)
+  end
+  beat(2000 + veafCampaignOps.FLIGHT_GRACE + 1)
+  beat(4000)
+  luaunit.assertEquals(#self.flights, 2, "given up after two losses")
+  luaunit.assertTrue(veafCampaign.givenUp("directed", "red", "Poti"))
+  beat(2000 + veafCampaign.setting("route_failure_seconds") + 3600)
+  luaunit.assertEquals(#self.flights, 3)
+end
+
+function TestDirectedAttack:test_a_target_that_is_not_there_puts_it_off()
+  start({ { target = { convoy = "UN 1" }, by = { "strike" }, at = 0 } })
+  beat(1)
+  luaunit.assertNil(veafCampaignDirected.attacks[1].nextAt, "it waits for its convoy to leave")
+  luaunit.assertEquals(#self.flights, 0)
+end
+
+-- ---------------------------------------------------------------------------
+-- The save
+-- ---------------------------------------------------------------------------
+
+function TestDirectedAttack:test_an_attack_that_went_once_does_not_go_again_after_a_restart()
+  start({ STRIKE_POTI })
+  beat(600)
+  veafCampaign.writeState()
+  timer.setTime(0)
+  start({ STRIKE_POTI })
+  luaunit.assertTrue(veafCampaignDirected.attacks[1].done)
+  beat(700)
+  luaunit.assertEquals(#self.flights, 1)
+end
+
+function TestDirectedAttack:test_the_wait_and_the_hour_s_spending_survive_a_restart()
+  start({ { target = { zone = "Poti" }, by = { "strike" }, at = 0, every = 1800 } })
+  beat(100)
+  timer.setTime(200)
+  veafCampaign.writeState()
+  timer.setTime(0)
+  start({ { target = { zone = "Poti" }, by = { "strike" }, at = 0, every = 1800 } })
+  luaunit.assertEquals(veafCampaignDirected.attacks[1].nextAt, 1700)
+  luaunit.assertEquals(veafCampaignDirected.spent.red[1].points, veafCampaignOps.flightPrice("red", "cas"))
+end
+
+-- ---------------------------------------------------------------------------
+-- The worst case of the rule (David, 2026-12-13)
+-- ---------------------------------------------------------------------------
+
+--- Every sortie lost at once, every ten minutes for six hours: neither stock ever goes under its reserve, and the
+--- back-off holds the losses to a handful.
+function TestDirectedAttack:test_six_hours_of_attacks_all_lost_at_once_never_empty_the_stocks()
+  for _, settings in ipairs({ {}, { resources = { auto_share = 100 } } }) do
+    self.flights, self.convoys = {}, {}
+    veafCampaign.failures = {}
+    timer.setTime(0)
+    start({ { target = { zone = "Poti" }, by = { "convoy", "strike" }, at = 0, every = 600 } }, settings)
+    local reserve = veafCampaign.setting("resources", "reserve")
+    for now = 0, 6 * 3600, 60 do
+      local flights, convoys = #self.flights, #self.convoys
+      beat(now)
+      if #self.flights > flights then
+        loseLastFlight(self)
+      end
+      if #self.convoys > convoys then
+        loseLastConvoy(self)
+      end
+      luaunit.assertTrue(veafCampaignLogistics.stock("red", "air") >= reserve, "air stock at " .. now)
+      luaunit.assertTrue(veafCampaignLogistics.stock("red", "ground") >= reserve, "ground stock at " .. now)
+    end
+    -- two losses, then the target given up for an hour: about two attacks an hour at most
+    luaunit.assertTrue(#self.flights <= 14, "flights " .. #self.flights)
+    luaunit.assertTrue(#self.convoys <= 14, "convoys " .. #self.convoys)
+    luaunit.assertTrue(#self.flights > 0)
+  end
+end
+
+os.exit(luaunit.LuaUnit.run())

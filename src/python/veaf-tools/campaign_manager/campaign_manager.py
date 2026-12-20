@@ -26,6 +26,7 @@ from veaf_libs.i18n import t
 from veaf_libs.magnetic import ground_distance_m
 from veaf_libs.mission_validator import ERROR, WARNING, ValidationIssue
 
+from campaign_manager.directed import parse_directed
 from campaign_manager.dynamic_settings import parse_dynamic
 from campaign_manager.garrison_types import parse_garrison_types
 from campaign_manager.mission_conditions import start_seconds
@@ -608,7 +609,12 @@ def _unreachable(zones: list[str], connections: list[tuple[str, str]]) -> list[s
 
 
 def _parse_objectives(
-    raw: Any, declared: list[str], zones: dict[str, CampaignZone], issues: list[ValidationIssue], mode: str = "episodic"
+    raw: Any,
+    declared: list[str],
+    zones: dict[str, CampaignZone],
+    issues: list[ValidationIssue],
+    mode: str = "episodic",
+    named: dict[str, set[str]] | None = None,
 ) -> list[Objective]:
     """Read `campaign.objectives`, warning when there is none.
 
@@ -621,6 +627,8 @@ def _parse_objectives(
         zones: The valid zones, by name.
         issues: Where every problem found is appended.
         mode: The campaign's mode.
+        named: The names an objective may point at, by kind: the `groups`, `humanitarian_convoys` and `areas` declared
+            (FEAT-CAMPAIGN-DIRECTED-OBJECTIVES).
 
     Returns:
         The valid objectives, in declaration order.
@@ -640,6 +648,11 @@ def _parse_objectives(
             ((kind, value),) = entry.items()
             if kind == "capture" and isinstance(value, list) and value:
                 objective = Objective("capture", tuple(str(zone) for zone in value))
+            elif kind == "capture" and isinstance(value, dict):
+                if not persistent:
+                    issues.append(_error("objective_persistent_only", kind=kind, index=index))
+                    continue
+                objective = _parse_held_capture(value)
             elif kind == "destroy" and isinstance(value, dict) and value.get("zone"):
                 objective = Objective("destroy", (str(value["zone"]),), value.get("kind"))
             elif kind in PERSISTENT_OBJECTIVE_KINDS:
@@ -651,6 +664,11 @@ def _parse_objectives(
             issues.append(_error("bad_objective", index=index))
             continue
         known = True
+        if objective.target is not None and objective.target not in (named or {}).get(objective.kind, set()):
+            issues.append(
+                _error("unknown_name", setting=f"objectives[{index}].{objective.kind}", name=objective.target)
+            )
+            known = False
         for zone in objective.zones:
             if zone not in declared:
                 issues.append(_error("objective_unknown_zone", zone=zone))
@@ -670,12 +688,66 @@ def _parse_objectives(
     return objectives
 
 
+def _minutes(value: Any) -> int | None:
+    """A whole, positive number of minutes as seconds, or ``None`` when it is not one."""
+    if _is_int(value) and value >= 1:
+        return int(value) * 60
+    return None
+
+
+def _parse_held_capture(value: dict[str, Any]) -> Objective | None:
+    """Read `capture: {zones, hold_minutes}`: the zones held that long in a row (FEAT-CAMPAIGN-DIRECTED-OBJECTIVES 06).
+
+    Args:
+        value: The mapping after the key.
+
+    Returns:
+        The objective, or ``None`` when the value does not fit.
+    """
+    zones, hold = value.get("zones"), _minutes(value.get("hold_minutes"))
+    if set(value) != {"zones", "hold_minutes"} or not isinstance(zones, list) or not zones or hold is None:
+        return None
+    return Objective("capture", tuple(str(zone) for zone in zones), hold_seconds=hold)
+
+
+def _parse_mapped_objective(kind: str, value: dict[str, Any]) -> Objective | None:
+    """Read the mapping of a `defend_site`, `escort_convoy` or `deny_area` objective (FEAT-CAMPAIGN-DIRECTED-OBJECTIVES).
+
+    Args:
+        kind: The objective's kind.
+        value: The mapping after the key.
+
+    Returns:
+        The objective, or ``None`` when the value does not fit the kind.
+    """
+    if kind == "defend_site":
+        zone, hold, losses = value.get("zone"), _minutes(value.get("hold_minutes")), value.get("max_losses", 0)
+        if set(value) <= {"zone", "hold_minutes", "max_losses"} and zone and hold and _is_int(losses) and losses >= 0:
+            return Objective(kind, (str(zone),), "civilian", hold_seconds=hold, limit=int(losses))
+    elif kind == "escort_convoy":
+        convoy, arrive = value.get("convoy"), value.get("arrive", 1)
+        if set(value) <= {"convoy", "arrive"} and isinstance(convoy, str) and _is_int(arrive) and arrive >= 1:
+            return Objective(kind, (), target=convoy, limit=int(arrive))
+    elif kind == "deny_area":
+        area, hold, entries = value.get("area"), _minutes(value.get("hold_minutes")), value.get("max_entries", 0)
+        ground, ceiling = value.get("ground", True), value.get("ceiling")
+        fits = set(value) <= {"area", "hold_minutes", "max_entries", "ground", "ceiling"}
+        fits = fits and isinstance(area, str) and hold is not None and _is_int(entries) and entries >= 0
+        fits = fits and isinstance(ground, bool) and (ceiling is None or (_is_int(ceiling) and ceiling >= 1))
+        if fits and (ground or ceiling is not None):
+            return Objective(
+                kind, (), target=area, hold_seconds=hold, limit=int(entries), ground=ground, ceiling=ceiling
+            )
+    return None
+
+
 def _parse_persistent_objective(kind: str, value: Any) -> Objective | None:
     """Read the value of a persistent-only objective.
 
     Args:
         kind: One of `PERSISTENT_OBJECTIVE_KINDS`.
-        value: What follows the key: a positive whole number of convoys or raids, or a zone's name.
+        value: What follows the key: a positive whole number of convoys or raids, a zone's or a group's name, or the
+            mapping of a `defend_site`, `escort_convoy` or `deny_area`.
 
     Returns:
         The objective, or ``None`` when the value does not fit the kind.
@@ -684,6 +756,12 @@ def _parse_persistent_objective(kind: str, value: Any) -> Objective | None:
         if isinstance(value, int) and not isinstance(value, bool) and value >= 1:
             return Objective(kind, (), count=value)
         return None
+    if isinstance(value, dict):
+        return _parse_mapped_objective(kind, value)
+    if kind in ("defend_site", "escort_convoy", "deny_area"):
+        return None
+    if kind == "destroy_group":
+        return Objective(kind, (), target=value) if isinstance(value, str) and value else None
     if isinstance(value, str) and value:
         return Objective(kind, (value,))
     return None
@@ -727,7 +805,12 @@ def _parse_economy_floor(raw: Any, issues: list[ValidationIssue]) -> float:
 
 
 def _parse_sectors(
-    raw: Any, mode: str, declared: list[str], zones: dict[str, CampaignZone], issues: list[ValidationIssue]
+    raw: Any,
+    mode: str,
+    declared: list[str],
+    zones: dict[str, CampaignZone],
+    issues: list[ValidationIssue],
+    named: dict[str, set[str]] | None = None,
 ) -> list[Sector]:
     """Read `sectors`: the missions of a campaign of chained persistent missions (FEAT-CAMPAIGN-CHAINED-MISSIONS 03).
 
@@ -778,7 +861,7 @@ def _parse_sectors(
                     t("campaign.issue.sector_large", sector=name, count=len(sector_zones), limit=SECTOR_ZONES_WARNING),
                 )
             )
-        objectives = _parse_objectives(entry.get("objectives"), declared, zones, issues, mode)
+        objectives = _parse_objectives(entry.get("objectives"), declared, zones, issues, mode, named)
         reachable = {*sector_zones, *bridgehead}
         for objective in objectives:
             for zone in objective.zones:
@@ -979,8 +1062,14 @@ def parse_campaign(raw: Any) -> tuple[CampaignDefinition | None, list[Validation
     if unreachable:
         issues.append(_error("disconnected", zones=", ".join(unreachable)))
 
-    objectives = _parse_objectives(head.get("objectives"), declared, zones, issues, mode)
-    sectors = _parse_sectors(raw.get("sectors"), mode, declared, zones, issues)
+    directed = parse_directed(raw, mode, declared, issues)
+    named = {
+        "destroy_group": {group["name"] for group in directed.get("groups", [])},
+        "escort_convoy": {convoy["name"] for convoy in directed.get("humanitarian_convoys", [])},
+        "deny_area": {area["name"] for area in directed.get("areas", [])},
+    }
+    objectives = _parse_objectives(head.get("objectives"), declared, zones, issues, mode, named)
+    sectors = _parse_sectors(raw.get("sectors"), mode, declared, zones, issues, named)
     if sectors:
         if objectives:
             issues.append(_error("objectives_in_sectors"))
@@ -1024,6 +1113,7 @@ def parse_campaign(raw: Any) -> tuple[CampaignDefinition | None, list[Validation
         medium_range_sam_cap=medium_range_sam_cap,
         medium_range_sam_spacing=medium_range_sam_spacing,
         sectors=tuple(sectors),
+        directed=directed,
     )
     _check_missions(campaign, issues)
     if any(issue.level == ERROR for issue in issues):

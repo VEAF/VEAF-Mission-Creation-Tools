@@ -169,6 +169,13 @@ def _objective_data(objective: Objective) -> dict[str, Any]:
     entry: dict[str, Any] = {"kind": objective.kind, "zones": list(objective.zones)}
     if objective.count is not None:
         entry["count"] = objective.count
+    # FEAT-CAMPAIGN-DIRECTED-OBJECTIVES: what the new kinds carry, only when they carry it
+    for key in ("target", "hold_seconds", "limit", "ceiling"):
+        value = getattr(objective, key)
+        if value is not None:
+            entry[key] = value
+    if objective.kind == "deny_area":
+        entry["ground"] = objective.ground
     return entry
 
 
@@ -211,6 +218,7 @@ def _persistent_data(campaign: CampaignDefinition) -> dict[str, Any]:
     }
     if campaign.garrison_types:
         data["garrison_types"] = campaign.garrison_types
+    data.update(campaign.directed)
     return data
 
 
@@ -225,7 +233,7 @@ def objective_label(campaign: CampaignDefinition, objective: Objective) -> str:
         The objective as a short phrase.
     """
     labels = ", ".join(campaign.zone(name).label for name in objective.zones)
-    return t(f"campaign.objective.{objective.kind}", zones=labels, count=objective.count)
+    return t(f"campaign.objective.{objective.kind}", zones=labels, count=objective.count, target=objective.target)
 
 
 def strategic_situation(campaign: CampaignDefinition, state: CampaignState) -> str:

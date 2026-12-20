@@ -188,7 +188,7 @@ class TestZones:
         raw = copy.deepcopy(VALID)
         raw["zones"][0]["kind"] = "casino"
         assert t(
-            "campaign.issue.unknown_kind", zone="Kobuleti", kind="casino", known="logistics, factory, depot"
+            "campaign.issue.unknown_kind", zone="Kobuleti", kind="casino", known="logistics, factory, depot, civilian"
         ) in _errors(raw)
 
     def test_an_unknown_garrison_entry_is_reported(self) -> None:

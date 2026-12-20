@@ -1,6 +1,6 @@
 # 01 — A red attack aimed at a chosen target
 
-Status: ⬜ ready
+Status: ✅ done
 
 A campaign declares in `campaign.yaml` an attack red sends at a precise target: a zone, a convoy (ticket 02), a civilian site (ticket 03), an interdicted area (ticket 04).
 - **What**: an assault convoy, a strike (CAS or bomber), or both, drawn from the existing raid and assault code.

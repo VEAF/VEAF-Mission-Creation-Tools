@@ -95,6 +95,7 @@ function VeafCombatMissionObjective:copy()
   -- copy the attributes
   copy.name = self.name
   copy.description = self.description
+  copy.message = self.message
   copy.onStartupFunction = self.onStartupFunction
   copy.onCheckFunction = self.onCheckFunction
 
@@ -159,7 +160,9 @@ function VeafCombatMissionObjective:getParameters()
 end
 
 function VeafCombatMissionObjective:setOnCheck(value)
-  veaf.loggers.get(veafCombatMission.Id):trace(string.format("VeafCombatMissionObjective[%s].setOnCheck(some function)", self:getName()))
+  veaf.loggers
+    .get(veafCombatMission.Id)
+    :trace(string.format("VeafCombatMissionObjective[%s].setOnCheck(some function)", self:getName() or ""))
   self.onCheckFunction = value
   return self
 end
@@ -169,7 +172,9 @@ function VeafCombatMissionObjective:getOnCheck()
 end
 
 function VeafCombatMissionObjective:setOnStartup(value)
-  veaf.loggers.get(veafCombatMission.Id):trace(string.format("VeafCombatMissionObjective[%s].setOnStartup(some function)", self:getName()))
+  veaf.loggers
+    .get(veafCombatMission.Id)
+    :trace(string.format("VeafCombatMissionObjective[%s].setOnStartup(some function)", self:getName() or ""))
   self.onStartupFunction = value
   return self
 end
@@ -203,7 +208,9 @@ function VeafCombatMissionObjective:onStartup(mission)
 end
 
 function VeafCombatMissionObjective:configureAsTimedObjective(timeInSeconds)
-  veaf.loggers.get(veafCombatMission.Id):trace(string.format("VeafCombatMissionObjective[%s].configureAsTimedObjective()", self:getName()))
+  veaf.loggers
+    .get(veafCombatMission.Id)
+    :trace(string.format("VeafCombatMissionObjective[%s].configureAsTimedObjective()", self:getName() or ""))
 
   local function onCheck(mission, parameters)
     veaf.loggers.get(veafCombatMission.Id):trace(string.format("VeafCombatMissionObjective.NewTimedObjective.onCheck()"))
@@ -227,7 +234,7 @@ end
 function VeafCombatMissionObjective:configureAsKillEnemiesObjective(nbKillsToWin, whatsInAKill)
   veaf.loggers
     .get(veafCombatMission.Id)
-    :trace(string.format("VeafCombatMissionObjective[%s].configureAsKillEnemiesObjective()", self:getName()))
+    :trace(string.format("VeafCombatMissionObjective[%s].configureAsKillEnemiesObjective()", self:getName() or ""))
 
   local function onCheck(mission, parameters)
     veaf.loggers.get(veafCombatMission.Id):trace(string.format("VeafCombatMissionObjective.configureAsKillEnemiesObjective.onCheck()"))
@@ -265,7 +272,7 @@ end
 function VeafCombatMissionObjective:configureAsPreventDestructionOfSceneryObjectsInZone(zones, objects)
   veaf.loggers
     .get(veafCombatMission.Id)
-    :trace(string.format("VeafCombatMissionObjective[%s].configureAsPreventDestructionOfSceneryObjectsInZone()", self:getName()))
+    :trace(string.format("VeafCombatMissionObjective[%s].configureAsPreventDestructionOfSceneryObjectsInZone()", self:getName() or ""))
 
   local function onCheck(mission, parameters)
     veaf.loggers
@@ -741,11 +748,6 @@ function VeafCombatMission:getObjectives()
   return self.objectives
 end
 
-function VeafCombatMission:addDefaultObjectives()
-  -- TODO
-  return self
-end
-
 function VeafCombatMission:initialize()
   veaf.loggers.get(veafCombatMission.Id):debug(string.format("VeafCombatMission[%s]:initialize()", self.name or ""))
 
@@ -756,10 +758,6 @@ function VeafCombatMission:initialize()
   if not self.friendlyName then
     self:setFriendlyName(self.name)
   end
-  if #self.objectives == 0 then
-    self:addDefaultObjectives()
-  end
-
   -- refresh the radio menu
   self:updateRadioMenu()
 

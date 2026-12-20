@@ -3288,7 +3288,6 @@ obj:configureAsKillEnemiesObjective(nbKillsToWin, whatsInAKill)
 obj:configureAsPreventDestructionOfSceneryObjectsInZone(zones, objects)
 ```
 
-Call `setName` first: the other setters write the name into the log and raise an error while it is nil.
 The first objective that returns `SUCCESS` or `FAILED` ends the whole mission.
 
 **Example:**
@@ -3352,7 +3351,6 @@ mission:addObjective(objective)
 mission:getObjectives()
 mission:addElement(value)
 mission:addSpawnedGroup(group)
-mission:addDefaultObjectives()       -- does nothing yet
 mission:getRemainingEnemies(whatsInAKill)
 mission:getInformation()
 mission:initialize()

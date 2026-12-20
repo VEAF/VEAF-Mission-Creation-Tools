@@ -3291,7 +3291,6 @@ obj:configureAsPreventDestructionOfSceneryObjectsInZone(zones, objects)
 ```
 
 **Exemple :**
-Appelez `setName` en premier : les autres setters écrivent le nom dans le log et lèvent une erreur tant qu'il vaut nil.
 Le premier objectif qui retourne `SUCCESS` ou `FAILED` termine toute la mission.
 
 ```lua
@@ -3354,7 +3353,6 @@ mission:addObjective(objective)
 mission:getObjectives()
 mission:addElement(value)
 mission:addSpawnedGroup(group)
-mission:addDefaultObjectives()       -- ne fait rien pour l'instant
 mission:getRemainingEnemies(whatsInAKill)
 mission:getInformation()
 mission:initialize()

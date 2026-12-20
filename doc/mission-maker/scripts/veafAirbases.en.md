@@ -6,7 +6,8 @@
 
 ## Purpose
 
-Provides airbase data (position, elevation, runway headings) and their ATC frequencies (`getAtcFrequencies`).
+Provides airbase data (name, category, runways and their headings) and their ATC frequencies.
+`getAtcFrequencies` returns the tower frequencies and TACAN DCS gives an airfield; `getMissionChannel` returns the channel the mission's radio plan (`presets.yaml`) assigns it.
 This module does not configure DCS's ATC: it reads what DCS and the mission's radio plan say about it.
 Feeds data to `veafNamedPoints` and the "WEATHER AND ATC" F10 radio menu of [veafWeather](veafWeather.en.md).
 
@@ -22,7 +23,9 @@ veafAirbases.initialize()
 
 ## Usage
 
-Airbase data (runways and headings) is read automatically from the DCS environment during `veafAirbases.initialize()`. You can then query an airbase for its runway in service based on wind:
+Airbase data (runways and headings) is read automatically from the DCS environment during `veafAirbases.initialize()`.
+The lookup functions call `initialize()` themselves on first use, and so do `veafWeather`, `veafNamedPoints` and `veafTransportMission`: the explicit call only matters for a script that uses none of them.
+You can then query an airbase for its runway in service based on wind:
 
 ```lua
 veafAirbases.initialize()
@@ -41,7 +44,8 @@ You can also get the nearest airbase to a unit with `veafAirbases.getNearestAirb
 
 ## Notes
 
-- Most DCS airbases are detected automatically at initialization
+- Every airbase DCS returns is registered at initialization: airfields, FARPs and carrier ships; only airfields have runways and ATC frequencies
+- A runway DCS lists but that is closed is never announced (today: Minakh, in Syria)
 - The runway in service is computed from the wind direction (`getRunwayInService` / `getRunwayInServiceString`)
 - Get an airbase by name (`getAirbaseByName`) or the nearest to a unit (`getNearestAirbase`)
 

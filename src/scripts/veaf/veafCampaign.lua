@@ -232,6 +232,9 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   -- `rebuild_seconds`: a destroyed building stays destroyed this long, a supply helicopter notwithstanding
   -- (FEAT-CAMPAIGN-SUPPLY-STAGING 03)
   factory = { buildings = 3, per_hour = 180, types = { "Workshop A", "Tech combine", "Tech hangar A" }, rebuild_seconds = 1800 },
+  -- a civilian site, a refugee camp or a hospital, to defend (FEAT-CAMPAIGN-DIRECTED-OBJECTIVES 03): buildings that make
+  -- nothing and are never rebuilt
+  civilian = { buildings = 4, types = { "FARP Tent", "Small house 1A", "Container white", "Small house 2C" } },
   -- `under_fire_seconds`: a delivery waits this long after the zone's last loss: on 2026-11-17 Aleppo, attacked by
   -- a player's helicopter, was reinforced every 5 minutes and the players' Shilka was back 2 minutes after its death
   -- FEAT-CAMPAIGN-SUPPLY-STAGING (David, 2026-12-05): a delivery's delay starts once the zone has been quiet for
@@ -2098,9 +2101,16 @@ function VeafCampaignZone:isDepot()
   return self.entry.kind == "depot"
 end
 
---- Whether the zone has buildings to destroy: a factory, and a depot since FIX-CAMPAIGN-SECOND-SERVER-FLIGHT 02.
+--- Whether the zone is a civilian site to defend: buildings that make nothing and are never rebuilt
+--- (FEAT-CAMPAIGN-DIRECTED-OBJECTIVES 03).
+function VeafCampaignZone:isCivilian()
+  return self.entry.kind == "civilian"
+end
+
+--- Whether the zone has buildings to destroy: a factory, and a depot since FIX-CAMPAIGN-SECOND-SERVER-FLIGHT 02, and a
+--- civilian site.
 function VeafCampaignZone:hasStructures()
-  return self:isFactory() or self:isDepot()
+  return self:isFactory() or self:isDepot() or self:isCivilian()
 end
 
 --- Whether the zone works as a depot: a depot with a building standing. Its buildings all destroyed, it is an
@@ -2149,6 +2159,9 @@ end
 function VeafCampaignZone:drawStructures()
   local types = self:isDepot() and veafCampaign.setting("network", "depot_types") or veafCampaign.setting("factory", "types")
   local count = self:isDepot() and veafCampaign.setting("network", "depot_buildings") or veafCampaign.setting("factory", "buildings")
+  if self:isCivilian() then
+    types, count = veafCampaign.setting("civilian", "types"), veafCampaign.setting("civilian", "buildings")
+  end
   local center, radius = self:getCenter(), self.entry.radius or 2000
   local spacing = veafCampaign.STRUCTURE_SPACING
   local anchor = { x = center.x, z = center.z }
@@ -2409,6 +2422,8 @@ function VeafCampaignZone:kindSuffix()
     return veaf.t("campaign.map_factory", self:structuresStanding()) .. feeds
   elseif self:isDepot() and self.entry.structures then
     return veaf.t("campaign.map_depot", self:structuresStanding())
+  elseif self:isCivilian() and self.entry.structures then
+    return veaf.t("campaign.map_civilian", self:structuresStanding())
   end
   return ""
 end
@@ -6868,7 +6883,7 @@ function veafCampaign.resultTable(outcome)
     if zone.entry.owner == player then
       table.insert(result.zones_held, zone.name)
     end
-    if zone:hasStructures() then
+    if zone:isFactory() or zone:isDepot() then
       local standing, total = zone:structuresStanding()
       if total > 0 and standing == 0 then
         table.insert(zone:isDepot() and result.depots_destroyed or result.factories_destroyed, zone.name)

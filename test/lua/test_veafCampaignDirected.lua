@@ -552,6 +552,90 @@ function TestDirectedAttack:test_the_destroy_group_objective_is_met_when_the_gro
 end
 
 -- ---------------------------------------------------------------------------
+-- A civilian site to defend (ticket 03)
+-- ---------------------------------------------------------------------------
+
+--- The campaign with a blue refugee camp between Poti and Senaki, and its `defend_site` objective.
+local function startWithCamp(holdSeconds, maxLosses)
+  local objectives = {
+    { kind = "defend_site", zones = { "Camp" }, hold_seconds = holdSeconds or 1800, limit = maxLosses or 1 },
+    { kind = "capture", zones = { "Zugdidi" } },
+  }
+  veafCampaign.data = data(nil, nil, objectives)
+  table.insert(veafCampaign.data.zones, zone("Camp", "blue", 75000, { kind = "civilian" }))
+  table.insert(veafCampaign.data.connections, { "Poti", "Camp" })
+  veafCampaign.initialize()
+  return veafCampaign.zones.Camp
+end
+
+local function evaluateAt(now)
+  timer.setTime(now)
+  return veafCampaignObjectives.evaluate()
+end
+
+function TestDirectedAttack:test_a_civilian_site_stands_its_buildings_of_civilian_types()
+  local camp = startWithCamp()
+  luaunit.assertTrue(camp:hasStructures())
+  local standing, total = camp:structuresStanding()
+  luaunit.assertEquals(total, veafCampaign.setting("civilian", "buildings"))
+  luaunit.assertEquals(standing, total)
+  luaunit.assertEquals(camp.entry.structures[1].type, veafCampaign.setting("civilian", "types")[1])
+  luaunit.assertStrContains(camp:kindSuffix(), "civilian site 4/4")
+end
+
+function TestDirectedAttack:test_a_civilian_site_makes_nothing_and_counts_no_factory_lost()
+  local camp = startWithCamp()
+  luaunit.assertFalse(camp:isFactory())
+  for index = 1, 4 do
+    camp:onStructureLost(index)
+  end
+  camp:followFactory(100000)
+  luaunit.assertEquals(camp:structuresStanding(), 0)
+end
+
+function TestDirectedAttack:test_a_site_held_long_enough_with_few_losses_is_defended()
+  local camp = startWithCamp(1800, 1)
+  evaluateAt(0)
+  camp:onStructureLost(1)
+  evaluateAt(1000)
+  luaunit.assertFalse(veafCampaignObjectives.states[1].met)
+  luaunit.assertStrContains(veafCampaignObjectives.situationLine(1), "(1 building(s) lost, 1 at most)")
+  evaluateAt(1800)
+  luaunit.assertTrue(veafCampaignObjectives.states[1].met)
+  luaunit.assertEquals(#dcs_mocks.messagesContaining("Objective met: defend Camp for 30 min"), 1)
+end
+
+function TestDirectedAttack:test_a_site_past_its_losses_is_failed_for_good()
+  local camp = startWithCamp(1800, 1)
+  evaluateAt(0)
+  camp:onStructureLost(1)
+  luaunit.assertFalse(veafCampaignObjectives.states[1].failed)
+  camp:onStructureLost(2)
+  luaunit.assertTrue(veafCampaignObjectives.states[1].failed)
+  evaluateAt(3600)
+  luaunit.assertFalse(veafCampaignObjectives.states[1].met)
+end
+
+function TestDirectedAttack:test_a_site_captured_is_failed()
+  local camp = startWithCamp(1800, 1)
+  evaluateAt(0)
+  camp.entry.owner = "red"
+  evaluateAt(600)
+  luaunit.assertTrue(veafCampaignObjectives.states[1].failed)
+end
+
+function TestDirectedAttack:test_a_site_defended_stays_defended_when_it_falls_later()
+  local camp = startWithCamp(600, 0)
+  evaluateAt(0)
+  evaluateAt(600)
+  luaunit.assertTrue(veafCampaignObjectives.states[1].met)
+  camp.entry.owner = "red"
+  evaluateAt(700)
+  luaunit.assertTrue(veafCampaignObjectives.states[1].met)
+  luaunit.assertNotEquals(veafCampaignObjectives.states[1].failed, true)
+end
+
+-- ---------------------------------------------------------------------------
 -- The worst case of the rule (David, 2026-12-13)
 -- ---------------------------------------------------------------------------
 

@@ -211,6 +211,7 @@ _SCHEMA: dict[str, Check | dict[str, Check]] = {
         "prices": _counts,
     },
     "factory": {"buildings": _positive, "per_hour": _natural, "types": _statics, "rebuild_seconds": _natural},
+    "civilian": {"buildings": _positive, "types": _statics},
     "network": {
         "hop_seconds": _positive,
         "isolated_seconds": _positive,
@@ -234,6 +235,7 @@ _SCHEMA: dict[str, Check | dict[str, Check]] = {
         "escort": _flag,
         "package_delay": _positive,
     },
+    "directed": {"retry_seconds": _positive, "strike_radius": _positive},
     "territory": {"enabled": _flag, "margin": _positive, "hatch_spacing": _positive, "hatch_length": _positive},
     # the SUPPORT module's settings, written into mission.yaml by `campaign next`
     "support": {

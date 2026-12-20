@@ -2068,6 +2068,8 @@ veaf.i18nCatalog = {
   ["campaign.objective.spare"] = { fr = "épargner %s (aucune perte à y causer)", en = "spare %s (cause no loss there)" },
   ["campaign.objective.progress"] = { fr = " (%d sur %d)", en = " (%d of %d)" },
   ["campaign.objective.destroy_group"] = { fr = "détruire %s", en = "destroy %s" },
+  ["campaign.objective.defend_site"] = { fr = "défendre %s %d min", en = "defend %s for %d min" },
+  ["campaign.objective.site_losses"] = { fr = " (%d bâtiment(s) perdu(s), %d au plus)", en = " (%d building(s) lost, %d at most)" },
   ["campaign.objective.held"] = { fr = " (tenu %d min sur %d)", en = " (held %d min of %d)" },
   ["campaign.objective.met"] = { fr = "Objectif atteint : %s", en = "Objective met: %s" },
   ["campaign.objective.failed"] = { fr = "Objectif manqué : %s", en = "Objective failed: %s" },
@@ -2422,6 +2424,7 @@ veaf.i18nCatalog = {
   ["campaign.map_factory"] = { fr = " · usine %d/%d", en = " · factory %d/%d" },
   ["campaign.map_factory_feeds"] = { fr = " · alimente %s", en = " · feeds %s" },
   ["campaign.map_depot"] = { fr = " · dépôt %d/%d", en = " · depot %d/%d" },
+  ["campaign.map_civilian"] = { fr = " · site civil %d/%d", en = " · civilian site %d/%d" },
   ["campaign.depot_destroyed"] = {
     fr = "Les bâtiments du dépôt de %s sont détruits : il ne ravitaille plus rien en attendant d'être reconstruit.",
     en = "The buildings of the depot of %s are destroyed: it supplies nothing until rebuilt.",

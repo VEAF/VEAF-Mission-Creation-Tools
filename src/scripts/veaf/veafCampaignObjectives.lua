@@ -62,7 +62,9 @@ function veafCampaignObjectives.label(index)
     for _, name in ipairs(objective.zones or {}) do
       table.insert(titles, veafCampaign.zoneTitle(name))
     end
-    if objective.kind == "capture" and objective.hold_seconds then
+    if objective.kind == "defend_site" then
+      text = veaf.t(key, table.concat(titles, ", "), math.floor((objective.hold_seconds or 0) / 60))
+    elseif objective.kind == "capture" and objective.hold_seconds then
       text = veaf.t("campaign.objective.capture_held", table.concat(titles, ", "), math.floor(objective.hold_seconds / 60))
     else
       text = veaf.t(key, table.concat(titles, ", "))
@@ -87,6 +89,9 @@ function veafCampaignObjectives.situationLine(index)
     progress = veaf.t("campaign.objective.progress", state.count or 0, objective.count)
   elseif objective.hold_seconds and not (state.met or state.failed) then
     progress = veaf.t("campaign.objective.held", math.floor((state.held or 0) / 60), math.floor(objective.hold_seconds / 60))
+  end
+  if objective.kind == "defend_site" and not (state.met or state.failed) then
+    progress = progress .. veaf.t("campaign.objective.site_losses", veafCampaignObjectives.siteLosses(objective), objective.limit or 0)
   end
   return "- " .. mark .. veafCampaignObjectives.label(index) .. progress
 end
@@ -130,6 +135,18 @@ function veafCampaignObjectives.holdFor(state, holding, seconds)
   return state.held >= seconds
 end
 
+--- How many buildings of a `defend_site` objective's site are down: a civilian site is never rebuilt.
+--- @param objective table
+--- @return number
+function veafCampaignObjectives.siteLosses(objective)
+  local zone = objective.zones and veafCampaign.zones[objective.zones[1]]
+  if not zone then
+    return 0
+  end
+  local standing, total = zone:structuresStanding()
+  return total - standing
+end
+
 --- Judge one objective against the campaign as it stands now.
 --- @param index number
 --- @param objective table
@@ -163,6 +180,19 @@ local function judge(index, objective, state)
     return total > 0 and standing == 0
   elseif kind == "destroy_battery" then
     return state.met or (zone ~= nil and batteryGone(zone))
+  elseif kind == "defend_site" then
+    -- held that long, it is met for good; captured or past its losses first, it failed for good
+    if state.met or state.failed then
+      return state.met, state.failed
+    end
+    if
+      not zone
+      or zone.entry.owner ~= veafCampaign.playerSide()
+      or veafCampaignObjectives.siteLosses(objective) > (objective.limit or 0)
+    then
+      return false, true
+    end
+    return veafCampaignObjectives.holdFor(state, true, objective.hold_seconds or 0)
   elseif kind == "destroy_group" then
     return state.met or (veafCampaignDirected ~= nil and veafCampaignDirected.groupDestroyed(objective.target))
   elseif kind == "intercept_convoys" or kind == "intercept_raids" then

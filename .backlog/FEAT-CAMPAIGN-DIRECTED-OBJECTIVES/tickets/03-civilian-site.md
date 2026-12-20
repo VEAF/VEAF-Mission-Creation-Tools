@@ -1,6 +1,6 @@
 # 03 — Defend a refugee camp or a hospital
 
-Status: ⬜ ready
+Status: ✅ done
 
 - A blue place made of civilian-looking statics, counted like the buildings of a factory or a depot (a `kind: civilian`, or the equivalent the code suggests). Fictional or generic names.
 - Red attacks it through ticket 01 (convoy and/or air strike).

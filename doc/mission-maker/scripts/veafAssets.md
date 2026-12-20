@@ -1,4 +1,4 @@
-# veafAssets — Ravitailleurs, AWACS et porte-avions
+# veafAssets — Ravitailleurs, AWACS et JTAC
 
 **Module ID:** `ASSETS` | **Fichier:** `veafAssets.lua`
 
@@ -59,7 +59,7 @@ modules:
 | `assets[].name` | string | — | Oui | Identifiant interne |
 | `assets[].description` | string | — | Oui | Libellé affiché dans le menu F10 |
 | `assets[].information` | string | — | Non | Texte d'info affiché aux joueurs — utiliser du YAML entre guillemets simples `'ligne1\nligne2'` ou `"ligne1\\nligne2"` (entre guillemets doubles) pour obtenir un `\n` Lua valide |
-| `assets[].linked` | string | `null` | Non | Nom d'un groupe à faire réapparaître en même temps que la ressource. ⚠️ Ce n'est **pas** ce qui déclare une escorte — voir [Escorter une ressource](#escorting-an-asset) |
+| `assets[].linked` | string | `null` | Non | Nom d'un groupe à faire réapparaître en même temps que la ressource. Un groupe listé ici qui porte une tâche `Escort` sert d'escorte quand aucun groupe ne suit la convention de nom — voir [Escorter une ressource](#escorting-an-asset) |
 | `assets[].jtac` | nombre | `null` | Non | Code laser : la ressource est un JTAC qui illumine automatiquement avec ce code (nécessite CTLD) |
 | `assets[].freq` | nombre | `null` | Non | Avec `jtac` : fréquence radio sur laquelle le JTAC parle, transmise à CTLD (MHz) |
 | `assets[].mod` | string | `null` | Non | Avec `jtac` : modulation radio du JTAC (`AM` ou `FM`) |
@@ -128,10 +128,9 @@ veafAssets.Assets = {
 
 ## Escorter une ressource {#escorting-an-asset}
 
-L'escorte d'une ressource est le groupe nommé **`<nom de la ressource> escort`**. Ce nom n'est pas
-décoratif : c'est ce qui permet au framework de retrouver l'escorte pour **réparer sa tâche
-`Escort`**, que DCS invalide chaque fois que le groupe escorté est recréé — réapparition
-(*Respawn*) comme téléportation (`_move tanker … teleport`).
+L'escorte d'une ressource est le groupe nommé **`<nom de la ressource> escort`**.
+Si la mission n'a aucun groupe de ce nom, c'est le premier groupe listé dans `linked` qui porte une tâche `Escort`.
+Ce n'est pas décoratif : c'est ce qui permet au framework de retrouver l'escorte pour **réparer sa tâche `Escort`**, que DCS invalide chaque fois que le groupe escorté est recréé — réapparition (*Respawn*) comme téléportation (`_move tanker … teleport`).
 
 Concrètement : configurez la tâche `Escort` sur **n'importe quel waypoint** de la route de l'escorte,
 dans l'éditeur de mission, comme d'habitude. Le reste est automatique.
@@ -155,14 +154,12 @@ l'autre :
 carburant est remplacée, exactement comme la ressource elle-même — et une escorte abattue revient
 aussi.
 
-> ⚠️ **`linked` n'est pas ce qui fait d'un groupe une escorte.** Les deux mécanismes restent déclarés
-> séparément : `linked` liste des groupes quelconques à faire réapparaître en même temps que la
-> ressource, alors que la convention de nom est ce qui identifie l'escorte. Une escorte n'a donc pas
-> besoin d'être listée dans `linked` : elle réapparaît de toute façon avec sa protégée, et sa tâche
-> est réparée. Les deux finissent par avoir le même effet sur l'escorte au moment de la réapparition,
-> mais c'est bien la convention de nom — et elle seule — qui permet de réparer la tâche `Escort`.
+> ⚠️ **Être listé dans `linked` ne suffit pas à faire d'un groupe une escorte.**
+> `linked` liste des groupes quelconques à faire réapparaître en même temps que la ressource.
+> Un groupe de `linked` n'est pris pour l'escorte que s'il porte une tâche `Escort`, et seulement quand aucun groupe `<nom de la ressource> escort` n'existe.
+> Une escorte qui suit la convention de nom n'a donc pas besoin d'être listée dans `linked` : elle réapparaît de toute façon avec sa protégée, et sa tâche est réparée.
 
-**Symptôme si le nom ne suit pas la convention** : l'escorte décolle avec sa protégée, tient un
+**Symptôme si l'escorte n'est pas retrouvée** (ni la convention de nom, ni un groupe `linked` avec une tâche `Escort`) : l'escorte décolle avec sa protégée, tient un
 moment, puis **part atterrir au bout d'une dizaine de minutes**. Ce n'est pas un abandon de l'IA :
 c'est une escorte dont la tâche pointe vers un groupe qui n'existe plus, qui suit donc sa route
 jusqu'au bout puis rentre.

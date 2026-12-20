@@ -1,4 +1,4 @@
-# veafAssets — Tankers, AWACS, and Carriers
+# veafAssets — Tankers, AWACS, and JTACs
 
 
 **Module ID:** `ASSETS` | **File:** `veafAssets.lua`
@@ -60,7 +60,7 @@ modules:
 | `assets[].name` | string | — | Yes | Internal identifier |
 | `assets[].description` | string | — | Yes | Label shown in the F10 menu |
 | `assets[].information` | string | — | No | Info text displayed to players — use single-quoted YAML `'line1\nline2'` or `"line1\\nline2"` (double-quoted) to get a `\n` Lua escape |
-| `assets[].linked` | string | `null` | No | Name of a group to respawn along with the asset. ⚠️ This is **not** what declares an escort — see [Escorting an asset](#escorting-an-asset) |
+| `assets[].linked` | string | `null` | No | Name of a group to respawn along with the asset. A group listed here that carries an `Escort` task serves as the escort when no group follows the naming convention — see [Escorting an asset](#escorting-an-asset) |
 | `assets[].jtac` | number | `null` | No | Laser code: the asset is a JTAC that automatically lases with this code (requires CTLD) |
 | `assets[].freq` | number | `null` | No | With `jtac`: the radio frequency the JTAC talks on, passed to CTLD (MHz) |
 | `assets[].mod` | string | `null` | No | With `jtac`: the JTAC's radio modulation (`AM` or `FM`) |
@@ -129,10 +129,9 @@ veafAssets.Assets = {
 
 ## Escorting an asset {#escorting-an-asset}
 
-An asset's escort is the group named **`<asset name> escort`**. That name is not decorative: it is
-what lets the framework find the escort in order to **repair its `Escort` task**, which DCS
-invalidates every time the escorted group is recreated — by a respawn as much as by a teleport
-(`_move tanker … teleport`).
+An asset's escort is the group named **`<asset name> escort`**.
+When the mission has no group of that name, it is the first group listed in `linked` that carries an `Escort` task.
+This is not decorative: it is what lets the framework find the escort in order to **repair its `Escort` task**, which DCS invalidates every time the escorted group is recreated — by a respawn as much as by a teleport (`_move tanker … teleport`).
 
 In practice: set the `Escort` task on **any waypoint** of the escort's route, in the Mission
 Editor, as you normally would. The rest is automatic.
@@ -155,14 +154,12 @@ Worth knowing: the escort that comes back is a **fresh** one. An escort that was
 low on fuel is replaced, exactly like the asset itself — and an escort that was shot down comes back
 too.
 
-> ⚠️ **`linked` is not what makes a group an escort.** The two mechanisms are still declared
-> separately: `linked` lists arbitrary groups to respawn along with the asset, while the naming
-> convention is what identifies the escort. So an escort need not be listed in `linked`: it comes
-> back with its charge anyway, and its task is repaired. The two end up having the same effect on the
-> escort at respawn time, but it is the naming convention — and only that — which allows the `Escort`
-> task to be repaired.
+> ⚠️ **Being listed in `linked` is not enough to make a group an escort.**
+> `linked` lists arbitrary groups to respawn along with the asset.
+> A `linked` group is taken for the escort only if it carries an `Escort` task, and only when no `<asset name> escort` group exists.
+> So an escort that follows the naming convention need not be listed in `linked`: it comes back with its charge anyway, and its task is repaired.
 
-**The symptom when the name does not follow the convention**: the escort takes off with its charge,
+**The symptom when the escort is not found** (neither the naming convention nor a `linked` group with an `Escort` task): the escort takes off with its charge,
 holds for a while, then **leaves to land after about ten minutes**. That is not the AI giving up: it
 is an escort whose task points at a group that no longer exists, so it flies out its route and goes
 home.

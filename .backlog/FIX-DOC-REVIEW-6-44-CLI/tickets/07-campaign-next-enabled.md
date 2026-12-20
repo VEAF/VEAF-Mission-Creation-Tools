@@ -1,6 +1,6 @@
 # 07 — `campaign next` writes `enabled`
 
-Status: ⬜ ready
+Status: ✅ done
 Type: fix
 Repository: `VEAF/VEAF-Mission-Creation-Tools`
 

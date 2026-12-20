@@ -29,4 +29,8 @@ def test_lang_en_on_a_french_machine_gives_english_shared_help() -> None:
     out = subprocess.run(
         [sys.executable, "-c", _PROBE], capture_output=True, text=True, encoding="utf-8", env=env, check=True
     ).stdout
-    assert json.loads(out.strip().splitlines()[-1]) == [english["help.readme"], english["help.verbose"], english["help.pause"]]
+    assert json.loads(out.strip().splitlines()[-1]) == [
+        english["help.readme"],
+        english["help.verbose"],
+        english["help.pause"],
+    ]

@@ -12,7 +12,6 @@ import re
 from pathlib import Path
 
 import pytest
-
 from veaf_tools.command_tree import COMMAND_GROUPS
 
 _REPO = Path(__file__).resolve().parents[3]
@@ -32,7 +31,9 @@ def _shipped_texts() -> list[tuple[str, str]]:
     return texts
 
 
-@pytest.mark.parametrize(("where", "text"), _shipped_texts(), ids=lambda v: v if isinstance(v, str) and len(v) < 80 else "")
+@pytest.mark.parametrize(
+    ("where", "text"), _shipped_texts(), ids=lambda v: v if isinstance(v, str) and len(v) < 80 else ""
+)
 def test_no_flat_command_name(where: str, text: str) -> None:
     assert _FLAT_RX.findall(text) == [], where
 

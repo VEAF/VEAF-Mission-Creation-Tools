@@ -827,7 +827,9 @@ class OtherMissionConverter:
         else:
             if dest.exists() and backup:
                 shutil.copy2(dest, dest.with_name("mission.yaml.bak"))
-            dest.write_text(build_scaffold_yaml(loaders, strip_triggers, profile, mission_name=mission_name), encoding="utf-8")
+            dest.write_text(
+                build_scaffold_yaml(loaders, strip_triggers, profile, mission_name=mission_name), encoding="utf-8"
+            )
             report.mission_yaml_generated = True
             report.mission_yaml_path = dest
             report.actions.append(

@@ -12,9 +12,7 @@ Configure des pistes en herbe non préparées pour les missions DCS. Fournit des
 
 ## Activation
 
-```lua
-veafGrass.initialize()
-```
+Rien à appeler : le module est actif par défaut, et VEAF appelle `veafGrass.initialize()` au chargement de la mission.
 
 `veafGrass.initialize()` programme `veafGrass.buildFarpsUnits` quelques secondes après le démarrage de la mission (le temps que les autres modules soient chargés) et enregistre un gestionnaire d'événement d'apparition (*birth*). Il n'y a **pas de classe builder** : tout est piloté par les noms donnés aux objets dans l'éditeur de mission DCS.
 
@@ -25,7 +23,7 @@ veafGrass.initialize()
 Au démarrage, le module parcourt toutes les unités de la mission et agit selon leur nom :
 
 - Les objets statiques dont le **nom contient `GRASS_RUNWAY`** (insensible à la casse) servent d'origine à une piste en herbe.
-- Les unités de type FARP (`FARP`, `FARP_SINGLE_01`, `Invisible FARP`, `FARP_T`, `SINGLE_HELIPAD`) dont le **nom d'unité commence par `FARP ` (FARP suivi d'une espace)** reçoivent un décor de FARP.
+- Les unités de type FARP (`FARP`, `FARP_SINGLE_01`, `Invisible FARP`, `FARP_T`, `SINGLE_HELIPAD`) dont le **nom d'unité commence par `FARP ` (FARP suivi d'une espace, casse indifférente)** reçoivent un décor de FARP.
 
 ---
 
@@ -35,7 +33,7 @@ Pour créer une piste en herbe :
 
 1. Placez un objet statique dans l'éditeur de mission DCS, à l'extrémité droite de la future piste, orienté dans l'axe de la piste.
 2. Nommez-le de façon à ce que son nom **contienne `GRASS_RUNWAY`** (par exemple `GRASS_RUNWAY_WHISKEY`).
-3. Appelez `veafGrass.initialize()` au niveau du module.
+3. Lancez la mission : le module construit la piste quelques secondes après le démarrage.
 
 Au démarrage, `veafGrass.buildGrassRunway(grassRunwayUnit, hiddenOnMFD)` construit le décor de la piste (rangées de plots de chaque côté, tour) à partir de la position et du cap de cet objet.
 
@@ -47,13 +45,13 @@ Pour habiller un FARP :
 
 1. Placez une unité de type FARP (`FARP`, `FARP_SINGLE_01`, `Invisible FARP`, `FARP_T` ou `SINGLE_HELIPAD`).
 2. Nommez l'**unité** en la faisant commencer par `FARP ` (par exemple `FARP Whiskey`).
-3. Appelez `veafGrass.initialize()`.
+3. Lancez la mission : le module habille le FARP quelques secondes après le démarrage.
 
 Au démarrage, `veafGrass.buildFarpsUnits(hiddenOnMFD)` ajoute un décor de FARP autour de chaque unité reconnue (via `veafGrass.buildFarpUnits`).
 
 ### Où le décor est posé {#farp-layout}
 
-Le décor (tentes, dépôts, escorte) est placé à distance fixe du FARP, dans la direction de son cap. Depuis la 6.15.11, **si l'emplacement prévu est déjà occupé par une unité ou un objet statique, le module tourne autour du FARP jusqu'à trouver du terrain libre** — il garde la distance et change la direction, pour que l'escorte reste près du FARP qu'elle sert.
+Le décor (tentes, dépôts, escorte) est placé à distance fixe du FARP, dans la direction de son cap. Depuis la 6.15.11, **si l'emplacement prévu est déjà occupé par une unité ou un objet statique, le module tourne autour du FARP jusqu'à trouver du terrain libre** — il change d'abord de direction en gardant la distance, puis s'éloigne jusqu'au double de cette distance, pour que l'escorte reste près du FARP qu'elle sert.
 
 C'est le cas courant plus qu'un cas limite : on pose un FARP statique dans la mission (c'est lui qui autorise l'apparition sur ce FARP une fois la zone prise), puis on lance `-farp` par-dessus. Avant, l'escorte s'installait sur les plateformes, assez près pour qu'un hélicoptère qui atterrit y trouve un camion.
 

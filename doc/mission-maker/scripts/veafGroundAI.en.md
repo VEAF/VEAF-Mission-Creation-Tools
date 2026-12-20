@@ -242,6 +242,8 @@ The mission also needs `os`: a `MissionScripting.lua` that removes it, as DCS's 
 | `-arty1`, `-arty2`, `-arty3` | Spawns a battery **and** attaches its autopilot, named `arty-1`, `arty-2`, `arty-3` |
 | `-arty1_aim`, `-arty2_aim`, `-arty3_aim` | Ranging order to the matching battery (spread 15 to 30 m) |
 | `-arty1_fire`, `-arty2_fire`, `-arty3_fire` | Fire-for-effect order to the matching battery (40 to 80 shells, spread 50 to 150 m) |
+| `-arty1_stop`, `-arty2_stop`, `-arty3_stop` | Stops the battery's autopilot (`_gc arty-1, stop`) |
+| `-arty1_start`, `-arty2_start`, `-arty3_start` | Restarts it (`_gc arty-1, start`) |
 
 Those firing aliases **deliberately end on the verb `aim` or `fire`, with no value**: you type the coordinates right after, and they become the verb's value.
 Their shells and spread replace the defaults of the [three orders](#order-syntax).

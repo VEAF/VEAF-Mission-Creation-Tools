@@ -12,9 +12,7 @@ Configures unprepared grass airstrips for use in DCS missions. Provides position
 
 ## Enable
 
-```lua
-veafGrass.initialize()
-```
+Nothing to call: the module is on by default, and VEAF calls `veafGrass.initialize()` when the mission loads.
 
 `veafGrass.initialize()` schedules `veafGrass.buildFarpsUnits` a few seconds after mission start (to let the other modules load) and registers a birth event handler. There is **no builder class**: everything is driven by the names you give to objects in the DCS Mission Editor.
 
@@ -25,7 +23,7 @@ veafGrass.initialize()
 At startup the module scans every unit in the mission and acts based on its name:
 
 - Static objects whose **name contains `GRASS_RUNWAY`** (case-insensitive) are used as the origin of a grass strip.
-- FARP-type units (`FARP`, `FARP_SINGLE_01`, `Invisible FARP`, `FARP_T`, `SINGLE_HELIPAD`) whose **unit name starts with `FARP ` (FARP followed by a space)** receive FARP scenery.
+- FARP-type units (`FARP`, `FARP_SINGLE_01`, `Invisible FARP`, `FARP_T`, `SINGLE_HELIPAD`) whose **unit name starts with `FARP ` (FARP followed by a space, any case)** receive FARP scenery.
 
 ---
 
@@ -35,7 +33,7 @@ To create a grass runway:
 
 1. Place a static object in the DCS Mission Editor at the right-hand end of the future strip, pointing down the runway axis.
 2. Name it so that its name **contains `GRASS_RUNWAY`** (for example `GRASS_RUNWAY_WHISKEY`).
-3. Call `veafGrass.initialize()` at the module level.
+3. Start the mission: the module builds the runway a few seconds after mission start.
 
 At startup, `veafGrass.buildGrassRunway(grassRunwayUnit, hiddenOnMFD)` builds the strip scenery (rows of plots on each side, a tower) from that object's position and heading.
 
@@ -47,13 +45,13 @@ To dress up a FARP:
 
 1. Place a FARP-type unit (`FARP`, `FARP_SINGLE_01`, `Invisible FARP`, `FARP_T` or `SINGLE_HELIPAD`).
 2. Name the **unit** so that it starts with `FARP ` (for example `FARP Whiskey`).
-3. Call `veafGrass.initialize()`.
+3. Start the mission: the module dresses the FARP a few seconds after mission start.
 
 At startup, `veafGrass.buildFarpsUnits(hiddenOnMFD)` adds FARP scenery around each recognised unit (via `veafGrass.buildFarpUnits`).
 
 ### Where the props are placed {#farp-layout}
 
-The props (tents, depots, escort) are placed at a fixed distance from the FARP, along its heading. Since 6.15.11, **if that spot is already taken by a unit or a static object, the module walks around the FARP until it finds clear ground** — keeping the distance and changing the bearing, so the escort stays near the FARP it serves.
+The props (tents, depots, escort) are placed at a fixed distance from the FARP, along its heading. Since 6.15.11, **if that spot is already taken by a unit or a static object, the module walks around the FARP until it finds clear ground** — first changing the bearing at the same distance, then moving out to twice that distance, so the escort stays near the FARP it serves.
 
 This is the common case rather than an edge one: you place a static FARP in the mission (that is what unlocks spawning on it once the zone is captured), then run `-farp` on top of it. Before, the escort came down on its pads — close enough that a helicopter landing there met a truck.
 

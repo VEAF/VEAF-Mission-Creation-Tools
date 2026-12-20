@@ -1,6 +1,6 @@
 # 09 — `addDefaultObjectives` is empty
 
-Status: ⬜ ready
+Status: ✅ done
 Type: fix
 Repository: `VEAF/VEAF-Mission-Creation-Tools`
 

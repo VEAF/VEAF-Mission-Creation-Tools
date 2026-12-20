@@ -166,6 +166,8 @@ function veafSpawn.spawnFob(spawnSpot, radius, name, country, fobtype, side, hdg
   local _country = country or "usa"
   local _fobtype = fobtype or "" -- only a single FOB type in CTLD, yet
   local _hdg = hdg or 0
+  -- `spacing` multiplies the distances between the outpost, its watchtower and its beacon
+  local _spacing = (spacing and spacing > 0) and spacing or 1
 
   -- Deliberately NOT using veaf.findSpawnPoint here: a FOB goes exactly where the user pointed
   -- (David, 2026-08-27) — same rule as the FARP above. The watchtower below is offset from this
@@ -193,8 +195,9 @@ function veafSpawn.spawnFob(spawnSpot, radius, name, country, fobtype, side, hdg
     x = _spawnPosition.x,
     name = _fobName,
     canCargo = false,
-    heading = math.rad(hdg),
+    heading = math.rad(_hdg),
     country = _country,
+    hiddenOnMFD = hiddenOnMFD,
   }
   veaf.addStatic(_outpost)
   local _fob = StaticObject.getByName(_outpost["name"])
@@ -202,13 +205,14 @@ function veafSpawn.spawnFob(spawnSpot, radius, name, country, fobtype, side, hdg
   local _tower = {
     type = "house2arm",
     rate = 100,
-    y = _outpost.y + TOWER_DISTANCE * math.sin(math.rad(_hdg)),
-    x = _outpost.x + TOWER_DISTANCE * math.cos(math.rad(_hdg)),
+    y = _outpost.y + TOWER_DISTANCE * _spacing * math.sin(math.rad(_hdg)),
+    x = _outpost.x + TOWER_DISTANCE * _spacing * math.cos(math.rad(_hdg)),
     name = _fobName .. " Watchtower #002",
     category = "Fortifications",
     canCargo = false,
     heading = math.rad(_hdg),
     country = _country,
+    hiddenOnMFD = hiddenOnMFD,
   }
   veaf.addStatic(_tower)
 
@@ -225,8 +229,8 @@ function veafSpawn.spawnFob(spawnSpot, radius, name, country, fobtype, side, hdg
     -- spawn a beacon. Its name is CTLD's to allocate now — the "FOB Beacon #N" counter
     -- VEAF kept was a second numbering next to the manager's own.
     local _beaconPoint = {
-      z = _tower.y + BEACON_DISTANCE * math.sin(math.rad(_hdg)),
-      x = _tower.x + BEACON_DISTANCE * math.cos(math.rad(_hdg)),
+      z = _tower.y + BEACON_DISTANCE * _spacing * math.sin(math.rad(_hdg)),
+      x = _tower.x + BEACON_DISTANCE * _spacing * math.cos(math.rad(_hdg)),
       y = _spawnPosition.y,
     }
     local _beacon = CTLDBeaconManager.getInstance():createAtPoint(_beaconPoint, _side, _country, { isFOB = true })
@@ -236,7 +240,9 @@ function veafSpawn.spawnFob(spawnSpot, radius, name, country, fobtype, side, hdg
       veaf.loggers.get(veafSpawn.Id):trace("_namedPoint.tacan=%s", veaf.lp(_namedPoint.tacan))
     end
   end
-  trigger.action.outTextForCoalition(_side, veaf.t("spawn.fob_built", _fobName), 10)
+  if not silent then
+    trigger.action.outTextForCoalition(_side, veaf.t("spawn.fob_built", _fobName), 10)
+  end
 
   _namedPoint.tower = "No Control"
 
@@ -422,6 +428,7 @@ end
 
 --- Spawns a dynamic infantry group
 function veafSpawn.spawnInfantryGroup(spawnSpot, radius, czName, country, side, heading, spacing, defense, armor, size, silent, hiddenOnMFD)
+  country = veafSpawn.defaultCountry(country, side)
   veaf.loggers.get(veafSpawn.Id):debug(
     "spawnInfantryGroup(czName=%s, country=%s, side=%s, heading=%s, spacing=%s, defense=%s, armor=%s, size=%s, silent=%s, hiddenOnMFD=%s)",
     czName,
@@ -476,6 +483,7 @@ function veafSpawn.spawnArmoredPlatoon(
   hasDest,
   hiddenOnMFD
 )
+  country = veafSpawn.defaultCountry(country, side)
   veaf.loggers.get(veafSpawn.Id):debug(
     "spawnArmoredPlatoon(czName=%s, country=%s, side=%s, heading=%s, spacing=%s, defense=%s, armor=%s, size=%s, silent=%s, hiddenOnMFD=%s)",
     czName,
@@ -533,6 +541,7 @@ function veafSpawn.spawnAirDefenseBattery(
   hiddenOnMFD,
   longRange
 )
+  country = veafSpawn.defaultCountry(country, side)
   veaf.loggers.get(veafSpawn.Id):debug(
     "spawnAirDefenseBattery(czName=%s, country=%s, side=%s, heading=%s, spacing=%s, defense=%s, silent=%s, hiddenOnMFD=%s)",
     czName,
@@ -592,6 +601,7 @@ function veafSpawn.spawnTransportCompany(
   hasDest,
   hiddenOnMFD
 )
+  country = veafSpawn.defaultCountry(country, side)
   veaf.loggers.get(veafSpawn.Id):debug(
     "spawnTransportCompany(czName=%s, country=%s, side=%s, heading=%s, spacing=%s, defense=%s, size=%s, silent=%s, hiddenOnMFD=%s)",
     czName,
@@ -647,6 +657,7 @@ function veafSpawn.spawnFullCombatGroup(
   silent,
   hiddenOnMFD
 )
+  country = veafSpawn.defaultCountry(country, side)
   veaf.loggers.get(veafSpawn.Id):debug(
     "spawnFullCombatGroup(czName=%s, country=%s, side=%s, heading=%s, spacing=%s, defense=%s, armor=%s, size=%s, silent=%s, hiddenOnMFD=%s)",
     czName,
@@ -710,6 +721,7 @@ function veafSpawn.spawnConvoy(
   itinerary,
   armorTypes
 )
+  country = veafSpawn.defaultCountry(country, side)
   veaf.loggers.get(veafSpawn.Id):debug(
     "spawnConvoy(czName=[%s], spawnSpot=[%s], name=[%s], radius=[%s], country=[%s], side=[%s], speed=[%s], patrol=[%s], offroad=[%s], destination=[%s], defense=[%s], size=[%s], armor=[%s], silent=[%s], hiddenOnMFD=[%s], itinerary=[%s])",
     czName,

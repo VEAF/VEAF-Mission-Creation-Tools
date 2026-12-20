@@ -425,8 +425,13 @@ function TestSecrev2CarrierRemoteDuration:setUp()
   self._savedStart = veafCarrierOperations.startCarrierOperations
   self._savedCarriers = veafCarrierOperations.carriers
   self.started = {}
+  -- unpacked exactly as the real function does (`{ {groupName, duration}, userUnitName }`): a stub reading
+  -- `parameters[2]` hid that the remote command passed `{ carrier, duration }`, and the duration arrived as
+  -- `userUnitName` (FIX-DOC-REVIEW-6-44-LUA ticket 04)
   veafCarrierOperations.startCarrierOperations = function(parameters)
-    table.insert(self.started, { carrier = parameters[1], duration = parameters[2] })
+    local carrierInfo = veaf.safeUnpack(parameters)
+    local groupName, duration = veaf.safeUnpack(carrierInfo)
+    table.insert(self.started, { carrier = groupName, duration = duration })
   end
   veafCarrierOperations.carriers = { ["Stennis"] = {} }
 end

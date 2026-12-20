@@ -1,6 +1,6 @@
 # 02 — `Objective:copy()` keeps the victory message
 
-Status: ⬜ ready
+Status: ✅ done
 Type: fix
 Repository: `VEAF/VEAF-Mission-Creation-Tools`
 

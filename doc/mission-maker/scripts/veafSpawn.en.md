@@ -66,7 +66,7 @@ An **airplane** cannot be spawned this way (the command refuses it): use a CAP p
 - `hdg` — heading (degrees)
 - `alt` — altitude (feet); for a helicopter, the height of its task
 - `side` — coalition override
-- `country` — country override
+- `country` — country override; a written `side` wins over a country of the other side, such as an alias's
 
 `skill`, `spacing` and `immortal` are accepted by the marker but ignored by `_spawn unit`.
 

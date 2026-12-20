@@ -124,11 +124,10 @@ A full SA-11 battery spawns at the unit's editor position. The alias already car
 ### Artillery in a defensive position
 
 ```
-#veafInterpreter["-arty, country RUSSIA, spacing 2"]
+#veafInterpreter["-arty, side red, spacing 2"]
 ```
 
-The `-arty` alias sets the country `USA`: `side red` does not change its side, the country decides it.
-Write a country of the side you want, here `country RUSSIA`.
+The `-arty` alias sets the country `USA`, but a written `side` wins: the battery is red, under a red country of the mission.
 
 ---
 

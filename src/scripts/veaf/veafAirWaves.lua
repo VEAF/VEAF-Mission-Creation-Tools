@@ -1511,7 +1511,11 @@ end
 
 -- enter WAITING_FOR_NEXTWAVE: set inter-wave timer and notify players
 function AirWaveZone._onEnterWaitForNextWave(self)
-  if not self.delayBeforeNextWave then
+  if self.currentWaveIndex == 0 then
+    -- the first wave has already waited `delay_before_activation`; it used to wait `delay_between_waves` on top
+    -- (FIX-DOC-REVIEW-6-44-LUA ticket 11, David 2026-12-20: an error)
+    self.delayBeforeNextWave = 0
+  elseif not self.delayBeforeNextWave then
     self.delayBeforeNextWave = self.delayBetweenWaves
   end
   self.timeOfNextWave = timer.getTime() + self.delayBeforeNextWave

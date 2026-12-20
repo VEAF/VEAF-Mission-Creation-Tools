@@ -79,6 +79,7 @@ Options :
 | `armor` | 0–5 | 1 | Niveau de blindage (0=infanterie, 5=MBT lourd) — voir [ce que contient un palier](#armour-tiers) |
 | `spacing` | 1–5 | 1 | Espacement entre les unités du groupe ; les sections sont semées dans un cercle de `(size + spacing) × 350` m |
 | `side` | blue/red | *(coalition opposée à celle du marqueur)* | Coalition des cibles |
+| `country` | nom de pays | *(un pays du camp des cibles)* | Pays des cibles ; sans `side`, il donne aussi leur camp |
 | `disperse` | secondes | — | Les cibles se dispersent quand elles sont attaquées ; un `disperse` sans valeur = 15 secondes |
 | `password` | texte | — | Mot de passe de sécurité (voir [veafSecurity](veafSecurity.md)) |
 

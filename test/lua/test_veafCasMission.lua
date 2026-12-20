@@ -955,6 +955,17 @@ function TestVeafCasSpawnedGroups:test_a_refused_mission_hands_over_nothing()
   luaunit.assertEquals(groups, {}, "the mission already running is not this marker's")
 end
 
+--- FIX-DOC-REVIEW-6-44-LUA ticket 07: `country` was read from the options but never parsed, so `_cas, country X`
+--- was refused as an unknown parameter; it now picks the targets' side and country.
+function TestVeafCasSpawnedGroups:test_a_country_gives_the_targets_side_and_country()
+  local asked = nil
+  veafCasMission.generateCasMission = function(_, _, _, _, _, _, side, country)
+    asked = { side = side, country = country }
+  end
+  veafCasMission.executeCommand({ x = 0, y = 0, z = 0 }, "_cas, country russia", coalition.side.BLUE, nil, true, {})
+  luaunit.assertEquals(asked, { side = coalition.side.RED, country = "RUSSIA" })
+end
+
 -- FEAT-CAMPAIGN-AIR-DEFENCE-VARIETY 02: the medium-range batteries a zone's `medium_range_sam` draws, by side and era
 TestVeafCasMissionMediumRange = {}
 

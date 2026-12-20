@@ -426,7 +426,7 @@ TestVeafCombatMissionObjectiveCopy = {}
 
 function TestVeafCombatMissionObjectiveCopy:setUp()
   self.obj = VeafCombatMissionObjective:new()
-  self.obj:setName("orig"):setDescription("Desc"):setParameters({ k = "v" })
+  self.obj:setName("orig"):setDescription("Desc"):setMessage("Won with %d kills"):setParameters({ k = "v" })
   local fn = function()
     return VeafCombatMissionObjective.SUCCESS
   end
@@ -444,6 +444,11 @@ end
 
 function TestVeafCombatMissionObjectiveCopy:test_copy_preserves_description()
   luaunit.assertEquals(self.copy:getDescription(), "Desc")
+end
+
+-- FIX-DOC-REVIEW-6-44-LUA ticket 02: every variant of `addCapMission` is a copy, and lost its victory message
+function TestVeafCombatMissionObjectiveCopy:test_copy_preserves_message()
+  luaunit.assertEquals(self.copy:getMessage(), "Won with %d kills")
 end
 
 function TestVeafCombatMissionObjectiveCopy:test_copy_preserves_onCheck()
@@ -467,6 +472,17 @@ function TestVeafCombatMissionObjectiveBehavior:setUp()
       return "FakeMission"
     end,
   }
+end
+
+-- FIX-DOC-REVIEW-6-44-LUA ticket 03: a setter called before `setName` raised in its trace line
+function TestVeafCombatMissionObjectiveBehavior:test_setters_work_before_setName()
+  local fn = function() end
+  local obj = VeafCombatMissionObjective:new():setOnCheck(fn):setOnStartup(fn)
+  luaunit.assertEquals(obj:getOnCheck(), fn)
+  luaunit.assertEquals(obj:getOnStartup(), fn)
+  luaunit.assertNotNil(VeafCombatMissionObjective:new():configureAsTimedObjective(60):getOnCheck())
+  luaunit.assertNotNil(VeafCombatMissionObjective:new():configureAsKillEnemiesObjective(1):getOnCheck())
+  luaunit.assertNotNil(VeafCombatMissionObjective:new():configureAsPreventDestructionOfSceneryObjectsInZone({}, {}):getOnCheck())
 end
 
 function TestVeafCombatMissionObjectiveBehavior:test_onCheck_without_function_returns_NOTHING()
@@ -804,9 +820,10 @@ function TestVeafCombatMissionBehavior:test_getInformation_inactive_with_objecti
   luaunit.assertTrue(info:find("Kill all tanks") ~= nil)
 end
 
-function TestVeafCombatMissionBehavior:test_addDefaultObjectives_returns_self()
-  local result = self.mission:addDefaultObjectives()
-  luaunit.assertEquals(result, self.mission)
+-- FIX-DOC-REVIEW-6-44-LUA ticket 09: the empty `addDefaultObjectives` is gone; a mission without objectives
+-- still initializes and runs until it is stopped
+function TestVeafCombatMissionBehavior:test_addDefaultObjectives_is_removed()
+  luaunit.assertNil(VeafCombatMission.addDefaultObjectives)
 end
 
 function TestVeafCombatMissionBehavior:test_unscheduleWatchdogFunction_nil_safe()

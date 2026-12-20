@@ -2368,8 +2368,8 @@ Spawne une unité individuelle.
 - `radius` (number) — Rayon de dispersion (mètres)
 - `name` (string) — Nom de type d'unité (type DCS ou alias) ; un avion ne spawne qu'en statique (`static = true`), un hélicoptère normalement
 - `czName` (string, optionnel) — Nom de zone de combat
-- `country` (string) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; un nombre échoue, et sans pays l'unité n'est pas créée
-- `alt` (number) — Altitude en mètres, `0` au sol ; obligatoire (nil lève une erreur) ; un hélicoptère part du sol et s'en sert pour sa mission
+- `country` (string, optionnel) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; un nombre échoue ; sans lui, un pays du camp rouge
+- `alt` (number, optionnel) — Altitude en mètres, `0` (la valeur par défaut) au sol ; un hélicoptère part du sol et s'en sert pour sa mission
 - `hdg` (number, optionnel) — Cap (degrés)
 - `unitName` (string, optionnel) — Nom d'unité forcé (remplacé par le nom du rôle pour un JTAC ou un TACAN)
 - `role` (string, optionnel) — `"jtac"` (désigne au laser avec `code`) ou `"tacan"` (balise TACAN)
@@ -2408,8 +2408,8 @@ Spawne un groupe prédéfini.
 - `radius` (number) — Rayon de dispersion
 - `name` (string) — Alias de groupe du catalogue d'unités VEAF (`veaf-units.yaml`), `"sa6"` par exemple
 - `czName` (string, optionnel) — Zone de combat
-- `country` (string) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, rien n'est spawné
-- `alt` (number) — Altitude en mètres, `0` au sol ; obligatoire (nil lève une erreur)
+- `country` (string, optionnel) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, un pays du camp rouge
+- `alt` (number, optionnel) — Altitude en mètres, `0` (la valeur par défaut) au sol
 - `hdg` (number, optionnel) — Cap
 - `spacing` (number, optionnel) — Espacement des unités
 - `groupName` (string, optionnel) — Nom de groupe forcé
@@ -2437,7 +2437,7 @@ Spawne un groupe d'infanterie avec paramètres.
 - `spawnSpot` (vec3) — Position de spawn
 - `radius` (number) — Rayon de dispersion
 - `czName` (string, optionnel) — Zone de combat
-- `country` (string) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, rien n'est spawné
+- `country` (string, optionnel) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, un pays du camp donné par `side`
 - `side` (coalition) — Coalition
 - `heading` (number, optionnel) — Cap de formation
 - `spacing` (number) — Espacement des unités (mètres)
@@ -2512,7 +2512,7 @@ Spawne un convoi de véhicules avec waypoints.
 - `name` (string) — Nom du convoi
 - `czName` (string, optionnel) — Zone de combat
 - `radius` (number) — Dispersion
-- `country` (string) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, rien n'est spawné
+- `country` (string, optionnel) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, un pays du camp donné par `side`
 - `side` (coalition) — Coalition
 - `heading` (number, optionnel) — Cap initial
 - `spacing` (number) — Espacement entre véhicules
@@ -2579,7 +2579,7 @@ Spawne un vol CAP avec orbite de patrouille.
 - `spawnSpot` (vec3) — Position de spawn
 - `radius` (number) — Dispersion en mètres (5000 par défaut)
 - `name` (string) — Motif Lua cherché dans les noms des groupes templates `veafSpawn-` de la mission (son camp d'abord) ; une correspondance est tirée au hasard
-- `country` (string) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, rien n'est spawné
+- `country` (string, optionnel) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, un pays du camp rouge
 - `altitude` (number) — Altitude de patrouille (pieds, 27000 par défaut)
 - `altitudeDelta` (number, optionnel) — Variation aléatoire d'altitude (pieds, 2000 par défaut)
 - `hdg` (number) — Cap de l'orbite
@@ -2614,7 +2614,7 @@ Spawne un contrôleur aérien avancé en vol (AFAC).
 
 - `spawnSpot` (vec3) — Position de spawn
 - `name` (string) — Motif Lua cherché dans les groupes templates `veafSpawn-` de la mission, comme pour la CAP (`"mq-9"` par marqueur)
-- `country` (string) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, rien n'est spawné
+- `country` (string, optionnel) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, un pays du camp rouge
 - `altitude` (number) — Altitude d'orbite (pieds) ; 8000 ou moins devient 15000
 - `speed` (number) — Vitesse (nœuds, 150 par défaut)
 - `hdg` (number) — Cap d'orbite
@@ -2673,7 +2673,7 @@ Spawne un cargo CTLD.
 - `spawnSpot` (vec3) — Position de spawn
 - `radius` (number) — Dispersion
 - `cargoType` (string) — Type de cargo : "container", "barrels", "ammo", "fueltank"
-- `country` (string) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, le cargo n'est pas créé
+- `country` (string, optionnel) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, un pays du camp rouge
 - `weightBias` (number, optionnel) — Préférence de poids, de 0 (le plus léger) à 6 (le plus lourd) ; défaut 2
 - `cargoSmoke` (boolean) — Ajouter un marqueur fumée
 - `unitName` (string, optionnel) — Nom du cargo
@@ -2730,7 +2730,7 @@ veafSpawn.spawnFarp(pos, 0, "FARP Alpha", "USA", "invisible", coalition.side.BLU
 
 Spawne une base d'opérations avancée (FOB).
 
-**Paramètres :** Similaires au FARP
+**Paramètres :** Similaires au FARP ; `spacing` multiplie les 20 m entre l'avant-poste et sa tour de guet (1 par défaut), `silent` coupe le message à la coalition, `hiddenOnMFD` cache l'avant-poste et la tour des MFD
 
 **Retourne :** `string|nil` — Nom du FOB (avec un suffixe unique ` #N`), ou nil quand CTLD n'est pas disponible
 
@@ -2802,7 +2802,7 @@ Crée un schéma d'éclairement par fusées éclairantes.
 - `power` (number) — Puissance de la fusée
 - `height` (number, optionnel) — Altitude AGL (mètres, 500 par défaut)
 - `heading` (number, optionnel) — Cap de la ligne
-- `distance` (number, optionnel) — Longueur totale de la ligne (milles nautiques), répartie entre les étapes
+- `distance` (number, optionnel) — Longueur totale de la ligne (milles nautiques), répartie entre les étapes ; avec une seule étape, les fusées restent au-dessus du point
 - `speed` (number, optionnel) — Vitesse (nœuds), utilisée seulement sans `distance`
 
 **Retourne :** Rien
@@ -3291,7 +3291,6 @@ obj:configureAsPreventDestructionOfSceneryObjectsInZone(zones, objects)
 ```
 
 **Exemple :**
-Appelez `setName` en premier : les autres setters écrivent le nom dans le log et lèvent une erreur tant qu'il vaut nil.
 Le premier objectif qui retourne `SUCCESS` ou `FAILED` termine toute la mission.
 
 ```lua
@@ -3354,7 +3353,6 @@ mission:addObjective(objective)
 mission:getObjectives()
 mission:addElement(value)
 mission:addSpawnedGroup(group)
-mission:addDefaultObjectives()       -- ne fait rien pour l'instant
 mission:getRemainingEnemies(whatsInAKill)
 mission:getInformation()
 mission:initialize()
@@ -3678,7 +3676,7 @@ Analyse le texte d'un marqueur CAS.
 
 Mots-clés du marqueur : `size`, `defense`, `armor`, `spacing`, `side`, `disperse`, `password`.
 
-##### `veafCasMission.generateCasMission(spawnSpot, size, defense, armor, spacing, disperseOnAttack, side)`
+##### `veafCasMission.generateCasMission(spawnSpot, size, defense, armor, spacing, disperseOnAttack, side, country)`
 
 Génère une mission CAS complète.
 
@@ -3691,6 +3689,7 @@ Génère une mission CAS complète.
 - `spacing` (number) — Facteur d'espacement, de 1 à 5
 - `disperseOnAttack` (false|number) — false, ou délai en secondes avant dispersion
 - `side` (coalition) — Coalition
+- `country` (string, optionnel) — Pays des cibles ; sans lui, un pays du camp donné par `side`
 
 **Retourne :** Rien
 
@@ -4019,7 +4018,7 @@ Exécute depuis l'API distante (module nommé `carrier`).
 
 **Paramètres :**
 
-- `parameters` (table) — `{ pilot, pilotName, unitName, command }`, positionnels ; `command` vaut `list`, `start <porte-avions> [minutes]`, `stop <porte-avions>` ou `atc <porte-avions>` ; dans cette version, `start` passe ses arguments à `startCarrierOperations` sous la mauvaise forme et échoue sur une erreur
+- `parameters` (table) — `{ pilot, pilotName, unitName, command }`, positionnels ; `command` vaut `list`, `start <porte-avions> [minutes]`, `stop <porte-avions>` ou `atc <porte-avions>` ; `start` sans minutes lance les opérations aériennes pour 45 minutes
 
 **Retourne :** `boolean` — True si la commande a été comprise
 

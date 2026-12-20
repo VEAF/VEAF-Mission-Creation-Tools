@@ -80,6 +80,7 @@ Options:
 | `armor` | 0–5 | 1 | Armour level (0=infantry, 5=heavy MBT) — see [what a tier holds](#armour-tiers) |
 | `spacing` | 1–5 | 1 | Spacing between the group's units; the sections are scattered in a circle of `(size + spacing) × 350` m |
 | `side` | blue/red | *(the coalition opposed to the marker's)* | Coalition of targets |
+| `country` | country name | *(a country of the targets' side)* | Country of the targets; without `side`, it also gives their side |
 | `disperse` | seconds | — | Targets disperse when attacked; a bare `disperse` = 15 seconds |
 | `password` | text | — | Security password (see [veafSecurity](veafSecurity.en.md)) |
 

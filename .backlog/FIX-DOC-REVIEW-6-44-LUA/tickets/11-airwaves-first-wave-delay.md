@@ -1,6 +1,6 @@
 # 11 — AirWaves: the first wave's delay
 
-Status: ⬜ ready
+Status: ✅ done
 Type: fix
 Repository: `VEAF/VEAF-Mission-Creation-Tools`
 

@@ -109,7 +109,8 @@ function veafSpawn.spawnIlluminationFlare(spawnSpot, radius, steps, power, heigh
   local sinHeading
   local stepDistance
   if heading then
-    if distance then
+    -- one step has no walk: `distance / (steps - 1)` would divide by zero and place every flare at NaN
+    if distance and steps > 1 then
       distance = distance * 1852 -- meters
       stepDistance = distance / (steps - 1)
     elseif speed then

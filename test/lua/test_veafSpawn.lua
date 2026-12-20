@@ -456,6 +456,24 @@ function TestVeafSpawnEffects:test_spawnIlluminationFlare_heading_distance()
   luaunit.assertTrue(true)
 end
 
+--- FIX-DOC-REVIEW-6-44-LUA ticket 06: one step and a distance divided by `steps - 1 = 0`, and every flare was
+--- placed at NaN. One step has no walk: the flares are over the spot.
+function TestVeafSpawnEffects:test_spawnIlluminationFlare_one_step_with_a_distance_stays_over_the_spot()
+  local spots = {}
+  local saved = veaf.scheduleFunction
+  veaf.scheduleFunction = function(fn, args)
+    if fn == trigger.action.illuminationBomb then
+      table.insert(spots, args[1])
+    end
+  end
+  veafSpawn.spawnIlluminationFlare({ x = 1000, y = 0, z = 2000 }, 0, 1, 10, 500, 45, 5)
+  veaf.scheduleFunction = saved
+  luaunit.assertTrue(#spots > 0)
+  for _, spot in ipairs(spots) do
+    luaunit.assertEquals({ spot.x, spot.z }, { 1000, 2000 })
+  end
+end
+
 function TestVeafSpawnEffects:test_spawnIlluminationFlare_heading_speed()
   veafSpawn.spawnIlluminationFlare({ x = 0, y = 0, z = 0 }, 0, 2, 10, 500, 90, nil, 200)
   luaunit.assertTrue(true)
@@ -789,6 +807,28 @@ function TestVeafSpawnCore:test_a_scripted_spawn_is_neither_gated_nor_paid()
   luaunit.assertEquals(calls.paid, {})
 end
 
+--- FIX-DOC-REVIEW-6-44-LUA ticket 01: a written `side` wins over a country of the other side, the one an
+--- alias such as `-arty` (`country USA`) carries; `-arty, side red` used to spawn a blue battery.
+function TestVeafSpawnCore:_spawnedOptions(command)
+  local seen = nil
+  veafSpawn.registerCommandHandler("unit", "OPEN", function(_, options)
+    seen = { side = options.side, country = options.country }
+    return nil
+  end)
+  veafSpawn.executeCommand({ x = 0, y = 0, z = 0 }, command, 2, nil, true)
+  return seen
+end
+
+function TestVeafSpawnCore:test_a_written_side_drops_the_country_of_the_other_side()
+  local seen = self:_spawnedOptions("_spawn unit, name M-109, country USA, side red")
+  luaunit.assertEquals(seen.side, 1)
+  luaunit.assertEquals(veaf.getCoalitionForCountry(seen.country, true), 1)
+end
+
+function TestVeafSpawnCore:test_a_written_side_keeps_a_country_of_its_own_side()
+  luaunit.assertEquals(self:_spawnedOptions("_spawn unit, name M-109, country USA, side blue"), { side = 2, country = "USA" })
+end
+
 function TestVeafSpawnCore:test_known_parameters_still_spawn()
   -- A valid command (no unknown parameter) still reaches its handler.
   local spawned = false
@@ -1099,6 +1139,68 @@ end
 function TestVeafSpawnGround:test_spawnFullCombatGroup()
   local result = veafSpawn.spawnFullCombatGroup({ x = 0, y = 0, z = 0 }, 0, nil, "usa", 2, 0, 10, 1, 1, 3, true, false)
   luaunit.assertIsString(result)
+end
+
+--- FIX-DOC-REVIEW-6-44-LUA ticket 05: without `country`, a spawn takes the first country of its `side`,
+--- instead of handing DCS a group with no country (nothing spawned).
+function TestVeafSpawnGround:_countryOf(spawn)
+  local added = {}
+  local savedAddGroup = veaf.addGroup
+  veaf.addGroup = function(group)
+    table.insert(added, group.country)
+  end
+  spawn()
+  veaf.addGroup = savedAddGroup
+  luaunit.assertEquals(#added, 1, "nothing was handed to DCS")
+  return added[1]
+end
+
+function TestVeafSpawnGround:test_dynamic_ground_spawns_without_country_take_the_country_of_their_side()
+  local red = veaf.getCountryForCoalition(1)
+  local blue = veaf.getCountryForCoalition(2)
+  local p = { x = 0, y = 0, z = 0 }
+  luaunit.assertEquals(
+    self:_countryOf(function()
+      veafSpawn.spawnInfantryGroup(p, 0, nil, nil, 2, 0, 10, 1, 0, 3, true, false)
+    end),
+    blue
+  )
+  luaunit.assertEquals(
+    self:_countryOf(function()
+      veafSpawn.spawnArmoredPlatoon(p, 0, nil, nil, 1, 0, 10, 1, 1, 3, true, false, false)
+    end),
+    red
+  )
+  luaunit.assertEquals(
+    self:_countryOf(function()
+      veafSpawn.spawnAirDefenseBattery(p, 0, nil, nil, 2, 0, 10, 1, true, false, false)
+    end),
+    blue
+  )
+  luaunit.assertEquals(
+    self:_countryOf(function()
+      veafSpawn.spawnTransportCompany(p, 0, nil, nil, 2, 0, 10, 1, 3, true, false, false)
+    end),
+    blue
+  )
+  luaunit.assertEquals(
+    self:_countryOf(function()
+      veafSpawn.spawnFullCombatGroup(p, 0, nil, nil, 1, 0, 10, 1, 1, 3, true, false)
+    end),
+    red
+  )
+end
+
+function TestVeafSpawnGround:test_a_unit_without_country_nor_alt_spawns_red_on_the_ground()
+  local origFind = veafUnits.findUnit
+  veafUnits.findUnit = function()
+    return { displayName = "T-72B", typeName = "T-72B", air = false, static = false, naval = false }
+  end
+  local country = self:_countryOf(function()
+    veafSpawn.spawnUnit({ x = 0, y = 0, z = 0 }, 0, "T-72B", nil, nil, nil, 0, nil, nil, false, nil, nil, nil, true, false)
+  end)
+  veafUnits.findUnit = origFind
+  luaunit.assertEquals(country, veaf.getCountryForCoalition(1))
 end
 
 -- ---------------------------------------------------------------------------
@@ -1653,6 +1755,41 @@ function TestVeafSpawnGround:test_spawnFob_registers_a_logistic_zone_and_a_beaco
   luaunit.assertTrue(beaconCalls[1].args[4].isFOB)
 end
 
+--- FIX-DOC-REVIEW-6-44-LUA ticket 08: `spacing`, `silent` and `hiddenOnMFD` were read and never used.
+function TestVeafSpawnGround:_fobStatics(spacing, silent, hiddenOnMFD)
+  dcs_mocks.reset()
+  local statics, told = {}, 0
+  local savedAddStatic, savedOut = veaf.addStatic, trigger.action.outTextForCoalition
+  veaf.addStatic = function(static)
+    table.insert(statics, static)
+  end
+  trigger.action.outTextForCoalition = function()
+    told = told + 1
+  end
+  veafSpawn.spawnFob({ x = 0, y = 0, z = 0 }, 0, "FOB-Options", "usa", "", 1, 0, spacing, silent, hiddenOnMFD)
+  veaf.addStatic, trigger.action.outTextForCoalition = savedAddStatic, savedOut
+  return statics, told
+end
+
+function TestVeafSpawnGround:test_spawnFob_spacing_widens_the_layout()
+  local narrow = self:_fobStatics(1, true, false)
+  local wide = self:_fobStatics(3, true, false)
+  luaunit.assertEquals(narrow[2].x - narrow[1].x, 20)
+  luaunit.assertEquals(wide[2].x - wide[1].x, 60)
+end
+
+function TestVeafSpawnGround:test_spawnFob_silent_tells_nobody()
+  local _, told = self:_fobStatics(1, true, false)
+  luaunit.assertEquals(told, 0)
+  _, told = self:_fobStatics(1, false, false)
+  luaunit.assertEquals(told, 1)
+end
+
+function TestVeafSpawnGround:test_spawnFob_hiddenOnMFD_reaches_its_statics()
+  local statics = self:_fobStatics(1, true, true)
+  luaunit.assertEquals({ statics[1].hiddenOnMFD, statics[2].hiddenOnMFD }, { true, true })
+end
+
 -- ---------------------------------------------------------------------------
 -- TestVeafSpawnAircraft
 -- ---------------------------------------------------------------------------
@@ -1834,6 +1971,21 @@ function TestVeafSpawnAircraft:test_cap_and_afac_ask_for_their_own_side()
   veafSpawn.spawnAFAC({ x = 0, y = 0, z = 0 }, nil, "usa", 15000, 300, 0, 130000000, "AM", 1688, false, true, false)
   veafSpawn.findSpawnableAircraftGroupname = original
   luaunit.assertEquals(sides, { coalition.side.RED, coalition.side.BLUE })
+end
+
+--- FIX-DOC-REVIEW-6-44-LUA ticket 05: a CAP or an AFAC without `country` is red (it has no `side`), instead of
+--- stopping on "No country/coalition"
+function TestVeafSpawnAircraft:test_a_cap_or_afac_without_country_looks_for_a_red_template()
+  local sides = {}
+  local original = veafSpawn.findSpawnableAircraftGroupname
+  veafSpawn.findSpawnableAircraftGroupname = function(_, side)
+    table.insert(sides, side)
+    return nil
+  end
+  veafSpawn.spawnCombatAirPatrol({ x = 0, y = 0, z = 0 }, 0, nil, nil, 0, 0, 0, 20, nil, 60, "random", true, false)
+  veafSpawn.spawnAFAC({ x = 0, y = 0, z = 0 }, nil, nil, 15000, 300, 0, 130000000, "AM", 1688, false, true, false)
+  veafSpawn.findSpawnableAircraftGroupname = original
+  luaunit.assertEquals(sides, { coalition.side.RED, coalition.side.RED })
 end
 
 function TestVeafSpawnAircraft:test_spawnAFAC_invalid_country()

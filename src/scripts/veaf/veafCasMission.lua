@@ -456,8 +456,8 @@ function veafCasMission.executeCommand(eventPos, eventText, coalition, markId, b
 
         if not options.side then
           if options.country then
-            -- deduct the side from the country
-            options.side = veaf.getCoalitionForCountry(options.country, true)
+            -- deduct the side from the country (a country in no coalition spawns in the command's own)
+            options.side, options.country = veaf.resolveSideAndCountry(options.country, coalition)
           else
             options.side = coalition
           end
@@ -477,7 +477,8 @@ function veafCasMission.executeCommand(eventPos, eventText, coalition, markId, b
           options.armor,
           options.spacing,
           options.disperseOnAttack,
-          options.side
+          options.side,
+          options.country
         )
         -- Only a mission this command started: one already running refused it.
         if spawnedGroups and not wasRunning and veafCasMission.isRunning() then
@@ -527,6 +528,15 @@ veafCasMission.MarkerSpec = {
   },
   parameters = {
     { keys = { "password" }, apply = veaf.markerRules.text("password") },
+    {
+      -- the targets' country, and through it their side when `side` is not written (ticket 07)
+      keys = { "country" },
+      apply = function(options, value)
+        if value then
+          options.country = value:upper()
+        end
+      end,
+    },
     { keys = { "size" }, apply = veaf.markerRules.boundedNumber("size", 1, 5) },
     { keys = { "defense" }, apply = veaf.markerRules.boundedNumber("defense", 0, 5) },
     { keys = { "armor" }, apply = veaf.markerRules.boundedNumber("armor", 0, 5) },
@@ -1230,7 +1240,7 @@ function veafCasMission.generateCasGroup(casGroupName, spawnSpot, size, defense,
 end
 
 --- Generates a CAS mission
-function veafCasMission.generateCasMission(spawnSpot, size, defense, armor, spacing, disperseOnAttack, side)
+function veafCasMission.generateCasMission(spawnSpot, size, defense, armor, spacing, disperseOnAttack, side, country)
   if veafCasMission.groupAliveCheckTaskID ~= "none" then
     trigger.action.outText(veaf.t("cas.target_exists"), 15)
     return
@@ -1241,7 +1251,7 @@ function veafCasMission.generateCasMission(spawnSpot, size, defense, armor, spac
   else
     veafCasMission.casGroupName = veafCasMission.RedCasGroupName
   end
-  local country = veaf.getCountryForCoalition(side)
+  country = country or veaf.getCountryForCoalition(side)
   local units = veafCasMission.generateCasGroup(veafCasMission.casGroupName, spawnSpot, size, defense, armor, spacing, side)
 
   -- prepare the actual DCS units

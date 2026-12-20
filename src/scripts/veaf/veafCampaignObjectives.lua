@@ -7,8 +7,10 @@
 -- * A persistent mission declares objectives besides holding its zones, judged here at run time (a persistent
 --   mission has no `apply`): destroy a factory or a depot, capture a zone, intercept N enemy convoys, shoot down N
 --   bomber raids, destroy a zone's long-range battery, spare a zone.
--- * An objective met is announced to the players and written into the save; the mission is won when ALL its
---   objectives are met, lost when one to spare is touched.
+-- * An objective met or failed is announced to the players and written into the save. A failed objective stays failed
+--   and the campaign goes on (FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 03, David, 2026-12-20: one quiet evening must not end a
+--   campaign meant to last weeks). The mission ends once every objective is settled, met or failed: won when at least
+--   one is met, lost when all failed.
 -- * What is destroyed, intercepted or shot down counts for good: a rebuilt factory does not take the objective back.
 --   A capture is judged as it stands: a zone retaken by the enemy is not held any more.
 --
@@ -253,13 +255,15 @@ local function announceMet(index)
   )
 end
 
---- Judge every objective, announce what turned met, and end the mission when all are met or one to spare is touched.
+--- Judge every objective, announce what turned met or failed, and end the mission once every objective is settled: a
+--- victory when at least one is met, a defeat when all failed (FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 03). A failed objective
+--- alone ends nothing.
 --- @return string|nil the outcome, when the mission ended now
 function veafCampaignObjectives.evaluate()
   if not veafCampaignObjectives.active or veafCampaign.over then
     return nil
   end
-  local allMet, failedIndex = true, nil
+  local allSettled, anyMet = true, false
   for index, objective in ipairs(veafCampaignObjectives.list()) do
     local state = veafCampaignObjectives.states[index]
     local met, failed = judge(index, objective, state)
@@ -273,7 +277,6 @@ function veafCampaignObjectives.evaluate()
         20
       )
     end
-    failedIndex = failedIndex or (state.failed and index) or nil
     state.met = met and not state.failed
     if state.met and not state.announced then
       state.announced = true
@@ -282,9 +285,10 @@ function veafCampaignObjectives.evaluate()
     elseif not state.met and objective.kind == "capture" and not objective.hold_seconds then
       state.announced = nil -- a zone lost again is announced again when it is retaken
     end
-    allMet = allMet and state.met
+    allSettled = allSettled and (state.met or state.failed)
+    anyMet = anyMet or state.met
   end
-  local outcome = (failedIndex and "defeat") or (allMet and "victory") or nil
+  local outcome = allSettled and (anyMet and "victory" or "defeat") or nil
   if outcome then
     veafCampaign.endCampaign(outcome)
   end

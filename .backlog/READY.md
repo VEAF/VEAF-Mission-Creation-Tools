@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [FIX-CAMPAIGN-DIRECTED-FOLLOWUPS](FIX-CAMPAIGN-DIRECTED-FOLLOWUPS/PRD.md) · ⬜
+
+Four defects the simulator found on the Israel campaign: a red raid targets the refugee camp, the raid almost never leaves under the air ceiling, a failed objective ends the whole persistent campaign (David chose to count it as failed instead, 2026-12-20), a directed attack keeps going once its objective is settled.
+
 ### [FIX-MCP-PROMPT-NAMES](FIX-MCP-PROMPT-NAMES/PRD.md) · ⬜
 
 The MCP prompts « Campagne persistante » and « Mission dynamique » are renamed « Campagne multi-missions » and « Campagne persistante », as the doc names them.

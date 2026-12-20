@@ -775,8 +775,9 @@ La sauvegarde n'est réécrite que toutes les `save_seconds` (60 s) : rafraîchi
 Pour suivre les avions au plus près, la mission envoie aussi les positions directement au bot, mais seulement à la demande.
 
 - Le plugin `campaign` du bot ouvre un **bail** en appelant `veafLive.lease(secondes)` dans la mission (le module de VMCT qui porte le temps réel de [toute mission](GUIDE.md#live-map), campagne ou pas) : 60 s par défaut, 300 s au plus.
-  Le site renouvelle ce bail tant qu'un pilote, un contrôleur ou le game master garde le bouton « Temps réel » allumé ; sans renouvellement, la mission s'arrête d'elle-même à la fin du bail.
-  Le site lit les positions une fois par seconde pour tous ceux qui regardent la même campagne, et transmet le bail au bot une fois toutes les 20 s : dix navigateurs ouverts font autant de lectures qu'un seul.
+  Le site renouvelle ce bail tant qu'un pilote, un contrôleur ou le game master garde le bouton « Temps réel » allumé, et tant que la SITAC enregistre le vol (sa [mémoire des deux dernières heures](../pilot/sitac-recording.md#memory), dès qu'un joueur est sur le serveur) ; sans renouvellement, la mission s'arrête d'elle-même à la fin du bail.
+  Le site lit les positions une fois par seconde pour tous ceux qui regardent la même campagne : dix navigateurs ouverts font autant de lectures qu'un seul.
+  Il transmet le bail au bot au plus une fois toutes les 20 s : toutes les 30 s pour un navigateur seul, toutes les 20 s pendant que la SITAC enregistre.
 - Pendant le bail, la mission envoie au bot les avions des joueurs toutes les `realtime.players_seconds` (1 s) : position, cap, altitude et vitesse ; les avions IA ennemis partent avec eux, au même rythme, avec leur drapeau `detected`.
 - Elle envoie aussi les unités au sol toutes les `realtime.ground_seconds` (3 s), par lots de `realtime.batch_units` (50) par tick, pour qu'un tick ne parcoure jamais toutes les unités.
 - Les missiles, les bombes et les salves de roquettes en vol partent avec les avions des joueurs, au même rythme (le `weapons` du message, plus bas). Le bot les donne toutes au game master ; au pilote et au contrôleur, il ne donne que celles de leur camp.

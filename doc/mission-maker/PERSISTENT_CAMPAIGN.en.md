@@ -775,8 +775,9 @@ The save is written again only every `save_seconds` (60 s): refreshing the map f
 To follow the aircraft closely, the mission also sends positions straight to the bot, but only on demand.
 
 - The bot's `campaign` plugin opens a **lease** by calling `veafLive.lease(seconds)` in the mission (the VMCT module that carries the live feed of [any mission](GUIDE.en.md#live-map), campaign or not): 60 s by default, 300 s at most.
-  The website renews the lease while a pilot, a controller or the game master keeps the "Temps réel" (real-time) switch on; with no renewal, the mission stops by itself when the lease runs out.
-  The website reads the positions once a second for everyone watching the same campaign, and forwards the lease to the bot once every 20 s: ten open browsers make as many reads as one.
+  The website renews the lease while a pilot, a controller or the game master keeps the "Temps réel" (real-time) switch on, and while the SITAC records the flight (its [memory of the last two hours](../pilot/sitac-recording.en.md#memory), as soon as a player is on the server); with no renewal, the mission stops by itself when the lease runs out.
+  The website reads the positions once a second for everyone watching the same campaign: ten open browsers make as many reads as one.
+  It forwards the lease to the bot at most once every 20 s: every 30 s for a lone browser, every 20 s while the SITAC records.
 - During the lease, the mission sends the bot the players' aircraft every `realtime.players_seconds` (1 s): position, heading, altitude and speed; the enemy AI aircraft go with them, at the same rate, with their `detected` flag.
 - The missiles, bombs and rocket salvos in flight go with the players' aircraft, at the same rate (the message's `weapons`, below). The bot gives them all to the game master; to a pilot and a controller, it gives only those of their side.
 - It also sends the ground units every `realtime.ground_seconds` (3 s), in batches of `realtime.batch_units` (50) per tick, so that no tick walks every unit.

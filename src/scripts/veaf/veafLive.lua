@@ -699,8 +699,9 @@ end
 --- aircraft every `players_seconds`, a pass over the ground units every `ground_seconds`, `batch_units` units a batch.
 veafLive.DEFAULTS = { players_seconds = 1, ground_seconds = 3, batch_units = 50 }
 
---- Seconds a lease runs when the bot does not say, and the most it may ask. The website renews it every 30 s while a
---- map has its "Real-time" switch on; a page closed or hidden costs the server nothing after this.
+--- Seconds a lease runs when the bot does not say, and the most it may ask. The website forwards a renewal at most every
+--- 20 s: every 30 s while a map alone has its "Real-time" switch on, every 20 s while its SITAC records the flight. A
+--- page closed or hidden, with nothing recorded, costs the server nothing after this.
 veafLive.LEASE_SECONDS = 60
 veafLive.MAX_LEASE_SECONDS = 300
 

@@ -2730,7 +2730,7 @@ veafSpawn.spawnFarp(pos, 0, "FARP Alpha", "USA", "invisible", coalition.side.BLU
 
 Spawne une base d'opérations avancée (FOB).
 
-**Paramètres :** Similaires au FARP
+**Paramètres :** Similaires au FARP ; `spacing` multiplie les 20 m entre l'avant-poste et sa tour de guet (1 par défaut), `silent` coupe le message à la coalition, `hiddenOnMFD` cache l'avant-poste et la tour des MFD
 
 **Retourne :** `string|nil` — Nom du FOB (avec un suffixe unique ` #N`), ou nil quand CTLD n'est pas disponible
 

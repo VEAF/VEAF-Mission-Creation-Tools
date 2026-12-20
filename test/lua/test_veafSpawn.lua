@@ -1755,6 +1755,41 @@ function TestVeafSpawnGround:test_spawnFob_registers_a_logistic_zone_and_a_beaco
   luaunit.assertTrue(beaconCalls[1].args[4].isFOB)
 end
 
+--- FIX-DOC-REVIEW-6-44-LUA ticket 08: `spacing`, `silent` and `hiddenOnMFD` were read and never used.
+function TestVeafSpawnGround:_fobStatics(spacing, silent, hiddenOnMFD)
+  dcs_mocks.reset()
+  local statics, told = {}, 0
+  local savedAddStatic, savedOut = veaf.addStatic, trigger.action.outTextForCoalition
+  veaf.addStatic = function(static)
+    table.insert(statics, static)
+  end
+  trigger.action.outTextForCoalition = function()
+    told = told + 1
+  end
+  veafSpawn.spawnFob({ x = 0, y = 0, z = 0 }, 0, "FOB-Options", "usa", "", 1, 0, spacing, silent, hiddenOnMFD)
+  veaf.addStatic, trigger.action.outTextForCoalition = savedAddStatic, savedOut
+  return statics, told
+end
+
+function TestVeafSpawnGround:test_spawnFob_spacing_widens_the_layout()
+  local narrow = self:_fobStatics(1, true, false)
+  local wide = self:_fobStatics(3, true, false)
+  luaunit.assertEquals(narrow[2].x - narrow[1].x, 20)
+  luaunit.assertEquals(wide[2].x - wide[1].x, 60)
+end
+
+function TestVeafSpawnGround:test_spawnFob_silent_tells_nobody()
+  local _, told = self:_fobStatics(1, true, false)
+  luaunit.assertEquals(told, 0)
+  _, told = self:_fobStatics(1, false, false)
+  luaunit.assertEquals(told, 1)
+end
+
+function TestVeafSpawnGround:test_spawnFob_hiddenOnMFD_reaches_its_statics()
+  local statics = self:_fobStatics(1, true, true)
+  luaunit.assertEquals({ statics[1].hiddenOnMFD, statics[2].hiddenOnMFD }, { true, true })
+end
+
 -- ---------------------------------------------------------------------------
 -- TestVeafSpawnAircraft
 -- ---------------------------------------------------------------------------

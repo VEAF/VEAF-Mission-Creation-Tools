@@ -291,7 +291,8 @@ mission:
 #### `probe_refueling_adapter` : l'adaptateur de ravitaillement par perche de l'A-10C II {#probe-refueling-adapter}
 
 DCS 2.9.34 ajoute à l'A-10C II une case de l'éditeur, « Probe Refueling Adapter (PRA) ».
-L'adaptateur se monte dans le réceptacle du boom et permet à l'A-10C II de se ravitailler à un panier (KC-135MPRS, KC-130, S-3B ravitailleur).
+L'adaptateur se monte dans le réceptacle du boom et permet à l'A-10C II de se ravitailler à un ravitailleur à panier ([lettre d'information d'ED du 18 décembre 2026](https://www.digitalcombatsimulator.com/en/news/newsletters/313d146ba278b73449cf17aa08d10b82/)).
+ED ne dit pas lesquels.
 Il pèse 45 kg.
 
 Le build coche cette case sur chaque A-10C II de la mission, slot joueur ou IA, quel que soit le camp :

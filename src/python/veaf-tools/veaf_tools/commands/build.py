@@ -563,7 +563,7 @@ def build(
         # appending cannot leave one starting in mid-air, and all 105 already carry a locked ETA, so the
         # injector's "lock point 1" fallback never fires. The injection is idempotent besides — a
         # same-named waypoint is replaced in place.
-        waypoints_path = _step_file("waypoints", "src/waypoints.yaml", "waypoints.yaml")
+        waypoints_path = _step_file("waypoints", "src/waypoints.yaml")
         if waypoints_path:
             logger.info(t("pipeline.injecting_waypoints", path=waypoints_path))
             logger.step(t("pipeline.console.waypoints", file=waypoints_path.name))
@@ -586,7 +586,7 @@ def build(
 
         # Dynamic-Slot warehouse wiring — must run after aircraft injection so the
         # dynSpawnTemplate groups (and their groupIds) exist for linkDynTempl.
-        warehouses_path = _step_file("warehouses", "src/warehouses.yaml", "warehouses.yaml")
+        warehouses_path = _step_file("warehouses", "src/warehouses.yaml")
         if warehouses_path:
             logger.info(t("pipeline.injecting_warehouses", path=warehouses_path))
             logger.step(t("pipeline.console.warehouses", file=warehouses_path.name))
@@ -633,7 +633,7 @@ def build(
                 )
             )
 
-        weather_path = _step_file("weather", "src/versions.yaml", "versions.yaml")
+        weather_path = _step_file("weather", "src/versions.yaml")
         if weather_path:
             logger.info(t("pipeline.injecting_weather", path=weather_path))
             logger.step(t("pipeline.console.weather", file=weather_path.name))

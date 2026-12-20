@@ -272,3 +272,27 @@ class TestBuildPlan(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestStepFilesLiveInSrc(unittest.TestCase):
+    """FIX-DOC-REVIEW-6-44-CLI 01: the build reads a step's file from ``src/`` only, never from the folder root.
+
+    The build copies the shipped file into ``src/`` whenever it is missing there, so a root fallback never served;
+    the doc says ``src/``.
+    """
+
+    def test_every_step_candidate_is_under_src(self) -> None:
+        import ast
+
+        import veaf_tools.commands.build as build_module
+
+        tree = ast.parse(Path(build_module.__file__).read_text(encoding="utf-8"))
+        candidates = [
+            arg.value
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "_step_file"
+            for arg in node.args[1:]
+            if isinstance(arg, ast.Constant) and isinstance(arg.value, str)
+        ]
+        self.assertTrue(candidates)
+        self.assertEqual([c for c in candidates if not c.startswith("src/")], [])

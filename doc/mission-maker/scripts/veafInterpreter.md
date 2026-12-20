@@ -124,11 +124,10 @@ Une batterie SA-11 complète apparaît à la position de l'unité dans l'éditeu
 ### Artillerie en position défensive
 
 ```
-#veafInterpreter["-arty, country RUSSIA, spacing 2"]
+#veafInterpreter["-arty, side red, spacing 2"]
 ```
 
-L'alias `-arty` fixe le pays `USA` : `side red` ne change pas son camp, c'est le pays qui le décide.
-Écrivez un pays du camp voulu, ici `country RUSSIA`.
+L'alias `-arty` fixe le pays `USA`, mais un `side` écrit l'emporte : la batterie est rouge, sous un pays rouge de la mission.
 
 ---
 

@@ -789,6 +789,28 @@ function TestVeafSpawnCore:test_a_scripted_spawn_is_neither_gated_nor_paid()
   luaunit.assertEquals(calls.paid, {})
 end
 
+--- FIX-DOC-REVIEW-6-44-LUA ticket 01: a written `side` wins over a country of the other side, the one an
+--- alias such as `-arty` (`country USA`) carries; `-arty, side red` used to spawn a blue battery.
+function TestVeafSpawnCore:_spawnedOptions(command)
+  local seen = nil
+  veafSpawn.registerCommandHandler("unit", "OPEN", function(_, options)
+    seen = { side = options.side, country = options.country }
+    return nil
+  end)
+  veafSpawn.executeCommand({ x = 0, y = 0, z = 0 }, command, 2, nil, true)
+  return seen
+end
+
+function TestVeafSpawnCore:test_a_written_side_drops_the_country_of_the_other_side()
+  local seen = self:_spawnedOptions("_spawn unit, name M-109, country USA, side red")
+  luaunit.assertEquals(seen.side, 1)
+  luaunit.assertEquals(veaf.getCoalitionForCountry(seen.country, true), 1)
+end
+
+function TestVeafSpawnCore:test_a_written_side_keeps_a_country_of_its_own_side()
+  luaunit.assertEquals(self:_spawnedOptions("_spawn unit, name M-109, country USA, side blue"), { side = 2, country = "USA" })
+end
+
 function TestVeafSpawnCore:test_known_parameters_still_spawn()
   -- A valid command (no unknown parameter) still reaches its handler.
   local spawned = false

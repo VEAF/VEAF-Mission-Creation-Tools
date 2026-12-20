@@ -36,7 +36,8 @@ What is **not** recorded:
 
 - **Members with the SITAC memory role**, moments later, by going back on the website map (see [SITAC recording](sitac-recording.en.md#radio)).
 - **VEAF members whose website account is linked to their pilot**, on the Replays page: in the SITAC tab, the recordings they flew in; in the Tacview tab, the zip of their flight (see [Tacview replays, with the radio](sitac-recording.en.md#tacview)).
-- **Website administrators, and the roles « Replays : voir tous les vols » and « SITAC : administrer les enregistrements »**, in every recording and every zip (see [Who can do what](sitac-recording.en.md#roles)).
+- **Website administrators and the role « Replays : voir tous les vols »**, in every SITAC recording and every Tacview zip (see [Who can do what](sitac-recording.en.md#roles)).
+- **The role « SITAC : administrer les enregistrements »**, in every SITAC recording.
 - **Never live** this way: to listen live, there is the website radio, which keeps nothing.
 - **Never the public**: a visitor without an account has no access.
 

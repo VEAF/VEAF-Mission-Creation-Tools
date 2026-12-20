@@ -45,7 +45,7 @@ Avec le seul rôle « SITAC : enregistrer », vous avez le bouton « Enregistrem
 
 Un enregistrement ne vous est montré que si l'un de vos avions y vole.
 Le site le reconnaît par l'identifiant de votre pilote DCS (l'UCID), jamais par le nom.
-Si votre compte n'est pas encore relié à votre pilote, la page des enregistrements vous le dit.
+Si votre compte n'est pas encore relié à votre pilote, la page Replays vous le dit.
 Pour le relier, connectez-vous au site avec Discord, puis tapez `/linkme` sur le Discord VEAF : le lien se fait tout seul dans l'heure.
 
 ## Revenir en arrière pendant le vol {#timeshift}
@@ -67,7 +67,7 @@ En différé, la barre devient celle du lecteur : lecture et pause, −30 s et +
 
 En différé, tout ce que montre la carte est au moment affiché : avions, zones, notes, fiches, radio.
 Rien du direct ne s'y mêle.
-Vous ne pouvez pas modifier les objets de la SITAC (zones, notes, fiches) tant que vous êtes en différé.
+Vous ne pouvez pas modifier les objets de la SITAC (zones, notes, fiches de contact) tant que vous êtes en différé.
 
 Le radar et ses outils marchent aussi en différé, sur l'image enregistrée : voir [Les outils de la carte](#replay-tools).
 
@@ -98,8 +98,10 @@ Le lecteur liste aussi les marques sous la barre.
 
 En différé et dans le lecteur, la radio SRS de la période se fait entendre avec la carte.
 Vous entendez la radio du camp que montre la carte.
-Dans le lecteur, quand il montre la vue du game master, choisissez « Radio des bleus » ou « Radio des rouges ».
-En différé sur la carte, ce choix n'existe pas : avec la vue du game master, vous entendez la radio des bleus.
+Dans le lecteur, une liste à côté du menu de profil propose « Radio des bleus » et « Radio des rouges ».
+Elle suit le camp affiché, et vous pouvez y prendre l'autre camp.
+Avec la vue du game master, choisissez-y la radio à écouter.
+En différé sur la carte, cette liste n'existe pas : avec la vue du game master, vous gardez la radio du dernier camp affiché, celle des bleus au départ.
 
 Le panneau **Radio enregistrée** règle l'écoute :
 
@@ -123,7 +125,7 @@ Le bouton **Enregistrement** est dans la barre du haut de la carte.
 Son point est rouge fixe quand la mémoire tourne, et rouge clignotant quand le magnétoscope ou une programmation enregistre.
 Un clic ouvre son panneau.
 
-Avec le seul rôle de la mémoire, le panneau montre ce que la mémoire contient, et deux liens : « Revoir la mémoire » et « Enregistrements de la SITAC ».
+Avec le seul rôle de la mémoire, le panneau montre ce que la mémoire contient, et deux liens : « Revoir la mémoire » et « Enregistrements de la SITAC » (l'onglet SITAC de la page Replays).
 Avec le rôle « SITAC : enregistrer », il permet aussi de garder un passage, de piloter le magnétoscope, de programmer, et de désactiver l'enregistrement.
 
 ### Garder un passage {#keep}
@@ -220,7 +222,7 @@ Elle a trois onglets :
 - **SITAC** : les enregistrements de la carte, gardés 30 jours (voir [Revoir un enregistrement](#player)) ;
 - **Par mission** : les deux ensemble, rangés par mission jouée.
 
-La page s'ouvre sur l'onglet que vous avez choisi la dernière fois, sinon sur Tacview.
+La page s'ouvre sur l'onglet que vous avez choisi la dernière fois, sinon sur Tacview, sinon sur le premier onglet auquel vous avez droit.
 L'onglet est dans l'adresse : un lien vers `?tab=sitac` ouvre directement l'onglet SITAC.
 Chaque onglet garde ses propres droits ; un onglet auquel vous n'avez pas droit n'apparaît pas.
 
@@ -243,10 +245,13 @@ Le lecteur montre la carte telle qu'elle était, avec :
 
 - la barre de temps, la lecture et la pause (aussi avec la barre d'espace), −30 s et +30 s, les vitesses ×1 à ×8 ;
 - un bouton pour sauter au vol suivant, après une pause ;
-- le menu de profil, comme sur la carte en direct : **Maître de jeu** montre la vue du maître du jeu, les autres profils montrent la vue d'un camp, choisi à côté (Bleu ou Rouge), quel que soit le vôtre ;
+- le menu de profil, comme sur la carte en direct : **Maître de jeu** montre la vue du game master, les autres profils montrent la vue d'un camp, choisi à côté (Bleu ou Rouge), quel que soit le vôtre ;
 - les marques, la radio et ses traits sur la barre, comme en différé.
 
 Dans un enregistrement terminé, le rôle « SITAC : enregistrer » permet d'ajouter une marque au moment affiché.
+
+Un enregistrement est gardé 30 jours, puis effacé.
+Une punaise dans la liste signale un enregistrement gardé au-delà.
 
 ### Les outils de la carte {#replay-tools}
 
@@ -256,21 +261,18 @@ Rien n'est envoyé à DCS.
 
 - **Radar** : le bouton du radar l'allume, avec les vecteurs, les étiquettes et les traînées.
   Après un saut sur la barre, les traînées se refont tout de suite, même en pause.
-- **Fiche d'un contact** : cliquez sur un avion pour ouvrir sa fiche ; **Suivre** garde la carte centrée sur lui, à toutes les vitesses.
+- **Fiche radar** : cliquez sur un avion pour ouvrir sa fiche radar (voir [La fiche radar d'un avion](map-controller.md#contact-sheet)) ; **Suivre** garde la carte centrée sur lui, à toutes les vitesses.
 - **Panneau Radar** : la liste des contacts avec leur position bullseye, et l'onglet BRAA.
   Les lignes BRAA se tracent comme en direct.
-- **Alertes** : carburant bas et Winchester (plus de missiles) s'affichent en rouge, selon vos seuils.
-- **Point de la carte** : cliquez sur un endroit vide pour lire ses coordonnées (bullseye, degrés, MGRS).
-  L'altitude du sol n'est pas donnée : elle se demande à DCS, et le lecteur ne demande rien à DCS.
+- **Alertes** : le carburant sous votre seuil (20 % par défaut) et Winchester (plus de missile) passent au rouge.
+- **Point de la carte** : cliquez sur un endroit vide pour lire ses coordonnées (latitude et longitude, MGRS, relèvement et distance depuis le bullseye).
+  L'élévation du terrain n'est pas donnée : elle se demande à DCS, et rien n'est demandé à DCS sur un moment passé.
 - **Météo** et **Pilotes** : ils montrent ce que la mission donnait au moment affiché.
 - **Notes et zones** : vous les lisez, sans pouvoir les modifier.
-- **Fiches** : sous le profil Contrôleur ou Maître de jeu, l'onglet Fiches du panneau Radar s'ouvre en lecture seule.
-  Ses réglages restent dans votre navigateur.
+- **Onglet Fiches** : sous le profil Contrôleur ou Maître de jeu, le panneau Radar a son onglet Fiches, pour choisir ce qu'affichent l'étiquette et la fiche radar.
+  Ces réglages restent dans votre navigateur.
 
-En différé, le profil Contrôleur garde ses outils, en lecture seule.
-
-Un enregistrement est gardé 30 jours, puis effacé.
-Une punaise dans la liste signale un enregistrement gardé au-delà.
+Sous le profil Contrôleur ou Maître de jeu, la carte montre ce qu'elle montre en direct (fiches de contact, zones, notes), mais sans aucun outil pour les modifier.
 
 ## Télécharger, importer, ouvrir un fichier {#files}
 

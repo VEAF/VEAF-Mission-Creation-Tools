@@ -18,7 +18,7 @@ The MCP prompts « Campagne persistante » and « Mission dynamique » are renam
 
 ### [FIX-SITE-DOC-REVIEW-6-44](FIX-SITE-DOC-REVIEW-6-44/PRD.md) · ⬜
 
-Radio hidden from listen-only members, no radio choice in the game master's timeshift, the recorder's auto-stop message, the Tacview retention written in the page, the live lease interval. One PR on website-2026.
+Radio hidden from listen-only members, no radio choice in the game master's timeshift, the recorder's auto-stop message, the Tacview retention written in the page, the live lease interval, the buffer named after the mission flying now. One PR on website-2026.
 
 ### [FEAT-CAMPAIGN-DIRECTED-OBJECTIVES](FEAT-CAMPAIGN-DIRECTED-OBJECTIVES/PRD.md) · ⬜
 

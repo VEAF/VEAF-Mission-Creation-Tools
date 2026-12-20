@@ -13,3 +13,4 @@ Found by the 6.44.0 doc review (VMCT#1539, reports `doc-review-6.44.0-batch-*.md
 | 03 | [The recorder's auto-stop message says what the code does](tickets/03-auto-stop-message.md) | ⬜ |
 | 04 | [The Tacview retention is not written in the page](tickets/04-tacview-retention.md) | ⬜ |
 | 05 | [The live map's lease interval](tickets/05-live-lease-interval.md) | ⬜ |
+| 06 | [The buffer shows the mission it recorded](tickets/06-buffer-mission-name.md) | ⬜ |

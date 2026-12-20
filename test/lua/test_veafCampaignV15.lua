@@ -2323,6 +2323,16 @@ function TestCampaignBombers:test_a_raid_aims_at_a_factory_first()
   luaunit.assertEquals(veafCampaignOps.raidTarget("blue").name, "Tkvarcheli")
 end
 
+function TestCampaignBombers:test_a_raid_never_aims_at_a_civilian_site()
+  -- FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 01: the Israel campaign's raid went for the refugee camp, its buildings standing
+  start({ bombers = { min_distance = 40000 } }, function(d)
+    d.zones[2].kind = "civilian"
+  end)
+  luaunit.assertTrue(veafCampaign.zones["Poti"]:structuresStanding() > 0)
+  luaunit.assertNotNil(veafCampaignOps.raidTarget("red"))
+  luaunit.assertNotEquals(veafCampaignOps.raidTarget("red").name, "Poti")
+end
+
 function TestCampaignBombers:test_a_target_no_airfield_can_reach_is_passed_over()
   start({ bombers = { min_distance = 90000 } }, function(d)
     d.zones[2].kind = "factory" -- Poti, 50 km from Senaki, red's only airfield: too near; Kobuleti, 100 km, is not

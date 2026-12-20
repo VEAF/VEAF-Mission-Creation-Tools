@@ -2469,14 +2469,16 @@ veafAircraftSpawn.roles.campaign_escort = {
 
 --- What a raid on a side's zones would hit: its factories and depots with a building standing first, by how many stand;
 --- else its zone with the most garrison units alive. Only a zone some airfield of the side can reach counts
---- (`raidOrigin`): a target with no field far enough would send nothing, raid after raid.
+--- (`raidOrigin`): a target with no field far enough would send nothing, raid after raid. A civilian site never does
+--- (FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 01): its buildings made it the richest target, and a raid razed the refugee camp the
+--- players defend; a directed attack may still aim at one, on purpose.
 --- @param side string the side that sends the raid
 --- @return table|nil the target zone
 function veafCampaignOps.raidTarget(side)
   local enemy = veafCampaign.enemyOf(side)
   local best, bestValue = nil, 0
   for _, zone in ipairs(veafCampaign.zoneList) do
-    if zone.placed and zone.entry.owner == enemy and veafCampaignOps.raidOrigin(side, zone) then
+    if zone.placed and zone.entry.owner == enemy and not zone:isCivilian() and veafCampaignOps.raidOrigin(side, zone) then
       local standing = zone:structuresStanding()
       local value = standing > 0 and 1000 + standing or zone:countUnits()
       if value > bestValue then

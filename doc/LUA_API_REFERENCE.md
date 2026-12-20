@@ -1564,45 +1564,19 @@ Ajoute un marqueur quadrilatère.
 
 ```lua
 veafEventHandler.EVENTS = {
-  [0] = "S_EVENT_INVALID",
-  [1] = "S_EVENT_SHOT",
-  [2] = "S_EVENT_HIT",
-  [3] = "S_EVENT_TAKEOFF",
-  [4] = "S_EVENT_LAND",
-  [5] = "S_EVENT_CRASH",
-  [6] = "S_EVENT_EJECTION",
-  [7] = "S_EVENT_REFUELING",
-  [8] = "S_EVENT_DEAD",
-  [9] = "S_EVENT_PILOT_DEAD",
-  [10] = "S_EVENT_BASE_CAPTURED",
-  [11] = "S_EVENT_MISSION_START",
-  [12] = "S_EVENT_MISSION_END",
-  [13] = "S_EVENT_TOOK_CONTROL",
-  [14] = "S_EVENT_REFUELING_STOP",
-  [15] = "S_EVENT_BIRTH",
-  [16] = "S_EVENT_HUMAN_FAILURE",
-  [17] = "S_EVENT_DETAILED_FAILURE",
-  [18] = "S_EVENT_ENGINE_STARTUP",
-  [19] = "S_EVENT_ENGINE_SHUTDOWN",
-  [20] = "S_EVENT_PLAYER_ENTER_UNIT",
-  [21] = "S_EVENT_PLAYER_LEAVE_UNIT",
-  [22] = "S_EVENT_PLAYER_COMMENT",
-  [23] = "S_EVENT_SHOOTING_START",
-  [24] = "S_EVENT_SHOOTING_END",
-  [25] = "S_EVENT_MARK_ADDED",
-  [26] = "S_EVENT_MARK_CHANGE",
-  [27] = "S_EVENT_MARK_REMOVED",
-  [28] = "S_EVENT_KILL",
-  [29] = "S_EVENT_SCORE",
-  [30] = "S_EVENT_UNIT_LOST",
-  [31] = "S_EVENT_LANDING_AFTER_EJECTION",
-  [32] = "S_EVENT_PARATROOPER_LENDING",
-  [33] = "S_EVENT_DISCARD_CHAIR_AFTER_EJECTION",
-  [34] = "S_EVENT_WEAPON_ADD",
-  [35] = "S_EVENT_TRIGGER_ZONE",
-  -- ... jusqu'à l'événement 61
+  [0] = { name = "S_EVENT_INVALID", id = 0, enabled = false },
+  [1] = { name = "S_EVENT_SHOT", id = 1, enabled = true },
+  -- ...
+  [15] = { name = "S_EVENT_BIRTH", id = 15, enabled = true, delaycallback = true },
+  -- ...
+  [20] = { name = "S_EVENT_PLAYER_ENTER_UNIT", id = 20, enabled = true, delaycallback = true },
+  -- ...
+  [61] = { name = "S_EVENT_MAX", id = 61, enabled = false },
 }
 ```
+
+Chaque entrée est une table : `name` (nom de l'événement DCS), `id`, `enabled` (traitement actif) et, pour BIRTH et PLAYER_ENTER_UNIT, `delaycallback = true`.
+Les événements vont de 0 (`S_EVENT_INVALID`) à 61 (`S_EVENT_MAX`) ; seuls ces deux-là sont désactivés par défaut.
 
 ##### Délai de callback
 
@@ -1635,7 +1609,7 @@ end
 ```lua
 -- Écouter tous les événements
 veafEventHandler.addCallback("myHandler", nil, function(event)
-  veaf.logger:info("Événement : %s", event.type.name)
+  veaf.loggers.get("MYMODULE"):info("Événement : %s", event.type.name)
 end)
 
 -- Écouter des événements spécifiques
@@ -1643,7 +1617,7 @@ veafEventHandler.addCallback("birthHandler",
   {"S_EVENT_BIRTH", "S_EVENT_PLAYER_ENTER_UNIT"},
   function(event)
     if event.initiator then
-      veaf.logger:info("Unité apparue : %s", event.initiator.unitName)
+      veaf.loggers.get("MYMODULE"):info("Unité apparue : %s", event.initiator.unitName)
     end
   end
 )
@@ -1664,6 +1638,8 @@ Obtient les informations complètes d'une unité DCS.
 
 **Retourne :** `table` — Table d'info unité
 
+Retourne `nil` si `unit` vaut nil ou n'a pas de `getName`.
+
 **Structure de l'info unité :**
 ```lua
 {
@@ -1675,7 +1651,7 @@ Obtient les informations complètes d'une unité DCS.
   unitCoalition = coalition.side.BLUE,
   unitCategory = Unit.Category.AIRPLANE,
   unitPilotName = "Nom du joueur",  -- si humain
-  unitPilotUcid = "abc123...",       -- si humain avec SRS
+  unitPilotUcid = "abc123...",       -- si humain connu de veafRemote
   unitLifePercent = 100.0
 }
 ```
@@ -1694,7 +1670,7 @@ Obtient les informations d'unité à partir du nom.
 ```lua
 local unitInfo = veafEventHandler.completeUnitFromName("Viper 1-1")
 if unitInfo then
-  veaf.logger:info("L'unité %s est à %.0f%% de vie",
+  veaf.loggers.get("MYMODULE"):info("L'unité %s est à %.0f%% de vie",
     unitInfo.unitName, unitInfo.unitLifePercent)
 end
 ```
@@ -1736,7 +1712,7 @@ Vérifie si le traitement d'un événement est activé.
 
 - `eventNameOrId` (string ou number) — Événement à vérifier
 
-**Retourne :** `boolean` — True si activé
+**Retourne :** `boolean` — True si activé, `nil` si l'événement est inconnu
 
 ##### `veafEventHandler.isEventDelayedCallback(eventNameOrId)`
 
@@ -1746,7 +1722,7 @@ Vérifie si un événement utilise un callback différé.
 
 - `eventNameOrId` (string ou number) — Événement à vérifier
 
-**Retourne :** `boolean` — True si différé
+**Retourne :** `boolean` — True si différé, `nil` si l'événement est inconnu ou non différé
 
 **Description :** Certains événements comme BIRTH nécessitent des callbacks différés pour laisser DCS initialiser complètement les objets.
 
@@ -1764,21 +1740,22 @@ Les événements passés aux callbacks sont enrichis de champs supplémentaires 
 
 ```lua
 {
-  -- Champs d'événement DCS originaux
-  id = number,                    -- ID événement DCS
+  -- Champs d'événement DCS repris tels quels
   time = number,                  -- Temps mission
-  initiator = DCS_Unit,           -- Unité ayant déclenché l'événement
-  target = DCS_Unit,              -- Unité cible (si applicable)
   weapon = DCS_Weapon,            -- Objet arme (si applicable)
-  place = DCS_Airbase,            -- Aérodrome (pour décollage/atterrissage)
+  birthPlace = number,            -- event.subPlace de DCS (pour BIRTH)
+  dcsInitiator = DCS_Object,      -- Objet DCS déclencheur, non transformé
+  dcsTarget = DCS_Object,         -- Objet DCS cible, non transformé
 
   -- Enrichissements VEAF
-  type = {                        -- Info type d'événement
-    id = number,
+  type = {                        -- Entrée de veafEventHandler.EVENTS
+    id = number,                  -- ID de l'événement DCS (pas de champ `id` à la racine)
     name = "S_EVENT_XXX",
-    definition = event_definition
+    enabled = boolean,
+    delaycallback = boolean       -- présent pour BIRTH et PLAYER_ENTER_UNIT
   },
-  idx = number,                   -- Index de l'événement
+  place = table,                  -- Info unité tirée de event.place (même structure que initiator)
+  idx = number,                   -- ID du marqueur (événements marqueur)
   coordinates = vec3,             -- Position de l'événement
   text = string,                  -- Texte marqueur (pour événements marqueur)
   coalition = coalition,          -- ID coalition
@@ -1794,7 +1771,7 @@ Les événements passés aux callbacks sont enrichis de champs supplémentaires 
     unitCoalition = coalition,
     unitCategory = category,
     unitPilotName = string,       -- si humain
-    unitPilotUcid = string,       -- si humain
+    unitPilotUcid = string,       -- si humain connu de veafRemote
     unitLifePercent = number
   },
 
@@ -1845,7 +1822,7 @@ veafEventHandler.addCallback("killTracker", {"S_EVENT_KILL"}, function(event)
       string.format("Kill confirmed! Total: %d", playerKills[playerName]),
       10, false)
 
-    veaf.logger:info("%s killed %s (total kills: %d)",
+    veaf.loggers.get("MYMODULE"):info("%s killed %s (total kills: %d)",
       playerName, targetName, playerKills[playerName])
   end
 end)
@@ -1897,7 +1874,7 @@ local handlerId = veafMarkers.registerEventHandler(
   function(pos, event)
     local text = event.text or ""
     if text:match("^_spawn") then
-      veaf.logger:info("Marqueur spawn à %s", veaf.vecToString(pos))
+      veaf.loggers.get("MYMODULE"):info("Marqueur spawn à %s", veaf.vecToString(pos))
     end
   end
 )
@@ -1926,10 +1903,11 @@ Les événements marqueur reçus par les handlers contiennent :
 
 ```lua
 {
-  id = number,              -- ID du marqueur
+  id = number,              -- ID de l'événement DCS (S_EVENT_MARK_*)
+  idx = number,             -- ID du marqueur
   time = number,            -- Temps mission
   initiator = DCS_Unit,     -- Unité ayant créé le marqueur (si applicable)
-  coalition = coalition,    -- Coalition (-1 pour toutes, 0=neutre, 1=bleu, 2=rouge)
+  coalition = coalition,    -- Coalition (-1 pour toutes, 0=neutre, 1=rouge, 2=bleu)
   groupID = number,         -- ID du groupe
   text = string,            -- Texte du marqueur
   pos = vec3                -- Position du marqueur
@@ -1950,11 +1928,12 @@ veafCommands.registerCommandHandler(function(pos, event, bypass, fromMarker, gro
   end
   -- handle the command...
   return true   -- consumed
-end, veafCommands.PRIORITY_SPAWN)
+end, veafCommands.PRIORITY_SPAWN, veafCommands.SECURITY_HANDLED, "_mycommand")
 ```
 
 Tous les handlers sont appelés par ordre de priorité jusqu'à ce que l'un retourne `true`.
-Le dispatcher central (`veafCommands.dispatchMarker`) gère automatiquement la suppression du marqueur.
+Le troisième argument (niveau de sécurité) est obligatoire : sans lui, l'enregistrement échoue sur un `assert`.
+Le handler central de marqueurs, posé par `veafCommands.initialize()`, supprime le marqueur quand `veafCommands.dispatchMarker` retourne `true`.
 
 **Patron sécurité :**
 
@@ -1965,7 +1944,7 @@ veafMarkers.registerEventHandler(veafMarkers.MarkerAdd, function(pos, event)
   if event.coalition == coalition.side.BLUE then
     processCommand(pos, event.text)
   else
-    veaf.logger:warn("Unauthorized marker from coalition %d", event.coalition)
+    veaf.loggers.get("MYMODULE"):warn("Unauthorized marker from coalition %d", event.coalition)
   end
 end)
 ```
@@ -1977,7 +1956,7 @@ Supprimez les marqueurs après traitement :
 veafMarkers.registerEventHandler(veafMarkers.MarkerChange, function(pos, event)
   if processMarkerCommand(pos, event.text) then
     -- Remove marker after successful processing
-    trigger.action.removeMark(event.id)
+    trigger.action.removeMark(event.idx)
   end
 end)
 ```
@@ -2001,6 +1980,7 @@ veafCommands.PRIORITY_NAMEDPOINTS  = 30
 veafCommands.PRIORITY_CASMISSION   = 40
 veafCommands.PRIORITY_SECURITY     = 50
 veafCommands.PRIORITY_MOVE         = 60
+veafCommands.PRIORITY_GROUNDAI     = 62
 veafCommands.PRIORITY_RADIO        = 70
 veafCommands.PRIORITY_REMOTE       = 80
 ```
@@ -2011,10 +1991,14 @@ veafCommands.PRIORITY_REMOTE       = 80
 
 Enregistre une fonction handler de commande. Les handlers sont appelés par ordre de priorité croissant.
 
+**Signature complète :** `veafCommands.registerCommandHandler(fn, priority, security, keyphrase)`
+
 **Paramètres :**
 
 - `fn` (function) — Handler avec signature `(pos, event, bypass, fromMarker, groups, route) → boolean`
 - `priority` (number) — Ordre d'exécution (plus bas = plus tôt) ; utiliser les constantes `PRIORITY_*`
+- `security` (string) — **Obligatoire.** `veafCommands.SECURITY_HANDLED` (le handler vérifie lui-même) ou une clé de `veafCommands.SECURITY_CHECKS` : `"ADMIN"`, `"SENIOR_PILOT"`, `"KNOWN_PILOT"`, `"OPEN"`. Sans niveau valide, un `assert` refuse l'enregistrement.
+- `keyphrase` (string, facultatif mais conseillé) — Texte de marqueur auquel le handler répond (`"_move"`…) ; pour tout autre texte, le dispatcher saute le handler, avant toute vérification de sécurité
 
 ##### `veafCommands.execute(pos, text, coalition, groups, route)`
 
@@ -2032,7 +2016,9 @@ Exécute une commande depuis le chemin interpréteur (noms d'unités). La coalit
 
 ##### `veafCommands.dispatchMarker(eventPos, event)`
 
-Gère un événement de modification de marqueur. Inverse la coalition (les événements marqueur rapportent le camp du poseur, pas celui de la cible), appelle tous les handlers enregistrés par ordre de priorité, et supprime le marqueur en cas de succès.
+Gère un événement de modification de marqueur.
+Applique d'abord la politique de la mission (`veafCommands.markerPolicy`), puis essaie les handlers par ordre de priorité : un handler n'est appelé que si le texte contient sa keyphrase et si la sécurité le permet.
+Retourne `true` si un handler a consommé l'événement ; le handler central posé par `veafCommands.initialize()` supprime alors le marqueur.
 
 **Paramètres :**
 
@@ -2050,8 +2036,8 @@ Gère un événement de modification de marqueur. Inverse la coalition (les év�
 #### Constantes
 
 ```lua
-veafInterpreter.Starter = "#veafInterpreter[\""  -- Préfixe de commande dans le nom d'unité
-veafInterpreter.Trailer = "\"]"                   -- Suffixe de commande
+veafInterpreter.Starter = '#veafInterpreter%["'  -- Motif Lua du préfixe de commande dans le nom d'unité
+veafInterpreter.Trailer = '"%]'                   -- Motif Lua du suffixe de commande
 veafInterpreter.DelayForStartup = 1              -- Délai de démarrage (secondes)
 ```
 
@@ -2069,9 +2055,9 @@ Extrait la commande d'une chaîne de texte.
 
 **Exemple :**
 ```lua
-local unitName = "#veafInterpreter[\"_spawn, name F-16C, group 2\"]"
+local unitName = "#veafInterpreter[\"_spawn group, name sa6\"]"
 local command = veafInterpreter.interpret(unitName)
--- Résultat : "_spawn, name F-16C, group 2"
+-- Résultat : "_spawn group, name sa6"
 ```
 
 ##### `veafInterpreter.execute(command, position, coalition, route, spawnedGroups)`
@@ -2093,9 +2079,9 @@ Exécute une commande VEAF. Délègue à `veafCommands.execute()` — tous les h
 **Exemple :**
 ```lua
 local pos = {x=1000, y=50, z=2000}
-local success = veafInterpreter.execute("_spawn, name F-16C, group 2", pos, coalition.side.BLUE)
+local success = veafInterpreter.execute("_spawn group, name sa6", pos, coalition.side.BLUE)
 if success then
-  veaf.logger:info("Commande exécutée avec succès")
+  veaf.loggers.get("MYMODULE"):info("Commande exécutée avec succès")
 end
 ```
 
@@ -2103,10 +2089,13 @@ end
 
 Exécute une commande depuis la position d'une unité.
 
+**Signature complète :** `veafInterpreter.executeCommandOnUnit(unitName, command, missionUnit)`
+
 **Paramètres :**
 
 - `unitName` (string) — Nom de l'unité ou statique
 - `command` (string) — Commande à exécuter
+- `missionUnit` (table, optionnel) — L'enregistrement `mist.DBs.units` de l'unité, utilisé quand le monde ne la renvoie pas (une unité à activation retardée, par exemple)
 
 **Retourne :** Rien
 
@@ -2114,14 +2103,15 @@ Exécute une commande depuis la position d'une unité.
 
 - Trouve l'unité ou l'objet statique par nom
 - Exécute la commande à la position de l'unité
-- Détruit l'unité/statique après exécution réussie
+- Après une exécution réussie, détruit **tout le groupe** de l'unité, ou le statique
+- Sans unité ni statique dans le monde, exécute la commande à la position de `missionUnit`, sans rien détruire
 - Utile pour les unités trigger pré-placées
 
 **Exemple :**
 ```lua
--- Dans l'éditeur de mission, créer une unité nommée : "#veafInterpreter[\"_spawn, name SA-6\"]"
+-- Dans l'éditeur de mission, créer une unité nommée : "#veafInterpreter[\"_spawn group, name sa6\"]"
 -- Ou exécuter par script :
-veafInterpreter.executeCommandOnUnit("TriggerUnit1", "_spawn, name SA-6")
+veafInterpreter.executeCommandOnUnit("TriggerUnit1", "_spawn group, name sa6")
 ```
 
 ##### `veafInterpreter.initialize()`
@@ -2139,22 +2129,22 @@ Initialise le module interpréteur.
 #### Flux d'exécution des commandes
 
 ```
-1. Command received (unit name or marker)
+1. Commande reçue (nom d'unité ou marqueur)
    ↓
-2. veafInterpreter.interpret() extracts command
+2. veafInterpreter.interpret() extrait la commande
    ↓
-3. Check veafShortcuts for shorthand
+3. veafCommands essaie les handlers enregistrés par priorité :
+   - veafShortcuts (10, raccourcis)
+   - veafSpawn (20, commandes de spawn)
+   - veafNamedPoints (30, points nommés)
+   - veafCasMission (40, missions CAS)
+   - veafSecurity (50, commandes de sécurité)
+   - veafMove (60, déplacements)
+   - veafGroundAI (62, IA au sol)
+   - veafRadio (70, radio)
+   - veafRemote (80, API distante)
    ↓
-4. Try module-specific handlers in order:
-   - veafSpawn (spawn commands)
-   - veafNamedPoints (named locations)
-   - veafCasMission (CAS missions)
-   - veafSecurity (security commands)
-   - veafMove (movement)
-   - veafRadio (radio/comms)
-   - veafRemote (remote API)
-   ↓
-5. Return success/failure
+4. Retourne le succès ou l'échec
 ```
 
 #### Patron d'utilisation des commandes dans les noms d'unités
@@ -2162,18 +2152,18 @@ Initialise le module interpréteur.
 **Usage dans l'éditeur de mission :**
 1. Créer une unité (n'importe quel type, même statique)
 2. Nommer l'unité : `#veafInterpreter["COMMANDE ICI"]`
-3. L'unité exécutera la commande au démarrage de la mission et s'autodétruira
+3. L'unité exécute la commande au démarrage de la mission, puis son groupe est détruit
 
 **Exemples d'utilisation :**
 ```lua
 -- Spawner une CAP au démarrage
-Nom d'unité : #veafInterpreter["_spawn, name CAP-2, alt 25000, hdg 090, speed 450"]
+Nom d'unité : #veafInterpreter["_spawn cap, name CAP-2, alt 25000, hdg 090, speed 450"]
 
 -- Créer une zone cible CAS
 Nom d'unité : #veafInterpreter["_cas, size 5, defense 3, armor 2"]
 
 -- Spawner un convoi sur route
-Nom d'unité : #veafInterpreter["_spawn, convoy, name convoy1, dest marker1, speed 50"]
+Nom d'unité : #veafInterpreter["_spawn convoy, dest marker1, speed 50"]
 ```
 
 ---
@@ -3043,7 +3033,7 @@ Trouve une unité DCS par nom de type (insensible à la casse).
 ```lua
 local f16 = veafUnits.findDcsUnit("F-16C_50")
 if f16 then
-  veaf.logger:info("Found: %s", f16.displayName)
+  veaf.loggers.get("MYMODULE"):info("Found: %s", f16.displayName)
 end
 ```
 
@@ -4089,7 +4079,7 @@ end
 ```lua
 local menu = veafRadio.addSubMenu("Test")
 veafRadio.addCommandToSubmenu("Dire Bonjour", menu, function(params)
-  veaf.logger:info("Bonjour de %s !", params.unitName)
+  veaf.loggers.get("MYMODULE"):info("Bonjour de %s !", params.unitName)
 end, {unitName = "Player"}, veafRadio.USAGE_ForAll)
 ```
 
@@ -4556,7 +4546,7 @@ veafSpawn.spawnUnit(pos, 50, "F-16C", nil, nil, 5000, 270)
 veafEventHandler.addCallback("myHandler", {"S_EVENT_TAKEOFF", "S_EVENT_LAND"},
   function(event)
     if event.initiator then
-      veaf.logger:info("%s - %s", event.type.name, event.initiator.unitName)
+      veaf.loggers.get("MYMODULE"):info("%s - %s", event.type.name, event.initiator.unitName)
     end
   end
 )
@@ -4601,7 +4591,7 @@ local myMenu = veafRadio.addSubMenu("Mes commandes")
 
 -- Ajouter une commande
 veafRadio.addCommandToSubmenu("Faire quelque chose", myMenu, function(params)
-  veaf.logger:info("Commande exécutée !")
+  veaf.loggers.get("MYMODULE"):info("Commande exécutée !")
   veaf.outTextForUnit(params.unitName, "Fait !", 5)
 end, {unitName = "Viper 1-1"}, veafRadio.USAGE_ForAll)
 ```

@@ -2368,8 +2368,8 @@ Spawne une unité individuelle.
 - `radius` (number) — Rayon de dispersion (mètres)
 - `name` (string) — Nom de type d'unité (type DCS ou alias) ; un avion ne spawne qu'en statique (`static = true`), un hélicoptère normalement
 - `czName` (string, optionnel) — Nom de zone de combat
-- `country` (string) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; un nombre échoue, et sans pays l'unité n'est pas créée
-- `alt` (number) — Altitude en mètres, `0` au sol ; obligatoire (nil lève une erreur) ; un hélicoptère part du sol et s'en sert pour sa mission
+- `country` (string, optionnel) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; un nombre échoue ; sans lui, un pays du camp rouge
+- `alt` (number, optionnel) — Altitude en mètres, `0` (la valeur par défaut) au sol ; un hélicoptère part du sol et s'en sert pour sa mission
 - `hdg` (number, optionnel) — Cap (degrés)
 - `unitName` (string, optionnel) — Nom d'unité forcé (remplacé par le nom du rôle pour un JTAC ou un TACAN)
 - `role` (string, optionnel) — `"jtac"` (désigne au laser avec `code`) ou `"tacan"` (balise TACAN)
@@ -2408,8 +2408,8 @@ Spawne un groupe prédéfini.
 - `radius` (number) — Rayon de dispersion
 - `name` (string) — Alias de groupe du catalogue d'unités VEAF (`veaf-units.yaml`), `"sa6"` par exemple
 - `czName` (string, optionnel) — Zone de combat
-- `country` (string) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, rien n'est spawné
-- `alt` (number) — Altitude en mètres, `0` au sol ; obligatoire (nil lève une erreur)
+- `country` (string, optionnel) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, un pays du camp rouge
+- `alt` (number, optionnel) — Altitude en mètres, `0` (la valeur par défaut) au sol
 - `hdg` (number, optionnel) — Cap
 - `spacing` (number, optionnel) — Espacement des unités
 - `groupName` (string, optionnel) — Nom de groupe forcé
@@ -2437,7 +2437,7 @@ Spawne un groupe d'infanterie avec paramètres.
 - `spawnSpot` (vec3) — Position de spawn
 - `radius` (number) — Rayon de dispersion
 - `czName` (string, optionnel) — Zone de combat
-- `country` (string) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, rien n'est spawné
+- `country` (string, optionnel) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, un pays du camp donné par `side`
 - `side` (coalition) — Coalition
 - `heading` (number, optionnel) — Cap de formation
 - `spacing` (number) — Espacement des unités (mètres)
@@ -2512,7 +2512,7 @@ Spawne un convoi de véhicules avec waypoints.
 - `name` (string) — Nom du convoi
 - `czName` (string, optionnel) — Zone de combat
 - `radius` (number) — Dispersion
-- `country` (string) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, rien n'est spawné
+- `country` (string, optionnel) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, un pays du camp donné par `side`
 - `side` (coalition) — Coalition
 - `heading` (number, optionnel) — Cap initial
 - `spacing` (number) — Espacement entre véhicules
@@ -2579,7 +2579,7 @@ Spawne un vol CAP avec orbite de patrouille.
 - `spawnSpot` (vec3) — Position de spawn
 - `radius` (number) — Dispersion en mètres (5000 par défaut)
 - `name` (string) — Motif Lua cherché dans les noms des groupes templates `veafSpawn-` de la mission (son camp d'abord) ; une correspondance est tirée au hasard
-- `country` (string) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, rien n'est spawné
+- `country` (string, optionnel) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, un pays du camp rouge
 - `altitude` (number) — Altitude de patrouille (pieds, 27000 par défaut)
 - `altitudeDelta` (number, optionnel) — Variation aléatoire d'altitude (pieds, 2000 par défaut)
 - `hdg` (number) — Cap de l'orbite
@@ -2614,7 +2614,7 @@ Spawne un contrôleur aérien avancé en vol (AFAC).
 
 - `spawnSpot` (vec3) — Position de spawn
 - `name` (string) — Motif Lua cherché dans les groupes templates `veafSpawn-` de la mission, comme pour la CAP (`"mq-9"` par marqueur)
-- `country` (string) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, rien n'est spawné
+- `country` (string, optionnel) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, un pays du camp rouge
 - `altitude` (number) — Altitude d'orbite (pieds) ; 8000 ou moins devient 15000
 - `speed` (number) — Vitesse (nœuds, 150 par défaut)
 - `hdg` (number) — Cap d'orbite
@@ -2673,7 +2673,7 @@ Spawne un cargo CTLD.
 - `spawnSpot` (vec3) — Position de spawn
 - `radius` (number) — Dispersion
 - `cargoType` (string) — Type de cargo : "container", "barrels", "ammo", "fueltank"
-- `country` (string) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, le cargo n'est pas créé
+- `country` (string, optionnel) — Nom du pays (`"USA"`, `"RUSSIA"`…) ; sans lui, un pays du camp rouge
 - `weightBias` (number, optionnel) — Préférence de poids, de 0 (le plus léger) à 6 (le plus lourd) ; défaut 2
 - `cargoSmoke` (boolean) — Ajouter un marqueur fumée
 - `unitName` (string, optionnel) — Nom du cargo

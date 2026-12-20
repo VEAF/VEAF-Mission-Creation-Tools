@@ -422,6 +422,7 @@ end
 
 --- Spawns a dynamic infantry group
 function veafSpawn.spawnInfantryGroup(spawnSpot, radius, czName, country, side, heading, spacing, defense, armor, size, silent, hiddenOnMFD)
+  country = veafSpawn.defaultCountry(country, side)
   veaf.loggers.get(veafSpawn.Id):debug(
     "spawnInfantryGroup(czName=%s, country=%s, side=%s, heading=%s, spacing=%s, defense=%s, armor=%s, size=%s, silent=%s, hiddenOnMFD=%s)",
     czName,
@@ -476,6 +477,7 @@ function veafSpawn.spawnArmoredPlatoon(
   hasDest,
   hiddenOnMFD
 )
+  country = veafSpawn.defaultCountry(country, side)
   veaf.loggers.get(veafSpawn.Id):debug(
     "spawnArmoredPlatoon(czName=%s, country=%s, side=%s, heading=%s, spacing=%s, defense=%s, armor=%s, size=%s, silent=%s, hiddenOnMFD=%s)",
     czName,
@@ -533,6 +535,7 @@ function veafSpawn.spawnAirDefenseBattery(
   hiddenOnMFD,
   longRange
 )
+  country = veafSpawn.defaultCountry(country, side)
   veaf.loggers.get(veafSpawn.Id):debug(
     "spawnAirDefenseBattery(czName=%s, country=%s, side=%s, heading=%s, spacing=%s, defense=%s, silent=%s, hiddenOnMFD=%s)",
     czName,
@@ -592,6 +595,7 @@ function veafSpawn.spawnTransportCompany(
   hasDest,
   hiddenOnMFD
 )
+  country = veafSpawn.defaultCountry(country, side)
   veaf.loggers.get(veafSpawn.Id):debug(
     "spawnTransportCompany(czName=%s, country=%s, side=%s, heading=%s, spacing=%s, defense=%s, size=%s, silent=%s, hiddenOnMFD=%s)",
     czName,
@@ -647,6 +651,7 @@ function veafSpawn.spawnFullCombatGroup(
   silent,
   hiddenOnMFD
 )
+  country = veafSpawn.defaultCountry(country, side)
   veaf.loggers.get(veafSpawn.Id):debug(
     "spawnFullCombatGroup(czName=%s, country=%s, side=%s, heading=%s, spacing=%s, defense=%s, armor=%s, size=%s, silent=%s, hiddenOnMFD=%s)",
     czName,
@@ -710,6 +715,7 @@ function veafSpawn.spawnConvoy(
   itinerary,
   armorTypes
 )
+  country = veafSpawn.defaultCountry(country, side)
   veaf.loggers.get(veafSpawn.Id):debug(
     "spawnConvoy(czName=[%s], spawnSpot=[%s], name=[%s], radius=[%s], country=[%s], side=[%s], speed=[%s], patrol=[%s], offroad=[%s], destination=[%s], defense=[%s], size=[%s], armor=[%s], silent=[%s], hiddenOnMFD=[%s], itinerary=[%s])",
     czName,

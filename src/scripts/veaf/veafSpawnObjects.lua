@@ -50,6 +50,7 @@ end
 
 --- Spawn a specific cargo at a specific spot
 function veafSpawn.doSpawnCargo(spawnSpot, radius, cargoType, country, weightBias, unitName, cargoSmoke, silent, hiddenOnMFD)
+  country = veafSpawn.defaultCountry(country)
   local weightBias = weightBias or 2
   local radius = radius or 0
   veaf.loggers.get(veafSpawn.Id):debug("spawnCargo(cargoType = " .. cargoType .. ")")
@@ -171,6 +172,7 @@ end
 
 --- Spawn a specific static at a specific spot
 function veafSpawn.doSpawnStatic(spawnSpot, radius, staticCategory, staticType, country, unitName, smoke, silent, hiddenOnMFD)
+  country = veafSpawn.defaultCountry(country)
   veaf.loggers.get(veafSpawn.Id):debug("doSpawnStatic(staticCategory = " .. staticCategory .. ")")
   veaf.loggers.get(veafSpawn.Id):debug("doSpawnStatic(staticType = " .. staticType .. ")")
 

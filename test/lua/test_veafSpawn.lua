@@ -1123,6 +1123,68 @@ function TestVeafSpawnGround:test_spawnFullCombatGroup()
   luaunit.assertIsString(result)
 end
 
+--- FIX-DOC-REVIEW-6-44-LUA ticket 05: without `country`, a spawn takes the first country of its `side`,
+--- instead of handing DCS a group with no country (nothing spawned).
+function TestVeafSpawnGround:_countryOf(spawn)
+  local added = {}
+  local savedAddGroup = veaf.addGroup
+  veaf.addGroup = function(group)
+    table.insert(added, group.country)
+  end
+  spawn()
+  veaf.addGroup = savedAddGroup
+  luaunit.assertEquals(#added, 1, "nothing was handed to DCS")
+  return added[1]
+end
+
+function TestVeafSpawnGround:test_dynamic_ground_spawns_without_country_take_the_country_of_their_side()
+  local red = veaf.getCountryForCoalition(1)
+  local blue = veaf.getCountryForCoalition(2)
+  local p = { x = 0, y = 0, z = 0 }
+  luaunit.assertEquals(
+    self:_countryOf(function()
+      veafSpawn.spawnInfantryGroup(p, 0, nil, nil, 2, 0, 10, 1, 0, 3, true, false)
+    end),
+    blue
+  )
+  luaunit.assertEquals(
+    self:_countryOf(function()
+      veafSpawn.spawnArmoredPlatoon(p, 0, nil, nil, 1, 0, 10, 1, 1, 3, true, false, false)
+    end),
+    red
+  )
+  luaunit.assertEquals(
+    self:_countryOf(function()
+      veafSpawn.spawnAirDefenseBattery(p, 0, nil, nil, 2, 0, 10, 1, true, false, false)
+    end),
+    blue
+  )
+  luaunit.assertEquals(
+    self:_countryOf(function()
+      veafSpawn.spawnTransportCompany(p, 0, nil, nil, 2, 0, 10, 1, 3, true, false, false)
+    end),
+    blue
+  )
+  luaunit.assertEquals(
+    self:_countryOf(function()
+      veafSpawn.spawnFullCombatGroup(p, 0, nil, nil, 1, 0, 10, 1, 1, 3, true, false)
+    end),
+    red
+  )
+end
+
+function TestVeafSpawnGround:test_a_unit_without_country_nor_alt_spawns_red_on_the_ground()
+  local origFind = veafUnits.findUnit
+  veafUnits.findUnit = function()
+    return { displayName = "T-72B", typeName = "T-72B", air = false, static = false, naval = false }
+  end
+  local country = self:_countryOf(function()
+    veafSpawn.spawnUnit({ x = 0, y = 0, z = 0 }, 0, "T-72B", nil, nil, nil, 0, nil, nil, false, nil, nil, nil, true, false)
+  end)
+  veafUnits.findUnit = origFind
+  luaunit.assertEquals(country, veaf.getCountryForCoalition(1))
+end
+
 -- ---------------------------------------------------------------------------
 -- TestVeafSpawnGroundSceneryAware — FEAT-SCENERY-AWARE-SPAWN
 --
@@ -1856,6 +1918,21 @@ function TestVeafSpawnAircraft:test_cap_and_afac_ask_for_their_own_side()
   veafSpawn.spawnAFAC({ x = 0, y = 0, z = 0 }, nil, "usa", 15000, 300, 0, 130000000, "AM", 1688, false, true, false)
   veafSpawn.findSpawnableAircraftGroupname = original
   luaunit.assertEquals(sides, { coalition.side.RED, coalition.side.BLUE })
+end
+
+--- FIX-DOC-REVIEW-6-44-LUA ticket 05: a CAP or an AFAC without `country` is red (it has no `side`), instead of
+--- stopping on "No country/coalition"
+function TestVeafSpawnAircraft:test_a_cap_or_afac_without_country_looks_for_a_red_template()
+  local sides = {}
+  local original = veafSpawn.findSpawnableAircraftGroupname
+  veafSpawn.findSpawnableAircraftGroupname = function(_, side)
+    table.insert(sides, side)
+    return nil
+  end
+  veafSpawn.spawnCombatAirPatrol({ x = 0, y = 0, z = 0 }, 0, nil, nil, 0, 0, 0, 20, nil, 60, "random", true, false)
+  veafSpawn.spawnAFAC({ x = 0, y = 0, z = 0 }, nil, nil, 15000, 300, 0, 130000000, "AM", 1688, false, true, false)
+  veafSpawn.findSpawnableAircraftGroupname = original
+  luaunit.assertEquals(sides, { coalition.side.RED, coalition.side.RED })
 end
 
 function TestVeafSpawnAircraft:test_spawnAFAC_invalid_country()

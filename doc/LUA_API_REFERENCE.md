@@ -3817,7 +3817,7 @@ Chaque objet est une table indexée des deux extrémités de la piste (`[1]` et 
 
 **Méthodes :**
 ```lua
-runway = veafAirbaseRunway:create(dcsAirbase, dcsRunway, iReportOrder)
+runway = veafAirbaseRunway:create(dcsAirbase, dcsRunway, sOwnName)  -- nil pour une piste fermée
 runway:toString()
 ```
 
@@ -3869,7 +3869,7 @@ Obtient les aérodromes les plus proches d'une unité.
 **Paramètres :**
 
 - `dcsUnit` (DCS Unit) — Objet unité
-- `iCount` (number) — Nombre de résultats
+- `iCount` (number, optionnel) — Nombre de résultats (1 par défaut)
 
 **Retourne :** `table` — Tableau de paires `{veafAirbase, distance}` triées par distance croissante
 
@@ -3892,14 +3892,16 @@ Obtient l'aérodrome le plus proche.
 
 - `dcsUnit` (DCS Unit) — Objet unité
 
-**Retourne :** `veafAirbase` — Aérodrome le plus proche
+**Retourne :** `veafAirbase` — Aérodrome le plus proche, ou nil
 
 **Exemple :**
 ```lua
 local unit = Unit.getByName("Viper 1-1")
 local nearest = veafAirbases.getNearestAirbase(unit)
-veaf.outTextForUnit("Viper 1-1",
-  string.format("Nearest airbase: %s", nearest.Name), 10)
+if nearest then
+  veaf.outTextForUnit("Viper 1-1",
+    string.format("Nearest airbase: %s", nearest.Name), 10)
+end
 ```
 
 ##### `veafAirbases.getAtcFrequencies(veafAirbase)`
@@ -3938,7 +3940,7 @@ Démarre les opérations de récupération du porte-avions.
 
 **Paramètres :**
 
-- `parameters` (table) — `{carrierGroupName=string, userUnitName=string}`
+- `parameters` (table) — `{ {groupName, duration}, userUnitName }`, positionnels : le groupe du porte-avions et la durée des opérations (minutes), puis l'unité qui reçoit le message
 
 **Retourne :** Rien
 
@@ -3950,10 +3952,7 @@ Démarre les opérations de récupération du porte-avions.
 
 **Exemple :**
 ```lua
-veafCarrierOperations.startCarrierOperations({
-  carrierGroupName = "CVN-73",
-  userUnitName = "Hornet 1-1"
-})
+veafCarrierOperations.startCarrierOperations({ { "CVN-73", 60 }, "Hornet 1-1" })
 ```
 
 ##### `veafCarrierOperations.continueCarrierOperations(groupName, userUnitName)`
@@ -3973,7 +3972,7 @@ Arrête les opérations du porte-avions.
 
 **Paramètres :**
 
-- `parameters` (table) — `{carrierGroupName=string}`
+- `parameters` (table) — `{ groupName, userUnitName }`, positionnels
 
 **Retourne :** Rien
 
@@ -3990,17 +3989,9 @@ Obtient les données ATC du porte-avions.
 
 **Retourne :** `string` — Texte d'information ATC
 
-**Exemple de sortie :**
-```
-CVN-73 Washington
-Callsign: Mother
-Position: N 42°15' E 041°45'
-Heading: 270°
-Wind: 285° at 25 kts
-Radio: 127.5 MHz AM
-TACAN: 73X (1205 MHz)
-ICLS: 13
-```
+**Contenu :** l'état des opérations, puis les lignes `  - ATC : `, `  - TACAN : `, `  - ICLS : ` et `  - LINK 4 : ` quand le porte-avions les a.
+Suivent le BRC, la navigation (sauf avec `skipNavigationData`) et la météo au pont.
+Les phrases viennent des clés i18n `carrier.atc_*` : le texte suit la langue de la mission.
 
 ##### `veafCarrierOperations.atcForCarrierOperations(parameters)`
 
@@ -4008,7 +3999,7 @@ Obtient l'ATC pour le porte-avions (avec sortie).
 
 **Paramètres :**
 
-- `parameters` (table) — `{carrierGroupName=string, userUnitName=string}`
+- `parameters` (table) — `{ groupName, unitName }`, positionnels : le groupe du porte-avions, puis l'unité qui reçoit le message
 
 **Retourne :** Rien
 
@@ -4018,19 +4009,19 @@ Affiche les porte-avions disponibles.
 
 **Paramètres :**
 
-- `forGroup` (string, optionnel) — Nom du groupe recevant la liste
+- `forGroup` (number, optionnel) — ID du groupe recevant la liste ; sans lui, message à tous
 
 **Retourne :** Rien
 
 ##### `veafCarrierOperations.executeCommandFromRemote(parameters)`
 
-Exécute depuis l'API distante.
+Exécute depuis l'API distante (module nommé `carrier`).
 
 **Paramètres :**
 
-- `parameters` (table) — Paramètres de commande distante
+- `parameters` (table) — `{ pilot, pilotName, unitName, command }`, positionnels ; `command` vaut `list`, `start <porte-avions> [minutes]`, `stop <porte-avions>` ou `atc <porte-avions>` ; dans cette version, `start` passe ses arguments à `startCarrierOperations` sous la mauvaise forme et échoue sur une erreur
 
-**Retourne :** Rien
+**Retourne :** `boolean` — True si la commande a été comprise
 
 ##### `veafCarrierOperations.initializeCarrierGroups()`
 
@@ -4048,6 +4039,11 @@ Construit le menu radio des porte-avions.
 
 Initialise le module opérations porte-avions.
 
+**Signature complète :** `veafCarrierOperations.initialize(includeRadioMenu, runOperationsScheduler)`
+
+- `includeRadioMenu` (boolean, optionnel) — `false` ne construit pas le menu radio
+- `runOperationsScheduler` (boolean, optionnel) — `false` ne lance pas la boucle d'opérations de 60 s, pour une mission qui pilote elle-même ses porte-avions
+
 **Retourne :** Rien
 
 ---
@@ -4063,7 +4059,7 @@ Initialise le module opérations porte-avions.
 #### Constantes
 
 ```lua
-veafRadio.RadioMenuName = "VEAF"
+veafRadio.RadioMenuName = "menu.radio.root"  -- clé i18n du titre du menu
 veafRadio.Keyphrase = "_radio"
 veafRadio.BEACONS_SCHEDULE = 5  -- secondes
 veafRadio.USAGE_ForAll = 0
@@ -4096,7 +4092,7 @@ local tankersMenu = veafRadio.addSubMenu("Ravitailleurs", assetsMenu)
 
 ##### `veafRadio.addRootMenu(i18nKey, coalitionSide)`
 
-Ajoute un menu à la racine du menu VEAF, nommé d'après sa clé i18n et placé selon `veafRadio.ROOT_MENU_ORDER` : le même ordre dans toutes les langues (zones de combat, météo, moyens en premier ; MISSION CAS en dernier). Un menu dont la clé n'est pas dans la liste se range après les menus classés, par ordre alphabétique.
+Ajoute un menu à la racine du menu VEAF, nommé d'après sa clé i18n et placé selon `veafRadio.ROOT_MENU_ORDER` : le même ordre dans toutes les langues (campagne, zones de combat, météo, moyens en premier ; MISSION CAS en dernier). Un menu dont la clé n'est pas dans la liste se range après les menus classés, par ordre alphabétique.
 
 **Paramètres :**
 
@@ -4147,7 +4143,7 @@ Ajoute une commande protégée par la sécurité.
 
 **Retourne :** Rien
 
-**Description :** La commande n'apparaît que si l'utilisateur a l'habilitation de sécurité.
+**Description :** La commande apparaît pour tous ; au clic, elle est refusée si l'utilisateur n'a pas le niveau de sécurité requis.
 
 ##### `veafRadio.executeCommand(eventPos, eventText, eventCoalition, bypassSecurity)`
 
@@ -4164,8 +4160,8 @@ Exécute une commande radio depuis un marqueur.
 
 **Commandes supportées :**
 
-- `transmit` — Transmettre via SRS
-- `playmp3` — Jouer un MP3 via SRS
+- `_radio transmit` — Transmettre via SRS
+- `_radio play` — Jouer un MP3 via SRS
 
 ##### `veafRadio.markTextAnalysis(text)`
 
@@ -4175,7 +4171,7 @@ Analyse le texte d'un marqueur radio.
 
 - `text` (string) — Texte du marqueur
 
-**Retourne :** `table` — Options analysées, ou `nil` si le texte n'est pas une commande de spawn
+**Retourne :** `table` — Options analysées, ou `nil` si le texte n'est pas une commande `_radio`
 
 **Options :**
 ```lua
@@ -4183,9 +4179,9 @@ Analyse le texte d'un marqueur radio.
   transmit = boolean,      -- Transmit message
   playmp3 = boolean,       -- Play MP3 file
   message = string,        -- Message text
-  frequencies = table,     -- Array of frequencies (MHz)
-  modulations = table,     -- Array of "AM"/"FM"
-  name = string,           -- Transmission name
+  frequencies = string,    -- Comma-separated frequencies in MHz (default "251")
+  modulations = string,    -- Comma-separated "AM"/"FM" (default "AM")
+  name = string,           -- Transmission name (default "SRS")
   path = string,           -- MP3 file path
   quiet = boolean          -- Suppress confirmation
 }
@@ -4252,6 +4248,8 @@ veafRadio.playToRadio(
 
 Reconstruit le menu radio (différé).
 
+**Signature complète :** `veafRadio.refreshRadioMenu(dontDelay)` — avec `dontDelay` à `true`, la reconstruction est immédiate.
+
 **Retourne :** Rien
 
 **Description :** Planifie la reconstruction du menu après un délai pour éviter les conflits.
@@ -4264,15 +4262,17 @@ Ajoute des éléments paginés à un menu.
 
 **Paramètres :**
 
-- `menu` (menu) — Menu cible
-- `buildFunction` (function) — Fonction de construction de chaque élément
-- `elements` (table) — Tableau d'éléments
-- `sortKey` (string, optionnel) — Clé de tri
-- `sortField` (string, optionnel) — Champ de tri
+**Signature réelle :** `veafRadio.addPaginatedRadioElements(radioMenu, addCommandToSubmenuMethod, elements, titleAttribute, sortAttribute)`
+
+- `radioMenu` (menu) — Menu cible
+- `addCommandToSubmenuMethod` (function) — Obligatoire : fonction appelée pour ajouter chaque élément au menu
+- `elements` (table) — Éléments, indexés par nom
+- `titleAttribute` (string, optionnel) — Champ du titre de l'élément ; défaut `"title"`
+- `sortAttribute` (string, optionnel) — Champ de tri ; défaut `"sort"`, à défaut le nom de l'élément
 
 **Retourne :** Rien
 
-**Description :** Crée des pages de 10 éléments avec navigation suivant/précédent.
+**Description :** Une page contient 9 éléments et une entrée « page suivante » ; il n'y a pas d'entrée « page précédente ».
 
 ##### `veafRadio.onBirthEvent(event)`
 
@@ -4289,6 +4289,8 @@ Gère la naissance d'une unité (ajout au menu radio).
 ##### `veafRadio.initialize()`
 
 Initialise le module radio.
+
+**Signature complète :** `veafRadio.initialize(skipHelpMenus, dontCreateMenus)`
 
 **Retourne :** Rien
 

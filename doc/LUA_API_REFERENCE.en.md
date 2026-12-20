@@ -3815,7 +3815,7 @@ Each object is an indexed table of the two runway ends (`[1]` and `[2]`), each h
 
 **Methods:**
 ```lua
-runway = veafAirbaseRunway:create(dcsAirbase, dcsRunway, iReportOrder)
+runway = veafAirbaseRunway:create(dcsAirbase, dcsRunway, sOwnName)  -- nil for a closed runway
 runway:toString()
 ```
 
@@ -3867,7 +3867,7 @@ Get nearest airbases to unit.
 **Parameters:**
 
 - `dcsUnit` (DCS Unit) - Unit object
-- `iCount` (number) - Number of results
+- `iCount` (number, optional) - Number of results (default 1)
 
 **Returns:** `table` - Array of `{veafAirbase, distance}` pairs sorted by ascending distance
 
@@ -3890,14 +3890,16 @@ Get single nearest airbase.
 
 - `dcsUnit` (DCS Unit) - Unit object
 
-**Returns:** `veafAirbase` - Nearest airbase
+**Returns:** `veafAirbase` - Nearest airbase, or nil
 
 **Example:**
 ```lua
 local unit = Unit.getByName("Viper 1-1")
 local nearest = veafAirbases.getNearestAirbase(unit)
-veaf.outTextForUnit("Viper 1-1",
-  string.format("Nearest airbase: %s", nearest.Name), 10)
+if nearest then
+  veaf.outTextForUnit("Viper 1-1",
+    string.format("Nearest airbase: %s", nearest.Name), 10)
+end
 ```
 
 ##### `veafAirbases.getAtcFrequencies(veafAirbase)`
@@ -3936,7 +3938,7 @@ Start carrier recovery operations.
 
 **Parameters:**
 
-- `parameters` (table) - `{carrierGroupName=string, userUnitName=string}`
+- `parameters` (table) - `{ {groupName, duration}, userUnitName }`, positional: the carrier group and the operations duration (minutes), then the unit that receives the message
 
 **Returns:** None
 
@@ -3948,10 +3950,7 @@ Start carrier recovery operations.
 
 **Example:**
 ```lua
-veafCarrierOperations.startCarrierOperations({
-  carrierGroupName = "CVN-73",
-  userUnitName = "Hornet 1-1"
-})
+veafCarrierOperations.startCarrierOperations({ { "CVN-73", 60 }, "Hornet 1-1" })
 ```
 
 ##### `veafCarrierOperations.continueCarrierOperations(groupName, userUnitName)`
@@ -3971,7 +3970,7 @@ Stop carrier operations.
 
 **Parameters:**
 
-- `parameters` (table) - `{carrierGroupName=string}`
+- `parameters` (table) - `{ groupName, userUnitName }`, positional
 
 **Returns:** None
 
@@ -3988,17 +3987,9 @@ Get carrier ATC data.
 
 **Returns:** `string` - ATC information text
 
-**Example Output:**
-```
-CVN-73 Washington
-Callsign: Mother
-Position: N 42°15' E 041°45'
-Heading: 270°
-Wind: 285° at 25 kts
-Radio: 127.5 MHz AM
-TACAN: 73X (1205 MHz)
-ICLS: 13
-```
+**Content:** the operations status, then the `  - ATC : `, `  - TACAN : `, `  - ICLS : ` and `  - LINK 4 : ` lines when the carrier has them.
+Then the BRC, the navigation (unless `skipNavigationData`) and the weather at deck level.
+The sentences come from the `carrier.atc_*` i18n keys: the text follows the mission's language.
 
 ##### `veafCarrierOperations.atcForCarrierOperations(parameters)`
 
@@ -4006,7 +3997,7 @@ Get ATC for carrier (with output).
 
 **Parameters:**
 
-- `parameters` (table) - `{carrierGroupName=string, userUnitName=string}`
+- `parameters` (table) - `{ groupName, unitName }`, positional: the carrier group, then the unit that receives the message
 
 **Returns:** None
 
@@ -4016,19 +4007,19 @@ Display available carriers.
 
 **Parameters:**
 
-- `forGroup` (string, optional) - Group name to receive list
+- `forGroup` (number, optional) - ID of the group receiving the list; without it, message to everyone
 
 **Returns:** None
 
 ##### `veafCarrierOperations.executeCommandFromRemote(parameters)`
 
-Execute from remote API.
+Execute from remote API (module name `carrier`).
 
 **Parameters:**
 
-- `parameters` (table) - Remote command parameters
+- `parameters` (table) - `{ pilot, pilotName, unitName, command }`, positional; `command` is `list`, `start <carrier> [minutes]`, `stop <carrier>` or `atc <carrier>`; in this version, `start` hands its arguments to `startCarrierOperations` in the wrong shape and fails with an error
 
-**Returns:** None
+**Returns:** `boolean` - True if the command was understood
 
 ##### `veafCarrierOperations.initializeCarrierGroups()`
 
@@ -4046,6 +4037,11 @@ Build carrier radio menu.
 
 Initialize carrier operations module.
 
+**Full signature:** `veafCarrierOperations.initialize(includeRadioMenu, runOperationsScheduler)`
+
+- `includeRadioMenu` (boolean, optional) - `false` does not build the radio menu
+- `runOperationsScheduler` (boolean, optional) - `false` does not start the 60 s operations loop, for a mission that drives its carriers itself
+
 **Returns:** None
 
 ---
@@ -4061,7 +4057,7 @@ Initialize carrier operations module.
 #### Constants
 
 ```lua
-veafRadio.RadioMenuName = "VEAF"
+veafRadio.RadioMenuName = "menu.radio.root"  -- i18n key of the menu title
 veafRadio.Keyphrase = "_radio"
 veafRadio.BEACONS_SCHEDULE = 5  -- seconds
 veafRadio.USAGE_ForAll = 0
@@ -4094,7 +4090,7 @@ local tankersMenu = veafRadio.addSubMenu("Tankers", assetsMenu)
 
 ##### `veafRadio.addRootMenu(i18nKey, coalitionSide)`
 
-Adds a menu at the root of the VEAF menu, named after its i18n key and placed by `veafRadio.ROOT_MENU_ORDER`: the same order in every language (combat zones, weather, assets first; CAS MISSION last). A menu whose key the list does not name sorts after the ranked ones, alphabetically.
+Adds a menu at the root of the VEAF menu, named after its i18n key and placed by `veafRadio.ROOT_MENU_ORDER`: the same order in every language (campaign, combat zones, weather, assets first; CAS MISSION last). A menu whose key the list does not name sorts after the ranked ones, alphabetically.
 
 **Parameters:**
 
@@ -4145,7 +4141,7 @@ Add security-protected command.
 
 **Returns:** None
 
-**Description:** Command only appears if user has security clearance.
+**Description:** The command shows for everyone; on click, it is refused if the user lacks the required security level.
 
 ##### `veafRadio.executeCommand(eventPos, eventText, eventCoalition, bypassSecurity)`
 
@@ -4162,8 +4158,8 @@ Execute radio command from marker.
 
 **Supported Commands:**
 
-- `transmit` - Transmit via SRS
-- `playmp3` - Play MP3 via SRS
+- `_radio transmit` - Transmit via SRS
+- `_radio play` - Play an MP3 via SRS
 
 ##### `veafRadio.markTextAnalysis(text)`
 
@@ -4173,7 +4169,7 @@ Parse radio marker text.
 
 - `text` (string) - Marker text
 
-**Returns:** `table` - Parsed options, or `nil` if the text is not a spawn command
+**Returns:** `table` - Parsed options, or `nil` if the text is not a `_radio` command
 
 **Options:**
 ```lua
@@ -4181,9 +4177,9 @@ Parse radio marker text.
   transmit = boolean,      -- Transmit message
   playmp3 = boolean,       -- Play MP3 file
   message = string,        -- Message text
-  frequencies = table,     -- Array of frequencies (MHz)
-  modulations = table,     -- Array of "AM"/"FM"
-  name = string,           -- Transmission name
+  frequencies = string,    -- Comma-separated frequencies in MHz (default "251")
+  modulations = string,    -- Comma-separated "AM"/"FM" (default "AM")
+  name = string,           -- Transmission name (default "SRS")
   path = string,           -- MP3 file path
   quiet = boolean          -- Suppress confirmation
 }
@@ -4250,6 +4246,8 @@ veafRadio.playToRadio(
 
 Rebuild radio menu (delayed).
 
+**Full signature:** `veafRadio.refreshRadioMenu(dontDelay)` — with `dontDelay` set to `true`, the rebuild is immediate.
+
 **Returns:** None
 
 **Description:** Schedules menu rebuild after delay to prevent conflicts.
@@ -4262,15 +4260,17 @@ Add paginated elements to menu.
 
 **Parameters:**
 
-- `menu` (menu) - Target menu
-- `buildFunction` (function) - Function to build each element
-- `elements` (table) - Array of elements
-- `sortKey` (string, optional) - Sort key
-- `sortField` (string, optional) - Sort field
+**Actual signature:** `veafRadio.addPaginatedRadioElements(radioMenu, addCommandToSubmenuMethod, elements, titleAttribute, sortAttribute)`
+
+- `radioMenu` (menu) - Target menu
+- `addCommandToSubmenuMethod` (function) - Mandatory: function called to add each element to the menu
+- `elements` (table) - Elements, keyed by name
+- `titleAttribute` (string, optional) - Field holding the element's title; default `"title"`
+- `sortAttribute` (string, optional) - Sort field; default `"sort"`, falling back to the element's name
 
 **Returns:** None
 
-**Description:** Creates pages of 10 items with next/previous navigation.
+**Description:** A page holds 9 items and a "next page" entry; there is no "previous page" entry.
 
 ##### `veafRadio.onBirthEvent(event)`
 
@@ -4287,6 +4287,8 @@ Handle unit birth (add to radio menu).
 ##### `veafRadio.initialize()`
 
 Initialize radio module.
+
+**Full signature:** `veafRadio.initialize(skipHelpMenus, dontCreateMenus)`
 
 **Returns:** None
 

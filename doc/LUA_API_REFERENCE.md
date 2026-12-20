@@ -3676,7 +3676,7 @@ Analyse le texte d'un marqueur CAS.
 
 Mots-clés du marqueur : `size`, `defense`, `armor`, `spacing`, `side`, `disperse`, `password`.
 
-##### `veafCasMission.generateCasMission(spawnSpot, size, defense, armor, spacing, disperseOnAttack, side)`
+##### `veafCasMission.generateCasMission(spawnSpot, size, defense, armor, spacing, disperseOnAttack, side, country)`
 
 Génère une mission CAS complète.
 
@@ -3689,6 +3689,7 @@ Génère une mission CAS complète.
 - `spacing` (number) — Facteur d'espacement, de 1 à 5
 - `disperseOnAttack` (false|number) — false, ou délai en secondes avant dispersion
 - `side` (coalition) — Coalition
+- `country` (string, optionnel) — Pays des cibles ; sans lui, un pays du camp donné par `side`
 
 **Retourne :** Rien
 

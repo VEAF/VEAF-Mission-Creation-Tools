@@ -3674,7 +3674,7 @@ Parse CAS marker text.
 
 Marker keywords: `size`, `defense`, `armor`, `spacing`, `side`, `disperse`, `password`.
 
-##### `veafCasMission.generateCasMission(spawnSpot, size, defense, armor, spacing, disperseOnAttack, side)`
+##### `veafCasMission.generateCasMission(spawnSpot, size, defense, armor, spacing, disperseOnAttack, side, country)`
 
 Generate complete CAS mission.
 
@@ -3687,6 +3687,7 @@ Generate complete CAS mission.
 - `spacing` (number) - Spacing factor, from 1 to 5
 - `disperseOnAttack` (false|number) - false, or the delay in seconds before dispersing
 - `side` (coalition) - Coalition
+- `country` (string, optional) - Country of the targets; without it, a country of `side`
 
 **Returns:** None
 

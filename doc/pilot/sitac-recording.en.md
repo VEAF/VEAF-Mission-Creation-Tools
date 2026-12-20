@@ -212,12 +212,31 @@ The state is open to all; the other commands need the role « SITAC : enregistre
 If your account is not linked, the answer tells you how to link it.
 Until 19 December 2026 these commands were named `-sitac` and `/sitac`: the old names no longer work.
 
+## The Replays page {#replays-page}
+
+To watch a flight again, everything is on one page of the website: **Replays**, <https://www.veaf.org/replays>.
+It has three tabs:
+
+- **Tacview**: the Tacview files of the servers, kept 14 days (see [Tacview replays, with the radio](#tacview));
+- **SITAC**: the recordings of the map, kept 30 days (see [Watch a recording](#player));
+- **Par mission** (by mission): both together, sorted by mission played.
+
+The page opens on the tab you chose last time, otherwise on Tacview.
+The tab is in the address: a link to `?tab=sitac` opens the SITAC tab directly.
+Each tab keeps its own rights; a tab you have no right to does not show.
+
+In the **Par mission** tab, each row is a mission played on a server, with its Tacview file.
+Under it, the tab shows the SITAC recordings made during that mission, and whether their radio is available.
+A recording that spans two missions shows under both.
+After 14 days the Tacview file is deleted: its SITAC recordings stay, sorted under the server and the day.
+
 ## Watch a recording {#player}
 
-The recordings are on the **Enregistrements de la SITAC** (SITAC recordings) page: <https://www.veaf.org/sitac/recordings>.
-You also reach it from the « Recording » panel of the map, or from the Replays page.
+The recordings are in the **SITAC** tab of the Replays page: <https://www.veaf.org/replays?tab=sitac>.
+The old address, <https://www.veaf.org/sitac/recordings>, still leads to this tab.
+You also reach it from the « Recording » panel of the map.
 
-The page lists the recordings you may see, with their server, mission, length, origin (memory, recorder, schedule, import) and radio.
+The tab lists the recordings you may see, with their server, mission, length, origin (memory, recorder, schedule, import) and radio.
 With the memory role, it also shows the memory of each server, with a **Revoir** (watch) button.
 
 Click the date of a recording to open it in the player.
@@ -268,7 +287,7 @@ The website checks the file before keeping it, and refuses a file too large or o
 
 To watch a zip at home, without importing it:
 
-1. Open the recordings page, then click **Ouvrir un fichier de mon PC** (open a file from my PC).
+1. Open the SITAC tab of the Replays page, then click **Ouvrir un fichier de mon PC** (open a file from my PC).
    Without an account on the website, go straight to <https://www.veaf.org/sitac/recordings/local>.
 2. Choose the `.zip` file, or drop it on the page.
 
@@ -277,7 +296,7 @@ No role is needed.
 
 ## Tacview replays, with the radio {#tacview}
 
-The **Replays** page (<https://www.veaf.org/replays>) gives the Tacview files of the servers, kept 14 days.
+The **Tacview** tab of the Replays page (<https://www.veaf.org/replays?tab=tacview>) gives the Tacview files of the servers, kept 14 days.
 A member sees their own flights there and downloads their flight alone.
 The role « Replays : voir tous les vols » sees every recording and downloads the whole file.
 
@@ -295,7 +314,7 @@ In Tacview (Standard or higher):
 
 The track lines up by itself on the time written in its name.
 
-A flight shows on the Replays page at the end of the mission, when the server restarts it.
+A flight shows in the Tacview tab at the end of the mission, when the server restarts it.
 It does not show when you leave the server: DCS writes the Tacview file at the end of the mission.
 
 ## For administrators {#admins}

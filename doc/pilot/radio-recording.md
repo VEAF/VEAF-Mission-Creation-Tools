@@ -35,7 +35,7 @@ Ce qui n'est **pas** enregistré :
 ## Qui peut l'écouter {#who}
 
 - **Les membres qui ont le rôle de la mémoire de la SITAC**, quelques instants après, en revenant en arrière sur la carte du site (voir [L'enregistrement de la SITAC](sitac-recording.md#radio)).
-- **Les membres connectés au site VEAF**, dans les enregistrements de la SITAC où ils ont volé, et dans le zip de leur vol sur la page Replays (voir [Les replays Tacview, avec la radio](sitac-recording.md#tacview)).
+- **Les membres connectés au site VEAF**, sur la page Replays : dans l'onglet SITAC, les enregistrements où ils ont volé ; dans l'onglet Tacview, le zip de leur vol (voir [Les replays Tacview, avec la radio](sitac-recording.md#tacview)).
 - **Jamais en direct** par ce moyen : pour écouter en direct, il y a la radio du site, qui ne garde rien.
 - **Jamais le public** : un visiteur sans compte n'y a pas accès.
 

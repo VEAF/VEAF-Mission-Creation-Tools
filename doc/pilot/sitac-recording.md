@@ -208,13 +208,32 @@ L'état est ouvert à tous ; les autres commandes demandent le rôle « SITAC : 
 Si votre compte n'est pas relié, la réponse vous dit comment faire.
 Jusqu'au 19 décembre 2026, ces commandes s'appelaient `-sitac` et `/sitac` : ces anciens noms ne marchent plus.
 
+## La page Replays {#replays-page}
+
+Pour revoir un vol, tout est sur une seule page du site : **Replays**, <https://www.veaf.org/replays>.
+Elle a trois onglets :
+
+- **Tacview** : les fichiers Tacview des serveurs, gardés 14 jours (voir [Les replays Tacview, avec la radio](#tacview)) ;
+- **SITAC** : les enregistrements de la carte, gardés 30 jours (voir [Revoir un enregistrement](#player)) ;
+- **Par mission** : les deux ensemble, rangés par mission jouée.
+
+La page s'ouvre sur l'onglet que vous avez choisi la dernière fois, sinon sur Tacview.
+L'onglet est dans l'adresse : un lien vers `?tab=sitac` ouvre directement l'onglet SITAC.
+Chaque onglet garde ses propres droits ; un onglet auquel vous n'avez pas droit n'apparaît pas.
+
+Dans l'onglet **Par mission**, chaque ligne est une mission jouée sur un serveur, avec son fichier Tacview.
+Dessous, l'onglet montre les enregistrements de la SITAC faits pendant cette mission, et si leur radio est disponible.
+Un enregistrement à cheval sur deux missions apparaît sous les deux.
+Passé 14 jours, le fichier Tacview est effacé : ses enregistrements de la SITAC restent, rangés sous le serveur et le jour.
+
 ## Revoir un enregistrement {#player}
 
-Les enregistrements sont sur la page **Enregistrements de la SITAC** : <https://www.veaf.org/sitac/recordings>.
-On y arrive aussi par le panneau « Enregistrement » de la carte, ou par la page Replays.
+Les enregistrements sont dans l'onglet **SITAC** de la page Replays : <https://www.veaf.org/replays?tab=sitac>.
+L'ancienne adresse, <https://www.veaf.org/sitac/recordings>, mène toujours à cet onglet.
+On y arrive aussi par le panneau « Enregistrement » de la carte.
 
-La page liste les enregistrements que vous pouvez voir, avec leur serveur, leur mission, leur durée, leur origine (mémoire, magnétoscope, programmation, import) et leur radio.
-Avec le rôle de la mémoire, elle montre aussi la mémoire de chaque serveur, avec un bouton **Revoir**.
+L'onglet liste les enregistrements que vous pouvez voir, avec leur serveur, leur mission, leur durée, leur origine (mémoire, magnétoscope, programmation, import) et leur radio.
+Avec le rôle de la mémoire, il montre aussi la mémoire de chaque serveur, avec un bouton **Revoir**.
 
 Cliquez sur la date d'un enregistrement pour l'ouvrir dans le lecteur.
 Le lecteur montre la carte telle qu'elle était, avec :
@@ -264,7 +283,7 @@ Le site vérifie le fichier avant de le garder, et refuse un fichier trop gros o
 
 Pour regarder un zip chez vous, sans l'importer :
 
-1. Ouvrez la page des enregistrements, puis cliquez sur **Ouvrir un fichier de mon PC**.
+1. Ouvrez l'onglet SITAC de la page Replays, puis cliquez sur **Ouvrir un fichier de mon PC**.
    Sans compte sur le site, allez directement sur <https://www.veaf.org/sitac/recordings/local>.
 2. Choisissez le fichier `.zip`, ou déposez-le dans la page.
 
@@ -273,7 +292,7 @@ Il n'y faut aucun rôle.
 
 ## Les replays Tacview, avec la radio {#tacview}
 
-La page **Replays** (<https://www.veaf.org/replays>) donne les fichiers Tacview des serveurs, gardés 14 jours.
+L'onglet **Tacview** de la page Replays (<https://www.veaf.org/replays?tab=tacview>) donne les fichiers Tacview des serveurs, gardés 14 jours.
 Un membre y voit ses propres vols et télécharge son vol seul.
 Le rôle « Replays : voir tous les vols » voit tous les enregistrements et télécharge le fichier entier.
 
@@ -291,7 +310,7 @@ Dans Tacview (Standard ou plus) :
 
 La piste se cale seule sur l'heure écrite dans son nom.
 
-Un vol apparaît sur la page Replays à la fin de la mission, quand le serveur la redémarre.
+Un vol apparaît dans l'onglet Tacview à la fin de la mission, quand le serveur la redémarre.
 Il n'apparaît pas quand vous quittez le serveur : DCS écrit le fichier Tacview à la fin de la mission.
 
 ## Pour les administrateurs {#admins}

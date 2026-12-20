@@ -1,6 +1,6 @@
 # 02 — A default mission name
 
-Status: ⬜ ready
+Status: ✅ done
 Type: fix
 Repository: `VEAF/VEAF-Mission-Creation-Tools`
 

@@ -289,7 +289,8 @@ mission:
 #### `probe_refueling_adapter`: the A-10C II Probe Refuelling Adapter {#probe-refueling-adapter}
 
 DCS 2.9.34 adds an editor checkbox to the A-10C II, « Probe Refueling Adapter (PRA) ».
-The adapter fits into the boom receptacle and lets the A-10C II refuel from a drogue (KC-135MPRS, KC-130, S-3B tanker).
+The adapter fits into the boom receptacle and lets the A-10C II refuel from a drogue-equipped tanker ([ED newsletter of 18 December 2026](https://www.digitalcombatsimulator.com/en/news/newsletters/313d146ba278b73449cf17aa08d10b82/)).
+ED does not say which ones.
 It weighs 45 kg.
 
 The build ticks that box on every A-10C II of the mission, player slot or AI, whatever its side:

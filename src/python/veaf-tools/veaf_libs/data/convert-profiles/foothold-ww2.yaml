@@ -2,7 +2,7 @@
 # on Lekaa's Foothold engine).
 #
 # Author-specific knowledge for adopting the WWII Normandy Foothold `.miz` via
-# `veaf-tools convert-other --profile foothold-ww2`. Data only; the code that reads
+# `veaf-tools convert other --profile foothold-ww2`. Data only; the code that reads
 # this stays generic. See ADR 0007.
 #
 # WHY A SEPARATE PROFILE (and not a flag on `foothold`): the WW2 mission differs in

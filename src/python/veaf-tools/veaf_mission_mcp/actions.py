@@ -1928,7 +1928,7 @@ def register_default_actions(catalog: ActionCatalog) -> None:
             description=(
                 "Scaffold a fresh VEAF mission FOLDER from an empty folder, driving the real VEAF "
                 "bootstrap: download the updater from the release, run it (installs the tools and "
-                "published/ into the folder), then 'veaf-tools prepare' for the chosen template. "
+                "published/ into the folder), then 'veaf-tools mission prepare' for the chosen template. "
                 "Step 0 of a from-scratch mission, before the create_* composites. Refuses a "
                 "non-empty folder. Ask the maker which template first. If the mission targets a "
                 "supported DCS map (see the 'theatre' enum), ALSO pass 'theatre' so a loadable "
@@ -2177,7 +2177,7 @@ def register_default_actions(catalog: ActionCatalog) -> None:
         ActionSpec(
             name="build_mission",
             description=(
-                "Build a mission FOLDER into a playable .miz by running 'veaf-tools build' in it "
+                "Build a mission FOLDER into a playable .miz by running 'veaf-tools mission build' in it "
                 "(the binary scaffold_mission installed, or veaf-tools on PATH). The final step of "
                 "the create -> edit -> validate -> build -> play loop. A build failure is surfaced."
             ),
@@ -2187,7 +2187,7 @@ def register_default_actions(catalog: ActionCatalog) -> None:
                     "folder_path": {"type": "string", "description": "Path to the mission folder to build."},
                     "profile": {
                         "type": "string",
-                        "description": "Optional build profile, passed as 'veaf-tools build --profile' "
+                        "description": "Optional build profile, passed as 'veaf-tools mission build --profile' "
                         "(e.g. LOCAL_TEST for a local test build); its .miz is suffixed with the profile's "
                         "name (<mission>_<date>_LOCAL_TEST.miz) and leaves the plain build alone. Omitted: "
                         "the mission's own profiles.",

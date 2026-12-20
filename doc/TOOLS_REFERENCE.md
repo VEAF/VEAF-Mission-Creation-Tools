@@ -285,7 +285,8 @@ poetry run veaf-build publish --version 6.0.1 --token ghp_xxxxxxxxxxxx
 **Remarques :**
 
 - `--version` est une option, pas un argument positionnel.
-  Elle est obligatoire en pratique : sans elle, `publish` cherche un `package.json` dans le répertoire courant, que le dépôt n'a pas, et s'arrête sur « Version not specified and package.json not found ».
+  Sans elle, `publish` reprend la version inscrite dans `published.zip` par `veaf-build build`, sinon la base de `pyproject.toml`.
+  `build-and-publish` sans `--version` publie la version que son build a calculée.
 - Le token est résolu dans cet ordre : l'option `--token`, puis `github.token` dans `veaf-tools-config.yaml`, puis la variable d'environnement `GITHUB_TOKEN`.
 - `published.zip` doit déjà exister dans le répertoire courant (lancez `veaf-build build` d'abord).
 
@@ -675,7 +676,7 @@ La publication est une sous-commande de **`veaf-build`** (et non de l'updater).
 poetry run veaf-build publish [OPTIONS]
 
 Options:
-  --version TEXT                 Semantic version for the release (e.g. 6.0.1). If omitted, read from package.json
+  --version TEXT                 Semantic version for the release (e.g. 6.0.1). If omitted, the version stamped in published.zip, else the pyproject.toml base
   --token TEXT                   GitHub Personal Access Token with 'repo' scope (or GITHUB_TOKEN env var)
   --force                        Force publish even if the release already exists (deletes it, then creates it again)
   --prerelease                   Mark as pre-release; does NOT update published-latest

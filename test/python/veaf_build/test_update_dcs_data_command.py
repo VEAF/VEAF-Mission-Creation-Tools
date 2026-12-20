@@ -62,8 +62,7 @@ class TestUpdateDcsDataDispatch(unittest.TestCase):
     def test_all_runs_countries_but_skips_radio(self) -> None:
         """--all (and the no-flag default) regenerates countries but skips radio.
 
-        Radio carries manual overlays the generator cannot reproduce, so it must
-        not be regenerated implicitly.
+        Radio is regenerated only on an explicit --radio.
         """
         gen_countries, gen_radio, code = self._run("--all")
         self.assertEqual(code, 0)
@@ -83,6 +82,24 @@ class TestUpdateDcsDataDispatch(unittest.TestCase):
         self.assertEqual(code, 0)
         gen_countries.assert_called_once()
         gen_radio.assert_called_once()
+
+    def test_no_run_advises_reapplying_overlays_by_hand(self) -> None:
+        """FIX-DOC-REVIEW-6-44-CLI 05: the generator applies the overrides (#680) and rewrites only the tagged blocks
+        of the radio page (#734); the warning that told to re-apply them by hand had been wrong since.
+        """
+        for args in (["--radio"], ["--all"]):
+            with (
+                mock.patch("veaf_build.dcs_data.countries.generate", return_value=92),
+                mock.patch("veaf_build.radio_specs_updater.main"),
+                mock.patch("veaf_build.dcs_data.units.generate", return_value=873),
+                mock.patch("veaf_build.dcs_data.units_lua.generate", return_value=873),
+                mock.patch("veaf_build.dcs_data.reference.open_reference"),
+                mock.patch("veaf_build.dcs_data.airdromes.reference_airbases"),
+                mock.patch("veaf_build.dcs_data.airdromes.generate", return_value=1200),
+            ):
+                output = self.runner.invoke(app, ["update-dcs-data", *args]).output.lower()
+            for stale in ("re-apply", "overwrites manual overlays", "hand-written"):
+                self.assertNotIn(stale, output, args)
 
     def test_a_dispatch_run_leaves_the_committed_data_untouched(self) -> None:
         """No generator under --all writes the shipped data files.

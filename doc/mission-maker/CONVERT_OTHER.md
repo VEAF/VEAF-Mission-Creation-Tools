@@ -86,6 +86,7 @@ Voir [FOOTHOLD](FOOTHOLD.md) pour la procédure complète à chaque version.
 2. **Détecte** les scripts chargés par les triggers natifs de la mission, dans
    leur **ordre de chargement** (ordre des triggers × ordre des actions).
 3. **Génère** un `mission.yaml` *scaffold* :
+   - un `mission.name`, le nom du `.miz` adopté : le build écrit `<nom>_<date>.miz` ;
    - un bloc `custom_scripts:` **ordonné** (l'ordre de chargement d'origine) ;
    - une liste `strip_native_triggers:` des triggers natifs de chargement
      détectés (par commentaire ou motif glob) — le **build les supprime**

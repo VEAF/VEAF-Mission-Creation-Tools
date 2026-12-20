@@ -259,7 +259,7 @@ validé un scénario, pas un à-peu-près.
   Elle verrouille les commandes F10 et par marqueur sensibles : spawn, téléportation, destruction.
   Sur les serveurs VEAF, les pilotes que le serveur connaît passent sans mot de passe ; sur tout autre serveur personne n'est connu, donc seul un mot de passe les ouvre.
   Le mot de passe livré avec les outils est public : « active, sans hash » ne protège rien hors des serveurs VEAF.
-  Un mot de passe devient un hash avec `.\veaf-tools.exe password-hash`, que **l'utilisateur lance** dans PowerShell (la saisie est masquée) et dont il te donne le hash : ne demande jamais le mot de passe lui-même.
+  Un mot de passe devient un hash avec `.\veaf-tools.exe mission password-hash`, que **l'utilisateur lance** dans PowerShell (la saisie est masquée) et dont il te donne le hash : ne demande jamais le mot de passe lui-même.
   `password_hashes` reçoit celui du niveau SENIOR_PILOT (spawn, marqueurs), `password_mm_hashes` celui du Mission Master.
   **Jamais un mot de passe en clair** dans un fichier, même en commentaire à côté de son hash : les sources se publient.
   Donc : pour les serveurs VEAF, sécurité active, hash au choix ; pour tout autre serveur, `security: disabled: true` (recommandé pour une mission entre amis) ou ses propres mots de passe.

@@ -1,6 +1,6 @@
 # 05 — `update-dcs-data` no longer advises manual fixes
 
-Status: ⬜ ready
+Status: ✅ done
 Type: fix
 Repository: `VEAF/VEAF-Mission-Creation-Tools`
 

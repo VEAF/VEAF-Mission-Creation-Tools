@@ -1,5 +1,5 @@
 # Per-mission spawn data (optional) — extends the VEAF framework spawn database
-# used by the `_spawn unit <alias>` and `_spawn group <alias>` marker commands.
+# used by the `_spawn unit, name <alias>` and `_spawn group, name <alias>` marker commands.
 #
 # Entries here are merged OVER the shipped framework data at mission build:
 #   - a new alias is added;
@@ -13,11 +13,11 @@
 #   pipeline:
 #     spawn_data: false
 
-# units:                              # -> `_spawn unit <alias>`
+# units:                              # -> `_spawn unit, name <alias>`
 #   - aliases: [myaaa]                # one or more case-insensitive aliases
 #     unitType: ZSU-23-4 Shilka       # a DCS unit type id
 
-# groups:                             # -> `_spawn group <alias>`
+# groups:                             # -> `_spawn group, name <alias>`
 #   - aliases: [mysam]
 #     disposition: {h: 3, w: 3}       # layout grid in cells (a cell is 10m x 10m)
 #     units:

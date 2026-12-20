@@ -1,6 +1,6 @@
 # 04 — `--lang en` help in English
 
-Status: ⬜ ready
+Status: ✅ done
 Type: fix
 Repository: `VEAF/VEAF-Mission-Creation-Tools`
 

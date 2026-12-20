@@ -6,6 +6,10 @@ from veaf_libs.logger import configure_stdio_encoding, console, install_exceptho
 from veaf_libs.tool_version import VERSION  # noqa: F401  (re-exported for commands and the MCP server)
 from veaf_libs.update_checker import check_for_updates
 
+# Before the shared help strings below: they are translated now, at import, and the console script imports this
+# module before `main()` reads `--lang` (FIX-DOC-REVIEW-6-44-CLI 04). The frozen entry script did it already.
+set_language_from_argv()
+
 README_HELP: str = t("help.readme")
 PAUSE_HELP: str = t("help.pause")
 VERBOSE_HELP: str = t("help.verbose")

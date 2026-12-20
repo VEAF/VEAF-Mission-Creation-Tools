@@ -1,6 +1,6 @@
 # 01 — The build no longer looks for files at the mission folder's root
 
-Status: ⬜ ready
+Status: ✅ done
 Type: fix
 Repository: `VEAF/VEAF-Mission-Creation-Tools`
 

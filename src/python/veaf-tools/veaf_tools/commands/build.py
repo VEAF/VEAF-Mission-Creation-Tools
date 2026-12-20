@@ -16,6 +16,7 @@ from aircrafts_injector.catalogue import (
     unknown_unit_types,
 )
 from mission_builder import MissionBuilderREADME, MissionBuilderWorker
+from mission_builder.mission_builder_worker import ensure_default_mission_yaml
 from mission_builder.training_variants import variant_profiles, with_training_profiles
 from presets_injector import PresetsInjectorWorker
 from presets_injector.presets_injector_worker import remove_presets_kneeboard_pages
@@ -63,6 +64,10 @@ def _resolve_output_mission(
       ``mission.yaml`` is present, its ``mission.name`` field supplies the name,
       and ``mission.date_suffix: false`` drops the ``_<date>``
       (FEAT-CAMPAIGN-MISSION-FILE: a server that replaces the file keeps its name).
+    - The default with no ``mission.name`` yields ``mission_<date>.miz`` in the
+      mission folder, never ``mission.miz``: in the vanilla flow that file is the
+      copy of the source mission, and the build must not overwrite it
+      (FIX-DOC-REVIEW-6-44-CLI 02).
 
     Anchoring a bare-name output in the mission folder keeps the path absolute so
     every pipeline step (build, presets, weather, …) agrees on its location.
@@ -90,6 +95,8 @@ def _resolve_output_mission(
             if yaml_name := yaml_mission.get("name"):
                 name_source = str(yaml_name)
                 dated = yaml_mission.get("date_suffix") is not False
+        if name_source == default_mission_file:
+            name_source = Path(default_mission_file).stem
 
     # An explicit .miz file is used directly; a bare name becomes
     # "<name>_<date>.miz" inside the mission folder.
@@ -384,7 +391,7 @@ def build(
         help=t("cmd.build.opt.log_modules_detail"),
     ),
     mission_name_or_file: str | None = typer.Argument(
-        DEFAULT_MISSION_FILE,
+        None,
         help=t("cmd.build.opt.mission_name_or_file"),
     ),
     mission_folder: str | None = typer.Argument(".", help=t("cmd.build.opt.folder")),
@@ -406,6 +413,9 @@ def build(
     p_mission_folder = resolve_path(path=mission_folder, default_path=Path.cwd(), should_exist=True)
     if not p_mission_folder.exists():
         logger.error(t("cmd.build.folder_not_found", path=p_mission_folder), exception_type=FileNotFoundError)
+
+    # The default mission.yaml first: its mission.name names the first build too (FIX-DOC-REVIEW-6-44-CLI 02).
+    ensure_default_mission_yaml(p_mission_folder, scripts_path)
 
     # Resolve the output mission path and base name (mission.yaml-aware).
     p_output_mission, mission_base_name = _resolve_output_mission(
@@ -563,7 +573,7 @@ def build(
         # appending cannot leave one starting in mid-air, and all 105 already carry a locked ETA, so the
         # injector's "lock point 1" fallback never fires. The injection is idempotent besides — a
         # same-named waypoint is replaced in place.
-        waypoints_path = _step_file("waypoints", "src/waypoints.yaml", "waypoints.yaml")
+        waypoints_path = _step_file("waypoints", "src/waypoints.yaml")
         if waypoints_path:
             logger.info(t("pipeline.injecting_waypoints", path=waypoints_path))
             logger.step(t("pipeline.console.waypoints", file=waypoints_path.name))
@@ -586,7 +596,7 @@ def build(
 
         # Dynamic-Slot warehouse wiring — must run after aircraft injection so the
         # dynSpawnTemplate groups (and their groupIds) exist for linkDynTempl.
-        warehouses_path = _step_file("warehouses", "src/warehouses.yaml", "warehouses.yaml")
+        warehouses_path = _step_file("warehouses", "src/warehouses.yaml")
         if warehouses_path:
             logger.info(t("pipeline.injecting_warehouses", path=warehouses_path))
             logger.step(t("pipeline.console.warehouses", file=warehouses_path.name))
@@ -633,7 +643,7 @@ def build(
                 )
             )
 
-        weather_path = _step_file("weather", "src/versions.yaml", "versions.yaml")
+        weather_path = _step_file("weather", "src/versions.yaml")
         if weather_path:
             logger.info(t("pipeline.injecting_weather", path=weather_path))
             logger.step(t("pipeline.console.weather", file=weather_path.name))

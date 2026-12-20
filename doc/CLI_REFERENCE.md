@@ -53,7 +53,7 @@ Construit un fichier mission DCS (.miz) depuis un dossier de mission VEAF.
 
 | Nom | Type | Obligatoire | Description |
 |---|---|---|---|
-| `MISSION_NAME_OR_FILE` | `str` | non | Nom de mission ; construira la mission avec ce nom et la date du jour ; peut être un fichier .miz. Défaut `mission.miz`. |
+| `MISSION_NAME_OR_FILE` | `str` | non | Nom de mission ; construira la mission avec ce nom et la date du jour ; peut être un fichier .miz. Sans argument : le `mission.name` de `mission.yaml`, sinon `mission_<date>.miz`. |
 | `MISSION_FOLDER` | `str` | non | Dossier contenant les fichiers de mission. Défaut `.`. |
 
 | Options | Type | Défaut | Description |

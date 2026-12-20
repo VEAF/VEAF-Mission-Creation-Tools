@@ -20,6 +20,7 @@ Usage:
 import json
 import os
 import sys
+import zipfile
 from hashlib import sha256
 from pathlib import Path
 from typing import Any
@@ -32,6 +33,7 @@ from veaf_libs.logger import console, logger  # type: ignore[import-not-found]
 from veaf_libs.progress import spinner_context  # type: ignore[import-not-found]
 from veaf_tools.helpers import confirm  # type: ignore[import-not-found]
 
+from veaf_build.docs_version_stamp import read_version
 from veaf_build.github import version_is_prerelease
 from veaf_build.worker import PAUSE_MESSAGE, VERBOSE_HELP, BuildAndReleaseWorker
 
@@ -62,17 +64,28 @@ def load_config() -> dict[str, Any]:
         return {}
 
 
-def _resolve_version(version: str | None) -> str:
-    """Resolve version from argument or package.json."""
+def _resolve_version(version: str | None, published_zip: Path = Path("published.zip")) -> str:
+    """Resolve the release version when ``--version`` may be omitted.
+
+    It used to read a ``package.json`` the repository does not have, and stopped (FIX-DOC-REVIEW-6-44-CLI 06).
+
+    Args:
+        version: The ``--version`` value, which wins when given.
+        published_zip: The package whose ``veaf-version.json`` stamps the version ``build`` gave it.
+
+    Returns:
+        The explicit version, else the one stamped in *published_zip*, else the ``pyproject.toml`` base.
+    """
     if version:
         return version
-    version_file = Path.cwd() / "package.json"
-    if version_file.exists():
-        with open(version_file) as f:
-            if resolved := json.load(f).get("version"):
-                return resolved
-    logger.error("Version not specified and package.json not found")
-    sys.exit(1)
+    if published_zip.exists():
+        try:
+            with zipfile.ZipFile(published_zip) as zf:
+                if stamped := json.loads(zf.read("veaf-version.json")).get("version"):
+                    return str(stamped)
+        except (KeyError, ValueError, zipfile.BadZipFile):
+            logger.warning(f"{published_zip} carries no readable version stamp")
+    return read_version(Path(__file__).resolve().parent.parent / "pyproject.toml")
 
 
 def _resolve_token(token: str | None, config: dict[str, Any]) -> str:
@@ -96,7 +109,7 @@ def _resolve_token(token: str | None, config: dict[str, Any]) -> str:
 def build(
     version: str | None = typer.Option(
         None,
-        help="Semantic version for the release (e.g., '6.0.2'). If not specified, reads from package.json",
+        help="Semantic version for the release (e.g., '6.0.2'). If not specified, computed: the pyproject.toml base plus a build number taken from the previous published.zip, incremented",
     ),
     skip_lua: bool = typer.Option(False, help="Skip Lua script build"),
     skip_python: bool = typer.Option(False, help="Skip Python executable build"),
@@ -129,7 +142,7 @@ def build(
 def build_standalone(
     version: str | None = typer.Option(
         None,
-        help="Semantic version for the build (e.g., '6.0.2'). If not specified, reads from package.json",
+        help="Semantic version for the build (e.g., '6.0.2'). If not specified, computed: the pyproject.toml base plus a build number taken from the previous published.zip, incremented",
     ),
     output: str = typer.Option(
         ".", help="Output directory used to auto-resolve the version (the binary lands in dist/)"
@@ -242,7 +255,7 @@ def build_kit(
 def publish(
     version: str | None = typer.Option(
         None,
-        help="Semantic version for the release (e.g., '6.0.2'). If not specified, reads from package.json",
+        help="Semantic version for the release (e.g., '6.0.2'). If not specified, the version stamped in published.zip, else the pyproject.toml base",
     ),
     token: str | None = typer.Option(
         None,
@@ -250,7 +263,7 @@ def publish(
     ),
     force: bool = typer.Option(
         False,
-        help="Force publish even if release already exists (overwrites with --clobber)",
+        help="Force publish even if the release already exists (deletes it, then creates it again)",
     ),
     prerelease: bool = typer.Option(
         False,
@@ -398,7 +411,7 @@ def publish_local(
 def build_and_publish(
     version: str | None = typer.Option(
         None,
-        help="Semantic version for the release (e.g., '6.0.2'). If not specified, reads from package.json",
+        help="Semantic version for the release (e.g., '6.0.2'). If not specified, computed: the pyproject.toml base plus a build number taken from the previous published.zip, incremented",
     ),
     token: str | None = typer.Option(
         None,
@@ -425,7 +438,6 @@ def build_and_publish(
     console.print("[bold green]VEAF Tools Build & Publish[/bold green]")
     config = load_config()
 
-    version = _resolve_version(version)
     effective_token = _resolve_token(token, config)
 
     try:
@@ -441,6 +453,8 @@ def build_and_publish(
             config=config,
         )
         worker.run()
+        # Without --version the build computed one (pyproject base + build number): publish that one.
+        version = worker.version
 
         if not ci:
             # Step 2: Prepare release notes (interactive)
@@ -982,30 +996,17 @@ def update_dcs_data(
         rendered = units_lua.generate()
         console.print(f"[green]✓ {count} units written (dcsUnits.yaml + dcsUnits.lua: {rendered})[/green]")
 
-    # Radio is regenerated only when explicitly requested (--radio), even under
-    # --all: it is a hybrid artifact with manual overlays the generator cannot
-    # reproduce, so --all must never silently overwrite it.
+    # Radio is regenerated only when explicitly requested (--radio), even under --all. The generator
+    # applies dcs-radio-specs-overrides.yaml (#680) and rewrites only the tagged blocks of the doc
+    # page (#734): nothing is left to re-apply by hand (FIX-DOC-REVIEW-6-44-CLI 05).
     if radio:
-        console.print(
-            "[yellow]⚠ Regenerating radio specs OVERWRITES manual overlays. It does not just "
-            "drop the `dcs_rejects_on_load` flags: whole aircraft entries absent from the "
-            "datamine disappear (MiG-15bis, MiG-15bis_FC — 87 entries become 85), and the "
-            "hand-written FR doc page is replaced by the generated EN one.\n"
-            "  Safer than overwriting: keep the current YAML and merge only the new keys into "
-            "it (a load/dump round-trip is byte-neutral), then diff — the result must show "
-            "insertions only.[/yellow]"
-        )
         console.print(f"[cyan]Generating DCS radio specs (datamine@{ref_short})...[/cyan]")
         from veaf_build.radio_specs_updater import main as update_radio
 
         update_radio()
-        console.print("[green]✓ radio specs written (re-apply manual overlays now)[/green]")
+        console.print("[green]✓ radio specs written[/green]")
     elif run_all:
-        console.print(
-            "[yellow]Skipping radio specs under --all: the radio artifact has manual "
-            "overlays. Regenerate it explicitly with --radio, then re-apply the "
-            "`dcs_rejects_on_load` flags and the hand-written doc section.[/yellow]"
-        )
+        console.print("[yellow]Skipping radio specs under --all: regenerate them with --radio.[/yellow]")
 
 
 @app.command()

@@ -1,6 +1,6 @@
 # 06 — `veaf-build` version and `publish --force`
 
-Status: ⬜ ready
+Status: ✅ done
 Type: fix
 Repository: `VEAF/VEAF-Mission-Creation-Tools`
 

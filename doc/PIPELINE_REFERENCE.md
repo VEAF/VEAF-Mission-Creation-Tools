@@ -26,9 +26,8 @@ Si son fichier manque dans le dossier de mission, le build y copie d'abord le fi
 Pour ne pas exécuter une étape, mettez-la à `false` dans `mission.yaml` : son fichier n'est alors pas copié.
 `spawn_data` embarque en plus la base de spawn du framework : le fichier `src/spawn-groups.yaml` ne sert qu'à l'étendre.
 
-Mettez vos fichiers dans `src/`.
-Un `waypoints.yaml`, `warehouses.yaml` ou `versions.yaml` posé à la racine du dossier mission n'est lu que si `src/` n'en a pas.
-Or le build copie le fichier livré dans `src/` dès qu'il y manque : le fichier de la racine est donc ignoré.
+Mettez vos fichiers dans `src/` : le build ne lit que ce dossier.
+Un `waypoints.yaml`, `warehouses.yaml` ou `versions.yaml` posé à la racine du dossier mission est ignoré.
 
 ---
 

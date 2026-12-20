@@ -202,7 +202,7 @@ class TestTheMissionFolder:
         text = (tmp_path / "m1" / "mission.yaml").read_text(encoding="utf-8")
         assert "# the mission maker's comment, kept" in text
         mission_yaml = yaml.safe_load(text)
-        assert mission_yaml["modules"]["CAMPAIGN"] == {"enable": True, "data_file": DATA_FILE}
+        assert mission_yaml["modules"]["CAMPAIGN"] == {"enabled": True, "data_file": DATA_FILE}
         assert mission_yaml["modules"]["UNITS"] is True
         assert mission_yaml["mission"] == {
             "name": "Campaign_Caucasus-Front_Mission_01_NoMizedit",

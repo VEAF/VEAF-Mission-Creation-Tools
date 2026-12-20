@@ -7,7 +7,7 @@
 # somebody destroys it.
 #
 # To use it: copy this folder, add a `template/` mission folder next to this file
-# (`.\veaf-tools.exe prepare --theatre Caucasus` in it), then
+# (`.\veaf-tools.exe mission prepare --theatre Caucasus` in it), then
 #   .\veaf-tools.exe campaign init  <this folder>
 #   .\veaf-tools.exe campaign next  <this folder>
 # See doc/mission-maker/CAMPAIGN.md for every key.

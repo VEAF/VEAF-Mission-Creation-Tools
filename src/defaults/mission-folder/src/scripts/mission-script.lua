@@ -2,7 +2,7 @@
 -- Mission-specific Lua code that cannot be generated from mission.yaml.
 --
 -- This file is loaded AFTER veaf-config.lua (which is generated automatically
--- from mission.yaml by the veaf-tools build command).
+-- from mission.yaml by the veaf-tools mission build command).
 --
 -- Put here:
 --   - Custom shortcuts / aliases  (VeafAlias:new():...)

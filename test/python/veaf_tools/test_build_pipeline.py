@@ -110,11 +110,29 @@ class TestResolveOutputMission(unittest.TestCase):
 
         return _resolve_output_mission(name, folder, self.DEFAULT)
 
-    def test_default_without_yaml_uses_static_name(self) -> None:
+    def test_default_without_yaml_name_never_writes_mission_miz(self) -> None:
+        """FIX-DOC-REVIEW-6-44-CLI 02: with no ``mission.name``, the build wrote ``mission.miz`` in the current
+        folder — in the vanilla flow, the very copy of the source it had just extracted. It now writes a dated
+        ``mission_<date>.miz`` in the mission folder, which no source carries.
+        """
         with tempfile.TemporaryDirectory() as td:
-            path, base = self._resolve(self.DEFAULT, Path(td))
-        self.assertEqual(path.name, "mission.miz")
+            folder = Path(td)
+            path, base = self._resolve(self.DEFAULT, folder)
+            (folder / "mission.yaml").write_text("mission:\n  era: MODERN\n", encoding="utf-8")
+            with patch("veaf_tools.commands.build.validate_yaml_file"):
+                path_no_name, _ = self._resolve(self.DEFAULT, folder)
         self.assertEqual(base, "mission")
+        self.assertEqual(path.parent, folder)
+        self.assertRegex(path.name, r"^mission_\d{8}\.miz$")
+        self.assertEqual(path_no_name, path)
+
+    def test_the_shipped_mission_yaml_names_the_mission(self) -> None:
+        """FIX-DOC-REVIEW-6-44-CLI 02: the default ``mission.yaml`` the build copies carries a ``mission.name``."""
+        import yaml
+
+        shipped = Path(__file__).parents[3] / "src" / "defaults" / "mission-folder" / "mission.yaml"
+        data = yaml.safe_load(shipped.read_text(encoding="utf-8"))
+        self.assertTrue((data.get("mission") or {}).get("name"))
 
     def test_default_with_yaml_derives_name_anchored_in_folder(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -272,3 +290,71 @@ class TestBuildPlan(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestStepFilesLiveInSrc(unittest.TestCase):
+    """FIX-DOC-REVIEW-6-44-CLI 01: the build reads a step's file from ``src/`` only, never from the folder root.
+
+    The build copies the shipped file into ``src/`` whenever it is missing there, so a root fallback never served;
+    the doc says ``src/``.
+    """
+
+    def test_every_step_candidate_is_under_src(self) -> None:
+        import ast
+
+        import veaf_tools.commands.build as build_module
+
+        tree = ast.parse(Path(build_module.__file__).read_text(encoding="utf-8"))
+        candidates = [
+            arg.value
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "_step_file"
+            for arg in node.args[1:]
+            if isinstance(arg, ast.Constant) and isinstance(arg.value, str)
+        ]
+        self.assertTrue(candidates)
+        self.assertEqual([c for c in candidates if not c.startswith("src/")], [])
+
+
+class TestFirstBuildNamesLikeTheNext(unittest.TestCase):
+    """FIX-DOC-REVIEW-6-44-CLI 02, found in review: the default ``mission.yaml`` was copied after the output name
+    was chosen, so the first build of a fresh folder wrote ``mission_<date>.miz`` and every later one
+    ``My-Mission_<date>.miz``. It is now in place before the name is resolved.
+    """
+
+    def test_the_default_yaml_is_copied_before_the_name_is_resolved(self) -> None:
+        from mission_builder.mission_builder_worker import ensure_default_mission_yaml
+        from veaf_tools.commands.build import _resolve_output_mission
+
+        with tempfile.TemporaryDirectory() as td:
+            folder = Path(td)
+            shipped = folder / "published" / "src" / "defaults" / "mission-folder"
+            shipped.mkdir(parents=True)
+            (shipped / "mission.yaml").write_text("mission:\n  name: My-Mission\n", encoding="utf-8")
+            ensure_default_mission_yaml(folder, None)
+            with patch("veaf_tools.commands.build.validate_yaml_file"):
+                _, base = _resolve_output_mission(None, folder, "mission.miz")
+        self.assertEqual(base, "My-Mission")
+
+    def test_the_build_command_copies_it_before_resolving(self) -> None:
+        import ast
+
+        import veaf_tools.commands.build as build_module
+
+        source = Path(build_module.__file__).read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        build_fn = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "build")
+        calls = [
+            n.func.id
+            for n in ast.walk(build_fn)
+            if isinstance(n, ast.Call)
+            and isinstance(n.func, ast.Name)
+            and n.func.id in ("ensure_default_mission_yaml", "_resolve_output_mission")
+        ]
+        lines = {
+            n.func.id: n.lineno
+            for n in ast.walk(build_fn)
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in calls
+        }
+        self.assertIn("ensure_default_mission_yaml", lines)
+        self.assertLess(lines["ensure_default_mission_yaml"], lines["_resolve_output_mission"])

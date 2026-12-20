@@ -4,10 +4,6 @@
 
 Lots written up and ready to take.
 
-### [FIX-DOC-REVIEW-6-44-CLI](FIX-DOC-REVIEW-6-44-CLI/PRD.md) · ⬜
-
-Messages, defaults and help of `veaf-tools` and `veaf-build` that the 6.44.0 doc review found wrong; the doc already describes what the code does. One mechanical PR.
-
 ### [FIX-MCP-PROMPT-NAMES](FIX-MCP-PROMPT-NAMES/PRD.md) · ⬜
 
 The MCP prompts « Campagne persistante » and « Mission dynamique » are renamed « Campagne multi-missions » and « Campagne persistante », as the doc names them.

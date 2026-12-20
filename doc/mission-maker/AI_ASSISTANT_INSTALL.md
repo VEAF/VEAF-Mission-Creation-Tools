@@ -185,7 +185,7 @@ Ce que `ai-setup` écrit dans le serveur `veaf` :
 4. le serveur actif, de type `stdio` : un serveur désactivé, par exemple importé par un lien `cherrystudio://`, est réactivé.
 
 Par défaut, `ai-setup` ne relie le serveur à aucun assistant de Cherry et n'en délie aucun.
-La sauvegarde de départ du tutoriel ne contient pas de serveur MCP : nommez l'assistant à relier.
+Un assistant de Cherry ne voit le serveur VEAF que s'il lui est relié : nommez l'assistant à relier.
 
 ```powershell
 .\veaf-tools.exe ai-setup --cherry-assistant "VEAF - édition de mission"
@@ -225,6 +225,9 @@ Choisissez-en une : une fenêtre demande quelques champs (carte, époque, appare
 Relisez-le, corrigez-le si besoin, envoyez-le : le modèle charge alors le prompt de ce type de mission et vous pose le reste des questions une par une.
 Un champ facultatif laissé vide laisse le choix au modèle.
 
+Attention aux noms : l'invite *Mission dynamique* donne ce que la section [Utiliser l'assistant](#use) appelle une campagne persistante, une seule mission qui tourne des semaines ([page de la campagne](PERSISTENT_CAMPAIGN.md)).
+L'invite *Campagne persistante*, elle, enchaîne plusieurs missions, une par soir ([campagne multi-missions](CAMPAIGN.md)).
+
 Neuf autres invites **modifient une mission qui existe déjà** : *Ajouter une QRA*, *une zone de combat*, *un JTAC*, *un groupe au sol*, *un ravitailleur ou un AWACS*, *un FARP*, *un groupe aéronaval*, *une CAP à la demande* et *un objet statique*.
 Elles demandent le dossier de la mission et un lieu : un nom de la carte (« 10 km au nord de <ville> ») ou des coordonnées DCS.
 Le modèle ajoute la chose, ne touche à rien d'autre, puis valide et construit la mission une seule fois, à la fin.
@@ -236,7 +239,7 @@ Le détail des arguments est dans la [page développeur](../developer/mission-ed
 Une IA de chat dans le navigateur ne peut pas lancer de programme sur votre PC : elle ne lit pas votre mission, ne la modifie pas, ne la construit pas.
 Elle reste utile pour **comprendre** et **rédiger** : expliquer une option, proposer un bloc de `mission.yaml`, relire un message d'erreur.
 Pour qu'elle ne réponde pas de mémoire, donnez-lui la page qui fait foi — la [référence `mission.yaml`](../MISSION_YAML_REFERENCE.md), la fiche du script concerné — en la collant dans la conversation ou en lui donnant son adresse.
-Puis vérifiez ce qu'elle propose avec `.\veaf-tools.exe validate` avant de construire : c'est vous qui faites tourner les outils.
+Puis vérifiez ce qu'elle propose avec `.\veaf-tools.exe mission validate` avant de construire : c'est vous qui faites tourner les outils.
 
 ## Tester une pré-release (avancé) {#pre-release}
 

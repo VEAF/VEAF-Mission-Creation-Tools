@@ -1,6 +1,6 @@
 # 03 — An objective setter before `setName`
 
-Status: ⬜ ready
+Status: ✅ done
 Type: fix
 Repository: `VEAF/VEAF-Mission-Creation-Tools`
 

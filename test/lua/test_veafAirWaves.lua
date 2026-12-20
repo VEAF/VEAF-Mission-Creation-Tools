@@ -945,9 +945,31 @@ function TestAirWaveZoneFSMExtended:test_onEnterWaitForNextWave_preset_delay_not
   local z = AirWaveZone:new()
   z:setSilent(true)
   z.name = "TestZone"
+  z.currentWaveIndex = 1 -- a later wave: the first one waits for nothing (ticket 11 below)
   z.delayBeforeNextWave = 15 -- already set
   AirWaveZone._onEnterWaitForNextWave(z)
   luaunit.assertEquals(z.delayBeforeNextWave, 15)
+end
+
+-- FIX-DOC-REVIEW-6-44-LUA ticket 11: the first wave waited `delay_between_waves` on top of `delay_before_activation`.
+-- David, 2026-12-20: "non c'est une erreur". The first wave waits `delay_before_activation` only.
+function TestAirWaveZoneFSMExtended:test_the_first_wave_does_not_wait_delay_between_waves()
+  local z = AirWaveZone:new()
+  z:setSilent(true)
+  z.delayBetweenWaves = 300
+  z.currentWaveIndex = 0
+  AirWaveZone._onEnterWaitForNextWave(z)
+  luaunit.assertEquals(z.timeOfNextWave, timer.getTime())
+  luaunit.assertTrue(AirWaveZone._canEnterActive(z))
+end
+
+function TestAirWaveZoneFSMExtended:test_a_later_wave_still_waits_delay_between_waves()
+  local z = AirWaveZone:new()
+  z:setSilent(true)
+  z.delayBetweenWaves = 300
+  z.currentWaveIndex = 1
+  AirWaveZone._onEnterWaitForNextWave(z)
+  luaunit.assertEquals(z.timeOfNextWave, timer.getTime() + 300)
 end
 
 -- ---------------------------------------------------------------------------

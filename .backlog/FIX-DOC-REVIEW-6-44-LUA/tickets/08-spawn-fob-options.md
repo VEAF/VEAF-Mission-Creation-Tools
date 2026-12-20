@@ -1,6 +1,6 @@
 # 08 — `spawnFob` uses its options
 
-Status: ⬜ ready
+Status: ✅ done
 Type: fix
 Repository: `VEAF/VEAF-Mission-Creation-Tools`
 

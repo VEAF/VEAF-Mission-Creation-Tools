@@ -1,6 +1,6 @@
 # 05 — Spawns without `country` or `alt`
 
-Status: ⬜ ready
+Status: ✅ done
 Type: fix
 Repository: `VEAF/VEAF-Mission-Creation-Tools`
 

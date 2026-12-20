@@ -126,7 +126,7 @@ now checks the file it generates and refuses to ship one that does not parse.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `delay_before_activation` | integer | `0` | Seconds before first wave after players enter. The first wave then waits `delay_between_waves` on top |
+| `delay_before_activation` | integer | `0` | Seconds before first wave after players enter; `delay_between_waves` only counts between the later waves |
 | `delay_between_waves` | integer | `0` | Fixed inter-wave delay, for a wave that gives no `delay` of its own |
 | `min_seconds_between_waves` | integer | — | Replaces `delay_between_waves` when given. The delay stays **fixed**: the scripts have no randomly drawn delay |
 | `max_seconds_between_waves` | integer | — | **No effect**: no script reads it, and the build drops it |

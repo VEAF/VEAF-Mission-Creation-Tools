@@ -21,6 +21,10 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **The whole user documentation reviewed against the code after 6.44.0** (release procedure, Step 0): 104 pages, French and English, each now verdict PUBLIABLE. The worst errors fixed: the tutorial flew a stale build (a profile build writes `<name>_TEST.miz`), the pipeline pages said a `waypoints.yaml`/`warehouses.yaml`/`versions.yaml` at the mission folder root was read (the build copies the shipped one into `src/` and reads that), marker examples used commands that do not exist (`-spawn`, `-convoy from … to …`), the controller map called its bearings true (they are magnetic once the mission sends its weather), and `LUA_API_REFERENCE` is corrected to its end (DOC-LUA-API-REFERENCE-SECOND-HALF ticket 01: `veaf.logger`, positional parameters, crashing spawn examples, the invented version history).
 
+### Fixed
+
+- **Ten in-game Lua defects found by the 6.44.0 doc review** (FIX-DOC-REVIEW-6-44-LUA): a written `side` now wins over an alias's country of the other side (`-arty, side red` spawned a blue battery); `Objective:copy()` keeps the victory message, so the `addCapMission` variants announce it again; the objective setters no longer raise before `setName`; the carrier's remote `start` command no longer raises; the spawn functions called without `country` take a country of their `side` (red without one) and `alt` defaults to 0; `spawnIlluminationFlare` with one step no longer places its flares at NaN; the `_cas` marker accepts `country`; `spawnFob` uses `spacing`, `silent` and `hiddenOnMFD`; the AirWaves first wave waits `delay_before_activation` only, no longer `delay_between_waves` on top; the empty `VeafCombatMission:addDefaultObjectives` is removed.
+
 ## [6.44.0] — 2026-12-19
 
 ### Fixed

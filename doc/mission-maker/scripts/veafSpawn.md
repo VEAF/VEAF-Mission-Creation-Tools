@@ -65,7 +65,7 @@ Un **avion** ne peut pas être créé ainsi (la commande le refuse) : passez par
 - `hdg` — cap (degrés)
 - `alt` — altitude (pieds) ; pour un hélicoptère, la hauteur de sa tâche
 - `side` — coalition
-- `country` — pays
+- `country` — pays ; un `side` écrit l'emporte sur un pays de l'autre camp, celui d'un alias par exemple
 
 `skill`, `spacing` et `immortal` sont acceptés par le marqueur mais ignorés par `_spawn unit`.
 

@@ -1,6 +1,6 @@
 # 06 — `spawnIlluminationFlare` with one step
 
-Status: ⬜ ready
+Status: ✅ done
 Type: fix
 Repository: `VEAF/VEAF-Mission-Creation-Tools`
 

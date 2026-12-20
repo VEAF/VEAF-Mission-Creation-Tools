@@ -45,6 +45,8 @@ function veafSpawn.spawnUnit(
   hiddenOnMFD,
   job
 )
+  country = veafSpawn.defaultCountry(country)
+  alt = alt or 0
   veaf.loggers.get(veafSpawn.Id):debug(
     "spawnUnit(name = %s, czName=%s, country=%s, alt=%d, hdg=%d, unitName=%s, role=%s, static=%s, code=%s, freq=%s, mod=%s, silent=%s, hiddenOnMFD=%s)",
     name,
@@ -471,6 +473,7 @@ function veafSpawn.dumpSpawnablePlanesList(export_path)
 end
 
 function veafSpawn.spawnAFAC(spawnSpot, name, country, altitude, speed, hdg, frequency, mod, code, immortal, silent, hiddenOnMFD)
+  country = veafSpawn.defaultCountry(country)
   local coalition = veaf.getCoalitionForCountry(country, true)
   if not coalition then
     veaf.loggers.get(veafSpawn.Id):error("No country/coalition for AFAC !")
@@ -887,6 +890,7 @@ function veafSpawn.spawnCombatAirPatrol(
   silent,
   hiddenOnMFD
 )
+  country = veafSpawn.defaultCountry(country)
   veaf.loggers.get(veafSpawn.Id):debug("veafSpawn.spawnCombatAirPatrol(name=%s)", name)
 
   -- for compatibility reasons we still have altitude and altitudedelta set to zero by default

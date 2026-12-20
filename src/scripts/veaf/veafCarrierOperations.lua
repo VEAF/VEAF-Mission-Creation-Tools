@@ -1184,7 +1184,8 @@ function veafCarrierOperations.executeCommandFromRemote(parameters)
       veaf.loggers.get(veafCarrierOperations.Id):debug(
         string.format("[%s] is starting operations on carrier [%s] for %s)", veaf.p(_pilot.name), veaf.p(_carrier), veaf.p(_parameters))
       )
-      veafCarrierOperations.startCarrierOperations({ _carrier, _duration })
+      -- the function takes `{ {groupName, duration}, userUnitName }`; a remote user has no unit
+      veafCarrierOperations.startCarrierOperations({ { _carrier, _duration } })
       return true
     elseif _action and _action:lower() == "stop" then
       local _carrier = findCarrier(_carrierName)

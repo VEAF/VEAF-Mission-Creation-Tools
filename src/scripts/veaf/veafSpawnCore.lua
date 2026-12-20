@@ -191,6 +191,15 @@ veafSpawn.SECURITY_CHECKS.L0 = veafSpawn.SECURITY_CHECKS.ADMIN
 veafSpawn.SECURITY_CHECKS.L1 = veafSpawn.SECURITY_CHECKS.SENIOR_PILOT
 veafSpawn.SECURITY_CHECKS.L9 = veafSpawn.SECURITY_CHECKS.KNOWN_PILOT
 
+--- The country a spawn function uses when its caller gives none: the first country of `side` in the mission,
+--- or of red without a side, as `veaf.getCountryForCoalition` picks it (FIX-DOC-REVIEW-6-44-LUA ticket 05).
+--- @param country string|nil the country the caller asked for
+--- @param side number|nil the coalition the caller asked for
+--- @return string
+function veafSpawn.defaultCountry(country, side)
+  return country or veaf.getCountryForCoalition(side)
+end
+
 --- Register a command handler for executeCommand().
 -- @param key       options field name that activates this handler (e.g. "unit", "farp")
 -- @param security  REQUIRED level ("KNOWN_PILOT"/"SENIOR_PILOT"/"ADMIN", or the deprecated
@@ -388,6 +397,15 @@ function veafSpawn.executeCommand(
 
       for i = 1, options.multiplier do
         local spawnedGroup = nil
+
+        if options.side and options.country then
+          -- a written `side` wins over a country of the other side, the one an alias such as `-arty`
+          -- carries: `-arty, side red` spawned a blue battery
+          local countrySide = veaf.getCoalitionForCountry(options.country, true)
+          if (countrySide == 1 or countrySide == 2) and countrySide ~= options.side then
+            options.country = nil
+          end
+        end
 
         if not options.side then
           if options.country then
@@ -800,6 +818,8 @@ function veafSpawn.doSpawnGroup(
   shuffle,
   job
 )
+  country = veafSpawn.defaultCountry(country)
+  alt = alt or 0
   veaf.loggers.get(veafSpawn.Id):debug(
     "doSpawnGroup(czName=%s, country=%s, alt=%s, hdg=%s, spacing=%s, groupName=%s, silent=%s, hasDest=%s, hiddenOnMFD=%s, shuffle=%s)",
     czName,

@@ -163,7 +163,7 @@ veafCampaign.DYNAMIC_DEFAULTS = {
     disperse_seconds = 90, -- seconds a group scatters when it is attacked (DCS's "disperse on attack")
     -- FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 03 (Rex, 2026-12-12: "Tor M2 et Pantsir manquants surtout"): the launchers
     -- of point defence a drawn garrison adds, per side, whatever its size class (`veafCampaign.POINT_DEFENSE_TYPES`).
-    -- Only level 5 drew a Tor or a Tunguska, so the outposts of the front never had one
+    -- Only levels 4 and 5 drew a Tor or a Tunguska (level 4 through its ±1 roll), so the outposts of the front never had one
     point_defense = { red = 1, blue = 0 },
   },
   economy = {

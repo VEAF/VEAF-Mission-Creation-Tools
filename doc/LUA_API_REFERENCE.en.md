@@ -2800,7 +2800,7 @@ Create illumination flare pattern.
 - `power` (number) - Flare power
 - `height` (number, optional) - Altitude AGL (metres, default 500)
 - `heading` (number, optional) - Line heading
-- `distance` (number, optional) - Total length of the line (nautical miles), split between the steps
+- `distance` (number, optional) - Total length of the line (nautical miles), split between the steps; with one step, the flares stay over the spot
 - `speed` (number, optional) - Speed (knots), used only without `distance`
 
 **Returns:** None

@@ -2802,7 +2802,7 @@ Crée un schéma d'éclairement par fusées éclairantes.
 - `power` (number) — Puissance de la fusée
 - `height` (number, optionnel) — Altitude AGL (mètres, 500 par défaut)
 - `heading` (number, optionnel) — Cap de la ligne
-- `distance` (number, optionnel) — Longueur totale de la ligne (milles nautiques), répartie entre les étapes
+- `distance` (number, optionnel) — Longueur totale de la ligne (milles nautiques), répartie entre les étapes ; avec une seule étape, les fusées restent au-dessus du point
 - `speed` (number, optionnel) — Vitesse (nœuds), utilisée seulement sans `distance`
 
 **Retourne :** Rien

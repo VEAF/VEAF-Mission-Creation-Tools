@@ -456,6 +456,24 @@ function TestVeafSpawnEffects:test_spawnIlluminationFlare_heading_distance()
   luaunit.assertTrue(true)
 end
 
+--- FIX-DOC-REVIEW-6-44-LUA ticket 06: one step and a distance divided by `steps - 1 = 0`, and every flare was
+--- placed at NaN. One step has no walk: the flares are over the spot.
+function TestVeafSpawnEffects:test_spawnIlluminationFlare_one_step_with_a_distance_stays_over_the_spot()
+  local spots = {}
+  local saved = veaf.scheduleFunction
+  veaf.scheduleFunction = function(fn, args)
+    if fn == trigger.action.illuminationBomb then
+      table.insert(spots, args[1])
+    end
+  end
+  veafSpawn.spawnIlluminationFlare({ x = 1000, y = 0, z = 2000 }, 0, 1, 10, 500, 45, 5)
+  veaf.scheduleFunction = saved
+  luaunit.assertTrue(#spots > 0)
+  for _, spot in ipairs(spots) do
+    luaunit.assertEquals({ spot.x, spot.z }, { 1000, 2000 })
+  end
+end
+
 function TestVeafSpawnEffects:test_spawnIlluminationFlare_heading_speed()
   veafSpawn.spawnIlluminationFlare({ x = 0, y = 0, z = 0 }, 0, 2, 10, 500, 90, nil, 200)
   luaunit.assertTrue(true)

@@ -3088,7 +3088,11 @@ function veafCampaignOps.followRaid(raid, now)
   end
 end
 
---- The enemy's raids, on their cadence: every `bombers.seconds`, one raid out at a time.
+--- The enemy's raids, on their cadence: every `bombers.seconds`, one raid out at a time. A raid due that does not leave
+--- — its package unpaid above the reserve, the air stock gone to the defence — is looked at again `bombers.retry_seconds`
+--- later, not a whole cadence later (FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 02): the air stock touches its ceiling between two
+--- CAP, and the raid's one look of the hour almost always fell between. The price, the reserve and the one raid out at
+--- a time are the same; the cadence starts again from the raid that left.
 function veafCampaignOps.launchRaids(side, now)
   if not veafCampaign.setting("bombers", "enabled") then
     return
@@ -3108,7 +3112,9 @@ function veafCampaignOps.launchRaids(side, now)
   end
   local target = veafCampaignOps.raidTarget(side)
   if target then
-    veafCampaignOps.sendRaid(side, target)
+    if not veafCampaignOps.sendRaid(side, target) then
+      veafCampaignOps.nextRaid[side] = now + veafCampaign.setting("bombers", "retry_seconds")
+    end
   else
     veafCampaign.debug("DECISION", "%s sends no raid: no enemy zone any of its airfields can reach", side)
   end

@@ -2388,6 +2388,40 @@ function TestCampaignBombers:test_the_red_raid_is_a_paid_package_announced_and_p
   luaunit.assertEquals(#self.flights, 2)
 end
 
+function TestCampaignBombers:test_a_full_stock_whose_ceiling_is_the_package_and_the_reserve_pays_the_raid()
+  -- FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 02: the package (100 + 60) and the reserve make the ceiling, to the point
+  start({ bombers = { seconds = 60, min_distance = 50000 } }, function(d)
+    d.dynamic.air = d.dynamic.air or {}
+    d.dynamic.air.stock_max = 100 + 60 + 100
+  end)
+  local ceiling = veafCampaignLogistics.airCeiling("red")
+  luaunit.assertEquals(ceiling, veafCampaignOps.raidPrice("red", false) + veafCampaign.setting("resources", "reserve"))
+  veafCampaignLogistics.airStocks.red = ceiling
+  veafCampaignOps.launchRaids("red", 0)
+  veafCampaignOps.launchRaids("red", 60)
+  launchPackage()
+  luaunit.assertEquals(rolesFlown(self), { "campaign_bomber", "zone_defense" })
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), veafCampaign.setting("resources", "reserve"))
+end
+
+function TestCampaignBombers:test_a_raid_it_could_not_pay_is_tried_again_after_retry_seconds_not_an_hour_later()
+  -- FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 02: a stock that touches its ceiling between two CAP was short at the raid's one
+  -- look of the hour, and the Israel campaign's raid almost never left
+  start({ bombers = { seconds = 3600, retry_seconds = 300, min_distance = 50000 } })
+  veafCampaignLogistics.airStocks.red = 150
+  veafCampaignOps.launchRaids("red", 0)
+  veafCampaignOps.launchRaids("red", 3600)
+  luaunit.assertEquals(#self.flights, 0)
+  veafCampaignLogistics.airStocks.red = 1000
+  veafCampaignOps.launchRaids("red", 3660) -- not before its retry
+  luaunit.assertEquals(#self.flights, 0)
+  veafCampaignOps.launchRaids("red", 3900)
+  launchPackage()
+  luaunit.assertEquals(#self.flights, 2)
+  -- the raid that left keeps its cadence: the next one is an hour after it, not a retry after it
+  luaunit.assertEquals(veafCampaignOps.nextRaid.red, 3900 + 3600)
+end
+
 --- Put a raid's flight at a point, in the air or not.
 local function flightAt(name, point, inAir)
   dcs_mocks.addGroup(name, {

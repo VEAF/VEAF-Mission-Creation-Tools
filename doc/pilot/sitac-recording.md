@@ -68,6 +68,8 @@ En différé, tout ce que montre la carte est au moment affiché : avions, zones
 Rien du direct ne s'y mêle.
 Vous ne pouvez pas modifier les objets de la SITAC (zones, notes, fiches) tant que vous êtes en différé.
 
+Le radar et ses outils marchent aussi en différé, sur l'image enregistrée : voir [Les outils de la carte](#replay-tools).
+
 ## Poser une marque {#marks}
 
 Une marque est un repère sur la barre de temps : un texte court et le nom de son auteur.
@@ -219,10 +221,31 @@ Le lecteur montre la carte telle qu'elle était, avec :
 
 - la barre de temps, la lecture et la pause (aussi avec la barre d'espace), −30 s et +30 s, les vitesses ×1 à ×8 ;
 - un bouton pour sauter au vol suivant, après une pause ;
-- le choix de la **Vue** : Bleus, Rouges ou Maître du jeu, quel que soit votre camp ;
+- le menu de profil, comme sur la carte en direct : **Maître de jeu** montre la vue du maître du jeu, les autres profils montrent la vue d'un camp, choisi à côté (Bleu ou Rouge), quel que soit le vôtre ;
 - les marques, la radio et ses traits sur la barre, comme en différé.
 
 Dans un enregistrement terminé, le rôle « SITAC : enregistrer » permet d'ajouter une marque au moment affiché.
+
+### Les outils de la carte {#replay-tools}
+
+Dans le lecteur et en différé, la carte garde ses outils du direct.
+Ils travaillent sur l'image enregistrée, au moment affiché.
+Rien n'est envoyé à DCS.
+
+- **Radar** : le bouton du radar l'allume, avec les vecteurs, les étiquettes et les traînées.
+  Après un saut sur la barre, les traînées se refont tout de suite, même en pause.
+- **Fiche d'un contact** : cliquez sur un avion pour ouvrir sa fiche ; **Suivre** garde la carte centrée sur lui, à toutes les vitesses.
+- **Panneau Radar** : la liste des contacts avec leur position bullseye, et l'onglet BRAA.
+  Les lignes BRAA se tracent comme en direct.
+- **Alertes** : carburant bas et Winchester (plus de missiles) s'affichent en rouge, selon vos seuils.
+- **Point de la carte** : cliquez sur un endroit vide pour lire ses coordonnées (bullseye, degrés, MGRS).
+  L'altitude du sol n'est pas donnée : elle se demande à DCS, et le lecteur ne demande rien à DCS.
+- **Météo** et **Pilotes** : ils montrent ce que la mission donnait au moment affiché.
+- **Notes et zones** : vous les lisez, sans pouvoir les modifier.
+- **Fiches** : sous le profil Contrôleur ou Maître de jeu, l'onglet Fiches du panneau Radar s'ouvre en lecture seule.
+  Ses réglages restent dans votre navigateur.
+
+En différé, le profil Contrôleur garde ses outils, en lecture seule.
 
 Un enregistrement est gardé 30 jours, puis effacé.
 Une punaise dans la liste signale un enregistrement gardé au-delà.

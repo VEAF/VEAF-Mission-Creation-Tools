@@ -71,6 +71,8 @@ While delayed, everything the map shows is at the moment shown: aircraft, zones,
 Nothing live is mixed in.
 You cannot change the SITAC's objects (zones, notes, cards) while delayed.
 
+The radar and its tools also work while delayed, on the recorded picture: see [The map's tools](#replay-tools).
+
 ## Drop a mark {#marks}
 
 A mark is a marker on the time bar: a short text and the name of its author.
@@ -223,10 +225,31 @@ The player shows the map as it was, with:
 
 - the time bar, play and pause (also with the space bar), −30 s and +30 s, speeds ×1 to ×8;
 - a button to jump to the next flight, after a pause;
-- the choice of the **View**: Blue, Red or Game master, whatever your side;
+- the profile menu, as on the live map: **Maître de jeu** (game master) shows the game master's view, the other profiles show one side's view, chosen next to it (Blue or Red), whatever your own side;
 - the marks, the radio and its ticks on the bar, as when delayed.
 
 In a finished recording, the role « SITAC : enregistrer » lets you add a mark at the moment shown.
+
+### The map's tools {#replay-tools}
+
+In the player and while delayed, the map keeps its live tools.
+They work on the recorded picture, at the moment shown.
+Nothing is sent to DCS.
+
+- **Radar**: the radar button turns it on, with the vectors, the labels and the trails.
+  After a jump on the bar, the trails are drawn again at once, even when paused.
+- **Contact card**: click an aircraft to open its card; **Suivre** (follow) keeps the map centred on it, at every speed.
+- **Radar panel**: the list of contacts with their bullseye position, and the BRAA tab.
+  BRAA lines are drawn as live.
+- **Alerts**: low fuel and Winchester (no missiles left) show in red, by your thresholds.
+- **Point on the map**: click an empty spot to read its coordinates (bullseye, degrees, MGRS).
+  The ground altitude is not given: it is asked from DCS, and the player asks nothing from DCS.
+- **Weather** and **Pilots**: they show what the mission gave at the moment shown.
+- **Notes and zones**: you read them, without changing them.
+- **Cards**: under the Contrôleur (controller) or Maître de jeu profile, the Fiches (cards) tab of the Radar panel opens read-only.
+  Its settings stay in your browser.
+
+While delayed, the Contrôleur profile keeps its tools, read-only.
 
 A recording is kept 30 days, then erased.
 A pin in the list marks a recording kept beyond that.

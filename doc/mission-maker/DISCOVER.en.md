@@ -72,9 +72,10 @@ block chooses which are loaded, and in what order.
 ### 5. What the pipeline injects
 
 Each file under `src/` feeds one pipeline step.
-Most steps only run if their file is there.
-Three are exceptions: without `spawnables.yaml` or `dynamic-slot-templates.yaml`, the build injects the catalogue shipped with the tools, filtered to the mission's era; and the `_spawn` data is always injected, `spawn-groups.yaml` only adding yours to it.
-Each step can be turned off with `<step>: false` under `pipeline:` in `mission.yaml`.
+When a file is missing, the build first copies the shipped one into `src/`: every step therefore runs, unless you turn it off.
+A step is turned off with `<step>: false` under `pipeline:` in `mission.yaml`.
+The two aircraft steps inject the catalogue shipped with the tools, filtered to the mission's era, when your file is empty.
+The `_spawn` data is always injected: `spawn-groups.yaml` only adds yours to it.
 
 | File | What it produces in the mission |
 |---|---|
@@ -112,7 +113,7 @@ starts with the zone's name** — a well-placed but badly named group is ignored
 → [card: combat zones](concepts/combat-zones.en.md)
 
 **The pipeline fires by itself.** A freshly created folder already contains a `versions.yaml` with a
-"noon" variant, so your first build produces *two* files, `My-Mission.miz` and
+"noon" variant, so your first build produces *two* `.miz` files, `My-Mission.miz` and
 `missions/My-Mission_noon.miz`. Not a bug — the weather step found its file.
 
 → [card: weather variants](concepts/weather-variants.en.md)

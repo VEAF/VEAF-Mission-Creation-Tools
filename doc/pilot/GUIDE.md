@@ -64,7 +64,7 @@ graph TD
     VEAF --> CZ[ZONES DE COMBAT]
     VEAF --> Res[MOYENS]
     VEAF --> Miss[MISSIONS]
-    VEAF --> Assist[ASSISTANCE]
+    VEAF --> Assist[Assistance]
     VEAF --> CAS[MISSION CAS]
     Assist --> AS1["Démarrage à froid — F-16C"]
     Res --> A1["Arco 1-1 — ravitailleur"]
@@ -92,7 +92,7 @@ Les menus apparaissent **toujours dans le même ordre**, quelle que soit la lang
 12. GUARDIAN
 13. OPPOSITION
 
-Viennent ensuite les autres entrées (ASSISTANCE, CTLD…), par ordre alphabétique, et **MISSION CAS toujours en dernier**. Une page du menu F10 tient 10 entrées : au-delà, la dernière s'appelle « Page suivante », et MISSION CAS se retrouve alors sur la page 2.
+Viennent ensuite les autres entrées (Assistance, CTLD…), par ordre alphabétique, et **MISSION CAS toujours en dernier**. Une page du menu F10 tient 10 entrées : au-delà, la dernière s'appelle « Page suivante », et MISSION CAS se retrouve alors sur la page 2.
 
 ---
 

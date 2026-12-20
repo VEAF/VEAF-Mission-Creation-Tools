@@ -5,7 +5,7 @@ Tools. Cette page ne vous apprend rien à *faire* : elle vous dit **de quoi c'es
 la suite ait un sens.
 
 - Pour faire, dans l'ordre, du `.miz` vide à la mission qui tourne : [le tutoriel](TUTORIAL.md).
-- Pour écrire un concept précis : [les fiches](concepts/README.md).
+- Pour écrire un bout de configuration précis : [les fiches](concepts/README.md).
 - Pour tout le détail : [le guide complet](GUIDE.md).
 
 ---
@@ -73,9 +73,10 @@ choisit lesquels sont chargés, et dans quel ordre.
 ### 5. Ce que le pipeline injecte
 
 Chaque fichier de `src/` alimente une étape du pipeline.
-La plupart ne s'exécutent que si leur fichier est là.
-Trois font exception : sans `spawnables.yaml` ni `dynamic-slot-templates.yaml`, le build injecte le catalogue livré avec les outils, filtré sur l'époque de la mission ; et les données de `_spawn` sont toujours injectées, `spawn-groups.yaml` ne faisant qu'y ajouter les vôtres.
-Chaque étape se coupe par `<étape>: false` sous `pipeline:` dans `mission.yaml`.
+Si un fichier manque, le build y copie d'abord celui du modèle livré : chaque étape tourne donc, sauf si vous la coupez.
+Une étape se coupe par `<étape>: false` sous `pipeline:` dans `mission.yaml`.
+Les deux étapes d'aéronefs injectent le catalogue livré avec les outils, filtré sur l'époque de la mission, quand votre fichier est vide.
+Les données de `_spawn` sont toujours injectées : `spawn-groups.yaml` ne fait qu'y ajouter les vôtres.
 
 | Fichier | Ce qu'il produit dans la mission |
 |---|---|
@@ -114,7 +115,7 @@ groupe bien placé mais mal nommé est ignoré.
 → [fiche : zones de combat](concepts/combat-zones.md)
 
 **Le pipeline s'auto-déclenche.** Un dossier fraîchement créé contient déjà `versions.yaml` avec une
-variante « midi » : votre premier build produit donc *deux* fichiers, `Ma-Mission.miz` et
+variante « midi » : votre premier build produit donc *deux* `.miz`, `Ma-Mission.miz` et
 `missions/Ma-Mission_noon.miz`. Ce n'est pas un bug, c'est l'étape météo qui a trouvé son fichier.
 
 → [fiche : variantes météo](concepts/weather-variants.md)

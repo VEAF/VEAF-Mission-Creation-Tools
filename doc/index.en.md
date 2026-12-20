@@ -14,7 +14,7 @@ Complete toolkit for creating dynamic [DCS World](https://www.digitalcombatsimul
 
     ---
 
-    You are joining a VEAF mission: F10 menus, marker commands, what you can spawn.
+    You are joining a VEAF mission: F10 menus, marker commands, what you can spawn, and the map, the radio and the SITAC recording on the VEAF website.
 
     [:octicons-arrow-right-24: Pilot Guide](pilot/README.en.md)
 

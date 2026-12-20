@@ -115,7 +115,7 @@ Le bouton disparaît au bout d'une heure ; ensuite, mentionnez le bot avec `bug`
 
 ## Signaler un bug depuis Discord : `/bug` {#bug}
 
-Sur le Discord VEAF, `/bug` ouvre un **formulaire** : ce qui s'est passé, ce que vous attendiez, les
+Sur le Discord VEAF, `/bug` ouvre un **formulaire** : le problème en une ligne, ce qui s'est passé, ce que vous attendiez, les
 étapes, et le bloc [`veaf-tools doctor`](#doctor). Vous pouvez y joindre un journal, une mission,
 un fichier de configuration.
 
@@ -146,7 +146,7 @@ Le bot vous montre le ticket **tel qu'il partira**, puis attend. Trois boutons :
 **corriger** (le formulaire revient avec vos réponses), **annuler**. Si vous ne cliquez pas,
 l'aperçu expire au bout de huit minutes et rien n'est déposé.
 
-C'est important parce que vous avez tapé trois champs et qu'une vingtaine de lignes vont être
+C'est important parce que vous avez tapé quelques champs et qu'une vingtaine de lignes vont être
 publiées : l'extrait de journal, le code, votre environnement. Le clic est le moment où vous voyez
 la différence et où vous pouvez dire *non, pas ça*.
 

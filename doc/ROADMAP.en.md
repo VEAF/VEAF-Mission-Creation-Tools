@@ -22,9 +22,9 @@ spawns and zones — at *design time*, using the mission maker's own AI tooling 
 infrastructure. An MCP server already delivers editing a `.miz` and mutating what it contains.
 Further along the same axis, a game master improvising a campaign live while the player flies.
 
-**The DCS bridge.** Finish integrating `veaf-dcs-bridge`, the link between a running DCS and an
-outside program. It is the shared building block of persistence, of the game master, and of a
-real-time dashboard in the browser.
+**The DCS bridge.** `veaf-dcs-bridge` links a running DCS to an outside program.
+The tools use it to check a running mission (`mission-check`, `smoke-test`), take the reconnaissance photos, and survey a map's ground and airfields.
+Persistence does not depend on it, and the website's live map (the [SITAC](mission-maker/persistent-campaign/site-map.en.md)) goes through DCSServerBot, the servers' bot.
 
 ## What already happened
 

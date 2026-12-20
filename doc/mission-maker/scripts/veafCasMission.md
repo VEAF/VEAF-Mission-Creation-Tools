@@ -74,13 +74,16 @@ Options :
 
 | Option | Plage | Défaut | Description |
 |--------|-------|--------|-------------|
-| `size` | 1–5 | 1 | Nombre d'unités cibles |
+| `size` | 1–5 | 1 | Taille de la zone de cibles : de `size − 2` à `size + 1` sections d'infanterie (une au moins), autant de pelotons de blindés si `armor` dépasse 0, et de 1 à `size` compagnies de transport |
 | `defense` | 0–5 | 1 | Niveau de défense aérienne de l'escorte, tiré à ±1 — voir [ce que place un niveau](#defense-levels) |
 | `armor` | 0–5 | 1 | Niveau de blindage (0=infanterie, 5=MBT lourd) — voir [ce que contient un palier](#armour-tiers) |
-| `spacing` | 1–5 | 1 | Espacement entre les unités du groupe |
+| `spacing` | 1–5 | 1 | Espacement entre les unités du groupe ; les sections sont semées dans un cercle de `(size + spacing) × 350` m |
 | `side` | blue/red | *(coalition opposée à celle du marqueur)* | Coalition des cibles |
 | `disperse` | secondes | — | Les cibles se dispersent quand elles sont attaquées ; un `disperse` sans valeur = 15 secondes |
 | `password` | texte | — | Mot de passe de sécurité (voir [veafSecurity](veafSecurity.md)) |
+
+Une seule mission CAS tourne à la fois : un marqueur `_cas` posé pendant qu'une autre est en cours est refusé, avec un message.
+Passez d'abord l'objectif en cours (menu radio ci-dessous).
 
 
 ### Ce que contient un palier de blindage {#armour-tiers}

@@ -57,7 +57,7 @@ Recomputes the named tanker's orbit route so it starts at the marker position. A
 _move tankermission, name [GROUP_NAME]
 ```
 
-Finds the tanker nearest the marker and changes its speed (`speed`/`spd`, in knots) and altitude (`alt`/`altitude`, in feet) without moving the orbit.
+Takes a tanker within 2 km of the marker (the first one found, not necessarily the nearest) and changes its speed (`speed`/`spd`, in knots) and altitude (`alt`/`altitude`, in feet) without moving the orbit.
 The command requires a `name` but does not read it: the marker position picks the tanker.
 
 ### Move an AFAC
@@ -84,7 +84,7 @@ The tankers listed are those of type `KC130`, `KC-135`, `KC135MPRS`, `KJ-2000` o
 
 ### Change a tanker's orbit
 
-`veafMove.changeTanker(eventPos, speed, alt)` — finds the tanker near `eventPos` and changes its speed (knots) and altitude (feet) without moving the orbit.
+`veafMove.changeTanker(eventPos, speed, alt)` — takes a tanker within 2 km of `eventPos` and changes its speed (knots) and altitude (feet) without moving the orbit.
 
 ```lua
 -- Set the tanker near the marker to 430 kn / 7000 ft

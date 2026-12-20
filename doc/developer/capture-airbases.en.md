@@ -89,6 +89,17 @@ the useful one.
 A map returning no parking spots is not a failure: some simply have none. Send both files in that
 case too.
 
+### If David asked you for the runways too
+
+Add `--runways` at the end of the line (with or without `--parking`):
+
+```
+.\veaf-tools.exe dcs capture-map --out-dir . --runways
+```
+
+That adds a `runways/<Map>.json` file: every airfield's runways, for the VEAF website's airfield diagrams.
+Send it with the others.
+
 ## 4 · Send it
 
 Send that `<Map>.json` file to **David**. Done for this map!

@@ -128,7 +128,7 @@ La vérification s'applique aux commandes de **`SPAWN`, `CASMISSION`, `MOVE`, `R
 
 | Module | Fichier | Description |
 |--------|---------|-------------|
-| [veafShortcuts](veafShortcuts.md) | `veafShortcuts.lua` | Alias courts (`-sa6`, `-shilka`, `-destroy`, etc.) pour les commandes marqueur — [voir la liste complète](veafShortcuts.md) |
+| [veafShortcuts](veafShortcuts.md) | `veafShortcuts.lua` | Alias courts (`-sa6`, `-shilka`, `-destroy`, etc.) pour les commandes marqueur — [voir la liste complète](veafShortcuts.md#default-aliases-reference) |
 | `veafTime.lua` | — | Utilitaires pour le temps de la mission |
 
 ---

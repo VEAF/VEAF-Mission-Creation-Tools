@@ -33,17 +33,23 @@ Le TACAN et l'ILS, eux, sont des fichiers de l'install : `--airfield-freqs --dcs
 - **Les taxiways** : aucune fonction de script ne les donne. L'install les range dans `Mods/terrains/<Carte>/AirfieldsTaxiways/*.rn4`, un format binaire de réseau routier que VMCT ne lit pas.
 - Les tours de piste, les points d'entrée VFR, les zones réglementées : DCS ne les connaît pas.
 
-### Ce qu'il reste à mesurer {#to-measure}
+### Ce que DCS renvoie mal {#multi-runway}
 
-Le schéma de l'API livré dans VMCT dit qu'un terrain à plusieurs pistes renvoie, pour l'élément k de `getRunways()`, sa propre position et son propre cap, mais la longueur, la largeur et le nom de la piste ceil(k / 2).
-La capture garde donc tout ce que DCS renvoie, plus le périmètre que DCS calcule pour chaque piste (`Disposition.getRunwayPerimetr`).
-Le générateur s'en protège ainsi :
+Sur un terrain à plusieurs pistes, `Airbase:getRunways()` mélange les pistes.
+Chaque élément a bien son propre cap.
+Mais l'élément k porte le nom, la longueur et la largeur de la piste ceil(k / 2), et sa position tombe parfois sur l'axe de sa piste, loin de son centre.
+Mesuré sur les captures de dix théâtres, entre autres à Ramat David, Ben Gurion, Cologne et Abu Dhabi (piège `getrunways-mixup` de `veaf_libs/data/known-limitations.yaml`).
 
-- un nom de piste qui ne correspond à aucun des deux sens de la piste est remplacé par le numéro tiré de son cap ;
-- quand le périmètre existe, la longueur et la largeur sont mesurées sur lui ;
-- un ILS n'est rattaché à une piste que si son axe et son localizer tombent dans l'axe de cette piste.
+Le générateur corrige ainsi :
 
-La première capture des pistes doit confirmer ces règles sur un terrain à plusieurs pistes (Ben Gurion, Nellis, Ramat David).
+- la piste k prend le nom de l'élément 2k − 1, sinon celui d'une piste parallèle, sinon le numéro tiré de son cap ;
+- un nom qui ne correspond à aucun des deux sens de la piste est remplacé par le numéro tiré de son cap ;
+- la longueur se mesure entre les deux points de départ sur la piste (`Term_Type` 16) que DCS pose à chaque bout, sur l'axe ; quand la position de l'élément est décalée, le centre est replacé entre ces deux points ;
+- la largeur reste celle que donne DCS ;
+- un ILS n'est rattaché à une piste que si son axe est à moins de 5° de celui de la piste et son localizer à moins de 200 m de l'axe.
+
+La capture garde aussi le périmètre que DCS calcule pour chaque piste (`Disposition.getRunwayPerimetr`), quand la fonction existe.
+Quand ce périmètre est là, la longueur et la largeur se mesurent dessus ; aucune des captures actuelles n'en contient.
 
 ## Produire les fichiers du site {#generate}
 
@@ -69,17 +75,17 @@ Avec les pistes, il part du seuil de la piste qu'il dessert.
   "airfields": [
     {
       "id": 22, "name": "Batumi", "lat": 41.6096, "lon": 41.60024, "elevation": 10,
-      "runways": [{"ends": [{"number": "13", "lat": 0, "lon": 0}, {"number": "31", "lat": 0, "lon": 0}], "length": 2400, "width": 60}],
+      "runways": [{"ends": [{"number": "13", "lat": 41.61571, "lon": 41.59096}, {"number": "31", "lat": 41.60348, "lon": 41.60951}], "length": 2070, "width": 60}],
       "parking": [[41.60705, 41.60932, 104]],
       "freqs": {"uhf": 260.0, "vhf": 131.0, "fm": 40.4},
       "tacan": "16X",
-      "ils": [{"freq": 110.3, "callsign": "ILU", "course": 131.4, "runway": "13", "threshold": [41.6136, 41.5917]}]
+      "ils": [{"freq": 110.3, "callsign": "ILU", "course": 131.4, "runway": "13", "threshold": [41.61571, 41.59096]}]
     }
   ]
 }
 ```
 
-- `runways` n'existe que pour un théâtre dont les pistes sont capturées ; une liste vide veut dire « capturé, aucune piste ».
+- `runways` n'existe que pour un théâtre dont les pistes sont capturées (un fichier par théâtre dans `veaf_build/dcs_data/airbase_dumps/runways/`) ; une liste vide veut dire « capturé, aucune piste ».
 - Le troisième nombre d'une place de parking est le `Term_Type` de DCS : 40 hélipad, 68 abri durci, 72 place ouverte moyenne (avion seulement), 100 place étroite pour petit chasseur, 104 grande place ouverte (référence : `veaf_libs/dcs_parking.py`). Les points de départ sur la piste (16) ne sont pas des places et ne sont pas écrits.
 - `freqs`, `tacan` et `ils` manquent quand l'aérodrome n'en a pas.
 

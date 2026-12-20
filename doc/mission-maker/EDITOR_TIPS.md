@@ -28,12 +28,12 @@ La liste des pannes est celle de l'avion **joueur** sélectionné dans l'éditeu
 Usage typique, pour l'instruction : une entrée du menu F10 (*RADIO ITEM ADD FOR GROUP*) qui lève un flag, et un déclencheur *FLAG IS TRUE* → *SET FAILURE*.
 L'instructeur provoque la panne quand l'élève est prêt.
 
-## Un groupe que seul le maître de jeu commande {#game-master-only}
+## Un groupe que seul le game master commande {#game-master-only}
 
-*GROUP CONTROL GAMEMASTER ONLY* (`a_group_controllable_off`) réserve un groupe au maître de jeu ; *GROUP CONTROL DEFAULT* (`a_group_controllable_on`) le rend à tous.
+*GROUP CONTROL GAMEMASTER ONLY* (`a_group_controllable_off`) réserve un groupe au game master ; *GROUP CONTROL DEFAULT* (`a_group_controllable_on`) le rend à tous.
 **Lu** : un seul paramètre, le groupe.
-Utile pour une force adverse jouée par un maître de jeu Combined Arms, que les JTAC et commandants tactiques ne doivent pas pouvoir piloter.
-Les slots de maître de jeu s'ouvrent avec `mission.ground_control` (voir [la référence](../MISSION_YAML_REFERENCE.md#ground-control)).
+Utile pour une force adverse jouée par un game master Combined Arms, que les JTAC et commandants tactiques ne doivent pas pouvoir piloter.
+Les slots de game master s'ouvrent avec `mission.ground_control` (voir [la référence](../MISSION_YAML_REFERENCE.md#ground-control)).
 
 ## Animer un objet {#play-argument}
 

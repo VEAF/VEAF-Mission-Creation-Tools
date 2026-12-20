@@ -73,7 +73,7 @@ The **Préparer un rapport** button, in the same window, puts a block on the cli
 once: a description of your machine and your install, the log excerpt, and what the analysis
 concluded — including what it could not explain.
 
-Paste it on the [VEAF Discord](https://www.veaf.org/discord), `#support` channel. Nothing is sent on
+Paste it on the [VEAF Discord](https://www.veaf.org/discord), in the [`/bug`](../SUPPORT.en.md#bug) form (what the window suggests), or in the `#support` channel. Nothing is sent on
 its own: you decide where to paste it, and the block is text, so you can read it first.
 
 It is sized to fit one Discord message. When it does not all fit, it says so and names what was

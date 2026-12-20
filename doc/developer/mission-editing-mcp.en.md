@@ -26,11 +26,11 @@ Two action families, deliberately kept apart:
 
 ## Running the server locally
 
-```bash
+```powershell
 poetry install
 poetry run veaf-mission-mcp   # in dev
 # or, from the shipped binary (what `veaf-tools ai-setup` declares in the AI clients):
-veaf-tools mcp
+.\veaf-tools.exe mcp
 ```
 
 Starts an MCP server over `stdio` (the `mcp` SDK's default transport). No configuration: every
@@ -636,8 +636,9 @@ or a `.miz` (transient).
 - **An AWACS has its datalink on.** With `task: "AWACS"`, the first point gets the `EPLRS` action set
   on, first, naming the group's `groupId`, as the Mission Editor does for every new plane. Without it,
   the AWACS sends no track to the F-16C and F/A-18C datalinks (measured on DCS 2.9.33,
-  FEAT-AWACS-EPLRS-IN-EDITOR lot). The composites that place an AWACS (the carrier group) follow the
-  same rule. To turn it off, an `eplrs` action with `value: false` through `edit_route`.
+  FEAT-AWACS-EPLRS-IN-EDITOR lot).
+  The composites go through the same code (`insert_air_group_into_content`), but none places an AWACS: the carrier group only has an S-3B tanker and a rescue helicopter.
+  To turn it off, an `eplrs` action with `value: false` through `edit_route`.
 
 ### `remove_group` (FIX-MCP-AUTHORING-GAPS lot, ticket 02)
 
@@ -1466,7 +1467,7 @@ Write. Writes the `training:` block of `mission.yaml` (comments preserved, backe
 - A generic IF/THEN trigger editor (arbitrary DCS conditions/actions) — wave 2 is limited to
   startup script-loading / Lua-execution triggers.
 - A per-module schema validator for `set_mission_module` (wave 4 stays generic).
-- CAS composites (pure runtime, no authoring) and end-to-end generation from
-  a prompt (the NL-MISSION-GEN goal beyond this lot).
+- CAS composites (pure runtime, no authoring).
+  Generating a whole mission from a prompt came after this lot: it is the mission prompts (`describe_mission_prompt`, [MCP prompts](#mcp-prompts)).
 
 See `.backlog/archive/FEAT-MCP-MISSION-EDITOR.md` for details.

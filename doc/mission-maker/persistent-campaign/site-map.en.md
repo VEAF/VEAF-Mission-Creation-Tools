@@ -63,7 +63,7 @@ A visitor sees neither aircraft nor units.
 - Real time switches itself on, except for a visitor, who may not use it.
 - The map opens on your role's profile, not on the Public profile.
 - The map follows the side of your slot (see [The map's side](#map-side)).
-- The right column has only the **Pilots**, **Notes** (except for a visitor), **Marks** and **Weather** panels, and **Radar** when the radar is on.
+- The right column has only the **Pilots**, **Notes** and **Weather** (both except for a visitor), and **Marks** panels, and **Radar** when the radar is on.
 
 An enemy pilot's fuel and weapons never show, except to a game master.
 
@@ -124,6 +124,7 @@ From left to right:
 - the map tools: ruler, markpoint, settings, and the radio if you are allowed to use it;
 - the **Real time** button (an antenna), for pilots, controllers and game masters (see [Real time](#realtime));
 - the **Radar** button (a satellite dish), while real time is on (see [The radar](#radar));
+- the **Recording** button: its red dot tells everyone a SITAC recording runs, and its panel serves the recording roles (see [SITAC recording](../../pilot/sitac-recording.en.md#panel));
 - on a campaign, the save history, for the game master and the administrators;
 - the data freshness;
 - the language;
@@ -268,7 +269,7 @@ In the pilot and game master views, ground units have one icon per family, in th
 
 Hovering gives the family and the type, and the group for your side's units.
 An enemy unit's group is never written on the map: its name would tell too much.
-Only the game master reads it, in the panel a click opens, with the « Maître de jeu » (Game master) profile.
+Only the game master reads it, in the panel a click opens, with the **Game master** profile.
 The same goes for an enemy aircraft, on the map and on the radar.
 An air defence unit is named as on the radio: its NATO name (« SA-11 Gadfly »), or its system's usual name (« Hawk »).
 After it, smaller, come its role, its radar's NATO name and its DCS type: « launcher · Fire Dome · SA-11 Buk LN 9A310M1 ».
@@ -291,15 +292,15 @@ An enemy site has a circle only if your view shows the site: for a pilot, your s
 
 ### Losses {#losses}
 
-In the pilot and game master views, the **Pertes** layer shows the destroyed units: the icon of their family, grey and half transparent, where the wreck is.
+In the pilot and game master views, the **Losses** layer shows the destroyed units: the icon of their family, grey and half transparent, where the wreck is.
 The living units stay drawn above them.
 The pilot sees their side's losses and the enemy losses their side knows of: those of a zone **detected** right now, and those a player of their side destroyed.
 So an enemy wreck shows where the living unit would have shown: a zone that is only informed shows none.
 An enemy convoy vehicle that was detected when it died, by a low pass or by a radar, leaves a wreck that shows until the end of the mission, even when an AI destroyed it.
 The game master sees them all; the visitor sees none.
 
-Hovering gives the unit's type and the word "Détruit".
-A click opens the coordinates panel, with the type, how long ago the unit was destroyed ("il y a 12 min") and who destroyed it (a player's name, or "IA") when the mission knows.
+Hovering gives the unit's type and the word "Destroyed".
+A click opens the coordinates panel, with the type, how long ago the unit was destroyed ("12 min ago") and who destroyed it (a player's name, or "by AI") when the mission knows.
 
 A destroyed garrison unit stays grey from one evening to the next, until a delivery repairs it: it then takes its colour back.
 A destroyed convoy vehicle or aircraft stays only until the end of the running mission.
@@ -316,7 +317,7 @@ The map of a copy, in the save history, has no slider: it shows all the copy's l
 
 - **Tankers and AWACS**: their icon, their racetrack, and on hover their frequency, TACAN and altitude.
   The racetrack is the one they fly now: it follows the moves of the SUPPORT module and of the players' `_move tanker` markers. Once moved, their Mission Editor route is no longer drawn; it comes back when the aircraft respawns.
-- **Players in flight**: an aircraft in their side's colour, with their name, their aircraft and their altitude. The pilot who talks on the radio gets a green halo with a microphone, red on the guard (see [Radio from the map](#radio)).
+- **Players in flight**: an aircraft in their side's colour, with their name, their aircraft and their altitude. The pilot who talks on the radio gets a halo with a microphone, in the colour of the radio that hears him (green for radio 1), red on the guard (see [Radio from the map](#radio)).
 - **Ejected pilots**: a parachute at their position, with their name and their altitude.
 - **Missions**: the icon of the mission's kind and its reward, next to the target zone.
 - **Bullseye**: each side's bullseye; on a server's map, your side's, and both for the game master.
@@ -349,11 +350,12 @@ A legend recalls it at the bottom left.
 - Until the mission has said who holds what, every field is grey, and everyone sees them all.
   This is always so for a visitor, who has no real time.
 - To keep the map readable, a grey field with no runway drawn shows only from zoom 10.
+  On a theatre whose runways are not drawn (Kola, Iraq, Nevada, Marianas WWII), every field shows from afar.
 
 ### Airspaces {#airspaces}
 
-The **Espaces aériens** layer is off at first; anyone can switch it on, visitors included.
-It draws the theatre's real airspaces: CTRs, TMAs, CTAs, ATZs, restricted (R), danger (D) and prohibited (P) areas, TRAs and TSAs.
+The **Airspaces** layer is off at first; anyone can switch it on, visitors included.
+It draws the theatre's real airspaces: CTRs, TMAs, CTAs, ATZs (and their military MCTRs and MATZs, drawn alike), restricted (R), danger (D) and prohibited (P) areas, TRAs and TSAs.
 
 | Zone | Drawing |
 |---|---|
@@ -372,7 +374,8 @@ It draws the theatre's real airspaces: CTRs, TMAs, CTAs, ATZs, restricted (R), d
   On a server's map, a visitor sees them all.
 - A click in a zone gives every zone stacked at that point: name, type, class, floor and ceiling, frequencies, source.
 
-The zones come from [openAIP](https://www.openaip.net) (CC BY-NC 4.0 licence), except in Syria and Lebanon, which openAIP does not cover: the Aleppo and Latakia CTRs, the Damascus CTA and the Beirut zones are copied there from the Syrian AIP (GACA, 2026) and the Lebanese AIP (2021).
+The zones come from [openAIP](https://www.openaip.net) (CC BY-NC 4.0 licence), except in Syria, Lebanon, Jordan, Iraq and Egypt, which openAIP does not cover.
+For Syria and Lebanon, the Aleppo and Latakia CTRs, the Damascus CTA and the Beirut zones are copied from the Syrian AIP (GACA, 2026) and the Lebanese AIP (2021); Jordan, Iraq and Egypt have no zone.
 The Syrian military fields have no zone: no published source gives one.
 The source shows at the bottom right of the map while the layer is on.
 
@@ -469,7 +472,7 @@ In each panel, a click on a line centres the map on the object.
 |---|---|---|
 | Objectives | Objectives | each side's zones, with their garrison as a percentage and a capture under way; every column sorts |
 | Missions | Missions | the missions offered: kind, target zone, reward in credits; for a game master's task, its order, and the time a defence has left; with the **Game master** profile, the **Delete** and **End and pay** buttons on their tasks |
-| Campagne | Campaign: shop and orders | the players' campaign menu: credits, shop, upgrades, assault orders (pilot and above, see below) |
+| Campaign | Campaign: shop and orders | the players' campaign menu: credits, shop, upgrades, assault orders (pilot and above, see below) |
 | Pilots | Pilots and ranking | the players in flight, the success board, then the campaign ranking |
 | Ejected | Ejected pilots | the pilots waiting for a rescue, their position, and the credits their ejection cost them |
 | Supply | Supply | your side's routes, factories and deliveries (pilot and game master only) |
@@ -516,7 +519,7 @@ A click on a pilot opens his sheet; when he is flying, the map centres on his ai
 
 A pilot, a controller or a game master acts in the running mission from the map ([who is a pilot](#who)).
 This is true on a campaign as on a server's map.
-A visitor sees none of it: the top bar tells them the way in: « Rejoignez la VEAF » (join the VEAF) on a private server, « Inscrivez-vous sur le site » (sign up on the website) on a public one.
+A visitor sees none of it: the top bar tells them the way in: « Join the VEAF: this campaign is kept for its members and cadets » on a private server, « Sign up on the website to see the units and act » on a public one.
 
 **A right click on the map** (a long press on a touch screen) opens « Commandes en ce point » (Commands at this point):
 
@@ -550,7 +553,7 @@ The mission runs the command as if a pilot had placed it at the same point, at y
 
 The rules are those of the game: a command above that level, or reserved in a persistent campaign, is refused.
 The players' side reads in DCS who acted from the website: « Zip (site) : Fumigène rouge ».
-The menu shows « Envoi en cours… » (Sending), then says whether it is done, or why it is refused; the map is then read again.
+The menu shows « Sending… », then says whether it is done, or why it is refused; the map is then read again.
 For a purchase of the Campagne panel, or when you closed the menu, the answer shows at the bottom of the screen.
 "This server must be restarted" means that DCS still runs an older version of the bot's plugin.
 
@@ -586,8 +589,8 @@ A server is **private** when it has a password; its campaign and its live map ar
 
 | Who | Private server | Public server |
 |---|---|---|
-| Visitor without an account | Public, and « Rejoignez la VEAF » (join the VEAF) | Public, and « Inscrivez-vous sur le site » (sign up) |
-| Signed-in account, neither cadet nor member | Public, and « Rejoignez la VEAF » | Pilot |
+| Visitor without an account | Public, and « Join the VEAF » | Public, and « Sign up on the website » |
+| Signed-in account, neither cadet nor member | Public, and « Join the VEAF » | Pilot |
 | Cadet, VEAF member | Pilot | Pilot |
 | Controller | Controller | Controller |
 | Game master | Game master | Game master |
@@ -662,8 +665,8 @@ The full how-to is in [Reading the radar](../../pilot/map-controller.en.md#radar
 Whoever may listen to the server's radio sees a headset among the map tools: the rule is that of the [website radio](../../pilot/web-radio.en.md#requirements).
 It opens the live radio on the mission's SRS server, without leaving the map.
 
-While the radio listens to the map's server, the pilot it hears is highlighted on the map: a pulsing green halo around his aircraft, and a microphone.
-The halo is red when he talks on the guard.
+While the radio listens to the map's server, the pilot it hears is highlighted on the map: a pulsing halo around his aircraft, and a microphone.
+The halo takes the colour of the radio that hears him (green for radio 1, see [One colour per radio](../../pilot/web-radio.en.md#colours)); it is red when he talks on the guard.
 Only the frequencies tuned in the page are heard: a pilot talking on another frequency gets no halo.
 The map matches the name SRS shows with the pilot's name in DCS; a pilot who set another name in SRS is not recognised.
 

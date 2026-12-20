@@ -110,6 +110,9 @@ Given the `.miz`, they edit it directly, and the rebuild overwrites it.
 | 62 | [Create a player slot](#add-a-player-slot) | Order of battle | Folder or built | ⭐ |
 | 63 | [Put a flight on the ramp](#add-a-flight) | Order of battle | Folder or built | ⭐ |
 | 64 | [Remove a group](#remove-a-group) | Order of battle | Folder or built | ◽ |
+| 65 | [Check the built mission](#inspect-built) | 🏁 Validate & build | Built mission | ⭐ |
+| 66 | [Check in DCS what the tools cannot see](#dcs-checks) | 🏁 Validate & build | — | ◽ |
+| 67 | [Force mission options on the players](#forced-options) | 🕰️ Mission settings | Recipe (folder) | ◽ |
 
 ---
 
@@ -349,6 +352,23 @@ payoff: empty folder → content → **playable mission**.
 
 > 💬 *"Build the mission."* · *"Build the local test version."*
 
+### Check the built mission {#inspect-built}
+
+*Built mission · ⭐* — What the `.miz` really holds after the build, in one answer: each airbase, FARP and ship with its side, its dynamic slots and the aircraft linked to a template; the presets of each radio, per aircraft type; the bullseyes; the time and weather of the mission and of each variant; the tankers and AWACS with their frequency and TACAN.
+Counters (presets injected, routes, dead warehouse links, variants) make a zero stand out.
+Nothing is changed.
+
+> 💬 *"Check the built mission: are the dynamic slots and the presets there?"*
+
+### Check in DCS what the tools cannot see {#dcs-checks}
+
+*Offer · ◽* — Two checks need DCS, and the AI never runs them itself: it gives you the command and what it will do, and you decide.
+
+- Once the mission is built: find the ground vehicles standing in trees or buildings (`.\veaf-tools.exe dcs clear-ground-check`).
+- Before taking a map object (a bridge, a building) as a combat zone objective: find its DCS id, which exists only inside the game (`.\veaf-tools.exe dcs scenery-objects`).
+
+> 💬 *"Could my tanks be standing in the forest?"* · *"I want the Gori bridge as an objective."*
+
 ### Also build the training versions, one per role {#training-versions}
 
 *Recipe (folder) · ⭐* — So that pilots train **before** the mission night, on the same setting, without finding out in advance what the briefing does not announce.
@@ -502,6 +522,13 @@ created from scratch has its clouds on the ground: this is where to fix it. The 
 The wind asked for is the one pilots will meet 10 m above the departure airfield (or an airfield you name): the tool sets DCS to get it, and the AI gives you the simulated wind by layer, with a warning when helicopters meet more than 20 kt in the first 600 metres.
 
 > 💬 *"Broken clouds at 1,500 m, 12 °C, westerly wind at 10 knots."*
+
+### Force mission options on the players {#forced-options}
+
+*Recipe (folder) · ◽* — The editor's "Mission options" panel: the options DCS enforces on every player whatever their own settings — labels, F10 view, external views, F10 marks, wake turbulence, G-effects, civil traffic…
+Only the options given change; the build writes them into the mission.
+
+> 💬 *"No labels, F10 view limited to my aircraft, no external views."*
 
 ---
 
@@ -770,7 +797,7 @@ the **recipe** (durable) or the **built mission** (fast, overwritten on rebuild)
 *Recipe + built · ◽* — Enables or disables the VEAF security flag (the password required for
 protected commands). On the **recipe** it also handles the **password hashes** (JTF / Mission
 Master) — which the built mission does not.
-You make a hash yourself, never the AI: `.\veaf-tools.exe password-hash` asks for the password with the input hidden and prints the hash to give it.
+You make a hash yourself, never the AI: `.\veaf-tools.exe mission password-hash` asks for the password with the input hidden and prints the hash to give it.
 Outside the VEAF servers no pilot is known to the mission, so only a password opens the protected commands, and the one shipped with the tools is public: turn security off for a mission among friends, or set your own.
 
 > 💬 *"Turn off password security on this test mission."*

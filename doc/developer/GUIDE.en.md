@@ -681,8 +681,10 @@ The names in the first column are the ones GitHub shows under the PR and that br
 
 The `Release` workflow is not a PR check: it is triggered by pushing a `published-v*` tag, and builds and publishes to GitHub.
 
-All CI jobs must be green before a PR can be merged. Exception: `dcs-mock-coverage` is
-`continue-on-error` — informative, it does not block the merge.
+All CI jobs must be green before a PR can be merged.
+Three more checks run on the pull requests that touch their files, without being required by the branch protection: `dcs-data-consistency` (workflow `DCS Data Consistency`), `Goldens match the Python reference` (`Go CI`) and `Worker unit tests` (`Chatbot Worker`).
+GitHub does not block on them: a red one is still fixed before merging.
+The one exception: `dcs-mock-coverage` is `continue-on-error`, informative, it does not block the merge.
 
 On `develop` these checks are **required** by a branch protection rule: that is what makes
 auto-merge possible, since it then really waits for green. A required check whose workflow never

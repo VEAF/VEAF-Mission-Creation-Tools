@@ -91,6 +91,17 @@ la deuxième partie coince, tu as quand même la première, la plus utile.
 Une carte qui ne renvoie aucune place de parking, ce n'est pas une panne : certaines n'en ont
 simplement pas. Envoie les deux fichiers dans ce cas aussi.
 
+### Si David t'a demandé les pistes en plus
+
+Ajoute `--runways` à la fin de la ligne (avec ou sans `--parking`) :
+
+```
+.\veaf-tools.exe dcs capture-map --out-dir . --runways
+```
+
+Ça ajoute un fichier `runways/<Carte>.json` : les pistes de chaque aérodrome, pour les diagrammes d'aérodromes du site VEAF.
+Envoie-le avec les autres.
+
 ## 4 · L'envoyer
 
 Envoie ce fichier `<Carte>.json` à **David**. Fini pour cette carte !

@@ -31,6 +31,9 @@ The radio has two entrances, which share the same connection:
 - **the Message radio page** (<https://www.veaf.org/radio>), from the site menu, or from the antenna icon next to a server on the servers page;
 - **the headset of the website map**, a campaign's or a server's, among the tools of the top bar (see [Radio from the map](#map-radio)).
 
+The menu entry and the antenna icon only show if you may talk.
+With the "listen" role alone, or banned from the radio, go straight to <https://www.veaf.org/radio>, or use the map's headset.
+
 The connection stays open when you go from the radio page to the map, and back.
 It closes as soon as you go to another page of the site.
 
@@ -89,7 +92,7 @@ The browser remembers the three boxes (effects, gain, echo); the volume and the 
 
 ## Talking {#talk}
 
-There are two ways to talk on a radio:
+There are three ways to talk on a radio:
 
 - hold the radio's **Parler** (talk) button;
 - hold the **push-to-talk key**, which transmits on the selected radio;

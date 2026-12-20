@@ -162,7 +162,7 @@ Pour donner des appareils équipés : configurez-les une fois dans une mission, 
 puis régénérez le fichier depuis cette mission.
 
 ```powershell
-.\veaf-tools.exe extract-aircraft-groups ma-mission.miz --kind dynamic-template
+.\veaf-tools.exe content extract-aircraft-groups ma-mission.miz --kind dynamic-template
 ```
 
 À partir de là, votre fichier n'est plus vide : il fait foi seul, et le catalogue livré n'est plus

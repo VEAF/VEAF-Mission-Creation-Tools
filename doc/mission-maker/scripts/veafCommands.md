@@ -54,7 +54,7 @@ Le contrôle de sécurité ne vient qu'ensuite : un marqueur « RDV ici » ne d�
 | 50 | `veafSecurity` |
 | 60 | `veafMove` |
 | 62 | `veafGroundAI` |
-| 70 | `veafRadio`, `veafOpposition` (`_opposition`) |
+| 70 | `veafRadio`, `veafOpposition` (`_opposition`), `veafCampaignEconomy` (`_task`, campagne persistante) |
 | 80 | réservée à `veafRemote`, qui n'enregistre aucun gestionnaire aujourd'hui |
 
 Les alias passent en premier **par construction** : ils traduisent `-sa6` en `_spawn group, name ...`
@@ -68,6 +68,22 @@ avant que les modules ne voient le texte.
 créateur de la mission. Ce chemin **contourne le contrôle de sécurité** volontairement : ces
 commandes viennent de l'auteur de la mission, pas d'un joueur. Un test verrouille ce comportement, pour
 qu'un changement soit délibéré.
+
+---
+
+## La politique de marqueurs d'une mission {#marker-policy}
+
+Une mission peut restreindre des marqueurs au-delà du palier de leur module, avec `veafCommands.markerPolicy`.
+C'est une fonction qui reçoit le texte du marqueur et répond `nil` (rien à ajouter), `"ADMIN"` (réservé aux administrateurs) ou `"disabled"` (coupé dans cette mission).
+La campagne persistante s'en sert pour réserver ou couper ce qui y serait de la triche.
+Seul le marqueur d'un joueur est soumis à cette politique ; les commandes de `veafInterpreter` ne le sont pas.
+Un marqueur refusé est signalé à son auteur.
+
+## Une commande tapée hors de la carte F10 {#execute-as}
+
+`veafCommands.executeAs(pos, texte, camp, niveau, auteur)` exécute une commande marqueur venue d'ailleurs que la carte F10, par exemple la carte du site web.
+Elle passe par les mêmes gestionnaires, la même politique de marqueurs et les mêmes contrôles de palier qu'un marqueur posé par un joueur ; `niveau` tient lieu de celui de l'auteur.
+Elle rend si la commande a tourné, et sinon pourquoi : `policy`, `level`, `unknown`, `not_run`, `refused` ou `error`.
 
 ---
 

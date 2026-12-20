@@ -116,7 +116,7 @@ Voir le [catalogue complet des scripts](scripts/README.md) module par module.
 | [Tutoriel — votre première mission](TUTORIAL.md) | Un fil unique, du dossier vide à la mission qui tourne |
 | [Les fiches](concepts/README.md) | Une page courte par concept, avec un exemple qui marche |
 | [Les messages du build](build-messages/README.md) | Le build a affiché quelque chose et vous voulez savoir quoi en faire |
-| [Guide complet](GUIDE.md) | Setup détaillé, configuration, et workflow de build |
+| [Guide complet](GUIDE.md) | Installation détaillée, configuration et déroulé du build |
 | [Guide de migration](MIGRATION_GUIDE.md) | Conversion depuis VEAF MCT v5 ou ajout de VEAF MCT à une mission existante |
 | [Référence des scripts](scripts/README.md) | Documentation par module avec commandes et exemples de config |
 | [Assistant IA — installation](AI_ASSISTANT_INSTALL.md) | Brancher votre assistant IA (`ai-setup`) pour créer/éditer une mission en langage naturel |

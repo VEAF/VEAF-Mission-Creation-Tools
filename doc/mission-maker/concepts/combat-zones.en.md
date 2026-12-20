@@ -77,14 +77,14 @@ Markers inside names tune the spawn behaviour:
 | Marker | Effect | Default |
 |---|---|---|
 | `#spawnchance=50` | this group has a 50 % chance of spawning | 100 |
-| `#spawncount=2` | exactly 2 groups among the zone's | 1 |
+| `#spawncount=2` | exactly 2 groups among those carrying the same `#spawngroup="…"` | no guarantee |
 | `#spawnradius=200` | random dispersion, in metres | 50 m (group), 0 m (static) |
 | `#spawndelay=60` | delayed spawn, in seconds | no delay |
 
 !!! warning "`#spawnchance` really denies a spawn"
     `#spawnchance` **really does deny** a spawn: a group at 50 % spawns half the time, and a group
     at 0 % never spawns. The guarantee of a number stays with `#spawncount`: two groups asked for
-    out of four give exactly two, drawn at random.
+    out of four sharing one `#spawngroup` give exactly two, drawn at random.
     Since version 6.18.0, a mission that used `#spawnchance` therefore sees **fewer** spawns than before.
 
 ## Going further {#more}

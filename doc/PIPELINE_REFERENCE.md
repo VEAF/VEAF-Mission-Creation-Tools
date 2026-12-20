@@ -13,10 +13,10 @@ Le pipeline exécute les étapes optionnelles suivantes, dans cet ordre :
 | `spawnable_aircrafts` | `src/spawnables.yaml` | Injecte les groupes d'avions **spawnables** (préfixe `veafSpawn-`, clonés par `veafSpawn`) |
 | `dynamic_slot_templates` | `src/dynamic-slot-templates.yaml` | Injecte les **modèles de slot dynamique** (`dynSpawnTemplate = true`, consommés par DCS) |
 | `presets` | `src/presets.yaml` | Injecte les préréglages de fréquences radio dans les groupes d'avions pilotés par des humains |
-| `waypoints` | `src/waypoints.yaml` ou `waypoints.yaml` | Injecte des templates de waypoints dans les groupes d'avions pilotés par des humains |
-| `warehouses` | `src/warehouses.yaml` ou `warehouses.yaml` | Configure les warehouses pour les slots dynamiques (Dynamic Slots) |
+| `waypoints` | `src/waypoints.yaml` | Injecte des templates de waypoints dans les groupes d'avions pilotés par des humains |
+| `warehouses` | `src/warehouses.yaml` | Configure les warehouses pour les slots dynamiques (Dynamic Slots) |
 | `spawn_data` | `src/spawn-groups.yaml` *(optionnel)* | Injecte la base de données de spawn (`_spawn unit`/`_spawn group`) ; **toujours active** (les données du framework sont embarquées) |
-| `weather` | `src/versions.yaml` ou `versions.yaml` | Crée plusieurs variantes de mission avec différentes météos et heures |
+| `weather` | `src/versions.yaml` | Crée plusieurs variantes de mission avec différentes météos et heures |
 
 Les deux étapes d'avions passent en premier : elles créent les slots qui reçoivent ensuite les préréglages et les waypoints.
 Les numéros des sections plus bas suivent l'ordre de lecture, pas celui du build.
@@ -25,6 +25,10 @@ Chaque étape est **active par défaut**.
 Si son fichier manque dans le dossier de mission, le build y copie d'abord le fichier livré (`published/src/defaults/mission-folder/`), avec un avertissement, puis l'étape tourne sur cette copie.
 Pour ne pas exécuter une étape, mettez-la à `false` dans `mission.yaml` : son fichier n'est alors pas copié.
 `spawn_data` embarque en plus la base de spawn du framework : le fichier `src/spawn-groups.yaml` ne sert qu'à l'étendre.
+
+Mettez vos fichiers dans `src/`.
+Un `waypoints.yaml`, `warehouses.yaml` ou `versions.yaml` posé à la racine du dossier mission n'est lu que si `src/` n'en a pas.
+Or le build copie le fichier livré dans `src/` dès qu'il y manque : le fichier de la racine est donc ignoré.
 
 ---
 
@@ -51,7 +55,7 @@ pipeline:
 | `spawnable_aircrafts` | bool \| objet | actif | Non | `true`/non défini = exécutée (catalogue livré si le fichier ne contient aucun groupe, voir [le repli](#shipped-catalogue-fallback)), `false` = toujours ignorer, objet = options personnalisées |
 | `dynamic_slot_templates` | bool \| objet | actif | Non | `true`/non défini = exécutée (catalogue livré si le fichier ne contient aucun groupe, voir [le repli](#shipped-catalogue-fallback)), `false` = toujours ignorer, objet = options personnalisées |
 | `spawn_data` | bool \| objet | toujours | Non | `true`/non défini = **toujours exécuté** (données framework embarquées), `false` = désactiver complètement, objet `{file: …}` = fichier mission non-standard |
-| `warehouses` | bool \| objet | actif | Non | `true`/non défini = exécutée (`src/warehouses.yaml` ou `warehouses.yaml` ; fichier livré copié s'il manque), `false` = toujours ignorer, objet = options personnalisées |
+| `warehouses` | bool \| objet | actif | Non | `true`/non défini = exécutée (`src/warehouses.yaml` ; fichier livré copié s'il manque), `false` = toujours ignorer, objet = options personnalisées |
 | `weather` | bool \| objet | actif | Non | `true`/non défini = exécutée (fichier livré copié s'il manque), `false` = toujours ignorer, objet = options personnalisées |
 
 Quand la valeur est un objet, les sous-champs suivants s'appliquent :
@@ -279,10 +283,11 @@ presets_assignments:
 
 Une fois les presets corrigés, supprimez la ligne `none` pour réactiver l'injection.
 
-Les specs couvrent 100 aéronefs pilotables et sont issues de [dcs-lua-datamine](https://github.com/Quaggles/dcs-lua-datamine). Si un aéronef n'est pas dans la base, la vérification est silencieusement ignorée.
+Les specs couvrent les aéronefs pilotables de la [table de référence](mission-maker/dcs-radio-specs.md) et sont issues de [dcs-lua-datamine](https://github.com/Quaggles/dcs-lua-datamine).
+Si un aéronef n'est pas dans la base, la vérification est ignorée sans message.
 
 > **Voir aussi** : [`doc/mission-maker/dcs-radio-specs.md`](mission-maker/dcs-radio-specs.md) — table de référence complète des plages de fréquences valides et liste des appareils critiques.  
-> Pour régénérer après une mise à jour DCS : `poetry run update-radio-specs`
+> Pour régénérer après une mise à jour DCS : `poetry run veaf-build update-dcs-data --radio`
 
 ---
 
@@ -294,8 +299,6 @@ Injecte des templates de waypoints dans les groupes d'aéronefs pilotés par des
 
 ```
 <dossier-mission>/src/waypoints.yaml
-
-Aussi accepté : waypoints.yaml  (racine du dossier mission)
 ```
 
 ### Schéma
@@ -466,7 +469,8 @@ carburant / munitions et le stock d'aéronefs, et lie chaque type d'aéronef pro
 
 ### Emplacement par défaut
 
-`src/warehouses.yaml` (auto-activé si présent ; désactiver avec `pipeline: { warehouses: false }`).
+`src/warehouses.yaml`.
+S'il manque, le build y copie le fichier livré ; désactivez l'étape avec `pipeline: { warehouses: false }`.
 
 ### Schéma
 
@@ -475,6 +479,7 @@ carburant / munitions et le stock d'aéronefs, et lie chaque type d'aéronef pro
   defaults:                  # appliqué à chaque aérodrome sélectionné
     fuel: unlimited          # optionnel -> unlimitedFuel
     weapons: unlimited       # optionnel -> unlimitedMunitions
+    hot_start: false         # optionnel -> allowHotStart = false (défaut : true, départ moteurs tournants permis)
     aircrafts:               # types d'aéronefs proposés en slot dynamique
       <type DCS>: { amount: unlimited | <entier>, template: "<nom de groupe>" }
   airports:                  # optionnel. Absent -> TOUS les aérodromes de la coalition reçoivent `defaults`.
@@ -616,8 +621,6 @@ Crée plusieurs variantes `.miz` à partir d'une mission de base, chacune avec u
 
 ```
 <dossier-mission>/src/versions.yaml
-
-Aussi accepté : versions.yaml  (racine du dossier mission)
 ```
 
 ### Schéma

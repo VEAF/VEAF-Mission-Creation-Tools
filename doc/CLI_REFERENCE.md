@@ -21,7 +21,7 @@ Trois choses valent pour **toutes** les commandes :
 - **`--lang fr` / `--lang en`** est une option globale, à placer avant la commande :
   `.\veaf-tools.exe --lang en mission build`. Elle change la langue des messages *et* de l'aide.
 - **Un drapeau booléen déclaré sans nom explicite a sa forme négative automatique.** `--dev-mode` s'annule avec `--no-dev-mode`, `--verbose` avec `--no-verbose` ; les tableaux ci-dessous ne listent que la forme positive.
-  Les drapeaux déclarés avec un nom explicite, comme `--strict`, `--force` ou `--dry-run`, n'en ont pas : `--no-strict` est refusé.
+  Les drapeaux déclarés avec un nom explicite, comme `--strict`, `--dry-run` ou le `--force` de `convert v5`, n'en ont pas : `--no-strict` est refusé (le `--force` de `mission prepare`, lui, a son `--no-force`).
 - **Une commande appelée sans une option obligatoire ouvre l'assistant interactif** au lieu
   d'échouer, pré-rempli avec ce que vous avez déjà tapé. `--tui` le force, une invocation nue
   aussi.
@@ -148,7 +148,7 @@ Les groupes que le build a injectés depuis un catalogue d'avions (`spawnables.y
 
 ### `veaf-tools mission combat-log` {#combat-log}
 
-Le récap par pilote du journal de combat qu'une mission a écrit (module `COMBATLOG`, fichier `veaf-combat-log-<date>-<heure>.jsonl` dans le dossier Saved Games du serveur) : armes tirées, obus de canon, coups au but, destructions avec leur heure, ⚠ sur un tir fratricide.
+Le récap par pilote du journal de combat qu'une mission a écrit (module `COMBATLOG`, fichier `veaf-combat-log-<date>-<heure>.jsonl` dans le dossier Saved Games du serveur, ou `veaf-combat-log-<date de la mission>-<n>.jsonl` sur un serveur qui retire `os` aux scripts, comme ceux de la VEAF) : armes tirées, obus de canon, coups au but, destructions avec leur heure, ⚠ sur un tir fratricide.
 Une ligne illisible (un fichier coupé par un plantage) est ignorée et comptée.
 
 | Nom | Type | Obligatoire | Description |
@@ -617,8 +617,8 @@ Crée, ou rafraîchit, le dossier de la mission suivante à partir de l'état de
 
 | Options | Type | Défaut | Description |
 |---|---|---|---|
-| `--players` | `str` | — | Combien de joueurs sont attendus ce soir : un nombre (`6`) ou une fourchette (`5-7`). Dimensionne l'opposition aérienne de la mission ([bloc `opposition:`](mission-maker/scripts/veafQraManager.md#opposition-level)), et prime sur le `players` de `campaign.yaml`. |
-| `--result` | `str` | — | Missions enchaînées (`sectors` dans `campaign.yaml`) : le fichier `persistent.result` écrit par le serveur quand la mission a été gagnée. Il est inscrit dans `campaign-registry.yaml`, puis le secteur suivant est construit (voir [missions enchaînées](mission-maker/PERSISTENT_CAMPAIGN.md#chain)). Une défaite est rejouée. |
+| `--players` | `str` | *(aucun)* | Combien de joueurs sont attendus ce soir : un nombre (`6`) ou une fourchette (`5-7`). Dimensionne l'opposition aérienne de la mission ([bloc `opposition:`](mission-maker/scripts/veafQraManager.md#opposition-level)), et prime sur le `players` de `campaign.yaml`. |
+| `--result` | `str` | *(aucun)* | Missions enchaînées (`sectors` dans `campaign.yaml`) : le fichier `persistent.result` écrit par le serveur quand la mission a été gagnée. Il est inscrit dans `campaign-registry.yaml`, puis le secteur suivant est construit (voir [missions enchaînées](mission-maker/PERSISTENT_CAMPAIGN.md#chain)). Une défaite est rejouée. |
 | `--verbose` | `boolean` | `false` | Si activé, affiche des informations de débogage détaillées. |
 | `--pause` | `boolean` | `false` | Si activé, le script attend que l'utilisateur appuie sur une touche avant de quitter. |
 
@@ -998,7 +998,7 @@ Relevez un théâtre quand il n'est pas publié, ou pour remplacer une grille t�
 
 `smoke-test`, `mission-check`, `recon-plan` et `recon-shoot` parlent à la mission que **vous** avez lancée dans DCS, sur cet ordinateur, par un seul chemin : le **bridge VEAF**. C'est le script `dcs-bridge.lua`, embarqué dans la mission, qui se connecte à `dcs-serve`, le petit serveur local par lequel passent les commandes.
 
-- **La mission doit porter le bridge.** `recon-prepare` et `mission-check-prepare` l'embarquent dans la copie qu'elles écrivent ; pour `smoke-test`, bâtissez la mission avec la section `dcs_bridge` du `mission.yaml` activée, ou passez-la par [`inject-bridge`](#inject-bridge).
+- **La mission doit porter le bridge.** `recon-prepare` et `mission-check-prepare` l'embarquent dans la copie qu'elles écrivent ; pour `smoke-test`, construisez la mission avec la section `dcs_bridge` du `mission.yaml` activée, ou passez-la par [`inject-bridge`](#inject-bridge).
 - **`dcs-serve` est démarré pour vous.** S'il ne répond pas, la commande le lance comme [`clear-ground-sweep`](#clear-ground-sweep) : trouvé à côté de `veaf-tools.exe`, dans le `PATH`, ou via `--dcs-serve`, avec une clé générée et une écoute limitée à cet ordinateur, et arrêté à la fin.
 - **Une manip à faire une fois sur votre DCS** : autoriser les scripts de mission à communiquer, en modifiant `Scripts\MissionScripting.lua` de l'installation DCS. C'est la même que pour `clear-ground-sweep` et la capture des aérodromes ; elle est décrite pas à pas dans [Récupérer les aérodromes d'une carte](developer/capture-airbases.md), étape 0, et se refait après chaque mise à jour de DCS.
 - **Le bridge se reconnecte à son rythme** : jusqu'à une minute de temps de mission quand `dcs-serve` démarre après la mission. La commande attend (`--wait`, 180 s par défaut) et dit ce qu'elle attend. La mission doit tourner **hors pause** : en pause, le bridge ne répond pas.
@@ -1015,7 +1015,7 @@ Ces quatre commandes partagent ces options :
 
 ### `veaf-tools dcs smoke-test` {#smoke-test}
 
-Vérifie le comportement runtime VEAF dans la mission lancée dans DCS, par le [bridge VEAF](#dcs-bridge) : la mission doit être bâtie avec `dcs_bridge`. Une ligne par vérification ; code de sortie 1 si l'une échoue.
+Vérifie le comportement runtime VEAF dans la mission lancée dans DCS, par le [bridge VEAF](#dcs-bridge) : la mission doit être construite avec `dcs_bridge`. Une ligne par vérification ; code de sortie 1 si l'une échoue.
 
 | Options | Type | Défaut | Description |
 |---|---|---|---|
@@ -1035,11 +1035,11 @@ Plus les [options du bridge](#dcs-bridge).
 
 ### `veaf-tools dcs mission-check-prepare` {#mission-check-prepare}
 
-Écrit la copie de test sur laquelle tourne `mission-check` : la mission bâtie, le [bridge VEAF](#dcs-bridge) embarqué, rien d'autre de changé. La mission d'origine n'est pas touchée.
+Écrit la copie de test sur laquelle tourne `mission-check` : la mission construite, le [bridge VEAF](#dcs-bridge) embarqué, rien d'autre de changé. La mission d'origine n'est pas touchée.
 
 | Arguments | Type | Description |
 |---|---|---|
-| `MISSION` | `Path` | La mission bâtie (.miz) ; elle n'est pas modifiée. |
+| `MISSION` | `Path` | La mission construite (.miz) ; elle n'est pas modifiée. |
 
 | Options | Type | Défaut | Description |
 |---|---|---|---|
@@ -1066,9 +1066,12 @@ Vérifie une mission et écrit une ligne par vérification puis un verdict. Avec
 
 Laissez DCS tourner **sans pause** pendant la vérification : en pause, rien n'apparaît et rien ne roule. Comptez quelques minutes (la commande l'annonce). Code de sortie 1 si une vérification échoue.
 
+| Nom | Type | Obligatoire | Description |
+|---|---|---|---|
+| `MISSION` | `Path` | non | Le `.miz` construit ou son dossier de mission : son vent est vérifié contre le briefing, sans DCS, avant les vérifications en jeu. |
+
 | Options | Type | Défaut | Description |
 |---|---|---|---|
-| `MISSION` | `chemin` | *(aucun)* | Le `.miz` construit ou son dossier de mission : son vent est vérifié contre le briefing, sans DCS, avant les vérifications en jeu. |
 | `--only` | `str` | *(toutes)* | Nom d'une zone ou mission de combat à vérifier ; répétez pour plusieurs. Les menus et les colonnes de la mission sont vérifiés dans tous les cas. |
 | `--wind-only` | `boolean` | `false` | Ne vérifier que le vent, sans DCS. |
 | `--measure-wind` | `boolean` | `false` | Avec la copie de test lancée, lire aussi `atmosphere.getWind` aux mêmes endroits et le comparer au modèle : un écart de plus de 0,5 kt échoue, avec la version de DCS et celle du modèle (2.9.31.29434) — DCS a changé son vent, la mesure du whitepaper est à refaire. La table mesurée est écrite à côté de la copie, `<nom>_CHECK.wind.json`. |

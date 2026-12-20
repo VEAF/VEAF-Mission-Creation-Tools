@@ -7,18 +7,18 @@ Two families of "things to spawn in game", declared in different places.
 | | File | What it is | How you call it |
 |---|---|---|---|
 | **Aircraft** | `src/spawnables.yaml` | template aircraft groups, prefixed `veafSpawn-` | radio menu commands / markers |
-| **Ground and sea** | `src/spawn-groups.yaml` | aliases pointing at unit compositions | `_spawn unit <alias>` / `_spawn group <alias>` |
+| **Ground and sea** | `src/spawn-groups.yaml` | aliases pointing at unit compositions | `_spawn unit, name <alias>` / `_spawn group, name <alias>` |
 
 ## The smallest example that works — ground and sea {#minimal-example}
 
 `src/spawn-groups.yaml` ships fully commented: as-is it adds nothing. Uncomment and adapt:
 
 ```yaml
-units:                              # -> `_spawn unit <alias>`
+units:                              # -> `_spawn unit, name <alias>`
   - aliases: [myaaa]
     unitType: ZSU-23-4 Shilka
 
-groups:                             # -> `_spawn group <alias>`
+groups:                             # -> `_spawn group, name <alias>`
   - aliases: [mysam]
     disposition: {h: 3, w: 3}       # layout grid, in 10 m cells
     units:
@@ -38,7 +38,7 @@ This one is not written by hand: a DCS aircraft group runs to hundreds of lines.
 DCS editor, name it with the `veafSpawn-` prefix, then extract it:
 
 ```powershell
-.\veaf-tools.exe extract-aircraft-groups my-mission.miz --kind spawnable
+.\veaf-tools.exe content extract-aircraft-groups my-mission.miz --kind spawnable
 ```
 
 `src/spawnables.yaml` is rewritten with your groups. The next build injects them back.
@@ -83,4 +83,4 @@ Another gotcha: an entry in `spawn-groups.yaml` reusing an alias the framework a
 - [Pipeline reference — step 5, spawn data](../../PIPELINE_REFERENCE.en.md#pipeline-step-5-spawn-data)
 - [veafSpawn](../scripts/veafSpawn.en.md) — the in-game commands
 - [Marker aliases](../../ALIASES.en.md)
-- [Dynamic slots](dynamic-slots.en.md) — the third family of aircraft groups
+- [Dynamic slots](dynamic-slots.en.md) — the other family of aircraft groups

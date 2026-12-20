@@ -29,7 +29,7 @@ tard, dans DCS, sans aucun message.
 La même chose se vérifie sans reconstruire :
 
 ```powershell
-.\veaf-tools.exe validate
+.\veaf-tools.exe mission validate
 ```
 
 > **Le `.\` est obligatoire.** Le terminal Windows par défaut est PowerShell, qui ne cherche pas
@@ -54,7 +54,7 @@ script ; le build, lui, préfère vous livrer le `.miz` pour que vous puissiez c
 
 Ces pages ne couvrent pas tout, et ça ne sert à rien de prétendre le contraire : les outils peuvent
 afficher **plusieurs centaines** de messages différents, dont une bonne partie sont de simples comptes rendus
-d'avancement (« Injection des scripts VEAF… ») ou tiennent tout entiers dans leur phrase.
+d'avancement (« Pipeline : variantes météo (versions.yaml) ») ou tiennent tout entiers dans leur phrase.
 
 Celles-ci couvrent les messages qui ont réellement coûté quelque chose à quelqu'un : ceux qui
 bloquent, ceux qui laissent une fonctionnalité muette en vol, et ceux qui ont déjà envoyé un

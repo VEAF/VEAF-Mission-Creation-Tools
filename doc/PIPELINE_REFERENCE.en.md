@@ -13,10 +13,10 @@ The pipeline runs the following optional steps, in this order:
 | `spawnable_aircrafts` | `src/spawnables.yaml` | Injects **spawnable** aircraft groups (`veafSpawn-` prefix, cloned by `veafSpawn`) |
 | `dynamic_slot_templates` | `src/dynamic-slot-templates.yaml` | Injects **dynamic-slot templates** (`dynSpawnTemplate = true`, consumed by DCS) |
 | `presets` | `src/presets.yaml` | Injects radio frequency presets into human-piloted aircraft groups |
-| `waypoints` | `src/waypoints.yaml` or `waypoints.yaml` | Injects waypoint templates into human-piloted aircraft groups |
-| `warehouses` | `src/warehouses.yaml` or `warehouses.yaml` | Wires the warehouses for Dynamic Slots |
+| `waypoints` | `src/waypoints.yaml` | Injects waypoint templates into human-piloted aircraft groups |
+| `warehouses` | `src/warehouses.yaml` | Wires the warehouses for Dynamic Slots |
 | `spawn_data` | `src/spawn-groups.yaml` *(optional)* | Injects the spawn database (`_spawn unit`/`_spawn group`); **always on** (framework data is embedded) |
-| `weather` | `src/versions.yaml` or `versions.yaml` | Creates multiple mission variants with different weather and time |
+| `weather` | `src/versions.yaml` | Creates multiple mission variants with different weather and time |
 
 The two aircraft steps run first: they create the slots that then receive the presets and the waypoints.
 The section numbers below follow the reading order, not the build order.
@@ -25,6 +25,10 @@ Each step is **on by default**.
 When its file is missing from the mission folder, the build first copies the shipped file (`published/src/defaults/mission-folder/`) there, with a warning, and the step runs on that copy.
 To skip a step, set it to `false` in `mission.yaml`: its file is then not copied.
 `spawn_data` also embeds the framework spawn database: `src/spawn-groups.yaml` only extends it.
+
+Put your files in `src/`.
+A `waypoints.yaml`, `warehouses.yaml` or `versions.yaml` at the root of the mission folder is read only when `src/` has none.
+But the build copies the shipped file into `src/` as soon as it is missing there, so the root file is ignored.
 
 ---
 
@@ -51,7 +55,7 @@ pipeline:
 | `spawnable_aircrafts` | bool \| object | on | No | `true`/unset = runs (shipped catalogue when the file holds no group, see [the fallback](#shipped-catalogue-fallback)), `false` = always skip, object = custom options |
 | `dynamic_slot_templates` | bool \| object | on | No | `true`/unset = runs (shipped catalogue when the file holds no group, see [the fallback](#shipped-catalogue-fallback)), `false` = always skip, object = custom options |
 | `spawn_data` | bool \| object | always | No | `true`/unset = **always runs** (framework data embedded), `false` = disable entirely, object `{file: …}` = non-default mission file |
-| `warehouses` | bool \| object | on | No | `true`/unset = runs (`src/warehouses.yaml` or `warehouses.yaml`; shipped file copied when missing), `false` = always skip, object = custom options |
+| `warehouses` | bool \| object | on | No | `true`/unset = runs (`src/warehouses.yaml`; shipped file copied when missing), `false` = always skip, object = custom options |
 | `weather` | bool \| object | on | No | `true`/unset = runs (shipped file copied when missing), `false` = always skip, object = custom options |
 
 When set to an object, the following sub-fields apply:
@@ -278,10 +282,11 @@ presets_assignments:
 
 Once the presets are corrected, remove the `none` line to re-enable injection.
 
-Specs cover 100 player-flyable aircraft and are sourced from [dcs-lua-datamine](https://github.com/Quaggles/dcs-lua-datamine). If an aircraft is not in the database the check is silently skipped.
+Specs cover the player-flyable aircraft of the [reference table](mission-maker/dcs-radio-specs.en.md) and are sourced from [dcs-lua-datamine](https://github.com/Quaggles/dcs-lua-datamine).
+If an aircraft is not in the database the check is silently skipped.
 
 > **See also**: [`doc/mission-maker/dcs-radio-specs.md`](mission-maker/dcs-radio-specs.en.md) — full reference table of valid frequency ranges and list of critical aircraft.  
-> To regenerate after a DCS update: `poetry run update-radio-specs`
+> To regenerate after a DCS update: `poetry run veaf-build update-dcs-data --radio`
 
 ---
 
@@ -293,8 +298,6 @@ Injects waypoint templates into human-piloted aircraft groups. Only groups with 
 
 ```
 <mission-folder>/src/waypoints.yaml
-
-Also accepted: waypoints.yaml  (mission root)
 ```
 
 ### Schema
@@ -465,7 +468,8 @@ template group via `linkDynTempl`.
 
 ### Default file location
 
-`src/warehouses.yaml` (auto-enabled when present; disable with `pipeline: { warehouses: false }`).
+`src/warehouses.yaml`.
+When it is missing, the build copies the shipped file there; disable the step with `pipeline: { warehouses: false }`.
 
 ### Schema
 
@@ -474,6 +478,7 @@ template group via `linkDynTempl`.
   defaults:                  # applied to every selected airport
     fuel: unlimited          # optional -> unlimitedFuel
     weapons: unlimited       # optional -> unlimitedMunitions
+    hot_start: false         # optional -> allowHotStart = false (default: true, engines-running starts allowed)
     aircrafts:               # aircraft types offered as dynamic slots
       <DCS type>: { amount: unlimited | <int>, template: "<group name>" }
   airports:                  # optional. Absent -> ALL airports of this coalition get `defaults`.
@@ -614,8 +619,6 @@ Creates multiple `.miz` variants from a single base mission, each with a differe
 
 ```
 <mission-folder>/src/versions.yaml
-
-Also accepted: versions.yaml  (mission root)
 ```
 
 ### Schema

@@ -75,13 +75,16 @@ Options:
 
 | Option | Range | Default | Description |
 |--------|-------|---------|-------------|
-| `size` | 1–5 | 1 | Number of target units |
+| `size` | 1–5 | 1 | Size of the target area: from `size − 2` to `size + 1` infantry sections (at least one), as many armour platoons when `armor` is above 0, and 1 to `size` transport companies |
 | `defense` | 0–5 | 1 | Air-defense level of the escort, rolled ±1 — see [what a level places](#defense-levels) |
 | `armor` | 0–5 | 1 | Armour level (0=infantry, 5=heavy MBT) — see [what a tier holds](#armour-tiers) |
-| `spacing` | 1–5 | 1 | Spacing between the group's units |
+| `spacing` | 1–5 | 1 | Spacing between the group's units; the sections are scattered in a circle of `(size + spacing) × 350` m |
 | `side` | blue/red | *(the coalition opposed to the marker's)* | Coalition of targets |
 | `disperse` | seconds | — | Targets disperse when attacked; a bare `disperse` = 15 seconds |
 | `password` | text | — | Security password (see [veafSecurity](veafSecurity.en.md)) |
+
+Only one CAS mission runs at a time: a `_cas` marker placed while another is running is refused, with a message.
+Skip the current objective first (radio menu below).
 
 
 ### What an armour tier holds {#armour-tiers}

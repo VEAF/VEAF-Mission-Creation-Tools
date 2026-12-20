@@ -79,14 +79,14 @@ Des marqueurs dans les noms règlent le comportement de l'apparition :
 | Marqueur | Effet | Défaut |
 |---|---|---|
 | `#spawnchance=50` | ce groupe a 50 % de chances d'apparaître | 100 |
-| `#spawncount=2` | exactement 2 groupes parmi ceux de la zone | 1 |
+| `#spawncount=2` | exactement 2 groupes parmi ceux qui portent le même `#spawngroup="…"` | aucune garantie |
 | `#spawnradius=200` | dispersion aléatoire, en mètres | 50 m (groupe), 0 m (statique) |
 | `#spawndelay=60` | apparition différée, en secondes | aucun délai |
 
 !!! warning "`#spawnchance` refuse vraiment une apparition"
     `#spawnchance` **refuse réellement** une apparition : un groupe à 50 % apparaît une fois sur
     deux, et un groupe à 0 % n'apparaît jamais. La garantie de nombre reste à `#spawncount` : deux
-    groupes demandés parmi quatre en donnent exactement deux, tirés au hasard.
+    groupes demandés parmi quatre du même `#spawngroup` en donnent exactement deux, tirés au hasard.
     Depuis la version 6.18.0, une mission qui utilisait `#spawnchance` voit donc **moins** d'apparitions qu'avant.
 
 ## Pour aller plus loin {#more}

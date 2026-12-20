@@ -327,6 +327,7 @@ A message addressed to a unit that no longer exists is shown to nobody, instead 
 
 Each module keeps the menu it adds at the root in a variable, its **handle**:
 `veaf.ctldRootPath` (CTLD), `veafAssets.rootPath`, `veafAssist.rootPath`, `veafCampaign.rootPath`, `veafCarrierOperations.rootPath`, `veafCasMission.rootPath`, `veafCombatMission.rootPath`, `veafCombatZone.rootPath`, `veafMissileGuardian.rootPath`, `veafMove.rootPath`, `veafNamedPoints.rootPath`, `veafOpposition.rootPath`, `veafSpawn.rootPath`, `veafTransportMission.rootPath`, `veafWeather.rootPath`.
+The Skynet spotter view menu has one per coalition: `veafSkynet.spotterViewRootPaths[coalition.side.BLUE]`, for instance.
 
 To remove one of these menus, pass its handle to `delSubmenu`, then rebuild the menu:
 

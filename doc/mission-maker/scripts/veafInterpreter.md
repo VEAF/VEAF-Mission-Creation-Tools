@@ -19,9 +19,9 @@ Résultat : toute votre configuration d'apparition (spawn) se trouve dans l'édi
 3. Une seconde après le démarrage de la mission, l'interpréteur parcourt toutes les unités de la base de données de la mission.
 4. Pour chaque unité portant une balise valide, il exécute la commande à la position de cette unité, puis **détruit l'unité** (et son groupe) **si la commande a réussi** — une commande refusée laisse son unité hôte en place.
 
-La position de l'unité devient la position de la commande — parfait pour des configurations de JTAC, des points de passage de convois, ou des emplacements de batteries SAM que vous voulez positionner visuellement dans l'éditeur.
+La position de l'unité devient la position de la commande — parfait pour des configurations de JTAC, des waypoints de convois, ou des emplacements de batteries SAM que vous voulez positionner visuellement dans l'éditeur.
 
-Si l'unité hôte appartient à un groupe doté de **points de passage**, ces points de passage sont transmis aux groupes générés. Les convois et patrouilles générés ainsi suivront la route que vous avez tracée dans l'éditeur.
+Si l'unité hôte appartient à un groupe doté de **waypoints**, ces waypoints sont transmis aux groupes générés. Les convois et patrouilles générés ainsi suivront la route que vous avez tracée dans l'éditeur.
 
 ### Faire disparaître l'unité déclencheuse {#hiding-the-trigger}
 
@@ -69,7 +69,7 @@ La commande à l'intérieur de la balise utilise la même syntaxe que les marque
 -sa11, side red
 -jtac, laser 1688
 -convoy, dest ZONE-B
--arty, side red
+-arty, country RUSSIA
 ```
 
 
@@ -104,8 +104,8 @@ Une batterie SA-11 complète apparaît à la position de l'unité dans l'éditeu
 
 ### Convoi suivant une route tracée dans l'éditeur
 
-1. Dans l'éditeur DCS, créez un groupe terrestre et tracez des **points de passage** de A vers B.
-2. Nommez le groupe (ou une unité du groupe) :
+1. Dans l'éditeur DCS, créez un groupe terrestre et tracez des **waypoints** de A vers B.
+2. Nommez une unité du groupe (l'interpréteur lit les noms d'unités, pas le nom du groupe) :
    ```
    #veafInterpreter["-convoy, dest ZONE-B, size 8, defense 1, patrol"]
    ```
@@ -124,8 +124,11 @@ Une batterie SA-11 complète apparaît à la position de l'unité dans l'éditeu
 ### Artillerie en position défensive
 
 ```
-#veafInterpreter["-arty, side red, spacing 2"]
+#veafInterpreter["-arty, country RUSSIA, spacing 2"]
 ```
+
+L'alias `-arty` fixe le pays `USA` : `side red` ne change pas son camp, c'est le pays qui le décide.
+Écrivez un pays du camp voulu, ici `country RUSSIA`.
 
 ---
 

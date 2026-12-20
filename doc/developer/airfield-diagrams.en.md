@@ -33,17 +33,23 @@ The TACAN and the ILS are files of the install: `--airfield-freqs --dcs-path` wi
 - **Taxiways**: no scripting function returns them. The install keeps them in `Mods/terrains/<Map>/AirfieldsTaxiways/*.rn4`, a binary road-network format VMCT does not read.
 - Traffic patterns, VFR entry points, regulated areas: DCS does not know them.
 
-### What is left to measure {#to-measure}
+### What DCS returns wrong {#multi-runway}
 
-The API schema shipped in VMCT says that at a field with several runways, element k of `getRunways()` carries its own position and course, but the length, width and name of runway ceil(k / 2).
-The capture therefore keeps everything DCS returns, plus the perimeter DCS computes for each runway (`Disposition.getRunwayPerimetr`).
-The generator guards against it this way:
+At a field with several runways, `Airbase:getRunways()` mixes the runways up.
+Each element does have its own course.
+But element k carries the name, length and width of runway ceil(k / 2), and its position sometimes falls on its runway's axis, far from its centre.
+Measured on the captures of ten theatres, among others at Ramat David, Ben Gurion, Cologne and Abu Dhabi (trap `getrunways-mixup` in `veaf_libs/data/known-limitations.yaml`).
 
-- a runway name that matches neither direction of the runway is replaced by the number its course gives;
-- when the perimeter exists, the length and width are measured on it;
-- an ILS is attached to a runway only when its axis and its localizer fall on that runway's axis.
+The generator corrects it this way:
 
-The first runway capture must confirm these rules on a field with several runways (Ben Gurion, Nellis, Ramat David).
+- runway k takes the name of element 2k − 1, else a parallel runway's, else the number its course gives;
+- a name that matches neither direction of the runway is replaced by the number its course gives;
+- the length is measured between the two runway spawn points (`Term_Type` 16) DCS puts at each end, on the axis; when the element's position is off, the centre is moved between those two points;
+- the width stays the one DCS gives;
+- an ILS is attached to a runway only when its axis is within 5° of the runway's and its localizer within 200 m of the centreline.
+
+The capture also keeps the perimeter DCS computes for each runway (`Disposition.getRunwayPerimetr`), when the function exists.
+When that perimeter is there, the length and width are measured on it; none of the current captures holds one.
 
 ## Producing the website's files {#generate}
 
@@ -69,17 +75,17 @@ With the runways, it starts at the threshold of the runway it serves.
   "airfields": [
     {
       "id": 22, "name": "Batumi", "lat": 41.6096, "lon": 41.60024, "elevation": 10,
-      "runways": [{"ends": [{"number": "13", "lat": 0, "lon": 0}, {"number": "31", "lat": 0, "lon": 0}], "length": 2400, "width": 60}],
+      "runways": [{"ends": [{"number": "13", "lat": 41.61571, "lon": 41.59096}, {"number": "31", "lat": 41.60348, "lon": 41.60951}], "length": 2070, "width": 60}],
       "parking": [[41.60705, 41.60932, 104]],
       "freqs": {"uhf": 260.0, "vhf": 131.0, "fm": 40.4},
       "tacan": "16X",
-      "ils": [{"freq": 110.3, "callsign": "ILU", "course": 131.4, "runway": "13", "threshold": [41.6136, 41.5917]}]
+      "ils": [{"freq": 110.3, "callsign": "ILU", "course": 131.4, "runway": "13", "threshold": [41.61571, 41.59096]}]
     }
   ]
 }
 ```
 
-- `runways` exists only for a theatre whose runways are captured; an empty list means "captured, no runway".
+- `runways` exists only for a theatre whose runways are captured (one file per theatre in `veaf_build/dcs_data/airbase_dumps/runways/`); an empty list means "captured, no runway".
 - A parking stand's third number is DCS's `Term_Type`: 40 helipad, 68 hardened shelter, 72 medium open stand (airplanes only), 100 tight stand for a small fighter, 104 large open stand (reference: `veaf_libs/dcs_parking.py`). The spawn points on the runway (16) are not stands and are not written.
 - `freqs`, `tacan` and `ils` are missing when the airfield has none.
 

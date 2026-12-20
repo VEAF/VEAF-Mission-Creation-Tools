@@ -122,7 +122,7 @@ combat_missions:
         groups:                   # noms de groupes DCS inclus dans cet élément
           - "STRIKE-GROUP-1"
           - "STRIKE-GROUP-2"
-        scalable: true            # true = le nombre de groupes s'adapte au paramètre de compétence
+        scalable: true            # true = le nombre de groupes suit l'échelle choisie au menu
 ```
 
 ### Champs de `cap_missions[]` {#cap-missions}
@@ -147,7 +147,7 @@ combat_missions:
 | `elements` | objet[] | `[]` | Non | Définitions des éléments de mission |
 | `elements[].name` | string | — | Non | Nom interne de l'élément |
 | `elements[].groups` | string[] | — | Non | Noms de groupes DCS dans cet élément |
-| `elements[].scalable` | booléen | `true` | Non | Adapter le nombre de groupes à la difficulté |
+| `elements[].scalable` | booléen | `true` | Non | Appliquer à l'élément l'échelle choisie au menu, qui règle son nombre de groupes ; la compétence, elle, s'applique à tous les éléments |
 
 ### Exemple minimal
 

@@ -111,6 +111,9 @@ Données au `.miz`, elles le retouchent directement, et la reconstruction l'écr
 | 62 | [Créer un slot joueur](#add-a-player-slot) | Ordre de bataille | Dossier ou construite | ⭐ |
 | 63 | [Poser un vol au parking](#add-a-flight) | Ordre de bataille | Dossier ou construite | ⭐ |
 | 64 | [Supprimer un groupe](#remove-a-group) | Ordre de bataille | Dossier ou construite | ◽ |
+| 65 | [Vérifier la mission construite](#inspect-built) | 🏁 Valider & construire | Mission construite | ⭐ |
+| 66 | [Vérifier dans DCS ce que les outils ne voient pas](#dcs-checks) | 🏁 Valider & construire | — | ◽ |
+| 67 | [Imposer les options de la mission aux joueurs](#forced-options) | 🕰️ Réglages de la mission | Recette (dossier) | ◽ |
 
 ---
 
@@ -348,9 +351,26 @@ La validation les liste, cette action les complète toutes d'un coup.
 ### Construire le .miz jouable {#build-mission}
 
 *Dossier · 🔥* — Construit le dossier en fichier `.miz` prêt à jouer dans DCS (lance `veaf-tools
-build`). C'est l'aboutissement : dossier vide → contenu → **mission jouable**.
+mission build`). C'est l'aboutissement : dossier vide → contenu → **mission jouable**.
 
 > 💬 *« Construis-moi la mission. »* · *« Construis la version de test locale. »*
+
+### Vérifier la mission construite {#inspect-built}
+
+*Mission construite · ⭐* — Ce que le `.miz` contient vraiment après le build, en une réponse : chaque base, FARP et navire avec son camp, ses slots dynamiques et les appareils reliés à un template ; les presets de chaque radio, par type d'appareil ; les bullseyes ; l'heure et la météo de la mission et de chaque variante ; les ravitailleurs et AWACS avec leur fréquence et leur TACAN.
+Des compteurs (presets injectés, routes, liens d'entrepôt cassés, variantes) font ressortir un zéro.
+Rien n'est modifié.
+
+> 💬 *« Vérifie la mission construite : les slots dynamiques et les presets sont-ils bien là ? »*
+
+### Vérifier dans DCS ce que les outils ne voient pas {#dcs-checks}
+
+*Proposition · ◽* — Deux vérifications demandent DCS, et l'IA ne les lance jamais elle-même : elle te donne la commande, ce qu'elle fera, et tu décides.
+
+- Une fois la mission construite : chercher les véhicules au sol posés dans des arbres ou des bâtiments (`.\veaf-tools.exe dcs clear-ground-check`).
+- Avant de prendre un objet de la carte (un pont, un bâtiment) pour objectif d'une combat zone : trouver son numéro DCS, qui n'existe que dans le jeu (`.\veaf-tools.exe dcs scenery-objects`).
+
+> 💬 *« Mes chars risquent-ils d'être posés dans la forêt ? »* · *« Je veux le pont de Gori comme objectif. »*
 
 ### Générer aussi les versions d'entraînement par rôle {#training-versions}
 
@@ -510,6 +530,13 @@ de `versions.yaml` gardent la main, variante par variante.
 Le vent demandé est celui que les pilotes auront à 10 m au-dessus du terrain de départ (ou d'un terrain que tu nommes) : l'outil règle DCS pour l'obtenir, et l'IA te donne le vent simulé par couche, avec une alerte si des hélicos prennent plus de 20 kt dans les 600 premiers mètres.
 
 > 💬 *« Mets un ciel fragmenté à 1 500 m, 12 °C, vent d'ouest 10 nœuds. »*
+
+### Imposer les options de la mission aux joueurs {#forced-options}
+
+*Recette (dossier) · ◽* — Le panneau « Options de mission » de l'éditeur : les options que DCS impose à chaque joueur, quels que soient ses propres réglages — étiquettes, vue F10, vues externes, marques F10, turbulence de sillage, effets du facteur de charge, trafic civil…
+Seules les options données changent ; le build les écrit dans la mission.
+
+> 💬 *« Pas d'étiquettes, vue F10 limitée à mon avion, pas de vues externes. »*
 
 ---
 
@@ -791,7 +818,7 @@ info / debug / trace). Faisable sur la **recette** (durable) ou sur la **mission
 *Recette + construite · ◽* — Active ou coupe le drapeau de sécurité VEAF (mot de passe requis
 pour les commandes protégées). Côté **recette**, gère aussi les **hash de mots de passe**
 (JTF / Mission Master) — ce que la mission construite ne fait pas.
-C'est toi qui fabriques un hash, jamais l'IA : `.\veaf-tools.exe password-hash` demande le mot de passe en saisie masquée et affiche le hash à lui donner.
+C'est toi qui fabriques un hash, jamais l'IA : `.\veaf-tools.exe mission password-hash` demande le mot de passe en saisie masquée et affiche le hash à lui donner.
 Hors des serveurs VEAF, aucun pilote n'est connu de la mission, donc seul un mot de passe ouvre les commandes protégées, et celui livré avec les outils est public : coupe la sécurité pour une mission entre amis, ou mets tes propres mots de passe.
 
 > 💬 *« Coupe la sécurité mot de passe sur cette mission de test. »*

@@ -101,7 +101,7 @@ modules:
 | `enemy_coalitions` | string[] | `[]` | **Yes in practice** | Coalitions whose players trigger a scramble. There is no default: without this key, the QRA sees no enemy, never takes off and sends no message |
 | `trigger_zone` | string | — | No | DCS trigger zone name |
 | `zone_radius` | integer | — | No | Zone radius in metres, for a zone following a unit (`follow_unit`) with no trigger zone. With a `trigger_zone`, the trigger zone's own radius counts; with neither, the zone has no centre and the QRA does nothing |
-| `simple_groups` | string[] | `[]` | No | DCS group names to always scramble, or VEAF commands (`[0,0]-spawn shilka, country russia`, `-sa6`): an entry starting with `[` or `-` is a command, and `validate` does not look for it in the mission. **Never with** `groups_by_enemy_count`: beside it, these groups never take off (a level-1 rule replaces them, a lowest level above 1 keeps level 1 from firing), and `validate` says so |
+| `simple_groups` | string[] | `[]` | No | DCS group names to always scramble, or VEAF commands (`[0,0]_spawn unit, name shilka, country russia`, `-sa6`): an entry starting with `[` or `-` is a command, and `validate` does not look for it in the mission. **Never with** `groups_by_enemy_count`: beside it, these groups never take off (a level-1 rule replaces them, a lowest level above 1 keeps level 1 from firing), and `validate` says so |
 | `groups_by_enemy_count` | object[] | `[]` | No | Scaled scramble rules |
 | `groups_by_enemy_count[].enemy_count` | integer | — | Yes | Number of intruders that activates this rule |
 | `groups_by_enemy_count[].groups` | string[] | — | Yes | Pool of group names or VEAF commands, as for `simple_groups` |
@@ -172,7 +172,7 @@ The block also adds, in game:
 
 - an **Opposition** radio menu: *Current level* (for everyone), *Level* → "0 aircraft", "1 player(s) on CAP" … "8 player(s) on CAP", which sets the level in one click and stops following, and *Mode* → the follow mode (secured commands);
 - an **`_opposition`** marker, for the *SENIOR_PILOT* security level: `_opposition 6` sets the level (and stops following), `_opposition 0` switches the enemy fighters off, `_opposition air_to_air` / `_opposition players` / `_opposition airborne` / `_opposition off` changes the mode, `_opposition` alone announces it;
-- in the [combat missions](veafCombatMission.en.md) menu, under each skill, an **Auto scale** entry that activates the scale of one enemy group per two players (rounded up), within the scales offered.
+- in the [combat missions](veafCombatMission.en.md) menu, under each skill, an **Auto scale (opposition level)** entry that activates the scale of one enemy group per two players (rounded up), within the scales offered.
 
 Every change of level is announced to everybody.
 

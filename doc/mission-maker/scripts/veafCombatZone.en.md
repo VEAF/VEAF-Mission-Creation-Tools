@@ -73,8 +73,8 @@ modules:
 | `event_message_combatzonecomplete` | string \| null | *(module default)* | Message broadcast when a zone completes. `null` suppresses it. |
 | `watchdog_check_interval` | integer | `60` | Seconds between watchdog polls |
 | `radio_menu_name` | string | "COMBAT ZONES" ("ZONES DE COMBAT" in French) | F10 top-level menu label |
-| `combat_zone_menu_name` | string | *(default)* | Sub-menu label for zone operations |
-| `operation_menu_name` | string | *(default)* | Sub-menu label for operations |
+| `combat_zone_menu_name` | string | — | When set, the zones go into a submenu of that name; absent, they sit directly under the top-level menu |
+| `operation_menu_name` | string | — | When set, the operations go into a submenu of that name; absent, they sit directly under the top-level menu |
 
 ### `combat_zones[]` fields — type `zone`
 
@@ -388,7 +388,7 @@ Unit and group names in the DCS Mission Editor can carry special tags that contr
 | `#spawncount=N` | `#spawncount=2` | How many elements of one `#spawngroup` are **guaranteed** to spawn. See [`#spawncount`](#spawn-chance) |
 | `#spawngroup="name"` | `#spawngroup="SAM"` | Puts the element in a named batch, which `#spawncount` applies to. Without this tag, the batch carries the group's name. Does not change which group spawns |
 | `#spawndelay=N` | `#spawndelay=120` | Delay in seconds before this group spawns after zone activation |
-| `#command="cmd"` | `#command="-spawn sa-11"` | Execute a VEAF command instead of spawning this group; the unit acts as a trigger and is destroyed |
+| `#command="cmd"` | `#command="-sa11"` | Execute a VEAF command instead of spawning this group; the unit acts as a trigger and is destroyed |
 | `#alarm=N` | `#alarm=2` | Alarm state given to this group: `0` AUTO, `1` GREEN, `2` RED. Without the tag, the state follows the group's nature — see [`#alarm`](#alarm-state) |
 
 ### `#spawnradius` — the default dispersion {#spawn-radius}
@@ -478,7 +478,7 @@ An out-of-range value (`#alarm=7`) falls back to RED and says so in the log, rat
 An unreadable value (`#alarm=x`) is reported in the log and ignored: the group keeps the default state for its kind (AUTO for a mobile group, RED for a static).
 
 !!! note "Only for mission groups"
-    The tag applies to groups the zone spawns itself. On a `#command=` unit, pass the alarm state inside the command instead (`-spawn ..., alarm 2`), since the spawn is handled by the VEAF marker interpreter.
+    The tag applies to groups the zone spawns itself. On a `#command=` unit, pass the alarm state inside the command instead (`_spawn group, name sa6, alarm 2`), since the spawn is handled by the VEAF marker interpreter.
 
 !!! warning "How this behaved before"
     Up to 6.15.4 zones spawned **every** group on RED, which is why a convoy placed in a zone never moved ([#290](https://github.com/VEAF/VEAF-Mission-Creation-Tools/issues/290)). The fix went through a single AUTO default, which sorted the convoys **and made the zones' air defences go silent** — a battery on AUTO does not light its radars. Hence the per-nature choice above. If you added `#alarm=2` to your batteries in the meantime, they still work and are now redundant: the default does the same thing.
@@ -528,17 +528,19 @@ Each position has a 50% chance of spawning, independently of the others — stat
 The `#command` tag turns a unit into a one-shot trigger. When the zone activates, VEAF executes the command at the unit's position and destroys the unit. This is equivalent to dropping a map marker at that location.
 
 ```
-CZ-Alpha-SPAWN-SA11 #command="-spawn sa-11, side red"
-CZ-Alpha-CONVOY-TRIGGER #command="-convoy from ZONE-DEPOT to ZONE-FRONT"
+CZ-Alpha-SPAWN-SA11 #command="-sa11"
+CZ-Alpha-CONVOY-TRIGGER #command="-convoy, dest FRONT"
 ```
 
 This lets you set up complex spawns (SA-11 battery, convoys with AI routes) without any Lua code.
+`-convoy` needs `dest`: the name of a [named point](veafNamedPoints.en.md) the convoy drives to (`FRONT` here).
+The list of aliases is in the [aliases reference](../../ALIASES.en.md).
 
 The trigger unit is a member of the zone like any other, so its name must
 [start with the zone's name](#zone-membership) too. A unit called `SPAWN-SA11` sitting in `CZ-Alpha`
 is never read, and its command never runs.
 
-**A delayed command's groups belong to their zone.** A command can carry a delay in three ways — `-samsr!30` (an alias delay), a `-spawn`'s `delay` option, or a repeat. In all of them the command returns **before** anything has been spawned. What appears afterwards still belongs to the zone: deactivating the zone destroys those groups like any other.
+**A delayed command's groups belong to their zone.** A command can carry a delay in three ways — `-samsr!30` (an alias delay), a `_spawn`'s `delay` option, or a repeat. In all of them the command returns **before** anything has been spawned. What appears afterwards still belongs to the zone: deactivating the zone destroys those groups like any other.
 
 Before 6.15.9 it did not. The zone read the list of what it had created too early, so a delayed group was registered nowhere and **outlived the zone that spawned it**.
 
@@ -591,6 +593,7 @@ Names then read `<zone name> [r] <real name>#<id>`. The coalition tag and the id
 | `veafCombatZone.RadioMenuName` | `"menu.combatzone.root"` | [i18n](veafI18n.en.md) key of the F10 menu ("COMBAT ZONES" / "ZONES DE COMBAT") |
 | `veafCombatZone.DefaultSpawnRadiusForUnits` | `50` | Default unit scatter radius (m) |
 | `veafCombatZone.DefaultSpawnRadiusForStatics` | `0` | Same, for static objects (m) |
+
 ## Scatter radius: the three levels {#spawn-radius-levels}
 
 When a zone activates, a group that says nothing is scattered around its position. That suits a

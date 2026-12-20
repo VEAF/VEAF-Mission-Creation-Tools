@@ -257,6 +257,7 @@ Set-Location <mission-folder>
 
 Run the build **from the mission folder**: the first argument of `mission build` is the mission's name, not its folder.
 With no argument, the name comes from `mission.name` in `mission.yaml`.
+The `mission.yaml` written by `convert other` has none: without the `mission.name` of step 2c, the files are named `mission_MODERN.miz` and `mission_COLD_WAR.miz`.
 If `veaf-tools.exe` is not in that folder, call it by its full path: `& "C:\path\to\veaf-tools.exe" mission build`.
 
 A single build produces **two** `.miz`: `…_MODERN.miz` and `…_COLD_WAR.miz`. Each

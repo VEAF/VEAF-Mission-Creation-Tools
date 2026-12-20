@@ -80,6 +80,7 @@ Quelques appareils n'en déclarent pas (les Flaming Cliffs, le La-7, le MiG-15bi
 
 Chaque type d'appareil reçoit sa page `KNEEBOARD/<type>/IMAGES/presets.png` : une colonne par radio, titrée avec le poste du cockpit (`1. COMM 1 · ARC-210`) et sa bande, puis le numéro de canal, le nom et la fréquence.
 Une radio s'arrête à son dernier canal ; une page qui ne suffit pas continue sur `presets_2.png`.
+Un type qui vole dans les deux camps reçoit une page par camp : `presets-blue.png` et `presets-red.png`.
 
 DCS **étire l'image pour remplir la fenêtre de la planchette**, quelles que soient ses proportions.
 Les pages sont dessinées au format 2:3, celui de la planchette du cockpit et de la fenêtre par défaut.

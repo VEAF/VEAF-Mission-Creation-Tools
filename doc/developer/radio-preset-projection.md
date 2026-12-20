@@ -41,7 +41,7 @@ voie de **surcharge manuelle** : elle l'emporte toujours sur le packer.
 | Fichier | Rôle |
 |---|---|
 | [`dcs-radio-layouts.yaml`](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/src/python/veaf-tools/presets_injector/data/dcs-radio-layouts.yaml) | **Source de vérité des particularités par type.** Maintenu à la main. Chaque primitive y est documentée en tête de fichier. |
-| [`dcs-radio-specs.yaml`](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/src/python/veaf-tools/presets_injector/data/dcs-radio-specs.yaml) | Plages de fréquences / modulation par radio physique. **Auto-généré** (`poetry run update-radio-specs`), ne jamais éditer à la main. |
+| [`dcs-radio-specs.yaml`](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/src/python/veaf-tools/presets_injector/data/dcs-radio-specs.yaml) | Plages de fréquences / modulation par radio physique. **Auto-généré** (`veaf-build update-dcs-data --radio`, alias `update-radio-specs`), ne jamais éditer à la main : une correction va dans [`dcs-radio-specs-overrides.yaml`](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/src/python/veaf-tools/presets_injector/data/dcs-radio-specs-overrides.yaml), que le générateur applique. |
 | [`presets_manager.py`](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/src/python/veaf-tools/presets_injector/presets_manager.py) | Le packer et ses règles : `_assign_roles_by_position` (défaut par bande), `_check_layout_radio_count` (garde de comptage), `_channel_list_for_role` (résolution de rôle). |
 
 ## Rôles radio (vocabulaire fixe)

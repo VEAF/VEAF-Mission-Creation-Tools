@@ -145,7 +145,7 @@ Avantages :
 **Obtenir un token :**
 1. Aller sur https://github.com/settings/tokens
 2. Cliquer sur "Generate new token (classic)"
-3. Sélectionner le scope : `repo` (contrôle total)
+3. Ne cocher aucun scope : le dépôt est public, l'updater ne fait que lire
 4. Copier le token (vous ne le reverrez plus !)
 
 ### Ignorer la vérification de checksum (non recommandé)
@@ -404,7 +404,7 @@ Les étapes 2 à 4 peuvent être enchaînées avec `veaf-build build-and-publish
 
 ### 5. Vérifier sur GitHub
 
-Visitez : https://github.com/VEAF/VEAF-Mission-Creation-Tools/releases
+Ouvrez : https://github.com/VEAF/VEAF-Mission-Creation-Tools/releases
 
 Vérifiez :
 - ✅ La release apparaît pour la version 6.0.1
@@ -697,6 +697,9 @@ Options:
 - `build-standalone [--version --output --with-updater --verbose --pause]` — compile les binaires pour la plateforme courante sans passer par la chaîne de release (utilisé par les runners Linux/macOS)
 - `build-kit [--version --exe --bridge-zip --bridge-lua --output --verbose]` — assemble le kit de capture distribué à l'opérateur d'une carte (exécutable + mission-pont)
 - `terrain-data [<dossier> --output --publish --verbose]` — vérifie les grilles d'altitude relevées et, avec `--publish`, les publie comme release `terrain-data` (voir [publier les données de terrain](developer/terrain-data.md))
+- `airfield-diagrams [--output --theatre --verbose]` — écrit un fichier d'aérodromes par théâtre pour les diagrammes de la SITAC du site (voir [diagrammes d'aérodromes](developer/airfield-diagrams.md))
+- `nato-names [--output --verbose]` — vérifie les noms OTAN des types de défense aérienne et écrit le fichier du site (voir [noms OTAN](developer/nato-names.md))
+- `airspaces [--theatre --output --cache --api-key --refresh --merge --verbose]` — écrit un fichier d'espaces aériens par théâtre : les zones d'openAIP découpées au théâtre, plus celles dessinées à la main (voir [espaces aériens](developer/airspaces.md))
 - `about` — informations sur le système de build
 
 **Exemples :**

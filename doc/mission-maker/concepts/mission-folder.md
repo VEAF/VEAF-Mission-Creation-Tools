@@ -18,7 +18,7 @@ Sans `published/`, `prepare` s'arrête sur une erreur.
 
 ```powershell
 .\veaf-tools-updater.exe
-.\veaf-tools.exe prepare --template minimal --theatre Caucasus
+.\veaf-tools.exe mission prepare --template minimal --theatre Caucasus
 ```
 
 `prepare` remplit le dossier courant : c'est lui, le dossier de mission.
@@ -57,7 +57,7 @@ quel. Quel que soit le palier, les quatre scripts communautaires *opt-out* (`STT
 ## Le remplir depuis un `.miz` existant {#from-a-miz}
 
 ```powershell
-.\veaf-tools.exe extract ma-mission.miz
+.\veaf-tools.exe mission extract ma-mission.miz
 ```
 
 Le `.miz` est décompressé dans `src/mission/`. L'aller-retour est **rejouable** : ouvrir le `.miz`
@@ -68,7 +68,7 @@ déclencheurs VEAF — le build les retire avant de les réinjecter.
 
 **Le premier argument de `build` est le nom de la mission, pas son dossier.**
 Le dossier est le deuxième argument, et vaut par défaut le dossier courant.
-Lancé d'ailleurs, `.\veaf-tools.exe build ..\ma-mission` prend `..\ma-mission` pour un nom : l'outil travaille alors dans le dossier courant, y cherche `mission.yaml` et `published/`, et n'y trouve pas votre mission.
+Lancé d'ailleurs, `.\veaf-tools.exe mission build ..\ma-mission` prend `..\ma-mission` pour un nom : l'outil travaille alors dans le dossier courant, y cherche `mission.yaml` et `published/`, et n'y trouve pas votre mission.
 Lancez toujours `.\veaf-tools.exe` **depuis** le dossier de mission.
 
 Et `.gitignore` n'est **jamais** écrasé, même avec `--force` : c'est votre fichier.

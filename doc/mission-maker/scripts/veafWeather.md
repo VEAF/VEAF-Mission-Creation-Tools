@@ -235,6 +235,7 @@ Quelques choix à connaître :
 - **Un porte-avions n'a pas de piste en service** — il se met au vent, donc la piste est mobile. Il
   annonce à la place son **cap actuel (vrai)**, dans les mêmes termes que l'ATC du groupe aéronaval.
   Une **hélisurface** n'a ni l'un ni l'autre : elle donne la météo seule.
+  Le message dit « vrai », mais le cap est lu sans la correction vers le nord vrai : c'est un cap grille.
 - La météo de l'accueil est celle de l'ATIS du menu radio, sans son en-tête : l'accueil y ajoute le
   terrain et sa piste en service.
 

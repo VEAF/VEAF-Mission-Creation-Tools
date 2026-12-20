@@ -33,7 +33,7 @@ modules:
   SKYNET: false
 ```
 
-That is exactly what `prepare --template minimal` produces. A VEAF module absent from the block is
+The `modules:` block is exactly the one `mission prepare --template minimal` produces. A VEAF module absent from the block is
 not shipped at all — the community scripts follow the opposite rule, which is why the generated file
 writes every one of them out, even at `false`.
 

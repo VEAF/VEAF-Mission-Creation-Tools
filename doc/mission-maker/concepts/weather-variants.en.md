@@ -22,7 +22,7 @@ versions:
       fog_enabled: false
 ```
 
-`build My-Mission.miz` then produces `My-Mission.miz` **and** `missions/My-Mission_noon.miz`.
+`mission build My-Mission.miz` then produces `My-Mission.miz` **and** `missions/My-Mission_noon.miz`.
 
 ## Solar times and real weather {#solar-and-metar}
 
@@ -70,6 +70,7 @@ So the build writes the setting that gives the wanted wind, and its log says for
   A direction given alone (`wind_direction_2000` or `wind_direction_8000` without its speed) is applied at the speed that level would have without it; at 2,000 m it wins over `wind_veer`, and the ground setting is solved again to keep the wanted wind at 10 m.
   Never set an upper wind opposed to the surface one: DCS makes a layer without wind between them.
 - **`clearsky: true`**, a key of the variant beside `time:` (not inside `weather:`), caps the wanted wind at 15 kt, hence the simulated surface wind at the reference airfield, and drops the gusts.
+  It caps the rest of the sky too: clouds FEW at most, visibility 10 km or more, no rain and no fog.
 - **Gusts**: a METAR's `G` group (`27015G25KT`), or `wind_gust` (m/s), becomes DCS's turbulence (`groundTurbulence`), from the in-game measurement: a gust gap G over the mean wind takes a turbulence of G / 0.62, capped at 3 m/s. `turbulence` (m/s, as the editor shows it) wins over the gust.
 
 ```yaml

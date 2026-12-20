@@ -22,18 +22,18 @@ Two aircraft ship with a checklist: the **F-16C** (cold start) and the **F-14B(U
 
 ## For pilots {#for-pilots}
 
-F10 radio menu → Other → VEAF → `ASSISTANCE`. One entry per checklist that applies to your aircraft; if yours has
+F10 radio menu → Other → VEAF → `Assistance`. One entry per checklist that applies to your aircraft, named after its slot (`Cold start` for both shipped checklists); if yours has
 none, no entry appears.
 
 Once a checklist is running, two entries appear **at the top level of the VEAF menu** — not inside
-`ASSISTANCE` — to spare a menu round-trip on every step:
+`Assistance` — to spare a menu round-trip on every step:
 
 | Entry | Effect |
 |---|---|
-| ASSISTANCE: CONFIRM THE STEP | Ticks the current step — **only** for steps that wait on your confirmation |
-| ASSISTANCE: SKIP THE STEP | Ticks the step without doing it, and moves on |
+| Assistance: confirm the step | Ticks the current step — it shows **only** on a step that waits on your confirmation |
+| Assistance: skip the step | Ticks the step without doing it, and moves on |
 
-The `ASSISTANCE` submenu keeps the occasional commands:
+The `Assistance` submenu keeps the occasional commands:
 
 | Entry | Effect |
 |---|---|
@@ -105,8 +105,8 @@ steps:
 
 Then run:
 
-```bash
-veaf-tools cockpit resolve-checklist checklists/my-checklist.yaml
+```powershell
+.\veaf-tools.exe cockpit resolve-checklist checklists\my-checklist.yaml
 ```
 
 It fills in the technical fields **in your own file**, under each `control`, and adds a
@@ -161,8 +161,8 @@ Writing a checklist means knowing three things about a control: its element, its
 and the value of the position you want. This command gives you all three **by handling the
 cockpit**, with nothing to read:
 
-```bash
-veaf-tools cockpit explore-cockpit F-14BU
+```powershell
+.\veaf-tools.exe cockpit explore-cockpit F-14BU
 ```
 
 Move a switch: the tool names it, and prints the step ready to paste into your file. The value is
@@ -183,8 +183,8 @@ mission. And like it, **the tool never moves anything**: it boxes, you handle.
 A value the resolver wrote stays a hypothesis until the control has been read with the switch
 physically in the wanted position. This command does that, with you at the controls:
 
-```bash
-veaf-tools cockpit verify-checklist checklists/my-checklist.yaml --write
+```powershell
+.\veaf-tools.exe cockpit verify-checklist checklists\my-checklist.yaml --write
 ```
 
 For each measurable step the tool **boxes the control in your cockpit** and waits for you to move
@@ -232,7 +232,7 @@ checklist **overrides** it.
 id: f16c-startup              # unique; this is the override key
 title: F-16C engine start     # i18n catalog key, or plain text
 aircraft: [F-16C_50]          # DCS type names; an unknown type is rejected
-menu: cold-start              # slot under "ASSISTANCE"
+menu: cold-start              # slot under "Assistance"
 
 steps:
   # Pilot-validated: the element is boxed to show where to look
@@ -373,10 +373,12 @@ installation:
 
 Only **clickable** elements are listed there: a gauge or a warning light has no name to box.
 
-You can also index that aircraft once and for all, and the resolver will handle it like the others:
+You can also index that aircraft once and for all, and the resolver will handle it like the others.
+This command is not part of `veaf-tools.exe`: it runs from a copy of the VMCT repository, through Poetry, and the index it produces only reaches other people with the next release of the tools.
+`--aircraft F-16C` limits the indexing to one module folder.
 
-```bash
-veaf-build update-dcs-data --cockpit-controls --dcs-path "C:/Program Files/Eagle Dynamics/DCS World"
+```powershell
+poetry run veaf-build update-dcs-data --cockpit-controls --dcs-path "C:/Program Files/Eagle Dynamics/DCS World"
 ```
 
 ---

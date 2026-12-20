@@ -19,11 +19,16 @@
   Reconnaissance has two levels, each lasting the time of the intel.
   Bought intel and a spy team make the zone **informed**: its garrison and composition are known, not where each unit stands.
   A low overflight, a drone or a JTAC make the zone **detected**: each unit shows on the website map, where it stands.
-  An enemy unit (garrison or convoy) a radar of your side sees is **detected** too, whatever its zone's level: AWACS, EWR, SAM, ship or AI-flown aircraft, and what they get by datalink. A pilot's eyes and a player's radar do not count.
+  An enemy unit (garrison or convoy) a radar of your side sees is **detected** too, whatever its zone's level: AWACS, EWR, SAM, ship or AI-flown aircraft, and what they get by datalink.
+  A pilot's eyes and a player's radar do not count.
   A reported enemy convoy is informed: its axis is known, not its vehicles.
-  Pass within 3 km of one of its vehicles, under 1,500 m above the ground: the convoy is **detected** for 10 minutes. All its vehicles show on the website map and move there. A new pass starts the 10 minutes again.
+  Pass within 3 km of one of its vehicles, under 1,500 m above the ground: the convoy is **detected** for 10 minutes.
+  All its vehicles show on the website map and move there.
+  A new pass starts the 10 minutes again.
 - **Every announcement says who speaks**: "Blue command" or "Red command" for what a side does, "Intelligence" for what is learned about the enemy: a convoy leaving, a raid arriving.
-- **An enemy column is announced once, when it leaves.** When you take a slot, you get the list of the enemy columns already reported and still on the road: assault or supply, from where, to where, how many kilometres from their target. And when an assault column comes within 15 km of its target, your whole side is warned once.
+- **An enemy column is announced once, when it leaves.**
+  When you take a slot, you get the list of the enemy columns already reported and still on the road: assault or supply, from where, to where, how many kilometres from their target.
+  And when an assault column comes within 15 km of its target, your whole side is warned once.
 - **The theatre dossier** and the **kneeboard** give the day's situation, the network, the enemy, your assets and the radio.
 
 ## The F10 menu {#f10-menu}
@@ -176,7 +181,8 @@ See [Reserved commands](../PERSISTENT_CAMPAIGN.en.md#reserved-commands).
 
 [veaf.org/campaign](https://www.veaf.org/campaign) shows the campaign: zones, front, convoys, players in flight, tankers and AWACS, missions, ejected pilots and ranking.
 It also gives a ruler (distance, bearing and flight time), markpoints of your own, and the coordinates of the objects you click.
-An airfield's bubble gives its weather like the ATIS: wind, QNH and QFE, runway in service, clouds. The **Weather** panel gives the mission's.
+An airfield's bubble gives its weather like the ATIS: wind, QNH and QFE, runway in service, clouds.
+The **Weather** panel gives the mission's.
 It updates with the campaign's save, about once a minute.
 
 Everything is in [The map on veaf.org](site-map.en.md).

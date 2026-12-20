@@ -117,7 +117,7 @@ Si une campagne tourne sur le serveur que vous avez ouvert, la carte passe d'ell
 
 Le radar dessine chaque avion et chaque hélicoptère du temps réel :
 
-- l'**icône** est tournée dans le sens du cap, dans la couleur du camp ;
+- l'**icône**, dans la couleur du camp ; celle d'un avion est tournée dans le sens du cap, celle d'un hélicoptère reste droite ;
 - le **vecteur vitesse**, devant l'icône, montre où l'avion sera dans 60 secondes s'il garde son cap et sa vitesse ;
 - la **traînée**, derrière l'icône, montre les 60 dernières secondes ;
 - l'**étiquette** donne le nom et l'altitude, en niveau de vol (voir [L'altitude d'un avion](#flight-level)).
@@ -170,8 +170,11 @@ Leur place dépend de votre profil :
 | **Contrôleur** ou **Maître de jeu** | le bouton **Radar** de la colonne de droite, onglet **Fiches** : parties **Étiquette sur la carte** et **Fiche de l'avion** |
 | **Pilote** ou **Public** | la roue dentée de la barre du haut, section **Radar** |
 
+Le tableau vaut radar allumé.
+Radar éteint, le panneau Radar n'existe pas : toutes les cases sont alors dans la section **Radar** de la roue dentée, quel que soit le profil.
+
 Les cases ne sont jamais aux deux endroits.
-Sous Contrôleur, la section **Radar** des réglages dit où elles sont, avec un lien vers l'onglet **Fiches**.
+Sous Contrôleur, radar allumé, la section **Radar** des réglages dit où elles sont, avec un lien vers l'onglet **Fiches**.
 
 **Sur la fiche radar**, vous pouvez masquer le groupe, le carburant, l'armement, le bullseye et les lignes BRAA.
 Sur une fiche de contact, vous pouvez aussi masquer le transpondeur, la position, la mission, la zone, les réglages de compte rendu (distance, coordonnées, cercle) et vos notes.
@@ -201,7 +204,7 @@ Si vous avez choisi les kilomètres dans les réglages, elles la donnent en mèt
 - Une mission construite avec une version plus ancienne de VMCT n'envoie pas cette mesure.
   Le niveau vient alors de l'altitude au-dessus de la mer, donc il peut s'écarter de l'altimètre.
 - Un avion au sol affiche l'altitude de son terrain : FL002 à Incirlik.
-- Les lignes BRAA et les filtres restent en pieds.
+- Les lignes BRAA et les filtres ne donnent jamais un niveau de vol : l'altitude y est en pieds, ou en mètres si vous avez choisi les kilomètres.
 
 ### La liste et les filtres {#filters}
 
@@ -242,7 +245,7 @@ La section **Radar** s'y trouve tant que le temps réel est allumé.
 | Étiquette au survol | nom, altitude, vitesse sol, cap, transpondeur, carburant, armement | les lignes de l'étiquette sous la souris |
 | Fiche de l'avion | tout coché | les champs de la fiche radar |
 
-Sous Contrôleur et Maître de jeu, les trois dernières lignes sont dans l'onglet **Fiches** du panneau Radar, pas ici (voir [Choisir ce qu'affichent l'étiquette et la fiche radar](#sheet-content)).
+Sous Contrôleur et Maître de jeu, radar allumé, les trois dernières lignes sont dans l'onglet **Fiches** du panneau Radar, pas ici (voir [Choisir ce qu'affichent l'étiquette et la fiche radar](#sheet-content)).
 
 Le navigateur retient ces réglages.
 
@@ -260,7 +263,7 @@ Sur un écran tactile : gardez le doigt appuyé sur le premier symbole, puis gli
 Si vous relâchez sans glisser, c'est le menu de la carte qui s'ouvre.
 
 La ligne affiche le relèvement, la distance et, pour un avion visé, son altitude, en pieds ou en mètres au-dessus de la mer.
-Sous 10 NM, la distance est donnée au dixième.
+Quand un des deux bouts est au sol, la distance est donnée au dixième sous 10 NM ; entre deux avions, elle est arrondie au mille.
 Si le premier avion peut rattraper le second en moins d'une heure, elle donne aussi le temps qu'il lui faut : « interception en 3:20 ».
 Vers un symbole au sol, elle donne le temps de vol jusqu'à lui : « arrivée dans 5:30 ».
 
@@ -275,8 +278,8 @@ Un symbole masqué ne se prend pas : cochez sa couche, ou zoomez jusqu'à le voi
 
 !!! warning "Magnétique ou vrai : lisez la lettre après le relèvement"
     **M** veut dire magnétique, **V** veut dire vrai (**T**, *true*, quand la carte est en anglais).
-    Sur une campagne, les relèvements sont magnétiques au départ ; ils passent en vrai quand la mission n'a pas de vent, car la carte tire la déclinaison de la météo.
-    Sur la carte d'un serveur, ils sont toujours **vrais** : la carte n'y connaît pas la déclinaison.
+    Les relèvements sont magnétiques au départ ; ils passent en vrai quand la mission n'a pas de vent, car la carte tire la déclinaison de la météo.
+    C'est vrai aussi sur la carte d'un serveur, dont la mission envoie sa météo ; une mission construite avec une version plus ancienne de VMCT ne l'envoie pas, et les relèvements y restent **vrais**.
     Quand vous lisez **V**, appliquez la déclinaison du théâtre avant de donner un cap à un pilote.
 
 Si un avion ou une unité disparaît, la ligne passe en pointillés avec « contact perdu », puis s'efface au bout d'une minute.

@@ -246,10 +246,11 @@ zones:
 
 Chaque garnison tirée d'une zone rouge reçoit en plus un lanceur de défense rapprochée : un Tor M2 ou un Pantsir S1 en ère moderne, un SA-8 (Osa) en guerre froide, rien en WW2.
 Chaque lanceur porte son propre radar et tire seul.
-Avant, seul le niveau de défense 5 (un aérodrome) pouvait tirer un Tor ou un Pantsir : les avant-postes du front, en défense 3, n'avaient que des Strela, des Shilka et des HQ-7, et Rex ne trouvait « ni Tor M2 ni Pantsir » (12/12/2026).
+Avant, seuls les niveaux de défense les plus hauts (4 et 5) pouvaient tirer un Tor ou un Pantsir : les avant-postes du front, en défense 3, n'avaient que des Strela, des Shilka et des HQ-7, et Rex ne trouvait « ni Tor M2 ni Pantsir » (12/12/2026).
 `garrison.point_defense` en règle le nombre par camp, `{ red: 1, blue: 0 }` par défaut ; un nombre seul vaut pour les deux camps.
 Le bleu tire un Roland.
-Une garnison déclarée (`garrison_list`) et la garnison minimale d'un camp au stock de réserve vide n'en reçoivent pas.
+Une garnison déclarée (`garrison_list`), la garnison symbolique d'une prise par hélicoptère et la garnison minimale d'un camp au stock de réserve vide n'en reçoivent pas.
+Quand un camp [se concentre](#concentration), seule sa base prioritaire en reçoit.
 Le lanceur coûte au camp comme toute unité de défense antiaérienne de la garnison.
 
 ```yaml
@@ -493,7 +494,7 @@ sitac = {
 - `zones` suit l'ordre de `campaign.yaml` ; `kind` vaut `airfield`, `outpost`, `factory` ou `depot` ; `lat`/`lon` sont le centre de la zone, en degrés décimaux.
 - `garrison` ne donne que des **nombres** d'unités vivantes et totales, jamais leur type : la composition reste cachée tant que la zone n'est pas reconnue, et la carte est publique. Une zone neutre n'en a pas.
 - `capture` n'apparaît que pendant une capture ; `structures`, que pour une usine ou un dépôt qui a des bâtiments.
-- `started` est l'heure réelle (secondes depuis 1970, UTC) à laquelle la mission a démarré : une nouvelle valeur veut dire que la mission a redémarré, et le site efface alors les fiches de contact du contrôleur. Absent quand l'environnement de script n'a pas `os`.
+- `started` est l'heure réelle (secondes depuis 1970, UTC) à laquelle la mission a démarré : une nouvelle valeur veut dire que la mission a redémarré, et le site efface alors les fiches de contact du contrôleur. Sans `os`, la mission lit l'heure dans la date d'un fichier (voir [Le fichier d'état](CAMPAIGN.md#state-file)) ; absent quand l'environnement de script n'a ni `os`, ni `io` et `lfs`.
 - Les **minuteurs en cours** donnent l'heure de mission à laquelle ils finissent, en secondes, sur la même horloge que `updated` (un compte à rebours, c'est cette heure moins `updated`, moins le temps écoulé depuis la lecture du bloc) ; chacun est absent quand il ne tourne pas :
   `capture_ends`, la zone prise si le camp qui la tient seul y reste ;
   `rebuilt_at` avec `rebuild_kind` : `depot`, ses bâtiments reconstruits d'eux-mêmes (`network.depot_rebuild_seconds`), ou `factory`, le premier bâtiment détruit qu'une livraison peut reconstruire (`factory.rebuild_seconds`) ;
@@ -574,7 +575,7 @@ Elle a les mêmes champs qu'une unité de `units` (`side`, `kind`, `type`, `role
 | Champ | Type | Unité, valeurs |
 |---|---|---|
 | `at` | nombre | le temps de simulation de la perte, en secondes ; absent quand la mission ne le sait pas |
-| `time` | nombre | l'heure réelle de la perte, en secondes depuis 1970 (UTC), qui sert à la frise du site ; absent quand l'environnement des scripts de DCS ne donne pas `os` |
+| `time` | nombre | l'heure réelle de la perte, en secondes depuis 1970 (UTC), qui sert à la frise du site ; absent quand l'environnement des scripts de DCS ne donne ni `os`, ni `io` et `lfs` |
 | `by` | chaîne | le nom du joueur qui l'a détruite, ou `"ai"` pour une IA ; absent quand aucun événement de destruction ne l'a dit |
 
 `kind` dit d'où vient la carcasse, et combien de temps elle reste :
@@ -604,7 +605,7 @@ Une arme finit quand DCS ne l'a plus : elle a touché quelque chose, elle est ar
 | `altitude` | nombre | mètres au-dessus de la mer ; au-dessus de `elevation` pour une arme qui a fini en l'air |
 | `elevation` | nombre | l'altitude du terrain à cet endroit, en mètres |
 | `at` | nombre | le temps de simulation où la mission a vu l'arme disparaître, en secondes |
-| `time` | nombre | l'heure réelle de l'impact, en secondes depuis 1970 (UTC) ; absent quand l'environnement de script de DCS ne donne pas `os` |
+| `time` | nombre | l'heure réelle de l'impact, en secondes depuis 1970 (UTC) ; absent quand l'environnement de script de DCS ne donne ni `os`, ni `io` et `lfs` |
 | `firedAt` | nombre | le temps de simulation du tir, en secondes ; absent pour une [arme inconnue](#unknown-weapons) |
 | `type` | texte | le type DCS de l'arme (`AGM_88`) ; absent pour une arme inconnue |
 | `name` | texte | son nom affiché (`AGM-88C HARM`) ; absent quand DCS n'en donne pas |
@@ -822,7 +823,7 @@ L'ennemi des joueurs garde sa CAP quoi que dise la liste : elle se règle sur le
 Trois garde-fous l'empêchent de vider le stock, l'IA de DCS perdant souvent ses avions :
 
 - **Un budget par heure** : les sorties automatiques d'un camp dépensent au plus `resources.auto_share` (25 %) de son stock air sur une heure glissante ; ce stock compte aussi une heure de production de ses bases, sans quoi 25 % des 220 points de départ ne paieraient pas une CAP de 60.
-  Au-delà, `dcs.log` le dit une fois : `blue sends no CAP: its automatic sorties spent their 25% of the stock this hour`.
+  Au-delà, `dcs.log` le dit une fois : `blue sends no CAP: its automatic sorties spent their 25% of the stock this hour (… points left, a CAP costs …)`.
 - **La réserve** : comme toute sortie de l'IA, elle ne part pas si le stock air passait sous `resources.reserve` (100).
 - **Le recul après un échec** : une CAP abattue, ou restée au sol, sans avoir rien abattu compte comme un échec.
   Après `route_failures` (2) échecs de suite sur une zone, le camp n'y envoie plus de CAP pendant `route_failure_seconds` (3 600 s), et prend sa zone du front suivante s'il en a une.
@@ -896,7 +897,7 @@ La SEAD part tout de suite : elle n'attend pas d'ordre du joueur (« push on com
 
 Les prix se changent dans `economy.prices` (`jtac`, `illumination`, `smoke`, `intel`, `cap`, `barcap`, `capture`, `resupply`, `bomber` (raid escorté), `bomber_alone` (bombardier seul), `cas`, `sead`, `escort`, `tanker`, les [renforts de zone](#upgrades) par leur nom, et `assault` pour l'ordre d'assaut de F10 → Autres → VEAF → Campagne → Assauts, 300).
 Ce que les joueurs achètent se paie en crédits, jamais sur les [ressources](#resources).
-Le vol qu'un achat fait partir aussitôt (le bombardier d'un raid, la CAP, la frappe), encore au sol `takeoff_timeout` (600 s) après son apparition, est retiré comme ceux de l'IA : l'achat est remboursé en crédits, une seule fois, son raid s'arrête avec tous ses vols, et le camp reçoit un message qui le dit (« Raid de bombardiers sans escorte n'a pas pu décoller de Hatay : retiré, 600 crédits rendus »).
+Le vol qu'un achat fait partir aussitôt (le bombardier d'un raid, la CAP, la frappe), encore au sol `takeoff_timeout` (600 s) après son apparition, est retiré comme ceux de l'IA : l'achat est remboursé en crédits, une seule fois, son raid s'arrête avec tous ses vols, et le camp reçoit un message qui le dit (« Raid de bombardiers sans escorte n'a pas pu décoller de Hatay : retiré, 600 crédits rendus, solde … »).
 L'escorte, la SEAD et la BARCAP d'un raid escorté partent ensuite : restées au sol, elles sont retirées de la même façon, sans remboursement, puisque le bombardier, lui, est parti.
 Le terrain n'envoie plus d'avion pendant `grounded_seconds` (3 600 s), pour que l'achat suivant ne reste pas bloqué au même endroit.
 Un hélico acheté (capture ou ravitaillement) perdu avant de s'être éloigné de plus de 5 km de son départ (`veafCampaignOps.HELICOPTER_REFUND_RADIUS`) est remboursé de la même façon, une seule fois ; perdu plus loin, abattu ou non, il ne rend rien.
@@ -1107,7 +1108,7 @@ Un stock ne paie jamais pour l'autre, et la réserve (`resources.reserve`) vaut 
 Prendre ou détruire les bases ennemies vide donc son ciel ; ses usines et ses dépôts ne nourrissent plus que ses troupes au sol.
 
 - **La production** : chaque zone d'aérodrome que tient un camp fait `air.per_base_per_hour` (120) points par heure, multipliés par la part de ses bâtiments debout quand elle en a.
-  Une base prise produit pour le preneur à partir de la ligne d'état suivante.
+  Une base prise produit pour le preneur dès la prise ; la ligne d'état suivante le montre.
 - **Le départ** : `air.start`, ou s'il manque, la réserve plus le plus cher de deux CAP du camp et de sa SEAD.
   Sur Oronte, le rouge part avec 100 + 200 = 300 points : sa SEAD (200) coûte plus que deux CAP (120).
 - **Le plafond** : `air.stock_max`, ou s'il manque, la réserve plus le plus cher de trois CAP (ou de toutes les CAP que le camp entretient, quand il en veut plus) et d'un raid complet (bombardier, BARCAP et SEAD), quand les bombardiers volent.

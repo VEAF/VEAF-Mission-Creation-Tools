@@ -50,7 +50,7 @@ The security check comes after that: a marker reading "RDV here" therefore trigg
 | 50 | `veafSecurity` |
 | 60 | `veafMove` |
 | 62 | `veafGroundAI` |
-| 70 | `veafRadio`, `veafOpposition` (`_opposition`) |
+| 70 | `veafRadio`, `veafOpposition` (`_opposition`), `veafCampaignEconomy` (`_task`, persistent campaign) |
 | 80 | reserved for `veafRemote`, which registers no handler today |
 
 Aliases come first **by construction**: they translate `-sa6` into `_spawn group, name ...` before
@@ -63,6 +63,22 @@ any module sees the text.
 `veafInterpreter` runs, at mission start, the commands the mission maker wrote into **unit names**.
 That path **bypasses the security check** deliberately: those commands come from the mission's
 author, not from a player. It is pinned by a test, so that changing it has to be deliberate.
+
+---
+
+## A mission's marker policy {#marker-policy}
+
+A mission can restrict markers beyond their module's tier, with `veafCommands.markerPolicy`.
+It is a function that receives the marker text and answers `nil` (nothing to add), `"ADMIN"` (administrators only) or `"disabled"` (turned off in this mission).
+The persistent campaign uses it to reserve or turn off what would be cheating there.
+Only a player's marker goes through that policy; the commands of `veafInterpreter` do not.
+A refused marker is reported to its author.
+
+## A command typed outside the F10 map {#execute-as}
+
+`veafCommands.executeAs(pos, text, side, level, author)` runs a marker command that comes from elsewhere than the F10 map, the website's map for instance.
+It goes through the same handlers, the same marker policy and the same tier checks as a marker a player places; `level` stands for the author's.
+It returns whether the command ran, and otherwise why: `policy`, `level`, `unknown`, `not_run`, `refused` or `error`.
 
 ---
 

@@ -20,7 +20,7 @@ Three things hold for **every** command:
 - **`--lang fr` / `--lang en`** is a global option and goes before the command:
   `.\veaf-tools.exe --lang en mission build`. It changes the language of the messages *and* of the help.
 - **A boolean flag declared without an explicit name has an automatic negative form.** `--dev-mode` is cancelled by `--no-dev-mode`, `--verbose` by `--no-verbose`; the tables below list only the positive spelling.
-  Flags declared with an explicit name, such as `--strict`, `--force` or `--dry-run`, have none: `--no-strict` is refused.
+  Flags declared with an explicit name, such as `--strict`, `--dry-run` or `convert v5`'s `--force`, have none: `--no-strict` is refused (`mission prepare`'s `--force` does have its `--no-force`).
 - **A command invoked without a required option opens the interactive wizard** instead of failing,
   pre-filled with what you already typed. `--tui` forces it, and so does a bare invocation.
 
@@ -146,7 +146,7 @@ The groups the build injected from an aircraft catalogue (`spawnables.yaml`, `dy
 
 ### `veaf-tools mission combat-log` {#combat-log}
 
-The recap per pilot of the combat log a mission wrote (module `COMBATLOG`, file `veaf-combat-log-<date>-<time>.jsonl` in the server's Saved Games folder): weapons fired, gun rounds, hits, kills with their time, ⚠ on friendly fire.
+The recap per pilot of the combat log a mission wrote (module `COMBATLOG`, file `veaf-combat-log-<date>-<time>.jsonl` in the server's Saved Games folder, or `veaf-combat-log-<mission date>-<n>.jsonl` on a server that removes `os` from the scripts, as the VEAF servers do): weapons fired, gun rounds, hits, kills with their time, ⚠ on friendly fire.
 An unreadable line (a file cut short by a crash) is skipped and counted.
 
 | Name | Type | Required | Description |
@@ -615,8 +615,8 @@ Create, or refresh, the next mission's folder from the campaign state.
 
 | Options | Type | Default | Description |
 |---|---|---|---|
-| `--players` | `str` | — | How many players are expected tonight: a count (`6`) or a range (`5-7`). Sizes the mission's air opposition ([`opposition:` block](mission-maker/scripts/veafQraManager.en.md#opposition-level)), beating `campaign.yaml`'s `players`. |
-| `--result` | `str` | — | Chained missions (`sectors` in `campaign.yaml`): the `persistent.result` file the server wrote when the mission was won. It is recorded in `campaign-registry.yaml`, then the next sector is built (see [chained missions](mission-maker/PERSISTENT_CAMPAIGN.en.md#chain)). A defeat is played again. |
+| `--players` | `str` | *(none)* | How many players are expected tonight: a count (`6`) or a range (`5-7`). Sizes the mission's air opposition ([`opposition:` block](mission-maker/scripts/veafQraManager.en.md#opposition-level)), beating `campaign.yaml`'s `players`. |
+| `--result` | `str` | *(none)* | Chained missions (`sectors` in `campaign.yaml`): the `persistent.result` file the server wrote when the mission was won. It is recorded in `campaign-registry.yaml`, then the next sector is built (see [chained missions](mission-maker/PERSISTENT_CAMPAIGN.en.md#chain)). A defeat is played again. |
 | `--verbose` | `boolean` | `false` | If set, the script will output a lot of debug information. |
 | `--pause` | `boolean` | `false` | If set, the script will pause when finished and wait for the user to press a key. |
 
@@ -1060,9 +1060,12 @@ Checks a mission and prints one line per check and a verdict. Given the built mi
 
 Keep DCS running **unpaused** during the check: paused, nothing spawns and nothing drives. Expect a few minutes (the command says how many). Exit code 1 when a check fails.
 
+| Name | Type | Required | Description |
+|---|---|---|---|
+| `MISSION` | `Path` | no | The built `.miz` or its mission folder: its wind is checked against the briefing, without DCS, before the in-game checks. |
+
 | Options | Type | Default | Description |
 |---|---|---|---|
-| `MISSION` | `path` | *(none)* | The built `.miz` or its mission folder: its wind is checked against the briefing, without DCS, before the in-game checks. |
 | `--only` | `str` | *(all)* | Zone or combat mission name to check; repeat for several. The menus and the mission's own columns are checked either way. |
 | `--wind-only` | `boolean` | `false` | Check the wind only, without DCS. |
 | `--measure-wind` | `boolean` | `false` | With the test copy running, also read `atmosphere.getWind` at the same places and compare it with the model: a gap over 0.5 kt fails, with DCS's version and the model's (2.9.31.29434) — DCS has changed its wind, the whitepaper's measurement has to be redone. The measured table is written beside the copy, `<name>_CHECK.wind.json`. |

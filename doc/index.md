@@ -14,7 +14,7 @@ Ensemble complet d'outils pour créer des missions [DCS World](https://www.digit
 
     ---
 
-    Vous rejoignez une mission VEAF : menus F10, commandes marqueurs, ce que vous pouvez faire apparaître.
+    Vous rejoignez une mission VEAF : menus F10, commandes marqueurs, ce que vous pouvez faire apparaître, et la carte, la radio et l'enregistrement de la SITAC sur le site VEAF.
 
     [:octicons-arrow-right-24: Guide du pilote](pilot/README.md)
 

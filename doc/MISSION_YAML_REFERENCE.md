@@ -2,7 +2,7 @@
 
 `mission.yaml` est le fichier de configuration facultatif que veaf-tools lit au moment du build. Placez-le à la racine de votre dossier mission, à côté de `veaf-tools-updater.exe`. S'il est absent, `veaf-tools mission build` fonctionne avec les paramètres par défaut.
 
-Cette page couvre les **sections de premier niveau** de `mission.yaml`. La configuration des modules Lua individuels est documentée dans la page de chaque module (voir l'[index par module](#index-par-module) ci-dessous).
+Cette page couvre les **sections de premier niveau** de `mission.yaml`. La configuration des modules Lua individuels est documentée dans la page de chaque module (voir l'[index par module](#index-by-module) ci-dessous).
 
 ---
 
@@ -19,7 +19,7 @@ Ces fichiers pilotent les étapes **d'injection au moment du build** que `veaf-t
 | `waypoints.yaml` | `waypoints` | Injecte les waypoints nommés dans la mission |
 | `presets.yaml` | `presets` | Configure les presets radio de chaque groupe d'avions |
 | `spawnables.yaml` | `spawnable_aircrafts` | Groupes d'avions spawnables (préfixe `veafSpawn-`) |
-| `dynamic-slot-templates.yaml` | `dynamic_slot_templates` | Modèles de slot dynamique (`dynSpawnTemplate=true`) |
+| `dynamic-slot-templates.yaml` | `dynamic_slot_templates` | Templates de slots dynamiques (`dynSpawnTemplate=true`) |
 | `warehouses.yaml` | `warehouses` | Warehouses Dynamic-Slot : `dynamicSpawn`, stock, carburant, liens de modèle |
 | `spawn-groups.yaml` | `spawn_data` | Base de données de spawn pour `_spawn unit` / `_spawn group` — **optionnel** : l'étape s'exécute toujours, les données du framework étant embarquées, et ce fichier ne fait que les compléter |
 | `versions.yaml` | `weather` | Génère une variante `.miz` par preset météo |
@@ -127,7 +127,7 @@ global_log_level: debug     # error | warning | info | debug | trace
 
 ### `mission:`
 
-Identité de la mission (nom, chemin d'export, ère) **et** options globales de la mission (ex. `silence_atc_on_all_airbases`) — utilisées dans les menus radio, les messages de log et les chemins d'export. Ce bloc regroupe les réglages de niveau mission, pas seulement l'identité.
+Identité de la mission (nom, chemin d'export, ère) **et** options globales de la mission (ex. `silence_atc_on_all_airbases`) — utilisées dans les menus radio, les messages de log et les chemins d'export. Ce bloc regroupe les réglages qui valent pour toute la mission, pas seulement son identité.
 
 ```yaml
 mission:
@@ -147,7 +147,7 @@ mission:
 |-------|------|--------|--------|-------------|
 | `name` | string | — | Non | Nom de la mission affiché dans les menus et les logs, **et nom du `.miz` construit** — voir la note de nommage ci-dessous |
 | `export_path` | string \| null | `null` | Non | Surcharge le chemin d'export DCS Saved Games |
-| `era` | string | *déduit* | Non | `MODERN` \| `COLD_WAR` \| `WW2` — affecte les groupes disponibles au spawn. **Absent, il est déduit à chaque build** depuis le contenu de la mission de base : un type d'unité WW2 ou une année ≤ 1945 donne `WW2`, une année ≤ 1991 `COLD_WAR`, sinon `MODERN` (`era_detector.py`). Les groupes que le build injecte lui-même (gabarits de slots dynamiques, modèles de spawn) ne comptent pas : le catalogue livré met aussi des warbirds dans une mission moderne. La valeur déduite n'est **pas** écrite dans votre `mission.yaml` — elle est recalculée ; renseignez la clé pour la figer. |
+| `era` | string | *déduit* | Non | `MODERN` \| `COLD_WAR` \| `WW2` — affecte les groupes disponibles au spawn. **Absent, il est déduit à chaque build** depuis le contenu de la mission de base : un type d'unité WW2 ou une année ≤ 1945 donne `WW2`, une année ≤ 1991 `COLD_WAR`, sinon `MODERN` (`era_detector.py`). Les groupes que le build injecte lui-même (templates de slots dynamiques, templates de spawn) ne comptent pas : le catalogue livré met aussi des warbirds dans une mission moderne. La valeur déduite n'est **pas** écrite dans votre `mission.yaml` — elle est recalculée ; renseignez la clé pour la figer. |
 | `date_suffix` | booléen | `true` | Non | `false` : le `.miz` construit s'appelle `<nom>.miz`, sans date — voir la note de nommage ci-dessous |
 | `silence_atc_on_all_airbases` | booléen | `false` | Non | Option globale : coupe l'ATC DCS sur tous les aérodromes (émet `veaf.silenceAtcOnAllAirbases()`). `convert-v5` la migre depuis un appel actif et annote sa provenance |
 | `hide_names_from_spawned_groups` | booléen | `true` | Non | Le nom d'un groupe spawné ne dit rien de son type. `false` garde le type dans le nom. Remplace `veaf.HideNamesFromSpawnedGroups` dans `module_settings:` |
@@ -372,7 +372,7 @@ Chaque entrée devient l'affectation Lua correspondante, ici `veafSkynet.DelayFo
 
 | Champ | Type | Défaut | Requis | Description |
 |-------|------|--------|--------|-------------|
-| *(clé)* | string | — | — | La cible Lua complète, `veafXxx.Champ`. Une clé qui ne commence pas par `veaf` est **refusée à la génération** : cette section est un chemin de migration pour les réglages VEAF, pas une trappe permettant d'écrire n'importe où dans le runtime |
+| *(clé)* | string | — | — | La cible Lua complète, `veafXxx.Champ`. Une clé qui ne commence pas par `veaf` est **refusée à la génération** : cette section est un chemin de migration pour les réglages VEAF, pas un moyen d'écrire n'importe où dans le runtime |
 | *(valeur)* | booléen \| nombre \| string | — | — | Un scalaire. Les tables et les fonctions ne sont pas exprimables ici |
 
 > **Un champ documenté l'emporte sur un reliquat de migration.** Si un réglage a désormais son propre
@@ -573,6 +573,9 @@ modules:
 | `TUM` | The Universal Mission (TUM) |
 
 > Un identifiant inconnu dans `modules:` est une **erreur bloquante** : le build s'arrête avec un message indiquant la clé fautive.
+>
+> Deux identifiants retirés font exception : `AIEN` (retiré en 6.44.0) et `HERCULES` (retiré en 6.18.0).
+> Une ligne qui les porte encore n'arrête pas le build : `validate` et le build l'ignorent avec un avertissement, et vous pouvez la supprimer.
 
 > **`MIST` — opt-in, et injecté seulement si quelque chose en a besoin.** MiST était injecté dans
 > **toutes** les missions, parce que les scripts VEAF s'en servaient partout. Ils ne l'appellent plus
@@ -631,7 +634,7 @@ Les clés propres à un module sont décrites sur sa page. Deux exemples souvent
 
 ---
 
-### `modules.RADIO.user_menus` — menus radio F10 en YAML
+### `modules.RADIO.user_menus` — menus radio F10 en YAML {#radio-user-menus}
 
 Depuis l'ADR 0011, un créateur de mission peut déclarer un menu radio F10 personnalisé (notamment pour le Mission Master) **entièrement en YAML**, sans écrire de Lua, sous `modules.RADIO.user_menus`.
 
@@ -672,7 +675,7 @@ modules:
 
 ---
 
-### `modules.QRA`, `cap_missions:`, `combat_missions:`
+### `modules.QRA`, `cap_missions:`, `combat_missions:` {#qra-and-combat-missions}
 
 Les définitions QRA vivent sous `modules.QRA` (`silence_all` + `definitions:`). Les sections `cap_missions:` / `combat_missions:` restent de premier niveau ; elles appartiennent au module `COMBATMISSION`. Toutes nécessitent les modules correspondants activés dans `modules:`.
 
@@ -812,7 +815,9 @@ pipeline:
 ```
 
 Le catalogue livré de l'étape `dynamic_slot_templates` n'injecte que les templates des coalitions qui ont au moins une base à slots dynamiques (une base dont l'entrepôt dit `dynamicSpawn`, ou une coalition que `warehouses.yaml` déclare) : les autres ne serviraient à personne.
-Votre propre fichier est injecté tel quel ; quand l'entrepôt source ne se lit pas, rien n'est écarté. Une coalition qui prend une base en jeu (capture) a besoin des siens dès le départ :
+Quand le build ne sait pas lire les entrepôts de la mission, il n'écarte rien.
+Votre propre fichier, lui, est injecté tel quel.
+Une coalition qui prend une base en jeu (capture) a besoin de ses templates dès le départ :
 
 ```yaml
 pipeline:
@@ -1032,9 +1037,9 @@ cette page y figure exactement une fois.
 
 | Section / Champ | Description |
 |-----------------|-------------|
-| [`modules.QRA`](#modulesqra-cap_missions-combat_missions) | Définitions de QRA |
-| [`cap_missions:`](#modulesqra-cap_missions-combat_missions) | Définitions de missions CAP |
-| [`combat_missions:`](#modulesqra-cap_missions-combat_missions) | Définitions de missions de combat |
+| [`modules.QRA`](#qra-and-combat-missions) | Définitions de QRA |
+| [`cap_missions:`](#qra-and-combat-missions) | Définitions de missions CAP |
+| [`combat_missions:`](#qra-and-combat-missions) | Définitions de missions de combat |
 | `modules.COMBATZONE` | [veafCombatZone](mission-maker/scripts/veafCombatZone.md) |
 | `modules.AIRWAVES` | [veafAirWaves](mission-maker/scripts/veafAirWaves.md) |
 | `modules.CASMISSION` | [veafCasMission](mission-maker/scripts/veafCasMission.md) |
@@ -1055,7 +1060,7 @@ cette page y figure exactement une fois.
 | `modules.CARRIER` | [veafCarrierOperations](mission-maker/scripts/veafCarrierOperations.md) |
 | `modules.NAMEDPOINTS` | [veafNamedPoints](mission-maker/scripts/veafNamedPoints.md) |
 | `modules.RADIO` | [veafRadio](mission-maker/scripts/veafRadio.md) |
-| [`modules.RADIO.user_menus`](#modulesradiouser_menus--menus-radio-f10-en-yaml) | Menus radio F10 déclarés en YAML |
+| [`modules.RADIO.user_menus`](#radio-user-menus) | Menus radio F10 déclarés en YAML |
 | `modules.SHORTCUTS` | [veafShortcuts](mission-maker/scripts/veafShortcuts.md) |
 | `modules.ASSIST` | [veafAssist](mission-maker/scripts/veafAssist.md) |
 | [`modules.CTLD` / `modules.CSAR`](#third-party-modules) | Transport de cargaison et récupération de pilote (scripts tiers) |
@@ -1080,7 +1085,7 @@ cette page y figure exactement une fois.
 
 ---
 
-## Index par module
+## Index par module {#index-by-module}
 
 | Module | Clé mission.yaml | Page doc |
 |--------|-----------------|----------|

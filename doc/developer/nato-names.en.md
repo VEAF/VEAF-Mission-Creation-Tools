@@ -55,6 +55,7 @@ For the SA-18, the table keeps the name DCS gives, « SA-18 Grouse », the Igla-
 
 - every air defence type of `dcsUnits.yaml` has its entry, and no entry is for another type;
 - a type is listed once;
+- every entry has a `name`, a `nato` set to `true` or `false`, at least one quote, and no field outside the table above;
 - `role` and `source` take a known value;
 - every word of `name` and `radar` is in one of the `quote` texts.
 

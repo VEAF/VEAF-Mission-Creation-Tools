@@ -54,7 +54,9 @@ Voir [Un front qui bouge tout seul](../PERSISTENT_CAMPAIGN.md#front).
 
 ## L'économie : ressources, usines, crédits {#economy}
 
-Chaque camp a **deux stocks**. Le stock sol paie ce que l'IA engage au sol : convois, garnisons, renforts. Le stock air paie tout ce qui vole : CAP, frappes, raids, hélicoptères.
+Chaque camp a **deux stocks**.
+Le stock sol paie ce que l'IA engage au sol : convois, garnisons, renforts.
+Le stock air paie tout ce qui vole : CAP, frappes, raids, hélicoptères.
 
 - **Les usines** remplissent le stock tant que leurs bâtiments tiennent (`factory.per_hour`, 180 par heure, plus une petite production de fond de 60 par heure).
 - **Détruire une usine** réduit donc ce que l'ennemi peut engager au sol.

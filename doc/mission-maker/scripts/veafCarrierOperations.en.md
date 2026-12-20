@@ -28,7 +28,7 @@ veafCarrierOperations.initialize()
 
 There is no per-carrier registration API. On `initialize()`, the module scans every group in the mission and automatically registers any group containing a known carrier unit type (see [Supported Carrier Types](#supported-carrier-types)). Its initial route, side and ATC data (TACAN/ICLS/LINK4/ACLS/tower, read from the carrier's programmed tasks) are captured at that point. Simply place a carrier group in the mission editor — no script call is needed.
 
-> The module also manages two optional support groups (a rescue helicopter and a recovery tanker), likewise detected by name — see [Pedro and S3B recovery tanker](#pedro-and-s3b-recovery-tanker).
+> The module also manages two optional support groups (a rescue helicopter and a recovery tanker), likewise detected by name — see [Pedro and S3B recovery tanker](#pedro-and-s3b-tanker).
 
 ---
 
@@ -87,7 +87,7 @@ The module knows the angled-deck offset for all stock DCS carriers:
 
 ---
 
-## Pedro and S3B recovery tanker
+## Pedro and S3B recovery tanker {#pedro-and-s3b-tanker}
 
 Beyond the carrier itself, the module automatically manages two support groups, detected **by name** — no script call, no `mission.yaml` entry. Just place them in the mission editor following the naming convention.
 

@@ -234,6 +234,7 @@ A few choices worth knowing:
 - **A carrier has no runway in service** — it turns into the wind, so the runway is mobile. It gives its
   **current heading (true)** instead, in the same words the carrier group's ATC uses. A **helipad** has
   neither: it gives the weather alone.
+  The message says "true", but the heading is read without the correction to true north: it is a grid heading.
 - The brief's weather is the radio menu's ATIS without its header: the brief adds the airfield and its
   runway in service.
 

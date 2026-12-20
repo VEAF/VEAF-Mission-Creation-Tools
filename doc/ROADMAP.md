@@ -24,9 +24,9 @@ mission plutôt que sur une infrastructure VEAF. Un serveur MCP livre déjà l'�
 modification de ce qu'il contient. Plus loin sur le même axe, un maître du jeu qui improvise une campagne
 en direct pendant que le joueur vole.
 
-**Le pont DCS.** Finir l'intégration de `veaf-dcs-bridge`, la liaison entre un DCS en cours
-d'exécution et un programme extérieur. C'est la brique commune de la persistance, du maître du jeu et
-d'un tableau de bord temps réel dans le navigateur.
+**Le pont DCS.** `veaf-dcs-bridge` relie un DCS en cours d'exécution à un programme extérieur.
+Les outils s'en servent pour vérifier une mission lancée (`mission-check`, `smoke-test`), prendre les photos de reconnaissance et relever le sol et les aérodromes d'une carte.
+La persistance n'en dépend pas, et la carte en direct du site (la [SITAC](mission-maker/persistent-campaign/site-map.md)) passe par DCSServerBot, le bot des serveurs.
 
 ## Ce qui est déjà arrivé
 

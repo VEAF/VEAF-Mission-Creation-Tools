@@ -8,8 +8,8 @@ A SITAC recording keeps what each side saw on the map, and what the game master 
 It also keeps the control zones, notes, tasks, contact cards and callsigns the controllers filled in.
 That is what a Tacview file lacks for a debriefing: Tacview shows where the aircraft really were, not what each side knew about them.
 
-The campaign map follows the language of your browser.
-The other pages named here (the recordings list, the administration) are in French only: their French labels are given, with a translation.
+The campaign map opens in French: pick **EN** in its top bar to get the English labels this page uses; the browser remembers the choice.
+The other pages named here (the Replays page, the administration) are in French only: their French labels are given, with a translation.
 
 ## The memory of the last two hours {#memory}
 
@@ -42,12 +42,13 @@ The SITAC reads it back so that you hear it with the map.
 The website administrators have all these rights.
 The roles are given from the roles of the VEAF Discord (see [For administrators](#admins)).
 
-Without the memory role, the map shows neither the time bar nor the « Recording » button.
+Without either of these two roles, the map shows neither the time bar nor the « Recording » button.
 You only see the red dot, while a recording runs.
+With the « SITAC : enregistrer » role alone, you get the « Recording » button and its panel, but not the time bar.
 
 A recording is shown to you only if one of your aircraft flies in it.
 The website recognises it by the identifier of your DCS pilot (the UCID), never by the name.
-If your account is not linked to your pilot yet, the recordings page tells you so.
+If your account is not linked to your pilot yet, the Replays page tells you so.
 To link it, log in to the website with Discord, then type `/linkme` on the VEAF Discord: the link is made by itself within the hour.
 
 ## Go back during the flight {#timeshift}
@@ -69,7 +70,7 @@ At a speed above ×1, the map catches up with live and returns to it by itself.
 
 While delayed, everything the map shows is at the moment shown: aircraft, zones, notes, cards, radio.
 Nothing live is mixed in.
-You cannot change the SITAC's objects (zones, notes, cards) while delayed.
+You cannot change the SITAC's objects (zones, notes, contact cards) while delayed.
 
 The radar and its tools also work while delayed, on the recorded picture: see [The map's tools](#replay-tools).
 
@@ -100,7 +101,10 @@ The player also lists the marks under the bar.
 
 While delayed and in the player, the SRS radio of the period plays with the map.
 You hear the radio of the side the map shows.
-When it shows the game master's view, choose « Blue radio » or « Red radio ».
+In the player, a list next to the profile menu offers « Blue radio » and « Red radio ».
+It follows the side shown, and you can pick the other side in it.
+With the game master's view, choose the radio to hear in it.
+While delayed on the map, there is no such list: with the game master's view, you keep the radio of the last side shown, blue at first.
 
 The **Recorded radio** panel sets the listening:
 
@@ -124,7 +128,7 @@ The **Recording** button is in the top bar of the map.
 Its dot is steady red while the memory runs, and blinking red while the recorder or a schedule records.
 A click opens its panel.
 
-With the memory role alone, the panel shows what the memory holds, and two links: « Watch the memory » and « SITAC recordings ».
+With the memory role alone, the panel shows what the memory holds, and two links: « Watch the memory » and « SITAC recordings » (the SITAC tab of the Replays page).
 With the role « SITAC : enregistrer », it also lets you keep a stretch, drive the recorder, schedule, and turn recording off.
 
 ### Keep a stretch {#keep}
@@ -151,11 +155,12 @@ The kept stretch becomes a recording, with the radio of the period.
 The recorder records from now on, until someone stops it.
 
 1. Click **Start**.
-   If a selection is placed on the bar, tick « Begin at the start of the selection » to include that stretch of the memory.
+   To include a stretch of the memory, tick « Begin at the start of the selection ».
+   If you have not moved the handles, the selection is the whole memory.
 2. Click **Stop** at the end. The recording is saved.
 
-The recorder stops by itself 30 minutes after the person who started it left the server.
-If that person was not on the server, or if their account is not linked to their pilot, it stops 30 minutes after it started.
+The recorder stops by itself 30 minutes after the person who started it left their slot (went to spectators or left the server).
+If that person had no slot, or if their account is not linked to their pilot, it stops 30 minutes after it started.
 
 ### Schedules {#schedules}
 
@@ -209,7 +214,7 @@ The answer on Discord is visible to you only.
 The bot answers in French.
 
 The state is open to all; the other commands need the role « SITAC : enregistrer ».
-If your account is not linked, the answer tells you how to link it.
+If your account is not linked, the answer says so; for the commands other than the state, it also tells you how to link it.
 Until 19 December 2026 these commands were named `-sitac` and `/sitac`: the old names no longer work.
 
 ## The Replays page {#replays-page}
@@ -221,7 +226,7 @@ It has three tabs:
 - **SITAC**: the recordings of the map, kept 30 days (see [Watch a recording](#player));
 - **Par mission** (by mission): both together, sorted by mission played.
 
-The page opens on the tab you chose last time, otherwise on Tacview.
+The page opens on the tab you chose last time, otherwise on Tacview, otherwise on the first tab you have a right to.
 The tab is in the address: a link to `?tab=sitac` opens the SITAC tab directly.
 Each tab keeps its own rights; a tab you have no right to does not show.
 
@@ -244,10 +249,13 @@ The player shows the map as it was, with:
 
 - the time bar, play and pause (also with the space bar), −30 s and +30 s, speeds ×1 to ×8;
 - a button to jump to the next flight, after a pause;
-- the profile menu, as on the live map: **Maître de jeu** (game master) shows the game master's view, the other profiles show one side's view, chosen next to it (Blue or Red), whatever your own side;
+- the profile menu, as on the live map: **Game master** shows the game master's view, the other profiles show one side's view, chosen next to it (Blue or Red), whatever your own side;
 - the marks, the radio and its ticks on the bar, as when delayed.
 
 In a finished recording, the role « SITAC : enregistrer » lets you add a mark at the moment shown.
+
+A recording is kept 30 days, then erased.
+A pin in the list marks a recording kept beyond that.
 
 ### The map's tools {#replay-tools}
 
@@ -257,21 +265,18 @@ Nothing is sent to DCS.
 
 - **Radar**: the radar button turns it on, with the vectors, the labels and the trails.
   After a jump on the bar, the trails are drawn again at once, even when paused.
-- **Contact card**: click an aircraft to open its card; **Suivre** (follow) keeps the map centred on it, at every speed.
+- **Radar sheet**: click an aircraft to open its radar sheet (see [An aircraft's radar sheet](map-controller.en.md#contact-sheet)); **Follow** keeps the map centred on it, at every speed.
 - **Radar panel**: the list of contacts with their bullseye position, and the BRAA tab.
   BRAA lines are drawn as live.
-- **Alerts**: low fuel and Winchester (no missiles left) show in red, by your thresholds.
-- **Point on the map**: click an empty spot to read its coordinates (bullseye, degrees, MGRS).
-  The ground altitude is not given: it is asked from DCS, and the player asks nothing from DCS.
+- **Alerts**: fuel below your threshold (20 % by default) and Winchester (no missile left) turn red.
+- **Point on the map**: click an empty spot to read its coordinates (latitude and longitude, MGRS, bearing and range from the bullseye).
+  The terrain elevation is not given: it is asked from DCS, and nothing is asked from DCS about a past moment.
 - **Weather** and **Pilots**: they show what the mission gave at the moment shown.
 - **Notes and zones**: you read them, without changing them.
-- **Cards**: under the Contrôleur (controller) or Maître de jeu profile, the Fiches (cards) tab of the Radar panel opens read-only.
-  Its settings stay in your browser.
+- **Cards tab**: under the Controller or Game master profile, the Radar panel has its Cards tab, to choose what the data block and the radar sheet show.
+  These settings stay in your browser.
 
-While delayed, the Contrôleur profile keeps its tools, read-only.
-
-A recording is kept 30 days, then erased.
-A pin in the list marks a recording kept beyond that.
+Under the Controller or Game master profile, the map shows what it shows live (contact cards, zones, notes), but with no tool to change them.
 
 ## Download, import, open a file {#files}
 
@@ -300,11 +305,11 @@ The **Tacview** tab of the Replays page (<https://www.veaf.org/replays?tab=tacvi
 A member sees their own flights there and downloads their flight alone.
 The role « Replays : voir tous les vols » sees every recording and downloads the whole file.
 
-When the server's radio was recorded, the download is a zip:
+When the server's radio was recorded, and you may listen to that server's radio (see [Radio on the website](web-radio.en.md)), the download is a zip:
 
 - the Tacview `.acmi` file;
-- one `.ogg` audio track per side, blue and red;
-- a `LISEZ-MOI` (read me) that explains how to listen to them.
+- one `.ogg` audio track per side that spoke, blue and red;
+- a `LISEZ-MOI.txt` (read me) that explains how to listen to them.
 
 In Tacview (Standard or higher):
 
@@ -337,7 +342,7 @@ The roles are given from the roles of the VEAF Discord.
    - « SITAC : enregistrer (garder la mémoire, magnétoscope, programmations, désactiver) » (record);
    - « SITAC : regarder la mémoire des deux dernières heures » (watch the memory);
    - « SITAC : administrer les enregistrements (exporter, importer, supprimer) » (administer the recordings);
-   - « Replays : voir tous les vols et télécharger les fichiers entiers » (see every flight).
+   - « Replays : voir tous les vols et télécharger les fichiers entiers (un membre ne voit que les siens) » (see every flight).
 4. Click **Ajouter** (add).
 
 For one person, the **Utilisateurs** (users) page gives the same roles by hand.

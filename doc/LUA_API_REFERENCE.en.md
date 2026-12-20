@@ -1561,45 +1561,19 @@ Add quadrilateral marker.
 
 ```lua
 veafEventHandler.EVENTS = {
-  [0] = "S_EVENT_INVALID",
-  [1] = "S_EVENT_SHOT",
-  [2] = "S_EVENT_HIT",
-  [3] = "S_EVENT_TAKEOFF",
-  [4] = "S_EVENT_LAND",
-  [5] = "S_EVENT_CRASH",
-  [6] = "S_EVENT_EJECTION",
-  [7] = "S_EVENT_REFUELING",
-  [8] = "S_EVENT_DEAD",
-  [9] = "S_EVENT_PILOT_DEAD",
-  [10] = "S_EVENT_BASE_CAPTURED",
-  [11] = "S_EVENT_MISSION_START",
-  [12] = "S_EVENT_MISSION_END",
-  [13] = "S_EVENT_TOOK_CONTROL",
-  [14] = "S_EVENT_REFUELING_STOP",
-  [15] = "S_EVENT_BIRTH",
-  [16] = "S_EVENT_HUMAN_FAILURE",
-  [17] = "S_EVENT_DETAILED_FAILURE",
-  [18] = "S_EVENT_ENGINE_STARTUP",
-  [19] = "S_EVENT_ENGINE_SHUTDOWN",
-  [20] = "S_EVENT_PLAYER_ENTER_UNIT",
-  [21] = "S_EVENT_PLAYER_LEAVE_UNIT",
-  [22] = "S_EVENT_PLAYER_COMMENT",
-  [23] = "S_EVENT_SHOOTING_START",
-  [24] = "S_EVENT_SHOOTING_END",
-  [25] = "S_EVENT_MARK_ADDED",
-  [26] = "S_EVENT_MARK_CHANGE",
-  [27] = "S_EVENT_MARK_REMOVED",
-  [28] = "S_EVENT_KILL",
-  [29] = "S_EVENT_SCORE",
-  [30] = "S_EVENT_UNIT_LOST",
-  [31] = "S_EVENT_LANDING_AFTER_EJECTION",
-  [32] = "S_EVENT_PARATROOPER_LENDING",
-  [33] = "S_EVENT_DISCARD_CHAIR_AFTER_EJECTION",
-  [34] = "S_EVENT_WEAPON_ADD",
-  [35] = "S_EVENT_TRIGGER_ZONE",
-  -- ... up to event 61
+  [0] = { name = "S_EVENT_INVALID", id = 0, enabled = false },
+  [1] = { name = "S_EVENT_SHOT", id = 1, enabled = true },
+  -- ...
+  [15] = { name = "S_EVENT_BIRTH", id = 15, enabled = true, delaycallback = true },
+  -- ...
+  [20] = { name = "S_EVENT_PLAYER_ENTER_UNIT", id = 20, enabled = true, delaycallback = true },
+  -- ...
+  [61] = { name = "S_EVENT_MAX", id = 61, enabled = false },
 }
 ```
+
+Each entry is a table: `name` (DCS event name), `id`, `enabled` (handling active) and, for BIRTH and PLAYER_ENTER_UNIT, `delaycallback = true`.
+Events run from 0 (`S_EVENT_INVALID`) to 61 (`S_EVENT_MAX`); only these two are disabled by default.
 
 ##### Callback Delay
 
@@ -1632,7 +1606,7 @@ end
 ```lua
 -- Listen to all events
 veafEventHandler.addCallback("myHandler", nil, function(event)
-  veaf.logger:info("Event: %s", event.type.name)
+  veaf.loggers.get("MYMODULE"):info("Event: %s", event.type.name)
 end)
 
 -- Listen to specific events
@@ -1640,7 +1614,7 @@ veafEventHandler.addCallback("birthHandler",
   {"S_EVENT_BIRTH", "S_EVENT_PLAYER_ENTER_UNIT"},
   function(event)
     if event.initiator then
-      veaf.logger:info("Unit spawned: %s", event.initiator.unitName)
+      veaf.loggers.get("MYMODULE"):info("Unit spawned: %s", event.initiator.unitName)
     end
   end
 )
@@ -1661,6 +1635,8 @@ Get complete unit information from DCS unit.
 
 **Returns:** `table` - Unit info table
 
+Returns `nil` if `unit` is nil or has no `getName`.
+
 **Unit Info Structure:**
 ```lua
 {
@@ -1672,7 +1648,7 @@ Get complete unit information from DCS unit.
   unitCoalition = coalition.side.BLUE,
   unitCategory = Unit.Category.AIRPLANE,
   unitPilotName = "Player Name",  -- if human
-  unitPilotUcid = "abc123...",    -- if human with SRS
+  unitPilotUcid = "abc123...",    -- if a human known to veafRemote
   unitLifePercent = 100.0
 }
 ```
@@ -1691,7 +1667,7 @@ Get unit information from unit name.
 ```lua
 local unitInfo = veafEventHandler.completeUnitFromName("Viper 1-1")
 if unitInfo then
-  veaf.logger:info("Unit %s is at %.0f%% health",
+  veaf.loggers.get("MYMODULE"):info("Unit %s is at %.0f%% health",
     unitInfo.unitName, unitInfo.unitLifePercent)
 end
 ```
@@ -1733,7 +1709,7 @@ Check if event processing is enabled.
 
 - `eventNameOrId` (string or number) - Event to check
 
-**Returns:** `boolean` - True if enabled
+**Returns:** `boolean` - True if enabled, `nil` if the event is unknown
 
 ##### `veafEventHandler.isEventDelayedCallback(eventNameOrId)`
 
@@ -1743,7 +1719,7 @@ Check if event uses delayed callback.
 
 - `eventNameOrId` (string or number) - Event to check
 
-**Returns:** `boolean` - True if delayed
+**Returns:** `boolean` - True if delayed, `nil` if the event is unknown or not delayed
 
 **Description:** Some events like BIRTH need delayed callbacks to allow DCS to fully initialize objects.
 
@@ -1761,21 +1737,22 @@ Events passed to callbacks are enhanced with additional fields:
 
 ```lua
 {
-  -- Original DCS event fields
-  id = number,                    -- DCS event ID
+  -- DCS event fields passed through unchanged
   time = number,                  -- Mission time
-  initiator = DCS_Unit,           -- Unit that triggered event
-  target = DCS_Unit,              -- Target unit (if applicable)
   weapon = DCS_Weapon,            -- Weapon object (if applicable)
-  place = DCS_Airbase,            -- Airbase (for takeoff/land)
+  birthPlace = number,            -- DCS event.subPlace (for BIRTH)
+  dcsInitiator = DCS_Object,      -- Triggering DCS object, untransformed
+  dcsTarget = DCS_Object,         -- Target DCS object, untransformed
 
   -- VEAF enhancements
-  type = {                        -- Event type info
-    id = number,
+  type = {                        -- Entry of veafEventHandler.EVENTS
+    id = number,                  -- DCS event ID (no `id` field at the root)
     name = "S_EVENT_XXX",
-    definition = event_definition
+    enabled = boolean,
+    delaycallback = boolean       -- present for BIRTH and PLAYER_ENTER_UNIT
   },
-  idx = number,                   -- Event index
+  place = table,                  -- Unit info from event.place (same structure as initiator)
+  idx = number,                   -- Marker ID (for marker events)
   coordinates = vec3,             -- Event position
   text = string,                  -- Marker text (for marker events)
   coalition = coalition,          -- Coalition ID
@@ -1791,7 +1768,7 @@ Events passed to callbacks are enhanced with additional fields:
     unitCoalition = coalition,
     unitCategory = category,
     unitPilotName = string,       -- if human
-    unitPilotUcid = string,       -- if human
+    unitPilotUcid = string,       -- if a human known to veafRemote
     unitLifePercent = number
   },
 
@@ -1842,7 +1819,7 @@ veafEventHandler.addCallback("killTracker", {"S_EVENT_KILL"}, function(event)
       string.format("Kill confirmed! Total: %d", playerKills[playerName]),
       10, false)
 
-    veaf.logger:info("%s killed %s (total kills: %d)",
+    veaf.loggers.get("MYMODULE"):info("%s killed %s (total kills: %d)",
       playerName, targetName, playerKills[playerName])
   end
 end)
@@ -1895,7 +1872,7 @@ local handlerId = veafMarkers.registerEventHandler(
     local text = event.text or ""
     if text:match("^_spawn") then
       -- Handle spawn command
-      veaf.logger:info("Spawn marker at %s", veaf.vecToString(pos))
+      veaf.loggers.get("MYMODULE"):info("Spawn marker at %s", veaf.vecToString(pos))
     end
   end
 )
@@ -1924,7 +1901,8 @@ Marker events received by handlers contain:
 
 ```lua
 {
-  id = number,              -- Marker ID
+  id = number,              -- DCS event ID (S_EVENT_MARK_*)
+  idx = number,             -- Marker ID
   time = number,            -- Mission time
   initiator = DCS_Unit,     -- Unit that created marker (if applicable)
   coalition = coalition,    -- Coalition (-1 for all, 0=neutral, 1=red, 2=blue)
@@ -1948,11 +1926,12 @@ veafCommands.registerCommandHandler(function(pos, event, bypass, fromMarker, gro
   end
   -- handle the command...
   return true   -- consumed
-end, veafCommands.PRIORITY_SPAWN)
+end, veafCommands.PRIORITY_SPAWN, veafCommands.SECURITY_HANDLED, "_mycommand")
 ```
 
 All handlers are called in priority order until one returns `true`.
-The central dispatcher (`veafCommands.dispatchMarker`) handles the mark removal automatically.
+The third argument (security level) is mandatory: without it, the registration fails on an `assert`.
+The central marker handler, set up by `veafCommands.initialize()`, removes the marker when `veafCommands.dispatchMarker` returns `true`.
 
 **Security Pattern:**
 
@@ -1963,7 +1942,7 @@ veafMarkers.registerEventHandler(veafMarkers.MarkerAdd, function(pos, event)
   if event.coalition == coalition.side.BLUE then
     processCommand(pos, event.text)
   else
-    veaf.logger:warn("Unauthorized marker from coalition %d", event.coalition)
+    veaf.loggers.get("MYMODULE"):warn("Unauthorized marker from coalition %d", event.coalition)
   end
 end)
 ```
@@ -1975,7 +1954,7 @@ Remove markers after processing:
 veafMarkers.registerEventHandler(veafMarkers.MarkerChange, function(pos, event)
   if processMarkerCommand(pos, event.text) then
     -- Remove marker after successful processing
-    trigger.action.removeMark(event.id)
+    trigger.action.removeMark(event.idx)
   end
 end)
 ```
@@ -1999,6 +1978,7 @@ veafCommands.PRIORITY_NAMEDPOINTS  = 30
 veafCommands.PRIORITY_CASMISSION   = 40
 veafCommands.PRIORITY_SECURITY     = 50
 veafCommands.PRIORITY_MOVE         = 60
+veafCommands.PRIORITY_GROUNDAI     = 62
 veafCommands.PRIORITY_RADIO        = 70
 veafCommands.PRIORITY_REMOTE       = 80
 ```
@@ -2009,10 +1989,14 @@ veafCommands.PRIORITY_REMOTE       = 80
 
 Register a command handler function. Handlers are called in ascending priority order.
 
+**Full signature:** `veafCommands.registerCommandHandler(fn, priority, security, keyphrase)`
+
 **Parameters:**
 
 - `fn` (function) - Handler with signature `(pos, event, bypass, fromMarker, groups, route) → boolean`
 - `priority` (number) - Execution order (lower = earlier); use the `PRIORITY_*` constants
+- `security` (string) - **Mandatory.** `veafCommands.SECURITY_HANDLED` (the handler checks for itself) or a key of `veafCommands.SECURITY_CHECKS`: `"ADMIN"`, `"SENIOR_PILOT"`, `"KNOWN_PILOT"`, `"OPEN"`. Without a valid level, an `assert` refuses the registration.
+- `keyphrase` (string, optional but advised) - Marker text the handler answers to (`"_move"`…); the dispatcher skips the handler for any other text, before any security check
 
 ##### `veafCommands.execute(pos, text, coalition, groups, route)`
 
@@ -2030,7 +2014,9 @@ Execute a command from the interpreter path (unit names). The coalition is used 
 
 ##### `veafCommands.dispatchMarker(eventPos, event)`
 
-Handle a marker change event. Inverts coalition (marker events report the placer's side, not the target's), calls all registered handlers in priority order, and removes the mark on success.
+Handle a marker change event.
+Applies the mission's policy first (`veafCommands.markerPolicy`), then tries the handlers in priority order: a handler is called only if the text contains its keyphrase and security allows it.
+Returns `true` if a handler consumed the event; the central handler set up by `veafCommands.initialize()` then removes the marker.
 
 **Parameters:**
 
@@ -2048,8 +2034,8 @@ Handle a marker change event. Inverts coalition (marker events report the placer
 #### Constants
 
 ```lua
-veafInterpreter.Starter = "#veafInterpreter[\""  -- Unit name command prefix
-veafInterpreter.Trailer = "\"]"                   -- Unit name command suffix
+veafInterpreter.Starter = '#veafInterpreter%["'  -- Lua pattern of the command prefix in the unit name
+veafInterpreter.Trailer = '"%]'                   -- Lua pattern of the command suffix
 veafInterpreter.DelayForStartup = 1              -- Startup delay (seconds)
 ```
 
@@ -2067,9 +2053,9 @@ Extract command from text string.
 
 **Example:**
 ```lua
-local unitName = "#veafInterpreter[\"_spawn, name F-16C, group 2\"]"
+local unitName = "#veafInterpreter[\"_spawn group, name sa6\"]"
 local command = veafInterpreter.interpret(unitName)
--- Result: "_spawn, name F-16C, group 2"
+-- Result: "_spawn group, name sa6"
 ```
 
 ##### `veafInterpreter.execute(command, position, coalition, route, spawnedGroups)`
@@ -2091,9 +2077,9 @@ Execute VEAF command. Delegates to `veafCommands.execute()` — all registered h
 **Example:**
 ```lua
 local pos = {x=1000, y=50, z=2000}
-local success = veafInterpreter.execute("_spawn, name F-16C, group 2", pos, coalition.side.BLUE)
+local success = veafInterpreter.execute("_spawn group, name sa6", pos, coalition.side.BLUE)
 if success then
-  veaf.logger:info("Command executed successfully")
+  veaf.loggers.get("MYMODULE"):info("Command executed successfully")
 end
 ```
 
@@ -2101,10 +2087,13 @@ end
 
 Execute command from unit's position.
 
+**Full signature:** `veafInterpreter.executeCommandOnUnit(unitName, command, missionUnit)`
+
 **Parameters:**
 
 - `unitName` (string) - Unit or static name
 - `command` (string) - Command to execute
+- `missionUnit` (table, optional) - The unit's `mist.DBs.units` record, used when the world does not return it (a late-activated unit, for instance)
 
 **Returns:** None
 
@@ -2112,14 +2101,15 @@ Execute command from unit's position.
 
 - Finds unit or static object by name
 - Executes command at unit's position
-- Destroys unit/static after successful execution
+- After a successful execution, destroys **the whole group** of the unit, or the static
+- With no unit or static in the world, executes the command at the `missionUnit` position, without destroying anything
 - Useful for pre-placed trigger units
 
 **Example:**
 ```lua
--- In mission editor, create unit named: "#veafInterpreter[\"_spawn, name SA-6\"]"
+-- In mission editor, create unit named: "#veafInterpreter[\"_spawn group, name sa6\"]"
 -- Or execute via script:
-veafInterpreter.executeCommandOnUnit("TriggerUnit1", "_spawn, name SA-6")
+veafInterpreter.executeCommandOnUnit("TriggerUnit1", "_spawn group, name sa6")
 ```
 
 ##### `veafInterpreter.initialize()`
@@ -2141,18 +2131,18 @@ Initialize interpreter module.
    ↓
 2. veafInterpreter.interpret() extracts command
    ↓
-3. Check veafShortcuts for shorthand
+3. veafCommands tries the registered handlers by priority:
+   - veafShortcuts (10, shorthand aliases)
+   - veafSpawn (20, spawn commands)
+   - veafNamedPoints (30, named locations)
+   - veafCasMission (40, CAS missions)
+   - veafSecurity (50, security commands)
+   - veafMove (60, movement)
+   - veafGroundAI (62, ground AI)
+   - veafRadio (70, radio/comms)
+   - veafRemote (80, remote API)
    ↓
-4. Try module-specific handlers in order:
-   - veafSpawn (spawn commands)
-   - veafNamedPoints (named locations)
-   - veafCasMission (CAS missions)
-   - veafSecurity (security commands)
-   - veafMove (movement)
-   - veafRadio (radio/comms)
-   - veafRemote (remote API)
-   ↓
-5. Return success/failure
+4. Return success/failure
 ```
 
 #### Unit Name Command Pattern
@@ -2160,18 +2150,18 @@ Initialize interpreter module.
 **Mission Editor Usage:**
 1. Create unit (any type, even static)
 2. Name unit: `#veafInterpreter["COMMAND HERE"]`
-3. Unit will execute command on mission start and self-destruct
+3. The unit will execute the command on mission start, then its group is destroyed
 
 **Example Use Cases:**
 ```lua
 -- Spawn CAP on mission start
-Unit name: #veafInterpreter["_spawn, name CAP-2, alt 25000, hdg 090, speed 450"]
+Unit name: #veafInterpreter["_spawn cap, name CAP-2, alt 25000, hdg 090, speed 450"]
 
 -- Create CAS target area
 Unit name: #veafInterpreter["_cas, size 5, defense 3, armor 2"]
 
 -- Spawn convoy on road
-Unit name: #veafInterpreter["_spawn, convoy, name convoy1, dest marker1, speed 50"]
+Unit name: #veafInterpreter["_spawn convoy, dest marker1, speed 50"]
 ```
 
 ---
@@ -2192,17 +2182,17 @@ Parse marker text for spawn parameters. Defined in `veafSpawnParser.lua`, availa
 
 - `text` (string) - Marker text to parse
 
-**Returns:** `table` — options table with parsed key/value pairs
+**Returns:** `table` — options table with parsed key/value pairs, or `nil` if the text is not a command of this module
 
 ##### `veafSpawn.convertLaserToFreq(laser)`
 
-Convert a laser code to a TACAN/radio frequency string.
+Convert a laser code to the frequency of the JTAC radio that announces it.
 
 **Parameters:**
 
-- `laser` (number) - Laser code (1111–1788)
+- `laser` (number) - Laser code (1111–1688, each of the last three digits from 1 to 8)
 
-**Returns:** `string` — frequency label, or nil if not found
+**Returns:** `string` — Frequency in MHz, or nil if the code cannot be dialed
 
 ---
 
@@ -2239,26 +2229,29 @@ veafSpawn.AFAC.maximumAmount = 8   -- max simultaneous AFACs
 
 Execute spawn command from marker or script.
 
+**Full signature:** `veafSpawn.executeCommand(eventPos, eventText, coalition, markId, bypassSecurity, spawnedGroups, repeatCount, repeatDelay, route, allowStartDelay, requesterCoalition, scripted)`
+
 **Parameters:**
 
 - `eventPos` (vec3) - Spawn position
 - `eventText` (string) - Command text
-- `coalition` (coalition, optional) - Coalition
-- `markId` (number, optional) - Marker ID to remove
-- `bypassSecurity` (boolean, optional) - Skip security check
+- `coalition` (coalition, optional) - Spawn side when the text sets neither `side` nor `country`
+- `markId` (number, optional) - Marker ID; the security check reads the level of the marker's author from it (nothing removes the marker)
+- `bypassSecurity` (boolean, optional) - Skip the central security check (password or pilot level)
 - `spawnedGroups` (table, optional) - Receive spawned group names
-- `repeatCount` (number, optional) - Number of repetitions
+- `repeatCount` (number, optional) - Number of extra spawns: the command spawns `repeatCount + 1` times
 - `repeatDelay` (number, optional) - Delay between spawns (seconds)
 - `route` (table, optional) - Route for spawned groups
 - `allowStartDelay` (boolean, optional) - Allow delayed start
 - `requesterCoalition` (coalition, optional) - Requester coalition
+- `scripted` (boolean, optional) - Call from a script (a combat zone, for instance): no message to the players, and no check or charge against the campaign's spawn budget (`veafSpawn.spawnGate`, `veafSpawn.spawnPaid`)
 
-**Returns:** `boolean` - Success flag
+**Returns:** `boolean|nil` - `false` if the text is not a spawn command or holds an unknown parameter, `nil` if security or the campaign's spawn budget refuses it, `true` otherwise
 
 **Example:**
 ```lua
 local pos = {x=1000, y=0, z=2000}
-veafSpawn.executeCommand(pos, "_spawn, name F-16C, group 2, hdg 270", coalition.side.BLUE)
+veafSpawn.executeCommand(pos, "_spawn group, name sa6, hdg 270, multiplier 2", coalition.side.RED, nil, true)
 ```
 
 ##### `veafSpawn.markTextAnalysis(text)`
@@ -2269,71 +2262,95 @@ Parse marker text for spawn parameters.
 
 - `text` (string) - Marker text
 
-**Returns:** `table` - Parsed options
+**Returns:** `table` - Parsed options, or `nil` if the text is not a spawn command
 
-**Returned Table Fields:**
+The table is built by `veaf.parseMarkerText(text, veafSpawn.MarkerSpec)`, from `veafSpawn.CommandDescriptors` (the command) and `veafSpawn.ParameterRules` (the parameters), in `veafSpawnParser.lua`.
+
+**Recognised command → field set to `true`:**
+```lua
+-- "_spawn unit"           → unit            "_spawn group"          → group
+-- "_spawn afac"           → afac            "_spawn cap"            → cap
+-- "_spawn awacs"          → awacs           "_spawn escort"         → escort
+-- "_spawn farp"           → farp            "_spawn fob"            → fob
+-- "_spawn beacon"         → beacon          "_spawn convoy"         → convoy
+-- "_spawn infantrygroup"  → infantryGroup   "_spawn armorgroup"     → armoredPlatoon
+-- "_spawn samgroup"       → airDefenseBattery
+-- "_spawn longrangesam"   → airDefenseBattery + longRange
+-- "_spawn transportgroup" → transportCompany
+-- "_spawn combatgroup"    → fullCombatGroup
+-- "_spawn smoke"          → smoke           "_spawn flare"          → flare
+-- "_spawn signal"         → signal          "_spawn cargo"          → cargo
+-- "_spawn logistic"       → logistic        "_spawn bomb"           → bomb
+-- "_spawn jtac"           → unit, role = "jtac"
+-- "_spawn tacan"          → unit, role = "tacan"
+-- "_destroy" → destroy    "_teleport" → teleport
+-- "_drawing add|erase|square|circle" → addDrawing | eraseDrawing | drawSquare | drawCircle
+-- "_mm flagon|flagoff|getflag|run"   → mmFlagOn | mmFlagOff | mmGetFlag | mmRun
+```
+
+**Marker keyword → table field:**
 ```lua
 {
-  name = string,           -- Unit/group name
-  unitName = string,       -- Specific unit name
-  groupName = string,      -- Override group name
-  alias = string,          -- Name alias
-  group = number,          -- Group count
-  country = string,        -- Country name
-  alt = number,            -- Altitude (feet)
-  altitude = number,       -- Altitude (feet)
-  hdg = number,            -- Heading (degrees)
-  heading = number,        -- Heading (degrees)
-  speed = number,          -- Speed (knots)
-  dist = number,           -- Distance
-  spacing = number,        -- Unit spacing (meters)
-  side = coalition,        -- Coalition
-  defense = number,        -- Defense level (0-5)
-  armor = number,          -- Armor level (0-5)
-  size = number,           -- Size (0-5)
-  shells = number,         -- Shell count
-  power = number,          -- Explosion power
-  radius = number,         -- Dispersion radius
-  color = string,          -- Smoke color
-  smoke = boolean,         -- Add smoke
-  type = string,           -- Type specification
-  skill = string,          -- Skill level
-  password = string,       -- Security password
-  silent = boolean,        -- Suppress messages
-
-  -- Specific spawn types
-  convoy = boolean,
-  dest = vec3,             -- Destination
-  patrol = boolean,
-  offroad = boolean,
-
-  -- Air units
-  cap = boolean,           -- CAP mission
-  capRadius = number,      -- CAP radius
-  afac = boolean,          -- AFAC unit
-  immortal = boolean,      -- Invulnerable
-
-  -- Effects
-  bomb = boolean,
-  smoke = boolean,
-  flare = boolean,
-  illumination = boolean,
-
-  -- FARP/FOB
-  farp = boolean,
-  fob = boolean,
-  farptype = string,
-  fobtype = string,
-
-  -- Advanced
-  code = number,           -- Laser/TACAN code
-  freq = number,           -- Frequency
-  mod = string,            -- Modulation
-  role = string,           -- Unit role
-  static = boolean,        -- Spawn as static
-  hidden = boolean         -- Hide from MFD
+  name = string,            -- name (for "_spawn cargo": cargoType)
+  unitName = string,        -- unitname
+  czName = string,          -- czname
+  destination = string,     -- destination, dest (the first one; all of them in itinerary)
+  itinerary = table,        -- destination, dest repeated
+  task = string,            -- task
+  convoy = boolean,         -- isconvoy
+  patrol = boolean,         -- patrol
+  offroad = boolean,        -- offroad
+  skynet = boolean|string,  -- skynet
+  forceEwr = boolean,       -- ewr
+  pointDefense = boolean|string, -- pointdefense
+  AlarmState = number,      -- alarm (0, 1 or 2; default 2)
+  radius = number,          -- radius
+  spacing = number,         -- spacing
+  multiplier = number,      -- multiplier (default 1)
+  altitude = number,        -- alt (default 0)
+  altitudedelta = number,   -- altdelta (default 0)
+  speed = number,           -- speed
+  capradius = number,       -- capradius
+  shells = number,          -- shells (default 1)
+  heading = number,         -- hdg, heading (default 0)
+  country = string,         -- country (uppercased)
+  side = number,            -- side (blue or red)
+  password = string,        -- password
+  power = number,           -- power (default 100)
+  laserCode = number,       -- laser (also sets freq)
+  freq = string,            -- freq
+  mod = string,             -- mod
+  tacanBand = string,       -- band
+  tacanCode = string,       -- code
+  tacanChannel = number,    -- channel
+  drawArrow = boolean,      -- arrow
+  drawFillColor = string,   -- fill
+  drawColor = string,       -- color
+  colorName = string,       -- color (lowercased)
+  smokeColor = number,      -- color (trigger.smokeColor.*)
+  skill = string,           -- skill
+  distance = number,        -- dist, distance
+  cargoWeightBias = number, -- weight ("_spawn cargo", from 0 to 6)
+  type = string,            -- type
+  noFarpMarkers = boolean,  -- nofarpmarkers ("_spawn farp")
+  cargoSmoke = boolean,     -- smoke ("_spawn cargo")
+  size = number,            -- size
+  defense = number,         -- defense
+  armor = number,           -- armor
+  repeatCount = number,     -- repeat
+  repeatDelay = number,     -- delay
+  forceStatic = boolean,    -- static
+  immortal = boolean,       -- immortal
+  delayedStart = number,    -- delayed (default 0)
+  showMFD = boolean,        -- showmfd (default false)
+  eplrs = boolean,          -- eplrs, datalink
+  escortTemplate = string,  -- escort ("_spawn awacs")
+  disperse = number,        -- disperse (default 15)
 }
 ```
+
+An unknown keyword is reported to the pilot.
+`name` is mandatory for `_spawn unit`, `_spawn group` and the `_mm` commands.
 
 #### Unit Spawning Functions
 
@@ -2341,64 +2358,70 @@ Parse marker text for spawn parameters.
 
 Spawn single unit.
 
+**Full signature:** `veafSpawn.spawnUnit(spawnPosition, radius, name, czName, country, alt, hdg, unitName, role, static, code, freq, mod, silent, hiddenOnMFD, job)`
+
 **Parameters:**
 
 - `spawnPosition` (vec3) - Spawn position
 - `radius` (number) - Dispersion radius (meters)
-- `name` (string) - Unit type name (DCS type or alias)
+- `name` (string) - Unit type name (DCS type or alias); an airplane is spawned only as a static (`static = true`), a helicopter normally
 - `czName` (string, optional) - Combat zone name
-- `country` (number, optional) - Country ID
-- `alt` (number, optional) - Altitude (feet)
+- `country` (string) - Country name (`"USA"`, `"RUSSIA"`…); a number fails, and without a country the unit is not created
+- `alt` (number) - Altitude in metres, `0` on the ground; mandatory (nil raises an error); a helicopter starts on the ground and uses it for its job
 - `hdg` (number, optional) - Heading (degrees)
-- `unitName` (string, optional) - Override unit name
-- `role` (string, optional) - Unit role
+- `unitName` (string, optional) - Override unit name (replaced by the role's name for a JTAC or a TACAN)
+- `role` (string, optional) - `"jtac"` (lases with `code`) or `"tacan"` (TACAN beacon)
 - `static` (boolean, optional) - Spawn as static object
-- `code` (number, optional) - Laser/TACAN code
-- `freq` (number, optional) - Radio frequency
-- `mod` (string, optional) - Radio modulation
+- `code` (number|string, optional) - Laser code for a JTAC; callsign for a TACAN
+- `freq` (string|number, optional) - JTAC radio frequency (MHz); TACAN channel for a TACAN
+- `mod` (string, optional) - JTAC radio modulation (`"am"`, `"fm"`); TACAN band (`"X"`, `"Y"`) for a TACAN
 - `silent` (boolean, optional) - Suppress messages
 - `hiddenOnMFD` (boolean, optional) - Hide from MFD
+- `job` (table, optional) - Helicopter only: what it does once spawned, `{ task, destination, altitude, speed }`
 
-**Returns:** `table` - Spawned group info
+**Returns:** `string|nil` - Name of the spawned group, or nil on failure
 
 **Example:**
 ```lua
--- Spawn F-16C at position
+-- Spawn a T-90 tank at position
 local pos = {x=1000, y=0, z=2000}
-veafSpawn.spawnUnit(pos, 50, "F-16C", nil, nil, 5000, 270)
+veafSpawn.spawnUnit(pos, 50, "T-90", nil, "RUSSIA", 0, 270)
 
--- Spawn JTAC with laser code
-veafSpawn.spawnUnit(pos, 0, "JTAC", nil, nil, nil, nil, "JTAC-1", "forward_observer", false, 1688)
+-- Spawn a JTAC lasing on code 1688
+veafSpawn.spawnUnit(pos, 0, "LUV HMMWV Jeep", nil, "USA", 0, 0, nil, "jtac", false, 1688, veafSpawn.convertLaserToFreq(1688), "fm")
 
--- Spawn tanker with TACAN
-veafSpawn.spawnUnit(pos, 100, "KC-135", nil, nil, 25000, 270, "Texaco", nil, false, 61, 251.0, "AM")
+-- Spawn a TACAN beacon on channel 61Y, callsign TKR
+veafSpawn.spawnUnit(pos, 0, "TACAN_beacon", nil, "USA", 0, 0, nil, "tacan", false, "TKR", 61, "Y")
 ```
 
 ##### `veafSpawn.spawnGroup(spawnSpot, radius, name, czName, country, alt, hdg, spacing, groupName, silent, hasDest, hiddenOnMFD)`
 
 Spawn predefined group.
 
+**Full signature:** `veafSpawn.spawnGroup(spawnSpot, radius, name, czName, country, alt, hdg, spacing, groupName, silent, hasDest, hiddenOnMFD, job)`
+
 **Parameters:**
 
 - `spawnSpot` (vec3) - Spawn position
 - `radius` (number) - Dispersion radius
-- `name` (string) - Group template name
+- `name` (string) - Group alias from the VEAF units catalogue (`veaf-units.yaml`), `"sa6"` for instance
 - `czName` (string, optional) - Combat zone
-- `country` (number, optional) - Country
-- `alt` (number, optional) - Altitude
+- `country` (string) - Country name (`"USA"`, `"RUSSIA"`…); without it, nothing is spawned
+- `alt` (number) - Altitude in metres, `0` on the ground; mandatory (nil raises an error)
 - `hdg` (number, optional) - Heading
 - `spacing` (number, optional) - Unit spacing
 - `groupName` (string, optional) - Override group name
 - `silent` (boolean, optional) - Suppress messages
 - `hasDest` (vec3, optional) - Destination for movement
 - `hiddenOnMFD` (boolean, optional) - Hide from MFD
+- `job` (table, optional) - Helicopter groups only: what the group does once spawned, `{ task, destination, altitude, speed }`
 
-**Returns:** `table` - Group info
+**Returns:** `string|nil` - Name of the spawned group, or nil on failure
 
 **Example:**
 ```lua
--- Spawn armor platoon from template
-veafSpawn.spawnGroup(pos, 100, "Soviet Armor Platoon", nil, nil, nil, 180, 50)
+-- Spawn an SA-6 site from the catalogue
+veafSpawn.spawnGroup(pos, 100, "sa6", nil, "RUSSIA", 0, 180, 50)
 ```
 
 #### Ground Force Spawning
@@ -2412,45 +2435,48 @@ Spawn infantry group with parameters.
 - `spawnSpot` (vec3) - Spawn position
 - `radius` (number) - Dispersion radius
 - `czName` (string, optional) - Combat zone
-- `country` (number, optional) - Country
+- `country` (string) - Country name (`"USA"`, `"RUSSIA"`…); without it, nothing is spawned
 - `side` (coalition) - Coalition
 - `heading` (number, optional) - Formation heading
 - `spacing` (number) - Unit spacing (meters)
 - `defense` (number) - Defense level 0-5
 - `armor` (number) - Armor level 0-5
-- `size` (number) - Size 0-5 (affects unit count)
+- `size` (number) - Approximate number of soldiers (drawn between 80 % and 120 % of it), plus one vehicle
 - `silent` (boolean, optional) - Suppress messages
 - `hiddenOnMFD` (boolean, optional) - Hide from MFD
 
-**Returns:** `table` - Group info
+**Returns:** `string|nil` - Name of the spawned group, or nil on failure
 
 **Example:**
 ```lua
--- Spawn small infantry squad
-veafSpawn.spawnInfantryGroup(pos, 50, nil, nil, coalition.side.RED, 0, 10, 0, 0, 1, false)
+-- Spawn an infantry section of about eight soldiers
+veafSpawn.spawnInfantryGroup(pos, 50, nil, "RUSSIA", coalition.side.RED, 0, 10, 0, 0, 8, false)
 ```
 
 ##### `veafSpawn.spawnArmoredPlatoon(spawnSpot, radius, czName, country, side, heading, spacing, defense, armor, size, silent, hasDest, hiddenOnMFD)`
 
 Spawn armored platoon.
 
-**Parameters:** Same as infantry + `hasDest` for movement
+**Parameters:** Same as infantry + `hasDest` for movement; here `size` is the approximate number of vehicles
 
-**Returns:** `table` - Group info
+**Returns:** `string|nil` - Name of the spawned group, or nil on failure
 
 **Example:**
 ```lua
 -- Spawn medium tank platoon
-veafSpawn.spawnArmoredPlatoon(pos, 100, nil, nil, coalition.side.BLUE, 90, 50, 2, 3, 3, false)
+veafSpawn.spawnArmoredPlatoon(pos, 100, nil, "USA", coalition.side.BLUE, 90, 50, 2, 3, 3, false)
 ```
 
 ##### `veafSpawn.spawnAirDefenseBattery(spawnSpot, radius, czName, country, side, heading, spacing, defense, silent, hasDest, hiddenOnMFD)`
 
 Spawn SAM/AAA battery.
 
-**Parameters:** Similar to armor platoon
+**Full signature:** `veafSpawn.spawnAirDefenseBattery(spawnSpot, radius, czName, country, side, heading, spacing, defense, silent, hasDest, hiddenOnMFD, longRange)`
 
-**Returns:** `table` - Group info
+**Parameters:** Similar to armor platoon, plus `longRange` (boolean, optional): a long-range battery (`_spawn longrangesam`) instead of one drawn from `defense`.
+Without `country`, the battery takes the country of `side`.
+
+**Returns:** `string|nil` - Name of the spawned group, or nil on failure
 
 **Example:**
 ```lua
@@ -2460,15 +2486,15 @@ veafSpawn.spawnAirDefenseBattery(pos, 200, nil, nil, coalition.side.RED, 0, 75, 
 
 ##### `veafSpawn.spawnTransportCompany(spawnSpot, radius, czName, country, side, heading, spacing, defense, size, silent, hasDest, hiddenOnMFD)`
 
-Spawn transport company (trucks).
+Spawn transport company (trucks, with mobile air defence drawn from `defense`).
 
-**Returns:** `table` - Group info
+**Returns:** `string|nil` - Name of the spawned group, or nil on failure
 
 ##### `veafSpawn.spawnFullCombatGroup(spawnSpot, radius, czName, country, side, heading, spacing, defense, armor, size, silent, hiddenOnMFD)`
 
-Spawn combined arms group (infantry + armor + transport).
+Spawn one combined arms group: the units of an infantry section, an armored platoon and a transport company, in a single DCS group.
 
-**Returns:** `table` - Multiple group info
+**Returns:** `string|nil` - Name of the spawned group, or nil on failure
 
 #### Convoy System
 
@@ -2476,53 +2502,57 @@ Spawn combined arms group (infantry + armor + transport).
 
 Spawn vehicle convoy with waypoints.
 
+**Full signature:** `veafSpawn.spawnConvoy(spawnSpot, name, czName, radius, country, side, heading, spacing, speed, patrol, offroad, destination, defense, size, armor, silent, hiddenOnMFD, itinerary, armorTypes)`
+
 **Parameters:**
 
 - `spawnSpot` (vec3) - Starting position
 - `name` (string) - Convoy name
 - `czName` (string, optional) - Combat zone
 - `radius` (number) - Dispersion
-- `country` (number, optional) - Country
+- `country` (string) - Country name (`"USA"`, `"RUSSIA"`…); without it, nothing is spawned
 - `side` (coalition) - Coalition
 - `heading` (number, optional) - Initial heading
 - `spacing` (number) - Vehicle spacing
 - `speed` (number) - Speed (km/h)
 - `patrol` (boolean) - Patrol mode (return to start)
 - `offroad` (boolean) - Allow offroad movement
-- `destination` (vec3) - Destination position
+- `destination` (string) - Name of a named point (`veafNamedPoints`) or a coordinate string (MGRS, lat/long); a vec3 raises an error
 - `defense` (number) - Defense level 0-5
-- `size` (number) - Size 0-5
+- `size` (number) - Number of trucks
 - `armor` (number) - Armor level 0-5
 - `silent` (boolean, optional) - Suppress messages
 - `hiddenOnMFD` (boolean, optional) - Hide from MFD
+- `itinerary` (table, optional) - Ordered list of destinations (same form as `destination`) to follow; defaults to `{ destination }`
+- `armorTypes` (table, optional) - Exact list of armoured vehicle types to bring, instead of the platoon drawn from `armor`
 
-**Returns:** `table` - Convoy info
+**Returns:** `string|false` - Name of the convoy group, or false on failure (no destination, or an unknown one)
 
 **Example:**
 ```lua
 local start = {x=1000, y=0, z=2000}
-local dest = {x=5000, y=0, z=6000}
-veafSpawn.spawnConvoy(start, "Convoy1", nil, 50, nil, coalition.side.RED,
-  nil, 25, 40, false, false, dest, 2, 3, 2, false)
+-- "MY POINT" is a point known to veafNamedPoints
+veafSpawn.spawnConvoy(start, "Convoy1", nil, 50, "RUSSIA", coalition.side.RED,
+  nil, 25, 40, false, false, "MY POINT", 2, 3, 2, false)
 ```
 
 ##### Convoy Control Functions
 
 **`veafSpawn.stopClosestConvoy(unitName)`**
 
-Stop nearest convoy to unit.
+Stop the nearest convoy to the unit where it stands.
 
 **`veafSpawn.moveClosestConvoy(unitName)`**
 
-Resume nearest convoy movement.
+Resume the nearest convoy's route after a stop.
 
 **`veafSpawn.markClosestConvoyWithSmoke(unitName)`**
 
-Mark nearest convoy with smoke.
+Mark the nearest convoy with white smoke.
 
 **`veafSpawn.markClosestConvoyRouteWithSmoke(unitName)`**
 
-Mark convoy route with smoke markers.
+Mark the nearest convoy's route with smoke: green on its starting point, red on the point where it joins the road.
 
 **`veafSpawn.infoOnAllConvoys(unitName)`**
 
@@ -2531,6 +2561,10 @@ Display info on all active convoys.
 **`veafSpawn.cleanupAllConvoys()`**
 
 Destroy all active convoys.
+
+**`veafSpawn.advanceClosestConvoy(unitName)`** and **`veafSpawn.holdClosestConvoy(unitName)`**
+
+Send the nearest convoy on to the next point of its itinerary, or have it wait at the next point.
 
 #### Aircraft Spawning
 
@@ -2541,20 +2575,20 @@ Spawn CAP flight with patrol orbit.
 **Parameters:**
 
 - `spawnSpot` (vec3) - Spawn position
-- `radius` (number) - Dispersion
-- `name` (string) - Aircraft type
-- `country` (number, optional) - Country
-- `altitude` (number) - Patrol altitude (feet)
-- `altitudeDelta` (number, optional) - Altitude randomization
+- `radius` (number) - Dispersion in metres (default 5000)
+- `name` (string) - Lua pattern searched in the names of the mission's `veafSpawn-` template groups (own side first); one match is picked at random
+- `country` (string) - Country name (`"USA"`, `"RUSSIA"`…); without it, nothing is spawned
+- `altitude` (number) - Patrol altitude (feet, default 27000)
+- `altitudeDelta` (number, optional) - Altitude randomization (feet, default 2000)
 - `hdg` (number) - Orbit heading
 - `distance` (number) - Length of the race-track leg (nautical miles, 20 by default)
-- `speed` (number) - Speed (knots)
+- `speed` (number) - Indicated airspeed (knots)
 - `capRadius` (number) - Radius of the defended zone, centred on the middle of the leg (nautical miles, 60 by default)
 - `skill` (string) - Skill level
 - `silent` (boolean, optional) - Suppress messages
 - `hiddenOnMFD` (boolean, optional) - Hide from MFD
 
-**Returns:** `table` - CAP flight info
+**Returns:** `string|nil` - Name of the spawned CAP group, or nil on failure
 
 **Description:**
 
@@ -2564,10 +2598,10 @@ Spawn CAP flight with patrol orbit.
 
 **Example:**
 ```lua
--- Spawn F-15C CAP
+-- Spawn a CAP from a "veafSpawn-F-15C..." template group of the mission
 local pos = {x=0, y=0, z=0}
-veafSpawn.spawnCombatAirPatrol(pos, 100, "F-15C", nil, 25000, 2000,
-  90, 50000, 450, 20000, "Good", false)
+veafSpawn.spawnCombatAirPatrol(pos, 5000, "F-15C", "USA", 25000, 2000,
+  90, 20, 450, 60, "Good", false)
 ```
 
 ##### `veafSpawn.spawnAFAC(spawnSpot, name, country, altitude, speed, hdg, frequency, mod, code, immortal, silent, hiddenOnMFD)`
@@ -2577,24 +2611,24 @@ Spawn Airborne Forward Air Controller (AFAC).
 **Parameters:**
 
 - `spawnSpot` (vec3) - Spawn position
-- `name` (string) - Aircraft type
-- `country` (number, optional) - Country
-- `altitude` (number) - Orbit altitude (feet)
-- `speed` (number) - Speed (knots)
+- `name` (string) - Lua pattern searched in the mission's `veafSpawn-` template groups, as for the CAP (`"mq-9"` by marker)
+- `country` (string) - Country name (`"USA"`, `"RUSSIA"`…); without it, nothing is spawned
+- `altitude` (number) - Orbit altitude (feet); 8000 or less becomes 15000
+- `speed` (number) - Speed (knots, default 150)
 - `hdg` (number) - Orbit heading
-- `frequency` (number) - Radio frequency (MHz)
-- `mod` (string) - "AM" or "FM"
+- `frequency` (number|string) - Frequency (MHz) announced for the JTAC by CTLD; the aircraft's own radio is set by the script
+- `mod` (string) - `"AM"` or `"FM"` (any case; mandatory)
 - `code` (number) - Laser code (e.g., 1688)
 - `immortal` (boolean) - Invulnerable flag
 - `silent` (boolean, optional) - Suppress messages
 - `hiddenOnMFD` (boolean, optional) - Hide from MFD
 
-**Returns:** `table` - AFAC info
+**Returns:** `string|nil|false` - Name of the spawned AFAC group, or nil/false on failure
 
 **Example:**
 ```lua
--- Spawn A-10C AFAC
-veafSpawn.spawnAFAC(pos, "A-10C", nil, 15000, 250, 0, 133.0, "AM", 1688, true, false)
+-- Spawn an MQ-9 AFAC from a "veafSpawn-...mq-9..." template group
+veafSpawn.spawnAFAC(pos, "mq-9", "USA", 15000, 150, 0, veafSpawn.convertLaserToFreq(1688), "fm", 1688, true, false)
 ```
 
 ##### `veafSpawn.startCapWatchdog(capGroupName, capCoalition, capZone, pTargetsList, pEngagedTargetIds)`
@@ -2605,7 +2639,7 @@ Start CAP engagement watchdog.
 
 - `capGroupName` (string) - CAP group name
 - `capCoalition` (coalition) - Coalition
-- `capZone` (table) - Zone definition
+- `capZone` (table) - Defended zone `{x, z, radius}` (metres)
 - `pTargetsList` (table, optional) - Targets tracked, from the previous pass
 - `pEngagedTargetIds` (table, optional) - Targets that already have an `EngageUnit`, from the previous pass
 
@@ -2636,27 +2670,27 @@ Spawn CTLD cargo.
 
 - `spawnSpot` (vec3) - Spawn position
 - `radius` (number) - Dispersion
-- `cargoType` (string) - Cargo type: "container", "barrels", "ammo", "fuel"
-- `country` (number, optional) - Country
-- `weightBias` (number, optional) - Weight preference (0-1)
+- `cargoType` (string) - Cargo type: "container", "barrels", "ammo", "fueltank"
+- `country` (string) - Country name (`"USA"`, `"RUSSIA"`…); without it, the cargo is not created
+- `weightBias` (number, optional) - Weight preference, from 0 (lightest) to 6 (heaviest); default 2
 - `cargoSmoke` (boolean) - Add smoke marker
 - `unitName` (string, optional) - Cargo name
 - `silent` (boolean, optional) - Suppress messages
 - `hiddenOnMFD` (boolean, optional) - Hide from MFD
 
-**Returns:** `table` - Cargo info
+**Returns:** `string|nil` - Name of the cargo unit, or nil on failure
 
 **Example:**
 ```lua
 -- Spawn fuel containers
-veafSpawn.spawnCargo(pos, 10, "fuel", nil, 0.5, true, "Fuel-1", false)
+veafSpawn.spawnCargo(pos, 10, "fueltank", "USA", 2, true, "Fuel-1", false)
 ```
 
 ##### `veafSpawn.spawnLogistic(spawnSpot, radius, country, silent, hiddenOnMFD)`
 
 Spawn CTLD logistic unit.
 
-**Returns:** `table` - Logistic unit info
+**Returns:** `string|nil` - Name of the logistic unit, or nil on failure
 
 #### FARP & FOB
 
@@ -2667,27 +2701,27 @@ Spawn Forward Arming and Refueling Point (FARP).
 **Parameters:**
 
 - `spawnSpot` (vec3) - Position
-- `radius` (number) - Dispersion
+- `radius` (number) - Dispersion (default 0: the exact spot)
 - `name` (string) - FARP name
-- `country` (number, optional) - Country
-- `farptype` (string, optional) - FARP configuration type
-- `side` (coalition) - Coalition
+- `country` (string, optional) - Country name (default `"usa"`)
+- `farptype` (string, optional) - `"quad"`, `"single"`, `"pad"` or `"invisible"` (default)
+- `side` (coalition) - Coalition (default red)
 - `hdg` (number, optional) - Heading
 - `spacing` (number) - Unit spacing
 - `silent` (boolean, optional) - Suppress messages
 - `hiddenOnMFD` (boolean, optional) - Hide from MFD
 - `noFarpMarkers` (boolean, optional) - Don't create markers
-- `code` (number, optional) - TACAN code
-- `freq` (number, optional) - Radio frequency
-- `mod` (string, optional) - Modulation
+- `code` (string, optional) - TACAN callsign of the escort
+- `freq` (number, optional) - TACAN channel (1-126)
+- `mod` (string, optional) - TACAN band (`"X"` or `"Y"`)
 
 **Returns:** `string|nil` - the FARP name, or `nil` when it is refused for want of clear ground for its escort (nothing is created then)
 
 **Example:**
 ```lua
 -- Spawn basic FARP
-veafSpawn.spawnFarp(pos, 100, "FARP Alpha", nil, nil, coalition.side.BLUE,
-  0, 50, false, false, false, 71, 251.0, "AM")
+veafSpawn.spawnFarp(pos, 0, "FARP Alpha", "USA", "invisible", coalition.side.BLUE,
+  0, 50, false, false, false, "FRP", 71, "X")
 ```
 
 ##### `veafSpawn.spawnFob(spawnSpot, radius, name, country, fobtype, side, hdg, spacing, silent, hiddenOnMFD)`
@@ -2696,7 +2730,7 @@ Spawn Forward Operating Base (FOB).
 
 **Parameters:** Similar to FARP
 
-**Returns:** `table` - FOB info
+**Returns:** `string|nil` - Name of the FOB (with a unique ` #N` suffix), or nil when CTLD is not available
 
 #### Effects & Markers
 
@@ -2709,16 +2743,16 @@ Create explosion effect.
 - `spawnSpot` (vec3) - Explosion position
 - `radius` (number) - Dispersion
 - `shells` (number) - Number of explosions
-- `power` (number) - Explosion power (kg TNT equivalent)
-- `altitude` (number, optional) - Altitude offset
-- `altitudedelta` (number, optional) - Altitude randomization
+- `power` (number) - Explosion power (`trigger.action.explosion`), drawn between 31 % and 130 % of it for each shell; capped at 1000 without the right password
+- `altitude` (number, optional) - Altitude above sea level (metres); 0 or nil on the ground
+- `altitudedelta` (number, optional) - Altitude randomization (metres); mandatory when `altitude` is set
 - `password` (string, optional) - Security password
 
 **Returns:** None
 
 **Example:**
 ```lua
--- Create 5x 500kg explosions
+-- Create 5 explosions of power 500 or so
 veafSpawn.spawnBomb(pos, 50, 5, 500, 0, 0)
 ```
 
@@ -2729,7 +2763,7 @@ Add smoke markers.
 **Parameters:**
 
 - `spawnSpot` (vec3) - Position
-- `color` (string) - "Green", "Red", "White", "Orange", "Blue"
+- `color` (number) - A `trigger.smokeColor` value: `Green`, `Red`, `White`, `Orange`, `Blue`
 - `radius` (number) - Dispersion
 - `shells` (number) - Number of smoke markers
 
@@ -2738,7 +2772,7 @@ Add smoke markers.
 **Example:**
 ```lua
 -- Mark position with red smoke
-veafSpawn.spawnSmoke(pos, "Red", 0, 1)
+veafSpawn.spawnSmoke(pos, trigger.smokeColor.Red, 0, 1)
 ```
 
 ##### `veafSpawn.spawnSignalFlare(spawnSpot, radius, shells, color)`
@@ -2750,7 +2784,7 @@ Fire signal flare(s).
 - `spawnSpot` (vec3) - Position
 - `radius` (number) - Dispersion
 - `shells` (number) - Number of flares
-- `color` (string) - Flare color
+- `color` (number) - A `trigger.flareColor` value: `Red`, `Green`, `White`, `Yellow`
 
 **Returns:** None
 
@@ -2764,17 +2798,17 @@ Create illumination flare pattern.
 - `radius` (number) - Dispersion
 - `steps` (number) - Number of flares in line
 - `power` (number) - Flare power
-- `height` (number, optional) - Altitude AGL
+- `height` (number, optional) - Altitude AGL (metres, default 500)
 - `heading` (number, optional) - Line heading
-- `distance` (number, optional) - Distance between flares
-- `speed` (number, optional) - Drop speed
+- `distance` (number, optional) - Total length of the line (nautical miles), split between the steps
+- `speed` (number, optional) - Speed (knots), used only without `distance`
 
 **Returns:** None
 
 **Example:**
 ```lua
 -- Create illumination line
-veafSpawn.spawnIlluminationFlare(pos, 0, 5, 1000000, 1000, 90, 500, 0)
+veafSpawn.spawnIlluminationFlare(pos, 0, 5, 1000000, 1000, 90, 2)
 ```
 
 #### Drawing Functions
@@ -2788,7 +2822,7 @@ Draw circle on map.
 - `point` (vec3) - Center position
 - `name` (string) - Drawing name
 - `radius` (number) - Circle radius (meters)
-- `color` (table, optional) - Line color `{r, g, b, a}` (0-1 range)
+- `color` (table|string, optional) - Line color `{r, g, b, a}` (0-1 range) or a color name (`"red"`, `"blue"`…)
 - `fillColor` (table, optional) - Fill color
 - `lineType` (number, optional) - Line type
 
@@ -2834,8 +2868,8 @@ Destroy units in area or specific unit.
 **Parameters:**
 
 - `spawnSpot` (vec3) - Position
-- `radius` (number) - Search radius (0 for specific unit)
-- `unitName` (string, optional) - Specific unit name
+- `radius` (number) - Search radius in metres (default 150)
+- `unitName` (string, optional) - Name of a unit, static or group to destroy; position and radius are then ignored
 
 **Returns:** None
 
@@ -2862,8 +2896,8 @@ Teleport group to position.
 
 **Example:**
 ```lua
--- Teleport player group to position
-veafSpawn.teleport(newPos, "Viper Flight", false)
+-- Teleport a group to position
+veafSpawn.teleport(newPos, "Tank Platoon 1", false)
 ```
 
 #### JTAC Functions
@@ -2876,7 +2910,7 @@ Setup auto-lasing JTAC.
 
 - `groupName` (string) - JTAC group name
 - `laserCode` (number) - Laser code (e.g., 1688)
-- `radioData` (table, optional) - Radio configuration
+- `radioData` (table, optional) - JTAC radio announced through CTLD: `freq`, `mod` (default `"FM"`), `name`
 
 **Returns:** None
 
@@ -2891,9 +2925,9 @@ Convert laser code to radio frequency.
 
 **Parameters:**
 
-- `laser` (number) - Laser code
+- `laser` (number) - Laser code (1111–1688, each of the last three digits from 1 to 8)
 
-**Returns:** `number` - Frequency in MHz
+**Returns:** `string` - Frequency in MHz, or nil if the code cannot be dialed
 
 #### Mission Master Functions
 
@@ -2901,7 +2935,7 @@ Mission Master provides scriptable mission control.
 
 ##### `veafSpawn.missionMasterSetMessagingMode(silent, toGroupId)`
 
-Set message output mode.
+Set message output mode (silent by default: nothing is shown until it is called with `false`).
 
 **Parameters:**
 
@@ -2927,7 +2961,7 @@ Add executable command.
 **Parameters:**
 
 - `name` (string) - Command name
-- `code` (string) - Lua code to execute
+- `code` (function) - Function to execute; called with `parameters`
 - `parameters` (table, optional) - Parameters
 
 **Returns:** None
@@ -2949,7 +2983,7 @@ Set Mission Master flag.
 **Parameters:**
 
 - `name` (string) - Flag name
-- `value` (any) - Flag value
+- `value` (number) - Flag value (`trigger.action.setUserFlag`)
 
 **Returns:** None
 
@@ -2961,7 +2995,7 @@ Get flag value.
 
 - `name` (string) - Flag name
 
-**Returns:** `any` - Flag value
+**Returns:** None (the value is shown to the Mission Master)
 
 ##### `veafSpawn.missionMasterAddValueToFlag(name, increment)`
 
@@ -2978,7 +3012,7 @@ Modify flag value.
 
 ##### `veafSpawn.listAllCAP(unitName)`
 
-Display list of all active CAP flights.
+Display the list of aircraft templates available for CAP (the mission's `veafSpawn-` groups).
 
 **Parameters:**
 
@@ -2992,7 +3026,7 @@ Export spawnable aircraft list to file.
 
 **Parameters:**
 
-- `export_path` (string, optional) - Export directory
+- `export_path` (string, optional) - Export directory (default `veaf.config.MISSION_EXPORT_PATH`)
 
 **Returns:** None
 
@@ -3033,7 +3067,7 @@ Find DCS unit by type name (case-insensitive).
 
 **Parameters:**
 
-- `unitType` (string) - Unit type (e.g., "F-16C", "M-1 Abrams")
+- `unitType` (string) - DCS unit type or name (e.g., "F-16C_50", "M-1 Abrams")
 
 **Returns:** `table` - Unit definition or nil
 
@@ -3041,7 +3075,7 @@ Find DCS unit by type name (case-insensitive).
 ```lua
 local f16 = veafUnits.findDcsUnit("F-16C_50")
 if f16 then
-  veaf.logger:info("Found: %s", f16.displayName)
+  veaf.loggers.get("MYMODULE"):info("Found: %s", f16.description)
 end
 ```
 
@@ -3084,7 +3118,7 @@ Process and validate group definition.
   name = "Tanker-1",              -- Group name
   description = "KC-135 Texaco",  -- Display name
   information = "TACAN 61X",      -- Optional info
-  disposable = false,             -- Can be destroyed
+  disposable = false,             -- Adds a "dispose" command to its menu
   jtac = 1688,                    -- Optional JTAC laser code
   linked = {"AWACS-1"}            -- Respawn these groups too
 }
@@ -3138,13 +3172,13 @@ Get asset information.
 
 **Parameters:**
 
-- `parameters` (table) - `{name=string, unitName=string}`
+- `parameters` (table) - `{ name, unitName }`, positional: the asset name, then the unit that receives the message
 
-**Returns:** `string` - Asset info text
+**Returns:** None (the text is shown to the unit's group)
 
 **Example:**
 ```lua
-local info = veafAssets.info({name="Tanker-1", unitName="Viper 1-1"})
+veafAssets.info({ "Tanker-1", "Viper 1-1" })
 -- Displays tanker position, TACAN, frequency
 ```
 
@@ -3156,7 +3190,7 @@ Get asset definition.
 
 - `assetName` (string) - Asset name
 
-**Returns:** `table` - Asset definition
+**Returns:** `table` - Asset definition, or nil
 
 ##### `veafAssets.help(unitName)`
 
@@ -3206,7 +3240,7 @@ Initialize assets module.
 
 ```lua
 veafCombatMission.SecondsBetweenWatchdogChecks = 30
-veafCombatMission.RadioMenuName = "MISSIONS"
+veafCombatMission.RadioMenuName = "menu.combatmission.root"  -- i18n key of the menu title
 veafCombatMission.MinimumSpacingBetweenClones = 300  -- meters
 ```
 
@@ -3222,8 +3256,8 @@ Mission objective definition.
 - `description` (string) - Description text
 - `message` (string) - Completion message
 - `parameters` (table) - Objective parameters
-- `onStartupFunction` (function) - Called when mission starts
-- `onCheckFunction` (function) - Called periodically to check completion
+- `onStartupFunction` (function) - Called when mission starts, with the objective's `parameters`
+- `onCheckFunction` (function) - Called periodically with `(mission, parameters)`; returns one of the states below
 
 **States:**
 ```lua
@@ -3254,17 +3288,20 @@ obj:configureAsKillEnemiesObjective(nbKillsToWin, whatsInAKill)
 obj:configureAsPreventDestructionOfSceneryObjectsInZone(zones, objects)
 ```
 
+Call `setName` first: the other setters write the name into the log and raise an error while it is nil.
+The first objective that returns `SUCCESS` or `FAILED` ends the whole mission.
+
 **Example:**
 ```lua
 local objective = VeafCombatMissionObjective:new()
 objective:setName("Destroy Armor")
 objective:setDescription("Destroy all enemy tanks")
-objective:setOnStartup(function(mission)
+objective:setOnStartup(function(parameters)
   -- Spawn enemy tanks
 end)
 objective:setOnCheck(function(mission)
   -- Check if tanks destroyed
-  if allTanksDestroyed() then
+  if allTanksDestroyed() then  -- a function of your own
     return VeafCombatMissionObjective.SUCCESS
   end
   return VeafCombatMissionObjective.NOTHING
@@ -3315,7 +3352,7 @@ mission:addObjective(objective)
 mission:getObjectives()
 mission:addElement(value)
 mission:addSpawnedGroup(group)
-mission:addDefaultObjectives()
+mission:addDefaultObjectives()       -- does nothing yet
 mission:getRemainingEnemies(whatsInAKill)
 mission:getInformation()
 mission:initialize()
@@ -3329,8 +3366,9 @@ local mission = VeafCombatMission:new()
 mission:setName("Strike Alpha")
 mission:setFriendlyName("Strike Alpha")
 mission:setBriefing("Enemy armor advancing on friendly position. Destroy all tanks.")
+mission:setRadioMenuEnabled(true)   -- otherwise it is in no menu and no list
+mission:addElement(VeafCombatMissionElement:new():setName("Enemy armor"):setGroups({"Enemy armor"}))  -- a group of the mission
 mission:addObjective(destroyTanksObjective)
-mission:addObjective(rtbObjective)
 
 veafCombatMission.AddMission(mission)
 ```
@@ -3345,7 +3383,9 @@ Register mission.
 
 - `mission` (VeafCombatMission) - Mission object
 
-**Returns:** None
+**Returns:** `VeafCombatMission` - The mission, initialized
+
+The groups a mission spawns are its elements, `VeafCombatMissionElement` objects (`setName`, `setGroups`, `setSkill`, `setScale`, `setSpawnRadius`, `setSpawnChance`), added with `mission:addElement`.
 
 ##### `veafCombatMission.AddMissionsWithSkillAndScale(mission, includeOriginal, skills, scales)`
 
@@ -3355,12 +3395,12 @@ Add mission variants with different skill/scale.
 
 - `mission` (VeafCombatMission) - Base mission
 - `includeOriginal` (boolean) - Include original
-- `skills` (table) - Skill levels: `{"Average", "Good", "High"}`
-- `scales` (table) - Scale factors: `{0.5, 1.0, 1.5}`
+- `skills` (table, optional) - Skill levels; default `{"Average", "Good", "High", "Excellent", "Random"}`
+- `scales` (table, optional) - Scales, whole numbers: each group is spawned that many times; default `{1, 2, 3, 4}`
 
-**Returns:** None
+**Returns:** `VeafCombatMission` - The base mission
 
-**Description:** Creates multiple variants (e.g., "Strike Alpha - Good - 1.0x")
+**Description:** Creates one variant per skill × scale pair, named `name/skill/scale` (e.g., "Strike Alpha/Good/2")
 
 **Example:**
 ```lua
@@ -3368,7 +3408,7 @@ veafCombatMission.AddMissionsWithSkillAndScale(
   baseMission,
   false,
   {"Average", "Good", "High", "Excellent"},
-  {0.5, 1.0, 1.5, 2.0}
+  {1, 2, 3, 4}
 )
 -- Creates 16 mission variants (4 skills × 4 scales)
 ```
@@ -3379,9 +3419,9 @@ Get mission by name.
 
 **Parameters:**
 
-- `name` (string) - Mission name
+- `name` (string) - Mission name (any case)
 
-**Returns:** `VeafCombatMission` - Mission object or nil
+**Returns:** `VeafCombatMission` - Mission object or nil (and an error message to everyone)
 
 ##### `veafCombatMission.GetMissionNumber(number)`
 
@@ -3407,10 +3447,10 @@ Activate mission.
 
 **Description:**
 
-- Executes all objective startup functions
 - Spawns mission elements
+- Executes all objective startup functions
 - Starts watchdog timer
-- Displays briefing
+- Unless silent: tells `unitName` the mission is active, then shows its information (briefing, objectives) to everyone a second later
 
 **Example:**
 ```lua
@@ -3444,7 +3484,6 @@ Deactivate mission.
 
 - Stops mission watchdog
 - Destroys spawned groups
-- Clears objectives
 
 ##### `veafCombatMission.DesactivateMissionNumber(number, silent)`
 
@@ -3458,16 +3497,13 @@ Get mission status.
 
 **Parameters:**
 
-- `parameters` (table) - `{name=string, unitName=string}`
+- `parameters` (table) - `{ name, unitName }`, positional: the mission name, then the unit that receives the message (no unit: message to everyone)
 
-**Returns:** `string` - Mission status text
+**Returns:** None (the text is displayed)
 
 **Example:**
 ```lua
-local status = veafCombatMission.GetInformationOnMission({
-  name = "Strike Alpha",
-  unitName = "Viper 1-1"
-})
+veafCombatMission.GetInformationOnMission({ "Strike Alpha", "Viper 1-1" })
 ```
 
 ##### `veafCombatMission.CompletionCheck(name)`
@@ -3478,9 +3514,9 @@ Check mission completion status.
 
 - `name` (string) - Mission name
 
-**Returns:** `number` - Status: FAILED (-1), SUCCESS (1), NOTHING (0)
+**Returns:** None
 
-**Description:** Calls all objective check functions and aggregates results.
+**Description:** Calls the objective check functions; the first one that returns `FAILED` or `SUCCESS` ends the mission.
 
 ##### `veafCombatMission.addCapMission(missionName, missionDescription, missionBriefing, secured, radioMenuEnabled, skills, scales, spawnRadius)`
 
@@ -3491,15 +3527,16 @@ Create CAP mission helper.
 - `missionName` (string) - Mission name
 - `missionDescription` (string) - Description
 - `missionBriefing` (string) - Briefing
-- `secured` (boolean) - Security required
-- `radioMenuEnabled` (boolean) - Show in menu
-- `skills` (table) - Skill levels
-- `scales` (table) - Scale factors
-- `spawnRadius` (number) - Spawn dispersion
+- `secured` (boolean, optional) - Security required (default true)
+- `radioMenuEnabled` (boolean, optional) - Show in menu (default false)
+- `skills` (table, optional) - Skill levels (default `{"Good", "Excellent"}` with a menu)
+- `scales` (table, optional) - Scales (default `{1, 2}` with a menu)
+- `spawnRadius` (number, optional) - Spawn dispersion in metres (default 20000)
 
-**Returns:** `VeafCombatMission` - Mission object
+**Returns:** None
 
 **Description:** Helper for creating CAP missions with standard objectives.
+The aircraft come from the mission's group named `OnDemand-<missionName>`.
 
 ##### `veafCombatMission.listAvailableMissions(unitName)`
 
@@ -3539,9 +3576,9 @@ Execute command from remote API.
 
 **Parameters:**
 
-- `parameters` (table) - Remote command parameters
+- `parameters` (table) - `{ pilot, pilotName, unitName, command }`, positional; `command` is `list`, `start <mission> [silent]` or `stop <mission> [silent]`
 
-**Returns:** None
+**Returns:** `boolean` - True if the command was understood
 
 ##### `veafCombatMission.dumpMissionsList(export_path)`
 
@@ -3576,7 +3613,7 @@ veafCasMission.SecondsBetweenSmokeRequests = 180
 veafCasMission.SecondsBetweenFlareRequests = 120
 veafCasMission.RedCasGroupName = "Red CAS Group"
 veafCasMission.BlueCasGroupName = "Blue CAS Group"
-veafCasMission.RadioMenuName = "CAS MISSION"
+veafCasMission.RadioMenuName = "menu.casmission.root"  -- i18n key of the menu title
 ```
 
 #### Unit Type Tables
@@ -3584,16 +3621,17 @@ veafCasMission.RadioMenuName = "CAS MISSION"
 Units are categorized by coalition, era, and defense level:
 
 ```lua
-TRANSPORT_TYPES[coalition][era][defense] = {unit_types}
-ARMOR_TYPES[coalition][era][defense] = {unit_types}
-DEFENSE_TYPES[coalition][era][defense] = {unit_types}
+veafCasMission.TRANSPORT_TYPES[side][era][level] = {unit_types}
+veafCasMission.ARMOR_TYPES[side][era][level] = {unit_types}
+veafCasMission.INFANTRY_IFV_TYPES[side][era][level] = {unit_types}
+veafCasMission.INFANTRY_TYPES[side][era] = {unit_types}
 ```
 
-**Coalition:** `"blue"`, `"red"`
+**Coalition:** `coalition.side.BLUE`, `coalition.side.RED`
 
-**Era:** `"cold"`, `"modern"`
+**Era:** `veaf.ERA.WW2`, `veaf.ERA.COLD_WAR`, `veaf.ERA.MODERN`
 
-**Defense:** `0-5` (0=none, 5=heavy)
+**Level:** `0-5` (0=none, 5=strongest)
 
 #### Functions
 
@@ -3608,8 +3646,11 @@ Execute CAS mission command.
 - `coalition` (coalition, optional) - Coalition
 - `markId` (number, optional) - Marker ID
 - `bypassSecurity` (boolean, optional) - Skip security
+- `spawnedGroups` (table, optional) - Receives the spawned group names
 
-**Returns:** `boolean` - Success flag
+**Returns:** `boolean|nil` - Success flag; `false` for an unknown parameter, `nil` when security refuses the command
+
+A marker spawns the mission for the side **opposite** to the one that placed it, unless the text sets `side`.
 
 ##### `veafCasMission.markTextAnalysis(text)`
 
@@ -3619,19 +3660,21 @@ Parse CAS marker text.
 
 - `text` (string) - Marker text
 
-**Returns:** `table` - Parsed options
+**Returns:** `table` - Parsed options, or `nil` if the text is not a `_cas` command
 
 **Options:**
 ```lua
 {
-  size = 0-5,              -- Force size
-  defense = 0-5,           -- Defense level
-  armor = 0-5,             -- Armor level
-  spacing = number,        -- Unit spacing (meters)
-  disperseOnAttack = boolean,  -- Units disperse when attacked
-  side = coalition         -- Coalition
+  size = 1-5,              -- Force size (default 1)
+  defense = 0-5,           -- Defense level (default 1)
+  armor = 0-5,             -- Armor level (default 1)
+  spacing = 1-5,           -- Spacing factor, 5 the widest (default 1)
+  disperseOnAttack = false|number,  -- false, or the delay in seconds before dispersing (bare "disperse": 15)
+  side = coalition         -- Coalition (nil: taken from the marker)
 }
 ```
+
+Marker keywords: `size`, `defense`, `armor`, `spacing`, `side`, `disperse`, `password`.
 
 ##### `veafCasMission.generateCasMission(spawnSpot, size, defense, armor, spacing, disperseOnAttack, side)`
 
@@ -3640,26 +3683,27 @@ Generate complete CAS mission.
 **Parameters:**
 
 - `spawnSpot` (vec3) - Spawn position
-- `size` (number) - Size 0-5
+- `size` (number) - Size 1-5
 - `defense` (number) - Defense 0-5
 - `armor` (number) - Armor 0-5
-- `spacing` (number) - Unit spacing (meters)
-- `disperseOnAttack` (boolean) - Disperse on attack
+- `spacing` (number) - Spacing factor, from 1 to 5
+- `disperseOnAttack` (false|number) - false, or the delay in seconds before dispersing
 - `side` (coalition) - Coalition
 
-**Returns:** `table` - Generated group info
+**Returns:** None
 
 **Description:**
 
-- Spawns infantry, armor, transport, and air defense
-- Groups react to player attacks
-- Provides smoke/flare marking
+- Refuses if a CAS mission is already running: one at a time
+- Spawns infantry, armor (if `armor` > 0), air defense (if `defense` > 0) and transport, as one DCS group
+- Spawns an MQ-9 AFAC of the other side (laser 1688)
+- The mission ends when no vehicle is left (infantry does not count); the smoke and flare marking is in the radio menu
 
 **Example:**
 ```lua
 -- Generate medium difficulty CAS mission
 local pos = {x=1000, y=0, z=2000}
-veafCasMission.generateCasMission(pos, 3, 3, 3, 50, true, coalition.side.RED)
+veafCasMission.generateCasMission(pos, 3, 3, 3, 1, 15, coalition.side.RED)
 ```
 
 ##### `veafCasMission.smokeCasTargetGroup()`
@@ -3676,21 +3720,23 @@ Add flare to current CAS target.
 
 **Returns:** None
 
+**Description:** Limited by `SecondsBetweenFlareRequests` timer.
+
 ##### `veafCasMission.smokeReset()`
 
-Reset smoke request timer.
+Make the smoke request available again, and say so to everyone.
 
 **Returns:** None
 
 ##### `veafCasMission.flareReset()`
 
-Reset flare request timer.
+Make the flare request available again, and say so to everyone.
 
 **Returns:** None
 
 ##### `veafCasMission.skipCasTarget()`
 
-Skip current target group (destroy without score).
+Skip current target group: destroy it and its AFAC, and stop the mission (secured command in the menu).
 
 **Returns:** None
 
@@ -3769,7 +3815,7 @@ Each object is an indexed table of the two runway ends (`[1]` and `[2]`), each h
 
 **Methods:**
 ```lua
-runway = veafAirbaseRunway:create(dcsAirbase, dcsRunway, iReportOrder)
+runway = veafAirbaseRunway:create(dcsAirbase, dcsRunway, sOwnName)  -- nil for a closed runway
 runway:toString()
 ```
 
@@ -3821,7 +3867,7 @@ Get nearest airbases to unit.
 **Parameters:**
 
 - `dcsUnit` (DCS Unit) - Unit object
-- `iCount` (number) - Number of results
+- `iCount` (number, optional) - Number of results (default 1)
 
 **Returns:** `table` - Array of `{veafAirbase, distance}` pairs sorted by ascending distance
 
@@ -3844,14 +3890,16 @@ Get single nearest airbase.
 
 - `dcsUnit` (DCS Unit) - Unit object
 
-**Returns:** `veafAirbase` - Nearest airbase
+**Returns:** `veafAirbase` - Nearest airbase, or nil
 
 **Example:**
 ```lua
 local unit = Unit.getByName("Viper 1-1")
 local nearest = veafAirbases.getNearestAirbase(unit)
-veaf.outTextForUnit("Viper 1-1",
-  string.format("Nearest airbase: %s", nearest.Name), 10)
+if nearest then
+  veaf.outTextForUnit("Viper 1-1",
+    string.format("Nearest airbase: %s", nearest.Name), 10)
+end
 ```
 
 ##### `veafAirbases.getAtcFrequencies(veafAirbase)`
@@ -3890,7 +3938,7 @@ Start carrier recovery operations.
 
 **Parameters:**
 
-- `parameters` (table) - `{carrierGroupName=string, userUnitName=string}`
+- `parameters` (table) - `{ {groupName, duration}, userUnitName }`, positional: the carrier group and the operations duration (minutes), then the unit that receives the message
 
 **Returns:** None
 
@@ -3902,10 +3950,7 @@ Start carrier recovery operations.
 
 **Example:**
 ```lua
-veafCarrierOperations.startCarrierOperations({
-  carrierGroupName = "CVN-73",
-  userUnitName = "Hornet 1-1"
-})
+veafCarrierOperations.startCarrierOperations({ { "CVN-73", 60 }, "Hornet 1-1" })
 ```
 
 ##### `veafCarrierOperations.continueCarrierOperations(groupName, userUnitName)`
@@ -3925,7 +3970,7 @@ Stop carrier operations.
 
 **Parameters:**
 
-- `parameters` (table) - `{carrierGroupName=string}`
+- `parameters` (table) - `{ groupName, userUnitName }`, positional
 
 **Returns:** None
 
@@ -3942,17 +3987,9 @@ Get carrier ATC data.
 
 **Returns:** `string` - ATC information text
 
-**Example Output:**
-```
-CVN-73 Washington
-Callsign: Mother
-Position: N 42°15' E 041°45'
-Heading: 270°
-Wind: 285° at 25 kts
-Radio: 127.5 MHz AM
-TACAN: 73X (1205 MHz)
-ICLS: 13
-```
+**Content:** the operations status, then the `  - ATC : `, `  - TACAN : `, `  - ICLS : ` and `  - LINK 4 : ` lines when the carrier has them.
+Then the BRC, the navigation (unless `skipNavigationData`) and the weather at deck level.
+The sentences come from the `carrier.atc_*` i18n keys: the text follows the mission's language.
 
 ##### `veafCarrierOperations.atcForCarrierOperations(parameters)`
 
@@ -3960,7 +3997,7 @@ Get ATC for carrier (with output).
 
 **Parameters:**
 
-- `parameters` (table) - `{carrierGroupName=string, userUnitName=string}`
+- `parameters` (table) - `{ groupName, unitName }`, positional: the carrier group, then the unit that receives the message
 
 **Returns:** None
 
@@ -3970,19 +4007,19 @@ Display available carriers.
 
 **Parameters:**
 
-- `forGroup` (string, optional) - Group name to receive list
+- `forGroup` (number, optional) - ID of the group receiving the list; without it, message to everyone
 
 **Returns:** None
 
 ##### `veafCarrierOperations.executeCommandFromRemote(parameters)`
 
-Execute from remote API.
+Execute from remote API (module name `carrier`).
 
 **Parameters:**
 
-- `parameters` (table) - Remote command parameters
+- `parameters` (table) - `{ pilot, pilotName, unitName, command }`, positional; `command` is `list`, `start <carrier> [minutes]`, `stop <carrier>` or `atc <carrier>`; in this version, `start` hands its arguments to `startCarrierOperations` in the wrong shape and fails with an error
 
-**Returns:** None
+**Returns:** `boolean` - True if the command was understood
 
 ##### `veafCarrierOperations.initializeCarrierGroups()`
 
@@ -4000,6 +4037,11 @@ Build carrier radio menu.
 
 Initialize carrier operations module.
 
+**Full signature:** `veafCarrierOperations.initialize(includeRadioMenu, runOperationsScheduler)`
+
+- `includeRadioMenu` (boolean, optional) - `false` does not build the radio menu
+- `runOperationsScheduler` (boolean, optional) - `false` does not start the 60 s operations loop, for a mission that drives its carriers itself
+
 **Returns:** None
 
 ---
@@ -4015,7 +4057,7 @@ Initialize carrier operations module.
 #### Constants
 
 ```lua
-veafRadio.RadioMenuName = "VEAF"
+veafRadio.RadioMenuName = "menu.radio.root"  -- i18n key of the menu title
 veafRadio.Keyphrase = "_radio"
 veafRadio.BEACONS_SCHEDULE = 5  -- seconds
 veafRadio.USAGE_ForAll = 0
@@ -4048,7 +4090,7 @@ local tankersMenu = veafRadio.addSubMenu("Tankers", assetsMenu)
 
 ##### `veafRadio.addRootMenu(i18nKey, coalitionSide)`
 
-Adds a menu at the root of the VEAF menu, named after its i18n key and placed by `veafRadio.ROOT_MENU_ORDER`: the same order in every language (combat zones, weather, assets first; CAS MISSION last). A menu whose key the list does not name sorts after the ranked ones, alphabetically.
+Adds a menu at the root of the VEAF menu, named after its i18n key and placed by `veafRadio.ROOT_MENU_ORDER`: the same order in every language (campaign, combat zones, weather, assets first; CAS MISSION last). A menu whose key the list does not name sorts after the ranked ones, alphabetically.
 
 **Parameters:**
 
@@ -4087,7 +4129,7 @@ end
 ```lua
 local menu = veafRadio.addSubMenu("Test")
 veafRadio.addCommandToSubmenu("Say Hello", menu, function(params)
-  veaf.logger:info("Hello from %s!", params.unitName)
+  veaf.loggers.get("MYMODULE"):info("Hello from %s!", params.unitName)
 end, {unitName = "Player"}, veafRadio.USAGE_ForAll)
 ```
 
@@ -4099,7 +4141,7 @@ Add security-protected command.
 
 **Returns:** None
 
-**Description:** Command only appears if user has security clearance.
+**Description:** The command shows for everyone; on click, it is refused if the user lacks the required security level.
 
 ##### `veafRadio.executeCommand(eventPos, eventText, eventCoalition, bypassSecurity)`
 
@@ -4116,8 +4158,8 @@ Execute radio command from marker.
 
 **Supported Commands:**
 
-- `transmit` - Transmit via SRS
-- `playmp3` - Play MP3 via SRS
+- `_radio transmit` - Transmit via SRS
+- `_radio play` - Play an MP3 via SRS
 
 ##### `veafRadio.markTextAnalysis(text)`
 
@@ -4127,7 +4169,7 @@ Parse radio marker text.
 
 - `text` (string) - Marker text
 
-**Returns:** `table` - Parsed options
+**Returns:** `table` - Parsed options, or `nil` if the text is not a `_radio` command
 
 **Options:**
 ```lua
@@ -4135,9 +4177,9 @@ Parse radio marker text.
   transmit = boolean,      -- Transmit message
   playmp3 = boolean,       -- Play MP3 file
   message = string,        -- Message text
-  frequencies = table,     -- Array of frequencies (MHz)
-  modulations = table,     -- Array of "AM"/"FM"
-  name = string,           -- Transmission name
+  frequencies = string,    -- Comma-separated frequencies in MHz (default "251")
+  modulations = string,    -- Comma-separated "AM"/"FM" (default "AM")
+  name = string,           -- Transmission name (default "SRS")
   path = string,           -- MP3 file path
   quiet = boolean          -- Suppress confirmation
 }
@@ -4204,6 +4246,8 @@ veafRadio.playToRadio(
 
 Rebuild radio menu (delayed).
 
+**Full signature:** `veafRadio.refreshRadioMenu(dontDelay)` — with `dontDelay` set to `true`, the rebuild is immediate.
+
 **Returns:** None
 
 **Description:** Schedules menu rebuild after delay to prevent conflicts.
@@ -4216,15 +4260,17 @@ Add paginated elements to menu.
 
 **Parameters:**
 
-- `menu` (menu) - Target menu
-- `buildFunction` (function) - Function to build each element
-- `elements` (table) - Array of elements
-- `sortKey` (string, optional) - Sort key
-- `sortField` (string, optional) - Sort field
+**Actual signature:** `veafRadio.addPaginatedRadioElements(radioMenu, addCommandToSubmenuMethod, elements, titleAttribute, sortAttribute)`
+
+- `radioMenu` (menu) - Target menu
+- `addCommandToSubmenuMethod` (function) - Mandatory: function called to add each element to the menu
+- `elements` (table) - Elements, keyed by name
+- `titleAttribute` (string, optional) - Field holding the element's title; default `"title"`
+- `sortAttribute` (string, optional) - Sort field; default `"sort"`, falling back to the element's name
 
 **Returns:** None
 
-**Description:** Creates pages of 10 items with next/previous navigation.
+**Description:** A page holds 9 items and a "next page" entry; there is no "previous page" entry.
 
 ##### `veafRadio.onBirthEvent(event)`
 
@@ -4241,6 +4287,8 @@ Handle unit birth (add to radio menu).
 ##### `veafRadio.initialize()`
 
 Initialize radio module.
+
+**Full signature:** `veafRadio.initialize(skipHelpMenus, dontCreateMenus)`
 
 **Returns:** None
 
@@ -4276,8 +4324,6 @@ First send `FIRST_SEND_SECONDS` (1 s, in mission time: it stops while the server
 ### veafWeather.lua
 
 **Module ID:** `WEATHER`
-
-**Version:** (varies)
 
 **Purpose:** Dynamic weather system
 
@@ -4335,7 +4381,7 @@ Displays the ATC report followed by the weather report.
 - `unitName` (string) - Unit name
 - `forUnit` (boolean) - If `true`, displays to the pilot only; otherwise to the group
 
-##### `veafWeather.createStaticFog(name, thickness, visibility)`
+##### `veafWeather.createStaticFog(name, thickness, visibility, density)`
 
 Creates a static fog object.
 
@@ -4344,10 +4390,11 @@ Creates a static fog object.
 - `name` (string) - Fog name
 - `thickness` (number) - Thickness (meters)
 - `visibility` (number) - Visibility (meters)
+- `density` (string) - Density label: `"heavy"`, `"medium"`, `"medium_low"`, `"sparse"`, `"sparse_low"` or `"no"` (i18n key `weather.fog_density.*`, shown in the messages)
 
 **Returns:** A fog object
 
-##### `veafWeather.createDynamicFog(name, baseFactor, notAnimated)`
+##### `veafWeather.createDynamicFog(name, baseFactor, notAnimated, density)`
 
 Creates a dynamic fog object.
 
@@ -4356,10 +4403,11 @@ Creates a dynamic fog object.
 - `name` (string) - Fog name
 - `baseFactor` (number) - Dynamic fog base factor
 - `notAnimated` (boolean, optional) - If `true`, the fog is not animated
+- `density` (string) - Density label, as for `createStaticFog`
 
 **Returns:** A fog object
 
-##### `veafWeather.createAnimatedFog(name, minutes, thickness, visibility)`
+##### `veafWeather.createAnimatedFog(name, minutes, thickness, visibility, density)`
 
 Creates a fog object animated over a given duration.
 
@@ -4369,6 +4417,7 @@ Creates a fog object animated over a given duration.
 - `minutes` (number) - Animation duration (minutes)
 - `thickness` (number) - Thickness (meters)
 - `visibility` (number) - Visibility (meters)
+- `density` (string) - Density label, as for `createStaticFog`
 
 **Returns:** A fog object
 
@@ -4389,8 +4438,6 @@ Disables the existing fog (if any) then activates the supplied fog object.
 ### veafTime.lua
 
 **Module ID:** `TIME`
-
-**Version:** (varies)
 
 **Purpose:** Mission time management
 
@@ -4467,7 +4514,7 @@ Determines the season from the month and latitude (handles both hemispheres).
 
 **Module ID:** `DCSUNITS`
 
-**Version:** datamine-dc7d15e8
+The data comes from a DCS datamine; its reference is in `dcsUnits.Version` (for example `datamine-583a4df0`).
 
 **Purpose:** Complete DCS unit database
 
@@ -4484,7 +4531,7 @@ Schema of each entry:
 {
   type = ".Ammunition depot",      -- DCS type id (table key)
   name = "Ammunition depot",       -- Human-readable name
-  kind = "static",                 -- Kind ("static", "vehicle", "plane", etc.)
+  kind = "static",                 -- Kind: "air", "infantry", "naval", "static" or "vehicle"
   category = "Warehouse",          -- DCS category
   description = "Ammunition depot", -- Description
   attribute = {},                  -- DCS attributes table
@@ -4543,13 +4590,13 @@ the current directory).
 ```lua
 -- Via marker
 local pos = {x=1000, y=0, z=2000}
-veafSpawn.executeCommand(pos, "_spawn, name F-16C, group 2, hdg 270", coalition.side.BLUE)
+veafSpawn.executeCommand(pos, "_spawn group, name sa6, hdg 270", coalition.side.BLUE)
 
 -- Via interpreter (in unit name)
-veafInterpreter.executeCommandOnUnit("SpawnTrigger1", "_spawn, name F-16C, group 2")
+veafInterpreter.executeCommandOnUnit("SpawnTrigger1", "_spawn group, name sa6")
 
 -- Programmatically
-veafSpawn.spawnUnit(pos, 50, "F-16C", nil, nil, 5000, 270)
+veafSpawn.spawnUnit(pos, 50, "T-90", nil, "RUSSIA", 0, 270)
 ```
 
 #### Listening to Events
@@ -4559,7 +4606,7 @@ veafSpawn.spawnUnit(pos, 50, "F-16C", nil, nil, 5000, 270)
 veafEventHandler.addCallback("myHandler", {"S_EVENT_TAKEOFF", "S_EVENT_LAND"},
   function(event)
     if event.initiator then
-      veaf.logger:info("%s - %s", event.type.name, event.initiator.unitName)
+      veaf.loggers.get("MYMODULE"):info("%s - %s", event.type.name, event.initiator.unitName)
     end
   end
 )
@@ -4571,15 +4618,15 @@ veafEventHandler.addCallback("myHandler", {"S_EVENT_TAKEOFF", "S_EVENT_LAND"},
 -- Define objective
 local objective = VeafCombatMissionObjective:new()
 objective:setName("Destroy Tanks")
-objective:setOnStartup(function(mission)
+objective:setOnStartup(function(parameters)
   -- Spawn tanks
   local spawnPos = veafGeo.zoneToVec3("TargetZone")
-  veafSpawn.spawnArmoredPlatoon(spawnPos, 100, nil, nil,
+  veafSpawn.spawnArmoredPlatoon(spawnPos, 100, nil, "RUSSIA",
     coalition.side.RED, 0, 50, 2, 3, 3, true)
 end)
 objective:setOnCheck(function(mission)
   -- Check completion
-  if allTanksDestroyed() then
+  if allTanksDestroyed() then  -- a function of your own
     return VeafCombatMissionObjective.SUCCESS
   end
   return VeafCombatMissionObjective.NOTHING
@@ -4590,6 +4637,7 @@ local mission = VeafCombatMission:new()
 mission:setName("Tank Hunt")
 mission:setFriendlyName("Tank Hunt")
 mission:setBriefing("Destroy enemy armor")
+mission:setRadioMenuEnabled(true)  -- activated from the radio menu
 mission:addObjective(objective)
 
 -- Register
@@ -4604,7 +4652,7 @@ local myMenu = veafRadio.addSubMenu("My Commands")
 
 -- Add command
 veafRadio.addCommandToSubmenu("Do Something", myMenu, function(params)
-  veaf.logger:info("Command executed!")
+  veaf.loggers.get("MYMODULE"):info("Command executed!")
   veaf.outTextForUnit(params.unitName, "Done!", 5)
 end, {unitName = "Viper 1-1"}, veafRadio.USAGE_ForAll)
 ```
@@ -4625,8 +4673,8 @@ end, {unitName = "Viper 1-1"}, veafRadio.USAGE_ForAll)
 
 ### Debugging Tips
 
-1. **Enable trace logging:** `veafModuleName.LogLevel = "trace"`
-2. **Use logger markers:** `logger:marker(id, "Debug", "Position", pos)`
+1. **Enable trace logging:** `logLevel: trace` under the module in `mission.yaml`, or `veaf.loggers.get(veafSpawn.Id):setModuleLevel("trace")` at runtime
+2. **Use logger markers:** `veaf.loggers.get("MYMODULE"):marker(id, "Debug", "Position", pos)` (drawn only at trace level)
 3. **Export data for analysis:** `veaf.exportAsJson(data, "debug", true, "debug.json")`
 4. **Check event handlers:** Verify callbacks registered correctly
 
@@ -4634,10 +4682,7 @@ end, {unitName = "Viper 1-1"}, veafRadio.USAGE_ForAll)
 
 ## Version History
 
-- **v1.57.0** (veaf.lua) - Latest core utilities
-- **v1.59.3** (veafSpawn.lua) - Latest spawn system
-- **v2.2.1** (veafCombatMission.lua) - Latest mission system
-- **v1.15.3** (veafCasMission.lua) - Latest CAS system
+The changes are listed release by release in the [changelog](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/CHANGELOG.md).
 
 ---
 

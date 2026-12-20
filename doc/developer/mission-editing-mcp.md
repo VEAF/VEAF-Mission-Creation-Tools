@@ -27,11 +27,11 @@ Deux familles d'actions, volontairement séparées :
 
 ## Lancer le serveur localement
 
-```bash
+```powershell
 poetry install
 poetry run veaf-mission-mcp   # en dev
 # ou, depuis le binaire livré (ce que `veaf-tools ai-setup` déclare dans les clients IA) :
-veaf-tools mcp
+.\veaf-tools.exe mcp
 ```
 
 Démarre un serveur MCP sur `stdio` (transport par défaut du SDK `mcp`). Aucune configuration :
@@ -654,8 +654,9 @@ ou un `.miz` (transitoire).
 - **Un AWACS a son datalink allumé.** Avec `task: "AWACS"`, le premier point reçoit en tête l'action
   `EPLRS` activée, avec le `groupId` du groupe, comme l'éditeur de mission le fait pour tout nouvel avion.
   Sans elle, l'AWACS n'envoie aucun contact au datalink des F-16C et F/A-18C (mesuré sur DCS 2.9.33,
-  lot FEAT-AWACS-EPLRS-IN-EDITOR). Les composites qui posent un AWACS (le groupe aéronaval) suivent la
-  même règle. Pour l'éteindre, une action `eplrs` à `value: false` avec `edit_route`.
+  lot FEAT-AWACS-EPLRS-IN-EDITOR).
+  Les composites passent par le même code (`insert_air_group_into_content`), mais aucun ne pose d'AWACS : le groupe aéronaval n'a qu'un ravitailleur S-3B et un hélicoptère de sauvetage.
+  Pour l'éteindre, une action `eplrs` à `value: false` avec `edit_route`.
 
 ### `remove_group` (lot FIX-MCP-AUTHORING-GAPS, ticket 02)
 
@@ -1500,7 +1501,7 @@ Le camp ennemi est l'opposé de celui qui porte le plus de slots joueurs (bleu p
 - Un éditeur de triggers SI/ALORS générique (conditions/actions DCS arbitraires) — la vague 2
   se limite aux triggers de démarrage chargement-de-script / exécution-Lua.
 - Un validateur de schéma par module pour `set_mission_module` (la vague 4 reste générique).
-- Composites CAS (pur runtime, pas d'écriture) et génération end-to-end
-  depuis un prompt (l'objectif NL-MISSION-GEN au-delà de ce lot).
+- Composites CAS (pur runtime, pas d'écriture).
+  La génération d'une mission entière depuis un prompt, elle, est venue après ce lot : ce sont les prompts de mission (`describe_mission_prompt`, [prompts MCP](#mcp-prompts)).
 
 Voir `.backlog/archive/FEAT-MCP-MISSION-EDITOR.md` pour le détail.

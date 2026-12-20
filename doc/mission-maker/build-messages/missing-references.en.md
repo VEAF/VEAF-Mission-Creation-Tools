@@ -23,7 +23,7 @@ need in order to fix it.
 **To read the list again without rebuilding:**
 
 ```powershell
-.\veaf-tools.exe validate
+.\veaf-tools.exe mission validate
 ```
 
 > **The `.\` is required.** PowerShell does not search the current folder — deliberately. See

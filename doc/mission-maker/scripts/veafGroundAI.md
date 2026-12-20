@@ -242,6 +242,8 @@ utilisent ce module :
 | `-arty1`, `-arty2`, `-arty3` | Fait apparaître une batterie **et** lui attache son pilote automatique nommé `arty-1`, `arty-2`, `arty-3` |
 | `-arty1_aim`, `-arty2_aim`, `-arty3_aim` | Ordre de réglage à la batterie correspondante (dispersion 15 à 30 m) |
 | `-arty1_fire`, `-arty2_fire`, `-arty3_fire` | Ordre d'efficacité à la batterie correspondante (40 à 80 obus, dispersion 50 à 150 m) |
+| `-arty1_stop`, `-arty2_stop`, `-arty3_stop` | Arrête le pilote automatique de la batterie (`_gc arty-1, stop`) |
+| `-arty1_start`, `-arty2_start`, `-arty3_start` | Le redémarre (`_gc arty-1, start`) |
 
 Ces alias de tir **se terminent volontairement par le verbe `aim` ou `fire`, sans valeur** : vous écrivez les coordonnées juste après, et elles deviennent la valeur du verbe.
 Leurs obus et leur dispersion remplacent les valeurs par défaut des [trois ordres](#order-syntax).

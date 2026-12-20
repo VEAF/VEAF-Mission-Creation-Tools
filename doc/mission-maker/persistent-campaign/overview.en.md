@@ -38,7 +38,7 @@ The mission maker describes the theatre once (zones, links, factories) and lets 
 ```mermaid
 flowchart LR
     P["The pilots\nattack, destroy, capture"] --> C["Credits\nand tasks"]
-    P --> E["The enemy loses\nzones, factories, roads"]
+    P --> E["The enemy loses\nzones, factories, bases, roads"]
     E --> R["Its resources\ndrop"]
     R --> A["Less CAP, fewer strikes\nand reinforcements"]
     A --> P
@@ -49,7 +49,7 @@ flowchart LR
 ```
 
 Every pilot victory earns credits, which they spend in the shop.
-Every factory destroyed lowers the enemy's resources, so what it can commit.
+Every factory destroyed lowers what the enemy can commit on the ground, every airbase lost what it can fly.
 A weaker enemy leaves more room for the pilots.
 The enemy does not stay passive: it counter-attacks and resupplies its zones.
 

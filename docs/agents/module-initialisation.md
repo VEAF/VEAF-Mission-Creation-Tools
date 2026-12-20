@@ -53,6 +53,7 @@ a VEAF module — the generator starts it from its own block, before the module 
 | `ASSIST` | `veafAssist` | 145 | 22 | -- | `initialize()` |
 | `CACHE` | `veafCacheManager` | 3 | 25 | -- | `initialize()` |
 | `CAMPAIGN` | `veafCampaign` | 240 | 28 | -- | `initialize()` |
+| `CAMPAIGNDIR` | `veafCampaignDirected` | -- | -- | -- | `initialize()` |
 | `CAMPAIGNECO` | `veafCampaignEconomy` | -- | -- | -- | `initialize()` |
 | `CAMPAIGNLOG` | `veafCampaignLogistics` | -- | -- | -- | `initialize()` |
 | `CAMPAIGNOBJ` | `veafCampaignObjectives` | -- | -- | -- | `initialize()` |

@@ -8,7 +8,8 @@
 
 ## Objectif
 
-Définit des zones qui font apparaître des vagues récurrentes d'aéronefs IA. Quand le nombre requis de joueurs humains entre dans la zone, la première vague est lancée. À chaque vague détruite, la suivante apparaît (avec des délais optionnels). Gère l'adaptation au nombre de joueurs, la réinitialisation à la mort d'un joueur et des messages radio personnalisés.
+Définit des zones qui font apparaître des vagues récurrentes d'aéronefs IA. Dès qu'un joueur humain d'une coalition déclenchante entre dans la zone, la première vague est lancée. À chaque vague détruite, la suivante apparaît (avec des délais optionnels). Gère la réinitialisation à la mort d'un joueur et des messages radio personnalisés.
+La taille des vagues ne suit pas le nombre de joueurs : c'est `number` qui la fixe, vague par vague.
 
 ---
 
@@ -58,7 +59,7 @@ modules:
         delay_between_waves: 120         # délai fixe entre les vagues (remplacé par min_seconds_between_waves s'il est donné)
         max_altitude_ft: 30000          # plafond de détection des joueurs en pieds — un joueur au-dessus n'est pas compté dans la zone
         min_altitude_ft: 1000           # plancher de détection des joueurs en pieds
-        max_seconds_outside_ia: 300     # secondes avant de considérer une unité IA hors zone comme perdue
+        max_seconds_outside_ia: 300     # secondes avant de détruire une unité IA sortie de la zone (défaut : 30)
         minimum_life_percent: 10        # pourcentage de vie (0–100) sous lequel une unité IA est considérée comme détruite (défaut : 0)
         reset_when_dying: false         # réinitialiser toutes les vagues quand un joueur meurt (défaut : true)
         closed_once_active: false       # true = mort c'est mort : un intrus est averti, pris sous le feu, puis détruit
@@ -72,7 +73,7 @@ modules:
         waves:
           - groups: "su27-flight"       # nom de groupe DCS, liste YAML de noms, ou commande VEAF
             delay: 0                    # secondes après cette vague avant la suivante ; -1 = simultané
-            number: "1-2"              # groupes à choisir : entier ou plage "min-max"
+            number: "1-2"              # groupes à choisir : entier ou plage "min-max" (défaut : 1)
             bias: 0                     # décaler la sélection aléatoire vers les entrées plus difficiles
           - groups: "su30sm-flight"
             delay: 120
@@ -126,13 +127,13 @@ se lit pas.
 
 | Champ | Type | Défaut | Description |
 |-------|------|--------|-------------|
-| `delay_before_activation` | entier | `0` | Secondes avant la première vague après entrée des joueurs |
-| `delay_between_waves` | entier | `0` | Délai fixe entre les vagues |
+| `delay_before_activation` | entier | `0` | Secondes avant la première vague après entrée des joueurs. La première vague attend ensuite `delay_between_waves` en plus |
+| `delay_between_waves` | entier | `0` | Délai fixe entre les vagues, pour une vague qui ne donne pas son propre `delay` |
 | `min_seconds_between_waves` | entier | — | Remplace `delay_between_waves` quand il est donné. Le délai reste **fixe** : les scripts n'ont pas de délai tiré au hasard |
 | `max_seconds_between_waves` | entier | — | **Sans effet** : lu par aucun script, il est ignoré au build |
 | `max_altitude_ft` | entier | — | Plafond de détection des joueurs : un joueur au-dessus n'est pas compté dans la zone |
 | `min_altitude_ft` | entier | — | Plancher de détection des joueurs : un joueur en dessous n'est pas compté dans la zone |
-| `max_seconds_outside_ia` | entier | — | Secondes avant qu'un groupe IA hors zone soit éliminé |
+| `max_seconds_outside_ia` | entier | `30` | Secondes avant qu'une unité IA sortie de la zone soit détruite |
 | `max_seconds_outside_players` | entier | — | Délai de l'escalade appliquée à un joueur sorti de la zone, ou à un intrus d'une zone fermée : flak passé ce délai, destruction passé le double |
 | `minimum_life_percent` | nombre | `0` | Pourcentage de vie (0–100, comparé à `100 × vie / vie initiale`) sous lequel une unité IA est considérée comme détruite |
 
@@ -140,9 +141,9 @@ se lit pas.
 
 | Champ | Type | Défaut | Description |
 |-------|------|--------|-------------|
-| `groups` | string ou string[] | — | Nom de groupe DCS, liste YAML de noms (`["su27-a", "su27-b"]`), ou commande VEAF (`[0,0]-spawn …`, `-sa6`). Une chaîne n'est **pas** découpée sur les espaces : elle désigne un seul groupe. `validate` vérifie que chaque nom qui n'est pas une commande existe dans la mission |
-| `delay` | entier | `0` | Secondes après la vague avant la suivante ; `-1` = simultané |
-| `number` | string \| entier | — | Groupes à choisir : `2` ou plage `"1-3"` |
+| `groups` | string ou string[] | — | Nom de groupe DCS, liste YAML de noms (`["su27-a", "su27-b"]`), ou commande VEAF (`-cap Su-27`, `[0,0]_spawn cap, name Su-27`). Seule une entrée qui commence par `-` ou `[` est lue comme une commande : un `_spawn …` sans crochets est pris pour un nom de groupe. Une chaîne n'est **pas** découpée sur les espaces : elle désigne un seul groupe. `validate` vérifie que chaque nom qui n'est pas une commande existe dans la mission |
+| `delay` | entier | `delay_between_waves` | Secondes après la vague avant la suivante ; `-1` = simultané |
+| `number` | string \| entier | `1` | Groupes à choisir : `2` ou plage `"1-3"`. Sans `number`, un seul groupe de la liste apparaît, tiré au hasard |
 | `bias` | entier | `0` | Décaler l'index de début aléatoire vers les entrées plus difficiles |
 | `friendly_groups` | string ou string[] | — | Groupes ou commandes VEAF **à défendre**, spawnés avec la vague pour le camp des joueurs. S'ils meurent tous, la zone est perdue — même message et même reset que la mort des joueurs. Les survivants disparaissent avec la vague |
 | `support_groups` | string ou string[] | — | Groupes ou commandes VEAF **sans importance** (soutien, défense), spawnés avec la vague pour le camp des vagues. Ils ne comptent ni pour la fin de la vague ni pour la défaite, et disparaissent avec elle |
@@ -259,10 +260,10 @@ modules:
 -- Un seul nom de groupe
 :addWave("Bandits Alpha")
 
--- Plusieurs noms de groupes d'un coup
+-- Plusieurs noms de groupes d'un coup : un seul apparaît, tiré au hasard
 :addWave("Bandits Alpha", "Bandits Bravo")
 
--- Une table de noms de groupes
+-- Une table de noms de groupes : là aussi, un seul apparaît
 :addWave({ "Bandits Alpha", "Bandits Bravo", "Bandits Charlie" })
 
 -- Une table de paramètres avec contrôle complet
@@ -276,7 +277,7 @@ modules:
 
 ### `number` — contrôler combien de groupes apparaissent
 
-`number` définit combien de groupes de la liste apparaissent réellement. Valeurs possibles :
+`number` définit combien de groupes de la liste apparaissent réellement. Sans `number`, il vaut 1 : une liste de plusieurs noms fait apparaître un seul groupe, tiré au hasard. Pour les faire tous apparaître, donnez leur nombre (`number = 3` pour trois noms) : chaque groupe est alors tiré au hasard, un même nom peut sortir deux fois. Valeurs possibles :
 - un entier : `number = 2` fait toujours apparaître exactement 2 groupes ;
 - une plage sous forme de chaîne : `number = "2-4"` fait apparaître 2, 3 ou 4 groupes au hasard.
 
@@ -286,7 +287,7 @@ Si `number` dépasse la longueur de la liste, un même groupe peut être tiré p
 
 `bias` décale l'index tiré vers la fin de la liste : le script tire un index entre 1 et la longueur de la liste, ajoute `bias`, puis ramène le résultat au dernier groupe s'il dépasse.
 Un `bias` de 0 (défaut) tire uniformément dans toute la liste.
-Un `bias` de 3 sur une liste de 6 groupes rend les 3 premières entrées **impossibles** à tirer, et le dernier groupe sort une fois sur deux.
+Un `bias` de 3 sur une liste de 6 groupes rend les 3 premières entrées **impossibles** à tirer, et le dernier groupe sort deux fois sur trois.
 
 L'usage typique consiste à ordonner les groupes du plus facile au plus difficile — en début de campagne, `bias` reste à 0, puis vous l'augmentez au fil du temps pour rendre l'opposition progressivement plus dangereuse :
 
@@ -340,14 +341,16 @@ Une commande `-cap` listée dans une vague défend elle aussi la zone des vagues
 ### Commandes VEAF comme groupes {#spawn-offset}
 
 Au lieu d'un nom de groupe DCS, vous pouvez utiliser n'importe quelle commande de spawn VEAF (la même syntaxe qu'un marqueur de la carte F10). La commande est exécutée à la position d'apparition, ajustable avec un préfixe `[latDelta,lonDelta]` (en mètres, par rapport au centre de la zone).
+Un alias (`-cap`, `-sa6`) s'écrit tel quel ; une commande `_spawn` doit porter ce préfixe, `[0,0]` au besoin : sans lui, elle serait prise pour un nom de groupe.
+`-cap Su-27` et `_spawn cap, name Su-27` cherchent un template d'avion `veafSpawn-Su-27…` dans la mission (voir [veafSpawn](veafSpawn.md)).
 
 Le **premier** nombre déplace l'apparition sur l'axe nord-sud, le **second** sur l'axe est-ouest. Les deux sont positifs vers le nord et vers l'est :
 
 ```lua
 :addWave({
   groups = {
-    "[5000,0]-spawn su-27, country russia",           -- 5 km au nord du centre de la zone
-    "[0,-3000]-spawn su-25, alt 100, country russia", -- 3 km à l'ouest, basse altitude
+    "[5000,0]-cap Su-27",                        -- 5 km au nord du centre de la zone
+    "[0,-3000]_spawn cap, name MiG-29, alt 5000", -- 3 km à l'ouest, à 5 000 ft
   }
 })
 ```

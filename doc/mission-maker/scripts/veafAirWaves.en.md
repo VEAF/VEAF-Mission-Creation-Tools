@@ -9,7 +9,8 @@
 
 ## Purpose
 
-Defines zones that spawn recurring waves of AI aircraft. When the required number of human players enters the zone, the first wave is launched. As each wave is destroyed, the next wave spawns (with optional delays). Supports player-count scaling, reset on player death, and custom radio messages.
+Defines zones that spawn recurring waves of AI aircraft. As soon as one human player of a triggering coalition enters the zone, the first wave is launched. As each wave is destroyed, the next wave spawns (with optional delays). Supports reset on player death and custom radio messages.
+The size of a wave does not follow the number of players: `number` sets it, wave by wave.
 
 ---
 
@@ -59,7 +60,7 @@ modules:
         delay_between_waves: 120         # fixed delay between waves (replaced by min_seconds_between_waves when given)
         max_altitude_ft: 30000          # player detection ceiling in feet — a player above it is not counted in the zone
         min_altitude_ft: 1000           # player detection floor in feet
-        max_seconds_outside_ia: 300     # seconds before an AI group is considered lost outside zone
+        max_seconds_outside_ia: 300     # seconds before an AI unit that left the zone is destroyed (default: 30)
         minimum_life_percent: 10        # life percentage (0–100) below which an AI unit counts as destroyed (default: 0)
         reset_when_dying: false         # reset all waves when a player dies (default: true)
         closed_once_active: false       # true = dead is dead: an intruder is warned, shot at, then destroyed
@@ -73,7 +74,7 @@ modules:
         waves:
           - groups: "su27-flight"       # DCS group name, YAML list of names, or VEAF command
             delay: 0                    # seconds after this wave is cleared before the next; -1 = concurrent
-            number: "1-2"              # how many groups to pick: integer or "min-max" range
+            number: "1-2"              # how many groups to pick: integer or "min-max" range (default: 1)
             bias: 0                     # shift random selection towards harder groups
           - groups: "su30sm-flight"
             delay: 120
@@ -125,13 +126,13 @@ now checks the file it generates and refuses to ship one that does not parse.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `delay_before_activation` | integer | `0` | Seconds before first wave after players enter |
-| `delay_between_waves` | integer | `0` | Fixed inter-wave delay |
+| `delay_before_activation` | integer | `0` | Seconds before first wave after players enter. The first wave then waits `delay_between_waves` on top |
+| `delay_between_waves` | integer | `0` | Fixed inter-wave delay, for a wave that gives no `delay` of its own |
 | `min_seconds_between_waves` | integer | — | Replaces `delay_between_waves` when given. The delay stays **fixed**: the scripts have no randomly drawn delay |
 | `max_seconds_between_waves` | integer | — | **No effect**: no script reads it, and the build drops it |
 | `max_altitude_ft` | integer | — | Player detection ceiling: a player above it is not counted in the zone |
 | `min_altitude_ft` | integer | — | Player detection floor: a player below it is not counted in the zone |
-| `max_seconds_outside_ia` | integer | — | Seconds before off-zone AI group is discarded |
+| `max_seconds_outside_ia` | integer | `30` | Seconds before an AI unit that left the zone is destroyed |
 | `minimum_life_percent` | number | `0` | Life percentage (0–100, compared to `100 × life / initial life`) below which an AI unit counts as destroyed |
 | `max_seconds_outside_players` | integer | — | Delay of the escalation applied to a player who left the zone, or to an intruder in a closed zone: flak past this delay, destruction past twice it |
 
@@ -139,9 +140,9 @@ now checks the file it generates and refuses to ship one that does not parse.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `groups` | string or string[] | — | DCS group name, YAML list of names (`["su27-a", "su27-b"]`), or VEAF command (`[0,0]-spawn …`, `-sa6`). A string is **not** split on spaces: it names one group. `validate` checks that every name that is not a command exists in the mission |
-| `delay` | integer | `0` | Seconds after wave cleared before next; `-1` = concurrent |
-| `number` | string \| integer | — | How many groups to pick: `2` or `"1-3"` range |
+| `groups` | string or string[] | — | DCS group name, YAML list of names (`["su27-a", "su27-b"]`), or VEAF command (`-cap Su-27`, `[0,0]_spawn cap, name Su-27`). Only an entry starting with `-` or `[` is read as a command: a `_spawn …` without brackets is taken for a group name. A string is **not** split on spaces: it names one group. `validate` checks that every name that is not a command exists in the mission |
+| `delay` | integer | `delay_between_waves` | Seconds after wave cleared before next; `-1` = concurrent |
+| `number` | string \| integer | `1` | How many groups to pick: `2` or `"1-3"` range. Without `number`, one group of the list spawns, drawn at random |
 | `bias` | integer | `0` | Shift random start index toward harder entries |
 | `friendly_groups` | string or string[] | — | Groups or VEAF commands **to defend**, spawned with the wave for the players' side. If they all die, the zone is lost — the same message and reset as the players' death. Survivors go with the wave |
 | `support_groups` | string or string[] | — | **Unimportant** groups or VEAF commands (support, defence), spawned with the wave for the waves' side. They count neither for the end of the wave nor for its loss, and go with it |
@@ -257,10 +258,10 @@ modules:
 -- A single group name
 :addWave("Bandits Alpha")
 
--- Several group names at once
+-- Several group names at once: one of them spawns, drawn at random
 :addWave("Bandits Alpha", "Bandits Bravo")
 
--- A table of group names
+-- A table of group names: here too, one of them spawns
 :addWave({ "Bandits Alpha", "Bandits Bravo", "Bandits Charlie" })
 
 -- A parameter table with full control
@@ -274,7 +275,7 @@ modules:
 
 ### `number` — controlling how many spawn
 
-`number` sets how many groups from the list are actually spawned. It can be:
+`number` sets how many groups from the list are actually spawned. Without `number` it is 1: a list of several names spawns one group, drawn at random. To spawn them all, give their count (`number = 3` for three names): each group is then drawn at random, and the same name can come out twice. It can be:
 - An integer: `number = 2` always spawns exactly 2 groups
 - A range string: `number = "2-4"` randomly spawns 2, 3, or 4 groups
 
@@ -284,7 +285,7 @@ If `number` exceeds the list length, the same group can be picked more than once
 
 `bias` shifts the drawn index towards the end of the list: the script draws an index between 1 and the list length, adds `bias`, then brings the result back to the last group if it overshoots.
 A `bias` of 0 (default) picks from the whole list uniformly.
-A `bias` of 3 on a 6-group list makes the first 3 entries **impossible** to pick, and the last group comes out one time in two.
+A `bias` of 3 on a 6-group list makes the first 3 entries **impossible** to pick, and the last group comes out two times in three.
 
 The typical pattern is to order groups from easiest to hardest — early in a campaign `bias` stays at 0, and you increase it over time to make the opposition progressively more dangerous:
 
@@ -337,14 +338,16 @@ its own leg.
 ### VEAF commands as groups {#spawn-offset}
 
 Instead of a DCS group name, you can use any VEAF spawn command (the same syntax as an F10 map marker). The command is executed at the spawn position, which can be adjusted with a `[latDelta,lonDelta]` prefix (in metres, relative to the zone centre).
+An alias (`-cap`, `-sa6`) is written as is; a `_spawn` command needs that prefix, `[0,0]` if need be: without it, it would be taken for a group name.
+`-cap Su-27` and `_spawn cap, name Su-27` look for a `veafSpawn-Su-27…` aircraft template in the mission (see [veafSpawn](veafSpawn.en.md)).
 
 The **first** number moves the spawn along the north–south axis, the **second** along the east–west one. Both are positive towards the north and the east:
 
 ```lua
 :addWave({
   groups = {
-    "[5000,0]-spawn su-27, country russia",           -- 5 km north of zone centre
-    "[0,-3000]-spawn su-25, alt 100, country russia", -- 3 km west, low level
+    "[5000,0]-cap Su-27",                        -- 5 km north of zone centre
+    "[0,-3000]_spawn cap, name MiG-29, alt 5000", -- 3 km west, at 5,000 ft
   }
 })
 ```

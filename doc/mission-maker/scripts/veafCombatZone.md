@@ -72,8 +72,8 @@ modules:
 | `event_message_combatzonecomplete` | string \| null | *(défaut module)* | Message diffusé quand une zone se termine. `null` le supprime. |
 | `watchdog_check_interval` | entier | `60` | Secondes entre deux vérifications du watchdog |
 | `radio_menu_name` | string | « ZONES DE COMBAT » (« COMBAT ZONES » en anglais) | Libellé du menu de premier niveau F10 |
-| `combat_zone_menu_name` | string | *(défaut)* | Libellé du sous-menu des opérations de zone |
-| `operation_menu_name` | string | *(défaut)* | Libellé du sous-menu des opérations |
+| `combat_zone_menu_name` | string | — | Renseigné, les zones se rangent dans un sous-menu de ce nom ; absent, elles sont directement sous le menu de premier niveau |
+| `operation_menu_name` | string | — | Renseigné, les opérations se rangent dans un sous-menu de ce nom ; absent, elles sont directement sous le menu de premier niveau |
 
 ### Champs de `combat_zones[]` — type `zone`
 
@@ -395,7 +395,7 @@ Les noms d'unités et de groupes dans l'éditeur de mission DCS peuvent porter d
 | `#spawncount=N` | `#spawncount=2` | Nombre d'éléments d'un même `#spawngroup` **garantis** à l'apparition. Voir [`#spawncount`](#spawn-chance) |
 | `#spawngroup="name"` | `#spawngroup="SAM"` | Range l'élément dans un lot nommé, sur lequel s'applique `#spawncount`. Sans ce tag, le lot porte le nom du groupe. Ne change pas le groupe qui apparaît |
 | `#spawndelay=N` | `#spawndelay=120` | Délai en secondes avant l'apparition de ce groupe après l'activation de la zone |
-| `#command="cmd"` | `#command="-spawn sa-11"` | Exécute une commande VEAF au lieu de faire apparaître ce groupe ; l'unité sert de déclencheur et est détruite |
+| `#command="cmd"` | `#command="-sa11"` | Exécute une commande VEAF au lieu de faire apparaître ce groupe ; l'unité sert de déclencheur et est détruite |
 | `#alarm=N` | `#alarm=2` | État d'alerte donné à ce groupe : `0` AUTO, `1` VERT, `2` ROUGE. Sans ce tag, l'état dépend de la nature du groupe — voir [`#alarm`](#alarm-state) |
 
 ### `#spawnradius` — la dispersion par défaut {#spawn-radius}
@@ -485,7 +485,7 @@ Une valeur hors bornes (`#alarm=7`) retombe sur ROUGE et le signale dans le log,
 Une valeur illisible (`#alarm=x`) est signalée dans le log et ignorée : le groupe garde l'état par défaut de sa nature (AUTO pour un groupe mobile, ROUGE pour un statique).
 
 !!! note "Uniquement pour les groupes de mission"
-    Le tag s'applique aux groupes que la zone fait apparaître elle-même. Sur une unité `#command=`, passez l'état d'alerte dans la commande (`-spawn ..., alarm 2`), l'apparition étant gérée par l'interpréteur de marqueurs VEAF.
+    Le tag s'applique aux groupes que la zone fait apparaître elle-même. Sur une unité `#command=`, passez l'état d'alerte dans la commande (`_spawn group, name sa6, alarm 2`), l'apparition étant gérée par l'interpréteur de marqueurs VEAF.
 
 !!! warning "Historique du comportement"
     Jusqu'à la 6.15.4 les zones faisaient apparaître **tous** leurs groupes en ROUGE, ce qui explique qu'un convoi placé dans une zone ne bougeait jamais ([#290](https://github.com/VEAF/VEAF-Mission-Creation-Tools/issues/290)). La correction est passée par un défaut unique en AUTO, ce qui a réglé les convois **et rendu muettes les défenses anti-aériennes des zones** — une batterie en AUTO n'allume pas ses radars. D'où le choix par nature décrit ci-dessus. Si vous avez ajouté des `#alarm=2` sur vos batteries entre-temps, ils restent valides et inutiles : le défaut fait maintenant la même chose.
@@ -535,17 +535,19 @@ Chaque position a 50 % de chances d'apparaître, indépendamment des autres — 
 Le tag `#command` transforme une unité en déclencheur à usage unique. À l'activation de la zone, VEAF exécute la commande à la position de l'unité et détruit l'unité. C'est l'équivalent du dépôt d'un marqueur de carte à cet endroit.
 
 ```
-CZ-Alpha-SPAWN-SA11 #command="-spawn sa-11, side red"
-CZ-Alpha-CONVOY-TRIGGER #command="-convoy from ZONE-DEPOT to ZONE-FRONT"
+CZ-Alpha-SPAWN-SA11 #command="-sa11"
+CZ-Alpha-CONVOY-TRIGGER #command="-convoy, dest FRONT"
 ```
 
 Cela permet de monter des apparitions complexes (batterie SA-11, convois avec routes IA) sans aucun code Lua.
+`-convoy` exige `dest` : le nom d'un [point nommé](veafNamedPoints.md) vers lequel le convoi roule (ici `FRONT`).
+La liste des alias est dans la [référence des alias](../../ALIASES.md).
 
 L'unité déclencheur est un membre de la zone comme un autre : son nom doit donc lui aussi
 [commencer par le nom de la zone](#zone-membership). Une unité nommée `SPAWN-SA11` posée dans
 `CZ-Alpha` n'est jamais lue, et sa commande n'est jamais exécutée.
 
-**Les commandes retardées sont rattachées à leur zone.** Une commande peut porter un délai, de trois façons — `-samsr!30` (délai d'alias), l'option `delay` d'un `-spawn`, ou une répétition. Dans ces cas, la commande rend la main **avant** d'avoir fait apparaître quoi que ce soit. Ce qui apparaît ensuite appartient bien à la zone : désactiver la zone détruit ces groupes comme les autres.
+**Les commandes retardées sont rattachées à leur zone.** Une commande peut porter un délai, de trois façons — `-samsr!30` (délai d'alias), l'option `delay` d'un `_spawn`, ou une répétition. Dans ces cas, la commande rend la main **avant** d'avoir fait apparaître quoi que ce soit. Ce qui apparaît ensuite appartient bien à la zone : désactiver la zone détruit ces groupes comme les autres.
 
 Avant la 6.15.9, ce n'était pas le cas : la zone lisait la liste de ce qu'elle avait créé trop tôt, donc un groupe retardé n'était enregistré nulle part et **survivait à la désactivation de sa zone**.
 
@@ -600,6 +602,7 @@ restent dans les deux cas.
 | `veafCombatZone.RadioMenuName` | `"menu.combatzone.root"` | Clé [i18n](veafI18n.md) du menu F10 (« ZONES DE COMBAT » / « COMBAT ZONES ») |
 | `veafCombatZone.DefaultSpawnRadiusForUnits` | `50` | Rayon de dispersion par défaut (m) |
 | `veafCombatZone.DefaultSpawnRadiusForStatics` | `0` | Idem pour les objets statiques (m) |
+
 ## Rayon de dispersion : les trois niveaux {#spawn-radius-levels}
 
 À l'activation d'une zone, un groupe qui ne dit rien est dispersé autour de sa position. C'est
@@ -631,10 +634,6 @@ COMBATZONE:
       default_spawn_radius: 0         # ici, tout est placé au mètre : ne rien bouger
     - zone_name: CMBT_TIYAS           # celle-ci garde les 50 m
 ```
-
----
-
----
 
 ---
 

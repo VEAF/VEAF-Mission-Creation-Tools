@@ -100,8 +100,8 @@ The helicopter appears **landed** at the marker, then does what `task` says:
 | `attack` | armed only: flies to `dest`, engages ground units and helicopters in range, then circles there |
 | `escort` | armed only: `dest` is the **name of a ground group**, which it joins and covers |
 
-`alt` is the height above the ground (feet, 500 by default), `speed` the speed (knots, 80 by
-default). `dest` is a named point or coordinates, as for a convoy. `capradius` is an armed helicopter's
+`alt` is the height above the ground (feet, 500 by default), `speed` the speed (knots; 40 m/s by
+default, about 78 knots). `dest` is a named point or coordinates, as for a convoy. `capradius` is an armed helicopter's
 engagement range (metres, 3,000 by default).
 
 **Armed or not is the alias's call**, not the type's: DCS files the Mi-8 as both an attack and a
@@ -197,7 +197,7 @@ An enemy airplane is never escorted, and a helicopter cannot be.
 
 The escort appears 3 km behind the airplane it escorts, at its altitude.
 It is given the DCS `Escort` task: it follows its charge and engages enemy aircraft up to 60 km from it.
-Its rules of engagement are set to "open fire" after the template's own settings, so that a template written to hold fire does not make an escort that defends nothing.
+Its rules of engagement are set to "open fire" (`OPEN_FIRE`) after the template's own settings, so that a template written to hold fire does not make an escort that defends nothing.
 
 **To escort your own airplane, the F10 menu is enough**: *F10 → Other → VEAF → SPAWN → +Escort me (fox3)* or *(fox2)* (the `+` marks a protected command).
 It asks the same level as `-escort` (known pilot).
@@ -255,14 +255,14 @@ Two things worth knowing:
 
 #### The four radio commands {#convoy-radio-commands}
 
-The F10 menu offers four commands doing four different things. The two brakes in particular are not interchangeable:
+Four commands of the *F10 → Other → VEAF → SPAWN* menu drive the convoy closest to you, and do four different things. The two brakes in particular are not interchangeable:
 
 | Command | Effect | When to reach for it |
 |---|---|---|
-| **Send to next point** | starts the next leg at once, without waiting for arrival | to speed up a mission that is dragging |
-| **Hold at next point** | lets the convoy **finish its leg**, then park at that point and wait | to pace a mission: the convoy stops somewhere you chose |
-| **Halt where it stands** | the convoy stops **on the spot**, mid-road if need be | to rescue a mission going wrong |
-| **Resume after a halt** | picks the current leg back up where it was interrupted | after halting on the spot |
+| **Send closest convoy to its next point** | starts the next leg at once, without waiting for arrival | to speed up a mission that is dragging |
+| **Hold closest convoy at its next point** | lets the convoy **finish its leg**, then park at that point and wait | to pace a mission: the convoy stops somewhere you chose |
+| **Halt closest convoy where it stands** | the convoy stops **on the spot**, mid-road if need be | to rescue a mission going wrong |
+| **Resume closest convoy after a halt** | picks the current leg back up where it was interrupted | after halting on the spot |
 
 "Hold at next point" and "Halt where it stands" look alike from a distance and do not substitute for one another: the first chooses **where** the convoy stops, the second chooses **when**. Every command reports what it did, naming the point involved.
 
@@ -284,7 +284,7 @@ _spawn flare
 _spawn flare, power 500, shells 5, heading 90, distance 2
 ```
 
-Open to everyone. Each salvo fires 5 to 10 flares within `radius`, `alt` metres above the ground (default 1000), and a salvo goes off about every 45 seconds.
+Open to everyone. Each salvo fires 5 to 10 flares within `radius` (50 m by default), `alt` metres above the ground (default 1000), and a salvo goes off about every 45 seconds.
 
 - `power` — power of each flare, in thousands (default `100`, i.e. 100,000 for DCS); keep it between `100` and `1000`
 - `shells` — number of salvos

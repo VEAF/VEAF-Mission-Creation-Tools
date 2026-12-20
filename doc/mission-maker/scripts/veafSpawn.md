@@ -99,8 +99,8 @@ L'hélicoptère apparaît **posé** à l'endroit du marqueur, puis fait ce que d
 | `attack` | armé seulement : va à `dest`, engage le sol et les hélicoptères à portée, puis tourne sur place |
 | `escort` | armé seulement : `dest` est le **nom d'un groupe au sol**, qu'il rejoint et couvre |
 
-`alt` est la hauteur au-dessus du sol (pieds, 500 par défaut), `speed` la vitesse (nœuds, 80 par
-défaut). `dest` est un point nommé ou des coordonnées, comme pour un convoi. `capradius` est la portée
+`alt` est la hauteur au-dessus du sol (pieds, 500 par défaut), `speed` la vitesse (nœuds ; 40 m/s par
+défaut, soit environ 78 nœuds). `dest` est un point nommé ou des coordonnées, comme pour un convoi. `capradius` est la portée
 d'engagement d'un hélicoptère armé (mètres, 3 000 par défaut).
 
 **Armé ou non, c'est l'alias qui le dit**, pas le type : DCS range le Mi-8 à la fois parmi les
@@ -146,11 +146,11 @@ Face à plusieurs cibles, chaque avion de la patrouille reçoit la sienne, les p
 
 Pour retirer une patrouille, posez un marqueur `_destroy, radius <mètres>` sur elle (voir [Détruire des unités](#destroy)) ; tout ce qui se trouve dans le cercle disparaît avec elle, au sol comme en vol.
 
-Une patrouille faite à partir d'un template de groupe dont le premier point de route ne porte aucune
+Une patrouille faite à partir d'un template de groupe dont le premier waypoint ne porte aucune
 consigne vole sans les réglages voulus par l'auteur du template (radar, ECM, règles d'engagement). Le cas
 est signalé dans le journal DCS, avec le nom du template en cause.
 
-Les tâches d'engagement de ce premier point de route ne sont pas reprises : l'éditeur de mission en ajoute une (`EngageTargets`, cibles aériennes, sans limite de distance) à tout vol en tâche CAP, et elle laissait la patrouille poursuivre une cible bien au-delà de sa zone.
+Les tâches d'engagement de ce premier waypoint ne sont pas reprises : l'éditeur de mission en ajoute une (`EngageTargets`, cibles aériennes, sans limite de distance) à tout vol en tâche CAP, et elle laissait la patrouille poursuivre une cible bien au-delà de sa zone.
 La patrouille n'engage que ce que le watchdog lui désigne.
 
 ### Faire apparaître un AWACS {#awacs}
@@ -197,7 +197,7 @@ Un avion ennemi n'est jamais escorté, et un hélicoptère ne peut pas l'être.
 
 L'escorte apparaît à 3 km derrière l'avion escorté, à son altitude.
 Elle reçoit la tâche DCS `Escort` : elle le suit, et engage les aéronefs ennemis jusqu'à 60 km de lui.
-Ses règles d'engagement sont mises à « tir sur les cibles désignées » après les réglages du template, pour qu'un template prévu pour tenir son feu ne donne pas une escorte qui ne défend rien.
+Ses règles d'engagement sont mises à « tir sur les cibles désignées » (`OPEN_FIRE`) après les réglages du template, pour qu'un template prévu pour tenir son feu ne donne pas une escorte qui ne défend rien.
 
 **Pour escorter son propre avion, le menu F10 suffit** : *F10 → Autres → VEAF → APPARITION → +Escorte-moi (fox3)* ou *(fox2)* (le `+` marque une commande protégée).
 La commande demande le même niveau que `-escort` (pilote connu).
@@ -255,14 +255,14 @@ Deux précisions utiles :
 
 #### Les quatre commandes radio {#convoy-radio-commands}
 
-Le menu F10 propose quatre commandes, qui font quatre choses différentes. Les deux freins en particulier ne sont pas interchangeables :
+Quatre commandes du menu *F10 → Autres → VEAF → APPARITION* pilotent le convoi le plus proche de vous, et font quatre choses différentes. Les deux freins en particulier ne sont pas interchangeables :
 
 | Commande | Effet | Quand s'en servir |
 |---|---|---|
-| **Envoyer au point suivant** | passe à l'étape suivante immédiatement, sans attendre l'arrivée | pour accélérer une mission qui traîne |
-| **Faire attendre les ordres (au point suivant)** | laisse le convoi **terminer son étape**, puis il se gare au point d'arrivée et attend | pour cadencer une mission : le convoi s'arrête à un endroit choisi |
-| **Arrêter sur place** | le convoi s'immobilise **là où il est**, au milieu de la route s'il le faut | pour rattraper une mission qui part de travers |
-| **Faire repartir (après un arrêt)** | reprend l'étape en cours, là où elle avait été interrompue | après un arrêt sur place |
+| **Envoyer le convoi le plus proche au point suivant** | passe à l'étape suivante immédiatement, sans attendre l'arrivée | pour accélérer une mission qui traîne |
+| **Faire attendre les ordres au convoi le plus proche (au point suivant)** | laisse le convoi **terminer son étape**, puis il se gare au point d'arrivée et attend | pour cadencer une mission : le convoi s'arrête à un endroit choisi |
+| **Arrêter le convoi le plus proche sur place** | le convoi s'immobilise **là où il est**, au milieu de la route s'il le faut | pour rattraper une mission qui part de travers |
+| **Faire repartir le convoi le plus proche (après un arrêt)** | reprend l'étape en cours, là où elle avait été interrompue | après un arrêt sur place |
 
 « Faire attendre les ordres » et « Arrêter sur place » se ressemblent de loin et ne se remplacent pas : le premier choisit **où** le convoi s'arrête, le second choisit **quand**. Chaque commande annonce ce qu'elle a fait, en nommant le point concerné.
 
@@ -284,7 +284,7 @@ _spawn flare
 _spawn flare, power 500, shells 5, heading 90, distance 2
 ```
 
-Commande ouverte à tous. Chaque salve tire 5 à 10 fusées dans le rayon `radius`, à `alt` mètres au-dessus du sol (défaut 1000), et une salve part environ toutes les 45 secondes.
+Commande ouverte à tous. Chaque salve tire 5 à 10 fusées dans le rayon `radius` (50 m par défaut), à `alt` mètres au-dessus du sol (défaut 1000), et une salve part environ toutes les 45 secondes.
 
 - `power` — puissance de chaque fusée, en milliers (défaut `100`, soit 100 000 pour DCS) ; restez entre `100` et `1000`
 - `shells` — nombre de salves

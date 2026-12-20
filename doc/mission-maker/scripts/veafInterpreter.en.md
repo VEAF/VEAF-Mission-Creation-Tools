@@ -69,7 +69,7 @@ The command inside the tag is the same syntax used for F10 map markers — the `
 -sa11, side red
 -jtac, laser 1688
 -convoy, dest ZONE-B
--arty, side red
+-arty, country RUSSIA
 ```
 
 
@@ -105,7 +105,7 @@ A full SA-11 battery spawns at the unit's editor position. The alias already car
 ### Convoy following an editor route
 
 1. In the DCS editor, create a ground group and draw **waypoints** from A to B.
-2. Name the group (or one unit in it):
+2. Name one unit of the group (the interpreter reads unit names, not the group's name):
    ```
    #veafInterpreter["-convoy, dest ZONE-B, size 8, defense 1, patrol"]
    ```
@@ -124,8 +124,11 @@ A full SA-11 battery spawns at the unit's editor position. The alias already car
 ### Artillery in a defensive position
 
 ```
-#veafInterpreter["-arty, side red, spacing 2"]
+#veafInterpreter["-arty, country RUSSIA, spacing 2"]
 ```
+
+The `-arty` alias sets the country `USA`: `side red` does not change its side, the country decides it.
+Write a country of the side you want, here `country RUSSIA`.
 
 ---
 

@@ -172,7 +172,7 @@ Le bloc ajoute aussi, en jeu :
 
 - un menu radio **Opposition** : *Niveau actuel* (pour tous), *Niveau* → « 0 avion », « 1 joueur(s) en CAP » … « 8 joueur(s) en CAP », qui fixe le niveau en un clic et arrête le suivi, et *Mode* → le mode de suivi (commandes sécurisées) ;
 - un marqueur **`_opposition`**, réservé au niveau de sécurité *SENIOR_PILOT* : `_opposition 6` fixe le niveau (et arrête le suivi), `_opposition 0` coupe la chasse adverse, `_opposition air_to_air` / `_opposition players` / `_opposition airborne` / `_opposition off` change de mode, `_opposition` seul l'annonce ;
-- dans le menu des [combat missions](veafCombatMission.md), sous chaque niveau de compétence, une entrée **Taille auto** qui active le *scale* d'un groupe ennemi par deux joueurs (arrondi à l'entier supérieur), dans la limite des *scales* proposés.
+- dans le menu des [combat missions](veafCombatMission.md), sous chaque niveau de compétence, une entrée **Taille auto (niveau d'opposition)** qui active le *scale* d'un groupe ennemi par deux joueurs (arrondi à l'entier supérieur), dans la limite des *scales* proposés.
 
 Chaque changement de niveau est annoncé à tout le monde.
 

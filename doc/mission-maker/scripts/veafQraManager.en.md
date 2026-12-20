@@ -172,7 +172,7 @@ The block also adds, in game:
 
 - an **Opposition** radio menu: *Current level* (for everyone), *Level* → "0 aircraft", "1 player(s) on CAP" … "8 player(s) on CAP", which sets the level in one click and stops following, and *Mode* → the follow mode (secured commands);
 - an **`_opposition`** marker, for the *SENIOR_PILOT* security level: `_opposition 6` sets the level (and stops following), `_opposition 0` switches the enemy fighters off, `_opposition air_to_air` / `_opposition players` / `_opposition airborne` / `_opposition off` changes the mode, `_opposition` alone announces it;
-- in the [combat missions](veafCombatMission.en.md) menu, under each skill, an **Auto scale** entry that activates the scale of one enemy group per two players (rounded up), within the scales offered.
+- in the [combat missions](veafCombatMission.en.md) menu, under each skill, an **Auto scale (opposition level)** entry that activates the scale of one enemy group per two players (rounded up), within the scales offered.
 
 Every change of level is announced to everybody.
 

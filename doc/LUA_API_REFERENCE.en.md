@@ -2182,17 +2182,17 @@ Parse marker text for spawn parameters. Defined in `veafSpawnParser.lua`, availa
 
 - `text` (string) - Marker text to parse
 
-**Returns:** `table` — options table with parsed key/value pairs
+**Returns:** `table` — options table with parsed key/value pairs, or `nil` if the text is not a command of this module
 
 ##### `veafSpawn.convertLaserToFreq(laser)`
 
-Convert a laser code to a TACAN/radio frequency string.
+Convert a laser code to the frequency of the JTAC radio that announces it.
 
 **Parameters:**
 
-- `laser` (number) - Laser code (1111–1788)
+- `laser` (number) - Laser code (1111–1688, each of the last three digits from 1 to 8)
 
-**Returns:** `string` — frequency label, or nil if not found
+**Returns:** `string` — Frequency in MHz, or nil if the code cannot be dialed
 
 ---
 
@@ -2229,26 +2229,29 @@ veafSpawn.AFAC.maximumAmount = 8   -- max simultaneous AFACs
 
 Execute spawn command from marker or script.
 
+**Full signature:** `veafSpawn.executeCommand(eventPos, eventText, coalition, markId, bypassSecurity, spawnedGroups, repeatCount, repeatDelay, route, allowStartDelay, requesterCoalition, scripted)`
+
 **Parameters:**
 
 - `eventPos` (vec3) - Spawn position
 - `eventText` (string) - Command text
-- `coalition` (coalition, optional) - Coalition
-- `markId` (number, optional) - Marker ID to remove
-- `bypassSecurity` (boolean, optional) - Skip security check
+- `coalition` (coalition, optional) - Spawn side when the text sets neither `side` nor `country`
+- `markId` (number, optional) - Marker ID; the security check reads the level of the marker's author from it (nothing removes the marker)
+- `bypassSecurity` (boolean, optional) - Skip the central security check (password or pilot level)
 - `spawnedGroups` (table, optional) - Receive spawned group names
-- `repeatCount` (number, optional) - Number of repetitions
+- `repeatCount` (number, optional) - Number of extra spawns: the command spawns `repeatCount + 1` times
 - `repeatDelay` (number, optional) - Delay between spawns (seconds)
 - `route` (table, optional) - Route for spawned groups
 - `allowStartDelay` (boolean, optional) - Allow delayed start
 - `requesterCoalition` (coalition, optional) - Requester coalition
+- `scripted` (boolean, optional) - Call from a script (a combat zone, for instance): no message to the players, and no check or charge against the campaign's spawn budget (`veafSpawn.spawnGate`, `veafSpawn.spawnPaid`)
 
-**Returns:** `boolean` - Success flag
+**Returns:** `boolean|nil` - `false` if the text is not a spawn command or holds an unknown parameter, `nil` if security or the campaign's spawn budget refuses it, `true` otherwise
 
 **Example:**
 ```lua
 local pos = {x=1000, y=0, z=2000}
-veafSpawn.executeCommand(pos, "_spawn, name F-16C, group 2, hdg 270", coalition.side.BLUE)
+veafSpawn.executeCommand(pos, "_spawn group, name sa6, hdg 270, multiplier 2", coalition.side.RED, nil, true)
 ```
 
 ##### `veafSpawn.markTextAnalysis(text)`
@@ -2259,71 +2262,95 @@ Parse marker text for spawn parameters.
 
 - `text` (string) - Marker text
 
-**Returns:** `table` - Parsed options
+**Returns:** `table` - Parsed options, or `nil` if the text is not a spawn command
 
-**Returned Table Fields:**
+The table is built by `veaf.parseMarkerText(text, veafSpawn.MarkerSpec)`, from `veafSpawn.CommandDescriptors` (the command) and `veafSpawn.ParameterRules` (the parameters), in `veafSpawnParser.lua`.
+
+**Recognised command → field set to `true`:**
+```lua
+-- "_spawn unit"           → unit            "_spawn group"          → group
+-- "_spawn afac"           → afac            "_spawn cap"            → cap
+-- "_spawn awacs"          → awacs           "_spawn escort"         → escort
+-- "_spawn farp"           → farp            "_spawn fob"            → fob
+-- "_spawn beacon"         → beacon          "_spawn convoy"         → convoy
+-- "_spawn infantrygroup"  → infantryGroup   "_spawn armorgroup"     → armoredPlatoon
+-- "_spawn samgroup"       → airDefenseBattery
+-- "_spawn longrangesam"   → airDefenseBattery + longRange
+-- "_spawn transportgroup" → transportCompany
+-- "_spawn combatgroup"    → fullCombatGroup
+-- "_spawn smoke"          → smoke           "_spawn flare"          → flare
+-- "_spawn signal"         → signal          "_spawn cargo"          → cargo
+-- "_spawn logistic"       → logistic        "_spawn bomb"           → bomb
+-- "_spawn jtac"           → unit, role = "jtac"
+-- "_spawn tacan"          → unit, role = "tacan"
+-- "_destroy" → destroy    "_teleport" → teleport
+-- "_drawing add|erase|square|circle" → addDrawing | eraseDrawing | drawSquare | drawCircle
+-- "_mm flagon|flagoff|getflag|run"   → mmFlagOn | mmFlagOff | mmGetFlag | mmRun
+```
+
+**Marker keyword → table field:**
 ```lua
 {
-  name = string,           -- Unit/group name
-  unitName = string,       -- Specific unit name
-  groupName = string,      -- Override group name
-  alias = string,          -- Name alias
-  group = number,          -- Group count
-  country = string,        -- Country name
-  alt = number,            -- Altitude (feet)
-  altitude = number,       -- Altitude (feet)
-  hdg = number,            -- Heading (degrees)
-  heading = number,        -- Heading (degrees)
-  speed = number,          -- Speed (knots)
-  dist = number,           -- Distance
-  spacing = number,        -- Unit spacing (meters)
-  side = coalition,        -- Coalition
-  defense = number,        -- Defense level (0-5)
-  armor = number,          -- Armor level (0-5)
-  size = number,           -- Size (0-5)
-  shells = number,         -- Shell count
-  power = number,          -- Explosion power
-  radius = number,         -- Dispersion radius
-  color = string,          -- Smoke color
-  smoke = boolean,         -- Add smoke
-  type = string,           -- Type specification
-  skill = string,          -- Skill level
-  password = string,       -- Security password
-  silent = boolean,        -- Suppress messages
-
-  -- Specific spawn types
-  convoy = boolean,
-  dest = vec3,             -- Destination
-  patrol = boolean,
-  offroad = boolean,
-
-  -- Air units
-  cap = boolean,           -- CAP mission
-  capRadius = number,      -- CAP radius
-  afac = boolean,          -- AFAC unit
-  immortal = boolean,      -- Invulnerable
-
-  -- Effects
-  bomb = boolean,
-  smoke = boolean,
-  flare = boolean,
-  illumination = boolean,
-
-  -- FARP/FOB
-  farp = boolean,
-  fob = boolean,
-  farptype = string,
-  fobtype = string,
-
-  -- Advanced
-  code = number,           -- Laser/TACAN code
-  freq = number,           -- Frequency
-  mod = string,            -- Modulation
-  role = string,           -- Unit role
-  static = boolean,        -- Spawn as static
-  hidden = boolean         -- Hide from MFD
+  name = string,            -- name (for "_spawn cargo": cargoType)
+  unitName = string,        -- unitname
+  czName = string,          -- czname
+  destination = string,     -- destination, dest (the first one; all of them in itinerary)
+  itinerary = table,        -- destination, dest repeated
+  task = string,            -- task
+  convoy = boolean,         -- isconvoy
+  patrol = boolean,         -- patrol
+  offroad = boolean,        -- offroad
+  skynet = boolean|string,  -- skynet
+  forceEwr = boolean,       -- ewr
+  pointDefense = boolean|string, -- pointdefense
+  AlarmState = number,      -- alarm (0, 1 or 2; default 2)
+  radius = number,          -- radius
+  spacing = number,         -- spacing
+  multiplier = number,      -- multiplier (default 1)
+  altitude = number,        -- alt (default 0)
+  altitudedelta = number,   -- altdelta (default 0)
+  speed = number,           -- speed
+  capradius = number,       -- capradius
+  shells = number,          -- shells (default 1)
+  heading = number,         -- hdg, heading (default 0)
+  country = string,         -- country (uppercased)
+  side = number,            -- side (blue or red)
+  password = string,        -- password
+  power = number,           -- power (default 100)
+  laserCode = number,       -- laser (also sets freq)
+  freq = string,            -- freq
+  mod = string,             -- mod
+  tacanBand = string,       -- band
+  tacanCode = string,       -- code
+  tacanChannel = number,    -- channel
+  drawArrow = boolean,      -- arrow
+  drawFillColor = string,   -- fill
+  drawColor = string,       -- color
+  colorName = string,       -- color (lowercased)
+  smokeColor = number,      -- color (trigger.smokeColor.*)
+  skill = string,           -- skill
+  distance = number,        -- dist, distance
+  cargoWeightBias = number, -- weight ("_spawn cargo", from 0 to 6)
+  type = string,            -- type
+  noFarpMarkers = boolean,  -- nofarpmarkers ("_spawn farp")
+  cargoSmoke = boolean,     -- smoke ("_spawn cargo")
+  size = number,            -- size
+  defense = number,         -- defense
+  armor = number,           -- armor
+  repeatCount = number,     -- repeat
+  repeatDelay = number,     -- delay
+  forceStatic = boolean,    -- static
+  immortal = boolean,       -- immortal
+  delayedStart = number,    -- delayed (default 0)
+  showMFD = boolean,        -- showmfd (default false)
+  eplrs = boolean,          -- eplrs, datalink
+  escortTemplate = string,  -- escort ("_spawn awacs")
+  disperse = number,        -- disperse (default 15)
 }
 ```
+
+An unknown keyword is reported to the pilot.
+`name` is mandatory for `_spawn unit`, `_spawn group` and the `_mm` commands.
 
 #### Unit Spawning Functions
 
@@ -2331,64 +2358,70 @@ Parse marker text for spawn parameters.
 
 Spawn single unit.
 
+**Full signature:** `veafSpawn.spawnUnit(spawnPosition, radius, name, czName, country, alt, hdg, unitName, role, static, code, freq, mod, silent, hiddenOnMFD, job)`
+
 **Parameters:**
 
 - `spawnPosition` (vec3) - Spawn position
 - `radius` (number) - Dispersion radius (meters)
-- `name` (string) - Unit type name (DCS type or alias)
+- `name` (string) - Unit type name (DCS type or alias); an airplane is spawned only as a static (`static = true`), a helicopter normally
 - `czName` (string, optional) - Combat zone name
-- `country` (number, optional) - Country ID
-- `alt` (number, optional) - Altitude (feet)
+- `country` (string) - Country name (`"USA"`, `"RUSSIA"`…); a number fails, and without a country the unit is not created
+- `alt` (number) - Altitude in metres, `0` on the ground; mandatory (nil raises an error); a helicopter starts on the ground and uses it for its job
 - `hdg` (number, optional) - Heading (degrees)
-- `unitName` (string, optional) - Override unit name
-- `role` (string, optional) - Unit role
+- `unitName` (string, optional) - Override unit name (replaced by the role's name for a JTAC or a TACAN)
+- `role` (string, optional) - `"jtac"` (lases with `code`) or `"tacan"` (TACAN beacon)
 - `static` (boolean, optional) - Spawn as static object
-- `code` (number, optional) - Laser/TACAN code
-- `freq` (number, optional) - Radio frequency
-- `mod` (string, optional) - Radio modulation
+- `code` (number|string, optional) - Laser code for a JTAC; callsign for a TACAN
+- `freq` (string|number, optional) - JTAC radio frequency (MHz); TACAN channel for a TACAN
+- `mod` (string, optional) - JTAC radio modulation (`"am"`, `"fm"`); TACAN band (`"X"`, `"Y"`) for a TACAN
 - `silent` (boolean, optional) - Suppress messages
 - `hiddenOnMFD` (boolean, optional) - Hide from MFD
+- `job` (table, optional) - Helicopter only: what it does once spawned, `{ task, destination, altitude, speed }`
 
-**Returns:** `table` - Spawned group info
+**Returns:** `string|nil` - Name of the spawned group, or nil on failure
 
 **Example:**
 ```lua
--- Spawn F-16C at position
+-- Spawn a T-90 tank at position
 local pos = {x=1000, y=0, z=2000}
-veafSpawn.spawnUnit(pos, 50, "F-16C", nil, nil, 5000, 270)
+veafSpawn.spawnUnit(pos, 50, "T-90", nil, "RUSSIA", 0, 270)
 
--- Spawn JTAC with laser code
-veafSpawn.spawnUnit(pos, 0, "JTAC", nil, nil, nil, nil, "JTAC-1", "forward_observer", false, 1688)
+-- Spawn a JTAC lasing on code 1688
+veafSpawn.spawnUnit(pos, 0, "LUV HMMWV Jeep", nil, "USA", 0, 0, nil, "jtac", false, 1688, veafSpawn.convertLaserToFreq(1688), "fm")
 
--- Spawn tanker with TACAN
-veafSpawn.spawnUnit(pos, 100, "KC-135", nil, nil, 25000, 270, "Texaco", nil, false, 61, 251.0, "AM")
+-- Spawn a TACAN beacon on channel 61Y, callsign TKR
+veafSpawn.spawnUnit(pos, 0, "TACAN_beacon", nil, "USA", 0, 0, nil, "tacan", false, "TKR", 61, "Y")
 ```
 
 ##### `veafSpawn.spawnGroup(spawnSpot, radius, name, czName, country, alt, hdg, spacing, groupName, silent, hasDest, hiddenOnMFD)`
 
 Spawn predefined group.
 
+**Full signature:** `veafSpawn.spawnGroup(spawnSpot, radius, name, czName, country, alt, hdg, spacing, groupName, silent, hasDest, hiddenOnMFD, job)`
+
 **Parameters:**
 
 - `spawnSpot` (vec3) - Spawn position
 - `radius` (number) - Dispersion radius
-- `name` (string) - Group template name
+- `name` (string) - Group alias from the VEAF units catalogue (`veaf-units.yaml`), `"sa6"` for instance
 - `czName` (string, optional) - Combat zone
-- `country` (number, optional) - Country
-- `alt` (number, optional) - Altitude
+- `country` (string) - Country name (`"USA"`, `"RUSSIA"`…); without it, nothing is spawned
+- `alt` (number) - Altitude in metres, `0` on the ground; mandatory (nil raises an error)
 - `hdg` (number, optional) - Heading
 - `spacing` (number, optional) - Unit spacing
 - `groupName` (string, optional) - Override group name
 - `silent` (boolean, optional) - Suppress messages
 - `hasDest` (vec3, optional) - Destination for movement
 - `hiddenOnMFD` (boolean, optional) - Hide from MFD
+- `job` (table, optional) - Helicopter groups only: what the group does once spawned, `{ task, destination, altitude, speed }`
 
-**Returns:** `table` - Group info
+**Returns:** `string|nil` - Name of the spawned group, or nil on failure
 
 **Example:**
 ```lua
--- Spawn armor platoon from template
-veafSpawn.spawnGroup(pos, 100, "Soviet Armor Platoon", nil, nil, nil, 180, 50)
+-- Spawn an SA-6 site from the catalogue
+veafSpawn.spawnGroup(pos, 100, "sa6", nil, "RUSSIA", 0, 180, 50)
 ```
 
 #### Ground Force Spawning
@@ -2402,45 +2435,48 @@ Spawn infantry group with parameters.
 - `spawnSpot` (vec3) - Spawn position
 - `radius` (number) - Dispersion radius
 - `czName` (string, optional) - Combat zone
-- `country` (number, optional) - Country
+- `country` (string) - Country name (`"USA"`, `"RUSSIA"`…); without it, nothing is spawned
 - `side` (coalition) - Coalition
 - `heading` (number, optional) - Formation heading
 - `spacing` (number) - Unit spacing (meters)
 - `defense` (number) - Defense level 0-5
 - `armor` (number) - Armor level 0-5
-- `size` (number) - Size 0-5 (affects unit count)
+- `size` (number) - Approximate number of soldiers (drawn between 80 % and 120 % of it), plus one vehicle
 - `silent` (boolean, optional) - Suppress messages
 - `hiddenOnMFD` (boolean, optional) - Hide from MFD
 
-**Returns:** `table` - Group info
+**Returns:** `string|nil` - Name of the spawned group, or nil on failure
 
 **Example:**
 ```lua
--- Spawn small infantry squad
-veafSpawn.spawnInfantryGroup(pos, 50, nil, nil, coalition.side.RED, 0, 10, 0, 0, 1, false)
+-- Spawn an infantry section of about eight soldiers
+veafSpawn.spawnInfantryGroup(pos, 50, nil, "RUSSIA", coalition.side.RED, 0, 10, 0, 0, 8, false)
 ```
 
 ##### `veafSpawn.spawnArmoredPlatoon(spawnSpot, radius, czName, country, side, heading, spacing, defense, armor, size, silent, hasDest, hiddenOnMFD)`
 
 Spawn armored platoon.
 
-**Parameters:** Same as infantry + `hasDest` for movement
+**Parameters:** Same as infantry + `hasDest` for movement; here `size` is the approximate number of vehicles
 
-**Returns:** `table` - Group info
+**Returns:** `string|nil` - Name of the spawned group, or nil on failure
 
 **Example:**
 ```lua
 -- Spawn medium tank platoon
-veafSpawn.spawnArmoredPlatoon(pos, 100, nil, nil, coalition.side.BLUE, 90, 50, 2, 3, 3, false)
+veafSpawn.spawnArmoredPlatoon(pos, 100, nil, "USA", coalition.side.BLUE, 90, 50, 2, 3, 3, false)
 ```
 
 ##### `veafSpawn.spawnAirDefenseBattery(spawnSpot, radius, czName, country, side, heading, spacing, defense, silent, hasDest, hiddenOnMFD)`
 
 Spawn SAM/AAA battery.
 
-**Parameters:** Similar to armor platoon
+**Full signature:** `veafSpawn.spawnAirDefenseBattery(spawnSpot, radius, czName, country, side, heading, spacing, defense, silent, hasDest, hiddenOnMFD, longRange)`
 
-**Returns:** `table` - Group info
+**Parameters:** Similar to armor platoon, plus `longRange` (boolean, optional): a long-range battery (`_spawn longrangesam`) instead of one drawn from `defense`.
+Without `country`, the battery takes the country of `side`.
+
+**Returns:** `string|nil` - Name of the spawned group, or nil on failure
 
 **Example:**
 ```lua
@@ -2450,15 +2486,15 @@ veafSpawn.spawnAirDefenseBattery(pos, 200, nil, nil, coalition.side.RED, 0, 75, 
 
 ##### `veafSpawn.spawnTransportCompany(spawnSpot, radius, czName, country, side, heading, spacing, defense, size, silent, hasDest, hiddenOnMFD)`
 
-Spawn transport company (trucks).
+Spawn transport company (trucks, with mobile air defence drawn from `defense`).
 
-**Returns:** `table` - Group info
+**Returns:** `string|nil` - Name of the spawned group, or nil on failure
 
 ##### `veafSpawn.spawnFullCombatGroup(spawnSpot, radius, czName, country, side, heading, spacing, defense, armor, size, silent, hiddenOnMFD)`
 
-Spawn combined arms group (infantry + armor + transport).
+Spawn one combined arms group: the units of an infantry section, an armored platoon and a transport company, in a single DCS group.
 
-**Returns:** `table` - Multiple group info
+**Returns:** `string|nil` - Name of the spawned group, or nil on failure
 
 #### Convoy System
 
@@ -2466,53 +2502,57 @@ Spawn combined arms group (infantry + armor + transport).
 
 Spawn vehicle convoy with waypoints.
 
+**Full signature:** `veafSpawn.spawnConvoy(spawnSpot, name, czName, radius, country, side, heading, spacing, speed, patrol, offroad, destination, defense, size, armor, silent, hiddenOnMFD, itinerary, armorTypes)`
+
 **Parameters:**
 
 - `spawnSpot` (vec3) - Starting position
 - `name` (string) - Convoy name
 - `czName` (string, optional) - Combat zone
 - `radius` (number) - Dispersion
-- `country` (number, optional) - Country
+- `country` (string) - Country name (`"USA"`, `"RUSSIA"`…); without it, nothing is spawned
 - `side` (coalition) - Coalition
 - `heading` (number, optional) - Initial heading
 - `spacing` (number) - Vehicle spacing
 - `speed` (number) - Speed (km/h)
 - `patrol` (boolean) - Patrol mode (return to start)
 - `offroad` (boolean) - Allow offroad movement
-- `destination` (vec3) - Destination position
+- `destination` (string) - Name of a named point (`veafNamedPoints`) or a coordinate string (MGRS, lat/long); a vec3 raises an error
 - `defense` (number) - Defense level 0-5
-- `size` (number) - Size 0-5
+- `size` (number) - Number of trucks
 - `armor` (number) - Armor level 0-5
 - `silent` (boolean, optional) - Suppress messages
 - `hiddenOnMFD` (boolean, optional) - Hide from MFD
+- `itinerary` (table, optional) - Ordered list of destinations (same form as `destination`) to follow; defaults to `{ destination }`
+- `armorTypes` (table, optional) - Exact list of armoured vehicle types to bring, instead of the platoon drawn from `armor`
 
-**Returns:** `table` - Convoy info
+**Returns:** `string|false` - Name of the convoy group, or false on failure (no destination, or an unknown one)
 
 **Example:**
 ```lua
 local start = {x=1000, y=0, z=2000}
-local dest = {x=5000, y=0, z=6000}
-veafSpawn.spawnConvoy(start, "Convoy1", nil, 50, nil, coalition.side.RED,
-  nil, 25, 40, false, false, dest, 2, 3, 2, false)
+-- "MY POINT" is a point known to veafNamedPoints
+veafSpawn.spawnConvoy(start, "Convoy1", nil, 50, "RUSSIA", coalition.side.RED,
+  nil, 25, 40, false, false, "MY POINT", 2, 3, 2, false)
 ```
 
 ##### Convoy Control Functions
 
 **`veafSpawn.stopClosestConvoy(unitName)`**
 
-Stop nearest convoy to unit.
+Stop the nearest convoy to the unit where it stands.
 
 **`veafSpawn.moveClosestConvoy(unitName)`**
 
-Resume nearest convoy movement.
+Resume the nearest convoy's route after a stop.
 
 **`veafSpawn.markClosestConvoyWithSmoke(unitName)`**
 
-Mark nearest convoy with smoke.
+Mark the nearest convoy with white smoke.
 
 **`veafSpawn.markClosestConvoyRouteWithSmoke(unitName)`**
 
-Mark convoy route with smoke markers.
+Mark the nearest convoy's route with smoke: green on its starting point, red on the point where it joins the road.
 
 **`veafSpawn.infoOnAllConvoys(unitName)`**
 
@@ -2521,6 +2561,10 @@ Display info on all active convoys.
 **`veafSpawn.cleanupAllConvoys()`**
 
 Destroy all active convoys.
+
+**`veafSpawn.advanceClosestConvoy(unitName)`** and **`veafSpawn.holdClosestConvoy(unitName)`**
+
+Send the nearest convoy on to the next point of its itinerary, or have it wait at the next point.
 
 #### Aircraft Spawning
 
@@ -2531,20 +2575,20 @@ Spawn CAP flight with patrol orbit.
 **Parameters:**
 
 - `spawnSpot` (vec3) - Spawn position
-- `radius` (number) - Dispersion
-- `name` (string) - Aircraft type
-- `country` (number, optional) - Country
-- `altitude` (number) - Patrol altitude (feet)
-- `altitudeDelta` (number, optional) - Altitude randomization
+- `radius` (number) - Dispersion in metres (default 5000)
+- `name` (string) - Lua pattern searched in the names of the mission's `veafSpawn-` template groups (own side first); one match is picked at random
+- `country` (string) - Country name (`"USA"`, `"RUSSIA"`…); without it, nothing is spawned
+- `altitude` (number) - Patrol altitude (feet, default 27000)
+- `altitudeDelta` (number, optional) - Altitude randomization (feet, default 2000)
 - `hdg` (number) - Orbit heading
 - `distance` (number) - Length of the race-track leg (nautical miles, 20 by default)
-- `speed` (number) - Speed (knots)
+- `speed` (number) - Indicated airspeed (knots)
 - `capRadius` (number) - Radius of the defended zone, centred on the middle of the leg (nautical miles, 60 by default)
 - `skill` (string) - Skill level
 - `silent` (boolean, optional) - Suppress messages
 - `hiddenOnMFD` (boolean, optional) - Hide from MFD
 
-**Returns:** `table` - CAP flight info
+**Returns:** `string|nil` - Name of the spawned CAP group, or nil on failure
 
 **Description:**
 
@@ -2554,10 +2598,10 @@ Spawn CAP flight with patrol orbit.
 
 **Example:**
 ```lua
--- Spawn F-15C CAP
+-- Spawn a CAP from a "veafSpawn-F-15C..." template group of the mission
 local pos = {x=0, y=0, z=0}
-veafSpawn.spawnCombatAirPatrol(pos, 100, "F-15C", nil, 25000, 2000,
-  90, 50000, 450, 20000, "Good", false)
+veafSpawn.spawnCombatAirPatrol(pos, 5000, "F-15C", "USA", 25000, 2000,
+  90, 20, 450, 60, "Good", false)
 ```
 
 ##### `veafSpawn.spawnAFAC(spawnSpot, name, country, altitude, speed, hdg, frequency, mod, code, immortal, silent, hiddenOnMFD)`
@@ -2567,24 +2611,24 @@ Spawn Airborne Forward Air Controller (AFAC).
 **Parameters:**
 
 - `spawnSpot` (vec3) - Spawn position
-- `name` (string) - Aircraft type
-- `country` (number, optional) - Country
-- `altitude` (number) - Orbit altitude (feet)
-- `speed` (number) - Speed (knots)
+- `name` (string) - Lua pattern searched in the mission's `veafSpawn-` template groups, as for the CAP (`"mq-9"` by marker)
+- `country` (string) - Country name (`"USA"`, `"RUSSIA"`…); without it, nothing is spawned
+- `altitude` (number) - Orbit altitude (feet); 8000 or less becomes 15000
+- `speed` (number) - Speed (knots, default 150)
 - `hdg` (number) - Orbit heading
-- `frequency` (number) - Radio frequency (MHz)
-- `mod` (string) - "AM" or "FM"
+- `frequency` (number|string) - Frequency (MHz) announced for the JTAC by CTLD; the aircraft's own radio is set by the script
+- `mod` (string) - `"AM"` or `"FM"` (any case; mandatory)
 - `code` (number) - Laser code (e.g., 1688)
 - `immortal` (boolean) - Invulnerable flag
 - `silent` (boolean, optional) - Suppress messages
 - `hiddenOnMFD` (boolean, optional) - Hide from MFD
 
-**Returns:** `table` - AFAC info
+**Returns:** `string|nil|false` - Name of the spawned AFAC group, or nil/false on failure
 
 **Example:**
 ```lua
--- Spawn A-10C AFAC
-veafSpawn.spawnAFAC(pos, "A-10C", nil, 15000, 250, 0, 133.0, "AM", 1688, true, false)
+-- Spawn an MQ-9 AFAC from a "veafSpawn-...mq-9..." template group
+veafSpawn.spawnAFAC(pos, "mq-9", "USA", 15000, 150, 0, veafSpawn.convertLaserToFreq(1688), "fm", 1688, true, false)
 ```
 
 ##### `veafSpawn.startCapWatchdog(capGroupName, capCoalition, capZone, pTargetsList, pEngagedTargetIds)`
@@ -2595,7 +2639,7 @@ Start CAP engagement watchdog.
 
 - `capGroupName` (string) - CAP group name
 - `capCoalition` (coalition) - Coalition
-- `capZone` (table) - Zone definition
+- `capZone` (table) - Defended zone `{x, z, radius}` (metres)
 - `pTargetsList` (table, optional) - Targets tracked, from the previous pass
 - `pEngagedTargetIds` (table, optional) - Targets that already have an `EngageUnit`, from the previous pass
 
@@ -2626,27 +2670,27 @@ Spawn CTLD cargo.
 
 - `spawnSpot` (vec3) - Spawn position
 - `radius` (number) - Dispersion
-- `cargoType` (string) - Cargo type: "container", "barrels", "ammo", "fuel"
-- `country` (number, optional) - Country
-- `weightBias` (number, optional) - Weight preference (0-1)
+- `cargoType` (string) - Cargo type: "container", "barrels", "ammo", "fueltank"
+- `country` (string) - Country name (`"USA"`, `"RUSSIA"`…); without it, the cargo is not created
+- `weightBias` (number, optional) - Weight preference, from 0 (lightest) to 6 (heaviest); default 2
 - `cargoSmoke` (boolean) - Add smoke marker
 - `unitName` (string, optional) - Cargo name
 - `silent` (boolean, optional) - Suppress messages
 - `hiddenOnMFD` (boolean, optional) - Hide from MFD
 
-**Returns:** `table` - Cargo info
+**Returns:** `string|nil` - Name of the cargo unit, or nil on failure
 
 **Example:**
 ```lua
 -- Spawn fuel containers
-veafSpawn.spawnCargo(pos, 10, "fuel", nil, 0.5, true, "Fuel-1", false)
+veafSpawn.spawnCargo(pos, 10, "fueltank", "USA", 2, true, "Fuel-1", false)
 ```
 
 ##### `veafSpawn.spawnLogistic(spawnSpot, radius, country, silent, hiddenOnMFD)`
 
 Spawn CTLD logistic unit.
 
-**Returns:** `table` - Logistic unit info
+**Returns:** `string|nil` - Name of the logistic unit, or nil on failure
 
 #### FARP & FOB
 
@@ -2657,27 +2701,27 @@ Spawn Forward Arming and Refueling Point (FARP).
 **Parameters:**
 
 - `spawnSpot` (vec3) - Position
-- `radius` (number) - Dispersion
+- `radius` (number) - Dispersion (default 0: the exact spot)
 - `name` (string) - FARP name
-- `country` (number, optional) - Country
-- `farptype` (string, optional) - FARP configuration type
-- `side` (coalition) - Coalition
+- `country` (string, optional) - Country name (default `"usa"`)
+- `farptype` (string, optional) - `"quad"`, `"single"`, `"pad"` or `"invisible"` (default)
+- `side` (coalition) - Coalition (default red)
 - `hdg` (number, optional) - Heading
 - `spacing` (number) - Unit spacing
 - `silent` (boolean, optional) - Suppress messages
 - `hiddenOnMFD` (boolean, optional) - Hide from MFD
 - `noFarpMarkers` (boolean, optional) - Don't create markers
-- `code` (number, optional) - TACAN code
-- `freq` (number, optional) - Radio frequency
-- `mod` (string, optional) - Modulation
+- `code` (string, optional) - TACAN callsign of the escort
+- `freq` (number, optional) - TACAN channel (1-126)
+- `mod` (string, optional) - TACAN band (`"X"` or `"Y"`)
 
 **Returns:** `string|nil` - the FARP name, or `nil` when it is refused for want of clear ground for its escort (nothing is created then)
 
 **Example:**
 ```lua
 -- Spawn basic FARP
-veafSpawn.spawnFarp(pos, 100, "FARP Alpha", nil, nil, coalition.side.BLUE,
-  0, 50, false, false, false, 71, 251.0, "AM")
+veafSpawn.spawnFarp(pos, 0, "FARP Alpha", "USA", "invisible", coalition.side.BLUE,
+  0, 50, false, false, false, "FRP", 71, "X")
 ```
 
 ##### `veafSpawn.spawnFob(spawnSpot, radius, name, country, fobtype, side, hdg, spacing, silent, hiddenOnMFD)`
@@ -2686,7 +2730,7 @@ Spawn Forward Operating Base (FOB).
 
 **Parameters:** Similar to FARP
 
-**Returns:** `table` - FOB info
+**Returns:** `string|nil` - Name of the FOB (with a unique ` #N` suffix), or nil when CTLD is not available
 
 #### Effects & Markers
 
@@ -2699,16 +2743,16 @@ Create explosion effect.
 - `spawnSpot` (vec3) - Explosion position
 - `radius` (number) - Dispersion
 - `shells` (number) - Number of explosions
-- `power` (number) - Explosion power (kg TNT equivalent)
-- `altitude` (number, optional) - Altitude offset
-- `altitudedelta` (number, optional) - Altitude randomization
+- `power` (number) - Explosion power (`trigger.action.explosion`), drawn between 31 % and 130 % of it for each shell; capped at 1000 without the right password
+- `altitude` (number, optional) - Altitude above sea level (metres); 0 or nil on the ground
+- `altitudedelta` (number, optional) - Altitude randomization (metres); mandatory when `altitude` is set
 - `password` (string, optional) - Security password
 
 **Returns:** None
 
 **Example:**
 ```lua
--- Create 5x 500kg explosions
+-- Create 5 explosions of power 500 or so
 veafSpawn.spawnBomb(pos, 50, 5, 500, 0, 0)
 ```
 
@@ -2719,7 +2763,7 @@ Add smoke markers.
 **Parameters:**
 
 - `spawnSpot` (vec3) - Position
-- `color` (string) - "Green", "Red", "White", "Orange", "Blue"
+- `color` (number) - A `trigger.smokeColor` value: `Green`, `Red`, `White`, `Orange`, `Blue`
 - `radius` (number) - Dispersion
 - `shells` (number) - Number of smoke markers
 
@@ -2728,7 +2772,7 @@ Add smoke markers.
 **Example:**
 ```lua
 -- Mark position with red smoke
-veafSpawn.spawnSmoke(pos, "Red", 0, 1)
+veafSpawn.spawnSmoke(pos, trigger.smokeColor.Red, 0, 1)
 ```
 
 ##### `veafSpawn.spawnSignalFlare(spawnSpot, radius, shells, color)`
@@ -2740,7 +2784,7 @@ Fire signal flare(s).
 - `spawnSpot` (vec3) - Position
 - `radius` (number) - Dispersion
 - `shells` (number) - Number of flares
-- `color` (string) - Flare color
+- `color` (number) - A `trigger.flareColor` value: `Red`, `Green`, `White`, `Yellow`
 
 **Returns:** None
 
@@ -2754,17 +2798,17 @@ Create illumination flare pattern.
 - `radius` (number) - Dispersion
 - `steps` (number) - Number of flares in line
 - `power` (number) - Flare power
-- `height` (number, optional) - Altitude AGL
+- `height` (number, optional) - Altitude AGL (metres, default 500)
 - `heading` (number, optional) - Line heading
-- `distance` (number, optional) - Distance between flares
-- `speed` (number, optional) - Drop speed
+- `distance` (number, optional) - Total length of the line (nautical miles), split between the steps
+- `speed` (number, optional) - Speed (knots), used only without `distance`
 
 **Returns:** None
 
 **Example:**
 ```lua
 -- Create illumination line
-veafSpawn.spawnIlluminationFlare(pos, 0, 5, 1000000, 1000, 90, 500, 0)
+veafSpawn.spawnIlluminationFlare(pos, 0, 5, 1000000, 1000, 90, 2)
 ```
 
 #### Drawing Functions
@@ -2778,7 +2822,7 @@ Draw circle on map.
 - `point` (vec3) - Center position
 - `name` (string) - Drawing name
 - `radius` (number) - Circle radius (meters)
-- `color` (table, optional) - Line color `{r, g, b, a}` (0-1 range)
+- `color` (table|string, optional) - Line color `{r, g, b, a}` (0-1 range) or a color name (`"red"`, `"blue"`…)
 - `fillColor` (table, optional) - Fill color
 - `lineType` (number, optional) - Line type
 
@@ -2824,8 +2868,8 @@ Destroy units in area or specific unit.
 **Parameters:**
 
 - `spawnSpot` (vec3) - Position
-- `radius` (number) - Search radius (0 for specific unit)
-- `unitName` (string, optional) - Specific unit name
+- `radius` (number) - Search radius in metres (default 150)
+- `unitName` (string, optional) - Name of a unit, static or group to destroy; position and radius are then ignored
 
 **Returns:** None
 
@@ -2852,8 +2896,8 @@ Teleport group to position.
 
 **Example:**
 ```lua
--- Teleport player group to position
-veafSpawn.teleport(newPos, "Viper Flight", false)
+-- Teleport a group to position
+veafSpawn.teleport(newPos, "Tank Platoon 1", false)
 ```
 
 #### JTAC Functions
@@ -2866,7 +2910,7 @@ Setup auto-lasing JTAC.
 
 - `groupName` (string) - JTAC group name
 - `laserCode` (number) - Laser code (e.g., 1688)
-- `radioData` (table, optional) - Radio configuration
+- `radioData` (table, optional) - JTAC radio announced through CTLD: `freq`, `mod` (default `"FM"`), `name`
 
 **Returns:** None
 
@@ -2881,9 +2925,9 @@ Convert laser code to radio frequency.
 
 **Parameters:**
 
-- `laser` (number) - Laser code
+- `laser` (number) - Laser code (1111–1688, each of the last three digits from 1 to 8)
 
-**Returns:** `number` - Frequency in MHz
+**Returns:** `string` - Frequency in MHz, or nil if the code cannot be dialed
 
 #### Mission Master Functions
 
@@ -2891,7 +2935,7 @@ Mission Master provides scriptable mission control.
 
 ##### `veafSpawn.missionMasterSetMessagingMode(silent, toGroupId)`
 
-Set message output mode.
+Set message output mode (silent by default: nothing is shown until it is called with `false`).
 
 **Parameters:**
 
@@ -2917,7 +2961,7 @@ Add executable command.
 **Parameters:**
 
 - `name` (string) - Command name
-- `code` (string) - Lua code to execute
+- `code` (function) - Function to execute; called with `parameters`
 - `parameters` (table, optional) - Parameters
 
 **Returns:** None
@@ -2939,7 +2983,7 @@ Set Mission Master flag.
 **Parameters:**
 
 - `name` (string) - Flag name
-- `value` (any) - Flag value
+- `value` (number) - Flag value (`trigger.action.setUserFlag`)
 
 **Returns:** None
 
@@ -2951,7 +2995,7 @@ Get flag value.
 
 - `name` (string) - Flag name
 
-**Returns:** `any` - Flag value
+**Returns:** None (the value is shown to the Mission Master)
 
 ##### `veafSpawn.missionMasterAddValueToFlag(name, increment)`
 
@@ -2968,7 +3012,7 @@ Modify flag value.
 
 ##### `veafSpawn.listAllCAP(unitName)`
 
-Display list of all active CAP flights.
+Display the list of aircraft templates available for CAP (the mission's `veafSpawn-` groups).
 
 **Parameters:**
 
@@ -2982,7 +3026,7 @@ Export spawnable aircraft list to file.
 
 **Parameters:**
 
-- `export_path` (string, optional) - Export directory
+- `export_path` (string, optional) - Export directory (default `veaf.config.MISSION_EXPORT_PATH`)
 
 **Returns:** None
 
@@ -3609,7 +3653,7 @@ Parse CAS marker text.
 
 - `text` (string) - Marker text
 
-**Returns:** `table` - Parsed options
+**Returns:** `table` - Parsed options, or `nil` if the text is not a spawn command
 
 **Options:**
 ```lua
@@ -4117,7 +4161,7 @@ Parse radio marker text.
 
 - `text` (string) - Marker text
 
-**Returns:** `table` - Parsed options
+**Returns:** `table` - Parsed options, or `nil` if the text is not a spawn command
 
 **Options:**
 ```lua

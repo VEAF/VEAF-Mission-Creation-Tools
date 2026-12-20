@@ -286,6 +286,72 @@ function TestObjectives:test_a_capture_lost_again_is_unmet_and_announced_again_w
 end
 
 -- ---------------------------------------------------------------------------
+-- Hold a zone for N minutes (FEAT-CAMPAIGN-DIRECTED-OBJECTIVES 06)
+-- ---------------------------------------------------------------------------
+
+local HOLD_SENAKI = { kind = "capture", zones = { "Senaki" }, hold_seconds = 1800 }
+
+--- Evaluate at `now`, the mission time.
+local function evaluateAt(now)
+  timer.setTime(now)
+  return veafCampaignObjectives.evaluate()
+end
+
+function TestObjectives:test_a_held_capture_is_met_once_held_long_enough_in_a_row()
+  start({ HOLD_SENAKI, DESTROY_POTI })
+  veafCampaign.zones["Senaki"].entry.owner = "blue"
+  evaluateAt(100)
+  evaluateAt(1000)
+  luaunit.assertFalse(veafCampaignObjectives.states[1].met)
+  luaunit.assertStrContains(veafCampaignObjectives.situationLine(1), "(held 15 min of 30)")
+  evaluateAt(1900)
+  luaunit.assertTrue(veafCampaignObjectives.states[1].met)
+  luaunit.assertEquals(#dcs_mocks.messagesContaining("Objective met: capture Senaki and hold it 30 min"), 1)
+end
+
+function TestObjectives:test_a_held_capture_lost_counts_again_from_zero()
+  start({ HOLD_SENAKI, DESTROY_POTI })
+  veafCampaign.zones["Senaki"].entry.owner = "blue"
+  evaluateAt(0)
+  evaluateAt(1700)
+  veafCampaign.zones["Senaki"].entry.owner = "red"
+  evaluateAt(1750)
+  luaunit.assertEquals(veafCampaignObjectives.states[1].held, 0)
+  veafCampaign.zones["Senaki"].entry.owner = "blue"
+  evaluateAt(1800)
+  evaluateAt(3500)
+  luaunit.assertFalse(veafCampaignObjectives.states[1].met)
+  evaluateAt(3600)
+  luaunit.assertTrue(veafCampaignObjectives.states[1].met)
+end
+
+function TestObjectives:test_a_held_capture_met_stays_met_when_the_zone_is_lost()
+  start({ HOLD_SENAKI, DESTROY_POTI })
+  veafCampaign.zones["Senaki"].entry.owner = "blue"
+  evaluateAt(0)
+  evaluateAt(1800)
+  veafCampaign.zones["Senaki"].entry.owner = "red"
+  evaluateAt(1900)
+  luaunit.assertTrue(veafCampaignObjectives.states[1].met)
+end
+
+function TestObjectives:test_the_time_held_survives_a_restart_of_the_mission()
+  start({ HOLD_SENAKI, DESTROY_POTI })
+  veafCampaign.zones["Senaki"].entry.owner = "blue"
+  evaluateAt(0)
+  evaluateAt(1200)
+  veafCampaign.writeState()
+  timer.setTime(0) -- the mission time starts again at the restart
+  start({ HOLD_SENAKI, DESTROY_POTI })
+  luaunit.assertEquals(veafCampaignObjectives.states[1].held, 1200)
+  evaluateAt(10)
+  evaluateAt(600)
+  luaunit.assertFalse(veafCampaignObjectives.states[1].met, "29 min 50 s held")
+  evaluateAt(610)
+  luaunit.assertTrue(veafCampaignObjectives.states[1].met, "20 min before the restart and 10 after")
+end
+
+-- ---------------------------------------------------------------------------
 -- Intercept convoys and raids
 -- ---------------------------------------------------------------------------
 

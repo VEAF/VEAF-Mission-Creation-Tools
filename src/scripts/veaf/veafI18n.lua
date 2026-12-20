@@ -2057,6 +2057,7 @@ veaf.i18nCatalog = {
   },
   ["campaign.situation.objectives"] = { fr = "Objectifs :", en = "Objectives:" },
   ["campaign.objective.capture"] = { fr = "- prendre %s", en = "- capture %s" },
+  ["campaign.objective.capture_held"] = { fr = "prendre %s et le tenir %d min", en = "capture %s and hold it %d min" },
   ["campaign.objective.destroy"] = { fr = "- détruire %s", en = "- destroy %s" },
   ["campaign.objective.intercept_convoys"] = { fr = "intercepter %d convoi(s) ennemi(s)", en = "intercept %d enemy convoy(s)" },
   ["campaign.objective.intercept_raids"] = { fr = "abattre %d raid(s) de bombardiers", en = "shoot down %d bomber raid(s)" },
@@ -2066,6 +2067,7 @@ veaf.i18nCatalog = {
   },
   ["campaign.objective.spare"] = { fr = "épargner %s (aucune perte à y causer)", en = "spare %s (cause no loss there)" },
   ["campaign.objective.progress"] = { fr = " (%d sur %d)", en = " (%d of %d)" },
+  ["campaign.objective.held"] = { fr = " (tenu %d min sur %d)", en = " (held %d min of %d)" },
   ["campaign.objective.met"] = { fr = "Objectif atteint : %s", en = "Objective met: %s" },
   ["campaign.objective.failed"] = { fr = "Objectif manqué : %s", en = "Objective failed: %s" },
   ["campaign.counters"] = {

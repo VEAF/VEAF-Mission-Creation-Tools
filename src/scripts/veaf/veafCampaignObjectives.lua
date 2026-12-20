@@ -55,12 +55,18 @@ function veafCampaignObjectives.label(index)
   local text
   if objective.count then
     text = veaf.t(key, objective.count)
+  elseif objective.target then
+    text = veaf.t(key, objective.target) -- a group, a humanitarian convoy, an area (FEAT-CAMPAIGN-DIRECTED-OBJECTIVES)
   else
     local titles = {}
     for _, name in ipairs(objective.zones or {}) do
       table.insert(titles, veafCampaign.zoneTitle(name))
     end
-    text = veaf.t(key, table.concat(titles, ", "))
+    if objective.kind == "capture" and objective.hold_seconds then
+      text = veaf.t("campaign.objective.capture_held", table.concat(titles, ", "), math.floor(objective.hold_seconds / 60))
+    else
+      text = veaf.t(key, table.concat(titles, ", "))
+    end
   end
   -- the situation report's list puts its own dash
   return (text:gsub("^%- ", ""))
@@ -79,6 +85,8 @@ function veafCampaignObjectives.situationLine(index)
   local progress = ""
   if objective.count and not state.met then
     progress = veaf.t("campaign.objective.progress", state.count or 0, objective.count)
+  elseif objective.hold_seconds and not (state.met or state.failed) then
+    progress = veaf.t("campaign.objective.held", math.floor((state.held or 0) / 60), math.floor(objective.hold_seconds / 60))
   end
   return "- " .. mark .. veafCampaignObjectives.label(index) .. progress
 end
@@ -105,6 +113,23 @@ local function batteryGone(zone)
   return false
 end
 
+--- Count how long a condition has held in a row, in mission time (FEAT-CAMPAIGN-DIRECTED-OBJECTIVES 06): what it held
+--- is kept in the save, so a restart of the mission goes on from there; a moment it does not hold starts it again.
+--- @param state table the objective's state: `held` seconds, `heldAt` the last time counted
+--- @param holding boolean whether the condition holds now
+--- @param seconds number how long it must hold
+--- @return boolean whether it has held that long
+function veafCampaignObjectives.holdFor(state, holding, seconds)
+  local now = timer.getTime()
+  if holding then
+    state.held = (state.held or 0) + (state.heldAt and math.max(0, now - state.heldAt) or 0)
+    state.heldAt = now
+  else
+    state.held, state.heldAt = 0, nil
+  end
+  return state.held >= seconds
+end
+
 --- Judge one objective against the campaign as it stands now.
 --- @param index number
 --- @param objective table
@@ -115,14 +140,18 @@ local function judge(index, objective, state)
   local kind = objective.kind
   local zone = objective.zones and objective.zones[1] and veafCampaign.zones[objective.zones[1]]
   if kind == "capture" then
-    local player = veafCampaign.playerSide()
+    local player, holding = veafCampaign.playerSide(), true
     for _, name in ipairs(objective.zones or {}) do
       local held = veafCampaign.zones[name]
       if not held or held.entry.owner ~= player then
-        return false
+        holding = false
       end
     end
-    return true
+    if objective.hold_seconds then
+      -- held that long, it is met for good
+      return state.met or veafCampaignObjectives.holdFor(state, holding, objective.hold_seconds)
+    end
+    return holding
   elseif kind == "destroy" then
     if state.met then
       return true
@@ -182,7 +211,7 @@ function veafCampaignObjectives.evaluate()
       state.announced = true
       logger():info("objective #%d [%s] met", index, tostring(objective.kind))
       announceMet(index)
-    elseif not state.met and objective.kind == "capture" then
+    elseif not state.met and objective.kind == "capture" and not objective.hold_seconds then
       state.announced = nil -- a zone lost again is announced again when it is retaken
     end
     allMet = allMet and state.met
@@ -232,8 +261,13 @@ end
 function veafCampaignObjectives.save()
   local kept = {}
   for index, state in ipairs(veafCampaignObjectives.states) do
-    kept[index] =
-      { met = state.met or false, failed = state.failed or false, count = state.count or 0, announced = state.announced or false }
+    kept[index] = {
+      met = state.met or false,
+      failed = state.failed or false,
+      count = state.count or 0,
+      announced = state.announced or false,
+      held = state.held or 0,
+    }
   end
   return { objectives = kept }
 end
@@ -252,6 +286,7 @@ function veafCampaignObjectives.load(saved)
       state.failed = entry.failed == true
       state.announced = entry.announced == true
       state.count = tonumber(entry.count) or 0
+      state.held = tonumber(entry.held) or 0
     end
   end
 end

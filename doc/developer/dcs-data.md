@@ -35,7 +35,7 @@ veaf-build update-dcs-data --airdromes    # base de référence + dumps runtime 
 ```
 
 `--radio`, `--parking`, `--airfield-freqs`, `--cockpit-controls`, `--cities` et `--payloads` sont exclus
-du run sans flag / `--all` : radio a des overlays manuels, parking vient de captures faites en jeu, et les autres lisent une
+du run sans flag / `--all` : radio ne se régénère qu'à la demande, parking vient de captures faites en jeu, et les autres lisent une
 install DCS locale (`--dcs-path`).
 
 Le datamine est cloné à un ref **pinné**
@@ -55,7 +55,7 @@ commande et committez le diff.
 - **`dcs-radio-specs.yaml`** est **généré**, puis corrigé par `dcs-radio-specs-overrides.yaml`, tenu à la main à côté de lui : bandes que le datamine ignore, appareils qu'il ne connaît pas, drapeaux `dcs_rejects_on_load` (appareils dont DCS refuse de charger la mission avec un preset hors plage).
   Le générateur applique ces corrections à chaque run : une correction s'écrit dans ce fichier, jamais dans `dcs-radio-specs.yaml`.
 - **`dcs-radio-specs.md` / `.en.md`** sont écrites à la main ; le générateur ne réécrit que leurs blocs balisés (`<!-- BEGIN generated: … -->`), chacun dans sa langue.
-- `--all` **saute** quand même radio, et `--radio` comme `--all` affichent encore un avertissement d'avant les corrections : il dit à tort qu'il faut réappliquer les overlays à la main.
+- `--all` **saute** quand même radio : seul `--radio` la régénère, et rien n'est à réappliquer à la main.
 
 `update-radio-specs` reste un alias de compatibilité pour `--radio`.
 

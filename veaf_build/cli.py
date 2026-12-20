@@ -982,30 +982,17 @@ def update_dcs_data(
         rendered = units_lua.generate()
         console.print(f"[green]✓ {count} units written (dcsUnits.yaml + dcsUnits.lua: {rendered})[/green]")
 
-    # Radio is regenerated only when explicitly requested (--radio), even under
-    # --all: it is a hybrid artifact with manual overlays the generator cannot
-    # reproduce, so --all must never silently overwrite it.
+    # Radio is regenerated only when explicitly requested (--radio), even under --all. The generator
+    # applies dcs-radio-specs-overrides.yaml (#680) and rewrites only the tagged blocks of the doc
+    # page (#734): nothing is left to re-apply by hand (FIX-DOC-REVIEW-6-44-CLI 05).
     if radio:
-        console.print(
-            "[yellow]⚠ Regenerating radio specs OVERWRITES manual overlays. It does not just "
-            "drop the `dcs_rejects_on_load` flags: whole aircraft entries absent from the "
-            "datamine disappear (MiG-15bis, MiG-15bis_FC — 87 entries become 85), and the "
-            "hand-written FR doc page is replaced by the generated EN one.\n"
-            "  Safer than overwriting: keep the current YAML and merge only the new keys into "
-            "it (a load/dump round-trip is byte-neutral), then diff — the result must show "
-            "insertions only.[/yellow]"
-        )
         console.print(f"[cyan]Generating DCS radio specs (datamine@{ref_short})...[/cyan]")
         from veaf_build.radio_specs_updater import main as update_radio
 
         update_radio()
-        console.print("[green]✓ radio specs written (re-apply manual overlays now)[/green]")
+        console.print("[green]✓ radio specs written[/green]")
     elif run_all:
-        console.print(
-            "[yellow]Skipping radio specs under --all: the radio artifact has manual "
-            "overlays. Regenerate it explicitly with --radio, then re-apply the "
-            "`dcs_rejects_on_load` flags and the hand-written doc section.[/yellow]"
-        )
+        console.print("[yellow]Skipping radio specs under --all: regenerate them with --radio.[/yellow]")
 
 
 @app.command()

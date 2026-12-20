@@ -34,7 +34,7 @@ veaf-build update-dcs-data --airdromes    # reference database + committed runti
 ```
 
 `--radio`, `--parking`, `--airfield-freqs`, `--cockpit-controls`, `--cities` and `--payloads` are excluded
-from the no-flag / `--all` run: radio has manual overlays, parking comes from in-game captures, and the others read a local DCS
+from the no-flag / `--all` run: radio is regenerated only on request, parking comes from in-game captures, and the others read a local DCS
 install (`--dcs-path`).
 
 The datamine is cloned at a **pinned** ref
@@ -53,7 +53,7 @@ bump `DATAMINE_REF`, re-run the command, and commit the diff.
 - **`dcs-radio-specs.yaml`** is **generated**, then corrected by `dcs-radio-specs-overrides.yaml`, hand-maintained beside it: bands the datamine ignores, airframes it does not know, `dcs_rejects_on_load` flags (aircraft whose mission DCS refuses to load with an out-of-range preset).
   The generator applies these corrections on every run: a correction goes in that file, never in `dcs-radio-specs.yaml`.
 - **`dcs-radio-specs.md` / `.en.md`** are hand-written; the generator rewrites only their marked blocks (`<!-- BEGIN generated: … -->`), each in its own language.
-- `--all` still **skips** radio, and both `--radio` and `--all` still print a warning written before the corrections existed: it wrongly says the overlays must be re-applied by hand.
+- `--all` still **skips** radio: only `--radio` regenerates it, and nothing is left to re-apply by hand.
 
 `update-radio-specs` remains as a compatibility alias for `--radio`.
 

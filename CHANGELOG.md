@@ -20,6 +20,7 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Documentation
 
 - **The whole user documentation reviewed against the code after 6.44.0** (release procedure, Step 0): 104 pages, French and English, each now verdict PUBLIABLE. The worst errors fixed: the tutorial flew a stale build (a profile build writes `<name>_TEST.miz`), the pipeline pages said a `waypoints.yaml`/`warehouses.yaml`/`versions.yaml` at the mission folder root was read (the build copies the shipped one into `src/` and reads that), marker examples used commands that do not exist (`-spawn`, `-convoy from … to …`), the controller map called its bearings true (they are magnetic once the mission sends its weather), and `LUA_API_REFERENCE` is corrected to its end (DOC-LUA-API-REFERENCE-SECOND-HALF ticket 01: `veaf.logger`, positional parameters, crashing spawn examples, the invented version history).
+- **The live map's lease, measured** (FIX-SITE-DOC-REVIEW-6-44 ticket 05): the website forwards a lease to the bot at most every 20 s, every 30 s for a lone browser and every 20 s while the SITAC records the flight; it also renews the lease while the SITAC records, viewer or not. `PERSISTENT_CAMPAIGN` (French and English) and the comment of `veafLive.LEASE_SECONDS` said only one of the two rates.
 
 ## [6.44.0] — 2026-12-19
 

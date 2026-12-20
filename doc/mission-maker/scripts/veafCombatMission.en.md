@@ -122,7 +122,7 @@ combat_missions:
         groups:                   # DCS group names in this element
           - "STRIKE-GROUP-1"
           - "STRIKE-GROUP-2"
-        scalable: true            # true = the group count follows the skill setting
+        scalable: true            # true = the group count follows the scale picked in the menu
 ```
 
 ### `cap_missions[]` fields {#cap-missions}
@@ -147,7 +147,7 @@ combat_missions:
 | `elements` | object[] | `[]` | No | Mission element definitions |
 | `elements[].name` | string | — | No | Element's internal name |
 | `elements[].groups` | string[] | — | No | DCS group names in this element |
-| `elements[].scalable` | boolean | `true` | No | Scale the group count with difficulty |
+| `elements[].scalable` | boolean | `true` | No | Apply to the element the scale picked in the menu, which sets its group count; the skill applies to every element |
 
 ### Minimal example
 

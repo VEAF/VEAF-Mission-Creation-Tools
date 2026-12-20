@@ -1,6 +1,6 @@
 # 02 — Redirect the old address, one menu entry
 
-Status: ⬜ ready
+Status: ✅ done — website-2026#345 and VMCT#1538, deployed 2026-12-20
 Type: feature
 Repository: `VEAF/website-2026`
 

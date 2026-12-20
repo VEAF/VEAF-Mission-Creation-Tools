@@ -1,6 +1,6 @@
 # FEAT-REPLAYS-ONE-PAGE — one Replays page: Tacview, SITAC and both by mission
 
-Status: ⬜ ready
+Status: ✅ done — website-2026#345 and VMCT#1538, deployed 2026-12-20
 
 David, 2026-12-20: « unifier les écrans de téléchargement de Tacview et SITAC, en un seul écran avec des onglets », then, on a combined view by evening: « je valide aussi d, en option (on garde les listes non combinées et on a une troisième liste combinée) ».
 
@@ -21,9 +21,9 @@ All by David on 2026-12-20.
 
 | # | Ticket | Status |
 |---|---|---|
-| 01 | [One Replays page with the Tacview and SITAC tabs](tickets/01-tabs.md) | ⬜ |
-| 02 | [Redirect the old address, one menu entry](tickets/02-redirect-menu.md) | ⬜ |
-| 03 | [The « Par mission » tab](tickets/03-by-mission.md) | ⬜ |
-| 04 | [Documentation](tickets/04-doc.md) | ⬜ |
+| 01 | [One Replays page with the Tacview and SITAC tabs](tickets/01-tabs.md) | ✅ |
+| 02 | [Redirect the old address, one menu entry](tickets/02-redirect-menu.md) | ✅ |
+| 03 | [The « Par mission » tab](tickets/03-by-mission.md) | ✅ |
+| 04 | [Documentation](tickets/04-doc.md) | ✅ |
 
 One PR on `VEAF/website-2026` for 01 to 03; the doc is a PR on VMCT develop.

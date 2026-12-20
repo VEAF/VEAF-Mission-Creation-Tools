@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [FEAT-SITAC-REPLAY-LIVE-TOOLS](FEAT-SITAC-REPLAY-LIVE-TOOLS/PRD.md) · ⬜
+
+The replay of a SITAC recording gets the live map's tools, read-only: the radar (speed vector, trail, label), the contact sheet, follow a pilot, BRAA, the Radar panel, fuel and Winchester alerts, notes and control zones, point coordinates, the profile menu. Asked by David on 2026-12-20; one PR on website-2026.
+
 ### [FIX-COMBATZONE-BUILDING-COMPLETION](FIX-COMBATZONE-BUILDING-COMPLETION/PRD.md) · ⬜
 
 A combat zone whose six buildings are destroyed according to DCS never announced its end, nor did its operation. First a measurement in DCS of what a destroyed building answers (R66 of `DCS-SESSION-TODO.md`, no pilot needed), then the fix. Reported by Paluche and David on Privé 1 (2026-12-17).

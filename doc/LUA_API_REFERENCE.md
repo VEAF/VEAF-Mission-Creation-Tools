@@ -3303,7 +3303,7 @@ objective:setOnStartup(function(parameters)
 end)
 objective:setOnCheck(function(mission)
   -- Check if tanks destroyed
-  if allTanksDestroyed() then
+  if allTanksDestroyed() then  -- une fonction à vous
     return VeafCombatMissionObjective.SUCCESS
   end
   return VeafCombatMissionObjective.NOTHING
@@ -4383,7 +4383,7 @@ Affiche successivement le rapport ATC puis le rapport météo.
 - `unitName` (string) — Nom de l'unité
 - `forUnit` (boolean) — Si `true`, affiche au pilote uniquement ; sinon au groupe
 
-##### `veafWeather.createStaticFog(name, thickness, visibility)`
+##### `veafWeather.createStaticFog(name, thickness, visibility, density)`
 
 Crée un objet de brouillard statique.
 
@@ -4392,10 +4392,11 @@ Crée un objet de brouillard statique.
 - `name` (string) — Nom du brouillard
 - `thickness` (number) — Épaisseur (mètres)
 - `visibility` (number) — Visibilité (mètres)
+- `density` (string) — Libellé de densité : `"heavy"`, `"medium"`, `"medium_low"`, `"sparse"`, `"sparse_low"` ou `"no"` (clé i18n `weather.fog_density.*`, reprise dans les messages)
 
 **Retourne :** Un objet brouillard
 
-##### `veafWeather.createDynamicFog(name, baseFactor, notAnimated)`
+##### `veafWeather.createDynamicFog(name, baseFactor, notAnimated, density)`
 
 Crée un objet de brouillard dynamique.
 
@@ -4404,10 +4405,11 @@ Crée un objet de brouillard dynamique.
 - `name` (string) — Nom du brouillard
 - `baseFactor` (number) — Facteur de base du brouillard dynamique
 - `notAnimated` (boolean, optionnel) — Si `true`, le brouillard n'est pas animé
+- `density` (string) — Libellé de densité, comme pour `createStaticFog`
 
 **Retourne :** Un objet brouillard
 
-##### `veafWeather.createAnimatedFog(name, minutes, thickness, visibility)`
+##### `veafWeather.createAnimatedFog(name, minutes, thickness, visibility, density)`
 
 Crée un objet de brouillard animé sur une durée donnée.
 
@@ -4417,6 +4419,7 @@ Crée un objet de brouillard animé sur une durée donnée.
 - `minutes` (number) — Durée de l'animation (minutes)
 - `thickness` (number) — Épaisseur (mètres)
 - `visibility` (number) — Visibilité (mètres)
+- `density` (string) — Libellé de densité, comme pour `createStaticFog`
 
 **Retourne :** Un objet brouillard
 
@@ -4513,7 +4516,7 @@ Détermine la saison à partir du mois et de la latitude (gère les deux hémisp
 
 **Module ID :** `DCSUNITS`
 
-**Version :** datamine-dc7d15e8
+Les données viennent d'un datamine de DCS ; sa référence est dans `dcsUnits.Version` (par exemple `datamine-583a4df0`).
 
 **Objectif :** Base de données complète des unités DCS
 
@@ -4530,7 +4533,7 @@ Schéma de chaque entrée :
 {
   type = ".Ammunition depot",      -- Identifiant de type DCS (clé de la table)
   name = "Ammunition depot",       -- Nom lisible
-  kind = "static",                 -- Genre ("static", "vehicle", "plane", etc.)
+  kind = "static",                 -- Genre : "air", "infantry", "naval", "static" ou "vehicle"
   category = "Warehouse",          -- Catégorie DCS
   description = "Ammunition depot", -- Description
   attribute = {},                  -- Table des attributs DCS
@@ -4588,13 +4591,13 @@ défaut `.\`, le répertoire courant).
 ```lua
 -- Via marqueur
 local pos = {x=1000, y=0, z=2000}
-veafSpawn.executeCommand(pos, "_spawn, name F-16C, group 2, hdg 270", coalition.side.BLUE)
+veafSpawn.executeCommand(pos, "_spawn group, name sa6, hdg 270", coalition.side.BLUE)
 
 -- Via interpréteur (dans le nom d'unité)
-veafInterpreter.executeCommandOnUnit("SpawnTrigger1", "_spawn, name F-16C, group 2")
+veafInterpreter.executeCommandOnUnit("SpawnTrigger1", "_spawn group, name sa6")
 
 -- Programmatiquement
-veafSpawn.spawnUnit(pos, 50, "F-16C", nil, nil, 5000, 270)
+veafSpawn.spawnUnit(pos, 50, "T-90", nil, "RUSSIA", 0, 270)
 ```
 
 #### Écouter les événements
@@ -4616,15 +4619,15 @@ veafEventHandler.addCallback("myHandler", {"S_EVENT_TAKEOFF", "S_EVENT_LAND"},
 -- Définir un objectif
 local objective = VeafCombatMissionObjective:new()
 objective:setName("Détruire les chars")
-objective:setOnStartup(function(mission)
+objective:setOnStartup(function(parameters)
   -- Spawner les chars
   local spawnPos = veafGeo.zoneToVec3("TargetZone")
-  veafSpawn.spawnArmoredPlatoon(spawnPos, 100, nil, nil,
+  veafSpawn.spawnArmoredPlatoon(spawnPos, 100, nil, "RUSSIA",
     coalition.side.RED, 0, 50, 2, 3, 3, true)
 end)
 objective:setOnCheck(function(mission)
   -- Vérifier la complétion
-  if allTanksDestroyed() then
+  if allTanksDestroyed() then  -- une fonction à vous
     return VeafCombatMissionObjective.SUCCESS
   end
   return VeafCombatMissionObjective.NOTHING
@@ -4635,6 +4638,7 @@ local mission = VeafCombatMission:new()
 mission:setName("Chasse aux chars")
 mission:setFriendlyName("Chasse aux chars")
 mission:setBriefing("Détruire les blindés ennemis")
+mission:setRadioMenuEnabled(true)  -- activée depuis le menu radio
 mission:addObjective(objective)
 
 -- Enregistrer
@@ -4670,8 +4674,8 @@ end, {unitName = "Viper 1-1"}, veafRadio.USAGE_ForAll)
 
 ### Conseils de débogage
 
-1. **Activer le logging trace :** `veafModuleName.LogLevel = "trace"`
-2. **Utiliser les marqueurs logger :** `logger:marker(id, "Debug", "Position", pos)`
+1. **Activer le logging trace :** `logLevel: trace` sous le module dans `mission.yaml`, ou `veaf.loggers.get(veafSpawn.Id):setModuleLevel("trace")` en cours de mission
+2. **Utiliser les marqueurs logger :** `veaf.loggers.get("MYMODULE"):marker(id, "Debug", "Position", pos)` (dessinés seulement au niveau trace)
 3. **Exporter les données pour analyse :** `veaf.exportAsJson(data, "debug", true, "debug.json")`
 4. **Vérifier les handlers d'événements :** Vérifier que les callbacks sont bien enregistrés
 
@@ -4679,10 +4683,7 @@ end, {unitName = "Viper 1-1"}, veafRadio.USAGE_ForAll)
 
 ## Historique des versions
 
-- **v1.57.0** (veaf.lua) — Dernière version de la bibliothèque racine
-- **v1.59.3** (veafSpawn.lua) — Dernière version du système de spawn
-- **v2.2.1** (veafCombatMission.lua) — Dernière version du système de mission
-- **v1.15.3** (veafCasMission.lua) — Dernière version du système CAS
+Les changements sont listés version par version dans le [journal des modifications](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/CHANGELOG.md).
 
 ---
 

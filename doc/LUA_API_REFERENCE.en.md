@@ -3301,7 +3301,7 @@ objective:setOnStartup(function(parameters)
 end)
 objective:setOnCheck(function(mission)
   -- Check if tanks destroyed
-  if allTanksDestroyed() then
+  if allTanksDestroyed() then  -- a function of your own
     return VeafCombatMissionObjective.SUCCESS
   end
   return VeafCombatMissionObjective.NOTHING
@@ -4325,8 +4325,6 @@ First send `FIRST_SEND_SECONDS` (1 s, in mission time: it stops while the server
 
 **Module ID:** `WEATHER`
 
-**Version:** (varies)
-
 **Purpose:** Dynamic weather system
 
 #### Functions
@@ -4383,7 +4381,7 @@ Displays the ATC report followed by the weather report.
 - `unitName` (string) - Unit name
 - `forUnit` (boolean) - If `true`, displays to the pilot only; otherwise to the group
 
-##### `veafWeather.createStaticFog(name, thickness, visibility)`
+##### `veafWeather.createStaticFog(name, thickness, visibility, density)`
 
 Creates a static fog object.
 
@@ -4392,10 +4390,11 @@ Creates a static fog object.
 - `name` (string) - Fog name
 - `thickness` (number) - Thickness (meters)
 - `visibility` (number) - Visibility (meters)
+- `density` (string) - Density label: `"heavy"`, `"medium"`, `"medium_low"`, `"sparse"`, `"sparse_low"` or `"no"` (i18n key `weather.fog_density.*`, shown in the messages)
 
 **Returns:** A fog object
 
-##### `veafWeather.createDynamicFog(name, baseFactor, notAnimated)`
+##### `veafWeather.createDynamicFog(name, baseFactor, notAnimated, density)`
 
 Creates a dynamic fog object.
 
@@ -4404,10 +4403,11 @@ Creates a dynamic fog object.
 - `name` (string) - Fog name
 - `baseFactor` (number) - Dynamic fog base factor
 - `notAnimated` (boolean, optional) - If `true`, the fog is not animated
+- `density` (string) - Density label, as for `createStaticFog`
 
 **Returns:** A fog object
 
-##### `veafWeather.createAnimatedFog(name, minutes, thickness, visibility)`
+##### `veafWeather.createAnimatedFog(name, minutes, thickness, visibility, density)`
 
 Creates a fog object animated over a given duration.
 
@@ -4417,6 +4417,7 @@ Creates a fog object animated over a given duration.
 - `minutes` (number) - Animation duration (minutes)
 - `thickness` (number) - Thickness (meters)
 - `visibility` (number) - Visibility (meters)
+- `density` (string) - Density label, as for `createStaticFog`
 
 **Returns:** A fog object
 
@@ -4437,8 +4438,6 @@ Disables the existing fog (if any) then activates the supplied fog object.
 ### veafTime.lua
 
 **Module ID:** `TIME`
-
-**Version:** (varies)
 
 **Purpose:** Mission time management
 
@@ -4515,7 +4514,7 @@ Determines the season from the month and latitude (handles both hemispheres).
 
 **Module ID:** `DCSUNITS`
 
-**Version:** datamine-dc7d15e8
+The data comes from a DCS datamine; its reference is in `dcsUnits.Version` (for example `datamine-583a4df0`).
 
 **Purpose:** Complete DCS unit database
 
@@ -4532,7 +4531,7 @@ Schema of each entry:
 {
   type = ".Ammunition depot",      -- DCS type id (table key)
   name = "Ammunition depot",       -- Human-readable name
-  kind = "static",                 -- Kind ("static", "vehicle", "plane", etc.)
+  kind = "static",                 -- Kind: "air", "infantry", "naval", "static" or "vehicle"
   category = "Warehouse",          -- DCS category
   description = "Ammunition depot", -- Description
   attribute = {},                  -- DCS attributes table
@@ -4591,13 +4590,13 @@ the current directory).
 ```lua
 -- Via marker
 local pos = {x=1000, y=0, z=2000}
-veafSpawn.executeCommand(pos, "_spawn, name F-16C, group 2, hdg 270", coalition.side.BLUE)
+veafSpawn.executeCommand(pos, "_spawn group, name sa6, hdg 270", coalition.side.BLUE)
 
 -- Via interpreter (in unit name)
-veafInterpreter.executeCommandOnUnit("SpawnTrigger1", "_spawn, name F-16C, group 2")
+veafInterpreter.executeCommandOnUnit("SpawnTrigger1", "_spawn group, name sa6")
 
 -- Programmatically
-veafSpawn.spawnUnit(pos, 50, "F-16C", nil, nil, 5000, 270)
+veafSpawn.spawnUnit(pos, 50, "T-90", nil, "RUSSIA", 0, 270)
 ```
 
 #### Listening to Events
@@ -4619,15 +4618,15 @@ veafEventHandler.addCallback("myHandler", {"S_EVENT_TAKEOFF", "S_EVENT_LAND"},
 -- Define objective
 local objective = VeafCombatMissionObjective:new()
 objective:setName("Destroy Tanks")
-objective:setOnStartup(function(mission)
+objective:setOnStartup(function(parameters)
   -- Spawn tanks
   local spawnPos = veafGeo.zoneToVec3("TargetZone")
-  veafSpawn.spawnArmoredPlatoon(spawnPos, 100, nil, nil,
+  veafSpawn.spawnArmoredPlatoon(spawnPos, 100, nil, "RUSSIA",
     coalition.side.RED, 0, 50, 2, 3, 3, true)
 end)
 objective:setOnCheck(function(mission)
   -- Check completion
-  if allTanksDestroyed() then
+  if allTanksDestroyed() then  -- a function of your own
     return VeafCombatMissionObjective.SUCCESS
   end
   return VeafCombatMissionObjective.NOTHING
@@ -4638,6 +4637,7 @@ local mission = VeafCombatMission:new()
 mission:setName("Tank Hunt")
 mission:setFriendlyName("Tank Hunt")
 mission:setBriefing("Destroy enemy armor")
+mission:setRadioMenuEnabled(true)  -- activated from the radio menu
 mission:addObjective(objective)
 
 -- Register
@@ -4673,8 +4673,8 @@ end, {unitName = "Viper 1-1"}, veafRadio.USAGE_ForAll)
 
 ### Debugging Tips
 
-1. **Enable trace logging:** `veafModuleName.LogLevel = "trace"`
-2. **Use logger markers:** `logger:marker(id, "Debug", "Position", pos)`
+1. **Enable trace logging:** `logLevel: trace` under the module in `mission.yaml`, or `veaf.loggers.get(veafSpawn.Id):setModuleLevel("trace")` at runtime
+2. **Use logger markers:** `veaf.loggers.get("MYMODULE"):marker(id, "Debug", "Position", pos)` (drawn only at trace level)
 3. **Export data for analysis:** `veaf.exportAsJson(data, "debug", true, "debug.json")`
 4. **Check event handlers:** Verify callbacks registered correctly
 
@@ -4682,10 +4682,7 @@ end, {unitName = "Viper 1-1"}, veafRadio.USAGE_ForAll)
 
 ## Version History
 
-- **v1.57.0** (veaf.lua) - Latest core utilities
-- **v1.59.3** (veafSpawn.lua) - Latest spawn system
-- **v2.2.1** (veafCombatMission.lua) - Latest mission system
-- **v1.15.3** (veafCasMission.lua) - Latest CAS system
+The changes are listed release by release in the [changelog](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/CHANGELOG.md).
 
 ---
 

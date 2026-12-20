@@ -127,7 +127,7 @@ se lit pas.
 
 | Champ | Type | Défaut | Description |
 |-------|------|--------|-------------|
-| `delay_before_activation` | entier | `0` | Secondes avant la première vague après entrée des joueurs. La première vague attend ensuite `delay_between_waves` en plus |
+| `delay_before_activation` | entier | `0` | Secondes avant la première vague après entrée des joueurs ; `delay_between_waves` ne compte qu'entre les vagues suivantes |
 | `delay_between_waves` | entier | `0` | Délai fixe entre les vagues, pour une vague qui ne donne pas son propre `delay` |
 | `min_seconds_between_waves` | entier | — | Remplace `delay_between_waves` quand il est donné. Le délai reste **fixe** : les scripts n'ont pas de délai tiré au hasard |
 | `max_seconds_between_waves` | entier | — | **Sans effet** : lu par aucun script, il est ignoré au build |

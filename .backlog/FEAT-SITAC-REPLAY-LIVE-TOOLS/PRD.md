@@ -24,14 +24,14 @@ In replay an aircraft is only drawn turned on its heading, with a tooltip.
 
 | # | Ticket | Status |
 |---|---|---|
-| 01 | [The radar in the replay: speed vector, minute marks, trail, label, leader line, its settings](tickets/01-radar-in-replay.md) | ⬜ ready |
-| 02 | [Contact sheet, pin, range rings, follow a pilot](tickets/02-sheet-and-follow.md) | ⬜ ready |
-| 03 | [BRAA lines and the bullseye under the cursor](tickets/03-braa-bullseye.md) | ⬜ ready |
-| 04 | [The Radar panel: contacts list, search, sort, filters, sheet fields](tickets/04-radar-panel.md) | ⬜ ready |
-| 05 | [Low fuel and Winchester alerts](tickets/05-fuel-winchester.md) | ⬜ ready |
-| 06 | [Tactical notes and control zones, read-only](tickets/06-notes-zones-read-only.md) | ⬜ ready |
-| 07 | [Click on an empty point: its coordinates](tickets/07-point-coordinates.md) | ⬜ ready |
-| 08 | [The profile menu and its customisation in the replay](tickets/08-profile-menu.md) | ⬜ ready |
-| 09 | [Weather and Pilots panels show the recorded data](tickets/09-weather-pilots-panels.md) | ⬜ ready |
-| 10 | [The same tools in the live map's timeshift, verified](tickets/10-timeshift.md) | ⬜ ready |
-| 11 | [Documentation](tickets/11-doc.md) | ⬜ ready |
+| 01 | [The radar in the replay: speed vector, minute marks, trail, label, leader line, its settings](tickets/01-radar-in-replay.md) | ⬜ |
+| 02 | [Contact sheet, pin, range rings, follow a pilot](tickets/02-sheet-and-follow.md) | ⬜ |
+| 03 | [BRAA lines and the bullseye under the cursor](tickets/03-braa-bullseye.md) | ⬜ |
+| 04 | [The Radar panel: contacts list, search, sort, filters, sheet fields](tickets/04-radar-panel.md) | ⬜ |
+| 05 | [Low fuel and Winchester alerts](tickets/05-fuel-winchester.md) | ⬜ |
+| 06 | [Tactical notes and control zones, read-only](tickets/06-notes-zones-read-only.md) | ⬜ |
+| 07 | [Click on an empty point: its coordinates](tickets/07-point-coordinates.md) | ⬜ |
+| 08 | [The profile menu and its customisation in the replay](tickets/08-profile-menu.md) | ⬜ |
+| 09 | [Weather and Pilots panels show the recorded data](tickets/09-weather-pilots-panels.md) | ⬜ |
+| 10 | [The same tools in the live map's timeshift, verified](tickets/10-timeshift.md) | ⬜ |
+| 11 | [Documentation](tickets/11-doc.md) | ⬜ |

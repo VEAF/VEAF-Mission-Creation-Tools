@@ -4,6 +4,22 @@
 
 Lots written up and ready to take.
 
+### [FIX-DOC-REVIEW-6-44-CLI](FIX-DOC-REVIEW-6-44-CLI/PRD.md) · ⬜
+
+Messages, defaults and help of `veaf-tools` and `veaf-build` that the 6.44.0 doc review found wrong; the doc already describes what the code does. One mechanical PR.
+
+### [FIX-DOC-REVIEW-6-44-LUA](FIX-DOC-REVIEW-6-44-LUA/PRD.md) · ⬜
+
+`side` in an alias that fixes a country, and nine Lua bugs found while reviewing `LUA_API_REFERENCE` (lost victory message, carrier `start`, spawns without `country`, division by zero…). One fix and one test each.
+
+### [FIX-MCP-PROMPT-NAMES](FIX-MCP-PROMPT-NAMES/PRD.md) · ⬜
+
+The MCP prompts « Campagne persistante » and « Mission dynamique » are renamed « Campagne multi-missions » and « Campagne persistante », as the doc names them.
+
+### [FIX-SITE-DOC-REVIEW-6-44](FIX-SITE-DOC-REVIEW-6-44/PRD.md) · ⬜
+
+Radio hidden from listen-only members, no radio choice in the game master's timeshift, the recorder's auto-stop message, the Tacview retention written in the page, the live lease interval. One PR on website-2026.
+
 ### [FEAT-CAMPAIGN-DIRECTED-OBJECTIVES](FEAT-CAMPAIGN-DIRECTED-OBJECTIVES/PRD.md) · ⬜
 
 Red attacks a target the campaign chooses, under the rule that an automatic sortie never drains the stocks; then the objectives that need it: escort a humanitarian convoy, defend a refugee camp, military interdiction of a zone; plus `destroy_group` and « hold N minutes ». Six tickets, one PR, before the Israel campaign is written. Decided by David (2026-12-20).

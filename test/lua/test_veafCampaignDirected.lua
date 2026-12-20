@@ -60,7 +60,7 @@ local AIRCRAFT = { type = "MiG-29A", count = 2, payload = { pylons = {} } }
 local BOMBER = { type = "Tu-22M3", count = 1, payload = { pylons = {} } }
 
 --- Kobuleti (blue airfield) — Poti (blue) — Senaki (red airfield) — Zugdidi (red), 50 km apart along x.
-local function data(attacks, dynamic, objectives)
+local function data(attacks, dynamic, objectives, groups)
   dynamic = dynamic or {}
   dynamic.air = dynamic.air or {}
   dynamic.air.red = dynamic.air.red or { cap = AIRCRAFT, cas = AIRCRAFT, sead = AIRCRAFT, bomber = BOMBER }
@@ -74,6 +74,7 @@ local function data(attacks, dynamic, objectives)
     dynamic = dynamic,
     objectives = objectives,
     directed_attacks = attacks,
+    groups = groups,
     zones = {
       zone("Kobuleti", "blue", 0, { airbase = "Kobuleti" }),
       zone("Poti", "blue", 50000),
@@ -169,6 +170,8 @@ local function setUpSuite(self)
     surface = land.getSurfaceType,
     sendConvoy = veafCampaign.sendConvoy,
     spawn = veafSpawn,
+    addStatic = veafDcsSpawner.addStatic,
+    addGroup = veafDcsSpawner.addGroup,
   }
   veaf.config.language = "en"
   veafEventHandler.callbacks = {}
@@ -216,6 +219,19 @@ local function setUpSuite(self)
     table.insert(this.convoys, { record = record, to = to })
     return record
   end
+  -- what the declared groups put in the world, by kind
+  self.statics, self.vehicles = {}, {}
+  local addStatic, addGroup = veafDcsSpawner.addStatic, veafDcsSpawner.addGroup
+  veafDcsSpawner.addStatic = function(object)
+    table.insert(this.statics, object)
+    return addStatic(object)
+  end
+  veafDcsSpawner.addGroup = function(group)
+    if group.category == "vehicle" then
+      table.insert(this.vehicles, group)
+    end
+    return addGroup(group)
+  end
   veafSpawn = {}
   veafCampaign.listeners = {}
   veafCampaign.saveParts = {}
@@ -232,14 +248,16 @@ local function tearDownSuite(self)
   land.getSurfaceType = self.saved.surface
   veafCampaign.sendConvoy = self.saved.sendConvoy
   veafSpawn = self.saved.spawn
+  veafDcsSpawner.addStatic = self.saved.addStatic
+  veafDcsSpawner.addGroup = self.saved.addGroup
   veafCampaign.data = nil
   veafCampaign.listeners = {}
   veafCampaign.saveParts = {}
   veafCampaign.failures = {}
 end
 
-local function start(attacks, dynamic, objectives)
-  veafCampaign.data = data(attacks, dynamic, objectives)
+local function start(attacks, dynamic, objectives, groups)
+  veafCampaign.data = data(attacks, dynamic, objectives, groups)
   veafCampaign.initialize()
 end
 
@@ -413,6 +431,124 @@ function TestDirectedAttack:test_the_wait_and_the_hour_s_spending_survive_a_rest
   start({ { target = { zone = "Poti" }, by = { "strike" }, at = 0, every = 1800 } })
   luaunit.assertEquals(veafCampaignDirected.attacks[1].nextAt, 1700)
   luaunit.assertEquals(veafCampaignDirected.spent.red[1].points, veafCampaignOps.flightPrice("red", "cas"))
+end
+
+-- ---------------------------------------------------------------------------
+-- Declared groups (ticket 05)
+-- ---------------------------------------------------------------------------
+
+local RADAR =
+  { name = "Radar", side = "red", lat = 42.2, lon = 41.7, heading = 90, static = false, units = { "p-19 s-125 sr", "Ural-375" } }
+local PARKED = { name = "Parked", side = "red", lat = 42.2, lon = 41.8, heading = 0, static = true, units = { "Su-25T", "Su-25T" } }
+
+--- A unit of a declared group dies, as DCS reports it.
+local function kill(name)
+  veafCampaignDirected.onUnitDead({ initiator = { unitName = name } })
+end
+
+function TestDirectedAttack:test_declared_groups_alone_start_the_module()
+  start(nil, nil, nil, { RADAR })
+  luaunit.assertTrue(veafCampaignDirected.active)
+end
+
+function TestDirectedAttack:test_a_vehicle_group_is_put_in_the_world_with_stable_unit_names()
+  start(nil, nil, nil, { RADAR })
+  luaunit.assertEquals(#self.vehicles, 1)
+  local group = self.vehicles[1]
+  luaunit.assertEquals(group.name, "Radar")
+  luaunit.assertEquals(group.country, veaf.getCountryForCoalition(coalition.side.RED))
+  luaunit.assertEquals(group.units[1].name, "Radar #1")
+  luaunit.assertEquals(group.units[2].type, "Ural-375")
+  -- a row across the heading: east-west for a heading of 90, the two units 40 m apart
+  luaunit.assertAlmostEquals(math.abs(group.units[1].x - group.units[2].x), veafCampaignDirected.GROUP_SPACING, 0.01)
+end
+
+function TestDirectedAttack:test_aircraft_on_the_ground_stand_as_statics_of_their_category()
+  start(nil, nil, nil, { PARKED })
+  luaunit.assertEquals(#self.statics, 2)
+  luaunit.assertEquals(self.statics[1].category, "Planes")
+  luaunit.assertEquals(self.statics[2].name, "Parked #2")
+  luaunit.assertFalse(self.statics[1].dead)
+end
+
+function TestDirectedAttack:test_the_death_of_a_unit_is_listened_to()
+  start(nil, nil, nil, { RADAR })
+  local listened = false
+  for _, callback in ipairs(veafEventHandler.callbacks) do
+    if callback.call == veafCampaignDirected.onUnitDead then
+      listened = true
+    end
+  end
+  luaunit.assertTrue(listened)
+end
+
+function TestDirectedAttack:test_a_group_is_destroyed_once_its_last_unit_dies()
+  start(nil, nil, nil, { RADAR })
+  local told = {}
+  veafCampaign.listen("group_destroyed", function(name)
+    table.insert(told, name)
+  end)
+  kill("Radar #1")
+  luaunit.assertFalse(veafCampaignDirected.groupDestroyed("Radar"))
+  kill("Radar #2")
+  luaunit.assertTrue(veafCampaignDirected.groupDestroyed("Radar"))
+  luaunit.assertEquals(told, { "Radar" })
+end
+
+function TestDirectedAttack:test_a_static_s_death_is_read_from_the_dcs_object()
+  start(nil, nil, nil, { PARKED })
+  veafCampaignDirected.onUnitDead({ dcsInitiator = {
+    getName = function()
+      return "Parked #1"
+    end,
+  } })
+  luaunit.assertFalse(veafCampaignDirected.groups.Parked.alive[1])
+end
+
+function TestDirectedAttack:test_what_died_stays_dead_after_a_restart()
+  start(nil, nil, nil, { RADAR, PARKED })
+  kill("Radar #1")
+  kill("Parked #2")
+  veafCampaign.writeState()
+  self.statics, self.vehicles = {}, {}
+  start(nil, nil, nil, { RADAR, PARKED })
+  -- the dead vehicle is not spawned again, the dead static stands as a wreck
+  luaunit.assertEquals(#self.vehicles[1].units, 1)
+  luaunit.assertEquals(self.vehicles[1].units[1].name, "Radar #2")
+  luaunit.assertTrue(self.statics[2].dead)
+  luaunit.assertFalse(self.statics[1].dead)
+end
+
+function TestDirectedAttack:test_a_group_destroyed_is_not_spawned_again()
+  start(nil, nil, nil, { RADAR })
+  kill("Radar #1")
+  kill("Radar #2")
+  veafCampaign.writeState()
+  self.vehicles = {}
+  start(nil, nil, nil, { RADAR })
+  luaunit.assertEquals(#self.vehicles, 0)
+  luaunit.assertTrue(veafCampaignDirected.groupDestroyed("Radar"))
+end
+
+function TestDirectedAttack:test_a_changed_group_in_the_yaml_starts_whole_again()
+  start(nil, nil, nil, { RADAR })
+  kill("Radar #1")
+  veafCampaign.writeState()
+  local bigger = veaf.deepCopy(RADAR)
+  table.insert(bigger.units, "Ural-375")
+  start(nil, nil, nil, { bigger })
+  luaunit.assertEquals(veafCampaignDirected.groups.Radar.alive, { true, true, true })
+end
+
+function TestDirectedAttack:test_the_destroy_group_objective_is_met_when_the_group_dies()
+  local objectives = { { kind = "destroy_group", target = "Radar" }, { kind = "capture", zones = { "Zugdidi" } } }
+  start(nil, nil, objectives, { RADAR })
+  luaunit.assertEquals(veafCampaignObjectives.label(1), "destroy Radar")
+  kill("Radar #1")
+  luaunit.assertFalse(veafCampaignObjectives.states[1].met)
+  kill("Radar #2")
+  luaunit.assertTrue(veafCampaignObjectives.states[1].met)
+  luaunit.assertEquals(#dcs_mocks.messagesContaining("Objective met: destroy Radar"), 1)
 end
 
 -- ---------------------------------------------------------------------------

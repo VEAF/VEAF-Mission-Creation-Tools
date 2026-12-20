@@ -2067,6 +2067,7 @@ veaf.i18nCatalog = {
   },
   ["campaign.objective.spare"] = { fr = "épargner %s (aucune perte à y causer)", en = "spare %s (cause no loss there)" },
   ["campaign.objective.progress"] = { fr = " (%d sur %d)", en = " (%d of %d)" },
+  ["campaign.objective.destroy_group"] = { fr = "détruire %s", en = "destroy %s" },
   ["campaign.objective.held"] = { fr = " (tenu %d min sur %d)", en = " (held %d min of %d)" },
   ["campaign.objective.met"] = { fr = "Objectif atteint : %s", en = "Objective met: %s" },
   ["campaign.objective.failed"] = { fr = "Objectif manqué : %s", en = "Objective failed: %s" },

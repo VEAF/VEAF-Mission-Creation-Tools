@@ -163,6 +163,8 @@ local function judge(index, objective, state)
     return total > 0 and standing == 0
   elseif kind == "destroy_battery" then
     return state.met or (zone ~= nil and batteryGone(zone))
+  elseif kind == "destroy_group" then
+    return state.met or (veafCampaignDirected ~= nil and veafCampaignDirected.groupDestroyed(objective.target))
   elseif kind == "intercept_convoys" or kind == "intercept_raids" then
     return (state.count or 0) >= (objective.count or 1)
   elseif kind == "spare" then
@@ -311,6 +313,7 @@ function veafCampaignObjectives.initialize()
   veafCampaign.listen("neutral", veafCampaignObjectives.evaluate)
   veafCampaign.listen("captured", veafCampaignObjectives.evaluate)
   veafCampaign.listen("structure_lost", veafCampaignObjectives.evaluate)
+  veafCampaign.listen("group_destroyed", veafCampaignObjectives.evaluate)
   return true
 end
 

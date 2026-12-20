@@ -9,6 +9,8 @@
 --   the target the AI would pick. Paid from the side's stocks like any sortie, and bound by the rule on every automatic
 --   sortie (David, 2026-12-13): a budget per hour, the reserve kept, a back-off after losses, one at a time per target,
 --   a log line per sortie and per refusal.
+-- * Declared groups (ticket 05): a radar site, a command post, aircraft on the ground, ships in a port, placed from
+--   `campaign.yaml` as vehicles or statics; what dies stays dead across restarts, for the `destroy_group` objective.
 --
 -- Runs inside veafCampaign's single loop, and only in a persistent campaign whose data table declares something.
 --
@@ -32,6 +34,25 @@ veafCampaignDirected.attacks = {}
 
 --- What the directed attacks spent in the past hour, by side: `{ { at, points, pool } }`.
 veafCampaignDirected.spent = {}
+
+--- Each declared group, by name: `{ entry, alive = { true|false per unit } }` (ticket 05).
+veafCampaignDirected.groups = {}
+
+--- The declared groups' units, by DCS name: `{ group, index }`.
+veafCampaignDirected.unitIndex = {}
+
+--- Metres between two units of a declared group, in a row across its heading.
+veafCampaignDirected.GROUP_SPACING = 40
+
+--- The mission-table category of a static, by the DCS unit database's category; a vehicle keeps its own.
+veafCampaignDirected.STATIC_CATEGORIES = {
+  Fortification = "Fortifications",
+  Warehouse = "Warehouses",
+  Cargo = "Cargos",
+  Plane = "Planes",
+  Helicopter = "Helicopters",
+  Ship = "Ships",
+}
 
 local function logger()
   return veaf.loggers.get(veafCampaignDirected.Id)
@@ -355,6 +376,132 @@ function veafCampaignDirected.beatAttacks(now)
 end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- Declared groups (ticket 05)
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+--- The declared groups of the data table.
+--- @return table
+function veafCampaignDirected.groupList()
+  local data = veafCampaign.data
+  return data and type(data.groups) == "table" and data.groups or {}
+end
+
+--- The DCS name of a declared group's unit: stable from one load to the next, so a death saved designates it again.
+function veafCampaignDirected.groupUnitName(groupName, index)
+  return string.format("%s #%d", groupName, index)
+end
+
+--- Where a declared group's units stand: a row `GROUP_SPACING` apart across its heading, centred on its position.
+--- @param entry table the group, as the data table declares it
+--- @return table `{ { x, z } }`, one per unit
+function veafCampaignDirected.groupPoints(entry)
+  local center = coord.LLtoLO(entry.lat, entry.lon, 0)
+  local across = math.rad((entry.heading or 0) + 90)
+  local points, count = {}, #entry.units
+  for index = 1, count do
+    local offset = (index - (count + 1) / 2) * veafCampaignDirected.GROUP_SPACING
+    table.insert(points, { x = center.x + math.cos(across) * offset, z = center.z + math.sin(across) * offset })
+  end
+  return points
+end
+
+--- The mission-table category a type stands under as a static.
+--- @param typeName string
+--- @return string
+function veafCampaignDirected.staticCategory(typeName)
+  local unit = dcsUnits and dcsUnits.DcsUnitsDatabase and dcsUnits.DcsUnitsDatabase[typeName]
+  local category = unit and unit.category or "Fortification"
+  return veafCampaignDirected.STATIC_CATEGORIES[category] or category
+end
+
+--- Put a declared group in the world: its statics standing or as wrecks, or its live vehicles in one group.
+--- @param group table `{ entry, alive }`
+--- @return boolean whether something was submitted
+function veafCampaignDirected.spawnGroup(group)
+  local entry = group.entry
+  local country = veaf.getCountryForCoalition(veafCampaign.SIDES[entry.side])
+  local heading = math.rad(entry.heading or 0)
+  local units = {}
+  for index, point in ipairs(veafCampaignDirected.groupPoints(entry)) do
+    local typeName, name = entry.units[index], veafCampaignDirected.groupUnitName(entry.name, index)
+    if entry.static then
+      veafDcsSpawner.addStatic({
+        country = country,
+        category = veafCampaignDirected.staticCategory(typeName),
+        type = typeName,
+        name = name,
+        x = point.x,
+        y = point.z,
+        heading = heading,
+        dead = not group.alive[index],
+      })
+    elseif group.alive[index] then
+      table.insert(units, { type = typeName, name = name, x = point.x, y = point.z, heading = heading })
+    end
+    if group.alive[index] then
+      veafCampaignDirected.unitIndex[name] = { group = entry.name, index = index }
+    end
+  end
+  if not entry.static and #units > 0 then
+    veafDcsSpawner.addGroup({ country = country, category = "vehicle", name = entry.name, units = units })
+  end
+  return entry.static or #units > 0
+end
+
+--- Whether every unit of a declared group is dead.
+--- @param name string the group's name
+--- @return boolean
+function veafCampaignDirected.groupDestroyed(name)
+  local group = veafCampaignDirected.groups[name]
+  if not group then
+    return false
+  end
+  for _, alive in ipairs(group.alive) do
+    if alive then
+      return false
+    end
+  end
+  return true
+end
+
+--- A unit died or was lost: if it belongs to a declared group, it is dead for good.
+--- @param event table as veafEventHandler hands it over
+function veafCampaignDirected.onUnitDead(event)
+  local name = veafEventHandler.unitNameFromEvent(event)
+  if not name and event and event.dcsInitiator and event.dcsInitiator.getName then
+    name = event.dcsInitiator:getName()
+  end
+  local where = name and veafCampaignDirected.unitIndex[name]
+  if not where then
+    return
+  end
+  veafCampaignDirected.unitIndex[name] = nil
+  local group = veafCampaignDirected.groups[where.group]
+  group.alive[where.index] = false
+  logger():info("declared group [%s]: unit %s destroyed", where.group, name)
+  if veafCampaignDirected.groupDestroyed(where.group) then
+    logger():info("declared group [%s] destroyed", where.group)
+    veafCampaign.notify("group_destroyed", where.group)
+  end
+end
+
+--- Read the declared groups, take back what the save says is dead, and put them in the world.
+--- @param saved table|nil the save's `groups`, by name: one boolean per unit
+local function startGroups(saved)
+  veafCampaignDirected.groups, veafCampaignDirected.unitIndex = {}, {}
+  for _, entry in ipairs(veafCampaignDirected.groupList()) do
+    local kept = type(saved) == "table" and saved[entry.name]
+    local alive = {}
+    for index = 1, #entry.units do
+      alive[index] = not (type(kept) == "table" and #kept == #entry.units and kept[index] == false)
+    end
+    local group = { entry = entry, alive = alive }
+    veafCampaignDirected.groups[entry.name] = group
+    veafCampaignDirected.spawnGroup(group)
+  end
+end
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
 -- The module
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -377,7 +524,11 @@ function veafCampaignDirected.save()
       table.insert(spent[side], { age = now - entry.at, points = entry.points, pool = entry.pool })
     end
   end
-  return { attacks = attacks, spent = spent }
+  local groups = {}
+  for name, group in pairs(veafCampaignDirected.groups) do
+    groups[name] = { unpack(group.alive) }
+  end
+  return { attacks = attacks, spent = spent, groups = groups }
 end
 
 --- Take back what the save kept, when the list of attacks is the one it was written for.
@@ -409,14 +560,18 @@ function veafCampaignDirected.initialize()
   logger():info("Initializing module")
   veafCampaignDirected.active = false
   veafCampaignDirected.attacks, veafCampaignDirected.spent = {}, {}
-  if not veafCampaign.isPersistent() or #veafCampaignDirected.list() == 0 then
+  veafCampaignDirected.groups, veafCampaignDirected.unitIndex = {}, {}
+  if not veafCampaign.isPersistent() or (#veafCampaignDirected.list() == 0 and #veafCampaignDirected.groupList() == 0) then
     return true
   end
   veafCampaignDirected.active = true
   for index = 1, #veafCampaignDirected.list() do
     veafCampaignDirected.attacks[index] = { sorties = {} }
   end
-  veafCampaignDirected.load(veafCampaign.savedPart("directed"))
+  local saved = veafCampaign.savedPart("directed")
+  veafCampaignDirected.load(saved)
+  startGroups(type(saved) == "table" and saved.groups or nil)
+  veafEventHandler.addCallback("veafCampaignDirected.onUnitDead", { "S_EVENT_DEAD", "S_EVENT_UNIT_LOST" }, veafCampaignDirected.onUnitDead)
   veafCampaign.saveParts.directed = { save = veafCampaignDirected.save }
   table.insert(veafCampaign.beatHooks, veafCampaignDirected.beat)
   return true

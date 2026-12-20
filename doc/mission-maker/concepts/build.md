@@ -10,7 +10,7 @@ quatre choses, puis exécute les étapes optionnelles dont elle trouve le fichie
 > Voir [PowerShell ou invite de commandes ?](../GUIDE.md#powershell-vs-cmd).
 
 ```powershell
-.\veaf-tools.exe build Ma-Mission.miz
+.\veaf-tools.exe mission build Ma-Mission.miz
 ```
 
 1. lit `src/mission/` (la mission DCS décompressée) ;
@@ -46,7 +46,8 @@ Trois font exception :
 
 Les préréglages radio passent après les deux catalogues d'appareils : ils doivent trouver les slots que ceux-ci ont créés.
 
-Pour en couper une :
+Supprimer le fichier ne coupe pas l'étape : s'il manque, le build recopie dans `src/` le fichier livré dans `published/`.
+Pour en couper une, passez-la à `false` :
 
 ```yaml
 pipeline:
@@ -56,7 +57,7 @@ pipeline:
 ## Vérifier avant de construire {#validate}
 
 ```powershell
-.\veaf-tools.exe validate
+.\veaf-tools.exe mission validate
 ```
 
 Elle relit la configuration et la mission ensemble, et signale ce qui ne collera pas — une zone de
@@ -68,9 +69,9 @@ avertissement.
 
 | Ce que vous tapez | Ce que vous obtenez |
 |---|---|
-| `build Ma-Mission.miz` | `Ma-Mission.miz` |
-| `build Ma-Mission` (sans `.miz`) | `Ma-Mission_AAAAMMJJ.miz` — la date du jour est ajoutée |
-| `build` (rien) | `mission.name` de `mission.yaml`, suivi de la date, par exemple `Ma-Mission_AAAAMMJJ.miz` ; `mission.date_suffix: false` retire la date |
+| `mission build Ma-Mission.miz` | `Ma-Mission.miz` |
+| `mission build Ma-Mission` (sans `.miz`) | `Ma-Mission_AAAAMMJJ.miz` — la date du jour est ajoutée |
+| `mission build` (rien) | `mission.name` de `mission.yaml`, suivi de la date, par exemple `Ma-Mission_AAAAMMJJ.miz` ; `mission.date_suffix: false` retire la date |
 
 ## Le piège {#gotcha}
 
@@ -78,6 +79,7 @@ avertissement.
 variante « midi », donc l'étape météo s'exécute et écrit en plus `missions/Ma-Mission_noon.miz`.
 Le fichier à la racine est la mission de base ; celui de `missions/` est la variante. Voir
 [variantes météo](weather-variants.md).
+Supprimer `src/versions.yaml` n'y change rien, puisque le build le recopie ; écrivez `weather: false` sous `pipeline:`.
 
 ## Pour aller plus loin {#more}
 

@@ -10,7 +10,7 @@ then runs the optional steps whose file it finds.
 > [PowerShell or Command Prompt?](../GUIDE.en.md#powershell-vs-cmd).
 
 ```powershell
-.\veaf-tools.exe build My-Mission.miz
+.\veaf-tools.exe mission build My-Mission.miz
 ```
 
 1. reads `src/mission/` (the exploded DCS mission);
@@ -46,7 +46,8 @@ Three are exceptions:
 
 The radio presets come after the two aircraft catalogues: they must find the slots those created.
 
-To switch one off:
+Deleting the file does not switch the step off: when it is missing, the build copies the one shipped in `published/` back into `src/`.
+To switch one off, set it to `false`:
 
 ```yaml
 pipeline:
@@ -56,7 +57,7 @@ pipeline:
 ## Checking before building {#validate}
 
 ```powershell
-.\veaf-tools.exe validate
+.\veaf-tools.exe mission validate
 ```
 
 It rereads the configuration and the mission together, and reports what will not line up — a combat
@@ -67,9 +68,9 @@ exits non-zero on an error; `--strict` also makes it exit on a plain warning.
 
 | What you type | What you get |
 |---|---|
-| `build My-Mission.miz` | `My-Mission.miz` |
-| `build My-Mission` (no `.miz`) | `My-Mission_YYYYMMDD.miz` — today's date is appended |
-| `build` (nothing) | `mission.name` from `mission.yaml`, followed by the date, for example `My-Mission_YYYYMMDD.miz`; `mission.date_suffix: false` drops the date |
+| `mission build My-Mission.miz` | `My-Mission.miz` |
+| `mission build My-Mission` (no `.miz`) | `My-Mission_YYYYMMDD.miz` — today's date is appended |
+| `mission build` (nothing) | `mission.name` from `mission.yaml`, followed by the date, for example `My-Mission_YYYYMMDD.miz`; `mission.date_suffix: false` drops the date |
 
 ## The gotcha {#gotcha}
 
@@ -77,6 +78,7 @@ exits non-zero on an error; `--strict` also makes it exit on a plain warning.
 so the weather step runs and additionally writes `missions/My-Mission_noon.miz`. The file at the root
 is the base mission; the one under `missions/` is the variant. See
 [weather variants](weather-variants.en.md).
+Deleting `src/versions.yaml` changes nothing, since the build copies it back; write `weather: false` under `pipeline:`.
 
 ## Going further {#more}
 

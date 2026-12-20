@@ -70,7 +70,7 @@ exits non-zero on an error; `--strict` also makes it exit on a plain warning.
 |---|---|
 | `mission build My-Mission.miz` | `My-Mission.miz` |
 | `mission build My-Mission` (no `.miz`) | `My-Mission_YYYYMMDD.miz` — today's date is appended |
-| `mission build` (nothing) | `mission.name` from `mission.yaml`, followed by the date, for example `My-Mission_YYYYMMDD.miz`; `mission.date_suffix: false` drops the date |
+| `mission build` (nothing) | `mission.name` from `mission.yaml`, followed by the date, for example `My-Mission_YYYYMMDD.miz`; `mission.date_suffix: false` drops the date; with no `mission.name`, `mission.miz` in the current folder |
 
 ## The gotcha {#gotcha}
 

@@ -69,7 +69,7 @@ flowchart TD
 | **Emplacement de la config** | Initialisation dispersée dans des scripts de trigger DCS ou un fichier Lua séparé | `mission.yaml` génère `veaf-config.lua` au moment du build ; code Lua personnalisé optionnel dans `mission-script.lua` |
 | **Migration de la config** | Réécriture manuelle | `.\veaf-tools.exe convert v5` — une seule commande migre `missionConfig.lua`, convertit les fichiers pipeline (préréglages, waypoints, météo, groupes d'aéronefs) et génère `mission.yaml` + `mission-script.lua`. Utilisez `migrate-config` uniquement pour migrer `missionConfig.lua` seul. |
 | **Niveaux de log des modules** | Définis par module en assignant `veafXxx.LogLevel` avant l'init | Section `modules: → MODULE_ID: logLevel:` dans `mission.yaml` ou option CLI `--log-modules` |
-| **Skynet / CTLD / CSAR / QRA** | Sections séparées `external_modules:` et `qra:` | Tout sous le bloc `modules:` (`modules.SKYNET`, `modules.CSAR` avec un sous-bloc `settings:`, `modules.QRA` avec `silence_all` + `definitions:`). **`modules.CTLD` est un simple booléen** : CTLD 2 se configure dans un `ctld-config.yaml` à côté de `mission.yaml`, un bloc `settings:` y est refusé par `validate` — et il s'édite avec `ctld-tools`, un outil livré avec CTLD qu'il faut [télécharger séparément](GUIDE.md#getting-ctld-tools). Les sections `external_modules:` et `qra:` n'existent plus — voir [ADR 0001](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/docs/adr/0001-modules-single-source-of-truth.md). `convert-v5` émet directement la nouvelle forme. |
+| **Skynet / CTLD / CSAR / QRA** | Sections séparées `external_modules:` et `qra:` | Tout sous le bloc `modules:` (`modules.SKYNET`, `modules.CSAR` avec un sous-bloc `settings:`, `modules.QRA` avec `silence_all` + `definitions:`). **`modules.CTLD` n'a plus de bloc `settings:`** : CTLD 2 se configure dans un `ctld-config.yaml` à côté de `mission.yaml`, un bloc `settings:` y est refusé par `validate` — et il s'édite avec `ctld-tools`, un outil livré avec CTLD qu'il faut [télécharger séparément](GUIDE.md#getting-ctld-tools). Les sections `external_modules:` et `qra:` n'existent plus — voir [ADR 0001](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/docs/adr/0001-modules-single-source-of-truth.md). `convert-v5` émet directement la nouvelle forme. |
 
 ### Migration étape par étape
 
@@ -251,7 +251,7 @@ Cela :
 1. `extract` extrait `vanilla.miz` dans `src/mission/`
 2. `build` crée les fichiers par défaut qui manquent : `mission.yaml`, `src/scripts/mission-script.lua`…
 3. `build` injecte les triggers de chargement VEAF MCT v6
-4. `build` écrit un nouveau `.miz` daté dans le dossier de la mission
+4. `build` écrit le `.miz` : `mission.miz` dans le dossier courant, car le `mission.yaml` créé par défaut ne donne pas de `mission.name` (voir l'étape 7)
 
 #### 4. Optionnel : préparer le dossier avec les défauts seulement
 
@@ -262,6 +262,8 @@ Si vous souhaitez configurer la structure du dossier sans convertir de mission i
 ```
 
 Puis copiez votre `.miz` sous `mission.miz` et exécutez :
+
+> **Gardez l'original ailleurs.** Sans `mission.name` dans `mission.yaml`, le build écrit son résultat dans ce même `mission.miz`, et remplace votre copie.
 
 ```powershell
 .\veaf-tools.exe mission extract mission.miz .
@@ -309,7 +311,9 @@ Vos triggers personnalisés, statiques et groupes sont intacts.
 .\veaf-tools.exe mission build
 ```
 
-Chaque build produit un fichier `.miz` daté (ex. `mission_20260516.miz`). Ouvrez-le dans DCS et testez.
+Avec un `mission.name` (`Ma Mission Vanilla` dans l'exemple ci-dessus), chaque build produit un fichier `.miz` daté : `Ma Mission Vanilla_20260516.miz`.
+Sans `mission.name`, il réécrit `mission.miz` à chaque fois.
+Ouvrez-le dans DCS et testez.
 
 ---
 
@@ -327,17 +331,21 @@ ma-mission/
 │   ├── scripts/
 │   │   ├── mission-script.lua  ← code Lua personnalisé (à commiter)
 │   │   └── veafDynamicConfig.lua   ← config du chargement dynamique des scripts (dev, optionnel)
-│   ├── presets.yaml            ← config des préréglages radio (optionnel)
-│   ├── spawnables.yaml         ← groupes spawnables personnalisés (optionnel)
-│   └── waypoints.yaml          ← waypoints personnalisés (optionnel)
+│   ├── presets.yaml            ← config des préréglages radio
+│   ├── spawnables.yaml         ← groupes spawnables personnalisés
+│   ├── waypoints.yaml          ← waypoints personnalisés
+│   └── …                       ← les autres fichiers du pipeline (versions.yaml, warehouses.yaml…)
 ├── mission.yaml                ← config des modules et du pipeline (à commiter)
 ├── published/                  ← installé par veaf-tools-updater (NE PAS commiter)
 │   ├── veaf-scripts.lua
 │   └── ...
 ├── veaf-tools.exe              ← installé par veaf-tools-updater (NE PAS commiter)
 ├── veaf-tools-updater.exe      ← à commiter
-└── mission_20260516.miz        ← sortie du build (NE PAS commiter)
+└── Ma-Mission_20260516.miz     ← sortie du build (NE PAS commiter)
 ```
+
+Le build recopie dans `src/` chaque fichier du pipeline qui manque, depuis `published/`.
+Supprimer un de ces fichiers ne coupe donc pas son étape : passez-la à `false` sous `pipeline:` dans `mission.yaml`.
 
 ### .gitignore recommandé {#recommended-gitignore}
 

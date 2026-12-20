@@ -71,7 +71,7 @@ avertissement.
 |---|---|
 | `mission build Ma-Mission.miz` | `Ma-Mission.miz` |
 | `mission build Ma-Mission` (sans `.miz`) | `Ma-Mission_AAAAMMJJ.miz` — la date du jour est ajoutée |
-| `mission build` (rien) | `mission.name` de `mission.yaml`, suivi de la date, par exemple `Ma-Mission_AAAAMMJJ.miz` ; `mission.date_suffix: false` retire la date |
+| `mission build` (rien) | `mission.name` de `mission.yaml`, suivi de la date, par exemple `Ma-Mission_AAAAMMJJ.miz` ; `mission.date_suffix: false` retire la date ; sans `mission.name`, `mission.miz` dans le dossier courant |
 
 ## Le piège {#gotcha}
 

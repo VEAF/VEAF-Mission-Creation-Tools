@@ -35,7 +35,7 @@ What is **not** recorded:
 ## Who can listen to it {#who}
 
 - **Members with the SITAC memory role**, moments later, by going back on the website map (see [SITAC recording](sitac-recording.en.md#radio)).
-- **Members logged in to the VEAF website**, in the SITAC recordings they flew in, and in the zip of their flight on the Replays page (see [Tacview replays, with the radio](sitac-recording.en.md#tacview)).
+- **Members logged in to the VEAF website**, on the Replays page: in the SITAC tab, the recordings they flew in; in the Tacview tab, the zip of their flight (see [Tacview replays, with the radio](sitac-recording.en.md#tacview)).
 - **Never live** this way: to listen live, there is the website radio, which keeps nothing.
 - **Never the public**: a visitor without an account has no access.
 

@@ -370,6 +370,7 @@ Elles ne dépensent pas plus de `resources.auto_share` % (25 %) du stock du camp
 Deux attaques perdues de suite contre une cible la font laisser de côté pendant `route_failure_seconds` (une heure).
 Une attaque ne repart pas tant que la précédente est en route.
 Une attaque sur une zone que le camp attaquant tient déjà ne part pas.
+Deux attaques déclarées sur la même cible ne partent jamais ensemble : la seconde attend que la sortie de la première soit finie.
 Une attaque refusée est revue `directed.retry_seconds` (300 s) plus tard, et `dcs.log` dit pourquoi.
 
 ## Des missions enchaînées {#chain}

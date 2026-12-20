@@ -370,6 +370,7 @@ They spend no more than `resources.auto_share` % (25 %) of the side's stock per 
 Two attacks lost in a row against a target make the side leave it aside for `route_failure_seconds` (one hour).
 An attack does not leave again while the previous one is on its way.
 An attack on a zone the attacking side already holds does not leave.
+Two attacks declared on the same target never leave together: the second waits until the first one's sortie is over.
 A refused attack is looked at again `directed.retry_seconds` (300 s) later, and `dcs.log` says why.
 
 ## Chained missions {#chain}

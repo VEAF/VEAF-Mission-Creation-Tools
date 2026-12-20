@@ -142,6 +142,13 @@ local function targetName(attack)
   return tostring(target.zone or target.convoy or target.area)
 end
 
+--- What an attack aims at, its kind with its name: two attacks on the same zone share it.
+local function targetKey(attack)
+  local target = attack.target or {}
+  local kind = target.zone and "zone" or target.convoy and "convoy" or "area"
+  return kind .. ":" .. targetName(attack)
+end
+
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 -- The budget
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -325,8 +332,9 @@ function veafCampaignDirected.sendSortie(kind, side, target, attack, now)
   return sortie
 end
 
---- Whether an attack may go now, and why not: players on the server (unless `players_only` is false), none of its
---- sorties still out, its target not given up after its losses.
+--- Whether an attack may go now, and why not: players on the server (unless `players_only` is false), no sortie
+--- still out at its target, from this attack or another one declared on the same target (one attack at a time per
+--- target, David, 2026-12-13), its target not given up after its losses.
 --- @return string|nil the reason it waits
 local function waitReason(attack, state)
   local side = attacker()
@@ -335,6 +343,13 @@ local function waitReason(attack, state)
   end
   if #state.sorties > 0 then
     return "its last one is still out"
+  end
+  local key = targetKey(attack)
+  for index, other in ipairs(veafCampaignDirected.list()) do
+    local otherState = veafCampaignDirected.attacks[index]
+    if otherState ~= state and otherState and #otherState.sorties > 0 and targetKey(other) == key then
+      return "another attack at the same target is still out"
+    end
   end
   if veafCampaign.givenUp("directed", side, targetName(attack)) then
     return "given up after its losses, for now"
@@ -697,13 +712,25 @@ end
 --- The live vehicles of a humanitarian convoy on the road, the pathfinding unit of its first seconds left out.
 --- @return table the units
 local function convoyUnits(convoy)
-  local group = convoy.groupName and Group.getByName(convoy.groupName)
+  local names = { convoy.groupName }
+  -- under fire, the convoy watch respawns the unarmed vehicles of a convoy with armour in it under a new name
+  -- (`veafGroundAI`, FEAT-CONVOY-UNDER-FIRE): its trucks are there too
+  local handler = convoy.groupName
+    and veafGroundAI
+    and veafGroundAI.convoysByGroupName
+    and veafGroundAI.convoysByGroupName[convoy.groupName]
+  if handler and handler.unarmedGroupName then
+    table.insert(names, handler.unarmedGroupName)
+  end
   local units = {}
-  if group and group:isExist() then
-    for _, unit in ipairs(group:getUnits() or {}) do
-      local fixer = veafUnits and unit:getTypeName() == veafUnits.DefaultPathfindingUnitType
-      if not fixer and unit:isExist() and unit:getLife() >= 1 then
-        table.insert(units, unit)
+  for _, name in ipairs(names) do
+    local group = Group.getByName(name)
+    if group and group:isExist() then
+      for _, unit in ipairs(group:getUnits() or {}) do
+        local fixer = veafUnits and unit:getTypeName() == veafUnits.DefaultPathfindingUnitType
+        if not fixer and unit:isExist() and unit:getLife() >= 1 then
+          table.insert(units, unit)
+        end
       end
     end
   end

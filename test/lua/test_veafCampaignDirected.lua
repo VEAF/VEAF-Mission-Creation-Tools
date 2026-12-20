@@ -421,6 +421,15 @@ function TestDirectedAttack:test_a_target_that_is_not_there_puts_it_off()
   luaunit.assertEquals(#self.flights, 0)
 end
 
+function TestDirectedAttack:test_two_attacks_on_the_same_target_never_go_together()
+  start({
+    { target = { zone = "Poti" }, by = { "strike" }, at = 0 },
+    { target = { zone = "Poti" }, by = { "convoy" }, at = 0 },
+  })
+  beat(1)
+  luaunit.assertEquals(#self.flights + #self.convoys, 1)
+end
+
 function TestDirectedAttack:test_a_convoy_leaves_with_the_armour_it_was_priced_with()
   local compose = veafCampaign.composeAssaultArmor
   local draws = 0
@@ -956,6 +965,36 @@ function TestDirectedAttack:test_a_convoy_past_its_deadline_fails_its_objective(
   beat(1801)
   evaluateAt(1801)
   luaunit.assertTrue(veafCampaignObjectives.states[1].failed)
+end
+
+function TestDirectedAttack:test_a_convoy_split_under_fire_still_counts_its_trucks()
+  -- under fire, the convoy watch respawns the trucks of a convoy with armour in it as `<name> unarmed`
+  -- (veafGroundAI, FEAT-CONVOY-UNDER-FIRE); then the armour dies
+  local mixed = { name = "UN 1", from = "Kobuleti", to = "Poti", at = 600, vehicles = { "M 818", "M 818", "M 818", "M1126 Stryker ICV" } }
+  startWithConvoys(self, { mixed }, escortUN1(3))
+  beat(600)
+  local road = self.road["UN 1"]
+  local trucks = { road.units[1], road.units[2], road.units[3] }
+  dcs_mocks.addGroup("UN 1 unarmed", {
+    _coalition = BLUE,
+    getUnits = function()
+      return trucks
+    end,
+  })
+  local groundAI = veafGroundAI
+  veafGroundAI = { convoysByGroupName = { ["UN 1"] = { unarmedGroupName = "UN 1 unarmed" } } }
+  road.units = {}
+  beat(700)
+  evaluateAt(700)
+  local convoy = veafCampaignDirected.convoys["UN 1"]
+  luaunit.assertEquals(convoy.status, "road")
+  luaunit.assertNotEquals(veafCampaignObjectives.states[1].failed, true)
+  luaunit.assertEquals(veafCampaignDirected.save().convoys["UN 1"].vehicles, { "M 818", "M 818", "M 818" })
+  road.point.x = 49000
+  beat(900)
+  veafGroundAI = groundAI
+  luaunit.assertEquals(convoy.status, "arrived")
+  luaunit.assertTrue(veafCampaignObjectives.states[1].met)
 end
 
 function TestDirectedAttack:test_a_convoy_on_the_road_at_a_restart_leaves_again_from_where_it_stood()

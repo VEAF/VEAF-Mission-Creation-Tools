@@ -4017,7 +4017,7 @@ Exécute depuis l'API distante (module nommé `carrier`).
 
 **Paramètres :**
 
-- `parameters` (table) — `{ pilot, pilotName, unitName, command }`, positionnels ; `command` vaut `list`, `start <porte-avions> [minutes]`, `stop <porte-avions>` ou `atc <porte-avions>` ; dans cette version, `start` passe ses arguments à `startCarrierOperations` sous la mauvaise forme et échoue sur une erreur
+- `parameters` (table) — `{ pilot, pilotName, unitName, command }`, positionnels ; `command` vaut `list`, `start <porte-avions> [minutes]`, `stop <porte-avions>` ou `atc <porte-avions>` ; `start` sans minutes lance les opérations aériennes pour 45 minutes
 
 **Retourne :** `boolean` — True si la commande a été comprise
 

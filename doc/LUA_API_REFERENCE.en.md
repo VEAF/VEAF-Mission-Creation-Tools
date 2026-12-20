@@ -4015,7 +4015,7 @@ Execute from remote API (module name `carrier`).
 
 **Parameters:**
 
-- `parameters` (table) - `{ pilot, pilotName, unitName, command }`, positional; `command` is `list`, `start <carrier> [minutes]`, `stop <carrier>` or `atc <carrier>`; in this version, `start` hands its arguments to `startCarrierOperations` in the wrong shape and fails with an error
+- `parameters` (table) - `{ pilot, pilotName, unitName, command }`, positional; `command` is `list`, `start <carrier> [minutes]`, `stop <carrier>` or `atc <carrier>`; `start` without minutes runs air operations for 45 minutes
 
 **Returns:** `boolean` - True if the command was understood
 

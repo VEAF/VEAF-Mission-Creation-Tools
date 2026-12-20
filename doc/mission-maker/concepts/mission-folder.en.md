@@ -17,7 +17,7 @@ Without `published/`, `prepare` stops with an error.
 
 ```powershell
 .\veaf-tools-updater.exe
-.\veaf-tools.exe prepare --template minimal --theatre Caucasus
+.\veaf-tools.exe mission prepare --template minimal --theatre Caucasus
 ```
 
 `prepare` fills the current folder: that folder is the mission folder.
@@ -56,7 +56,7 @@ are written out explicitly as `true` or `false`: leaving them out would enable t
 ## Filling it from an existing `.miz` {#from-a-miz}
 
 ```powershell
-.\veaf-tools.exe extract my-mission.miz
+.\veaf-tools.exe mission extract my-mission.miz
 ```
 
 The `.miz` is exploded into `src/mission/`. The round trip is **repeatable**: opening the built
@@ -67,7 +67,7 @@ The `.miz` is exploded into `src/mission/`. The round trip is **repeatable**: op
 
 **The first argument of `build` is the mission's name, not its folder.**
 The folder is the second argument, and defaults to the current directory.
-Run from elsewhere, `.\veaf-tools.exe build ..\my-mission` takes `..\my-mission` for a name: the tool then works in the current directory, looks for `mission.yaml` and `published/` there, and does not find your mission.
+Run from elsewhere, `.\veaf-tools.exe mission build ..\my-mission` takes `..\my-mission` for a name: the tool then works in the current directory, looks for `mission.yaml` and `published/` there, and does not find your mission.
 Always run `.\veaf-tools.exe` **from** the mission folder.
 
 And `.gitignore` is **never** overwritten, not even with `--force`: it is yours.

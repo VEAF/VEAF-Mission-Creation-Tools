@@ -22,18 +22,18 @@ Deux appareils sont livrés avec une checklist : le **F-16C** (démarrage à fro
 
 ## Pour le pilote {#for-pilots}
 
-Menu radio F10 → Autres → VEAF → `ASSISTANCE`. Une entrée par checklist applicable à l'appareil : si votre appareil
+Menu radio F10 → Autres → VEAF → `Assistance`. Une entrée par checklist applicable à l'appareil, nommée d'après son emplacement (`Démarrage à froid` pour les deux checklists livrées) : si votre appareil
 n'en a aucune, aucune entrée n'apparaît.
 
 Une fois la checklist lancée, deux entrées apparaissent **à la racine du menu VEAF** — pas dans
-`ASSISTANCE` — pour épargner un aller-retour de menu à chaque étape :
+`Assistance` — pour épargner un aller-retour de menu à chaque étape :
 
 | Entrée | Effet |
 |---|---|
-| ASSISTANCE : VALIDER L'ÉTAPE | Coche l'étape courante — **seulement** pour les étapes qui attendent votre confirmation |
-| ASSISTANCE : PASSER L'ÉTAPE | Coche l'étape sans la faire, et passe à la suivante |
+| Assistance : valider l'étape | Coche l'étape courante — elle n'apparaît **que** sur une étape qui attend votre confirmation |
+| Assistance : passer l'étape | Coche l'étape sans la faire, et passe à la suivante |
 
-Le sous-menu `ASSISTANCE` garde les commandes occasionnelles :
+Le sous-menu `Assistance` garde les commandes occasionnelles :
 
 | Entrée | Effet |
 |---|---|
@@ -45,7 +45,7 @@ Deux comportements qu'il vaut mieux connaître d'avance :
 - **Les étapes déjà faites sont cochées au démarrage.** Vous pouvez lancer l'assistance en cours de
   route : ce que vous avez déjà réglé n'est pas redemandé.
 - **Une étape peut être passée.** Si une étape refuse de se valider — une fenêtre de tolérance mal
-  mesurée, par exemple —, `ASSISTANCE : PASSER L'ÉTAPE` évite de rester bloqué.
+  mesurée, par exemple —, `Assistance : passer l'étape` évite de rester bloqué.
 
 Une étape **passée** apparaît cochée comme les autres sur l'image ; c'est le message texte qui vous le
 signale sur le moment. L'image est le tableau de bord, les textes portent les événements.
@@ -107,8 +107,8 @@ steps:
 
 Puis lancez :
 
-```bash
-veaf-tools cockpit resolve-checklist checklists/ma-checklist.yaml
+```powershell
+.\veaf-tools.exe cockpit resolve-checklist checklists\ma-checklist.yaml
 ```
 
 L'outil complète les champs techniques **dans votre fichier**, sous chaque `control`, et ajoute un
@@ -163,8 +163,8 @@ Pour écrire une checklist il faut savoir trois choses d'une commande : son él�
 d'animation, et la valeur de la position voulue. Cette commande vous les donne **en manipulant le
 cockpit**, sans rien lire :
 
-```bash
-veaf-tools cockpit explore-cockpit F-14BU
+```powershell
+.\veaf-tools.exe cockpit explore-cockpit F-14BU
 ```
 
 Bougez un interrupteur : l'outil vous dit lequel c'est, et vous affiche l'étape toute prête à coller
@@ -185,8 +185,8 @@ mission. Et comme elle, **l'outil ne manœuvre jamais rien** : il encadre, vous 
 Une valeur écrite par le résolveur reste une hypothèse tant qu'on n'a pas lu le contrôle avec
 l'interrupteur physiquement dans la bonne position. Cette commande le fait, avec vous aux commandes :
 
-```bash
-veaf-tools cockpit verify-checklist checklists/ma-checklist.yaml --write
+```powershell
+.\veaf-tools.exe cockpit verify-checklist checklists\ma-checklist.yaml --write
 ```
 
 Pour chaque étape mesurable, l'outil **encadre le contrôle dans votre cockpit** et attend que vous le
@@ -235,7 +235,7 @@ celui d'une checklist livrée **remplace** cette dernière.
 id: f16c-demarrage            # unique ; c'est la clé de remplacement
 title: Démarrage F-16C        # clé du catalogue i18n, ou texte brut
 aircraft: [F-16C_50]          # types DCS concernés ; un type inconnu est refusé
-menu: cold-start              # emplacement sous « ASSISTANCE »
+menu: cold-start              # emplacement sous « Assistance »
 
 steps:
   # Étape validée par le pilote : l'élément est encadré pour montrer où regarder
@@ -382,10 +382,12 @@ installation DCS :
 Seuls les éléments **cliquables** y figurent : une jauge ou un voyant n'a pas de nom à encadrer.
 
 Vous pouvez aussi indexer cet appareil une bonne fois pour toutes, et le résolveur saura le traiter comme les
-autres :
+autres.
+Cette commande ne fait pas partie de `veaf-tools.exe` : elle se lance depuis une copie du dépôt VMCT, avec Poetry, et l'index produit n'arrive chez les autres qu'avec la version suivante des outils.
+`--aircraft F-16C` limite l'indexation à un dossier de module.
 
-```bash
-veaf-build update-dcs-data --cockpit-controls --dcs-path "C:/Program Files/Eagle Dynamics/DCS World"
+```powershell
+poetry run veaf-build update-dcs-data --cockpit-controls --dcs-path "C:/Program Files/Eagle Dynamics/DCS World"
 ```
 
 ---

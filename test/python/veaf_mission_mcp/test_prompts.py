@@ -71,6 +71,17 @@ def test_the_server_lists_the_four_prompts() -> None:
     assert all(p.description and p.title for p in prompts)
 
 
+def test_the_campaign_prompts_carry_the_names_the_doc_gives() -> None:
+    """The doc calls the one Foothold-style mission a persistent campaign, and the chain of missions a
+    multi-mission campaign (FIX-MCP-PROMPT-NAMES). The names stay the same so a client that kept one still
+    gets the same prompt; only the titles a pilot reads follow the doc."""
+    titles = {p.name: p.title for p in asyncio.run(_list())}
+
+    assert titles["mission_dynamique"] == "Campagne persistante"
+    assert titles[CAMPAIGN] == "Campagne multi-missions"
+    assert len(set(titles.values())) == len(titles)
+
+
 def test_every_argument_has_a_description_a_pilot_can_read() -> None:
     for prompt in asyncio.run(_list()):
         assert prompt.arguments, prompt.name
@@ -184,7 +195,7 @@ def test_dynamic_mission_fixes_no_date_and_keeps_the_front_for_the_prompt() -> N
     assert "Camp des joueurs : rouge" in text
     assert "Nom de fichier fixe de la mission : Campagne_Oronte" in text
     assert "Époque : WW2" in text
-    assert "à la Foothold" in text
+    assert "campagne persistante, à la Foothold" in text
     assert "aucune date ni météo" in text
     assert "un tableau à valider" in text
     assert "Camp des joueurs : bleu" in get("mission_dynamique", FILLED["mission_dynamique"])
@@ -194,7 +205,7 @@ def test_persistent_campaign_walks_the_model_through_the_campaign_actions() -> N
     """Several missions, one per evening: no mission prompt exists for it, the message carries the sequence."""
     text = get(CAMPAIGN, {**FILLED[CAMPAIGN], "histoire": "La Géorgie contre la Russie", "camp": "rouge"})
 
-    assert "plusieurs missions jouées soir après soir" in text
+    assert "campagne multi-missions : plusieurs missions jouées soir après soir" in text
     assert "Théâtre : Caucase" in text
     assert "Nom de la campagne : Kolkhida" in text
     assert "Camp des joueurs : rouge" in text

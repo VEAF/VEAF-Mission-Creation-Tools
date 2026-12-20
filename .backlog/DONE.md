@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-MCP-PROMPT-NAMES](FIX-MCP-PROMPT-NAMES/PRD.md) · ✅
+
+The MCP prompts « Campagne persistante » and « Mission dynamique » are renamed « Campagne multi-missions » and « Campagne persistante », as the doc names them; their names (`campagne_persistante`, `mission_dynamique`) stay, so a client that kept one gets the same prompt.
+
 ### [FIX-DOC-REVIEW-6-44-CLI](FIX-DOC-REVIEW-6-44-CLI/PRD.md) · ✅
 
 Messages, defaults and help of `veaf-tools` and `veaf-build` that the 6.44.0 doc review found wrong; the doc already describes what the code does. Fixed in one PR: each fix with its test and its doc page.

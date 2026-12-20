@@ -219,14 +219,11 @@ Then start Cherry Studio again.
 
 ### The VEAF server's prompts {#mcp-prompts}
 
-The VEAF server also offers four **prompts** (MCP prompts), one per kind of mission: *Mission one-shot* (one session), *Open Training* (a whole map), *Mission dynamique* (one Foothold-style mission: zones that change hands, a front that moves) and *Campagne persistante* (a campaign of several missions, one per evening).
+The VEAF server also offers four **prompts** (MCP prompts), one per kind of mission: *Mission one-shot* (one session), *Open Training* (a whole map), *Campagne persistante* (a persistent campaign: one Foothold-style mission that runs for weeks, zones that change hands, a front that moves; see the [campaign page](PERSISTENT_CAMPAIGN.en.md)) and *Campagne multi-missions* (a campaign of several missions, one per evening; see the [multi-mission campaign](CAMPAIGN.en.md)).
 A client that supports them, such as Cherry Studio, lists them in its prompt picker.
 Pick one: a dialog asks for a few fields (map, era, aircraft, side…), then a short message appears in the input box.
 Reread it, fix it if needed, send it: the model then loads the prompt for that kind of mission and asks you the remaining questions one by one.
 An optional field left blank leaves the choice to the model.
-
-Mind the names: the *Mission dynamique* prompt gives what the [Using the assistant](#use) section calls a persistent campaign, one mission that runs for weeks ([campaign page](PERSISTENT_CAMPAIGN.en.md)).
-The *Campagne persistante* prompt chains several missions, one per evening ([multi-mission campaign](CAMPAIGN.en.md)).
 
 Nine more prompts **change a mission that already exists**: *Ajouter une QRA*, *une zone de combat*, *un JTAC*, *un groupe au sol*, *un ravitailleur ou un AWACS*, *un FARP*, *un groupe aéronaval*, *une CAP à la demande* and *un objet statique* (a QRA, a combat zone, a JTAC, a ground group, a tanker or an AWACS, a FARP, a carrier group, an on-demand CAP, a static object).
 They ask for the mission folder and a place: a name on the map ("10 km north of <town>") or DCS coordinates.

@@ -16,6 +16,7 @@ from aircrafts_injector.catalogue import (
     unknown_unit_types,
 )
 from mission_builder import MissionBuilderREADME, MissionBuilderWorker
+from mission_builder.mission_builder_worker import ensure_default_mission_yaml
 from mission_builder.training_variants import variant_profiles, with_training_profiles
 from presets_injector import PresetsInjectorWorker
 from presets_injector.presets_injector_worker import remove_presets_kneeboard_pages
@@ -412,6 +413,9 @@ def build(
     p_mission_folder = resolve_path(path=mission_folder, default_path=Path.cwd(), should_exist=True)
     if not p_mission_folder.exists():
         logger.error(t("cmd.build.folder_not_found", path=p_mission_folder), exception_type=FileNotFoundError)
+
+    # The default mission.yaml first: its mission.name names the first build too (FIX-DOC-REVIEW-6-44-CLI 02).
+    ensure_default_mission_yaml(p_mission_folder, scripts_path)
 
     # Resolve the output mission path and base name (mission.yaml-aware).
     p_output_mission, mission_base_name = _resolve_output_mission(

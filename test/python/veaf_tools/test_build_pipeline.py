@@ -314,3 +314,47 @@ class TestStepFilesLiveInSrc(unittest.TestCase):
         ]
         self.assertTrue(candidates)
         self.assertEqual([c for c in candidates if not c.startswith("src/")], [])
+
+
+class TestFirstBuildNamesLikeTheNext(unittest.TestCase):
+    """FIX-DOC-REVIEW-6-44-CLI 02, found in review: the default ``mission.yaml`` was copied after the output name
+    was chosen, so the first build of a fresh folder wrote ``mission_<date>.miz`` and every later one
+    ``My-Mission_<date>.miz``. It is now in place before the name is resolved.
+    """
+
+    def test_the_default_yaml_is_copied_before_the_name_is_resolved(self) -> None:
+        from mission_builder.mission_builder_worker import ensure_default_mission_yaml
+        from veaf_tools.commands.build import _resolve_output_mission
+
+        with tempfile.TemporaryDirectory() as td:
+            folder = Path(td)
+            shipped = folder / "published" / "src" / "defaults" / "mission-folder"
+            shipped.mkdir(parents=True)
+            (shipped / "mission.yaml").write_text("mission:\n  name: My-Mission\n", encoding="utf-8")
+            ensure_default_mission_yaml(folder, None)
+            with patch("veaf_tools.commands.build.validate_yaml_file"):
+                _, base = _resolve_output_mission(None, folder, "mission.miz")
+        self.assertEqual(base, "My-Mission")
+
+    def test_the_build_command_copies_it_before_resolving(self) -> None:
+        import ast
+
+        import veaf_tools.commands.build as build_module
+
+        source = Path(build_module.__file__).read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        build_fn = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "build")
+        calls = [
+            n.func.id
+            for n in ast.walk(build_fn)
+            if isinstance(n, ast.Call)
+            and isinstance(n.func, ast.Name)
+            and n.func.id in ("ensure_default_mission_yaml", "_resolve_output_mission")
+        ]
+        lines = {
+            n.func.id: n.lineno
+            for n in ast.walk(build_fn)
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in calls
+        }
+        self.assertIn("ensure_default_mission_yaml", lines)
+        self.assertLess(lines["ensure_default_mission_yaml"], lines["_resolve_output_mission"])

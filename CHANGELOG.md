@@ -17,6 +17,10 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Documentation
+
+- **The whole user documentation reviewed against the code after 6.44.0** (release procedure, Step 0): 104 pages, French and English, each now verdict PUBLIABLE. The worst errors fixed: the tutorial flew a stale build (a profile build writes `<name>_TEST.miz`), the pipeline pages said a `waypoints.yaml`/`warehouses.yaml`/`versions.yaml` at the mission folder root was read (the build copies the shipped one into `src/` and reads that), marker examples used commands that do not exist (`-spawn`, `-convoy from … to …`), the controller map called its bearings true (they are magnetic once the mission sends its weather), and `LUA_API_REFERENCE` is corrected to its end (DOC-LUA-API-REFERENCE-SECOND-HALF ticket 01: `veaf.logger`, positional parameters, crashing spawn examples, the invented version history).
+
 ## [6.44.0] — 2026-12-19
 
 ### Fixed

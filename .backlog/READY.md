@@ -12,10 +12,6 @@ Messages, defaults and help of `veaf-tools` and `veaf-build` that the 6.44.0 doc
 
 The MCP prompts « Campagne persistante » and « Mission dynamique » are renamed « Campagne multi-missions » and « Campagne persistante », as the doc names them.
 
-### [FIX-SITE-DOC-REVIEW-6-44](FIX-SITE-DOC-REVIEW-6-44/PRD.md) · ⬜
-
-Radio hidden from listen-only members, no radio choice in the game master's timeshift, the recorder's auto-stop message, the Tacview retention written in the page, the live lease interval, the buffer named after the mission flying now. One PR on website-2026.
-
 ### [FIX-COMBATZONE-BUILDING-COMPLETION](FIX-COMBATZONE-BUILDING-COMPLETION/PRD.md) · ⬜
 
 A combat zone whose six buildings are destroyed according to DCS never announced its end, nor did its operation. First a measurement in DCS of what a destroyed building answers (R66 of `DCS-SESSION-TODO.md`, no pilot needed), then the fix. Reported by Paluche and David on Privé 1 (2026-12-17).

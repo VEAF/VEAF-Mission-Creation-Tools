@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-SITE-DOC-REVIEW-6-44](FIX-SITE-DOC-REVIEW-6-44/PRD.md) · ✅
+
+Radio hidden from listen-only members, no radio choice in the game master's timeshift, the recorder's auto-stop message, the Tacview retention written in the page, the live lease interval, the buffer named after the mission flying now. One PR on website-2026.
+
 ### [FEAT-REPLAYS-ONE-PAGE](FEAT-REPLAYS-ONE-PAGE/PRD.md) · ✅
 
 One Replays page on the site with three tabs: the Tacview files, the SITAC recordings, and both grouped by mission run. The old SITAC recordings address redirects. Asked by David on 2026-12-20; one PR on website-2026.

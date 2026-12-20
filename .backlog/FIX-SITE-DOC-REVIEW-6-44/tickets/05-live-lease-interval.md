@@ -1,6 +1,6 @@
 # 05 — The live map's lease interval
 
-Status: ⬜ ready
+Status: ✅ done — website-2026#346 and VMCT#1542, deployed 2026-12-20
 Type: fix
 Repository: `VEAF/website-2026`
 

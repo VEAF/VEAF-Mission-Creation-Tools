@@ -1,6 +1,6 @@
 # 06 — The buffer shows the mission it recorded
 
-Status: ⬜ ready
+Status: ✅ done — website-2026#346 and VMCT#1542, deployed 2026-12-20
 Type: fix
 Repository: `VEAF/website-2026`
 

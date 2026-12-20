@@ -34,7 +34,7 @@ Without data (the file is missing), the module says so in `dcs.log` and does not
 |---|---|
 | at start | every campaign airfield goes to its owner, DCS's own capture turned off; the garrisons never drawn are drawn; all of them spawn minus their losses |
 | every 10 s | neutral zones are checked for capture; the map is redrawn where something changed |
-| every `state_write_seconds` | the state file is written |
+| every `state_write_seconds` (60 s by default) | the state file is written |
 | when a garrison unit is lost | the loss is recorded; a zone left without a garrison turns neutral |
 | at mission end | the state file is written one last time |
 
@@ -47,6 +47,10 @@ One loop for the whole module, no timer per zone.
 **Campaign → Situation**: the zones with their owner and their garrison's strength, the captures in progress, the objectives, the mission number.
 
 **Campaign → Counters (admin)**: beats, zones visited, drawings, units spawned, losses handled, state writes — enough to check that the module is working.
+
+**Campaign → Self-check (admin)**: the module checks its own working points (the state write included) and gives its verdict.
+
+Both "(admin)" commands ask the administrator level of [veafSecurity](veafSecurity.en.md).
 
 ---
 
@@ -63,5 +67,5 @@ See [the state file](../CAMPAIGN.en.md#state-file).
 With `mode: persistent` in `campaign.yaml`, the same module runs a campaign as **one mission** that saves itself to `<Saved Games>\DCS\Missions\Saves\<campaign>\persistent.state`, reloads it at start, ends in victory or defeat, and starts afresh after.
 Its zones sleep away from the players, its front moves on its own, and it starts four more modules of its own: `veafCampaignLogistics` (resources, supply network, paid spawns, sappers, weapon stocks), `veafCampaignOps` (supply helicopters, enemy air, Hunter, bombers), `veafCampaignEconomy` (credits, shop, tasks, intelligence) and `veafCampaignObjectives` (the [mission's objectives](../PERSISTENT_CAMPAIGN.en.md#objectives), when it has some).
 The module itself places the factories' buildings and tints the territory on the map.
-The radio menu gains **Credits**, **My earnings**, **Tasks**, **Intel**, **Shop**, **Assaults**, **Supply network**, **Warehouse**, **Self-check (admin)** and **Reset the campaign (admin)**.
+The radio menu gains **Credits**, **My earnings**, **Tasks**, **Intel**, **Shop**, **Assaults**, **Supply network**, **Warehouse** and **Reset the campaign (admin)**.
 See [Persistent campaign](../PERSISTENT_CAMPAIGN.en.md).

@@ -1,7 +1,7 @@
 # Conversion profile — Foothold (community campaign by Lekaa).
 #
 # Author-specific knowledge for adopting a Foothold .miz onto the v6 toolchain
-# via `veaf-tools convert-other --profile foothold`. Data only; the code that
+# via `veaf-tools convert other --profile foothold`. Data only; the code that
 # reads this stays generic. See ADR 0007.
 #
 # NOTE: the script load ORDER is NOT listed here — convert-other detects it

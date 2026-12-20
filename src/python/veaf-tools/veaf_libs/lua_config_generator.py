@@ -277,7 +277,7 @@ def security_section() -> list[str]:
         "# security:",
         "#   disabled: true                # true = no password required (default: false — security is active)",
         "#   password_hashes:              # SHA-1 of the SENIOR_PILOT password (also opens KNOWN_PILOT): "
-        ".\\veaf-tools.exe password-hash",
+        ".\\veaf-tools.exe mission password-hash",
         '#     - "<SHA-1 hash>"',
     ]
 

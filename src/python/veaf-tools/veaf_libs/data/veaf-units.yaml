@@ -1,6 +1,6 @@
 # VEAF framework spawn data — source of truth for veafUnits.UnitsDatabase
 # and veafUnits.GroupsDatabase. Rendered to a Lua module and injected into
-# the .miz at mission build (veaf-tools build). See ADR 0005.
+# the .miz at mission build (veaf-tools mission build). See ADR 0005.
 #
 # units:  alias -> DCS unit type, for `_spawn unit <alias>`.
 # groups: composite groups (SAM sites, convoys, ...), for `_spawn group <alias>`.

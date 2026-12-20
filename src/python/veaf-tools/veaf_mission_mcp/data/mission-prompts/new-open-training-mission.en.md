@@ -153,7 +153,7 @@ why.
   It locks the sensitive F10 and map-marker commands: spawning, teleporting, destroying.
   On the VEAF servers, the pilots the server lists pass without a password; on any other server nobody is listed, so only a password opens them.
   The password shipped with the tools is public: "on, without hashes" protects nothing outside the VEAF servers.
-  A password becomes a hash with `.\veaf-tools.exe password-hash`, which **the user runs** in PowerShell (the input is hidden) and whose hash they give you: never ask for the password itself.
+  A password becomes a hash with `.\veaf-tools.exe mission password-hash`, which **the user runs** in PowerShell (the input is hidden) and whose hash they give you: never ask for the password itself.
   `password_hashes` holds the SENIOR_PILOT one (spawning, markers), `password_mm_hashes` the Mission Master's.
   **Never a clear-text password** in a file, not even in a comment next to its hash: the sources get published.
 - **No required mod**: the mission's `requiredModules` table stays empty unless explicitly asked.

@@ -17,7 +17,7 @@ The Waypoints Injector allows you to:
 ## Usage
 
 ```bash
-veaf-tools inject-waypoints [OPTIONS] [MISSION_NAME_OR_FILE] [OUTPUT_MISSION]
+veaf-tools content inject-waypoints [OPTIONS] [MISSION_NAME_OR_FILE] [OUTPUT_MISSION]
 ```
 
 ### Options
@@ -33,17 +33,17 @@ veaf-tools inject-waypoints [OPTIONS] [MISSION_NAME_OR_FILE] [OUTPUT_MISSION]
 
 **Basic injection using default settings:**
 ```bash
-veaf-tools inject-waypoints my-mission
+veaf-tools content inject-waypoints my-mission
 ```
 
 **Inject with a custom waypoints file:**
 ```bash
-veaf-tools inject-waypoints --waypoints-file my-waypoints.yaml my-mission my-mission-with-waypoints.miz
+veaf-tools content inject-waypoints --waypoints-file my-waypoints.yaml my-mission my-mission-with-waypoints.miz
 ```
 
 **Verbose mode:**
 ```bash
-veaf-tools inject-waypoints --verbose my-mission
+veaf-tools content inject-waypoints --verbose my-mission
 ```
 
 ## YAML Configuration Format
@@ -161,13 +161,13 @@ The Waypoints Extractor allows you to:
 ### From a Mission File
 
 ```bash
-veaf-tools extract-waypoints [OPTIONS] [MISSION_NAME_OR_FILE]
+veaf-tools content extract-waypoints [OPTIONS] [MISSION_NAME_OR_FILE]
 ```
 
 ### From a Lua Settings File
 
 ```bash
-veaf-tools extract-waypoints --lua-input path/to/settings.lua [OPTIONS]
+veaf-tools content extract-waypoints --lua-input path/to/settings.lua [OPTIONS]
 ```
 
 ### Options
@@ -186,27 +186,27 @@ veaf-tools extract-waypoints --lua-input path/to/settings.lua [OPTIONS]
 
 **Extract all waypoints from a mission:**
 ```bash
-veaf-tools extract-waypoints my-mission
+veaf-tools content extract-waypoints my-mission
 ```
 
 **Extract waypoints matching a pattern:**
 ```bash
-veaf-tools extract-waypoints --group-name-pattern ".*[Tt]emplate.*" my-mission
+veaf-tools content extract-waypoints --group-name-pattern ".*[Tt]emplate.*" my-mission
 ```
 
 **Extract from a Lua settings file:**
 ```bash
-veaf-tools extract-waypoints --lua-input settings-waypoints.lua --output-yaml templates.yaml
+veaf-tools content extract-waypoints --lua-input settings-waypoints.lua --output-yaml templates.yaml
 ```
 
 **Interactive mode:**
 ```bash
-veaf-tools extract-waypoints --interactive my-mission
+veaf-tools content extract-waypoints --interactive my-mission
 ```
 
 **Verbose output:**
 ```bash
-veaf-tools extract-waypoints --verbose --group-name-pattern "F-16" my-mission
+veaf-tools content extract-waypoints --verbose --group-name-pattern "F-16" my-mission
 ```
 
 ## Regular Expression Examples

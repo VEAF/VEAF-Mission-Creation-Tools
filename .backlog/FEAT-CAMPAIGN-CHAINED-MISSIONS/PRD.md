@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-CHAINED-MISSIONS — a campaign of chained persistent missions, with objectives and a national economy
 
-Status: 🧑 waiting-human — 01 to 05 wait for David's in-game check; 06 and 07 (the Israel campaign) for his answers
+Status: 🧑 waiting-human — 01 to 05 wait for David's in-game check; 06 and 07: the Israel campaign, now one persistent mission with the 07 objectives (David, 2026-12-20)
 
 Origin: David, 2026-12-06, from the design note on an "Israel put to the ban" campaign on the Syria map (a fictional wargame). Framing by the control session, with the code read on `origin/develop` (4d4d20b0).
 

@@ -2,7 +2,8 @@
 
 Status: ⬜ ready
 
-Two objective types for after the first wave of ticket 01 (David, 2026-12-06). Neither slows the first pass.
+Objective types for after the first wave of ticket 01 (David, 2026-12-06).
+**Required by the Israel campaign since 2026-12-20** (ticket 06, now a single persistent mission): David keeps « défense de convoi humanitaire, de camp de réfugiés, interdiction militaire d'une zone, etc. ». A third type is added below.
 
 **Common need, to build once: a scheduled AI assault aimed at a precise target at a precise time.** Today the red AI picks the undefended weak point itself (`PERSISTENT_CAMPAIGN`, section "A front that moves on its own").
 
@@ -17,6 +18,12 @@ Two objective types for after the first wave of ticket 01 (David, 2026-12-06). N
 
 - A blue zone (camp, hospital) is attacked by a scheduled assault (ground convoy and/or air strike); success if it holds N minutes, failure on capture or on the loss of more than X civilian elements.
 - Represent the site with civilian-looking statics (the real hospitals of the map are scenery and cannot be spawned).
+
+## 3. Military interdiction of a zone
+
+- An area (zone or polygon) the enemy must not enter or use: red ground units, red aircraft below a ceiling, or both, as set per objective.
+- Success while it holds for N minutes or until the end; each enemy entry costs points or counts toward failure; the players are told when an enemy enters, with its position.
+- Reuse the campaign's detection (informed / detected) so the players hunt what crosses.
 
 ## Tone
 

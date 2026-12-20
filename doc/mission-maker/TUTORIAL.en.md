@@ -88,7 +88,7 @@ The other settings it can hold: [global user configuration](GUIDE.en.md#global-u
 **What should happen**: twelve files are laid down, plus `ctld-config.yaml`, and the message ends
 with
 
-> Mission folder ready: … Next: place/extract your .miz into src/mission, then `veaf-tools validate`
+> Mission folder ready at: … Next: place/extract your .miz into src/mission, then `veaf-tools validate`
 > and `veaf-tools build`.
 
 `--theatre Caucasus` lays down a blank Caucasus mission in `src/mission`: you can build right away,
@@ -225,8 +225,7 @@ That is expected: the mission is empty. The warnings describe exactly what you a
 ```
 
 **What should happen**: the build announces the generation of `veaf-config.lua`, **the list of
-modules it read**, the trigger injection, then the pipeline steps. It ends with "Processing
-complete!".
+modules it read**, the trigger injection, then the pipeline steps. It ends with "Work done!".
 
 > Active VEAF modules (24): AIRBASES, CACHE, CARRIER, CASMISSION, COMBATLOG, COMMANDS, CSAR, CTLD, EVENTS, GRASS, GROUNDAI, INTERPRETER, MARKERS, MOVE, NAMEDPOINTS, RADIO, REMOTE, SECURITY, SHORTCUTS, SPAWN, TIME, TRANSPORTMISSION, UNITS, WEATHER
 
@@ -244,6 +243,11 @@ The total depends on what you switched off: 24 here because `STTS` went to `fals
 | `missions/My-First-Flight_noon.miz` | the "noon" variant, produced by `src/versions.yaml` |
 
 Not a duplicate: the weather step found its configuration file.
+
+A third file also appears at the root: `presets-validation-report.md`.
+The build reports it with "Validation report written to … (… issues found)".
+The report lists the channels of the shipped radio plan that some aircraft cannot receive, and that the build removed from their radios.
+For this tutorial, there is nothing to do.
 
 → [card: the build](concepts/build.en.md) · [card: weather variants](concepts/weather-variants.en.md)
 
@@ -441,7 +445,7 @@ an indentation mistake, almost always. If `COMBATZONE` does not appear at all, t
 inside `modules:`.
 
 **In game**: the zone is **empty** at start-up, on purpose. Go to
-**F10 "Other" → COMBAT ZONES → Alpha Zone → Activate zone**.
+**F10 "Other" → VEAF → COMBAT ZONES → Alpha Zone → Activate zone**.
 
 **What you should see**: the message "VeafCombatZone Alpha Zone has been activated.", then your
 armour appearing, then the zone report.
@@ -513,15 +517,24 @@ To fly and test, build **with** the profile:
 .\veaf-tools.exe mission build --profile TEST My-First-Flight.miz
 ```
 
-That is the new shape of the **editor → `extract` → `build`** loop: only the `build` changes.
-
-For the server, build **without** a profile, into a separate file:
+The build adds the profile's name to the file name: it writes `My-First-Flight_TEST.miz`, next to `My-First-Flight.miz`.
+That is the file you fly from now on, and the one you reopen in the editor.
+The **editor → `extract` → `build`** loop becomes:
 
 ```powershell
-.\veaf-tools.exe mission build My-First-Flight-server.miz
+.\veaf-tools.exe mission extract My-First-Flight_TEST.miz
+.\veaf-tools.exe mission validate
+.\veaf-tools.exe mission build --profile TEST My-First-Flight.miz
 ```
 
-The file to reopen in the editor is still `My-First-Flight.miz`. `My-First-Flight-server.miz` is a product, like the variants in `missions/`: it goes to the server, you do not edit it.
+For the server, build **without** a profile:
+
+```powershell
+.\veaf-tools.exe mission build My-First-Flight.miz
+```
+
+`My-First-Flight.miz` then becomes the server version.
+It is a product, like the variants in `missions/`: it goes to the server, you no longer edit it.
 
 **How to tell**: the build with a profile says so in its first lines,
 
@@ -530,8 +543,9 @@ The file to reopen in the editor is still `My-First-Flight.miz`. `My-First-Fligh
 and the build without one prints nothing of the sort.
 
 !!! warning "A misspelt profile does not stop the build"
-    `--profile TSET` prints "Profile 'TSET' not found in mission.yaml — using base config", then builds **without** a profile: security on, and marker commands that no longer do anything offline.
-    If `-shilka` stops working after this step, read the build output before looking anywhere else.
+    `--profile TSET` prints "Profile 'TSET' not found in mission.yaml — using base config", then builds **without** a profile into `My-First-Flight_TSET.miz`: security on, and marker commands that do nothing offline.
+    Your `My-First-Flight_TEST.miz` is not updated.
+    If your changes do not show up in game, read the build output before looking anywhere else.
     Case, on the other hand, does not matter: `--profile test` finds `TEST`.
 
 On the server, security lets through the pilots listed in the server's `veaf-pilots.txt` file, according to their level; everybody else has to give a password.
@@ -569,7 +583,7 @@ A mission built before the update therefore keeps the old scripts until you rebu
 
 ```powershell
 .\veaf-tools.exe mission build --profile TEST My-First-Flight.miz
-.\veaf-tools.exe mission build My-First-Flight-server.miz
+.\veaf-tools.exe mission build My-First-Flight.miz
 ```
 
 **How to tell**: `.\veaf-tools.exe about` prints the new version, and the build writes it on its first line.

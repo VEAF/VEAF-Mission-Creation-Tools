@@ -248,6 +248,11 @@ Le nombre total dépend de ce que vous avez éteint : 24 ici parce que `STTS` es
 
 Ce n'est pas un doublon : c'est l'étape météo qui a trouvé son fichier de configuration.
 
+Un troisième fichier apparaît aussi à la racine : `presets-validation-report.md`.
+Le build le signale par « Rapport de validation écrit dans … (… problèmes trouvés) ».
+Ce rapport liste les canaux du plan radio livré que certains appareils ne peuvent pas recevoir, et que le build a retirés de leurs radios.
+Pour ce tutoriel, il n'y a rien à faire.
+
 → [fiche : le build](concepts/build.md) · [fiche : variantes météo](concepts/weather-variants.md)
 
 !!! warning "Lancez `veaf-tools.exe` depuis le dossier de mission"
@@ -449,7 +454,7 @@ Si vous lisez `COMBATZONE (0)`, le module est actif mais votre liste `combat_zon
 pas dans `modules:`.
 
 **En jeu** : la zone est **vide** au démarrage, c'est voulu. Allez dans
-**F10 « Other » → ZONES DE COMBAT → Alpha Zone → Activer la zone**.
+**F10 « Other » → VEAF → ZONES DE COMBAT → Alpha Zone → Activer la zone**.
 
 **Ce que vous devez voir** : le message « VeafCombatZone Alpha Zone a été activé. », puis vos
 blindés qui apparaissent, puis le rapport de zone.
@@ -524,15 +529,24 @@ Pour jouer et tester, construisez **avec** le profil :
 .\veaf-tools.exe mission build --profile TEST Mon-Premier-Vol.miz
 ```
 
-C'est la nouvelle forme de la boucle **éditeur → `extract` → `build`** : seul le `build` change.
-
-Pour le serveur, construisez **sans** profil, dans un fichier à part :
+Le build ajoute le nom du profil au nom du fichier : il écrit `Mon-Premier-Vol_TEST.miz`, à côté de `Mon-Premier-Vol.miz`.
+C'est ce fichier que vous volez désormais, et celui que vous rouvrez dans l'éditeur.
+La boucle **éditeur → `extract` → `build`** devient :
 
 ```powershell
-.\veaf-tools.exe mission build Mon-Premier-Vol-serveur.miz
+.\veaf-tools.exe mission extract Mon-Premier-Vol_TEST.miz
+.\veaf-tools.exe mission validate
+.\veaf-tools.exe mission build --profile TEST Mon-Premier-Vol.miz
 ```
 
-Le fichier à rouvrir dans l'éditeur reste `Mon-Premier-Vol.miz`. `Mon-Premier-Vol-serveur.miz` est un produit, comme les variantes de `missions/` : on l'envoie sur le serveur, on ne l'édite pas.
+Pour le serveur, construisez **sans** profil :
+
+```powershell
+.\veaf-tools.exe mission build Mon-Premier-Vol.miz
+```
+
+`Mon-Premier-Vol.miz` devient alors la version serveur.
+C'est un produit, comme les variantes de `missions/` : on l'envoie sur le serveur, on ne l'édite plus.
 
 **Comment savoir** : le build avec profil l'annonce dans ses premières lignes,
 
@@ -541,8 +555,9 @@ Le fichier à rouvrir dans l'éditeur reste `Mon-Premier-Vol.miz`. `Mon-Premier-
 et le build sans profil n'affiche rien de tel.
 
 !!! warning "Un profil mal orthographié ne bloque pas le build"
-    `--profile TSET` affiche « Profil 'TSET' introuvable dans mission.yaml — configuration de base utilisée », puis construit **sans** profil : sécurité active, et des commandes de marqueur qui ne font plus rien en solo.
-    Si `-shilka` cesse de marcher après cette étape, relisez la sortie du build avant de chercher ailleurs.
+    `--profile TSET` affiche « Profil 'TSET' introuvable dans mission.yaml — configuration de base utilisée », puis construit **sans** profil dans `Mon-Premier-Vol_TSET.miz` : sécurité active, et des commandes de marqueur qui ne font rien en solo.
+    Votre `Mon-Premier-Vol_TEST.miz` n'est pas mis à jour.
+    Si vos changements n'apparaissent pas en jeu, relisez la sortie du build avant de chercher ailleurs.
     Les majuscules, elles, ne comptent pas : `--profile test` trouve `TEST`.
 
 Sur le serveur, la sécurité laisse passer les pilotes inscrits dans le fichier `veaf-pilots.txt` du serveur, selon leur niveau ; les autres doivent donner un mot de passe.
@@ -580,7 +595,7 @@ Une mission construite avant la mise à jour garde donc les anciens scripts tant
 
 ```powershell
 .\veaf-tools.exe mission build --profile TEST Mon-Premier-Vol.miz
-.\veaf-tools.exe mission build Mon-Premier-Vol-serveur.miz
+.\veaf-tools.exe mission build Mon-Premier-Vol.miz
 ```
 
 **Comment savoir** : `.\veaf-tools.exe about` affiche la nouvelle version, et le build l'écrit sur sa première ligne.

@@ -172,7 +172,13 @@ local function setUpSuite(self)
     spawn = veafSpawn,
     addStatic = veafDcsSpawner.addStatic,
     addGroup = veafDcsSpawner.addGroup,
+    llToLo = coord.LLtoLO,
+    detectConvoy = veafCampaignEconomy.detectConvoy,
   }
+  -- latitude and longitude read as metres on the map, so that a test places an area or a group where it means
+  coord.LLtoLO = function(lat, lon)
+    return { x = lat, y = 0, z = lon }
+  end
   veaf.config.language = "en"
   veafEventHandler.callbacks = {}
   land.getSurfaceType = function()
@@ -250,6 +256,8 @@ local function tearDownSuite(self)
   veafSpawn = self.saved.spawn
   veafDcsSpawner.addStatic = self.saved.addStatic
   veafDcsSpawner.addGroup = self.saved.addGroup
+  coord.LLtoLO = self.saved.llToLo
+  veafCampaignEconomy.detectConvoy = self.saved.detectConvoy
   veafCampaign.data = nil
   veafCampaign.listeners = {}
   veafCampaign.saveParts = {}
@@ -338,13 +346,19 @@ function TestDirectedAttack:test_an_attack_at_an_interval_goes_again_once_the_la
   luaunit.assertEquals(#self.flights, 2)
 end
 
+--- A circle 8 km wide around (70 km, 5 km), between Poti and Senaki.
+local GOLAN = { name = "Golan", lat = 70000, lon = 5000, radius = 8000 }
+
+--- The campaign with its declared areas.
+local function startWithAreas(attacks, objectives, areas)
+  veafCampaign.data = data(attacks, nil, objectives)
+  veafCampaign.data.areas = areas or { GOLAN }
+  veafCampaign.initialize()
+end
+
 function TestDirectedAttack:test_a_strike_on_an_area_aims_at_its_centre_with_the_search_radius_set()
-  start({ { target = { area = "Golan" }, by = { "strike" }, at = 0 } })
-  veafCampaignDirected.areaCenter = function(name)
-    return name == "Golan" and { point = { x = 70000, z = 5000 }, radius = 8000 } or nil
-  end
+  startWithAreas({ { target = { area = "Golan" }, by = { "strike" }, at = 0 } })
   beat(1)
-  veafCampaignDirected.areaCenter = nil
   luaunit.assertEquals(self.flights[1].params.target.x, 70000)
   luaunit.assertEquals(self.flights[1].params.radius, 8000)
 end
@@ -633,6 +647,118 @@ function TestDirectedAttack:test_a_site_defended_stays_defended_when_it_falls_la
   evaluateAt(700)
   luaunit.assertTrue(veafCampaignObjectives.states[1].met)
   luaunit.assertNotEquals(veafCampaignObjectives.states[1].failed, true)
+end
+
+-- ---------------------------------------------------------------------------
+-- Areas the enemy must not enter (ticket 04)
+-- ---------------------------------------------------------------------------
+
+--- A red group whose units stand at those points, of that category.
+local function redGroup(name, points, category)
+  local units = {}
+  for _, point in ipairs(points) do
+    table.insert(units, unitAt(point, { category = category }))
+  end
+  dcs_mocks.addGroup(name, {
+    _coalition = coalition.side.RED,
+    getUnits = function()
+      return units
+    end,
+  })
+end
+
+local function look(inside, ground, ceiling)
+  return veafCampaignDirected.countEntries("Golan", ground ~= false, ceiling, inside)
+end
+
+function TestDirectedAttack:test_a_polygon_aims_at_the_mean_of_its_corners_and_holds_what_is_inside()
+  local triangle = { name = "Golan", points = { { lat = 0, lon = 0 }, { lat = 30000, lon = 0 }, { lat = 0, lon = 30000 } } }
+  startWithAreas(nil, nil, { triangle })
+  local area = veafCampaignDirected.areaIndex.Golan
+  luaunit.assertEquals(veafCampaignDirected.areaCenter("Golan").point, { x = 10000, y = 0, z = 10000 })
+  luaunit.assertTrue(veafCampaignDirected.inArea(area, { x = 5000, z = 5000 }))
+  luaunit.assertFalse(veafCampaignDirected.inArea(area, { x = 20000, z = 20000 }))
+end
+
+function TestDirectedAttack:test_a_ground_group_entering_is_counted_once_and_told_with_its_position()
+  startWithAreas()
+  local inside = {}
+  redGroup("red column", { { x = 72000, z = 5000 } })
+  luaunit.assertEquals(look(inside), 1)
+  luaunit.assertEquals(look(inside), 0) -- still inside: the same entry
+  luaunit.assertEquals(#dcs_mocks.messagesContaining("Enemy entered Golan (ground): MGRS"), 1)
+end
+
+function TestDirectedAttack:test_a_group_outside_is_not_counted()
+  startWithAreas()
+  redGroup("red column", { { x = 90000, z = 5000 } })
+  luaunit.assertEquals(look({}), 0)
+end
+
+function TestDirectedAttack:test_a_group_that_leaves_and_comes_back_enters_twice()
+  startWithAreas()
+  local inside, point = {}, { x = 72000, z = 5000 }
+  redGroup("red column", { point })
+  look(inside)
+  point.x = 90000
+  look(inside)
+  point.x = 72000
+  luaunit.assertEquals(look(inside), 1)
+end
+
+function TestDirectedAttack:test_an_aircraft_counts_under_the_ceiling_only()
+  startWithAreas()
+  redGroup("low", { { x = 70000, y = 200, z = 5000 } }, Unit.Category.AIRPLANE)
+  redGroup("high", { { x = 70000, y = 3000, z = 5000 } }, Unit.Category.HELICOPTER)
+  luaunit.assertEquals(look({}, true, 500), 1)
+  luaunit.assertEquals(look({}, true, nil), 0) -- no ceiling: aircraft never count
+end
+
+function TestDirectedAttack:test_ground_units_do_not_count_when_the_watch_is_for_the_air()
+  startWithAreas()
+  redGroup("red column", { { x = 72000, z = 5000 } })
+  luaunit.assertEquals(look({}, false, 500), 0)
+end
+
+function TestDirectedAttack:test_a_campaign_convoy_entering_is_detected()
+  startWithAreas()
+  local detected = {}
+  veafCampaignEconomy.detectConvoy = function(record)
+    table.insert(detected, record.name)
+  end
+  table.insert(veafCampaign.convoys, { name = "red column", side = "red", alive = { "T-72B" } })
+  redGroup("red column", { { x = 72000, z = 5000 } })
+  look({})
+  luaunit.assertEquals(detected, { "red column" })
+end
+
+--- A `deny_area` on Golan for 30 minutes, at most `entries` enemy entries.
+local function denyGolan(entries, ceiling)
+  return {
+    { kind = "deny_area", target = "Golan", hold_seconds = 1800, limit = entries, ground = true, ceiling = ceiling },
+    { kind = "capture", zones = { "Zugdidi" } },
+  }
+end
+
+function TestDirectedAttack:test_an_area_kept_long_enough_is_denied()
+  startWithAreas(nil, denyGolan(1))
+  evaluateAt(0)
+  redGroup("red column", { { x = 72000, z = 5000 } })
+  evaluateAt(600)
+  luaunit.assertStrContains(veafCampaignObjectives.situationLine(1), "(1 enemy entry(ies), 1 at most)")
+  luaunit.assertEquals(veafCampaignObjectives.label(1), "keep the enemy out of Golan for 30 min")
+  evaluateAt(1800)
+  luaunit.assertTrue(veafCampaignObjectives.states[1].met)
+end
+
+function TestDirectedAttack:test_an_area_past_its_entries_is_failed_for_good()
+  startWithAreas(nil, denyGolan(0, 500))
+  evaluateAt(0)
+  redGroup("raid", { { x = 70000, y = 100, z = 5000 } }, Unit.Category.AIRPLANE)
+  evaluateAt(60)
+  luaunit.assertTrue(veafCampaignObjectives.states[1].failed)
+  evaluateAt(3600)
+  luaunit.assertFalse(veafCampaignObjectives.states[1].met)
 end
 
 -- ---------------------------------------------------------------------------

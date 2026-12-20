@@ -56,7 +56,8 @@ function veafCampaignObjectives.label(index)
   if objective.count then
     text = veaf.t(key, objective.count)
   elseif objective.target then
-    text = veaf.t(key, objective.target) -- a group, a humanitarian convoy, an area (FEAT-CAMPAIGN-DIRECTED-OBJECTIVES)
+    -- a group, a humanitarian convoy, an area (FEAT-CAMPAIGN-DIRECTED-OBJECTIVES); an area's text says how long too
+    text = veaf.t(key, objective.target, math.floor((objective.hold_seconds or 0) / 60))
   else
     local titles = {}
     for _, name in ipairs(objective.zones or {}) do
@@ -89,6 +90,9 @@ function veafCampaignObjectives.situationLine(index)
     progress = veaf.t("campaign.objective.progress", state.count or 0, objective.count)
   elseif objective.hold_seconds and not (state.met or state.failed) then
     progress = veaf.t("campaign.objective.held", math.floor((state.held or 0) / 60), math.floor(objective.hold_seconds / 60))
+  end
+  if objective.kind == "deny_area" and not (state.met or state.failed) then
+    progress = progress .. veaf.t("campaign.objective.area_entries", state.count or 0, objective.limit or 0)
   end
   if objective.kind == "defend_site" and not (state.met or state.failed) then
     progress = progress .. veaf.t("campaign.objective.site_losses", veafCampaignObjectives.siteLosses(objective), objective.limit or 0)
@@ -190,6 +194,20 @@ local function judge(index, objective, state)
       or zone.entry.owner ~= veafCampaign.playerSide()
       or veafCampaignObjectives.siteLosses(objective) > (objective.limit or 0)
     then
+      return false, true
+    end
+    return veafCampaignObjectives.holdFor(state, true, objective.hold_seconds or 0)
+  elseif kind == "deny_area" then
+    -- held that long with few enough entries, it is met for good; past its entries first, it failed for good
+    if state.met or state.failed then
+      return state.met, state.failed
+    end
+    state.inside = state.inside or {}
+    local entries = veafCampaignDirected ~= nil
+        and veafCampaignDirected.countEntries(objective.target, objective.ground ~= false, objective.ceiling, state.inside)
+      or 0
+    state.count = (state.count or 0) + entries
+    if state.count > (objective.limit or 0) then
       return false, true
     end
     return veafCampaignObjectives.holdFor(state, true, objective.hold_seconds or 0)

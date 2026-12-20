@@ -11,6 +11,8 @@
 --   a log line per sortie and per refusal.
 -- * Declared groups (ticket 05): a radar site, a command post, aircraft on the ground, ships in a port, placed from
 --   `campaign.yaml` as vehicles or statics; what dies stays dead across restarts, for the `destroy_group` objective.
+-- * Areas (ticket 04): a circle or a polygon the enemy must not enter, for the `deny_area` objective; each entry of
+--   an enemy group is counted and told to the players with its position, a convoy detected as by a low pass.
 --
 -- Runs inside veafCampaign's single loop, and only in a persistent campaign whose data table declares something.
 --
@@ -40,6 +42,9 @@ veafCampaignDirected.groups = {}
 
 --- The declared groups' units, by DCS name: `{ group, index }`.
 veafCampaignDirected.unitIndex = {}
+
+--- Each declared area, by name: `{ entry, center = { x, z }, radius, polygon }` (ticket 04).
+veafCampaignDirected.areaIndex = {}
 
 --- Metres between two units of a declared group, in a row across its heading.
 veafCampaignDirected.GROUP_SPACING = 40
@@ -502,6 +507,130 @@ local function startGroups(saved)
 end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- Areas (ticket 04)
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+--- Read the declared areas into map coordinates: a circle's centre and radius, a polygon's corners, its centre their mean
+--- and its radius the farthest corner.
+function veafCampaignDirected.readAreas()
+  veafCampaignDirected.areaIndex = {}
+  local data = veafCampaign.data
+  for _, entry in ipairs(data and type(data.areas) == "table" and data.areas or {}) do
+    local area = { entry = entry }
+    if entry.points then
+      local polygon, x, z = {}, 0, 0
+      for _, corner in ipairs(entry.points) do
+        local point = coord.LLtoLO(corner.lat, corner.lon, 0)
+        table.insert(polygon, { x = point.x, y = 0, z = point.z })
+        x, z = x + point.x, z + point.z
+      end
+      area.polygon, area.center, area.radius = polygon, { x = x / #polygon, z = z / #polygon }, 0
+      for _, corner in ipairs(polygon) do
+        area.radius = math.max(area.radius, math.sqrt((corner.x - area.center.x) ^ 2 + (corner.z - area.center.z) ^ 2))
+      end
+    else
+      local point = coord.LLtoLO(entry.lat, entry.lon, 0)
+      area.center, area.radius = { x = point.x, z = point.z }, entry.radius
+    end
+    veafCampaignDirected.areaIndex[entry.name] = area
+  end
+end
+
+--- Where a strike on an area aims and how wide it searches: its centre, its radius.
+--- @param name string
+--- @return table|nil `{ point, radius }`
+function veafCampaignDirected.areaCenter(name)
+  local area = veafCampaignDirected.areaIndex[name]
+  return area and { point = { x = area.center.x, y = 0, z = area.center.z }, radius = area.radius } or nil
+end
+
+--- Whether a point lies in an area, whatever its altitude.
+--- @param area table as `readAreas` keeps it
+--- @param point table a map point
+--- @return boolean
+function veafCampaignDirected.inArea(area, point)
+  if area.polygon then
+    return veafGeo.pointInPolygon({ x = point.x, y = 0, z = point.z }, area.polygon)
+  end
+  local dx, dz = point.x - area.center.x, point.z - area.center.z
+  return dx * dx + dz * dz <= area.radius * area.radius
+end
+
+--- Where one of a group's units stands in the area and counts for a watch: a ground unit if it counts the ground, an
+--- aircraft under its ceiling above the ground.
+--- @return table|nil the point, nil when none does
+--- @return boolean whether it is an aircraft
+local function countedPoint(group, area, ground, ceiling)
+  for _, unit in ipairs(group:getUnits() or {}) do
+    if unit:isExist() then
+      local point, category = unit:getPoint(), unit:getDesc().category
+      local air = category == Unit.Category.AIRPLANE or category == Unit.Category.HELICOPTER
+      local counted
+      if air then
+        counted = ceiling ~= nil and point.y - land.getHeight({ x = point.x, y = point.z }) <= ceiling
+      else
+        counted = ground and category == Unit.Category.GROUND_UNIT
+      end
+      if counted and veafCampaignDirected.inArea(area, point) then
+        return point, air
+      end
+    end
+  end
+  return nil, false
+end
+
+--- Tell the players an enemy group entered an area, with its position; a convoy of the campaign is detected as by a low
+--- pass, its vehicles on the web map.
+local function tellEntry(areaName, groupName, point, air)
+  local lat, lon = coord.LOtoLL(point)
+  local player = veafCampaign.playerSide()
+  local kind = veaf.t(air and "campaign.area.air" or "campaign.area.ground")
+  veafCampaign.announce(player, player, veaf.t("campaign.area.entry", areaName, kind, veafLive.mgrsOf(lat, lon)), 20)
+  logger():info("area [%s]: enemy group [%s] entered", areaName, groupName)
+  for _, record in ipairs(veafCampaign.convoys) do
+    if record.name == groupName and not record.ended and veafCampaignEconomy and veafCampaignEconomy.detectConvoy then
+      veafCampaignEconomy.detectConvoy(record)
+    end
+  end
+end
+
+--- Count the enemy groups that entered an area since the last look: a group inside now and not at the last look is one
+--- entry, told to the players; one that left and comes back is another.
+--- @param areaName string
+--- @param ground boolean whether ground units count
+--- @param ceiling number|nil metres above the ground under which aircraft count; nil counts none
+--- @param inside table the groups inside at the last look, by name, kept by the caller and updated here
+--- @return number the new entries
+function veafCampaignDirected.countEntries(areaName, ground, ceiling, inside)
+  local area = veafCampaignDirected.areaIndex[areaName]
+  if not area then
+    return 0
+  end
+  local enemy = veafCampaign.SIDES[veafCampaign.enemyOf(veafCampaign.playerSide())]
+  local seen, entries = {}, 0
+  for _, group in ipairs(coalition.getGroups(enemy) or {}) do
+    if group:isExist() then
+      local name = group:getName()
+      local point, air = countedPoint(group, area, ground, ceiling)
+      if point then
+        seen[name] = true
+        if not inside[name] then
+          entries = entries + 1
+          tellEntry(areaName, name, point, air)
+        end
+      end
+    end
+  end
+  for name in pairs(inside) do
+    inside[name] = nil
+  end
+  for name in pairs(seen) do
+    inside[name] = true
+  end
+  return entries
+end
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
 -- The module
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -560,8 +689,12 @@ function veafCampaignDirected.initialize()
   logger():info("Initializing module")
   veafCampaignDirected.active = false
   veafCampaignDirected.attacks, veafCampaignDirected.spent = {}, {}
-  veafCampaignDirected.groups, veafCampaignDirected.unitIndex = {}, {}
-  if not veafCampaign.isPersistent() or (#veafCampaignDirected.list() == 0 and #veafCampaignDirected.groupList() == 0) then
+  veafCampaignDirected.groups, veafCampaignDirected.unitIndex, veafCampaignDirected.areaIndex = {}, {}, {}
+  if not veafCampaign.isPersistent() then
+    return true
+  end
+  veafCampaignDirected.readAreas()
+  if #veafCampaignDirected.list() == 0 and #veafCampaignDirected.groupList() == 0 then
     return true
   end
   veafCampaignDirected.active = true

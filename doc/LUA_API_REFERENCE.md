@@ -3069,7 +3069,7 @@ Trouve une unité DCS par nom de type (insensible à la casse).
 
 **Paramètres :**
 
-- `unitType` (string) — Type d'unité (ex : "F-16C", "M-1 Abrams")
+- `unitType` (string) — Type ou nom d'unité DCS (ex : "F-16C_50", "M-1 Abrams")
 
 **Retourne :** `table` — Définition d'unité ou nil
 
@@ -3077,7 +3077,7 @@ Trouve une unité DCS par nom de type (insensible à la casse).
 ```lua
 local f16 = veafUnits.findDcsUnit("F-16C_50")
 if f16 then
-  veaf.loggers.get("MYMODULE"):info("Found: %s", f16.displayName)
+  veaf.loggers.get("MYMODULE"):info("Found: %s", f16.description)
 end
 ```
 
@@ -3120,7 +3120,7 @@ Traite et valide une définition de groupe.
   name = "Tanker-1",              -- Nom du groupe
   description = "KC-135 Texaco",  -- Nom d'affichage
   information = "TACAN 61X",      -- Info optionnelle
-  disposable = false,             -- Peut être détruit
+  disposable = false,             -- Ajoute une commande « dispose » à son menu
   jtac = 1688,                    -- Code laser JTAC optionnel
   linked = {"AWACS-1"}            -- Respawner ces groupes aussi
 }
@@ -3174,13 +3174,13 @@ Obtient les informations d'un asset.
 
 **Paramètres :**
 
-- `parameters` (table) — `{name=string, unitName=string}`
+- `parameters` (table) — `{ name, unitName }`, positionnels : nom de l'asset, puis unité qui reçoit le message
 
-**Retourne :** `string` — Texte d'info de l'asset
+**Retourne :** Rien (le texte est affiché au groupe de l'unité)
 
 **Exemple :**
 ```lua
-local info = veafAssets.info({name="Tanker-1", unitName="Viper 1-1"})
+veafAssets.info({ "Tanker-1", "Viper 1-1" })
 -- Displays tanker position, TACAN, frequency
 ```
 
@@ -3192,7 +3192,7 @@ Obtient la définition d'un asset.
 
 - `assetName` (string) — Nom de l'asset
 
-**Retourne :** `table` — Définition de l'asset
+**Retourne :** `table` — Définition de l'asset, ou nil
 
 ##### `veafAssets.help(unitName)`
 
@@ -3242,7 +3242,7 @@ Initialise le module assets.
 
 ```lua
 veafCombatMission.SecondsBetweenWatchdogChecks = 30
-veafCombatMission.RadioMenuName = "MISSIONS"
+veafCombatMission.RadioMenuName = "menu.combatmission.root"  -- clé i18n du titre du menu
 veafCombatMission.MinimumSpacingBetweenClones = 300  -- meters
 ```
 
@@ -3258,8 +3258,8 @@ Définition d'objectif de mission.
 - `description` (string) — Texte de description
 - `message` (string) — Message de complétion
 - `parameters` (table) — Paramètres de l'objectif
-- `onStartupFunction` (function) — Appelée au démarrage de la mission
-- `onCheckFunction` (function) — Appelée périodiquement pour vérifier la complétion
+- `onStartupFunction` (function) — Appelée au démarrage de la mission, avec les `parameters` de l'objectif
+- `onCheckFunction` (function) — Appelée périodiquement avec `(mission, parameters)` ; retourne un des états ci-dessous
 
 **États :**
 ```lua
@@ -3291,11 +3291,14 @@ obj:configureAsPreventDestructionOfSceneryObjectsInZone(zones, objects)
 ```
 
 **Exemple :**
+Appelez `setName` en premier : les autres setters écrivent le nom dans le log et lèvent une erreur tant qu'il vaut nil.
+Le premier objectif qui retourne `SUCCESS` ou `FAILED` termine toute la mission.
+
 ```lua
 local objective = VeafCombatMissionObjective:new()
 objective:setName("Destroy Armor")
 objective:setDescription("Destroy all enemy tanks")
-objective:setOnStartup(function(mission)
+objective:setOnStartup(function(parameters)
   -- Spawn enemy tanks
 end)
 objective:setOnCheck(function(mission)
@@ -3351,7 +3354,7 @@ mission:addObjective(objective)
 mission:getObjectives()
 mission:addElement(value)
 mission:addSpawnedGroup(group)
-mission:addDefaultObjectives()
+mission:addDefaultObjectives()       -- ne fait rien pour l'instant
 mission:getRemainingEnemies(whatsInAKill)
 mission:getInformation()
 mission:initialize()
@@ -3365,8 +3368,9 @@ local mission = VeafCombatMission:new()
 mission:setName("Strike Alpha")
 mission:setFriendlyName("Strike Alpha")
 mission:setBriefing("Enemy armor advancing on friendly position. Destroy all tanks.")
+mission:setRadioMenuEnabled(true)   -- sinon elle n'est dans aucun menu ni aucune liste
+mission:addElement(VeafCombatMissionElement:new():setName("Enemy armor"):setGroups({"Enemy armor"}))  -- un groupe de la mission
 mission:addObjective(destroyTanksObjective)
-mission:addObjective(rtbObjective)
 
 veafCombatMission.AddMission(mission)
 ```
@@ -3381,7 +3385,9 @@ Enregistre une mission.
 
 - `mission` (VeafCombatMission) — Objet mission
 
-**Retourne :** Rien
+**Retourne :** `VeafCombatMission` — La mission, initialisée
+
+Les groupes qu'une mission spawne sont ses éléments, des objets `VeafCombatMissionElement` (`setName`, `setGroups`, `setSkill`, `setScale`, `setSpawnRadius`, `setSpawnChance`), ajoutés par `mission:addElement`.
 
 ##### `veafCombatMission.AddMissionsWithSkillAndScale(mission, includeOriginal, skills, scales)`
 
@@ -3391,12 +3397,12 @@ Ajoute des variantes de mission avec différents niveaux de compétence/échelle
 
 - `mission` (VeafCombatMission) — Mission de base
 - `includeOriginal` (boolean) — Inclure l'original
-- `skills` (table) — Niveaux de compétence : `{"Average", "Good", "High"}`
-- `scales` (table) — Facteurs d'échelle : `{0.5, 1.0, 1.5}`
+- `skills` (table, optionnel) — Niveaux de compétence ; défaut `{"Average", "Good", "High", "Excellent", "Random"}`
+- `scales` (table, optionnel) — Échelles, entières : chaque groupe est spawné autant de fois ; défaut `{1, 2, 3, 4}`
 
-**Retourne :** Rien
+**Retourne :** `VeafCombatMission` — La mission de base
 
-**Description :** Crée plusieurs variantes (ex : "Strike Alpha - Good - 1.0x")
+**Description :** Crée une variante par couple compétence × échelle, nommée `nom/compétence/échelle` (ex : "Strike Alpha/Good/2")
 
 **Exemple :**
 ```lua
@@ -3404,7 +3410,7 @@ veafCombatMission.AddMissionsWithSkillAndScale(
   baseMission,
   false,
   {"Average", "Good", "High", "Excellent"},
-  {0.5, 1.0, 1.5, 2.0}
+  {1, 2, 3, 4}
 )
 -- Creates 16 mission variants (4 skills × 4 scales)
 ```
@@ -3415,9 +3421,9 @@ Obtient une mission par nom.
 
 **Paramètres :**
 
-- `name` (string) — Nom de la mission
+- `name` (string) — Nom de la mission (casse indifférente)
 
-**Retourne :** `VeafCombatMission` — Objet mission ou nil
+**Retourne :** `VeafCombatMission` — Objet mission ou nil (avec un message d'erreur à tous)
 
 ##### `veafCombatMission.GetMissionNumber(number)`
 
@@ -3443,10 +3449,10 @@ Active une mission.
 
 **Description :**
 
-- Exécute toutes les fonctions de démarrage des objectifs
 - Spawne les éléments de mission
+- Exécute toutes les fonctions de démarrage des objectifs
 - Démarre le timer watchdog
-- Affiche le briefing
+- Sauf en mode silencieux : annonce l'activation à `unitName`, puis montre à tous les informations de la mission (briefing, objectifs) une seconde plus tard
 
 **Exemple :**
 ```lua
@@ -3480,7 +3486,6 @@ Désactive une mission.
 
 - Arrête le watchdog de mission
 - Détruit les groupes spawnés
-- Réinitialise les objectifs
 
 ##### `veafCombatMission.DesactivateMissionNumber(number, silent)`
 
@@ -3494,16 +3499,13 @@ Obtient l'état d'une mission.
 
 **Paramètres :**
 
-- `parameters` (table) — `{name=string, unitName=string}`
+- `parameters` (table) — `{ name, unitName }`, positionnels : nom de la mission, puis unité qui reçoit le message (sans unité, message à tous)
 
-**Retourne :** `string` — Texte d'état de la mission
+**Retourne :** Rien (le texte est affiché)
 
 **Exemple :**
 ```lua
-local status = veafCombatMission.GetInformationOnMission({
-  name = "Strike Alpha",
-  unitName = "Viper 1-1"
-})
+veafCombatMission.GetInformationOnMission({ "Strike Alpha", "Viper 1-1" })
 ```
 
 ##### `veafCombatMission.CompletionCheck(name)`
@@ -3514,9 +3516,9 @@ Vérifie l'état de complétion d'une mission.
 
 - `name` (string) — Nom de la mission
 
-**Retourne :** `number` — État : FAILED (-1), SUCCESS (1), NOTHING (0)
+**Retourne :** Rien
 
-**Description :** Appelle toutes les fonctions de vérification des objectifs et agrège les résultats.
+**Description :** Appelle les fonctions de vérification des objectifs ; le premier qui retourne `FAILED` ou `SUCCESS` termine la mission.
 
 ##### `veafCombatMission.addCapMission(missionName, missionDescription, missionBriefing, secured, radioMenuEnabled, skills, scales, spawnRadius)`
 
@@ -3527,15 +3529,16 @@ Assistant de création de mission CAP.
 - `missionName` (string) — Nom de la mission
 - `missionDescription` (string) — Description
 - `missionBriefing` (string) — Briefing
-- `secured` (boolean) — Sécurité requise
-- `radioMenuEnabled` (boolean) — Afficher dans le menu
-- `skills` (table) — Niveaux de compétence
-- `scales` (table) — Facteurs d'échelle
-- `spawnRadius` (number) — Dispersion de spawn
+- `secured` (boolean, optionnel) — Sécurité requise (true par défaut)
+- `radioMenuEnabled` (boolean, optionnel) — Afficher dans le menu (false par défaut)
+- `skills` (table, optionnel) — Niveaux de compétence (`{"Good", "Excellent"}` par défaut avec un menu)
+- `scales` (table, optionnel) — Échelles (`{1, 2}` par défaut avec un menu)
+- `spawnRadius` (number, optionnel) — Dispersion de spawn en mètres (20000 par défaut)
 
-**Retourne :** `VeafCombatMission` — Objet mission
+**Retourne :** Rien
 
 **Description :** Assistant pour créer des missions CAP avec des objectifs standard.
+Les avions viennent du groupe de la mission nommé `OnDemand-<missionName>`.
 
 ##### `veafCombatMission.listAvailableMissions(unitName)`
 
@@ -3575,9 +3578,9 @@ Exécute une commande depuis l'API distante.
 
 **Paramètres :**
 
-- `parameters` (table) — Paramètres de commande distante
+- `parameters` (table) — `{ pilot, pilotName, unitName, command }`, positionnels ; `command` vaut `list`, `start <mission> [silent]` ou `stop <mission> [silent]`
 
-**Retourne :** Rien
+**Retourne :** `boolean` — True si la commande a été comprise
 
 ##### `veafCombatMission.dumpMissionsList(export_path)`
 
@@ -3612,7 +3615,7 @@ veafCasMission.SecondsBetweenSmokeRequests = 180
 veafCasMission.SecondsBetweenFlareRequests = 120
 veafCasMission.RedCasGroupName = "Red CAS Group"
 veafCasMission.BlueCasGroupName = "Blue CAS Group"
-veafCasMission.RadioMenuName = "CAS MISSION"
+veafCasMission.RadioMenuName = "menu.casmission.root"  -- clé i18n du titre du menu
 ```
 
 #### Tables de types d'unités
@@ -3620,16 +3623,17 @@ veafCasMission.RadioMenuName = "CAS MISSION"
 Les unités sont catégorisées par coalition, époque et niveau de défense :
 
 ```lua
-TRANSPORT_TYPES[coalition][era][defense] = {unit_types}
-ARMOR_TYPES[coalition][era][defense] = {unit_types}
-DEFENSE_TYPES[coalition][era][defense] = {unit_types}
+veafCasMission.TRANSPORT_TYPES[side][era][level] = {unit_types}
+veafCasMission.ARMOR_TYPES[side][era][level] = {unit_types}
+veafCasMission.INFANTRY_IFV_TYPES[side][era][level] = {unit_types}
+veafCasMission.INFANTRY_TYPES[side][era] = {unit_types}
 ```
 
-**Coalition :** `"blue"`, `"red"`
+**Coalition :** `coalition.side.BLUE`, `coalition.side.RED`
 
-**Époque :** `"cold"`, `"modern"`
+**Époque :** `veaf.ERA.WW2`, `veaf.ERA.COLD_WAR`, `veaf.ERA.MODERN`
 
-**Défense :** `0-5` (0=aucune, 5=lourde)
+**Niveau :** `0-5` (0=aucun, 5=le plus fort)
 
 #### Fonctions
 
@@ -3644,8 +3648,11 @@ Exécute une commande de mission CAS.
 - `coalition` (coalition, optionnel) — Coalition
 - `markId` (number, optionnel) — ID du marqueur
 - `bypassSecurity` (boolean, optionnel) — Ignorer la sécurité
+- `spawnedGroups` (table, optionnel) — Reçoit les noms des groupes spawnés
 
-**Retourne :** `boolean` — Indicateur de succès
+**Retourne :** `boolean|nil` — Indicateur de succès ; `false` pour un paramètre inconnu, `nil` quand la sécurité refuse la commande
+
+Un marqueur spawne la mission pour le camp **opposé** à celui qui l'a posé, sauf si le texte donne `side`.
 
 ##### `veafCasMission.markTextAnalysis(text)`
 
@@ -3655,19 +3662,21 @@ Analyse le texte d'un marqueur CAS.
 
 - `text` (string) — Texte du marqueur
 
-**Retourne :** `table` — Options analysées, ou `nil` si le texte n'est pas une commande de spawn
+**Retourne :** `table` — Options analysées, ou `nil` si le texte n'est pas une commande `_cas`
 
 **Options :**
 ```lua
 {
-  size = 0-5,              -- Force size
-  defense = 0-5,           -- Defense level
-  armor = 0-5,             -- Armor level
-  spacing = number,        -- Unit spacing (meters)
-  disperseOnAttack = boolean,  -- Units disperse when attacked
-  side = coalition         -- Coalition
+  size = 1-5,              -- Force size (default 1)
+  defense = 0-5,           -- Defense level (default 1)
+  armor = 0-5,             -- Armor level (default 1)
+  spacing = 1-5,           -- Spacing factor, 5 the widest (default 1)
+  disperseOnAttack = false|number,  -- false, or the delay in seconds before dispersing (bare "disperse": 15)
+  side = coalition         -- Coalition (nil: taken from the marker)
 }
 ```
+
+Mots-clés du marqueur : `size`, `defense`, `armor`, `spacing`, `side`, `disperse`, `password`.
 
 ##### `veafCasMission.generateCasMission(spawnSpot, size, defense, armor, spacing, disperseOnAttack, side)`
 
@@ -3676,26 +3685,27 @@ Génère une mission CAS complète.
 **Paramètres :**
 
 - `spawnSpot` (vec3) — Position de spawn
-- `size` (number) — Taille 0-5
+- `size` (number) — Taille 1-5
 - `defense` (number) — Défense 0-5
 - `armor` (number) — Blindage 0-5
-- `spacing` (number) — Espacement des unités (mètres)
-- `disperseOnAttack` (boolean) — Disperser lors d'une attaque
+- `spacing` (number) — Facteur d'espacement, de 1 à 5
+- `disperseOnAttack` (false|number) — false, ou délai en secondes avant dispersion
 - `side` (coalition) — Coalition
 
-**Retourne :** `table` — Info du groupe généré
+**Retourne :** Rien
 
 **Description :**
 
-- Spawne de l'infanterie, des blindés, du transport et de la DCA
-- Les groupes réagissent aux attaques des joueurs
-- Fournit un marquage par fumée/fusée
+- Refuse si une mission CAS tourne déjà : une seule à la fois
+- Spawne de l'infanterie, des blindés (si `armor` > 0), de la DCA (si `defense` > 0) et du transport, en un seul groupe DCS
+- Spawne un AFAC MQ-9 du camp opposé (laser 1688)
+- La mission se termine quand il ne reste plus aucun véhicule (l'infanterie ne compte pas) ; le marquage par fumée et fusée est dans le menu radio
 
 **Exemple :**
 ```lua
 -- Générer une mission CAS de difficulté moyenne
 local pos = {x=1000, y=0, z=2000}
-veafCasMission.generateCasMission(pos, 3, 3, 3, 50, true, coalition.side.RED)
+veafCasMission.generateCasMission(pos, 3, 3, 3, 1, 15, coalition.side.RED)
 ```
 
 ##### `veafCasMission.smokeCasTargetGroup()`
@@ -3712,21 +3722,23 @@ Ajoute une fusée sur la cible CAS actuelle.
 
 **Retourne :** Rien
 
+**Description :** Limité par le timer `SecondsBetweenFlareRequests`.
+
 ##### `veafCasMission.smokeReset()`
 
-Réinitialise le timer des demandes de fumée.
+Rend de nouveau possible la demande de fumée, et l'annonce à tous.
 
 **Retourne :** Rien
 
 ##### `veafCasMission.flareReset()`
 
-Réinitialise le timer des demandes de fusée.
+Rend de nouveau possible la demande de fusée, et l'annonce à tous.
 
 **Retourne :** Rien
 
 ##### `veafCasMission.skipCasTarget()`
 
-Passe le groupe cible actuel (détruit sans score).
+Passe le groupe cible actuel : le détruit avec son AFAC et arrête la mission (commande sécurisée du menu).
 
 **Retourne :** Rien
 

@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [FEAT-REPLAYS-ONE-PAGE](FEAT-REPLAYS-ONE-PAGE/PRD.md) · ⬜
+
+One Replays page on the site with three tabs: the Tacview files, the SITAC recordings, and both grouped by mission run. The old SITAC recordings address redirects. Asked by David on 2026-12-20; one PR on website-2026.
+
 ### [FEAT-SITAC-REPLAY-LIVE-TOOLS](FEAT-SITAC-REPLAY-LIVE-TOOLS/PRD.md) · ⬜
 
 The replay of a SITAC recording gets the live map's tools, read-only: the radar (speed vector, trail, label), the contact sheet, follow a pilot, BRAA, the Radar panel, fuel and Winchester alerts, notes and control zones, point coordinates, the profile menu. Asked by David on 2026-12-20; one PR on website-2026.

@@ -260,6 +260,7 @@ Set-Location <dossier-mission>
 
 Lancez le build **depuis le dossier de mission** : le premier argument de `mission build` est le nom de la mission, pas son dossier.
 Sans argument, le nom vient de `mission.name` dans `mission.yaml`.
+Le `mission.yaml` écrit par `convert other` n'en a pas : sans le `mission.name` de l'étape 2c, les fichiers s'appellent `mission_MODERN.miz` et `mission_COLD_WAR.miz`.
 Si `veaf-tools.exe` n'est pas dans ce dossier, appelez-le par son chemin complet : `& "C:\chemin\vers\veaf-tools.exe" mission build`.
 
 Un seul build produit **deux** `.miz` : `…_MODERN.miz` et `…_COLD_WAR.miz`. Chaque

@@ -4,4 +4,4 @@ Status: ⬜ ready
 Type: fix
 Repository: `VEAF/VEAF-Mission-Creation-Tools`
 
-- The doc lists the drogue tankers the A-10C II probe adapter can use (KC-135MPRS, KC-130, S-3B) with no source. Unless David gives a source, remove the list from the doc (FR and EN). Waits for David's answer, asked on 2026-12-20.
+- The doc lists the drogue tankers the A-10C II probe adapter can use (KC-135MPRS, KC-130, S-3B) with no source. David, 2026-12-20: « c'est la doc de DCS je crois ». Find it in DCS's own documentation (the A-10C II manual or ED's changelog of the PRA) and cite it in the page; if DCS's doc does not say it, remove the list (FR and EN).

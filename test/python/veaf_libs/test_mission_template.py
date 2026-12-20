@@ -22,6 +22,14 @@ class TestMissionTemplate(unittest.TestCase):
             self.assertIn("modules", data)
             self.assertEqual(data["mission"]["name"], "My-Mission")
 
+    def test_the_default_name_follows_the_language(self) -> None:
+        """FIX-DOC-REVIEW-6-44-CLI 03: `prepare` wrote ``My-Mission`` in English in French too."""
+        from veaf_libs.i18n import language
+
+        with language("fr"):
+            data = yaml.safe_load(generate_mission_yaml(tier_modules("minimal")))
+        self.assertEqual(data["mission"]["name"], "Ma-Mission")
+
     def test_minimal_has_core_only(self) -> None:
         active = _modules(generate_mission_yaml(tier_modules("minimal")))
         # infra + core feature toggles are active

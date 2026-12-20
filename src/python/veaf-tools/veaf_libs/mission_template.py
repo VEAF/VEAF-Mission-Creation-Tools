@@ -24,6 +24,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from veaf_libs.i18n import t
+
 INFRA = "infra"
 FEATURE = "feature"
 CONFIG = "config"
@@ -374,7 +376,7 @@ def generate_mission_yaml(enabled: set[str]) -> str:
     lines.append("")
     lines.extend(global_log_level_section())
     lines.append("")
-    lines.extend(mission_identity_section("My-Mission"))
+    lines.extend(mission_identity_section(t("generated.mission_yaml.default_name")))
     lines.append("")
     lines.extend(security_section())
     lines.append("")

@@ -27,8 +27,9 @@ ERAS: tuple[str, ...] = ("MODERN", "COLD_WAR", "WW2")
 
 #: What a zone can be besides a garrisoned position. A logistics zone feeds its side's reserve
 #: between missions (ticket 06). In a persistent campaign (FEAT-DYNAMIC-CAMPAIGN ticket 11) a factory
-#: is a few buildings that make its owner's resources, and a depot speeds and stores its supply network.
-ZONE_KINDS: tuple[str, ...] = ("logistics", "factory", "depot")
+#: is a few buildings that make its owner's resources, and a depot speeds and stores its supply network. A civilian zone
+#: (FEAT-CAMPAIGN-DIRECTED-OBJECTIVES 03) is a refugee camp or a hospital: civilian buildings, counted, never rebuilt.
+ZONE_KINDS: tuple[str, ...] = ("logistics", "factory", "depot", "civilian")
 
 #: How a campaign is played: mission after mission (`episodic`, FEAT-MULTI-MISSION-CAMPAIGN), or as one
 #: mission that runs on a server, saves itself and reloads where it stopped (`persistent`,
@@ -174,8 +175,19 @@ class CampaignZone:
 
 
 #: The objective kinds only a persistent mission judges, in Lua at run time (FEAT-CAMPAIGN-CHAINED-MISSIONS 01), with
-#: how each is written in `campaign.yaml`: a count (`intercept_convoys: 3`) or a zone's name (`spare: Poti`).
-PERSISTENT_OBJECTIVE_KINDS: tuple[str, ...] = ("intercept_convoys", "intercept_raids", "destroy_battery", "spare")
+#: how each is written in `campaign.yaml`: a count (`intercept_convoys: 3`) or a zone's name (`spare: Poti`); and since
+#: FEAT-CAMPAIGN-DIRECTED-OBJECTIVES, a group's name (`destroy_group: Hermon radar`) or a mapping (`defend_site`,
+#: `escort_convoy`, `deny_area`).
+PERSISTENT_OBJECTIVE_KINDS: tuple[str, ...] = (
+    "intercept_convoys",
+    "intercept_raids",
+    "destroy_battery",
+    "spare",
+    "destroy_group",
+    "defend_site",
+    "escort_convoy",
+    "deny_area",
+)
 
 #: The zone kinds a persistent `destroy` objective can measure: it counts the buildings of a factory or a depot.
 DESTROYABLE_ZONE_KINDS: tuple[str, ...] = ("factory", "depot")
@@ -192,6 +204,17 @@ class Objective:
     target_kind: str | None = None
     count: int | None = None
     """How many convoys or raids to intercept, for ``intercept_convoys`` and ``intercept_raids``."""
+    target: str | None = None
+    """The group, humanitarian convoy or area an objective names (``destroy_group``, ``escort_convoy``, ``deny_area``)."""
+    hold_seconds: int | None = None
+    """How long the condition must hold in a row (``capture``, ``defend_site``, ``deny_area``)."""
+    limit: int | None = None
+    """The most buildings lost (``defend_site``), entries (``deny_area``), or the fewest vehicles to arrive
+    (``escort_convoy``)."""
+    ground: bool = True
+    """Whether a ``deny_area`` counts the enemy's ground units entering."""
+    ceiling: int | None = None
+    """Metres above the ground under which a ``deny_area`` counts the enemy's aircraft entering; ``None`` counts none."""
 
 
 #: How many zones a sector's bridgehead holds: the zones of the earlier sectors that start blue in its mission
@@ -263,6 +286,9 @@ class CampaignDefinition:
     """The least distance between two of them, in metres (`medium_range_sams.min_spacing`)."""
     sectors: tuple[Sector, ...] = ()
     """The missions of a campaign of chained persistent missions, in flying order; empty for a campaign that is one mission."""
+    directed: dict[str, Any] = field(default_factory=dict)
+    """The groups, humanitarian convoys, areas and directed attacks of a persistent campaign, checked
+    (`campaign_manager.directed`)."""
 
     def shop_tankers(self) -> list[str]:
         """The tankers `dynamic.economy.tanker` names: one name or a list of them, the boom and the basket.

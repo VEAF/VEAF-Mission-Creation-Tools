@@ -55,12 +55,21 @@ function veafCampaignObjectives.label(index)
   local text
   if objective.count then
     text = veaf.t(key, objective.count)
+  elseif objective.target then
+    -- a group, a humanitarian convoy, an area (FEAT-CAMPAIGN-DIRECTED-OBJECTIVES); an area's text says how long too
+    text = veaf.t(key, objective.target, math.floor((objective.hold_seconds or 0) / 60))
   else
     local titles = {}
     for _, name in ipairs(objective.zones or {}) do
       table.insert(titles, veafCampaign.zoneTitle(name))
     end
-    text = veaf.t(key, table.concat(titles, ", "))
+    if objective.kind == "defend_site" then
+      text = veaf.t(key, table.concat(titles, ", "), math.floor((objective.hold_seconds or 0) / 60))
+    elseif objective.kind == "capture" and objective.hold_seconds then
+      text = veaf.t("campaign.objective.capture_held", table.concat(titles, ", "), math.floor(objective.hold_seconds / 60))
+    else
+      text = veaf.t(key, table.concat(titles, ", "))
+    end
   end
   -- the situation report's list puts its own dash
   return (text:gsub("^%- ", ""))
@@ -79,6 +88,14 @@ function veafCampaignObjectives.situationLine(index)
   local progress = ""
   if objective.count and not state.met then
     progress = veaf.t("campaign.objective.progress", state.count or 0, objective.count)
+  elseif objective.hold_seconds and not (state.met or state.failed) then
+    progress = veaf.t("campaign.objective.held", math.floor((state.held or 0) / 60), math.floor(objective.hold_seconds / 60))
+  end
+  if objective.kind == "deny_area" and not (state.met or state.failed) then
+    progress = progress .. veaf.t("campaign.objective.area_entries", state.count or 0, objective.limit or 0)
+  end
+  if objective.kind == "defend_site" and not (state.met or state.failed) then
+    progress = progress .. veaf.t("campaign.objective.site_losses", veafCampaignObjectives.siteLosses(objective), objective.limit or 0)
   end
   return "- " .. mark .. veafCampaignObjectives.label(index) .. progress
 end
@@ -105,6 +122,35 @@ local function batteryGone(zone)
   return false
 end
 
+--- Count how long a condition has held in a row, in mission time (FEAT-CAMPAIGN-DIRECTED-OBJECTIVES 06): what it held
+--- is kept in the save, so a restart of the mission goes on from there; a moment it does not hold starts it again.
+--- @param state table the objective's state: `held` seconds, `heldAt` the last time counted
+--- @param holding boolean whether the condition holds now
+--- @param seconds number how long it must hold
+--- @return boolean whether it has held that long
+function veafCampaignObjectives.holdFor(state, holding, seconds)
+  local now = timer.getTime()
+  if holding then
+    state.held = (state.held or 0) + (state.heldAt and math.max(0, now - state.heldAt) or 0)
+    state.heldAt = now
+  else
+    state.held, state.heldAt = 0, nil
+  end
+  return state.held >= seconds
+end
+
+--- How many buildings of a `defend_site` objective's site are down: a civilian site is never rebuilt.
+--- @param objective table
+--- @return number
+function veafCampaignObjectives.siteLosses(objective)
+  local zone = objective.zones and veafCampaign.zones[objective.zones[1]]
+  if not zone then
+    return 0
+  end
+  local standing, total = zone:structuresStanding()
+  return total - standing
+end
+
 --- Judge one objective against the campaign as it stands now.
 --- @param index number
 --- @param objective table
@@ -115,14 +161,18 @@ local function judge(index, objective, state)
   local kind = objective.kind
   local zone = objective.zones and objective.zones[1] and veafCampaign.zones[objective.zones[1]]
   if kind == "capture" then
-    local player = veafCampaign.playerSide()
+    local player, holding = veafCampaign.playerSide(), true
     for _, name in ipairs(objective.zones or {}) do
       local held = veafCampaign.zones[name]
       if not held or held.entry.owner ~= player then
-        return false
+        holding = false
       end
     end
-    return true
+    if objective.hold_seconds then
+      -- held that long, it is met for good
+      return state.met or veafCampaignObjectives.holdFor(state, holding, objective.hold_seconds)
+    end
+    return holding
   elseif kind == "destroy" then
     if state.met then
       return true
@@ -134,6 +184,53 @@ local function judge(index, objective, state)
     return total > 0 and standing == 0
   elseif kind == "destroy_battery" then
     return state.met or (zone ~= nil and batteryGone(zone))
+  elseif kind == "defend_site" then
+    -- held that long, it is met for good; captured or past its losses first, it failed for good
+    if state.met or state.failed then
+      return state.met, state.failed
+    end
+    if
+      not zone
+      or zone.entry.owner ~= veafCampaign.playerSide()
+      or veafCampaignObjectives.siteLosses(objective) > (objective.limit or 0)
+    then
+      return false, true
+    end
+    return veafCampaignObjectives.holdFor(state, true, objective.hold_seconds or 0)
+  elseif kind == "deny_area" then
+    -- held that long with few enough entries, it is met for good; past its entries first, it failed for good
+    if state.met or state.failed then
+      return state.met, state.failed
+    end
+    state.seen = state.seen or {}
+    local entries = veafCampaignDirected ~= nil
+        and veafCampaignDirected.countEntries(objective.target, objective.ground ~= false, objective.ceiling, state.seen)
+      or 0
+    state.count = (state.count or 0) + entries
+    if state.count > (objective.limit or 0) then
+      return false, true
+    end
+    return veafCampaignObjectives.holdFor(state, true, objective.hold_seconds or 0)
+  elseif kind == "escort_convoy" then
+    -- arrived with enough vehicles, it is met; destroyed, too few left or late, it failed; either for good
+    if state.met or state.failed then
+      return state.met, state.failed
+    end
+    local convoy = veafCampaignDirected ~= nil and veafCampaignDirected.convoys[objective.target]
+    local need = objective.limit or 1
+    if not convoy then
+      return false
+    elseif convoy.status == "arrived" then
+      return (convoy.arrived or 0) >= need, (convoy.arrived or 0) < need
+    elseif convoy.status == "lost" then
+      return false, true
+    elseif convoy.status == "road" then
+      local late = (convoy.elapsed or 0) > veafCampaignDirected.convoyDeadline(convoy)
+      return false, late or (convoy.alive or 0) < need
+    end
+    return false
+  elseif kind == "destroy_group" then
+    return state.met or (veafCampaignDirected ~= nil and veafCampaignDirected.groupDestroyed(objective.target))
   elseif kind == "intercept_convoys" or kind == "intercept_raids" then
     return (state.count or 0) >= (objective.count or 1)
   elseif kind == "spare" then
@@ -182,7 +279,7 @@ function veafCampaignObjectives.evaluate()
       state.announced = true
       logger():info("objective #%d [%s] met", index, tostring(objective.kind))
       announceMet(index)
-    elseif not state.met and objective.kind == "capture" then
+    elseif not state.met and objective.kind == "capture" and not objective.hold_seconds then
       state.announced = nil -- a zone lost again is announced again when it is retaken
     end
     allMet = allMet and state.met
@@ -232,8 +329,13 @@ end
 function veafCampaignObjectives.save()
   local kept = {}
   for index, state in ipairs(veafCampaignObjectives.states) do
-    kept[index] =
-      { met = state.met or false, failed = state.failed or false, count = state.count or 0, announced = state.announced or false }
+    kept[index] = {
+      met = state.met or false,
+      failed = state.failed or false,
+      count = state.count or 0,
+      announced = state.announced or false,
+      held = state.held or 0,
+    }
   end
   return { objectives = kept }
 end
@@ -252,6 +354,7 @@ function veafCampaignObjectives.load(saved)
       state.failed = entry.failed == true
       state.announced = entry.announced == true
       state.count = tonumber(entry.count) or 0
+      state.held = tonumber(entry.held) or 0
     end
   end
 end
@@ -276,6 +379,8 @@ function veafCampaignObjectives.initialize()
   veafCampaign.listen("neutral", veafCampaignObjectives.evaluate)
   veafCampaign.listen("captured", veafCampaignObjectives.evaluate)
   veafCampaign.listen("structure_lost", veafCampaignObjectives.evaluate)
+  veafCampaign.listen("group_destroyed", veafCampaignObjectives.evaluate)
+  veafCampaign.listen("humanitarian_ended", veafCampaignObjectives.evaluate)
   return true
 end
 

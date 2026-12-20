@@ -6,6 +6,10 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
+### [FEAT-CAMPAIGN-DIRECTED-OBJECTIVES](FEAT-CAMPAIGN-DIRECTED-OBJECTIVES/PRD.md) · 🔄
+
+Red attacks a target the campaign chooses, under the rule that an automatic sortie never drains the stocks; then the objectives that need it: escort a humanitarian convoy, defend a refugee camp, military interdiction of a zone; plus `destroy_group` and « hold N minutes ». Six tickets, one PR, before the Israel campaign is written. Decided by David (2026-12-20).
+
 ### [FEAT-SITAC-LIVE-WEATHER](FEAT-SITAC-LIVE-WEATHER/PRD.md) · 🔄
 
 The weather on a server's live map, outside a campaign: the « Météo » panel and each airfield's weather in its popup, from the functions the campaign's map already uses. Three parts: mission, bot, site. Best before the 6.44.0 release. Reported by David on Privé 1 (2026-12-17). Coded in the mission, the bot and the site, one pull request each, under review; the cost in DCS is R68.

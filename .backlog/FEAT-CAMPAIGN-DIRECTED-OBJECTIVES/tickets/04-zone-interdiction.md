@@ -1,6 +1,6 @@
 # 04 — Military interdiction of a zone
 
-Status: ⬜ ready
+Status: ✅ done
 
 - An area (circle or polygon) red must not enter: ground units, aircraft below a ceiling, or both, set per objective.
 - Each red entry is counted and the players are told with its position; reuse the campaign's detection (informed / detected) so they hunt what crosses.

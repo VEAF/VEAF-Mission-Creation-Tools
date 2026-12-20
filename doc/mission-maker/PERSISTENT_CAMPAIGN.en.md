@@ -275,6 +275,11 @@ campaign:
     - intercept_raids: 1                          # one bomber raid shot down
     - destroy_battery: Kutaisi                    # the zone's long-range battery
     - spare: Poti                                 # cause no loss in this zone
+    - capture: { zones: [Zugdidi], hold_minutes: 30 }              # the zone held 30 minutes in a row
+    - destroy_group: Hermon radar                                  # a group declared under groups:
+    - defend_site: { zone: Camp, hold_minutes: 60, max_losses: 1 } # a civilian site
+    - escort_convoy: { convoy: UN 1, arrive: 3 }                   # a humanitarian convoy
+    - deny_area: { area: Golan, hold_minutes: 45, max_entries: 0, ceiling: 300 } # a no-go area
 ```
 
 | Objective | Met when | Final? |
@@ -285,18 +290,88 @@ campaign:
 | `intercept_raids` | The number of enemy raids shot down is reached | Yes |
 | `destroy_battery` | The long-range battery's group is destroyed, or the zone lost its whole garrison | Yes |
 | `spare` | No unit and no building of the zone is lost | The failure is final and loses the mission |
+| `capture` with `hold_minutes` | The players hold the zones named that long in a row; a zone lost starts the count again | Yes, once the time is reached |
+| `destroy_group` | Every unit of the [declared group](#directed) is destroyed | Yes |
+| `defend_site` | The civilian site (`kind: civilian`) is held `hold_minutes` in a row, with at most `max_losses` buildings destroyed (0 by default) | Yes; the site taken, or one building too many destroyed, and the objective is failed |
+| `escort_convoy` | The [humanitarian convoy](#directed) arrives with at least `arrive` vehicles (1 by default) | Yes; the convoy destroyed, too damaged to arrive with enough vehicles, or late, and the objective is failed |
+| `deny_area` | The [no-go area](#directed) took no more than `max_entries` enemy entries (0 by default) for `hold_minutes` | Yes; one entry too many, and the objective is failed |
 
 `campaign validate` refuses an objective the mission cannot measure.
 A `destroy` without `kind: factory` or `depot` is refused: the mission does not measure the destruction of a garrison.
 A `destroy_battery` on a zone without `long_range_sam: true` is refused too, and so is one on a zone that lists its own `garrison`: that list draws no battery, so the objective could never be met.
-The `intercept_convoys`, `intercept_raids`, `destroy_battery` and `spare` objectives exist in a persistent campaign only.
+The `intercept_convoys`, `intercept_raids`, `destroy_battery` and `spare` objectives exist in a persistent campaign only, as do `capture` with `hold_minutes`, `destroy_group`, `defend_site`, `escort_convoy` and `deny_area`.
+An objective that names a group, a convoy, an area or a civilian site the campaign does not declare is refused.
+A `defend_site` on a site the players do not hold at the start is refused, and so is an `escort_convoy` that wants more vehicles than the convoy brings: either would be failed from the start.
+A failed objective loses the mission, as a `spare` hit does.
 
 A met objective is announced to the players by a radio message.
-The *Campaign* radio menu, *Situation* entry, lists the objectives: `[x]` met, `[ ]` to do, `[!]` failed, with the count of convoys and raids.
+The *Campaign* radio menu, *Situation* entry, lists the objectives: `[x]` met, `[ ]` to do, `[!]` failed, with the count of convoys and raids, the time already held, the buildings a site lost and the entries into a no-go area.
 The state of the objectives is written into the [save](#save): a server restart does not reset them.
 The mission briefing lists the objectives.
 
 Known limits: the objective is not drawn on the F10 map yet, and a precise bridge or building cannot be an objective (its DCS id is only found in game).
+
+## What the campaign places and aims at {#directed}
+
+Four blocks of `campaign.yaml`, next to `zones:`, serve the named objectives.
+They exist in a persistent campaign only.
+
+```yaml
+groups:
+  - { name: Hermon radar, lat: 33.41, lon: 35.86, heading: 90, units: [55G6 EWR, Ural-375] }
+  - { name: Ramat David aircraft, lat: 32.66, lon: 35.18, static: true, units: [MiG-21Bis, MiG-21Bis] }
+
+humanitarian_convoys:
+  - { name: UN 1, from: Haifa, to: Camp, at_minutes: 20, vehicles: 4, deadline_minutes: 60 }
+
+areas:
+  - { name: Golan, lat: 33.00, lon: 35.75, radius_km: 15 }
+  - name: Corridor
+    points: [[32.9, 35.5], [33.1, 35.5], [33.1, 35.7]]
+
+directed_attacks:
+  - { target: { zone: Camp }, by: [convoy, strike], at_minutes: 30, every_minutes: 60 }
+  - { target: { convoy: UN 1 }, by: [strike], at_minutes: 10 }
+  - { target: { area: Golan }, by: [strike], at_minutes: 45 }
+```
+
+**`groups:`** places a named group: a radar site, a command post, aircraft on the ground, ships in a port.
+Its units line up 40 m apart, across its heading, around its position.
+A group of vehicles spawns as a DCS group; a group of aircraft, helicopters or ships must say `static: true`, and becomes statics.
+Its side is red by default (`side: blue` otherwise).
+What is destroyed stays destroyed from one restart to the next: a vehicle does not come back, a static comes back as a wreck.
+It is the target of the `destroy_group` objective.
+
+**`humanitarian_convoys:`** sends a convoy of the players' side from a zone to another, `at_minutes` after the mission starts.
+`vehicles` gives a number of trucks (6 by default) or the list of their types.
+The convoy drives at `supply_speed`, its axis is drawn on the map and its departure announced.
+It flies the flag of the UN peacekeepers (`UN Peacekeepers`, or the country `country:` gives) when the mission puts that country in the players' coalition; otherwise the flag of the coalition's first country, and `dcs.log` says so.
+It arrives as soon as one of its vehicles enters its destination zone.
+It is late after `deadline_minutes` on the road, or, without `deadline_minutes`, half as long again as its road needs.
+It is not an AI convoy: `convoy_timeout` does not withdraw it, and a server restart puts it back on the road where it was, with the vehicles it had left.
+It is the target of the `escort_convoy` objective.
+
+**`areas:`** declares a no-go area: a circle (`lat`, `lon`, `radius_km`) or a polygon (`points`, three corners at least).
+The `deny_area` objective counts each entry of an enemy group into it: on the ground if `ground` is true (the default), in the air under `ceiling` metres above the ground if it is given.
+An entry is a group seen outside the area, then inside: a group that stays in the area enters once, a group that leaves and comes back enters a second time.
+A group seen inside at its first look does not count: the garrison of a zone that overlaps the area, a zone waking up, the first look after a restart.
+Each entry is announced to the players with its MGRS position, and a campaign convoy that enters is detected as by a low pass: its vehicles go on the web map.
+
+**`directed_attacks:`** sends the AI at a target the campaign chooses, rather than the one the AI would have picked: a zone, a humanitarian convoy or a no-go area.
+`by` gives the means, one or more of `convoy` (the assault convoy, from the side's nearest zone), `strike` (a CAS strike) and `raid` (bombers, on a zone only).
+A humanitarian convoy is attacked with `strike` only, and a no-go area not with `raid`.
+The attack leaves `at_minutes` after the mission starts, or after the targeted convoy leaves, then every `every_minutes` if given.
+`players_only` (true by default) holds it while no player is on the server.
+A strike on a convoy or a no-go area searches within `directed.strike_radius` (10 km) of the point aimed at, or within the area's radius.
+
+These attacks follow the same rule as every automatic sortie of the AI: they do not drain the stocks.
+Each is paid from the side's stock, and refused if it would take the stock under its reserve (`resources.reserve`).
+They spend no more than `resources.auto_share` % (25 %) of the side's stock per hour.
+Two attacks lost in a row against a target make the side leave it aside for `route_failure_seconds` (one hour).
+An attack does not leave again while the previous one is on its way.
+An attack on a zone the attacking side already holds does not leave.
+Two attacks declared on the same target never leave together: the second waits until the first one's sortie is over.
+A refused attack is looked at again `directed.retry_seconds` (300 s) later, and `dcs.log` says why.
 
 ## Chained missions {#chain}
 
@@ -1017,6 +1092,7 @@ A zone is declared of a kind, `kind:`, besides its location:
 | none, on a point | an **outpost**: a garrison |
 | `factory` | a **factory**: a few buildings and a small garrison; it makes its side's [resources](#resources) while its buildings stand |
 | `depot` | a **depot**: a few buildings; it speeds the [supply network](#network) up and keeps a store of it while its buildings stand |
+| `civilian` | a **civilian site**, a refugee camp or a hospital: a few buildings that make nothing and are never rebuilt; the target of the `defend_site` objective |
 
 ```yaml
 zones:
@@ -1036,6 +1112,9 @@ While one of its buildings stands it is a depot: it keeps its store, shortens th
 It is a depot again only after `network.depot_rebuild_seconds` (2,700 s), all its buildings rebuilt at once for the side holding the zone: time enough to destroy its garrison and take it.
 No delivery rebuilds a depot's building.
 To take a depot: destroy its buildings first, or it repairs its garrison itself; then its garrison, before the rebuild.
+
+A civilian site has its buildings, drawn the same way: `civilian.buildings` (4) among `civilian.types` (`FARP Tent`, `Small house 1A`, `Container white`, `Small house 2C`); the map says "civilian site 3/4".
+It makes nothing, and a destroyed building is never rebuilt.
 
 ## The AI's resources {#resources}
 
@@ -1481,6 +1560,8 @@ garrison_types:
 | `demolition` | see [demolition](#demolition) | `troops` (`Sappers`), `range` (5000), `fuse` (120) |
 | `warehouse` | see [the stocks](#warehouses) | `enabled` (true), `load` (10) |
 | `bombers` | see [the bombers](#bombers) | `enabled` (true), `seconds` (3600), `min_distance` (80000), `escort` (false), `package_delay` (30) |
+| `civilian` | see [the civilian sites](#zone-kinds) | `buildings` (4), `types` |
+| `directed` | see [what the campaign aims at](#directed) | `retry_seconds` (300), `strike_radius` (10000) |
 | `debug` | see [the debugging log](#debug-log) | `true` while testing |
 | `debug_status_seconds` | 300 | seconds between two status lines of the log |
 | `territory` | see [territory](#territory) | `enabled` (true), `margin` (70000), `hatch_spacing` (3000), `hatch_length` (2500) |
@@ -1492,6 +1573,9 @@ The caps are conservative by default; they will be tuned from what the servers h
 ## Still to check in game {#to-verify}
 
 These are written and tested outside DCS, not yet measured in game:
+
+- a humanitarian convoy under the UN peacekeepers' flag (`UN Peacekeepers`, country 82), when the mission puts that country in the players' coalition;
+- the destruction of a static of a declared group (aircraft on the ground, ships), recognised by its name;
 
 - an AI helicopter landing in a zone (DCS's known traps on a scripted landing are in [the DCS runtime traps](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/docs/agents/dcs-runtime-traps.md));
 - the CAS and SEAD strikes and their return;

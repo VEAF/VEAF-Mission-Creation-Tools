@@ -1,6 +1,6 @@
 # 05 — Destroy a named group: `destroy_group`
 
-Status: ⬜ ready
+Status: ✅ done
 
 Generalise `destroy_battery` (« this group is dead ») to any group declared in `campaign.yaml`, statics or vehicles: a radar site, a command post, aircraft on the ground, ships in a port. It replaces objectives of the Israel scenario that cannot be measured today.
 

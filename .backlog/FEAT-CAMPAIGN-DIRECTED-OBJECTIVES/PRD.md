@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-DIRECTED-OBJECTIVES — red attacks a chosen target, and the objectives that need it: humanitarian convoy, refugee camp, zone interdiction
 
-Status: ⬜ ready
+Status: 🔄 in-progress
 
 Origin: David, 2026-12-20. The Israel campaign becomes one persistent mission (FEAT-CAMPAIGN-CHAINED-MISSIONS ticket 06) and keeps « tous les trucs originaux (défense de convoi humanitaire, de camp de réfugiés, interdiction militaire d'une zone, etc.) ». This lot takes over ticket 07 of that lot and adds the two small objectives the campaign needs to replace objectives it cannot measure. Go given by David on 2026-12-20 (« go »).
 The costing behind it is in the scenario note, section « Ticket 07 : ce que coûtent les objectifs originaux » (`C:\Users\David\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\side-session-notes\local_06b1030f-b147-4d5e-b50b-be751b926954\campagne-israel-missions-enchainees.md`).

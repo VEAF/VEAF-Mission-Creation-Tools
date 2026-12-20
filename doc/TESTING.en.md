@@ -203,6 +203,7 @@ luaunit.assertIsTrue(ok, err)
 | `test_veafSupport.lua` | AWACS and tankers held out of reach, without shuttling |
 | `test_veafMissileGuardian.lua` | Missile intercept logic |
 | `test_veafCampaign.lua` | Multi-mission campaign: garrisons drawn, recorded, and their losses |
+| `test_veafCampaignDirected.lua` | What the campaign aims at: directed attacks and their rule (budget, reserve, back-off after losses, worst case over 6 h), declared groups, civilian site to defend, no-go area, humanitarian convoy, save |
 | `test_veafCampaignObjectives.lua` | Objectives of a persistent mission: factory destroyed, zone captured, convoys and raids intercepted, battery destroyed, zone to spare, victory when all are met, saved state |
 | `test_veafCampaignPersistent.lua` | Persistent campaign: save read back, victory, defeat, reset, sleeping zones, reinforcement, counter-attacks, CTLD 2 deliveries, self-check |
 | `test_veafCampaignLive.lua` | Persistent campaign: supply helicopters, enemy air, Hunter, credits, shop, tasks, intelligence, spy team, ranking figures |

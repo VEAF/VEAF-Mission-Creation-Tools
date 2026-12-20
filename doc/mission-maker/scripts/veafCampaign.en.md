@@ -65,7 +65,7 @@ See [the state file](../CAMPAIGN.en.md#state-file).
 ## Persistent mode {#persistent}
 
 With `mode: persistent` in `campaign.yaml`, the same module runs a campaign as **one mission** that saves itself to `<Saved Games>\DCS\Missions\Saves\<campaign>\persistent.state`, reloads it at start, ends in victory or defeat, and starts afresh after.
-Its zones sleep away from the players, its front moves on its own, and it starts four more modules of its own: `veafCampaignLogistics` (resources, supply network, paid spawns, sappers, weapon stocks), `veafCampaignOps` (supply helicopters, enemy air, Hunter, bombers), `veafCampaignEconomy` (credits, shop, tasks, intelligence) and `veafCampaignObjectives` (the [mission's objectives](../PERSISTENT_CAMPAIGN.en.md#objectives), when it has some).
+Its zones sleep away from the players, its front moves on its own, and it starts five more modules of its own: `veafCampaignLogistics` (resources, supply network, paid spawns, sappers, weapon stocks), `veafCampaignOps` (supply helicopters, enemy air, Hunter, bombers), `veafCampaignEconomy` (credits, shop, tasks, intelligence), `veafCampaignDirected` (the [groups, humanitarian convoys, no-go areas and directed attacks](../PERSISTENT_CAMPAIGN.en.md#directed), when it declares some) and `veafCampaignObjectives` (the [mission's objectives](../PERSISTENT_CAMPAIGN.en.md#objectives), when it has some).
 The module itself places the factories' buildings and tints the territory on the map.
 The radio menu gains **Credits**, **My earnings**, **Tasks**, **Intel**, **Shop**, **Assaults**, **Supply network**, **Warehouse** and **Reset the campaign (admin)**.
 See [Persistent campaign](../PERSISTENT_CAMPAIGN.en.md).

@@ -128,7 +128,7 @@ Les noms des fichiers, leur copie de secours et la remise à zéro sont dans [Ad
 ## La fin de partie {#end}
 
 Sans objectif, la partie se termine quand un camp ne tient plus aucune zone : victoire si c'est l'ennemi, défaite si c'est nous.
-Avec des [objectifs](../PERSISTENT_CAMPAIGN.md#objectives), la victoire vient quand ils sont tous atteints ; la défaite, quand nous ne tenons plus aucune zone ou qu'un objectif à épargner est touché.
+Avec des [objectifs](../PERSISTENT_CAMPAIGN.md#objectives), la partie se termine quand chaque objectif est atteint ou manqué : victoire si au moins un est atteint, défaite si tous sont manqués ; un objectif manqué seul ne termine rien. La défaite vient aussi quand nous ne tenons plus aucune zone.
 C'est annoncé à tous, et la campagne repart de zéro au prochain chargement de la mission.
 
 ## Comprendre ce que fait l'IA : le journal {#debug-log}

@@ -263,8 +263,9 @@ dynamic:
 
 Une mission persistante peut avoir des objectifs, en plus de ses zones.
 Sans objectif, elle se gagne quand l'ennemi ne tient plus aucune zone.
-Avec des objectifs, elle se gagne quand **tous** les objectifs sont atteints.
-Elle se perd quand vous ne tenez plus aucune zone, ou quand un objectif à épargner est touché.
+Avec des objectifs, elle se termine quand chaque objectif est réglé, atteint ou manqué : elle est gagnée si au moins un objectif est atteint, perdue si tous sont manqués.
+Un objectif manqué reste manqué, mais la campagne continue : une soirée calme ne doit pas mettre fin à une campagne prévue pour durer des semaines.
+Elle se perd aussi quand vous ne tenez plus aucune zone.
 
 ```yaml
 campaign:
@@ -289,7 +290,7 @@ campaign:
 | `intercept_convoys` | Le nombre de convois ennemis détruits est atteint | Oui |
 | `intercept_raids` | Le nombre de raids ennemis abattus est atteint | Oui |
 | `destroy_battery` | Le groupe de la batterie longue portée est détruit, ou la zone a perdu toute sa garnison | Oui |
-| `spare` | Aucune unité ni aucun bâtiment de la zone n'est perdu | L'échec est définitif et fait perdre la mission |
+| `spare` | Aucune unité ni aucun bâtiment de la zone n'est perdu | L'échec est définitif |
 | `capture` avec `hold_minutes` | Les joueurs tiennent les zones nommées pendant ce temps d'affilée ; une zone perdue remet le compte à zéro | Oui, une fois le temps atteint |
 | `destroy_group` | Toutes les unités du [groupe déclaré](#directed) sont détruites | Oui |
 | `defend_site` | Le site civil (`kind: civilian`) est tenu `hold_minutes` d'affilée, avec au plus `max_losses` bâtiments détruits (0 par défaut) | Oui ; le site pris, ou un bâtiment de trop détruit, et l'objectif est manqué |
@@ -302,9 +303,9 @@ Un `destroy_battery` sur une zone sans `long_range_sam: true` est refusé aussi,
 Les objectifs `intercept_convoys`, `intercept_raids`, `destroy_battery` et `spare` n'existent que dans une campagne persistante, comme `capture` avec `hold_minutes`, `destroy_group`, `defend_site`, `escort_convoy` et `deny_area`.
 Un objectif qui nomme un groupe, un convoi, une zone interdite ou un site civil que la campagne ne déclare pas est refusé.
 Un `defend_site` sur un site que les joueurs ne tiennent pas au départ est refusé, de même qu'un `escort_convoy` qui attend plus de véhicules que le convoi n'en emmène : l'un et l'autre seraient manqués dès le départ.
-Un objectif manqué fait perdre la mission, comme un `spare` touché.
+Un objectif manqué ne fait pas perdre la mission : il est compté manqué, et la campagne continue.
 
-Un objectif atteint est annoncé aux joueurs par un message radio.
+Un objectif atteint ou manqué est annoncé aux joueurs par un message radio.
 Le menu radio *Campagne*, rubrique *Situation*, liste les objectifs : `[x]` atteint, `[ ]` à faire, `[!]` manqué, avec le compte des convois et des raids, le temps déjà tenu, les bâtiments perdus d'un site et les entrées dans une zone interdite.
 L'état des objectifs est écrit dans la [sauvegarde](#save) : un redémarrage du serveur ne les remet pas à zéro.
 Le briefing de la mission liste les objectifs.
@@ -362,6 +363,7 @@ Chaque entrée est annoncée aux joueurs avec sa position MGRS, et un convoi de 
 Un convoi humanitaire ne se vise qu'avec `strike`, et une zone interdite pas avec `raid`.
 L'attaque part `at_minutes` après le début de la mission, ou après le départ du convoi visé, puis toutes les `every_minutes` si c'est donné.
 `players_only` (vrai par défaut) la retient tant qu'aucun joueur n'est sur le serveur.
+Une attaque s'arrête quand chaque objectif qui porte sur sa cible est réglé, atteint ou manqué : un site défendu n'est plus harcelé, et l'ennemi ne paie plus pour rien. Un `spare` encore intact et un `capture` sans `hold_minutes` ne sont jamais réglés. Une cible qu'aucun objectif ne vise est attaquée jusqu'au bout. `stop_when_settled: false` fait continuer l'attaque.
 Une frappe sur un convoi ou une zone interdite cherche dans un rayon de `directed.strike_radius` (10 km) autour du point visé, ou dans le rayon de la zone.
 
 Ces attaques obéissent à la même règle que toutes les sorties automatiques de l'IA : elles ne vident pas les stocks.
@@ -1301,6 +1303,8 @@ Le chargement est perdu avec l'appareil, et avec le serveur : il n'est pas sauve
 ## Les bombardiers stratégiques {#bombers}
 
 Toutes les `bombers.seconds` (3 600 s), l'ennemi envoie un **raid combiné** sur la zone des joueurs qui a le plus à frapper : une usine ou un dépôt qui a encore un bâtiment debout d'abord (celui qui en a le plus), sinon la zone qui a le plus d'unités, parmi celles qu'un de ses aérodromes peut atteindre.
+Un site civil (`kind: civilian`) n'est jamais la cible de ce raid ; une [attaque dirigée](#directed) peut le viser exprès.
+Un raid qui ne peut pas partir à son heure, faute de stock air au-dessus de la réserve, est réexaminé `bombers.retry_seconds` (300 s) plus tard, et non une heure plus tard : le stock touche son plafond entre deux CAP, rarement pile à l'heure du raid. Le prix et la réserve ne changent pas, et un seul raid est en vol à la fois.
 Tout **décolle de la piste** de l'aérodrome ennemi le plus proche de la cible qui en est au moins à `bombers.min_distance` (80 km), pour laisser aux joueurs le temps d'intercepter, comme tous les avions de la campagne.
 Le bombardier apparaît le premier, les autres vols 30 s l'un après l'autre (escorte, SEAD, BARCAP) ; DCS fait attendre chacun que la piste soit libre : le 08/12/2026, un B-1B a décollé 106 s après son apparition, et chaque vol suivant environ 65 s après le précédent.
 Depuis un parking, ils roulaient plusieurs minutes avant de décoller.
@@ -1560,7 +1564,7 @@ garrison_types:
 | `network` | voir [le réseau](#network) | `hop_seconds` (600), `convoy_units` (6), `isolated_seconds` (absent), `depot_store` (4), `max_deliveries` (3), `under_fire_seconds` (300), `damaged_factory_seconds` (300), `staging_seconds` (120), `threat_radius` (5000), `depot_buildings` (3), `depot_types`, `depot_rebuild_seconds` (2700) |
 | `demolition` | voir [la démolition](#demolition) | `troops` (`Sappers`), `range` (5000), `fuse` (120) |
 | `warehouse` | voir [les stocks](#warehouses) | `enabled` (true), `load` (10) |
-| `bombers` | voir [les bombardiers](#bombers) | `enabled` (true), `seconds` (3600), `min_distance` (80000), `escort` (false), `package_delay` (30) |
+| `bombers` | voir [les bombardiers](#bombers) | `enabled` (true), `seconds` (3600), `retry_seconds` (300), `min_distance` (80000), `escort` (false), `package_delay` (30) |
 | `civilian` | voir [les sites civils](#zone-kinds) | `buildings` (4), `types` |
 | `directed` | voir [ce que la campagne vise](#directed) | `retry_seconds` (300), `strike_radius` (10000) |
 | `debug` | voir [le journal de mise au point](#debug-log) | `true` pendant les essais |

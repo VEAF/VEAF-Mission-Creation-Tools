@@ -1,6 +1,6 @@
 # 07 — The CAS mission marker's `country`
 
-Status: ⬜ ready
+Status: ✅ done
 Type: fix
 Repository: `VEAF/VEAF-Mission-Creation-Tools`
 

@@ -8,10 +8,6 @@ Lots written up and ready to take.
 
 Messages, defaults and help of `veaf-tools` and `veaf-build` that the 6.44.0 doc review found wrong; the doc already describes what the code does. One mechanical PR.
 
-### [FIX-DOC-REVIEW-6-44-LUA](FIX-DOC-REVIEW-6-44-LUA/PRD.md) · ⬜
-
-`side` in an alias that fixes a country, and nine Lua bugs found while reviewing `LUA_API_REFERENCE` (lost victory message, carrier `start`, spawns without `country`, division by zero…). One fix and one test each.
-
 ### [FIX-MCP-PROMPT-NAMES](FIX-MCP-PROMPT-NAMES/PRD.md) · ⬜
 
 The MCP prompts « Campagne persistante » and « Mission dynamique » are renamed « Campagne multi-missions » and « Campagne persistante », as the doc names them.

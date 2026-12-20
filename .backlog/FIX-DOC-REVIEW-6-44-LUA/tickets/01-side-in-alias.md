@@ -1,6 +1,6 @@
 # 01 — `side` wins over an alias's country
 
-Status: ⬜ ready
+Status: ✅ done
 Type: fix
 Repository: `VEAF/VEAF-Mission-Creation-Tools`
 

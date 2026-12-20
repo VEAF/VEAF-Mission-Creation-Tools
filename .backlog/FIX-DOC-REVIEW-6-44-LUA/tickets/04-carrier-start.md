@@ -1,6 +1,6 @@
 # 04 — The carrier's remote `start`
 
-Status: ⬜ ready
+Status: ✅ done
 Type: fix
 Repository: `VEAF/VEAF-Mission-Creation-Tools`
 

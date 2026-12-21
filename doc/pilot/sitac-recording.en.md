@@ -308,16 +308,17 @@ The role « Replays : voir tous les vols » sees every recording and downloads t
 When the server's radio was recorded, and you may listen to that server's radio (see [Radio on the website](web-radio.en.md)), the download is a zip:
 
 - the Tacview `.acmi` file;
-- one `.ogg` audio track per side that spoke, blue and red;
+- one MP3 audio track per side that spoke, `Radio bleus <time>.mp3` (blue) and `Radio rouges <time>.mp3` (red);
 - a `LISEZ-MOI.txt` (read me) that explains how to listen to them.
 
 In Tacview (Standard or higher):
 
 1. Unzip the file and open the `.acmi`.
-2. Open the Analysis menu, then Media 1, and choose an `.ogg` track.
+2. Open the Analysis menu, then Media 1, and choose an `.mp3` track.
    Use Media 2 for the other side.
 
-The track lines up by itself on the time written in its name.
+The track lines up by itself on the time written in its name: the mission time in DCS.
+Windows plays MP3 as it is: no codec pack to install.
 
 A flight shows in the Tacview tab at the end of the mission, when the server restarts it.
 It does not show when you leave the server: DCS writes the Tacview file at the end of the mission.

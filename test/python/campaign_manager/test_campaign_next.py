@@ -23,6 +23,7 @@ from campaign_manager.next_mission import (
     prepare_next_mission,
     strategic_situation,
 )
+from campaign_manager.radio_plan import RadioPlanWrite
 from lua_runner import run_lua
 from mission_tools.miz_tools import DcsMission
 from typer.testing import CliRunner
@@ -229,7 +230,11 @@ class TestTheMissionFolder:
         from campaign_manager import next_mission
 
         calls: list[str] = []
-        monkeypatch.setattr(next_mission, "write_campaign_radio_plan", lambda campaign, folder: calls.append("write"))
+        def write(campaign: CampaignDefinition, folder: Path, rear_bases: list[str]) -> RadioPlanWrite:
+            calls.append("write")
+            return RadioPlanWrite(written=True)
+
+        monkeypatch.setattr(next_mission, "write_campaign_radio_plan", write)
         monkeypatch.setattr(next_mission, "complete_campaign_kinds", lambda campaign, folder: calls.append("kinds"))
         _template(tmp_path)
         campaign = _campaign()
@@ -448,6 +453,25 @@ class TestTheWorker:
         result = CliRunner().invoke(app, ["campaign-next", str(folder)])
         assert result.exit_code == 0, result.output
         assert (folder / "missions" / "mission-01" / "mission" / DATA_FILE).is_file()
+
+    def test_the_command_names_the_channels_a_full_radio_dropped(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # the Israel build lost the tanker Lion's VHF channel to Akrotiri without a word (2026-12-21)
+        import veaf_tools.commands  # noqa: F401
+        from campaign_manager import next_mission
+        from veaf_tools.app import app
+
+        monkeypatch.setattr(
+            next_mission,
+            "write_campaign_radio_plan",
+            lambda campaign, folder, rear_bases: RadioPlanWrite(written=True, dropped={"VHF": ["Lusty", "Lion"]}),
+        )
+        folder = self._folder(tmp_path)
+        CampaignWorker(folder).init()
+        result = CliRunner().invoke(app, ["campaign-next", str(folder)])
+        assert result.exit_code == 0, result.output
+        assert "Lusty, Lion" in " ".join(result.output.split())
 
     def test_next_writes_the_strategic_briefing_deck_next_to_the_mission(self, tmp_path: Path) -> None:
         folder = self._folder(tmp_path)

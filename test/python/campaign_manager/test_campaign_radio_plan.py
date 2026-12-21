@@ -77,6 +77,22 @@ class TestThePlan:
         assert lists["primary_2"] == ["Home-Base", "Kobuleti", "Archer"]
         assert lists["primary_1"] == ["AWACS-Magic", "Air-Sol", "Archer", "Arctic", "Astro"]
 
+    def test_a_rear_base_outside_the_zones_gets_its_channel_after_the_zones_airfields(self) -> None:
+        # Akrotiri, a blue rear base of the Israel campaign that is no zone, had no channel (2026-12-21)
+        lists = campaign_radio_plan(_campaign(), yaml.safe_load(_PLAN), {}, rear_bases=["Batumi"])
+        assert lists["primary_2"] == ["Home-Base", "Kobuleti", "Batumi", "Archer"]
+
+    def test_a_full_list_drops_the_last_flights_never_an_airfield(self) -> None:
+        plan = yaml.safe_load(_PLAN)
+        flights = plan["channels_collection"]["flights"]
+        for number in range(30):
+            flights[f"Flight{number}"] = {"title": f"Flight{number}", "freqs": {"uhf": 300 + number, "vhf": 140 + number}}
+        full = radio_plan.full_radio_plan(_campaign(), plan, {}, rear_bases=["Batumi"])
+        lists = campaign_radio_plan(_campaign(), plan, {}, rear_bases=["Batumi"])
+        assert lists["primary_2"][:3] == ["Home-Base", "Kobuleti", "Batumi"]
+        assert len(lists["primary_2"]) == radio_plan.CHANNELS
+        assert full["primary_2"][radio_plan.CHANNELS :] == [f"Flight{number}" for number in range(16, 30)]
+
     def test_home_base_is_a_frequency_no_airfield_uses(self) -> None:
         reference = (
             Path(__file__).resolve().parents[3] / "src/python/veaf-tools/veaf_libs/data/airfield-frequencies.yaml"
@@ -97,7 +113,7 @@ class TestTheFile:
         presets = tmp_path / "src" / "presets.yaml"
         presets.parent.mkdir()
         presets.write_text(_PLAN, encoding="utf-8")
-        assert write_campaign_radio_plan(_campaign(), tmp_path)
+        assert write_campaign_radio_plan(_campaign(), tmp_path).written
         written = yaml.safe_load(presets.read_text(encoding="utf-8"))
         radios = written["channel_lists"]["blue"]
         assert radios["primary_2"] == {1: "Home-Base", 2: "Kobuleti", 3: "Archer"}
@@ -106,8 +122,33 @@ class TestTheFile:
         assert written["channels_collection"]["campaign"]["Home-Base"]["title"] == "Home Base"
         # run again: the same file, the campaign collection not doubled
         before = presets.read_text(encoding="utf-8")
-        assert not write_campaign_radio_plan(_campaign(), tmp_path)
+        assert not write_campaign_radio_plan(_campaign(), tmp_path).written
         assert presets.read_text(encoding="utf-8") == before
+
+    def test_a_full_list_says_which_channels_it_dropped(self, tmp_path: Path) -> None:
+        arctic = "        freqs: { uhf: 391.5, vhf: 133.0 }\n"
+        added = "".join(
+            f"      Flight{number}:\n        title: Flight{number}\n"
+            f"        freqs: {{ uhf: {300 + number}, vhf: {140 + number} }}\n"
+            for number in range(25)
+        )
+        presets = tmp_path / "src" / "presets.yaml"
+        presets.parent.mkdir()
+        presets.write_text(_PLAN.replace(arctic, arctic + added), encoding="utf-8")
+        result = write_campaign_radio_plan(_campaign(), tmp_path)
+        assert result.written
+        # UHF: Air-Sol, then the 3 flights of the plan before the 25 added, 20 channels: 9 dropped
+        assert result.dropped["UHF"] == [f"Flight{number}" for number in range(16, 25)]
+        # VHF: Home Base, Kobuleti, Archer, then the added flights: 8 dropped
+        assert result.dropped["VHF"] == [f"Flight{number}" for number in range(17, 25)]
+        written = yaml.safe_load(presets.read_text(encoding="utf-8"))["channel_lists"]["blue"]
+        assert len(written["primary_2"]) == radio_plan.CHANNELS
+
+    def test_a_list_that_fits_drops_nothing(self, tmp_path: Path) -> None:
+        presets = tmp_path / "src" / "presets.yaml"
+        presets.parent.mkdir()
+        presets.write_text(_PLAN, encoding="utf-8")
+        assert write_campaign_radio_plan(_campaign(), tmp_path).dropped == {}
 
     def test_the_website_gets_the_support_and_home_base_under_their_heading(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -122,7 +163,7 @@ class TestTheFile:
         presets = tmp_path / "src" / "presets.yaml"
         presets.parent.mkdir()
         presets.write_text(_PLAN, encoding="utf-8")
-        assert write_campaign_radio_plan(_campaign(), tmp_path)
+        assert write_campaign_radio_plan(_campaign(), tmp_path).written
         channels = radio_presets(yaml.safe_load(presets.read_text(encoding="utf-8")))
         kinds = {channel["name"]: channel["kind"] for channel in channels if channel["side"] == "blue"}
         assert kinds["AWACS-Magic"] == "support"

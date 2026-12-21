@@ -109,6 +109,10 @@ def campaign_next(
             commands = ", ".join(report.interpreter_commands)
             console.print(f"[yellow]⚠[/]  {t('cmd.campaign_next.interpreter_commands', commands=commands)}")
         console.print(t("cmd.campaign_next.waypoints" if report.waypoints else "cmd.campaign_next.waypoints_kept"))
+        for radio, channels in report.dropped_channels.items():
+            console.print(
+                f"[yellow]⚠[/]  {t('cmd.campaign_next.dropped_channels', radio=radio, channels=', '.join(channels))}"
+            )
         if report.conditions:
             weather = report.conditions.weather
             console.print(

@@ -1796,6 +1796,7 @@
   "cmd.campaign_next.security_restored": "Réglages de sécurité retirés de mission.yaml : l'escadrille vole avec la sécurité du serveur (veaf-pilots.txt), sans mot de passe. La couper dans une copie de test, jamais dans la campagne.",
   "cmd.campaign_next.waypoints": "Waypoints écrits depuis les objectifs de la mission : src/waypoints.yaml.",
   "cmd.campaign_next.waypoints_kept": "src/waypoints.yaml modifié depuis campaign next : conservé.",
+  "cmd.campaign_next.dropped_channels": "Radio {radio} pleine (20 presets) : pas de canal pour {channels}. Réduisez les vols du plan ou modifiez src/presets.yaml.",
   "tui.cmd.campaign_next.description": "Construire la mission suivante d'une campagne",
   "builder.campaign_data_missing": "Le module CAMPAIGN nomme {path}, qui n'existe pas : lancer d'abord `veaf-tools campaign next`. La mission est construite sans sa campagne.",
   "campaign.issue.state_file_from_temporary": "Le fichier d'état manque ou est tronqué : son temporaire complet {path} est utilisé à la place.",

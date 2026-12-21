@@ -9,6 +9,7 @@ what the block leaves out.
 from __future__ import annotations
 
 import copy
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +40,9 @@ def _parse(**changes: Any) -> tuple[CampaignDefinition | None, list[ValidationIs
     raw["campaign"].update(head)
     raw.update(changes)
     return parse_campaign(raw)
+
+
+_DEFAULT_PRESETS = Path(__file__).resolve().parents[3] / "src/defaults/mission-folder/src/presets.yaml"
 
 
 def _persistent(**changes: Any) -> CampaignDefinition:
@@ -695,6 +699,17 @@ class TestEveryAirfieldOffersSlots:
         prepare_next_mission(campaign, initial_state(campaign), tmp_path, tmp_path / "m1")
         airports = self._warehouses(tmp_path / "m1")["blue"]["airports"]
         assert airports == {"Kobuleti": {}, "Senaki-Kolkhi": {}, airdrome_id_for_name("Caucasus", "Batumi"): {}}
+
+    def test_a_rear_base_of_the_side_gets_its_radio_channel(self, tmp_path: Path) -> None:
+        # Akrotiri in the Israel campaign (2026-12-21): slots, but no VHF channel, until set by hand
+        template = mission_template(tmp_path)
+        shutil.copy(_DEFAULT_PRESETS, template / "src" / "presets.yaml")
+        set_airbase_coalition(template, name="Batumi", coalition="blue")
+        campaign = _persistent()
+        prepare_next_mission(campaign, initial_state(campaign), tmp_path, tmp_path / "m1")
+        plan = yaml.safe_load((tmp_path / "m1" / "src" / "presets.yaml").read_text(encoding="utf-8"))
+        vhf = list(plan["channel_lists"]["blue"]["primary_2"].values())
+        assert vhf[:3] == ["Home-Base", "Kobuleti", "Batumi"]
 
     def test_a_side_the_file_does_not_declare_is_left_closed(self, tmp_path: Path) -> None:
         template = mission_template(tmp_path)

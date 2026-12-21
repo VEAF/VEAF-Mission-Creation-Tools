@@ -19,7 +19,7 @@ from typing import Any
 import yaml
 from mission_tools.mission_yaml_editor import load_yaml, save_yaml
 from veaf_libs.ctld_config import CTLD_CONFIG_FILENAME
-from veaf_libs.dcs_airdromes import airdrome_id_for_name
+from veaf_libs.dcs_airdromes import airdrome_id_for_name, airdromes_for_theatre
 from veaf_libs.i18n import language, t
 from veaf_mission_mcp.airbase import set_airbase_coalition
 from veaf_mission_mcp.mission_folder import load_folder_mission
@@ -85,6 +85,8 @@ class NextMissionReport:
     slot_airbases: list[str] = field(default_factory=list)
     """The airfields a persistent campaign's `warehouses.yaml` lists for the player side: every airfield zone,
     whatever its owner, so one captured in flight has its slots ready."""
+    dropped_channels: dict[str, list[str]] = field(default_factory=dict)
+    """The channels the radio plan written now had no preset for, by radio (``"UHF"``, ``"VHF"``)."""
 
 
 def mission_data(
@@ -401,14 +403,50 @@ def open_every_campaign_airfield(campaign: CampaignDefinition, mission_folder: P
             airports[name] = {}
     # the list replaces "every base of the side": a base the mission gives the side outside the campaign's zones
     # (a rear base set in the template) is listed by its id, or it would lose its slots
-    zones = {airdrome_id_for_name(campaign.theatre, name) for name in names}
-    table = load_folder_mission(mission_folder).warehouses_content or {}
-    for airport_id, entry in (table.get("airports") or {}).items():
-        own = isinstance(entry, dict) and str(entry.get("coalition", "")).lower() == campaign.player_side
-        if own and airport_id not in zones and airport_id not in airports:
+    for airport_id in rear_base_ids(campaign, mission_folder):
+        if airport_id not in airports:
             airports[airport_id] = {}
     save_yaml(path, data)
     return names
+
+
+def rear_base_ids(campaign: CampaignDefinition, mission_folder: Path) -> list[int]:
+    """The airdrome ids of the bases the mission gives the player side outside the campaign's airfield zones.
+
+    Args:
+        campaign: The validated campaign.
+        mission_folder: The mission folder.
+
+    Returns:
+        The ids, in the order of the mission's `warehouses` table.
+    """
+    zones = {
+        airdrome_id_for_name(campaign.theatre, zone.location.airfield)
+        for zone in campaign.zones
+        if zone.location.airfield
+    }
+    table = load_folder_mission(mission_folder).warehouses_content or {}
+    return [
+        airport_id
+        for airport_id, entry in (table.get("airports") or {}).items()
+        if isinstance(entry, dict)
+        and str(entry.get("coalition", "")).lower() == campaign.player_side
+        and airport_id not in zones
+    ]
+
+
+def rear_base_names(campaign: CampaignDefinition, mission_folder: Path) -> list[str]:
+    """The DCS names of the player side's rear bases (`rear_base_ids`); a base the theatre's table lacks is left out.
+
+    Args:
+        campaign: The validated campaign.
+        mission_folder: The mission folder.
+
+    Returns:
+        The names, in the order of the mission's `warehouses` table.
+    """
+    names = {airport_id: name for name, airport_id in airdromes_for_theatre(campaign.theatre).items()}
+    return [names[airport_id] for airport_id in rear_base_ids(campaign, mission_folder) if airport_id in names]
 
 
 #: The F10 map view a persistent campaign's mission enforces when it sets none: the players see the enemy
@@ -805,8 +843,10 @@ def prepare_next_mission(
     fit_folder_cloud_base(mission_folder)
     # the radio plan too: written with the folder, the mission maker's afterwards (radio_plan); a refresh only adds
     # the `kind:` a folder written before them lacks, for the website's radio headings
+    dropped_channels: dict[str, list[str]] = {}
     if created:
-        write_campaign_radio_plan(campaign, mission_folder)
+        rear_bases = rear_base_names(campaign, mission_folder) if persistent else []
+        dropped_channels = write_campaign_radio_plan(campaign, mission_folder, rear_bases).dropped
     else:
         complete_campaign_kinds(campaign, mission_folder)
     return NextMissionReport(
@@ -820,4 +860,5 @@ def prepare_next_mission(
         security_restored=security_restored,
         interpreter_commands=interpreter_commands(mission_folder) if campaign.mode == "persistent" else [],
         slot_airbases=slot_airbases,
+        dropped_channels=dropped_channels,
     )

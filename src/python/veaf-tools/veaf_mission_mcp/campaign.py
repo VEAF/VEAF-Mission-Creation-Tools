@@ -201,6 +201,7 @@ def campaign_next(
         "security_restored": report.security_restored,
         "interpreter_commands": report.interpreter_commands,
         "airbases": report.airbases,
+        "dropped_channels": report.dropped_channels,
         "conditions": (
             {
                 "date": report.conditions.date.isoformat(),

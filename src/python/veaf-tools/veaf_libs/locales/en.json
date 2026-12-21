@@ -1796,6 +1796,7 @@
   "cmd.campaign_next.security_restored": "Security overrides removed from mission.yaml: the squadron flies with the server's security (veaf-pilots.txt), no password. Turn it off in a test copy, never in the campaign.",
   "cmd.campaign_next.waypoints": "Waypoints written from the mission's objectives: src/waypoints.yaml.",
   "cmd.campaign_next.waypoints_kept": "src/waypoints.yaml edited since campaign next wrote it: kept.",
+  "cmd.campaign_next.dropped_channels": "{radio} radio full (20 presets): no channel for {channels}. Shorten the plan's flights or edit src/presets.yaml.",
   "tui.cmd.campaign_next.description": "Build the next mission of a campaign",
   "builder.campaign_data_missing": "The CAMPAIGN module names {path}, which does not exist: run `veaf-tools campaign next` first. The mission is built without its campaign.",
   "campaign.issue.state_file_from_temporary": "The state file is missing or cut short: its complete temporary {path} is used instead.",

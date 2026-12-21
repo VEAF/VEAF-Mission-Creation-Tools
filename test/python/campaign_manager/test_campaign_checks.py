@@ -7,7 +7,12 @@ from pathlib import Path
 from typing import Any
 
 from campaign_fixture import VALID
-from campaign_manager.campaign_checks import persistent_support, template_presets, zones_beside_airfields
+from campaign_manager.campaign_checks import (
+    persistent_support,
+    support_callsigns,
+    template_presets,
+    zones_beside_airfields,
+)
 from campaign_manager.campaign_manager import parse_campaign
 from campaign_manager.models import CampaignDefinition
 from veaf_libs.i18n import t
@@ -97,3 +102,33 @@ class TestTheTwoTankers:
     def test_a_boom_and_a_basket_are_not(self, tmp_path: Path, monkeypatch: Any) -> None:
         types = {"AWACS Magic": "E-3A", "Tanker Texaco": "KC-135", "Tanker Arco": "KC135MPRS"}
         assert self._warnings(tmp_path, monkeypatch, types) == []
+
+
+class TestTheSupportCallsigns:
+    """The Oronte campaign's « AWACS Magic » answered as « Overlord 1-1 » (2026-12-21)."""
+
+    def _warnings(self, tmp_path: Path, monkeypatch: Any, callsigns: dict[str, tuple[str, str]]) -> list[str]:
+        from campaign_manager import campaign_checks
+
+        (tmp_path / "template" / "src" / "mission").mkdir(parents=True)
+        monkeypatch.setattr(campaign_checks, "_group_callsigns", lambda _template: callsigns)
+        campaign = _campaign(
+            {"mode": "persistent", "objectives": []},
+            dynamic={"support": {"assets": list(callsigns)}, "economy": {"tanker": "Tanker Texaco"}},
+        )
+        return _messages(support_callsigns(campaign, tmp_path))
+
+    def test_a_callsign_of_another_family_than_the_name_is_warned_about(
+        self, tmp_path: Path, monkeypatch: Any
+    ) -> None:
+        callsigns = {"AWACS Magic": ("AWACS", "Overlord11"), "Tanker Texaco": ("Refueling", "Texaco11")}
+        assert self._warnings(tmp_path, monkeypatch, callsigns) == [
+            t("campaign.issue.support_callsign", name="AWACS Magic", callsign="Overlord11", family="Magic")
+        ]
+
+    def test_a_matching_callsign_or_a_name_without_family_is_not(self, tmp_path: Path, monkeypatch: Any) -> None:
+        callsigns = {"AWACS Magic": ("AWACS", "Magic11"), "Tanker": ("Refueling", "Arco11")}
+        assert self._warnings(tmp_path, monkeypatch, callsigns) == []
+
+    def test_a_multi_mission_campaign_is_not_concerned(self, tmp_path: Path) -> None:
+        assert support_callsigns(_campaign(), tmp_path) == []

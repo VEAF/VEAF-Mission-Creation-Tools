@@ -173,7 +173,9 @@ Quand il crée le dossier de la mission, `campaign next` écrit le plan radio de
 
 Un canal a besoin d'une fréquence pour que le build le garde sur la radio et la planchette : Home Base porte une fréquence d'attente qu'aucun aérodrome de DCS n'utilise (VHF 118,025, UHF 230,025), que le pilote remplace.
 L'AWACS et les ravitailleurs doivent donc être dans le template avant le premier `campaign next`.
-Une radio garde 20 canaux : quand une liste est plus longue, ce sont ses derniers vols VEAF qui sautent, jamais un aérodrome ni un soutien, et `campaign next` nomme chaque canal laissé de côté.
+Une radio garde 20 canaux : quand une liste est plus longue, ses derniers canaux sautent, et `campaign next` nomme chaque canal laissé de côté.
+Les vols VEAF sont en fin de liste : ils sautent les premiers.
+Un aérodrome ou un soutien ne saute que si les aérodromes, ou les soutiens, dépassent à eux seuls la place de la radio.
 Sur un serveur tenu par DCSServerBot, la mission envoie aussi ces canaux nommés à la radio du site VEAF : voir [Sur le site VEAF](concepts/radio-presets.md#website).
 
 ### Le dossier de théâtre et la planchette {#theatre-dossier}
@@ -265,7 +267,8 @@ dynamic:
 
 Une mission persistante peut avoir des objectifs, en plus de ses zones.
 Sans objectif, elle se gagne quand l'ennemi ne tient plus aucune zone.
-Avec des objectifs, elle se termine quand chaque objectif est atteint ou manqué : elle est gagnée si aucun n'est manqué, ou si au moins un objectif autre qu'un `spare` est atteint ; sinon elle est perdue. Un `spare` intact est une contrainte : il ne suffit pas à gagner une campagne dont tous les autres objectifs sont manqués.
+Avec des objectifs, elle se termine quand chaque objectif est atteint ou manqué : elle est gagnée si aucun n'est manqué, ou si au moins un objectif autre qu'un `spare` est atteint ; sinon elle est perdue.
+Un `spare` intact est une contrainte : il ne suffit pas à gagner une campagne dont tous les autres objectifs sont manqués.
 Un objectif manqué reste manqué, mais la campagne continue : une soirée calme ne doit pas mettre fin à une campagne prévue pour durer des semaines.
 Elle se perd aussi quand vous ne tenez plus aucune zone.
 
@@ -348,9 +351,10 @@ C'est la cible de l'objectif `destroy_group`.
 **`humanitarian_convoys:`** fait partir un convoi du camp des joueurs d'une zone vers une autre, `at_minutes` après le début de la mission.
 `vehicles` donne un nombre de camions (6 par défaut) ou la liste de leurs types.
 Le convoi roule à `supply_speed`, son axe est tracé sur la carte et son départ annoncé.
-Il prend le drapeau des casques bleus de l'ONU (`UN Peacekeepers`, ou le pays que donne `country:`) quand la mission met ce pays dans la coalition des joueurs ; sinon, celui du premier pays de la coalition, et `dcs.log` le dit.
+Il prend le drapeau des casques bleus de l'ONU (pays 82 de DCS, `UN_PEACEKEEPERS`, ou le pays que donne `country:`) quand la mission met ce pays dans la coalition des joueurs ; sinon, celui du premier pays de la coalition, et `dcs.log` le dit.
 Il arrive dès qu'un de ses véhicules entre dans sa zone d'arrivée.
-Il est en retard après `deadline_minutes` sur la route, ou, sans `deadline_minutes`, une fois et demie le temps que demande sa route.
+Il est en retard après `deadline_minutes` sur la route.
+Sans `deadline_minutes`, il est en retard après une fois et demie le temps que demande sa route, démarrage compris, et jamais avant `convoy_timeout` (45 minutes).
 Il n'est pas un convoi de l'IA : `convoy_timeout` ne le retire pas, et un redémarrage du serveur le remet sur la route là où il était, avec les véhicules qui lui restaient.
 C'est la cible de l'objectif `escort_convoy`.
 
@@ -364,14 +368,21 @@ Chaque entrée est annoncée aux joueurs avec sa position MGRS, et un convoi de 
 `by` dit les moyens, un ou plusieurs parmi `convoy` (le convoi d'assaut, depuis la zone la plus proche du camp), `strike` (une frappe CAS) et `raid` (des bombardiers, sur une zone seulement).
 Un convoi humanitaire ne se vise qu'avec `strike`, et une zone interdite pas avec `raid`.
 L'attaque part `at_minutes` après le début de la mission, ou après le départ du convoi visé, puis toutes les `every_minutes` si c'est donné.
-`players_only` (vrai par défaut) la retient tant qu'aucun joueur n'est sur le serveur.
-Une attaque s'arrête quand chaque objectif qui porte sur sa cible est réglé, atteint ou manqué : un site défendu n'est plus harcelé, et l'ennemi ne paie plus pour rien. Un `spare` encore intact et un `capture` sans `hold_minutes` ne sont jamais réglés. Une cible qu'aucun objectif ne vise est attaquée jusqu'au bout. `stop_when_settled: false` fait continuer l'attaque.
-Une frappe sur un convoi ou une zone interdite cherche dans un rayon de `directed.strike_radius` (10 km) autour du point visé, ou dans le rayon de la zone.
+`players_only` (vrai par défaut) la retient tant qu'aucun joueur du camp des joueurs n'est sur le serveur.
+Une attaque s'arrête quand chaque objectif qui porte sur sa cible est réglé, atteint ou manqué : un site défendu n'est plus harcelé, et l'ennemi ne paie plus pour rien.
+Un `spare` encore intact et un `capture` sans `hold_minutes` ne sont jamais réglés.
+Une cible qu'aucun objectif ne vise est attaquée jusqu'au bout.
+`stop_when_settled: false` fait continuer l'attaque.
+Une frappe sur un convoi humanitaire cherche dans un rayon de `directed.strike_radius` (10 km) autour du convoi.
+Une frappe sur une zone interdite cherche dans la zone : son `radius_km`, ou pour un polygone la distance de son centre au coin le plus éloigné.
 
 Ces attaques obéissent à la même règle que toutes les sorties automatiques de l'IA : elles ne vident pas les stocks.
 Chacune est payée sur le stock du camp, et refusée si elle ferait passer le stock sous sa réserve (`resources.reserve`).
-Elles ne dépensent pas plus de `resources.auto_share` % (25 %) du stock du camp par heure.
-Deux attaques perdues de suite contre une cible la font laisser de côté pendant `route_failure_seconds` (une heure).
+En une heure, elles ne dépensent pas plus de `resources.auto_share` % (25 %) de ce que le camp a eu à dépenser : son stock, plus ce qu'il a déjà dépensé et ce qu'il produit dans l'heure.
+Ce plafond se compte à part pour le stock sol et pour le stock air.
+Après deux sorties perdues de suite contre une cible, l'IA la laisse de côté pendant `route_failure_seconds` (une heure).
+Chaque moyen d'une attaque est une sortie : une attaque `by: [convoy, strike]` dont les deux moyens sont perdus suffit.
+Une sortie est perdue quand le convoi n'a plus de survivant, quand le vol perd un avion sans rien abattre, ou quand le raid est abattu.
 Une attaque ne repart pas tant que la précédente est en route.
 Une attaque sur une zone que le camp attaquant tient déjà ne part pas.
 Deux attaques déclarées sur la même cible ne partent jamais ensemble : la seconde attend que la sortie de la première soit finie.
@@ -1306,7 +1317,8 @@ Le chargement est perdu avec l'appareil, et avec le serveur : il n'est pas sauve
 
 Toutes les `bombers.seconds` (3 600 s), l'ennemi envoie un **raid combiné** sur la zone des joueurs qui a le plus à frapper : une usine ou un dépôt qui a encore un bâtiment debout d'abord (celui qui en a le plus), sinon la zone qui a le plus d'unités, parmi celles qu'un de ses aérodromes peut atteindre.
 Un site civil (`kind: civilian`) n'est jamais la cible de ce raid ; une [attaque dirigée](#directed) peut le viser exprès.
-Un raid qui ne peut pas partir à son heure, faute de stock air au-dessus de la réserve, est réexaminé `bombers.retry_seconds` (300 s) plus tard, et non une heure plus tard : le stock touche son plafond entre deux CAP, rarement pile à l'heure du raid. Le prix et la réserve ne changent pas, et un seul raid est en vol à la fois.
+Un raid qui ne peut pas partir à son heure, faute de stock air au-dessus de la réserve, est réexaminé `bombers.retry_seconds` (300 s) plus tard, et non une heure plus tard : le stock touche son plafond entre deux CAP, rarement pile à l'heure du raid.
+Le prix et la réserve ne changent pas, et un seul raid est en vol à la fois.
 Tout **décolle de la piste** de l'aérodrome ennemi le plus proche de la cible qui en est au moins à `bombers.min_distance` (80 km), pour laisser aux joueurs le temps d'intercepter, comme tous les avions de la campagne.
 Le bombardier apparaît le premier, les autres vols 30 s l'un après l'autre (escorte, SEAD, BARCAP) ; DCS fait attendre chacun que la piste soit libre : le 08/12/2026, un B-1B a décollé 106 s après son apparition, et chaque vol suivant environ 65 s après le précédent.
 Depuis un parking, ils roulaient plusieurs minutes avant de décoller.
@@ -1581,9 +1593,8 @@ Les plafonds sont prudents par défaut ; ils se règleront d'après ce que tienn
 
 Ces points sont écrits et testés hors de DCS, pas encore mesurés en jeu :
 
-- un convoi humanitaire sous le drapeau des casques bleus de l'ONU (`UN Peacekeepers`, pays 82), quand la mission met ce pays dans la coalition des joueurs ;
+- un convoi humanitaire sous le drapeau des casques bleus de l'ONU (`UN_PEACEKEEPERS`, pays 82), quand la mission met ce pays dans la coalition des joueurs ;
 - la destruction d'un static d'un groupe déclaré (avions au sol, navires), reconnue par son nom ;
-
 - un hélicoptère IA qui se pose dans une zone (les pièges connus de DCS sur un poser scripté sont dans [les pièges du runtime DCS](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/docs/agents/dcs-runtime-traps.md)) ;
 - les frappes CAS et SEAD et leur retour ;
 - l'équipe espion qui marche jusqu'à sa zone ;

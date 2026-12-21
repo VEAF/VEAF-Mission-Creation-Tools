@@ -209,7 +209,10 @@ its *Import MIZ Config* button installs that file. What follows from it:
 Foothold's era is driven by the `Era` global, which accepts four values — `"Modern"`,
 `"Coldwar"`, `"Gulfwar"` (the Cold-War era's name on the Iraq map) and `"Vietnam"`. It is a
 pure **config difference**, so we emit several `.miz` in a single build via
-[`build_variants:`](../MISSION_YAML_REFERENCE.en.md):
+[`build_variants:`](../MISSION_YAML_REFERENCE.en.md).
+
+The `mission.yaml` written by `convert other` already has a `mission:` block, with the adopted `.miz` name.
+Change its `name` and add the rest next to it: do not write a second `mission:` block.
 
 ```yaml
 mission:
@@ -257,8 +260,8 @@ Set-Location <mission-folder>
 
 Run the build **from the mission folder**: the first argument of `mission build` is the mission's name, not its folder.
 With no argument, the name comes from `mission.name` in `mission.yaml`.
-The `mission.yaml` written by `convert other` puts the adopted `.miz` name there; step 2c replaces it: edit that `mission:` block, do not add a second one.
-Without it, the files are named `<.miz name>_<date>_MODERN.miz` and `<.miz name>_<date>_COLD_WAR.miz`.
+The `mission.yaml` written by `convert other` puts the adopted `.miz` name there, which step 2c replaces.
+Without step 2c, the files are named `<.miz name>_<date>_MODERN.miz` and `<.miz name>_<date>_COLD_WAR.miz`.
 If `veaf-tools.exe` is not in that folder, call it by its full path: `& "C:\path\to\veaf-tools.exe" mission build`.
 
 A single build produces **two** `.miz`: `…_MODERN.miz` and `…_COLD_WAR.miz`. Each

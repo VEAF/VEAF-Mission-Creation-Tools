@@ -377,6 +377,10 @@ Removing is open to everyone, with no level: a pilot can always remove what he m
 _teleport, name Viper Flight
 ```
 
+A group with a player in it is not teleported: the script refuses and says so ("a player is in it").
+A teleport rebuilds the group under the same name, and what DCS then does to a player was never measured.
+AI groups teleport as before.
+
 ---
 
 ## Vehicles start warm {#warm-start}

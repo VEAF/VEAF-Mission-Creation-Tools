@@ -288,6 +288,10 @@ veaf.i18nCatalog = {
     fr = "Impossible de téléporter le groupe : %s",
     en = "Cannot teleport group : %s",
   },
+  ["spawn.cannot_teleport_player"] = {
+    fr = "Impossible de téléporter le groupe %s : un joueur est à bord",
+    en = "Cannot teleport group %s: a player is in it",
+  },
   ["spawn.spawned_infantry"] = {
     fr = "Groupe d'infanterie dynamique créé %s",
     en = "Spawned dynamic infantry group %s",

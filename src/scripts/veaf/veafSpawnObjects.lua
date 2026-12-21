@@ -323,9 +323,35 @@ function veafSpawn.destroy(spawnSpot, radius, unitName)
   end
 end
 
+--- The name of a player in the group, or nil when every unit is flown by the AI.
+local function playerInGroup(name)
+  local group = Group.getByName(name)
+  if not group then
+    return nil
+  end
+  for _, unit in pairs(group:getUnits() or {}) do
+    local playerName = unit.getPlayerName and unit:getPlayerName()
+    if playerName then
+      return playerName
+    end
+  end
+  return nil
+end
+
 --- teleport group
+--- A group with a player in it is refused: the teleport rebuilds the group under the same name, and
+--- what DCS does to a player in a replaced group was never measured. Nobody needs to teleport a player,
+--- and the refusal removes the risk of kicking one out or crashing DCS (David, 2026-12-21).
 function veafSpawn.teleport(spawnSpot, name, silent)
   veaf.loggers.get(veafSpawn.Id):debug("teleport(name = " .. name .. ")")
+  local playerName = playerInGroup(name)
+  if playerName then
+    veaf.loggers.get(veafSpawn.Id):warn(string.format("teleport of [%s] refused: player [%s] is in it", name, playerName))
+    if not silent then
+      trigger.action.outText(veaf.t("spawn.cannot_teleport_player", name), 5)
+    end
+    return
+  end
   local grp = VeafGroupSpawn:new():forGroup(name):at(spawnSpot):teleport()
   if not silent then
     if grp then

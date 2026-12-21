@@ -2887,6 +2887,7 @@ veafSpawn.destroy(pos, 0, "Tank-1")
 ##### `veafSpawn.teleport(spawnSpot, name, silent)`
 
 Téléporte un groupe à une position.
+Refuse un groupe où se trouve un joueur, et l'affiche sauf si `silent`.
 
 **Paramètres :**
 

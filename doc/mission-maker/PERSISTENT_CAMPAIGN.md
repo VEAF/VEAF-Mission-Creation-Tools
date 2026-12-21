@@ -149,7 +149,7 @@ Ce que la campagne doit tenir se déclare dans `campaign.yaml`, en zone avec sa 
 
 - une zone posée par coordonnées à moins de 4 km d'un aérodrome, sans `kind:` : posez-la sur l'aérodrome (`at: { airfield: … }`), sinon DCS et la campagne prennent chacun leur objet ;
 - aucun AWACS ni ravitailleur dans `dynamic.support.assets`, pas de `dynamic.economy.tanker`, ou l'un d'eux qui n'est aucun groupe de la mission template : les joueurs volent sans, et la boutique n'a pas de ravitailleur ;
-- aucun ravitailleur à perche (KC-135, KC-10A) ou aucun à panier (KC-135MPRS, KC-130, KC-130J, S-3B, IL-78M, KC-10A) parmi `dynamic.support.assets` : les F-16 et F-15 (et l'A-10 quand le template désactive `mission.probe_refueling_adapter`), ou les F/A-18 et AV-8B, ne peuvent pas ravitailler ;
+- aucun ravitailleur à boom (KC-135, KC-10A) ou aucun à panier (KC-135MPRS, KC-130, KC-130J, S-3B, IL-78M, KC-10A) parmi `dynamic.support.assets` : les F-16 et F-15 (et l'A-10 quand le template désactive `mission.probe_refueling_adapter`, la perche (probe) de l'A-10C II), ou les F/A-18 et AV-8B, ne peuvent pas ravitailler ;
 - un canal du `src/presets.yaml` du template nommé d'après un aérodrome d'un autre théâtre : écrivez le plan de fréquences de la campagne pour son théâtre ;
 - un AWACS ou un ravitailleur dont l'indicatif n'est pas celui que dit son nom (« AWACS Magic » qui répond « Overlord 1-1 ») : donnez-lui le bon indicatif dans le Mission Editor ;
 - plus de [SAM longue ou moyenne portée](#long-range-sams) que permis, ou trop proches, est une erreur.

@@ -149,7 +149,7 @@ What the campaign must hold is declared in `campaign.yaml`, as a zone with its g
 
 - a zone at coordinates within 4 km of an airfield, with no `kind:`: put it on the airfield (`at: { airfield: … }`), or DCS and the campaign each capture their own object;
 - no AWACS nor tanker in `dynamic.support.assets`, no `dynamic.economy.tanker`, or one of them that is no group of the template mission: the players fly without, and the shop has no tanker;
-- no boom tanker (KC-135, KC-10A) or no basket tanker (KC-135MPRS, KC-130, KC-130J, S-3B, IL-78M, KC-10A) among `dynamic.support.assets`: the F-16 and F-15 (and the A-10 when the template switches `mission.probe_refueling_adapter` off), or the F/A-18 and the AV-8B, cannot refuel;
+- no boom tanker (KC-135, KC-10A) or no basket tanker (KC-135MPRS, KC-130, KC-130J, S-3B, IL-78M, KC-10A) among `dynamic.support.assets`: the F-16 and F-15 (and the A-10 when the template switches `mission.probe_refueling_adapter` off, the A-10C II's probe), or the F/A-18 and the AV-8B, cannot refuel;
 - a channel of the template's `src/presets.yaml` named after an airfield of another theatre: write the campaign's frequency plan for its theatre;
 - an AWACS or a tanker whose callsign is not the one its name says (« AWACS Magic » answering as « Overlord 1-1 »): set the right callsign in the Mission Editor;
 - more [long- or medium-range SAMs](#long-range-sams) than allowed, or too close, is an error.

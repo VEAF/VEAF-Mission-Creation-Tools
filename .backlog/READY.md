@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS](FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS/PRD.md) · ⬜
+
+A zone's `display_name` shows in the dossier but never in the game, and a persistent campaign's dossier drops the `intent`, `objectives` and `concept` sections of `briefing.yaml` without a word. Found rebuilding « Le Rameau d'Olivier »; asked by David (2026-12-21).
+
 ### [FIX-CAMPAIGN-NEXT-BRIEFING-REFRESH](FIX-CAMPAIGN-NEXT-BRIEFING-REFRESH/PRD.md) · ⬜
 
 `campaign next` on an existing mission folder never rewrites the DCS briefing, so a change to `briefing.yaml` or to the campaign name stays out of the mission; it will warn when the briefing is stale and offer `--refresh-briefing`. Found while renaming the Israel campaign; asked by David (2026-12-21).

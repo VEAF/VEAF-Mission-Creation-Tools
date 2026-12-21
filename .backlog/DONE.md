@@ -10,6 +10,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 Four defects the simulator found on the Israel campaign, fixed in one PR (#1546): an automatic raid never targets a civilian site; an unpaid raid is looked at again after `bombers.retry_seconds`; a failed objective is counted failed and the persistent campaign goes on (David's choice (b), 2026-12-20); a directed attack stops once its target's objectives are settled. The Israel campaign file switches its red bombers back on once merged.
 
+### [FIX-DOC-REVIEW-6-44-LUA](FIX-DOC-REVIEW-6-44-LUA/PRD.md) · ✅
+
+`side` in an alias that fixes a country, nine Lua bugs found while reviewing `LUA_API_REFERENCE`, and `_teleport` refusing a group with a player in it (guard without DCS test, David 2026-12-21).
+
 ### [FIX-MCP-PROMPT-NAMES](FIX-MCP-PROMPT-NAMES/PRD.md) · ✅
 
 The MCP prompts « Campagne persistante » and « Mission dynamique » are renamed « Campagne multi-missions » and « Campagne persistante », as the doc names them; their names (`campagne_persistante`, `mission_dynamique`) stay, so a client that kept one gets the same prompt.

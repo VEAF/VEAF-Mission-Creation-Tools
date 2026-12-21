@@ -377,6 +377,10 @@ Le retrait est ouvert à tous, sans niveau : un pilote retire toujours ce qu'il 
 _teleport, name Viper Flight
 ```
 
+Un groupe où se trouve un joueur n'est pas téléporté : le script refuse et l'affiche (« un joueur est à bord »).
+La téléportation recrée le groupe sous le même nom, et ce que DCS fait alors d'un joueur n'a jamais été mesuré.
+Les groupes de l'IA se téléportent comme avant.
+
 ---
 
 ## Véhicules chauds à l'apparition {#warm-start}

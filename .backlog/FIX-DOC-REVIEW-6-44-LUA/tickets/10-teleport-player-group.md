@@ -1,10 +1,14 @@
 # 10 — Teleporting a piloted group
 
-Status: 🧑 waiting-human
+Status: ✅ done
 Type: fix
 Repository: `VEAF/VEAF-Mission-Creation-Tools`
 
 - Nothing prevents teleporting a group with a player in it; confirm in game what DCS does (with a deadline, see the DCS test rule), then refuse it if it breaks the player.
+
+## Decision (2026-12-21)
+
+Guard without DCS test, David 2026-12-21: nobody needs to teleport a player in a mission, and the guard removes the risk of kicking a player out or crashing DCS. `veafSpawn.teleport` — where the `_teleport` marker lands — refuses a group with a unit whose `getPlayerName()` is not nil and says so (`spawn.cannot_teleport_player`), unless `silent`. AI groups are unchanged. The test below is no longer needed.
 
 ## State (2026-12-20)
 

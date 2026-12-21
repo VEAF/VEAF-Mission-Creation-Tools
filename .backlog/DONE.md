@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-CAMPAIGN-VALIDATE-BOOM-WARNING](FIX-CAMPAIGN-VALIDATE-BOOM-WARNING/PRD.md) · ✅
+
+`campaign validate` no longer warns `no_boom_tanker` for A-10C II, which the build fits with the probe adapter; the `strike_radius` comment in `veafCampaign.lua` says what the code does. Found by the 6.45.0 doc review (#1548); asked by David (2026-12-21).
+
 ### [FIX-CAMPAIGN-RADIO-REAR-BASES](FIX-CAMPAIGN-RADIO-REAR-BASES/PRD.md) · ✅
 
 `campaign next` gives the players' rear bases outside the zones a VHF channel after the zones' airfields (Akrotiri in the Israel campaign, checked on a copy: the same file as the hand edit), drops the last VEAF flights of a full radio and names them. `add_air_group` reads a callsign family after a role word (« AWACS Magic » is `Magic11`, no longer `Overlord11`), and `campaign validate` warns on a support callsign that is not the family its name says; the Oronte template still carries `Overlord11` until it is fixed and redeployed.

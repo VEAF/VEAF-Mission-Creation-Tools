@@ -4,10 +4,6 @@
 
 Lots written up and ready to take.
 
-### [FIX-CAMPAIGN-VALIDATE-BOOM-WARNING](FIX-CAMPAIGN-VALIDATE-BOOM-WARNING/PRD.md) · ⬜
-
-`campaign validate` no longer warns `no_boom_tanker` for A-10C II, which the build fits with the probe adapter; the `strike_radius` comment in `veafCampaign.lua` says what the code does. Found by the 6.45.0 doc review (#1548); asked by David (2026-12-21).
-
 ### [FIX-COMBATZONE-BUILDING-COMPLETION](FIX-COMBATZONE-BUILDING-COMPLETION/PRD.md) · ⬜
 
 A combat zone whose six buildings are destroyed according to DCS never announced its end, nor did its operation. First a measurement in DCS of what a destroyed building answers (R66 of `DCS-SESSION-TODO.md`, no pilot needed), then the fix. Reported by Paluche and David on Privé 1 (2026-12-17).

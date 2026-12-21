@@ -130,7 +130,7 @@ Weather, date and time are **not** fixed: the server sets them (with RealWeather
 
 - a zone placed by coordinates less than 4 km from an airfield, with no `kind`;
 - no AWACS or tanker in `dynamic.support.assets`, or a name that is no group of the template;
-- no boom tanker, or no basket tanker: F-16s and A-10s, or F/A-18s and AV-8Bs, could not refuel;
+- no boom tanker, or no basket tanker: F-16s and F-15s (A-10s too when the template switches the probe adapter off), or F/A-18s and AV-8Bs, could not refuel;
 - a template radio channel named after an airfield of another theatre;
 - more long- or medium-range SAMs than allowed, or too close together: this is an error.
 

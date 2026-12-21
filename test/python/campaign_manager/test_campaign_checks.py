@@ -103,6 +103,25 @@ class TestTheTwoTankers:
         types = {"AWACS Magic": "E-3A", "Tanker Texaco": "KC-135", "Tanker Arco": "KC135MPRS"}
         assert self._warnings(tmp_path, monkeypatch, types) == []
 
+    def test_a_basket_alone_does_not_name_the_a10_while_the_build_ticks_the_adapter(
+        self, tmp_path: Path, monkeypatch: Any
+    ) -> None:
+        # 2026-12-21: the A-10C II carries the probe adapter by default, so a basket tanker serves it
+        types = {"AWACS Magic": "E-3A", "Tanker Arco": "KC135MPRS"}
+        assert self._warnings(tmp_path, monkeypatch, types) == [t("campaign.issue.no_boom_tanker")]
+        assert "A-10" not in t("campaign.issue.no_boom_tanker")
+
+    def test_a_basket_alone_names_the_a10_when_the_adapter_is_switched_off(
+        self, tmp_path: Path, monkeypatch: Any
+    ) -> None:
+        (tmp_path / "template").mkdir(parents=True)
+        (tmp_path / "template" / "mission.yaml").write_text(
+            "mission:\n  probe_refueling_adapter: false\n", encoding="utf-8"
+        )
+        types = {"AWACS Magic": "E-3A", "Tanker Arco": "KC135MPRS"}
+        assert self._warnings(tmp_path, monkeypatch, types) == [t("campaign.issue.no_boom_tanker_no_adapter")]
+        assert "A-10" in t("campaign.issue.no_boom_tanker_no_adapter")
+
 
 class TestTheSupportCallsigns:
     """The Oronte campaign's « AWACS Magic » answered as « Overlord 1-1 » (2026-12-21)."""

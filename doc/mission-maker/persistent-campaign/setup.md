@@ -130,7 +130,7 @@ La météo, la date et l'heure ne sont **pas** fixées : le serveur les règle (
 
 - une zone posée par coordonnées à moins de 4 km d'un aérodrome, sans `kind` ;
 - aucun AWACS ni ravitailleur dans `dynamic.support.assets`, ou un nom qui n'est aucun groupe du template ;
-- aucun ravitailleur à perche, ou aucun à panier : les F-16 et A-10, ou les F/A-18 et AV-8B, ne pourraient pas ravitailler ;
+- aucun ravitailleur à boom, ou aucun à panier : les F-16 et F-15 (et les A-10 quand le template désactive l'adaptateur de perche (probe)), ou les F/A-18 et AV-8B, ne pourraient pas ravitailler ;
 - un canal radio du template nommé d'après un aérodrome d'un autre théâtre ;
 - plus de SAM longue ou moyenne portée que permis, ou trop proches : c'est une erreur.
 

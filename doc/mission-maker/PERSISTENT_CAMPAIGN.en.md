@@ -151,6 +151,7 @@ What the campaign must hold is declared in `campaign.yaml`, as a zone with its g
 - no AWACS nor tanker in `dynamic.support.assets`, no `dynamic.economy.tanker`, or one of them that is no group of the template mission: the players fly without, and the shop has no tanker;
 - no boom tanker (KC-135, KC-10A) or no basket tanker (KC-135MPRS, KC-130, KC-130J, S-3B, IL-78M, KC-10A) among `dynamic.support.assets`: the F-16 and the A-10, or the F/A-18 and the AV-8B, cannot refuel;
 - a channel of the template's `src/presets.yaml` named after an airfield of another theatre: write the campaign's frequency plan for its theatre;
+- an AWACS or a tanker whose callsign is not the one its name says (« AWACS Magic » answering as « Overlord 1-1 »): set the right callsign in the Mission Editor;
 - more [long- or medium-range SAMs](#long-range-sams) than allowed, or too close, is an error.
 
 ### A waypoint per zone {#waypoints}
@@ -167,11 +168,12 @@ When it creates the mission folder, `campaign next` writes the players' radio pl
 
 | Radio | Channels |
 |---|---|
-| VHF, the airfields' radio | 1 **Home Base**, which each pilot sets to the field taken off from; then the players' side's airfields, with the frequencies DCS gives them on this theatre; then the VEAF flights, on their VHF frequency: a flight tuned to a tanker's UHF still talks on the VHF |
+| VHF, the airfields' radio | 1 **Home Base**, which each pilot sets to the field taken off from; then the players' side's airfields, with the frequencies DCS gives them on this theatre; then its rear bases, the airfields the template gives it outside the campaign's zones; then the VEAF flights, on their VHF frequency: a flight tuned to a tanker's UHF still talks on the VHF |
 | UHF | the AWACS, then the tankers of `dynamic.support.assets` and `economy.tanker`, on their group's frequency, each named with how it refuels ("Tanker Texaco (boom)", "Tanker Arco (basket)"); **Air-Sol**, the common air-to-ground frequency (305.0); then the VEAF flights, Archer first |
 
 A channel needs a frequency for the build to keep it on the radio and the kneeboard: Home Base carries a placeholder no airfield of DCS uses (VHF 118.025, UHF 230.025), which the pilot overwrites.
 The AWACS and the tankers must therefore be in the template before the first `campaign next`.
+A radio holds 20 channels: when a list is longer, its last VEAF flights give way, never an airfield nor a support aircraft, and `campaign next` names each channel left out.
 On a server run by DCSServerBot, the mission also sends these named channels to the VEAF website's radio: see [On the VEAF website](concepts/radio-presets.en.md#website).
 
 ### The theatre dossier and the kneeboard {#theatre-dossier}

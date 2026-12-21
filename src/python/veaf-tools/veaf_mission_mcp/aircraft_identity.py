@@ -162,9 +162,7 @@ def assign_identities(content: dict[str, Any], group: dict[str, Any], *, country
 
     families = _TASK_FAMILIES.get(task, _COMMON_FAMILIES)
     taken = _taken_flights(existing, families)
-    asked = _callsign_in_name(str(group.get("name", "")), families) or _family_word_in_name(
-        str(group.get("name", "")), families, taken
-    )
+    asked = _asked_in_name(str(group.get("name", "")), families, taken)
     note: str | None = None
     if asked is not None and asked[1] not in taken[families[asked[0] - 1]]:
         family_index, flight = asked
@@ -195,6 +193,21 @@ def assign_identities(content: dict[str, Any], group: dict[str, Any], *, country
             digit = position % _MAX_DIGIT + 1
             unit["callsign"] = {1: family_index, 2: unit_flight, 3: digit, "name": f"{word}{unit_flight}{digit}"}
     return note
+
+
+def callsign_family_in_name(name: str, task: str) -> str | None:
+    """The callsign family a group's name asks for, as `assign_identities` reads it: ``AWACS Magic`` -> ``Magic``.
+
+    Args:
+        name: The group's name.
+        task: The group's task, which selects the family words.
+
+    Returns:
+        The family word, or ``None`` when no word of the name is a family of the task.
+    """
+    families = _TASK_FAMILIES.get(canonical_task(task)[0], _COMMON_FAMILIES)
+    asked = _asked_in_name(name, families, {family: set() for family in families})
+    return families[asked[0] - 1] if asked is not None else None
 
 
 def recovery_tanker_callsign(content: dict[str, Any], asked: str | None = None) -> dict[Any, Any]:
@@ -279,6 +292,29 @@ def _callsign_in_name(name: str, families: tuple[str, ...]) -> tuple[int, int] |
     if match.group(1).lower() not in lowered:
         return None
     return lowered.index(match.group(1).lower()) + 1, int(match.group(2))
+
+
+def _asked_in_name(name: str, families: tuple[str, ...], taken: dict[str, set[int]]) -> tuple[int, int] | None:
+    """Read the callsign a group's name asks for, from its first word that is a family of the task.
+
+    A role word may come first: the campaign's « AWACS Magic » became ``Overlord11``, only the name's first word
+    being read (FIX-CAMPAIGN-RADIO-REAR-BASES, 2026-12-21).
+
+    Args:
+        name: The group's name.
+        families: The family words of the group's task, index 1 first.
+        taken: Family word -> the flights of it already used in the mission.
+
+    Returns:
+        ``(family index, flight)`` from the first word that reads as a callsign (`_callsign_in_name`, then
+        `_family_word_in_name`), else ``None``.
+    """
+    for word in re.finditer(r"[A-Za-z]+", name):
+        rest = name[word.start() :]
+        asked = _callsign_in_name(rest, families) or _family_word_in_name(rest, families, taken)
+        if asked is not None:
+            return asked
+    return None
 
 
 def _family_word_in_name(name: str, families: tuple[str, ...], taken: dict[str, set[int]]) -> tuple[int, int] | None:

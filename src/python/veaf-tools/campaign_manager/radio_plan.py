@@ -5,17 +5,23 @@ kneeboards of a Syria campaign, carriers that were not there, no AWACS. David's 
 
 - **VHF** (the airfields' radio in the VEAF convention): channel 1 "Home Base", which each pilot sets to the field
   he took off from, then the players' side's airfields, with the frequencies DCS gives them on this theatre, then
-  the VEAF flights (so a flight on a tanker's UHF still talks on the VHF);
+  the side's rear bases outside the campaign's zones (FIX-CAMPAIGN-RADIO-REAR-BASES), then the VEAF flights (so a
+  flight on a tanker's UHF still talks on the VHF);
 - **UHF**: the AWACS and the tankers, one common air-to-ground frequency ("Air-Sol"), then the VEAF flights.
 
 The build needs a frequency on every channel — a channel with none is dropped and leaves the kneeboard — so Home
 Base carries a placeholder no airfield of DCS uses (VHF 118.025, UHF 230.025, checked against
 ``airfield-frequencies.yaml``): the kneeboard reads "Home Base", the pilot overwrites it.
+
+A radio holds 20 presets. When a list is longer, its last channels give way: the VEAF flights, which come after the
+airfields and the support; `campaign next` names each channel it dropped.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +46,9 @@ AIR_TO_GROUND = {"title": "Air-Sol", "freqs": {"uhf": 305.0}}
 
 #: How many presets a radio of the plan fills.
 CHANNELS = 20
+
+#: The radio each channel list of the plan feeds, as `campaign next` names it.
+RADIOS = {"primary_1": "UHF", "primary_2": "VHF"}
 
 #: The VEAF flights, in the shipped plan's order, when the plan has no `flights` collection.
 FLIGHTS = ("Archer", "Arctic", "Ninja", "Pinder", "Bengal", "Blade")
@@ -101,21 +110,27 @@ def _support_channels(campaign: CampaignDefinition, mission_folder: Path) -> dic
     return channels
 
 
-def campaign_radio_plan(
-    campaign: CampaignDefinition, presets: dict[str, Any], support: dict[str, dict[str, Any]]
+def full_radio_plan(
+    campaign: CampaignDefinition,
+    presets: dict[str, Any],
+    support: dict[str, dict[str, Any]],
+    rear_bases: Sequence[str] = (),
 ) -> dict[str, list[str]]:
-    """The two channel lists of the players' side.
+    """The two channel lists of the players' side, before they are cut to the radio's presets.
 
     Args:
         campaign: The validated campaign.
         presets: The parsed plan, for its airfield collections and its flights.
         support: The support channels, alias -> definition.
+        rear_bases: The side's airfields outside the campaign's zones, by their DCS name.
 
     Returns:
-        ``{"primary_1": UHF aliases, "primary_2": VHF aliases}``.
+        ``{"primary_1": UHF aliases, "primary_2": VHF aliases}``, longer than `CHANNELS` when the plan has more.
     """
     side = campaign.player_side
     airfields = [zone.location.airfield for zone in campaign.zones if zone.side == side and zone.location.airfield]
+    # a rear base the template gives the side (Akrotiri in the Israel campaign) is an airfield pilots take off from
+    airfields += [name for name in rear_bases if name not in airfields]
     flight_channels = (presets.get("channels_collection") or {}).get("flights") or {}
     collection = [str(alias) for alias in flight_channels]
     # the shipped plan's flights first, in its order, then the collection's others
@@ -133,9 +148,40 @@ def campaign_radio_plan(
         if frequency is not None and float(frequency) not in taken:
             vhf_flights.append(flight)
             taken.add(float(frequency))
-    vhf = ["Home-Base", *airfield_aliases, *vhf_flights][:CHANNELS]
-    uhf = [*support, "Air-Sol", *flights][:CHANNELS]
+    vhf = ["Home-Base", *airfield_aliases, *vhf_flights]
+    uhf = [*support, "Air-Sol", *flights]
     return {"primary_1": uhf, "primary_2": vhf}
+
+
+def campaign_radio_plan(
+    campaign: CampaignDefinition,
+    presets: dict[str, Any],
+    support: dict[str, dict[str, Any]],
+    rear_bases: Sequence[str] = (),
+) -> dict[str, list[str]]:
+    """The two channel lists of the players' side, each cut to the radio's `CHANNELS` presets.
+
+    Args:
+        campaign: The validated campaign.
+        presets: The parsed plan, for its airfield collections and its flights.
+        support: The support channels, alias -> definition.
+        rear_bases: The side's airfields outside the campaign's zones, by their DCS name.
+
+    Returns:
+        ``{"primary_1": UHF aliases, "primary_2": VHF aliases}``.
+    """
+    full = full_radio_plan(campaign, presets, support, rear_bases)
+    return {radio: entries[:CHANNELS] for radio, entries in full.items()}
+
+
+@dataclass
+class RadioPlanWrite:
+    """What `write_campaign_radio_plan` did."""
+
+    written: bool
+    """Whether the file was written; ``False`` for a multi-mission campaign, a folder with no plan, or no change."""
+    dropped: dict[str, list[str]] = field(default_factory=dict)
+    """The channels a full list had no preset for, by radio (``"UHF"``, ``"VHF"``); only the radios that lost some."""
 
 
 def _indent(line: str) -> int:
@@ -260,24 +306,29 @@ def complete_campaign_kinds(campaign: CampaignDefinition, mission_folder: Path) 
     return True
 
 
-def write_campaign_radio_plan(campaign: CampaignDefinition, mission_folder: Path) -> bool:
+def write_campaign_radio_plan(
+    campaign: CampaignDefinition, mission_folder: Path, rear_bases: Sequence[str] = ()
+) -> RadioPlanWrite:
     """Write a persistent campaign's radio plan into the mission folder's `src/presets.yaml`.
 
     Args:
         campaign: The validated campaign.
         mission_folder: The mission folder.
+        rear_bases: The side's airfields outside the campaign's zones, by their DCS name.
 
     Returns:
-        Whether the file was written; ``False`` for a multi-mission campaign or a folder with no plan.
+        Whether the file was written, and the channels the radios had no preset for.
     """
     path = mission_folder / PRESETS_FILE
     if campaign.mode != "persistent" or not path.is_file():
-        return False
+        return RadioPlanWrite(written=False)
     with open(path, encoding="utf-8", newline="") as handle:
         text = handle.read()
     presets = yaml.safe_load(text) or {}
     support = _support_channels(campaign, mission_folder)
-    lists = campaign_radio_plan(campaign, presets, support)
+    full = full_radio_plan(campaign, presets, support, rear_bases)
+    lists = {radio: entries[:CHANNELS] for radio, entries in full.items()}
+    dropped = {RADIOS[radio]: entries[CHANNELS:] for radio, entries in full.items() if len(entries) > CHANNELS}
     newline = "\r\n" if "\r\n" in text else "\n"
     lines = text.split(newline)
     support_kind = {alias: {**definition, "kind": "support"} for alias, definition in support.items()}
@@ -286,7 +337,7 @@ def write_campaign_radio_plan(campaign: CampaignDefinition, mission_folder: Path
         lines = _replace_list(lines, campaign.player_side, radio, entries)
     updated = newline.join(lines)
     if updated == text:
-        return False
+        return RadioPlanWrite(written=False, dropped=dropped)
     with open(path, "w", encoding="utf-8", newline="") as handle:
         handle.write(updated)
-    return True
+    return RadioPlanWrite(written=True, dropped=dropped)

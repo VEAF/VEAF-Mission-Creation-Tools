@@ -108,6 +108,54 @@ def persistent_support(campaign: CampaignDefinition, campaign_folder: Path) -> l
     return issues
 
 
+def _group_callsigns(template: Path) -> dict[str, tuple[str, str]] | None:
+    """The template mission's air groups, name -> (task, first unit's callsign name), or None when unreadable."""
+    try:
+        from mission_tools.miz_tools import read_mission_folder
+
+        mission = read_mission_folder(template)
+    except Exception:  # noqa: BLE001 — any reason the template cannot be read only skips the check
+        return None
+    callsigns = {}
+    for group in mission.iter_groups():
+        units = group.group_dcs.get("units") or {}
+        first = next(iter(units.values() if isinstance(units, dict) else units), None)
+        callsign = first.get("callsign") if isinstance(first, dict) else None
+        if group.name and isinstance(callsign, dict) and callsign.get("name"):
+            callsigns[str(group.name)] = (str(group.group_dcs.get("task", "")), str(callsign["name"]))
+    return callsigns
+
+
+def support_callsigns(campaign: CampaignDefinition, campaign_folder: Path) -> list[ValidationIssue]:
+    """Warn about a support aircraft whose callsign is not the family its name says (« AWACS Magic » as Overlord11).
+
+    Args:
+        campaign: The validated campaign.
+        campaign_folder: The campaign folder, for its template mission.
+
+    Returns:
+        One warning per support group concerned; none for a multi-mission campaign or an unreadable template.
+    """
+    from veaf_mission_mcp.aircraft_identity import callsign_family_in_name
+
+    if campaign.mode != "persistent":
+        return []
+    dynamic = campaign.dynamic or {}
+    names = [str(name) for name in ((dynamic.get("support") or {}).get("assets") or [])]
+    names += [name for name in campaign.shop_tankers() if name not in names]
+    template = campaign_folder / campaign.mission_template
+    callsigns = _group_callsigns(template) if names and (template / "src" / "mission").exists() else None
+    issues = []
+    for name in names:
+        if callsigns is None or name not in callsigns:
+            continue
+        task, callsign = callsigns[name]
+        family = callsign_family_in_name(name, task)
+        if family is not None and not callsign.lower().startswith(family.lower()):
+            issues.append(_warning("support_callsign", name=name, callsign=callsign, family=family))
+    return issues
+
+
 def template_presets(campaign: CampaignDefinition, campaign_folder: Path) -> list[ValidationIssue]:
     """Warn about the template's radio plan naming airfields of another theatre.
 
@@ -147,5 +195,6 @@ def campaign_warnings(campaign: CampaignDefinition, campaign_folder: Path) -> li
     return [
         *zones_beside_airfields(campaign),
         *persistent_support(campaign, campaign_folder),
+        *support_callsigns(campaign, campaign_folder),
         *template_presets(campaign, campaign_folder),
     ]

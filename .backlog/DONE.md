@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-CAMPAIGN-RADIO-REAR-BASES](FIX-CAMPAIGN-RADIO-REAR-BASES/PRD.md) · ✅
+
+`campaign next` gives the players' rear bases outside the zones a VHF channel after the zones' airfields (Akrotiri in the Israel campaign, checked on a copy: the same file as the hand edit), drops the last VEAF flights of a full radio and names them. `add_air_group` reads a callsign family after a role word (« AWACS Magic » is `Magic11`, no longer `Overlord11`), and `campaign validate` warns on a support callsign that is not the family its name says; the Oronte template still carries `Overlord11` until it is fixed and redeployed.
+
 ### [FIX-CAMPAIGN-DIRECTED-FOLLOWUPS](FIX-CAMPAIGN-DIRECTED-FOLLOWUPS/PRD.md) · ✅
 
 Four defects the simulator found on the Israel campaign, fixed in one PR (#1546): an automatic raid never targets a civilian site; an unpaid raid is looked at again after `bombers.retry_seconds`; a failed objective is counted failed and the persistent campaign goes on (David's choice (b), 2026-12-20); a directed attack stops once its target's objectives are settled. The Israel campaign file switches its red bombers back on once merged.

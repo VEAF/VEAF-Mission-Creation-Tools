@@ -10,7 +10,7 @@ import pytest
 from mission_tools.miz_tools import read_miz
 from veaf_libs.dcs_countries import country_id_for_name
 from veaf_mission_mcp.add_air_group import add_air_group
-from veaf_mission_mcp.aircraft_identity import assign_identities
+from veaf_mission_mcp.aircraft_identity import assign_identities, callsign_family_in_name
 from veaf_mission_mcp.player_slot import add_player_slot
 
 
@@ -117,6 +117,15 @@ class TestCallsignFromTheGroupName:
         group = dict(_flight(1), name="Magic AWACS")
         assign_identities(_content_with(), group, country_id=2, task="AWACS")
         assert group["units"][0]["callsign"]["name"] == "Magic11"
+
+    def test_a_role_word_then_the_family_is_that_family(self) -> None:
+        """The campaign's « AWACS Magic » answered as « Overlord 1-1 »: only the first word was read (2026-12-21)."""
+        group = dict(_flight(1), name="AWACS Magic")
+        assert assign_identities(_content_with(), group, country_id=2, task="AWACS") is None
+        assert group["units"][0]["callsign"]["name"] == "Magic11"
+        tanker = dict(_flight(1), name="Tanker Shell 2")
+        assign_identities(_content_with(), tanker, country_id=2, task="Refueling")
+        assert tanker["units"][0]["callsign"]["name"] == "Shell21"
 
     def test_a_bare_family_word_takes_its_first_free_flight(self) -> None:
         content = _content_with(("USA", "AWACS", _placed({1: 2, 2: 1, 3: 1, "name": "Magic11"}, "010")))
@@ -257,3 +266,11 @@ def test_a_bare_family_word_whose_flights_are_all_held_says_so() -> None:
     note = assign_identities(_content_with(*placed), group, country_id=2, task="AWACS")
     assert group["units"][0]["callsign"]["name"] != "Magic11"
     assert note is not None and "Magic" in note
+
+
+class TestTheFamilyAName:
+    def test_the_family_a_name_asks_for(self) -> None:
+        assert callsign_family_in_name("AWACS Magic", "AWACS") == "Magic"
+        assert callsign_family_in_name("Tanker Arco 2", "Refueling") == "Arco"
+        assert callsign_family_in_name("Tanker", "Refueling") is None
+        assert callsign_family_in_name("AWACS Texaco", "AWACS") is None

@@ -2728,7 +2728,7 @@ veafSpawn.spawnFarp(pos, 0, "FARP Alpha", "USA", "invisible", coalition.side.BLU
 
 Spawn Forward Operating Base (FOB).
 
-**Parameters:** Similar to FARP; `spacing` multiplies the 20 m between the outpost and its watchtower (default 1), `silent` mutes the message to the coalition, `hiddenOnMFD` hides the outpost and the watchtower from the MFDs
+**Parameters:** Similar to FARP; `spacing` multiplies the distances between the outpost, its watchtower (20 m) and its beacon (3 m) (default 1), `silent` mutes the message to the coalition, `hiddenOnMFD` hides the outpost and the watchtower from the MFDs
 
 **Returns:** `string|nil` - Name of the FOB (with a unique ` #N` suffix), or nil when CTLD is not available
 

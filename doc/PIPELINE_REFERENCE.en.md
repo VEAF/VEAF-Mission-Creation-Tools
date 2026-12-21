@@ -26,8 +26,8 @@ When its file is missing from the mission folder, the build first copies the shi
 To skip a step, set it to `false` in `mission.yaml`: its file is then not copied.
 `spawn_data` also embeds the framework spawn database: `src/spawn-groups.yaml` only extends it.
 
-Put your files in `src/`: the build reads only that folder.
-A `waypoints.yaml`, `warehouses.yaml` or `versions.yaml` at the root of the mission folder is ignored.
+Put your files in `src/`: with no `file:` under `pipeline:`, the build looks only there.
+A `waypoints.yaml`, `warehouses.yaml` or `versions.yaml` at the root of the mission folder is ignored, unless a `file:` names it.
 
 ---
 

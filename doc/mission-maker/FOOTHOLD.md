@@ -212,7 +212,10 @@ C'est le canal du **Foothold Config Manager** (l'exécutable livré dans l'archi
 L'ère Foothold est pilotée par le global `Era`, qui accepte quatre valeurs — `"Modern"`,
 `"Coldwar"`, `"Gulfwar"` (le nom de l'ère Cold-War côté Irak) et `"Vietnam"`. C'est une
 **différence de config**, donc on émet plusieurs `.miz` en un seul build via
-[`build_variants:`](../MISSION_YAML_REFERENCE.md) :
+[`build_variants:`](../MISSION_YAML_REFERENCE.md).
+
+Le `mission.yaml` écrit par `convert other` a déjà un bloc `mission:`, avec le nom du `.miz` adopté.
+Changez son `name` et ajoutez le reste à côté : n'écrivez pas un second bloc `mission:`.
 
 ```yaml
 mission:
@@ -260,8 +263,8 @@ Set-Location <dossier-mission>
 
 Lancez le build **depuis le dossier de mission** : le premier argument de `mission build` est le nom de la mission, pas son dossier.
 Sans argument, le nom vient de `mission.name` dans `mission.yaml`.
-Le `mission.yaml` écrit par `convert other` y met le nom du `.miz` adopté ; l'étape 2c le remplace : modifiez ce bloc `mission:`, n'en ajoutez pas un second.
-Sans cela, les fichiers s'appellent `<nom du .miz>_<date>_MODERN.miz` et `<nom du .miz>_<date>_COLD_WAR.miz`.
+Le `mission.yaml` écrit par `convert other` y met le nom du `.miz` adopté, que l'étape 2c remplace.
+Sans l'étape 2c, les fichiers s'appellent `<nom du .miz>_<date>_MODERN.miz` et `<nom du .miz>_<date>_COLD_WAR.miz`.
 Si `veaf-tools.exe` n'est pas dans ce dossier, appelez-le par son chemin complet : `& "C:\chemin\vers\veaf-tools.exe" mission build`.
 
 Un seul build produit **deux** `.miz` : `…_MODERN.miz` et `…_COLD_WAR.miz`. Chaque

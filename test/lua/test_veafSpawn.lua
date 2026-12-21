@@ -602,6 +602,64 @@ function TestVeafSpawnEffects:test_teleport_not_silent()
   luaunit.assertTrue(true)
 end
 
+--- A teleport rebuilds the group under the same name, and what DCS does to a player in a replaced
+--- group was never measured: a group with a player in it is refused, with the reason (ticket 10 of
+--- FIX-DOC-REVIEW-6-44-LUA, David 2026-12-21).
+local function addTeleportGroup(name, playerName)
+  local unit = {
+    getName = function()
+      return name .. "-1"
+    end,
+    getPlayerName = function()
+      return playerName
+    end,
+  }
+  dcs_mocks.addGroup(name, {
+    getUnits = function()
+      return { unit }
+    end,
+  })
+end
+
+local function spyTeleport()
+  local calls = 0
+  local original = VeafGroupSpawn.teleport
+  -- Counted, not run: the mock unit carries only what the guard reads.
+  VeafGroupSpawn.teleport = function()
+    calls = calls + 1
+    return nil
+  end
+  return function()
+    VeafGroupSpawn.teleport = original
+    return calls
+  end
+end
+
+function TestVeafSpawnEffects:test_teleport_refuses_a_group_with_a_player()
+  addTeleportGroup("Viper Flight", "Zip")
+  local restore = spyTeleport()
+  veafSpawn.teleport({ x = 0, y = 0, z = 0 }, "Viper Flight", false)
+  luaunit.assertEquals(restore(), 0)
+  luaunit.assertEquals(#dcs_mocks.messages, 1)
+  luaunit.assertEquals(dcs_mocks.messages[1].text, veaf.t("spawn.cannot_teleport_player", "Viper Flight"))
+end
+
+function TestVeafSpawnEffects:test_teleport_refusal_is_silent_when_asked()
+  addTeleportGroup("Viper Flight", "Zip")
+  local restore = spyTeleport()
+  veafSpawn.teleport({ x = 0, y = 0, z = 0 }, "Viper Flight", true)
+  luaunit.assertEquals(restore(), 0)
+  luaunit.assertEquals(#dcs_mocks.messages, 0)
+end
+
+function TestVeafSpawnEffects:test_teleport_still_moves_an_ai_group()
+  addTeleportGroup("Tank Platoon 1", nil)
+  local restore = spyTeleport()
+  veafSpawn.teleport({ x = 0, y = 0, z = 0 }, "Tank Platoon 1", false)
+  luaunit.assertEquals(restore(), 1)
+  luaunit.assertEquals(#dcs_mocks.messagesContaining(veaf.t("spawn.cannot_teleport_player", "Tank Platoon 1")), 0)
+end
+
 function TestVeafSpawnEffects:test_spawnCargo_not_found()
   -- veafUnits.findDcsUnit returns nil for both cargoType and cargoType.."_cargo" → logs error and returns
   veafSpawn.spawnCargo({ x = 0, y = 0, z = 0 }, 0, "unknown_cargo_xyz", "usa", 2, nil, nil, true, false)

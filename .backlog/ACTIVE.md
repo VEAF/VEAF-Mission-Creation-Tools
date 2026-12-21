@@ -6,10 +6,6 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
-### [FIX-CAMPAIGN-DIRECTED-FOLLOWUPS](FIX-CAMPAIGN-DIRECTED-FOLLOWUPS/PRD.md) · 🔄
-
-Four defects the simulator found on the Israel campaign: a red raid targets the refugee camp, the raid almost never leaves under the air ceiling, a failed objective ends the whole persistent campaign (David chose to count it as failed instead, 2026-12-20), a directed attack keeps going once its objective is settled. Four tickets coded, one branch.
-
 ### [FEAT-CAMPAIGN-DIRECTED-OBJECTIVES](FEAT-CAMPAIGN-DIRECTED-OBJECTIVES/PRD.md) · 🔄
 
 Red attacks a target the campaign chooses, under the rule that an automatic sortie never drains the stocks; then the objectives that need it: escort a humanitarian convoy, defend a refugee camp, military interdiction of a zone; plus `destroy_group` and « hold N minutes ». Six tickets, one PR, before the Israel campaign is written. Decided by David (2026-12-20).

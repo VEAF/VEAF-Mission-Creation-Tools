@@ -1,6 +1,6 @@
 # FIX-CAMPAIGN-DIRECTED-FOLLOWUPS — four defects the simulator found while writing the Israel campaign
 
-Status: 🔄 in-progress
+Status: ✅ done
 
 Origin: the `campaign.yaml` of the Israel campaign (FEAT-CAMPAIGN-CHAINED-MISSIONS ticket 06), written on 2026-12-20 after FEAT-CAMPAIGN-DIRECTED-OBJECTIVES (#1540) and run for 9 game hours with 3 seeds in the simulator. Four defects showed; the campaign file works around two of them by switching red bombers off. David chose option (b) for ticket 03 on 2026-12-20 (« Oui, option (b) »).
 The campaign file: `D:\dev\_VEAF\tmp\campagne-israel\campaign.yaml` (outside the repo); the scenario note `campagne-israel-missions-enchainees.md` in the control session's shared notes folder, section « Le `campaign.yaml` écrit ».

@@ -173,7 +173,9 @@ When it creates the mission folder, `campaign next` writes the players' radio pl
 
 A channel needs a frequency for the build to keep it on the radio and the kneeboard: Home Base carries a placeholder no airfield of DCS uses (VHF 118.025, UHF 230.025), which the pilot overwrites.
 The AWACS and the tankers must therefore be in the template before the first `campaign next`.
-A radio holds 20 channels: when a list is longer, its last VEAF flights give way, never an airfield nor a support aircraft, and `campaign next` names each channel left out.
+A radio holds 20 channels: when a list is longer, its last channels give way, and `campaign next` names each channel left out.
+The VEAF flights come last in the list: they give way first.
+An airfield or a support aircraft gives way only when the airfields, or the support aircraft, overflow the radio on their own.
 On a server run by DCSServerBot, the mission also sends these named channels to the VEAF website's radio: see [On the VEAF website](concepts/radio-presets.en.md#website).
 
 ### The theatre dossier and the kneeboard {#theatre-dossier}
@@ -265,7 +267,8 @@ dynamic:
 
 A persistent mission can have objectives besides its zones.
 With none, it is won when the enemy holds no zone left.
-With objectives, it ends once every objective is met or failed: it is won when none failed, or when at least one objective other than a `spare` is met; otherwise it is lost. A `spare` untouched is a constraint: it does not win a campaign whose other objectives all failed.
+With objectives, it ends once every objective is met or failed: it is won when none failed, or when at least one objective other than a `spare` is met; otherwise it is lost.
+A `spare` untouched is a constraint: it does not win a campaign whose other objectives all failed.
 A failed objective stays failed, but the campaign goes on: one quiet evening must not end a campaign meant to last weeks.
 It is also lost when you hold no zone left.
 
@@ -348,9 +351,10 @@ It is the target of the `destroy_group` objective.
 **`humanitarian_convoys:`** sends a convoy of the players' side from a zone to another, `at_minutes` after the mission starts.
 `vehicles` gives a number of trucks (6 by default) or the list of their types.
 The convoy drives at `supply_speed`, its axis is drawn on the map and its departure announced.
-It flies the flag of the UN peacekeepers (`UN Peacekeepers`, or the country `country:` gives) when the mission puts that country in the players' coalition; otherwise the flag of the coalition's first country, and `dcs.log` says so.
+It flies the flag of the UN peacekeepers (DCS country 82, `UN_PEACEKEEPERS`, or the country `country:` gives) when the mission puts that country in the players' coalition; otherwise the flag of the coalition's first country, and `dcs.log` says so.
 It arrives as soon as one of its vehicles enters its destination zone.
-It is late after `deadline_minutes` on the road, or, without `deadline_minutes`, half as long again as its road needs.
+It is late after `deadline_minutes` on the road.
+Without `deadline_minutes`, it is late after half as long again as its road needs, start-up included, and never before `convoy_timeout` (45 minutes).
 It is not an AI convoy: `convoy_timeout` does not withdraw it, and a server restart puts it back on the road where it was, with the vehicles it had left.
 It is the target of the `escort_convoy` objective.
 
@@ -364,14 +368,21 @@ Each entry is announced to the players with its MGRS position, and a campaign co
 `by` gives the means, one or more of `convoy` (the assault convoy, from the side's nearest zone), `strike` (a CAS strike) and `raid` (bombers, on a zone only).
 A humanitarian convoy is attacked with `strike` only, and a no-go area not with `raid`.
 The attack leaves `at_minutes` after the mission starts, or after the targeted convoy leaves, then every `every_minutes` if given.
-`players_only` (true by default) holds it while no player is on the server.
-An attack stops once every objective on its target is settled, met or failed: a site defended is no longer harassed, and the enemy no longer pays for nothing. A `spare` still untouched and a `capture` without `hold_minutes` never settle. A target no objective names is attacked to the end. `stop_when_settled: false` keeps the attack going.
-A strike on a convoy or a no-go area searches within `directed.strike_radius` (10 km) of the point aimed at, or within the area's radius.
+`players_only` (true by default) holds it while no player of the players' side is on the server.
+An attack stops once every objective on its target is settled, met or failed: a site defended is no longer harassed, and the enemy no longer pays for nothing.
+A `spare` still untouched and a `capture` without `hold_minutes` never settle.
+A target no objective names is attacked to the end.
+`stop_when_settled: false` keeps the attack going.
+A strike on a humanitarian convoy searches within `directed.strike_radius` (10 km) of the convoy.
+A strike on a no-go area searches the area: its `radius_km`, or for a polygon the distance from its centre to its farthest corner.
 
 These attacks follow the same rule as every automatic sortie of the AI: they do not drain the stocks.
 Each is paid from the side's stock, and refused if it would take the stock under its reserve (`resources.reserve`).
-They spend no more than `resources.auto_share` % (25 %) of the side's stock per hour.
-Two attacks lost in a row against a target make the side leave it aside for `route_failure_seconds` (one hour).
+In one hour, they spend no more than `resources.auto_share` % (25 %) of what the side had to spend: its stock, plus what it already spent and what it produces in the hour.
+This ceiling is counted apart for the ground stock and for the air stock.
+After two sorties lost in a row against a target, the AI leaves it aside for `route_failure_seconds` (one hour).
+Each means of an attack is a sortie: one `by: [convoy, strike]` attack whose two means are lost is enough.
+A sortie is lost when the convoy has no survivor left, when the flight loses an aircraft without shooting anything down, or when the raid is shot down.
 An attack does not leave again while the previous one is on its way.
 An attack on a zone the attacking side already holds does not leave.
 Two attacks declared on the same target never leave together: the second waits until the first one's sortie is over.
@@ -1306,7 +1317,8 @@ The cargo is lost with the aircraft, and with the server: it is not saved.
 
 Every `bombers.seconds` (3,600 s), the enemy sends a **combined raid** at the players' zone with the most to hit: a factory or depot with a building still standing first (the one with the most), else the zone with the most units, among those one of its airfields can reach.
 A civilian site (`kind: civilian`) is never this raid's target; a [directed attack](#directed) may aim at one on purpose.
-A raid that cannot leave on time, its air stock short above the reserve, is looked at again `bombers.retry_seconds` (300 s) later, not an hour later: the stock touches its ceiling between two CAP, seldom right at the raid's time. The price and the reserve do not change, and only one raid flies at a time.
+A raid that cannot leave on time, its air stock short above the reserve, is looked at again `bombers.retry_seconds` (300 s) later, not an hour later: the stock touches its ceiling between two CAP, seldom right at the raid's time.
+The price and the reserve do not change, and only one raid flies at a time.
 Everything **takes off from the runway** of the enemy airfield nearest the target that is at least `bombers.min_distance` (80 km) from it, to leave the players time to intercept, like every campaign aircraft.
 The bomber spawns first, the other flights 30 s after one another (escort, SEAD, BARCAP); DCS holds each until the runway is clear: on 2026-12-08, a B-1B took off 106 s after it spawned, and each following flight about 65 s after the one before.
 From a parking stand, they taxied for minutes before taking off.
@@ -1581,9 +1593,8 @@ The caps are conservative by default; they will be tuned from what the servers h
 
 These are written and tested outside DCS, not yet measured in game:
 
-- a humanitarian convoy under the UN peacekeepers' flag (`UN Peacekeepers`, country 82), when the mission puts that country in the players' coalition;
+- a humanitarian convoy under the UN peacekeepers' flag (`UN_PEACEKEEPERS`, country 82), when the mission puts that country in the players' coalition;
 - the destruction of a static of a declared group (aircraft on the ground, ships), recognised by its name;
-
 - an AI helicopter landing in a zone (DCS's known traps on a scripted landing are in [the DCS runtime traps](https://github.com/VEAF/VEAF-Mission-Creation-Tools/blob/develop/docs/agents/dcs-runtime-traps.md));
 - the CAS and SEAD strikes and their return;
 - the spy team walking to its zone;

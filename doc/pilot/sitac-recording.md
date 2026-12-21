@@ -304,16 +304,17 @@ Le rôle « Replays : voir tous les vols » voit tous les enregistrements et té
 Quand la radio du serveur a été enregistrée, et que vous avez le droit d'écouter la radio de ce serveur (voir [La radio sur le site](web-radio.md)), le téléchargement est un zip :
 
 - le fichier Tacview `.acmi` ;
-- une piste audio `.ogg` par camp qui a parlé, bleus et rouges ;
+- une piste audio MP3 par camp qui a parlé, `Radio bleus <heure>.mp3` et `Radio rouges <heure>.mp3` ;
 - un `LISEZ-MOI.txt` qui explique comment les écouter.
 
 Dans Tacview (Standard ou plus) :
 
 1. Décompressez le zip et ouvrez le `.acmi`.
-2. Ouvrez le menu Analysis, puis Media 1, et choisissez une piste `.ogg`.
+2. Ouvrez le menu Analysis, puis Media 1, et choisissez une piste `.mp3`.
    Prenez Media 2 pour l'autre camp.
 
-La piste se cale seule sur l'heure écrite dans son nom.
+La piste se cale seule sur l'heure écrite dans son nom : l'heure de la mission dans DCS.
+Windows lit le MP3 tel quel : aucun pack de codecs à installer.
 
 Un vol apparaît dans l'onglet Tacview à la fin de la mission, quand le serveur la redémarre.
 Il n'apparaît pas quand vous quittez le serveur : DCS écrit le fichier Tacview à la fin de la mission.

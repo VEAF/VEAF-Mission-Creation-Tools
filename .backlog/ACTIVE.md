@@ -6,7 +6,7 @@ Work started and not finished: in progress, waiting for a human, or deliberately
 
 ## 🔄 In progress
 
-### [FEAT-CAMPAIGN-DIRECTED-OBJECTIVES](FEAT-CAMPAIGN-DIRECTED-OBJECTIVES/PRD.md) · 🔄
+### [FEAT-CAMPAIGN-DIRECTED-OBJECTIVES](FEAT-CAMPAIGN-DIRECTED-OBJECTIVES/PRD.md) · 🧑
 
 Red attacks a target the campaign chooses, under the rule that an automatic sortie never drains the stocks; then the objectives that need it: escort a humanitarian convoy, defend a refugee camp, military interdiction of a zone; plus `destroy_group` and « hold N minutes ». Six tickets, one PR, before the Israel campaign is written. Decided by David (2026-12-20).
 

@@ -151,6 +151,7 @@ Ce que la campagne doit tenir se déclare dans `campaign.yaml`, en zone avec sa 
 - aucun AWACS ni ravitailleur dans `dynamic.support.assets`, pas de `dynamic.economy.tanker`, ou l'un d'eux qui n'est aucun groupe de la mission template : les joueurs volent sans, et la boutique n'a pas de ravitailleur ;
 - aucun ravitailleur à perche (KC-135, KC-10A) ou aucun à panier (KC-135MPRS, KC-130, KC-130J, S-3B, IL-78M, KC-10A) parmi `dynamic.support.assets` : les F-16 et A-10, ou les F/A-18 et AV-8B, ne peuvent pas ravitailler ;
 - un canal du `src/presets.yaml` du template nommé d'après un aérodrome d'un autre théâtre : écrivez le plan de fréquences de la campagne pour son théâtre ;
+- un AWACS ou un ravitailleur dont l'indicatif n'est pas celui que dit son nom (« AWACS Magic » qui répond « Overlord 1-1 ») : donnez-lui le bon indicatif dans le Mission Editor ;
 - plus de [SAM longue ou moyenne portée](#long-range-sams) que permis, ou trop proches, est une erreur.
 
 ### Un waypoint par zone {#waypoints}
@@ -167,11 +168,12 @@ Quand il crée le dossier de la mission, `campaign next` écrit le plan radio de
 
 | Radio | Canaux |
 |---|---|
-| VHF, la radio des aérodromes | 1 **Home Base**, que chaque pilote règle sur le terrain d'où il a décollé ; puis les aérodromes du camp des joueurs, avec les fréquences que DCS leur donne sur ce théâtre ; puis les vols VEAF, sur leur fréquence VHF : un vol branché sur l'UHF d'un ravitailleur se parle encore sur la VHF |
+| VHF, la radio des aérodromes | 1 **Home Base**, que chaque pilote règle sur le terrain d'où il a décollé ; puis les aérodromes du camp des joueurs, avec les fréquences que DCS leur donne sur ce théâtre ; puis ses bases arrière, les aérodromes que le template lui donne hors des zones de la campagne ; puis les vols VEAF, sur leur fréquence VHF : un vol branché sur l'UHF d'un ravitailleur se parle encore sur la VHF |
 | UHF | l'AWACS, puis les ravitailleurs de `dynamic.support.assets` et `economy.tanker`, sur la fréquence de leur groupe, chacun nommé avec son type de ravitaillement (« Tanker Texaco (boom) », « Tanker Arco (panier) ») ; **Air-Sol**, la fréquence air-sol commune (305,0) ; puis les vols VEAF, Archer en tête |
 
 Un canal a besoin d'une fréquence pour que le build le garde sur la radio et la planchette : Home Base porte une fréquence d'attente qu'aucun aérodrome de DCS n'utilise (VHF 118,025, UHF 230,025), que le pilote remplace.
 L'AWACS et les ravitailleurs doivent donc être dans le template avant le premier `campaign next`.
+Une radio garde 20 canaux : quand une liste est plus longue, ce sont ses derniers vols VEAF qui sautent, jamais un aérodrome ni un soutien, et `campaign next` nomme chaque canal laissé de côté.
 Sur un serveur tenu par DCSServerBot, la mission envoie aussi ces canaux nommés à la radio du site VEAF : voir [Sur le site VEAF](concepts/radio-presets.md#website).
 
 ### Le dossier de théâtre et la planchette {#theatre-dossier}

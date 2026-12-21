@@ -86,7 +86,10 @@ class TestThePlan:
         plan = yaml.safe_load(_PLAN)
         flights = plan["channels_collection"]["flights"]
         for number in range(30):
-            flights[f"Flight{number}"] = {"title": f"Flight{number}", "freqs": {"uhf": 300 + number, "vhf": 140 + number}}
+            flights[f"Flight{number}"] = {
+                "title": f"Flight{number}",
+                "freqs": {"uhf": 300 + number, "vhf": 140 + number},
+            }
         full = radio_plan.full_radio_plan(_campaign(), plan, {}, rear_bases=["Batumi"])
         lists = campaign_radio_plan(_campaign(), plan, {}, rear_bases=["Batumi"])
         assert lists["primary_2"][:3] == ["Home-Base", "Kobuleti", "Batumi"]

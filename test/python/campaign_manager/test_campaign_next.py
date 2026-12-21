@@ -230,6 +230,7 @@ class TestTheMissionFolder:
         from campaign_manager import next_mission
 
         calls: list[str] = []
+
         def write(campaign: CampaignDefinition, folder: Path, rear_bases: list[str]) -> RadioPlanWrite:
             calls.append("write")
             return RadioPlanWrite(written=True)

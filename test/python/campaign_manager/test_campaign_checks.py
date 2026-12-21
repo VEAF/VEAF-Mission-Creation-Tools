@@ -118,9 +118,7 @@ class TestTheSupportCallsigns:
         )
         return _messages(support_callsigns(campaign, tmp_path))
 
-    def test_a_callsign_of_another_family_than_the_name_is_warned_about(
-        self, tmp_path: Path, monkeypatch: Any
-    ) -> None:
+    def test_a_callsign_of_another_family_than_the_name_is_warned_about(self, tmp_path: Path, monkeypatch: Any) -> None:
         callsigns = {"AWACS Magic": ("AWACS", "Overlord11"), "Tanker Texaco": ("Refueling", "Texaco11")}
         assert self._warnings(tmp_path, monkeypatch, callsigns) == [
             t("campaign.issue.support_callsign", name="AWACS Magic", callsign="Overlord11", family="Magic")

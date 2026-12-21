@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [FIX-CAMPAIGN-RADIO-REAR-BASES](FIX-CAMPAIGN-RADIO-REAR-BASES/PRD.md) · ⬜
+
+A rear base outside the campaign zones (Akrotiri in the Israel campaign) gets its VHF channel from `campaign next` instead of a hand edit, with a warning when the 20-channel list is full; the AWACS answers to its radio plan name (« Magic », not « Overlord 1-1 », a defect of the Oronte template). Asked by David (2026-12-21).
+
 ### [FIX-COMBATZONE-BUILDING-COMPLETION](FIX-COMBATZONE-BUILDING-COMPLETION/PRD.md) · ⬜
 
 A combat zone whose six buildings are destroyed according to DCS never announced its end, nor did its operation. First a measurement in DCS of what a destroyed building answers (R66 of `DCS-SESSION-TODO.md`, no pilot needed), then the fix. Reported by Paluche and David on Privé 1 (2026-12-17).

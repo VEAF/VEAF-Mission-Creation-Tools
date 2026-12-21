@@ -15,6 +15,7 @@ from veaf_libs.dcs_airdromes import airfields_for_theatre
 from veaf_libs.i18n import t
 from veaf_libs.magnetic import ground_distance_m
 from veaf_libs.mission_validator import WARNING, ValidationIssue
+from veaf_libs.probe_refueling_adapter import probe_refueling_adapter_enabled
 from veaf_libs.tankers import BASKET_TANKERS, BOOM_TANKERS
 
 from campaign_manager.models import CampaignDefinition
@@ -70,6 +71,19 @@ def _group_types(template: Path) -> dict[str, str] | None:
     return {str(group.name): str(group.unit_type or "") for group in mission.iter_groups() if group.name}
 
 
+def _template_mission_yaml(template: Path) -> dict[str, Any]:
+    """The template's `mission.yaml`, empty when it has none or cannot be read."""
+    path = template / "mission.yaml"
+    if not path.is_file():
+        return {}
+    try:
+        from mission_tools.mission_yaml_editor import load_yaml
+
+        return dict(load_yaml(path))
+    except Exception:  # noqa: BLE001 — an unreadable file leaves the default, the adapter on
+        return {}
+
+
 def persistent_support(campaign: CampaignDefinition, campaign_folder: Path) -> list[ValidationIssue]:
     """Warn about a persistent campaign with no AWACS or tanker held, no `economy.tanker`, or assets its template lacks.
 
@@ -102,7 +116,10 @@ def persistent_support(campaign: CampaignDefinition, campaign_folder: Path) -> l
         if missing or not assets:
             return issues
         if not held & BOOM_TANKERS:
-            issues.append(_warning("no_boom_tanker"))
+            # the A-10C II refuels from a basket once the build ticks its probe adapter: the same switch decides
+            # whether the A-10 is named, so the check and the build cannot drift apart (2026-12-21)
+            adapter = probe_refueling_adapter_enabled(_template_mission_yaml(template))
+            issues.append(_warning("no_boom_tanker" if adapter else "no_boom_tanker_no_adapter"))
         if not held & BASKET_TANKERS:
             issues.append(_warning("no_basket_tanker"))
     return issues

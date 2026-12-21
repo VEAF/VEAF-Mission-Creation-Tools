@@ -1,6 +1,6 @@
 # 01 — `no_boom_tanker` accounts for the A-10C II probe adapter
 
-Status: ⬜ ready
+Status: ✅ done
 
 `campaign_manager/campaign_checks.py` (about l.105) warns `no_boom_tanker` when a campaign offers A-10s and only drogue (basket) tankers, saying an A-10 cannot refuel without a boom tanker. The build now ticks the Probe Refuelling Adapter on every A-10C II, which lets it use the basket. The warning is false for the A-10C II.
 - Drop the A-10C II from what triggers the warning, keeping it for aircraft that truly need a boom; reword the message if it still names the A-10.

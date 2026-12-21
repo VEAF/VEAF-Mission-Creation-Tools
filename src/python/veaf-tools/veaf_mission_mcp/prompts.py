@@ -5,15 +5,15 @@ then inserts the text returned here in its input box, where the user rereads and
 receives that text.
 
 Each prompt answers the first question of the authoring guide, *which kind of mission?*, for the user:
-a one-shot mission with objectives, an Open Training, a dynamic mission (one Foothold-style mission),
-a persistent campaign (several missions, one per evening). It **does not copy** the
+a one-shot mission with objectives, an Open Training, a persistent campaign (one Foothold-style mission),
+a multi-mission campaign (several missions, one per evening). It **does not copy** the
 mission prompt of that kind: it gathers the closed answers the prompt asks first (map, era, aircraft...)
 and tells the model to load the prompt with ``describe_mission_prompt`` and follow it from its first
 section. The guide and the mission prompts stay the single source. What needs a discussion, a table to
 validate or a measure stays with the mission prompt: scenario, objectives, front, zones, escorts, and
-the date, time and weather, which the prompt proposes (a dynamic mission fixes none at all).
+the date, time and weather, which the prompt proposes (a persistent campaign fixes none at all).
 
-The persistent campaign is the exception: no mission prompt holds its steps, so its message carries the
+The multi-mission campaign is the exception: no mission prompt holds its steps, so its message carries the
 sequence itself (`campaign_init`, `campaign_validate`, `campaign_next`).
 
 Nine more prompts edit a mission that already exists (FEAT-MCP-EDIT-PROMPTS): each adds one thing, of
@@ -206,7 +206,7 @@ def open_training(
 
 
 def mission_dynamique(
-    carte: Annotated[str, Field(description="Carte DCS de la mission dynamique : Caucase, Syrie, Golfe Persique…")],
+    carte: Annotated[str, Field(description="Carte DCS de la campagne persistante : Caucase, Syrie, Golfe Persique…")],
     nom: Annotated[str, Field(description="Nom de la mission, sans espace (ex. Bouclier-de-l-Oronte)")],
     epoque: Annotated[
         str, Field(description="Époque : moderne, Guerre froide (avec l'année) ou WW2. Vide : moderne")
@@ -223,7 +223,10 @@ def mission_dynamique(
         str, Field(description="Dossier de la mission (ex. C:\\VEAF-Missions\\Oronte). Vide : le modèle demande")
     ] = "",
 ) -> str:
-    """Return the request that starts a dynamic mission: one mission on one map, run like Foothold.
+    """Return the request that starts a persistent campaign: one mission on one map, run like Foothold.
+
+    Its name stays ``mission_dynamique``, its title before FIX-MCP-PROMPT-NAMES: a client that kept the
+    name still gets this prompt.
 
     The campaign engine in its persistent mode (prompt kind ``persistent-campaign``): zones that change
     hands, a front that moves by itself, a save that resumes where the server stopped. One mission, not a
@@ -249,7 +252,7 @@ def mission_dynamique(
         + _given("Nom de fichier fixe de la mission", fichier)
     )
     return _request(
-        "mission dynamique, à la Foothold : une seule mission sur une carte, des zones qui changent de camp et un front qui avance tout seul",
+        "campagne persistante, à la Foothold : une seule mission sur une carte, des zones qui changent de camp et un front qui avance tout seul",
         "persistent-campaign",
         langue,
         answers,
@@ -275,7 +278,10 @@ def campagne_persistante(
         str, Field(description="Dossier de la campagne (ex. C:\\VEAF-Campagnes\\Kolkhida). Vide : le modèle demande")
     ] = "",
 ) -> str:
-    """Return the request that starts a persistent campaign: several missions, one step per evening.
+    """Return the request that starts a multi-mission campaign: several missions, one step per evening.
+
+    Its name stays ``campagne_persistante``, its title before FIX-MCP-PROMPT-NAMES: a client that kept the
+    name still gets this prompt, not the persistent campaign that now carries that title.
 
     A campaign in the sense of ``campaign_next``: each mission is a step, played evening after evening, and
     the state of the zones passes from one to the next. No mission prompt holds its steps, so the message
@@ -304,7 +310,7 @@ def campagne_persistante(
         + _given("Fil de la campagne", histoire)
     )
     message = (
-        "Je veux créer une campagne persistante : plusieurs missions jouées soir après soir, "
+        "Je veux créer une campagne multi-missions : plusieurs missions jouées soir après soir, "
         "chacune une étape dont l'état passe à la suivante.\n"
         "Commence par lire le guide (`describe_authoring_guide`), dont les règles « campagne » valent pour chaque mission.\n"
         "Mes réponses (ne me les repose pas) :\n"
@@ -331,12 +337,12 @@ PROMPTS: tuple[tuple[Any, str, str], ...] = (
     (open_training, "Open Training", "Une mission d'entraînement VEAF sur une carte entière : carte, époque, gabarit."),
     (
         mission_dynamique,
-        "Mission dynamique",
+        "Campagne persistante",
         "Une seule mission sur une carte, à la Foothold : zones qui changent de camp, front qui avance.",
     ),
     (
         campagne_persistante,
-        "Campagne persistante",
+        "Campagne multi-missions",
         "Une vraie campagne de plusieurs missions, jouées soir après soir, une étape après l'autre.",
     ),
 )

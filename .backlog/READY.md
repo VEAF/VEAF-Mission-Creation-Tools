@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [FIX-SITAC-LIVE-ZONE-STATICS](FIX-SITAC-LIVE-ZONE-STATICS/PRD.md) · ⬜
+
+The static targets of a combat zone never show on the live map, to anybody: outside a campaign it reads the DCS groups only. Send those of the active zones, and make a training zone's targets known to both sides. Planned for the week of 2026-12-28 with VEAF/website-2026#356. Reported by David on Privé 1 (2026-12-21).
+
 ### [FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS](FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS/PRD.md) · ⬜
 
 A zone's `display_name` shows in the dossier but never in the game, and a persistent campaign's dossier drops the `intent`, `objectives` and `concept` sections of `briefing.yaml` without a word. Found rebuilding « Le Rameau d'Olivier »; asked by David (2026-12-21).

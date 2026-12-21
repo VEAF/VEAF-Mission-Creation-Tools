@@ -1,0 +1,11 @@
+# 01 — Send the statics of the active zones
+
+Status: ⬜ ready
+Type: fix
+
+1. Reproduce: activate « Kobuleti - hélicoptères - facile » on the Caucasus Open Training, open the live map as game master, and check that its targets are missing.
+2. Give `veafCombatZone` a way to list the standing statics its active zones spawned, with their side, included zones too (`includes`).
+3. Add them to `veafLive.groundRefs`, so they go through the same batches (`campaignLiveUnits`) and the same entry shape. A mission without `veafCombatZone` is unchanged.
+4. Check what `unitEntry` reads that a static object does not answer (`getGroup`, velocity, sensors, `threat`), and that the bot and the site accept the entry. An inert static must not carry a threat ring.
+
+**Done when** the targets of an active zone show on the game master's map, a destroyed one leaves it, deactivating the zone removes them all, and a base's decorative statics never appear.

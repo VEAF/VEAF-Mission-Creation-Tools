@@ -4,6 +4,10 @@
 
 Lots written up and ready to take.
 
+### [FIX-CAMPAIGN-NEXT-BRIEFING-REFRESH](FIX-CAMPAIGN-NEXT-BRIEFING-REFRESH/PRD.md) · ⬜
+
+`campaign next` on an existing mission folder never rewrites the DCS briefing, so a change to `briefing.yaml` or to the campaign name stays out of the mission; it will warn when the briefing is stale and offer `--refresh-briefing`. Found while renaming the Israel campaign; asked by David (2026-12-21).
+
 ### [FIX-COMBATZONE-BUILDING-COMPLETION](FIX-COMBATZONE-BUILDING-COMPLETION/PRD.md) · ⬜
 
 A combat zone whose six buildings are destroyed according to DCS never announced its end, nor did its operation. First a measurement in DCS of what a destroyed building answers (R66 of `DCS-SESSION-TODO.md`, no pilot needed), then the fix. Reported by Paluche and David on Privé 1 (2026-12-17).

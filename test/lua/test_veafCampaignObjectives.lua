@@ -421,11 +421,51 @@ end
 -- Spare a zone
 -- ---------------------------------------------------------------------------
 
-function TestObjectives:test_a_zone_to_spare_that_took_a_loss_ends_the_mission_in_defeat()
+function TestObjectives:test_a_failed_objective_is_counted_failed_and_the_campaign_goes_on()
+  -- FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 03, David's choice (b): one quiet evening must not end a campaign of weeks
   start({ { kind = "spare", zones = { "Senaki" } }, DESTROY_POTI })
   veafCampaign.zones["Senaki"]:onUnitLost(1, 1)
+  luaunit.assertNil(veafCampaignObjectives.evaluate())
+  luaunit.assertNil(veafCampaign.over)
+  luaunit.assertTrue(veafCampaignObjectives.states[1].failed)
+  luaunit.assertEquals(#dcs_mocks.messagesContaining("Objective failed: spare Senaki"), 1)
+  luaunit.assertStrContains(veafCampaign.situationText("blue"), "- [!] spare Senaki")
+  -- every objective settled, one of them met: the campaign is won
+  destroyBuildings("Poti")
+  luaunit.assertEquals(veafCampaign.over, "victory")
+end
+
+function TestObjectives:test_a_campaign_whose_every_objective_failed_is_lost()
+  start({ { kind = "spare", zones = { "Senaki" } } })
+  veafCampaign.zones["Senaki"]:onUnitLost(1, 1)
+  luaunit.assertEquals(veafCampaignObjectives.evaluate(), "defeat")
+end
+
+function TestObjectives:test_a_zone_still_spared_does_not_turn_the_failure_of_the_rest_into_a_victory()
+  -- review of FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 03: a spare untouched is met as things stand, not an achievement
+  start({ { kind = "spare", zones = { "Senaki" } }, DESTROY_POTI, CAPTURE_SENAKI })
+  veafCampaignObjectives.states[2].failed = true
+  veafCampaignObjectives.states[3].failed = true
+  luaunit.assertEquals(veafCampaignObjectives.evaluate(), "defeat")
+end
+
+function TestObjectives:test_a_campaign_with_nothing_failed_is_won_its_zone_spared_included()
+  start({ { kind = "spare", zones = { "Senaki" } }, DESTROY_POTI })
+  destroyBuildings("Poti")
+  luaunit.assertEquals(veafCampaign.over, "victory")
+end
+
+function TestObjectives:test_a_failed_objective_stays_failed_across_a_restart()
+  local objectives = { { kind = "spare", zones = { "Senaki" } }, DESTROY_POTI }
+  start(objectives)
+  veafCampaign.zones["Senaki"]:onUnitLost(1, 1)
   veafCampaignObjectives.evaluate()
-  luaunit.assertEquals(veafCampaign.over, "defeat")
+  veafCampaign.writeState()
+  start(objectives)
+  luaunit.assertEquals(veafCampaign.loadResult, "loaded")
+  luaunit.assertTrue(veafCampaignObjectives.states[1].failed)
+  luaunit.assertNil(veafCampaignObjectives.evaluate())
+  luaunit.assertNil(veafCampaign.over)
   luaunit.assertEquals(#dcs_mocks.messagesContaining("Objective failed: spare Senaki"), 1)
 end
 
@@ -503,7 +543,7 @@ function TestObjectives:test_a_victory_leaves_a_result_file_with_what_the_campai
 end
 
 function TestObjectives:test_a_defeat_leaves_a_result_file_too()
-  start({ { kind = "spare", zones = { "Senaki" } }, DESTROY_POTI })
+  start({ { kind = "spare", zones = { "Senaki" } } })
   veafCampaign.zones["Senaki"]:onUnitLost(1, 1)
   veafCampaignObjectives.evaluate()
   local result = readResult(self)

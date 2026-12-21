@@ -128,7 +128,7 @@ File names, their backup and the reset are in [Administer](admin.en.md#save-file
 ## End of game {#end}
 
 Without objectives, the game ends when a side holds no zone any more: victory if it is the enemy, defeat if it is us.
-With [objectives](../PERSISTENT_CAMPAIGN.en.md#objectives), victory comes when they are all met; defeat, when we hold no zone any more or an objective to spare is hit.
+With [objectives](../PERSISTENT_CAMPAIGN.en.md#objectives), the game ends once each objective is met or failed: victory if none failed or if one other than a zone to spare is met, defeat otherwise; a failed objective alone ends nothing. Defeat also comes when we hold no zone any more.
 It is announced to everyone, and the campaign starts again from zero at the next mission load.
 
 ## Understanding what the AI does: the log {#debug-log}

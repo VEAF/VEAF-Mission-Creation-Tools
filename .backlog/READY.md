@@ -4,10 +4,6 @@
 
 Lots written up and ready to take.
 
-### [FIX-CAMPAIGN-DIRECTED-FOLLOWUPS](FIX-CAMPAIGN-DIRECTED-FOLLOWUPS/PRD.md) · ⬜
-
-Four defects the simulator found on the Israel campaign: a red raid targets the refugee camp, the raid almost never leaves under the air ceiling, a failed objective ends the whole persistent campaign (David chose to count it as failed instead, 2026-12-20), a directed attack keeps going once its objective is settled.
-
 ### [FIX-COMBATZONE-BUILDING-COMPLETION](FIX-COMBATZONE-BUILDING-COMPLETION/PRD.md) · ⬜
 
 A combat zone whose six buildings are destroyed according to DCS never announced its end, nor did its operation. First a measurement in DCS of what a destroyed building answers (R66 of `DCS-SESSION-TODO.md`, no pilot needed), then the fix. Reported by Paluche and David on Privé 1 (2026-12-17).

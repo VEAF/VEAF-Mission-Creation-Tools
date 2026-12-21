@@ -2323,6 +2323,16 @@ function TestCampaignBombers:test_a_raid_aims_at_a_factory_first()
   luaunit.assertEquals(veafCampaignOps.raidTarget("blue").name, "Tkvarcheli")
 end
 
+function TestCampaignBombers:test_a_raid_never_aims_at_a_civilian_site()
+  -- FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 01: the Israel campaign's raid went for the refugee camp, its buildings standing
+  start({ bombers = { min_distance = 40000 } }, function(d)
+    d.zones[2].kind = "civilian"
+  end)
+  luaunit.assertTrue(veafCampaign.zones["Poti"]:structuresStanding() > 0)
+  luaunit.assertNotNil(veafCampaignOps.raidTarget("red"))
+  luaunit.assertNotEquals(veafCampaignOps.raidTarget("red").name, "Poti")
+end
+
 function TestCampaignBombers:test_a_target_no_airfield_can_reach_is_passed_over()
   start({ bombers = { min_distance = 90000 } }, function(d)
     d.zones[2].kind = "factory" -- Poti, 50 km from Senaki, red's only airfield: too near; Kobuleti, 100 km, is not
@@ -2376,6 +2386,50 @@ function TestCampaignBombers:test_the_red_raid_is_a_paid_package_announced_and_p
   -- one out at a time
   veafCampaignOps.launchRaids("red", 120)
   luaunit.assertEquals(#self.flights, 2)
+end
+
+function TestCampaignBombers:test_a_full_stock_whose_ceiling_is_the_package_and_the_reserve_pays_the_raid()
+  -- FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 02: the package (100 + 60) and the reserve make the ceiling, to the point
+  start({ bombers = { seconds = 60, min_distance = 50000 } }, function(d)
+    d.dynamic.air = d.dynamic.air or {}
+    d.dynamic.air.stock_max = 100 + 60 + 100
+  end)
+  local ceiling = veafCampaignLogistics.airCeiling("red")
+  luaunit.assertEquals(ceiling, veafCampaignOps.raidPrice("red", false) + veafCampaign.setting("resources", "reserve"))
+  veafCampaignLogistics.airStocks.red = ceiling
+  veafCampaignOps.launchRaids("red", 0)
+  veafCampaignOps.launchRaids("red", 60)
+  launchPackage()
+  luaunit.assertEquals(rolesFlown(self), { "campaign_bomber", "zone_defense" })
+  luaunit.assertEquals(veafCampaignLogistics.stock("red", "air"), veafCampaign.setting("resources", "reserve"))
+end
+
+function TestCampaignBombers:test_a_raid_it_could_not_pay_is_tried_again_after_retry_seconds_not_an_hour_later()
+  -- FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 02: a stock that touches its ceiling between two CAP was short at the raid's one
+  -- look of the hour, and the Israel campaign's raid almost never left
+  start({ bombers = { seconds = 3600, retry_seconds = 300, min_distance = 50000 } })
+  veafCampaignLogistics.airStocks.red = 150
+  veafCampaignOps.launchRaids("red", 0)
+  veafCampaignOps.launchRaids("red", 3600)
+  luaunit.assertEquals(#self.flights, 0)
+  veafCampaignLogistics.airStocks.red = 1000
+  veafCampaignOps.launchRaids("red", 3660) -- not before its retry
+  luaunit.assertEquals(#self.flights, 0)
+  veafCampaignOps.launchRaids("red", 3900)
+  launchPackage()
+  luaunit.assertEquals(#self.flights, 2)
+  -- the raid that left keeps its cadence: the next one is an hour after it, not a retry after it
+  luaunit.assertEquals(veafCampaignOps.nextRaid.red, 3900 + 3600)
+end
+
+function TestCampaignBombers:test_a_raid_short_of_points_is_counted_unpaid_once_however_often_it_is_tried()
+  start({ bombers = { seconds = 3600, retry_seconds = 300, min_distance = 50000 } })
+  veafCampaignLogistics.airStocks.red = 150
+  veafCampaignOps.launchRaids("red", 0)
+  for now = 3600, 3600 + 5 * 300, 300 do
+    veafCampaignOps.launchRaids("red", now)
+  end
+  luaunit.assertEquals(veafCampaignOps.counters.unpaid, 1)
 end
 
 --- Put a raid's flight at a point, in the air or not.

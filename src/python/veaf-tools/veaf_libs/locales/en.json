@@ -1777,7 +1777,7 @@
   "campaign.briefing.outcome.out_of_missions": "The planned missions have all been flown.",
   "campaign.briefing.header_persistent": "STRATEGIC SITUATION — persistent campaign",
   "campaign.briefing.outcome.persistent": "The campaign is won when the enemy holds no zone left.",
-  "campaign.briefing.outcome.persistent_objectives": "The mission is won when every objective above is met.",
+  "campaign.briefing.outcome.persistent_objectives": "The mission ends once every objective above is met or failed: won when none failed, or when one other than a zone to spare is met.",
   "cmd.campaign_next.opt.players": "How many players are expected tonight: a count (6) or a range (5-7). Sizes the air opposition, beating campaign.yaml's `players`.",
   "campaign.issue.chain_finished": "campaign: every mission of the chain is finished, there is no next one.",
   "campaign.issue.result_without_sectors": "campaign: `--result` is for a campaign of chained missions (`sectors` in campaign.yaml).",

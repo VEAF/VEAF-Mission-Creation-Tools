@@ -2469,14 +2469,16 @@ veafAircraftSpawn.roles.campaign_escort = {
 
 --- What a raid on a side's zones would hit: its factories and depots with a building standing first, by how many stand;
 --- else its zone with the most garrison units alive. Only a zone some airfield of the side can reach counts
---- (`raidOrigin`): a target with no field far enough would send nothing, raid after raid.
+--- (`raidOrigin`): a target with no field far enough would send nothing, raid after raid. A civilian site never does
+--- (FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 01): its buildings made it the richest target, and a raid razed the refugee camp the
+--- players defend; a directed attack may still aim at one, on purpose.
 --- @param side string the side that sends the raid
 --- @return table|nil the target zone
 function veafCampaignOps.raidTarget(side)
   local enemy = veafCampaign.enemyOf(side)
   local best, bestValue = nil, 0
   for _, zone in ipairs(veafCampaign.zoneList) do
-    if zone.placed and zone.entry.owner == enemy and veafCampaignOps.raidOrigin(side, zone) then
+    if zone.placed and zone.entry.owner == enemy and not zone:isCivilian() and veafCampaignOps.raidOrigin(side, zone) then
       local standing = zone:structuresStanding()
       local value = standing > 0 and 1000 + standing or zone:countUnits()
       if value > bestValue then
@@ -2739,11 +2741,26 @@ function veafCampaignOps.sendRaid(side, target, purchased, alone)
     veafCampaign.debug("DECISION", "%s sends no raid on [%s]: its air stock goes to its defence", side, target.name)
     return nil
   end
+  local unpaidKey = "unpaid " .. side .. " raid"
   if not purchased and not veafCampaign.canPay(side, price, nil, "air") then
-    veafCampaignOps.counters.unpaid = veafCampaignOps.counters.unpaid + 1
-    logger():info("%s cannot pay a raid on [%s] (%d points)", side, target.name, price)
-    veafCampaign.debug("DECISION", "%s does not send a raid on [%s]: the package costs %d", side, target.name, price)
+    -- counted and said once until a raid is paid: an unpaid raid is looked at again every `bombers.retry_seconds`
+    if veafCampaign.toldOnce[unpaidKey] == nil then
+      veafCampaignOps.counters.unpaid = veafCampaignOps.counters.unpaid + 1
+      logger():info("%s cannot pay a raid on [%s] (%d points)", side, target.name, price)
+    end
+    veafCampaign.debugOnce(
+      unpaidKey,
+      "unpaid",
+      "DECISION",
+      "%s does not send a raid on [%s]: the package costs %d",
+      side,
+      target.name,
+      price
+    )
     return nil
+  end
+  if not purchased then
+    veafCampaign.forgetTold(unpaidKey)
   end
   local now = timer.getTime()
   local airbase = Airbase.getByName(origin.entry.airbase)
@@ -3086,7 +3103,11 @@ function veafCampaignOps.followRaid(raid, now)
   end
 end
 
---- The enemy's raids, on their cadence: every `bombers.seconds`, one raid out at a time.
+--- The enemy's raids, on their cadence: every `bombers.seconds`, one raid out at a time. A raid due that does not leave
+--- — its package unpaid above the reserve, the air stock gone to the defence — is looked at again `bombers.retry_seconds`
+--- later, not a whole cadence later (FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 02): the air stock touches its ceiling between two
+--- CAP, and the raid's one look of the hour almost always fell between. The price, the reserve and the one raid out at
+--- a time are the same; the cadence starts again from the raid that left.
 function veafCampaignOps.launchRaids(side, now)
   if not veafCampaign.setting("bombers", "enabled") then
     return
@@ -3106,7 +3127,10 @@ function veafCampaignOps.launchRaids(side, now)
   end
   local target = veafCampaignOps.raidTarget(side)
   if target then
-    veafCampaignOps.sendRaid(side, target)
+    -- a side with no bomber declared will not have one in 5 minutes: it waits the whole cadence
+    if not veafCampaignOps.sendRaid(side, target) and veafCampaignOps.aircraft(side, "bomber") then
+      veafCampaignOps.nextRaid[side] = now + veafCampaign.setting("bombers", "retry_seconds")
+    end
   else
     veafCampaign.debug("DECISION", "%s sends no raid: no enemy zone any of its airfields can reach", side)
   end

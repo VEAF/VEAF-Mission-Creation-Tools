@@ -690,6 +690,60 @@ function TestDirectedAttack:test_a_site_defended_stays_defended_when_it_falls_la
   luaunit.assertNotEquals(veafCampaignObjectives.states[1].failed, true)
 end
 
+--- The camp of `startWithCamp`, harassed by a red strike every 30 min, with these objectives.
+local function startCampHarassed(objectives, attack)
+  local harass = attack or { target = { zone = "Camp" }, by = { "strike" }, at = 0, every = 1800 }
+  veafCampaign.data = data({ harass }, rich(), objectives)
+  table.insert(veafCampaign.data.zones, zone("Camp", "blue", 75000, { kind = "civilian" }))
+  table.insert(veafCampaign.data.connections, { "Poti", "Camp" })
+  veafCampaign.initialize()
+end
+
+--- Bring the last strike home, nothing lost, and beat once the retry delay is past.
+local function homeAndBeat(self, now)
+  dcs_mocks.removeGroup(self.flights[#self.flights].group.name)
+  beat(now)
+  beat(now + veafCampaignOps.FLIGHT_GRACE + veafCampaign.setting("directed", "retry_seconds"))
+end
+
+local DEFEND_CAMP = { kind = "defend_site", zones = { "Camp" }, hold_seconds = 600, limit = 1 }
+
+function TestDirectedAttack:test_an_attack_stops_once_every_objective_on_its_target_is_settled()
+  -- FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 04: the camp stayed harassed after it was defended, and red paid for nothing
+  startCampHarassed({ DEFEND_CAMP, { kind = "capture", zones = { "Zugdidi" } } })
+  beat(1)
+  luaunit.assertEquals(#self.flights, 1)
+  evaluateAt(1)
+  evaluateAt(601)
+  luaunit.assertTrue(veafCampaignObjectives.states[1].met)
+  homeAndBeat(self, 1801)
+  luaunit.assertEquals(#self.flights, 1)
+  luaunit.assertTrue(veafCampaignDirected.attacks[1].done)
+end
+
+function TestDirectedAttack:test_an_attack_may_say_it_goes_on_after_its_objective_is_settled()
+  startCampHarassed(
+    { DEFEND_CAMP, { kind = "capture", zones = { "Zugdidi" } } },
+    { target = { zone = "Camp" }, by = { "strike" }, at = 0, every = 1800, stop_when_settled = false }
+  )
+  beat(1)
+  evaluateAt(1)
+  evaluateAt(601)
+  luaunit.assertTrue(veafCampaignObjectives.states[1].met)
+  homeAndBeat(self, 1801)
+  luaunit.assertEquals(#self.flights, 2)
+end
+
+function TestDirectedAttack:test_a_zone_to_spare_still_untouched_does_not_stop_the_attack_on_it()
+  -- a zone to spare is met while nothing is lost there: met so far, not for good
+  startCampHarassed({ { kind = "spare", zones = { "Camp" } }, { kind = "capture", zones = { "Zugdidi" } } })
+  beat(1)
+  evaluateAt(601)
+  luaunit.assertTrue(veafCampaignObjectives.states[1].met)
+  homeAndBeat(self, 1801)
+  luaunit.assertEquals(#self.flights, 2)
+end
+
 -- ---------------------------------------------------------------------------
 -- Areas the enemy must not enter (ticket 04)
 -- ---------------------------------------------------------------------------

@@ -263,8 +263,9 @@ dynamic:
 
 A persistent mission can have objectives besides its zones.
 With none, it is won when the enemy holds no zone left.
-With objectives, it is won when **all** of them are met.
-It is lost when you hold no zone left, or when an objective to spare is touched.
+With objectives, it ends once every objective is met or failed: it is won when none failed, or when at least one objective other than a `spare` is met; otherwise it is lost. A `spare` untouched is a constraint: it does not win a campaign whose other objectives all failed.
+A failed objective stays failed, but the campaign goes on: one quiet evening must not end a campaign meant to last weeks.
+It is also lost when you hold no zone left.
 
 ```yaml
 campaign:
@@ -289,7 +290,7 @@ campaign:
 | `intercept_convoys` | The number of enemy convoys destroyed is reached | Yes |
 | `intercept_raids` | The number of enemy raids shot down is reached | Yes |
 | `destroy_battery` | The long-range battery's group is destroyed, or the zone lost its whole garrison | Yes |
-| `spare` | No unit and no building of the zone is lost | The failure is final and loses the mission |
+| `spare` | No unit and no building of the zone is lost | The failure is final |
 | `capture` with `hold_minutes` | The players hold the zones named that long in a row; a zone lost starts the count again | Yes, once the time is reached |
 | `destroy_group` | Every unit of the [declared group](#directed) is destroyed | Yes |
 | `defend_site` | The civilian site (`kind: civilian`) is held `hold_minutes` in a row, with at most `max_losses` buildings destroyed (0 by default) | Yes; the site taken, or one building too many destroyed, and the objective is failed |
@@ -302,9 +303,9 @@ A `destroy_battery` on a zone without `long_range_sam: true` is refused too, and
 The `intercept_convoys`, `intercept_raids`, `destroy_battery` and `spare` objectives exist in a persistent campaign only, as do `capture` with `hold_minutes`, `destroy_group`, `defend_site`, `escort_convoy` and `deny_area`.
 An objective that names a group, a convoy, an area or a civilian site the campaign does not declare is refused.
 A `defend_site` on a site the players do not hold at the start is refused, and so is an `escort_convoy` that wants more vehicles than the convoy brings: either would be failed from the start.
-A failed objective loses the mission, as a `spare` hit does.
+A failed objective does not lose the mission: it is counted failed, and the campaign goes on.
 
-A met objective is announced to the players by a radio message.
+A met or failed objective is announced to the players by a radio message.
 The *Campaign* radio menu, *Situation* entry, lists the objectives: `[x]` met, `[ ]` to do, `[!]` failed, with the count of convoys and raids, the time already held, the buildings a site lost and the entries into a no-go area.
 The state of the objectives is written into the [save](#save): a server restart does not reset them.
 The mission briefing lists the objectives.
@@ -362,6 +363,7 @@ Each entry is announced to the players with its MGRS position, and a campaign co
 A humanitarian convoy is attacked with `strike` only, and a no-go area not with `raid`.
 The attack leaves `at_minutes` after the mission starts, or after the targeted convoy leaves, then every `every_minutes` if given.
 `players_only` (true by default) holds it while no player is on the server.
+An attack stops once every objective on its target is settled, met or failed: a site defended is no longer harassed, and the enemy no longer pays for nothing. A `spare` still untouched and a `capture` without `hold_minutes` never settle. A target no objective names is attacked to the end. `stop_when_settled: false` keeps the attack going.
 A strike on a convoy or a no-go area searches within `directed.strike_radius` (10 km) of the point aimed at, or within the area's radius.
 
 These attacks follow the same rule as every automatic sortie of the AI: they do not drain the stocks.
@@ -376,7 +378,7 @@ A refused attack is looked at again `directed.retry_seconds` (300 s) later, and 
 ## Chained missions {#chain}
 
 A persistent campaign can be played as **several persistent missions, one after the other**.
-Each mission is a sector of the theatre: it has its own zones and objectives, and ends when all its objectives are met.
+Each mission is a sector of the theatre: it has its own zones and objectives, and ends once each of its objectives is met or failed.
 You declare the whole theatre once in `campaign.yaml`, then cut it into `sectors`.
 
 ```yaml
@@ -1301,6 +1303,8 @@ The cargo is lost with the aircraft, and with the server: it is not saved.
 ## Strategic bombers {#bombers}
 
 Every `bombers.seconds` (3,600 s), the enemy sends a **combined raid** at the players' zone with the most to hit: a factory or depot with a building still standing first (the one with the most), else the zone with the most units, among those one of its airfields can reach.
+A civilian site (`kind: civilian`) is never this raid's target; a [directed attack](#directed) may aim at one on purpose.
+A raid that cannot leave on time, its air stock short above the reserve, is looked at again `bombers.retry_seconds` (300 s) later, not an hour later: the stock touches its ceiling between two CAP, seldom right at the raid's time. The price and the reserve do not change, and only one raid flies at a time.
 Everything **takes off from the runway** of the enemy airfield nearest the target that is at least `bombers.min_distance` (80 km) from it, to leave the players time to intercept, like every campaign aircraft.
 The bomber spawns first, the other flights 30 s after one another (escort, SEAD, BARCAP); DCS holds each until the runway is clear: on 2026-12-08, a B-1B took off 106 s after it spawned, and each following flight about 65 s after the one before.
 From a parking stand, they taxied for minutes before taking off.
@@ -1560,7 +1564,7 @@ garrison_types:
 | `network` | see [the network](#network) | `hop_seconds` (600), `convoy_units` (6), `isolated_seconds` (absent), `depot_store` (4), `max_deliveries` (3), `under_fire_seconds` (300), `damaged_factory_seconds` (300), `staging_seconds` (120), `threat_radius` (5000), `depot_buildings` (3), `depot_types`, `depot_rebuild_seconds` (2700) |
 | `demolition` | see [demolition](#demolition) | `troops` (`Sappers`), `range` (5000), `fuse` (120) |
 | `warehouse` | see [the stocks](#warehouses) | `enabled` (true), `load` (10) |
-| `bombers` | see [the bombers](#bombers) | `enabled` (true), `seconds` (3600), `min_distance` (80000), `escort` (false), `package_delay` (30) |
+| `bombers` | see [the bombers](#bombers) | `enabled` (true), `seconds` (3600), `retry_seconds` (300), `min_distance` (80000), `escort` (false), `package_delay` (30) |
 | `civilian` | see [the civilian sites](#zone-kinds) | `buildings` (4), `types` |
 | `directed` | see [what the campaign aims at](#directed) | `retry_seconds` (300), `strike_radius` (10000) |
 | `debug` | see [the debugging log](#debug-log) | `true` while testing |

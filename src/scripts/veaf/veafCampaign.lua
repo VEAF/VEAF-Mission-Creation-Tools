@@ -264,7 +264,7 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   },
   demolition = { troops = "Sappers", range = 5000, fuse = 120 },
   warehouse = { enabled = true, load = 10 },
-  bombers = { enabled = true, seconds = 3600, min_distance = 80000, escort = false, package_delay = 30 },
+  bombers = { enabled = true, seconds = 3600, retry_seconds = 300, min_distance = 80000, escort = false, package_delay = 30 },
   -- FEAT-CAMPAIGN-DIRECTED-OBJECTIVES 01: an attack aimed by `campaign.yaml` that cannot go is looked at again after
   -- `retry_seconds`; a strike on a convoy or an area searches `strike_radius` metres around where it was aimed
   directed = { retry_seconds = 300, strike_radius = 10000 },

@@ -231,6 +231,7 @@ _SCHEMA: dict[str, Check | dict[str, Check]] = {
     "bombers": {
         "enabled": _flag,
         "seconds": _positive,
+        "retry_seconds": _positive,
         "min_distance": _positive,
         "escort": _flag,
         "package_delay": _positive,

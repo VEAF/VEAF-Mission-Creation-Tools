@@ -7,8 +7,11 @@
 -- * A persistent mission declares objectives besides holding its zones, judged here at run time (a persistent
 --   mission has no `apply`): destroy a factory or a depot, capture a zone, intercept N enemy convoys, shoot down N
 --   bomber raids, destroy a zone's long-range battery, spare a zone.
--- * An objective met is announced to the players and written into the save; the mission is won when ALL its
---   objectives are met, lost when one to spare is touched.
+-- * An objective met or failed is announced to the players and written into the save. A failed objective stays failed
+--   and the campaign goes on (FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 03, David, 2026-12-20: one quiet evening must not end a
+--   campaign meant to last weeks). The mission ends once every objective is met or failed: won when none failed, or when
+--   at least one other than a zone to spare is met; lost otherwise. A zone spared is met only as things stand: it is a
+--   constraint, not what wins a campaign whose other objectives all failed.
 -- * What is destroyed, intercepted or shot down counts for good: a rebuilt factory does not take the objective back.
 --   A capture is judged as it stands: a zone retaken by the enemy is not held any more.
 --
@@ -243,6 +246,44 @@ local function judge(index, objective, state)
   return false
 end
 
+--- Whether an objective aims at a directed attack's target: a zone it names, the humanitarian convoy of an
+--- `escort_convoy`, the area of a `deny_area`.
+local function aimsAt(objective, target)
+  if target.zone then
+    for _, name in ipairs(objective.zones or {}) do
+      if name == target.zone then
+        return true
+      end
+    end
+    return false
+  end
+  return (target.convoy ~= nil and objective.kind == "escort_convoy" and objective.target == target.convoy)
+    or (target.area ~= nil and objective.kind == "deny_area" and objective.target == target.area)
+end
+
+--- Whether every objective on a directed attack's target is settled for good, met or failed, and at least one aims at
+--- it (FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 04). A zone to spare and a capture with no time to hold are met only as things
+--- stand: they never settle while met.
+--- @param target table the attack's `target`: `{ zone }`, `{ convoy }` or `{ area }`
+--- @return boolean
+function veafCampaignObjectives.targetSettled(target)
+  if not veafCampaignObjectives.active or type(target) ~= "table" then
+    return false
+  end
+  local any = false
+  for index, objective in ipairs(veafCampaignObjectives.list()) do
+    if aimsAt(objective, target) then
+      local state = veafCampaignObjectives.states[index] or {}
+      local metForGood = state.met and objective.kind ~= "spare" and not (objective.kind == "capture" and not objective.hold_seconds)
+      if not (state.failed or metForGood) then
+        return false
+      end
+      any = true
+    end
+  end
+  return any
+end
+
 --- Tell the players an objective is met.
 local function announceMet(index)
   veafCampaign.announce(
@@ -253,13 +294,15 @@ local function announceMet(index)
   )
 end
 
---- Judge every objective, announce what turned met, and end the mission when all are met or one to spare is touched.
+--- Judge every objective, announce what turned met or failed, and end the mission once every objective is met or
+--- failed: a victory when none failed or when one other than a zone to spare is met, a defeat otherwise
+--- (FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 03). A failed objective alone ends nothing.
 --- @return string|nil the outcome, when the mission ended now
 function veafCampaignObjectives.evaluate()
   if not veafCampaignObjectives.active or veafCampaign.over then
     return nil
   end
-  local allMet, failedIndex = true, nil
+  local allSettled, anyFailed, anyAchieved = true, false, false
   for index, objective in ipairs(veafCampaignObjectives.list()) do
     local state = veafCampaignObjectives.states[index]
     local met, failed = judge(index, objective, state)
@@ -273,7 +316,6 @@ function veafCampaignObjectives.evaluate()
         20
       )
     end
-    failedIndex = failedIndex or (state.failed and index) or nil
     state.met = met and not state.failed
     if state.met and not state.announced then
       state.announced = true
@@ -282,9 +324,11 @@ function veafCampaignObjectives.evaluate()
     elseif not state.met and objective.kind == "capture" and not objective.hold_seconds then
       state.announced = nil -- a zone lost again is announced again when it is retaken
     end
-    allMet = allMet and state.met
+    allSettled = allSettled and (state.met or state.failed)
+    anyFailed = anyFailed or state.failed
+    anyAchieved = anyAchieved or (state.met and objective.kind ~= "spare")
   end
-  local outcome = (failedIndex and "defeat") or (allMet and "victory") or nil
+  local outcome = allSettled and ((not anyFailed or anyAchieved) and "victory" or "defeat") or nil
   if outcome then
     veafCampaign.endCampaign(outcome)
   end

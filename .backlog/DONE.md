@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-CAMPAIGN-DIRECTED-FOLLOWUPS](FIX-CAMPAIGN-DIRECTED-FOLLOWUPS/PRD.md) · ✅
+
+Four defects the simulator found on the Israel campaign, fixed in one PR (#1546): an automatic raid never targets a civilian site; an unpaid raid is looked at again after `bombers.retry_seconds`; a failed objective is counted failed and the persistent campaign goes on (David's choice (b), 2026-12-20); a directed attack stops once its target's objectives are settled. The Israel campaign file switches its red bombers back on once merged.
+
 ### [FIX-DOC-REVIEW-6-44-LUA](FIX-DOC-REVIEW-6-44-LUA/PRD.md) · ✅
 
 `side` in an alias that fixes a country, nine Lua bugs found while reviewing `LUA_API_REFERENCE`, and `_teleport` refusing a group with a player in it (guard without DCS test, David 2026-12-21).

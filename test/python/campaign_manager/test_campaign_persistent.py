@@ -129,7 +129,14 @@ class TestTheDynamicBlock:
             },
             "demolition": {"troops": "Sapeurs", "range": 4000, "fuse": 90},
             "warehouse": {"enabled": False, "load": 5},
-            "bombers": {"enabled": True, "seconds": 1800, "min_distance": 60000, "escort": True, "package_delay": 120},
+            "bombers": {
+                "enabled": True,
+                "seconds": 1800,
+                "retry_seconds": 120,
+                "min_distance": 60000,
+                "escort": True,
+                "package_delay": 120,
+            },
             "debug": False,
             "debug_status_seconds": 600,
             "territory": {"enabled": True, "margin": 50000},
@@ -501,7 +508,10 @@ class TestTheStrategicSituation:
         assert "- prendre Senaki" in text
         assert "- intercepter 3 convoi(s) ennemi(s)" in text
         assert "- épargner Gudauta depot" in text
-        assert "La mission est gagnée quand tous les objectifs ci-dessus sont atteints." in text
+        assert (
+            "La mission se termine quand chaque objectif ci-dessus est atteint ou manqué : gagnée si aucun n'est manqué, ou si un objectif autre qu'une zone à épargner est atteint."
+            in text
+        )
         assert "gagnée quand l'ennemi ne tient plus aucune zone" not in text
 
     def test_a_persistent_campaign_with_no_objective_is_won_by_the_zones(self) -> None:

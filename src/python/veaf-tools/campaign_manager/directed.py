@@ -288,10 +288,12 @@ def parse_directed_attacks(
         issues: Where every problem found is appended.
 
     Returns:
-        ``{target = {zone|convoy|area}, by, at, every?, players_only}`` per valid attack, durations in seconds.
+        ``{target = {zone|convoy|area}, by, at, every?, players_only, stop_when_settled?}`` per valid attack,
+        durations in seconds; ``stop_when_settled`` only when ``false``, the runtime stopping an attack by default
+        once every objective on its target is settled (FIX-CAMPAIGN-DIRECTED-FOLLOWUPS 04).
     """
     attacks: list[dict[str, Any]] = []
-    allowed = {"target", "by", "at_minutes", "every_minutes", "players_only"}
+    allowed = {"target", "by", "at_minutes", "every_minutes", "players_only", "stop_when_settled"}
     known = {"zone": declared, "convoy": convoys, "area": areas}
     for path, entry in _entries(raw, "directed_attacks", issues):
         valid = _check_keys(path, entry, allowed, issues)
@@ -322,6 +324,10 @@ def parse_directed_attacks(
         if not isinstance(players_only, bool):
             issues.append(_issue(f"{path}.players_only"))
             valid = False
+        stop_when_settled = entry.get("stop_when_settled", True)
+        if not isinstance(stop_when_settled, bool):
+            issues.append(_issue(f"{path}.stop_when_settled"))
+            valid = False
         if valid and isinstance(target, dict) and isinstance(by, list):
             attack: dict[str, Any] = {
                 "target": dict(target),
@@ -331,6 +337,8 @@ def parse_directed_attacks(
             }
             if every is not None:
                 attack["every"] = every * 60
+            if not stop_when_settled:
+                attack["stop_when_settled"] = False
             attacks.append(attack)
     return attacks
 

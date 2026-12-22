@@ -10,7 +10,7 @@ The static targets of a combat zone never show on the live map, to anybody: outs
 
 ### [FEAT-SITAC-GROUND-CONTACTS](FEAT-SITAC-GROUND-CONTACTS/PRD.md) · ⬜
 
-On a server's live map, a ground target counts as detected only while an AI radar sees it: 22 targets went undetected under two attack helicopters. Count the players nearby and the AI's eyes, remember each contact at its last known position, and let it fade. Planned for the week of 2026-12-28, after FIX-SITAC-LIVE-ZONE-STATICS. Reported by David on Privé 2 (2026-12-22).
+On an Open Training's live map, a ground target counts as detected only while an AI radar sees it: 22 targets went undetected under two attack helicopters. Use the campaigns' low-pass rule there too, add the aircraft with a targeting pod, and show a target no longer seen at its last known position, fading, in both. Planned for the week of 2026-12-28, after FIX-SITAC-LIVE-ZONE-STATICS. Reported by David on Privé 2 (2026-12-22).
 
 ### [FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS](FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS/PRD.md) · ⬜
 

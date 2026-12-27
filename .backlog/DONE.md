@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-ATIS-CAVOK](FIX-ATIS-CAVOK/PRD.md) · ✅
+
+The ATIS and the slot welcome brief say CAVOK under a clear sky too, with 10 km of visibility, no precipitation and no dust, and the line no longer repeats itself. The campaign's `sitac` block does not change. Reported from VEAF-Academy; asked by David (2026-12-27).
+
 ### [FIX-CAMPAIGN-VALIDATE-BOOM-WARNING](FIX-CAMPAIGN-VALIDATE-BOOM-WARNING/PRD.md) · ✅
 
 `campaign validate` no longer warns `no_boom_tanker` for A-10C II, which the build fits with the probe adapter; the `strike_radius` comment in `veafCampaign.lua` says what the code does. Found by the 6.45.0 doc review (#1548); asked by David (2026-12-21).

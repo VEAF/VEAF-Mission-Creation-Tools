@@ -169,6 +169,20 @@ end, {}, timer.getTime() + 0)
 
 ---
 
+## CAVOK in the ATIS {#atis-cavok}
+
+The ATIS and the slot welcome brief replace the visibility and the clouds with a single line, `CAVOK (no cloud below 5000 ft, visibility 10 km or more)`, when all these conditions hold:
+
+- no cloud below 5,000 ft above the airfield: the cloud base is higher, or the sky is clear;
+- a visibility of 10 km or more;
+- no precipitation and no dust.
+
+A fog that covers the airfield lowers the visibility: under 10 km, the ATIS gives the visibility and the clouds, even with a clear sky.
+
+The weather report never says CAVOK: it always details the visibility and the clouds.
+
+---
+
 ## The ATIS wind {#atis-wind}
 
 The ATIS, the weather report and the LASTE ask DCS for the wind (`atmosphere.getWind`) at the point they describe: the surface wind is the one 10 m above the airfield, the wind DCS really simulates — not the editor's setting.

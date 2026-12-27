@@ -607,8 +607,8 @@ veaf.i18nCatalog = {
     en = "No ATIS available for %s",
   },
   ["weather.atis_cavok"] = {
-    fr = "\nPlafond et visibilité OK, CAVOK",
-    en = "\nCeiling and visiblity OK, CAVOK",
+    fr = "\nCAVOK (aucun nuage sous 5000 ft, visibilité 10 km ou plus)",
+    en = "\nCAVOK (no cloud below 5000 ft, visibility 10 km or more)",
   },
   ["weather.atis_visibility"] = {
     fr = "\nVisibilité %s, %s",

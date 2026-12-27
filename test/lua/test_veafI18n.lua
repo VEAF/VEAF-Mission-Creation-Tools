@@ -169,10 +169,10 @@ function TestVeafI18n:test_weather_report_labels_interpolate_french()
 end
 
 function TestVeafI18n:test_weather_atis_phraseology()
-  luaunit.assertEquals(veaf.t("weather.atis_cavok"), "\nPlafond et visibilité OK, CAVOK")
+  luaunit.assertEquals(veaf.t("weather.atis_cavok"), "\nCAVOK (aucun nuage sous 5000 ft, visibilité 10 km ou plus)")
   luaunit.assertEquals(veaf.t("weather.atis_sunrise", "06:12Z"), "\nLever 06:12Z")
   veaf.config.language = "en"
-  luaunit.assertEquals(veaf.t("weather.atis_cavok"), "\nCeiling and visiblity OK, CAVOK")
+  luaunit.assertEquals(veaf.t("weather.atis_cavok"), "\nCAVOK (no cloud below 5000 ft, visibility 10 km or more)")
   luaunit.assertEquals(veaf.t("weather.atis_sunrise", "06:12Z"), "\nSunrise 06:12Z")
 end
 

@@ -170,6 +170,20 @@ end, {}, timer.getTime() + 0)
 
 ---
 
+## CAVOK dans l'ATIS {#atis-cavok}
+
+L'ATIS et l'accueil de slot remplacent la visibilité et les nuages par une seule ligne, `CAVOK (aucun nuage sous 5000 ft, visibilité 10 km ou plus)`, quand toutes ces conditions sont réunies :
+
+- aucun nuage sous 5 000 ft au-dessus du terrain : la base des nuages est plus haute, ou le ciel est clair ;
+- une visibilité de 10 km ou plus ;
+- ni précipitations, ni poussière.
+
+Un brouillard qui recouvre le terrain baisse la visibilité : sous 10 km, l'ATIS donne la visibilité et les nuages, même par ciel clair.
+
+Le rapport météo ne dit jamais CAVOK : il détaille toujours la visibilité et les nuages.
+
+---
+
 ## Le vent de l'ATIS {#atis-wind}
 
 L'ATIS, le rapport météo et la LASTE demandent le vent à DCS (`atmosphere.getWind`) au point qu'ils décrivent : le vent au sol est celui de 10 m au-dessus du terrain, le vent que DCS simule vraiment — pas le réglage de l'éditeur.

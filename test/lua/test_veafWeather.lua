@@ -337,14 +337,32 @@ end
 -- ============================================================================
 TestVeafWeatherCavok = {}
 
-function TestVeafWeatherCavok:test_no_clouds_returns_false()
-  -- Clouds = nil → getNormalizedCloudBaseMeters returns nil → isCavok returns false
+function TestVeafWeatherCavok:test_no_clouds_good_vis_is_cavok()
+  -- A clear sky has no cloud below 5000 ft either
   local wd = weatherInstance({ Clouds = nil, AltitudeMeter = 0, VisibilityMeters = 10000, Precipitation = false, Dust = false })
+  luaunit.assertTrue(wd:isCavok())
+end
+
+function TestVeafWeatherCavok:test_no_clouds_low_visibility_returns_false()
+  -- Also the fog: it lowers VisibilityMeters
+  local wd = weatherInstance({ Clouds = nil, AltitudeMeter = 0, VisibilityMeters = 9999, Precipitation = false, Dust = false })
   luaunit.assertFalse(wd:isCavok())
 end
 
-function TestVeafWeatherCavok:test_zero_density_returns_false()
-  -- Density <= 0 → getNormalizedCloudBaseMeters returns nil → false
+function TestVeafWeatherCavok:test_no_clouds_precipitation_returns_false()
+  -- `create` reads the precipitation whatever the cloud density
+  local wd = weatherInstance({ Clouds = nil, AltitudeMeter = 0, VisibilityMeters = 10000, Precipitation = true, Dust = false })
+  luaunit.assertFalse(wd:isCavok())
+end
+
+function TestVeafWeatherCavok:test_no_clouds_dust_returns_false()
+  -- Dust alone is enough to lose CAVOK
+  local wd = weatherInstance({ Clouds = nil, AltitudeMeter = 0, VisibilityMeters = 10000, Precipitation = false, Dust = true })
+  luaunit.assertFalse(wd:isCavok())
+end
+
+function TestVeafWeatherCavok:test_zero_density_is_cavok()
+  -- Density <= 0 → getNormalizedCloudBaseMeters returns nil: a clear sky
   local wd = weatherInstance({
     Clouds = { Density = 0, BaseMeters = 3000 },
     AltitudeMeter = 0,
@@ -352,7 +370,7 @@ function TestVeafWeatherCavok:test_zero_density_returns_false()
     Precipitation = false,
     Dust = false,
   })
-  luaunit.assertFalse(wd:isCavok())
+  luaunit.assertTrue(wd:isCavok())
 end
 
 function TestVeafWeatherCavok:test_clouds_above_5000ft_good_vis_is_cavok()
@@ -2413,6 +2431,8 @@ function TestVeafWeatherSitacRunwayAndClouds:test_no_airbase_or_no_runway_gives_
 end
 
 function TestVeafWeatherSitacRunwayAndClouds:test_no_clouds_gives_no_clouds_key()
+  -- the ATIS says CAVOK under a clear sky; the `sitac` block still leaves `clouds` out, as its readers expect
+  luaunit.assertTrue(veafWeatherData:create({ x = 0, y = 0, z = 0 }):isCavok())
   luaunit.assertNil(veafWeather.sitacWeather({ x = 0, y = 0, z = 0 }, self.airbase).clouds)
 end
 
@@ -2538,7 +2558,22 @@ function TestVeafWeatherSitacMissionWeather:test_a_fog_gives_its_visibility_roun
 end
 
 function TestVeafWeatherSitacMissionWeather:test_no_clouds_gives_no_clouds_key()
+  luaunit.assertTrue(veafWeatherData:create({ x = 0, y = 0, z = 0 }, 43200, 1):isCavok())
   luaunit.assertNil(veafWeather.sitacMissionWeather({ x = 0, y = 0, z = 0 }).clouds)
+end
+
+function TestVeafWeatherSitacMissionWeather:test_under_a_clear_sky_the_atis_says_cavok()
+  local atis = veafWeatherData:create({ x = 0, y = 0, z = 0 }, 43200, 1):toStringAtis(veafWeatherUnitSystem.Systems.Icao)
+  luaunit.assertStrContains(atis, "CAVOK")
+  luaunit.assertNotStrContains(atis, "No clouds")
+end
+
+function TestVeafWeatherSitacMissionWeather:test_under_a_clear_sky_a_fog_is_not_cavok()
+  self:_fog(200, 1234)
+  local atis = veafWeatherData:create({ x = 0, y = 0, z = 0 }, 43200, 1):toStringAtis(veafWeatherUnitSystem.Systems.Icao)
+  luaunit.assertNotStrContains(atis, "CAVOK")
+  luaunit.assertStrContains(atis, "1200m")
+  luaunit.assertStrContains(atis, "No clouds")
 end
 
 function TestVeafWeatherSitacMissionWeather:test_the_base_is_above_the_sea_not_the_ground()

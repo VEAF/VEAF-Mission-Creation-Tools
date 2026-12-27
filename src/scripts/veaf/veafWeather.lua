@@ -624,9 +624,9 @@ end
 function veafWeatherData:isCavok()
   local iCloudHeightMeters = self:getNormalizedCloudBaseMeters(true)
 
-  if iCloudHeightMeters == nil or veaf.metersToFeet(iCloudHeightMeters) < 5000 then
-    return false -- no clouds or cloud below 5000 ft
-  else
+  if iCloudHeightMeters ~= nil and veaf.metersToFeet(iCloudHeightMeters) < 5000 then
+    return false -- cloud below 5000 ft
+  else -- cloud base at 5000 ft or above, or a clear sky (nil)
     return (self.VisibilityMeters >= 10000 and not self.Precipitation and not self.Dust)
   end
 end
@@ -1510,7 +1510,7 @@ local _cloudCodes = {
 local function _sitacCloudsOf(weatherData, bHeight)
   local code = _cloudCodes[weatherData:getNormalizedCloudsDensity()]
   if not code then
-    return nil
+    return nil -- a clear sky: no `clouds`, even when the ATIS says CAVOK (the website reads their absence)
   end
   if weatherData:isCavok() then
     return { coverage = "CAVOK" }
@@ -1527,7 +1527,7 @@ end
 --- @return string|nil runway the runway number as the ATIS recommends it (`"09"`), nil when it gives none
 --- @return table|nil clouds `coverage` (`FEW`, `SCT`, `BKN`, `OVC`) and `base_ft` (feet ABOVE THE GROUND, AGL, rounded
 ---   to 500 ft: the reference of the ATIS's cloud line); `{ coverage = "CAVOK" }` when the ATIS says CAVOK instead of
----   giving its clouds; nil with no clouds
+---   giving its clouds; nil with no clouds, even when the ATIS says CAVOK
 function veafWeather.sitacRunwayAndClouds(vec3, veafAirbase)
   local weatherData = veafWeatherData:create(vec3)
   local runway = veafAirbase and veafAirbase:getRunwayInServiceString(weatherData.WindDirection) or nil
@@ -1580,7 +1580,7 @@ end
 --- @return table `qnh_hpa`, `qnh_inhg`, `temperature_c`, `wind_from_true`, `wind_from_mag`, `wind_kt`, `wind_mps`
 ---   and `calm` as in `sitacWeather` (the wind 10 m above the sea); `visibility_m` (rounded as the ATIS does,
 ---   10000 meaning 10 km or more); `clouds`, with `coverage` (`FEW`, `SCT`, `BKN`, `OVC`) and `base_ft` (feet ABOVE
----   SEA LEVEL, rounded to 500 ft), `{ coverage = "CAVOK" }` when the ATIS would say CAVOK, absent with no clouds
+---   SEA LEVEL, rounded to 500 ft), `{ coverage = "CAVOK" }` when the ATIS would say CAVOK, absent with no clouds, CAVOK or not
 function veafWeather.sitacMissionWeather(vec3)
   -- a point at the sea (1 m, the margin of `veaf.getLandHeight`: at 0 the fog thickness of 0 would count as fog)
   local weatherData = veafWeatherData:create(vec3, nil, 1)

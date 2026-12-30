@@ -54,6 +54,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **A SAM that appears in a Skynet network switched off by a script is no longer dark for good, and a FARP laid by a trigger is no longer refused in silence** (FIX-SKYNET-OFF-SPAWN-AND-SCRIPTED-FARP, reported by Sharko, #1556 and #1557): a group that joins a deactivated network takes the state its neighbours were left in (lit by default), and its arrival no longer rebuilds the point defences there; `activateNetwork` rebuilds them. A `-farp` run by a script is always built: when no clear ground is found for the escort, the search runs again without the tree probe, which can say "no room" on an open field, then falls back to the requested bearing, with a warning in `dcs.log`. A FARP asked for with a marker is still refused, with its message.
 
+- **The DCS units database knows the Type 23 frigate and the L118 in firing position** (datamine pin `057822e3`, from #1555): `dcsUnits.yaml` and `dcsUnits.lua` gain the ship `type23frigate` and the static `l118_unfolded`. The Atlantic Conveyor loses the `HelicopterCarrier` attribute and keeps `AircraftCarrier`, so its warehouse still takes helicopters; the RAF firefighter vehicle gains `Datalink` and `human_vehicle`. The radio table is regenerated at the same pin and no radio changes.
+
 ## [6.44.0] — 2026-12-19
 
 ### Fixed

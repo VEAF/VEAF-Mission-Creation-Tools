@@ -92,7 +92,7 @@ radios_collection: # Lists all the radios definitions (legacy format, used by pr
         18: Shell-2
         19: Arco-1
 
-    radio_fm_30:
+    radio_fm_30: # the CH-47F's ARC-201D holds 20 presets: keep this list at 20 at most
       title: FM
       type: fm
       channels:
@@ -116,16 +116,6 @@ radios_collection: # Lists all the radios definitions (legacy format, used by pr
         18: 47
         19: 48
         20: 49
-        21: 50
-        22: 51
-        23: 52
-        24: 53
-        25: 54
-        26: 55
-        27: 56
-        28: 57
-        29: 58
-        30: 59
 
 presets_collection: # Lists all the presets collections (legacy format, used by presets_assignments overrides above)
   blue_presets: # one of the presets collections

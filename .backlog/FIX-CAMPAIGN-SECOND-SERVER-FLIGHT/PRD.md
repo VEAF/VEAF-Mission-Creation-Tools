@@ -1,6 +1,6 @@
 # FIX-CAMPAIGN-SECOND-SERVER-FLIGHT — what the second evening on the server taught
 
-Status: 🧑 waiting-human — ticket 12: the redraw of the Oronte red garrisons (live server, server empty, David's go), then its in-game check
+Status: ✅ done — closed by David, 2026-12-30: the redraw of ticket 12 is no longer needed, the Oronte campaign restarted from scratch on 2026-12-21, on a build that holds the fix
 
 Flight check: tickets 01 to 11 and 13 on the Campagne server, each ticket's in-game check.
 

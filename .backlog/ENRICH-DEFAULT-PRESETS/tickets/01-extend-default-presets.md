@@ -1,6 +1,6 @@
 # ENRICH-DEFAULT-PRESETS-001 — extend the default presets coverage
 
-Status: ⬜ ready
+Status: ✅ done — superseded by the role-based `channel_lists` of ADR 0010 (David, 2026-12-30)
 Type: feat
 Files: `src/defaults/mission-folder/src/presets.yaml`, `doc/`
 

@@ -1,6 +1,6 @@
 # 01 — The measurements in DCS
 
-Status: ⬜ ready
+Status: ⏸ paused — with the lot (David, 2026-12-30)
 Type: measure
 
 One test mission, flat ground and a ridge, with a search radar, an SA-10, an SA-6, an SA-8 and a ship; one AI aircraft and one player.

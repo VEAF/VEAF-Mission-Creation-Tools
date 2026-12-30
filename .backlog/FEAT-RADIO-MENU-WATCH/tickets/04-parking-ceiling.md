@@ -1,6 +1,6 @@
 # 04 — A possible 8191 ceiling on the parked pool (from DCS's binary)
 
-Status: ⏸ paused — taken up if a server log shows `commandCount enormous`, or at the next DCS session
+Status: 🚫 wontfix — David, 2026-12-30: never seen in production; reopen if a server log shows `commandCount enormous` ([untested-in-production](../../../docs/agents/untested-in-production.md))
 
 ## What the binary shows
 

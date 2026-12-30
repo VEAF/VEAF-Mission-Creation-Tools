@@ -1,6 +1,6 @@
 # 04 — The site and the documentation
 
-Status: ⬜ ready
+Status: ⏸ paused — with the lot (David, 2026-12-30)
 Type: feature
 Needs: 03
 

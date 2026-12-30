@@ -1,6 +1,6 @@
 # 02 — The simulated RWR, in the mission
 
-Status: ⬜ ready
+Status: ⏸ paused — with the lot (David, 2026-12-30)
 Type: feature
 Needs: 01
 

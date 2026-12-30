@@ -1,6 +1,6 @@
 # 03 — Answer Flogas on Discord once the bump is shipped
 
-Status: 🧑 waiting-human — David's go on the exact text
+Status: 🚫 wontfix — David, 2026-12-30: no answer is sent
 Type: chore (communication)
 Files: none
 

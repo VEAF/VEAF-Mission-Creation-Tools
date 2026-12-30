@@ -1,6 +1,6 @@
 # FIX-CHATBOT-INDEX-PARTIAL-PROGRESS — an index rebuild keeps what it paid for
 
-Status: 🧑 waiting-human
+Status: ✅ done — closed by David, 2026-12-30: the daily rebuild has been green since at least 2026-12-25
 
 Found on 2026-12-15 after merging #1515: the last green run of `Rebuild docs chatbot index` was on 2026-12-08 (`3fd31e13`).
 Since then the documentation assistant answers from the documentation of that day.

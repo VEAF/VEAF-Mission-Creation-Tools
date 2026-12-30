@@ -1,6 +1,6 @@
 # FEAT-SITAC-RADAR-TRIANGULATION — locate the enemy radars from the RWRs that hear them
 
-Status: ⬜ ready
+Status: ⏸ paused — David, 2026-12-30: its first step is a measurement with a pilot in a cockpit, and no such flight is planned
 
 David, 2026-12-17: « est-ce qu'on sait comment détecter les émissions radar ? genre avoir des triangulations +/- précises en fonction du nombre de RWR qui détectent et du temps ? »
 Then: « le mieux ça serait de taper vraiment dans le RWR. Par exemple un radar qui track émet plus d'énergie dans un cone plus étroit, donc se repère mieux ».

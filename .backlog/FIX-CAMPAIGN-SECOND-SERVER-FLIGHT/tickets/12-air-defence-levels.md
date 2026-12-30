@@ -1,6 +1,6 @@
 # 12 — The air defence of a zone is too light
 
-Status: 🧑 waiting-human
+Status: ✅ done — the redraw is no longer needed: the Oronte campaign restarted from scratch on 2026-12-21, on a build that holds the fix (David, 2026-12-30)
 Type: fix
 
 ## Found

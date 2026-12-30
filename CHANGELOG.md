@@ -64,6 +64,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **The live map shows the ground targets the pilots detect, on the Open Trainings as in the campaigns, and keeps a lost one at its last known position** (FEAT-SITAC-GROUND-CONTACTS): outside a campaign, only an AI radar detected a ground unit. A player's low pass and a CTLD JTAC now detect an active combat zone (for an hour) or any other group (for 10 minutes), by the campaigns' own rule; and, everywhere, so does an aircraft with a targeting pod: within twice its height above the ground, 15 km at most, after 60 seconds. A target nobody sees any more stays where it was last seen until its time is over, instead of being followed; the game master keeps the true positions. The mission cannot read whether a pod is on board: it goes by the aircraft's type (`veafLive.POD_AIRCRAFT`). The last known positions need the bot's matching version.
 
+- **The DCS units database knows the Type 23 frigate and the L118 in firing position** (datamine pin `057822e3`, from #1555): `dcsUnits.yaml` and `dcsUnits.lua` gain the ship `type23frigate` and the static `l118_unfolded`. The Atlantic Conveyor loses the `HelicopterCarrier` attribute and keeps `AircraftCarrier`, so its warehouse still takes helicopters; the RAF firefighter vehicle gains `Datalink` and `human_vehicle`. The radio table is regenerated at the same pin and no radio changes.
+
 ## [6.44.0] — 2026-12-19
 
 ### Fixed

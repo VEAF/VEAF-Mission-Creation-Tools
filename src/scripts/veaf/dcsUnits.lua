@@ -18,7 +18,7 @@ dcsUnits = {}
 dcsUnits.Id = "DCSUNITS"
 
 --- Version (provenance: the datamine ref the data was generated from).
-dcsUnits.Version = "datamine-583a4df0"
+dcsUnits.Version = "datamine-057822e3"
 
 dcsUnits.logger = veaf.loggers.new(dcsUnits.Id, dcsUnits.LogLevel)
 
@@ -607,7 +607,6 @@ dcsUnits.DcsUnitsDatabase = {
       ["DetectionByAWACS"] = true,
       ["Heavy armed ships"] = true,
       ["HeavyArmoredUnits"] = true,
-      ["HelicopterCarrier"] = true,
       ["Naval"] = true,
       ["Ships"] = true,
       ["Straight_in_approach_type"] = true,
@@ -6254,6 +6253,16 @@ dcsUnits.DcsUnitsDatabase = {
     kind = "static",
     category = "Cargo",
     description = "L118 Light Artillery",
+    attribute = {
+      ["Cargos"] = true,
+    },
+  },
+  ["l118_unfolded"] = {
+    type = "l118_unfolded",
+    name = "L118 Firing Pos",
+    kind = "static",
+    category = "Cargo",
+    description = "L118 Firing Pos",
     attribute = {
       ["Cargos"] = true,
     },
@@ -12059,6 +12068,7 @@ dcsUnits.DcsUnitsDatabase = {
       ["Armed ground units"] = true,
       ["Armed vehicles"] = true,
       ["Armored vehicles"] = true,
+      ["Datalink"] = true,
       ["Ground Units"] = true,
       ["Ground Units Non Airdefence"] = true,
       ["Ground vehicles"] = true,
@@ -12066,6 +12076,7 @@ dcsUnits.DcsUnitsDatabase = {
       ["LightArmoredUnits"] = true,
       ["NonAndLightArmoredUnits"] = true,
       ["Vehicles"] = true,
+      ["human_vehicle"] = true,
     },
   },
   ["Tank"] = {
@@ -12704,6 +12715,28 @@ dcsUnits.DcsUnitsDatabase = {
       ["Old Tanks"] = true,
       ["Tanks"] = true,
       ["Vehicles"] = true,
+    },
+  },
+  ["type23frigate"] = {
+    type = "type23frigate",
+    name = "Type 23 Frigate",
+    kind = "naval",
+    category = "Ship",
+    description = "Type 23 Frigate",
+    attribute = {
+      ["All"] = true,
+      ["Armed Air Defence"] = true,
+      ["Armed Ship"] = true,
+      ["Armed ships"] = true,
+      ["Datalink"] = true,
+      ["Detection By AWACS"] = true,
+      ["Frigates"] = true,
+      ["Heavy armed ships"] = true,
+      ["HeavyArmoredUnits"] = true,
+      ["HelicopterCarrier"] = true,
+      ["Naval"] = true,
+      ["Ships"] = true,
+      ["Straight_in_approach_type"] = true,
     },
   },
   ["Type_021_1"] = {

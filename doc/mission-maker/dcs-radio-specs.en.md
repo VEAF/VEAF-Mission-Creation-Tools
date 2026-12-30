@@ -6,7 +6,7 @@ target aircraft's radio hardware.
 
 <!-- BEGIN generated: source note -->
 > **Source**: [dcs-lua-datamine](https://github.com/Quaggles/dcs-lua-datamine)  
-> Source ref: `583a4df0a806220679a60a4d2b669e9f805cc8ee`  
+> Source ref: `057822e31f599443da0b0fd74f0922034d638a1d`  
 > Re-generate with `veaf-build update-dcs-data --radio` after a pin bump.
 <!-- END generated: source note -->
 

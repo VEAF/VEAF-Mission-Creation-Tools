@@ -220,7 +220,7 @@ sont interchangeables ; c'est le mot qui suit qui choisit l'action :
 
 Le nom de la constante est insensible à la casse (sans le préfixe `veafWeather.`).
 
-> ⚠️ **`fog` par le chat n'est pas protégé** : contrairement au menu radio, n'importe quel pilote connecté peut changer le brouillard avec `/weather fog …`.
+> ⚠️ **`fog` par le chat n'est pas protégé** : contrairement au menu radio, n'importe quel pilote inscrit (niveau 1 ou plus) peut changer le brouillard avec `/weather fog …`.
 
 ---
 

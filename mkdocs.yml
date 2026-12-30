@@ -139,6 +139,7 @@ plugins:
             Persistent campaign reference: Campagne persistante, référence
             Training versions, one per role: Versions d'entraînement par rôle
             Ground AI (veafGroundAI): IA au sol (veafGroundAI)
+            Remote commands (veafRemote): Commandes à distance (veafRemote)
             Security & permissions (veafSecurity): Sécurité & permissions (veafSecurity)
             Lua API Reference: Référence de l'API Lua
             Roadmap: Feuille de route
@@ -234,6 +235,7 @@ nav:
       - veafNamedPoints: mission-maker/scripts/veafNamedPoints.md
       - veafQraManager: mission-maker/scripts/veafQraManager.md
       - veafRadio: mission-maker/scripts/veafRadio.md
+      - Remote commands (veafRemote): mission-maker/scripts/veafRemote.md
       - veafSanctuary: mission-maker/scripts/veafSanctuary.md
       - veafSupport: mission-maker/scripts/veafSupport.md
       - Security & permissions (veafSecurity): mission-maker/scripts/veafSecurity.md

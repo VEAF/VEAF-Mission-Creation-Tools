@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [DOC-REMOTE-AND-COMPARE](DOC-REMOTE-AND-COMPARE/PRD.md) · ✅
+
+A page for `veafRemote` (the chat commands, and how to add one), and a section on comparing two versions of a mission with `mission extract`, which replaces the v5 Lua normalizers: the last two subjects the 2023 documentation issues asked for (2026-12-30).
+
 ### [FIX-ATIS-CAVOK](FIX-ATIS-CAVOK/PRD.md) · ✅
 
 The ATIS and the slot welcome brief say CAVOK under a clear sky too, with 10 km of visibility, no precipitation and no dust, and the line no longer repeats itself. The campaign's `sitac` block does not change. Reported from VEAF-Academy; asked by David (2026-12-27).

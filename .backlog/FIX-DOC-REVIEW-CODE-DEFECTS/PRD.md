@@ -24,3 +24,4 @@ The stale docstrings and config keys found by the same review are in [DOC-LUA-AP
 10. [10 — YAML shortcuts: nothing adds or checks the leading dash](tickets/10-shortcuts-leading-dash.md)
 11. [11 — `base_date` does not do what its comments say](tickets/11-weather-base-date.md)
 12. [12 — the named channels sent to DCSServerBot ignore `pipeline.presets`](tickets/12-named-channels-presets-file.md)
+13. [13 — `/carrier` never finds a carrier whose name is typed with its hyphen](tickets/13-carrier-remote-name-pattern.md)

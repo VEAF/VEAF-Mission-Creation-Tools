@@ -31,3 +31,4 @@ One branch, one PR.
 
 A field `briefing.yaml` no longer gives is left as it is: nothing tells a text of the template from an old one of ours.
 With an error in `briefing.yaml`, `--refresh-briefing` is refused and the briefing is not compared.
+The stored text is compared with the briefing in French and in English, so a refresh in the other language calls nothing stale.

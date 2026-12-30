@@ -273,6 +273,15 @@ class TestTheMissionFolder:
         assert report.stale_briefing == ["sortie"]
         assert read_briefing(tmp_path / "m1")["sortie"] == "La porte de Poti"
 
+    def test_a_refresh_in_another_language_is_not_stale(self, tmp_path: Path) -> None:
+        _template(tmp_path)
+        campaign = _campaign()
+        with language("fr"):
+            prepare_next_mission(campaign, initial_state(campaign), tmp_path, tmp_path / "m1")
+        with language("en"):
+            report = prepare_next_mission(campaign, initial_state(campaign), tmp_path, tmp_path / "m1")
+        assert report.stale_briefing == []
+
     def test_a_refresh_told_to_writes_the_briefing_again(self, tmp_path: Path) -> None:
         _template(tmp_path)
         campaign = _campaign()

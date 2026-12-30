@@ -755,22 +755,27 @@ def dcs_briefing(
     return fields
 
 
-def stale_briefing_fields(mission_folder: Path, fields: dict[str, str]) -> list[str]:
+def stale_briefing_fields(mission_folder: Path, briefings: list[dict[str, str]]) -> list[str]:
     """The fields of a mission folder's DCS briefing that are not what `campaign next` would write now.
 
     Args:
         mission_folder: The mission folder.
-        fields: What `dcs_briefing` gives now.
+        briefings: What `dcs_briefing` gives now, in each language: the folder may have been written in another one
+            than today's.
 
     Returns:
-        The names of the fields that differ, line endings and spaces around a line aside.
+        The names of the fields that match none of them, line endings and spaces around a line aside.
     """
 
     def lines(text: str) -> list[str]:
         return [line.strip() for line in text.strip().splitlines()]
 
     stored = read_briefing(mission_folder)
-    return [name for name, text in fields.items() if lines(stored[name]) != lines(text)]
+    return [
+        name
+        for name in briefings[0]
+        if all(lines(stored[name]) != lines(briefing[name]) for briefing in briefings if name in briefing)
+    ]
 
 
 def prepare_next_mission(
@@ -836,14 +841,17 @@ def prepare_next_mission(
         with language(lang):
             text = strategic_situation(campaign, state)
         (mission_folder / BRIEFING_FILE.format(lang=lang)).write_text(text, encoding="utf-8")
-    briefing = dcs_briefing(campaign, state, page, prose)
     stale_briefing: list[str] = []
     if created or refresh_briefing:
         # the mission flies with the facts even if nobody designs it further
-        set_briefing(mission_folder, **briefing)
+        set_briefing(mission_folder, **dcs_briefing(campaign, state, page, prose))
     else:
         # a refresh leaves the briefing alone, since what was written on top of them is design, and says it is stale
-        stale_briefing = stale_briefing_fields(mission_folder, briefing)
+        briefings = []
+        for lang in BRIEFING_LANGUAGES:
+            with language(lang):
+                briefings.append(dcs_briefing(campaign, state, page, prose))
+        stale_briefing = stale_briefing_fields(mission_folder, briefings)
     _enable_campaign_module(mission_folder / "mission.yaml", campaign.era)
     if campaign.mode == "persistent":
         add_campaign_cargo(mission_folder, campaign.dynamic)

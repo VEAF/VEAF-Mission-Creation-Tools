@@ -334,7 +334,10 @@ class CampaignWorker:
             )
         except FileNotFoundError as error:
             return [*issues, ValidationIssue(ERROR, str(error))], None
-        if report.stale_briefing and not broken:
+        if broken:
+            # compared without the prose, which could not be read: every field it gives would look stale
+            report = replace(report, stale_briefing=[])
+        if report.stale_briefing:
             fields = ", ".join(report.stale_briefing)
             issues = [*issues, ValidationIssue(WARNING, t("campaign.issue.stale_briefing", fields=fields))]
         # the deck comes with the folder; neither a defect in briefing.yaml nor a failure to draw it

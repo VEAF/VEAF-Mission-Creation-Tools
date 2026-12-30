@@ -163,6 +163,15 @@ def test_next_through_the_catalog_refreshes_a_stale_briefing(tmp_path: Path) -> 
     assert read_briefing(Path(created["folder"]))["situation"] != "An old text"
 
 
+def test_next_with_an_error_in_briefing_yaml_calls_nothing_stale(tmp_path: Path) -> None:
+    """FIX-CAMPAIGN-NEXT-BRIEFING-REFRESH: the briefing is not compared without the prose it was written from."""
+    folder = _campaign_folder(tmp_path)
+    created = campaign_next(folder)
+    set_briefing(Path(created["folder"]), situation="An old text")
+    (folder / "briefing.yaml").write_text("situation: 12\n", encoding="utf-8")
+    assert campaign_next(folder)["stale_briefing"] == []
+
+
 def test_next_refuses_a_wrong_count_of_players(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="players"):
         campaign_next(_campaign_folder(tmp_path), "lots")

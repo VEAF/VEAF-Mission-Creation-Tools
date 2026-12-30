@@ -58,6 +58,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **A SAM that appears in a Skynet network switched off by a script is no longer dark for good, and a FARP laid by a trigger is no longer refused in silence** (FIX-SKYNET-OFF-SPAWN-AND-SCRIPTED-FARP, reported by Sharko, #1556 and #1557): a group that joins a deactivated network takes the state its neighbours were left in (lit by default), and its arrival no longer rebuilds the point defences there; `activateNetwork` rebuilds them. A `-farp` run by a script is always built: when no clear ground is found for the escort, the search runs again without the tree probe, which can say "no room" on an open field, then falls back to the requested bearing, with a warning in `dcs.log`. A FARP asked for with a marker is still refused, with its message.
 
+- **CTLD 2.3.0: « Parachute All » no longer freezes the server, crate sections can be hidden, and a troop template says where its group goes** (CHORE-VENDOR-CTLD-2-3-0, #1560). Pressed below the minimum altitude with two troop groups aboard, « Parachute All » looped for ever; the pilot now gets the altitude message once and keeps every group. The new list `hiddenCrateSections` keeps crate sections out of *Request Equipment*, and a section with nothing to offer no longer shows. `dropOrder` on a troop template sends its group to the nearest waypoint zone only or the nearest enemy only; without it, nothing changes. An existing `ctld-config.yaml` works as it is; `mission ctld-upgrade` adds the new list, empty.
+
 ## [6.44.0] — 2026-12-19
 
 ### Fixed

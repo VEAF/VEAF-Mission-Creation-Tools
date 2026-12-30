@@ -1333,6 +1333,21 @@ limitations:
     fields (Ben Gurion 2 696 m for 2 973 m), 9 of them in Normandy under the 1 500 m below which no
     campaign aeroplane takes off.
 
+- id: ctld-parachute-all-freezes-the-server
+  kind: tool
+  area: runtime
+  title: "« Parachute All » below the minimum altitude freezes the server when two troop groups are aboard"
+  fixed_in: "6.45.0"
+  symptom: |
+    CTLD 2.2.2 and earlier retry the drop for ever when it is refused for altitude: the mission's scripts
+    never return, the mission stops and the server no longer answers. Measured 2026-12-30 under the Lua
+    mocks, two groups aboard at 5 m: 2.2.2 loops, 2.3.0 sends the altitude message once.
+  workaround: |
+    Climb above the minimum altitude before « Parachute All », or drop the groups one by one.
+    Fixed in VEAF/CTLD 2.3.0 (VEAF/CTLD#385): rebuild the mission.
+  cost: |
+    Reported by a mission maker as a server freeze (VEAF/CTLD#385).
+
 - id: ctld-troop-menu-stale-on-zone-change
   kind: tool
   area: runtime

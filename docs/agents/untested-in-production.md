@@ -224,6 +224,8 @@ The `[CAMPAIGN …]` lines of `dcs.log` are written only when the campaign's deb
   Skynet 3.7.0 changed how a network wakes and how it answers a HARM. Look: R56 items 1 to 5, `veafSkynetIadsHelper.lua`. An upstream fault goes to Flogas. Lot CHORE-BUMP-SKYNET-AND-CTLD 01 (VMCT 1382). Needs: mission 6.42.0.
 - **A SAM that appears in a network switched off by a script never emits, or emits in a network left dark.**
   It should take the state the other sites were left in, lit by default. Look: `_applyDeactivatedState` in `veafSkynetIadsHelper.lua`. Lot FIX-SKYNET-OFF-SPAWN-AND-SCRIPTED-FARP 01 (VMCT 1556). Needs: a mission built after 6.44.0.
+- **A crate section is missing from the CTLD *Request Equipment* menu, or dropped troops do not go where expected.**
+  CTLD 2.3.0 hides a section with nothing to offer the player, and those `hiddenCrateSections` lists; a troop template's `dropOrder` routes its group. Look: `ctld-config.yaml`; `dcs.log` « hiddenCrateSections », « unknown dropOrder », « ordered to march ». An upstream fault goes to `VEAF/CTLD`. Lot CHORE-VENDOR-CTLD-2-3-0. Needs: a mission built after 6.44.0.
 - **An AI Fat Cow ignores an order.** Look: `dcs.log` « CTLDFatCowManager: cow ». Same lot, ticket 02.
 - **The TRANSPORT MISSION menu misses an entry, or an entry only answers « Pas de mission de transport »** while one runs.
   The menu is built once at the start and never changes. Look: `veafTransportMission.buildRadioMenu`, `isRunning`. Lot FIX-REVIEW-ISSUES-2026-12-28 ticket 01. Needs: mission 6.45.0.

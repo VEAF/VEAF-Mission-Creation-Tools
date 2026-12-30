@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [CHORE-VENDOR-CTLD-2-3-0](CHORE-VENDOR-CTLD-2-3-0/PRD.md) · ✅
+
+CTLD `2.3.0` vendored: « Parachute All » below the minimum altitude no longer freezes the server, a crate section can be hidden from the menu (`hiddenCrateSections`), and a troop template says where its group goes once on the ground (`dropOrder`). Catalogue `2.7.0` → `2.8.0`; no VMCT script to adapt (2026-12-30).
+
 ### [FIX-REVIEW-ISSUES-2026-12-28](FIX-REVIEW-ISSUES-2026-12-28/PRD.md) · ✅
 
 Six defects of the automatic code review (#1561 to #1565, #1572): the transport menu that piled up in French, the CH-47F's FM presets, the labels of a recon shot of statics, the carrier's obstruction message, the SUPPORT module silent on an asset it does not hold, and `_cas` with a `side` and a `country` that disagree. Approved on 2026-12-30.

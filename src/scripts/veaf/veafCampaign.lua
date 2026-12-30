@@ -4637,7 +4637,7 @@ function veafCampaign.ctldTroopTemplate(groupName)
   end
   local ok, manager = pcall(CTLDTroopManager.getInstance)
   local stored = ok and manager and manager._droppedTemplates and manager._droppedTemplates[groupName]
-  -- CTLD keeps `{ key, name, weight, total, specificParams }` per dropped group; `name` is the template's
+  -- CTLD keeps `{ key, name, weight, total, dropOrder }` per dropped group; `name` is the template's
   if type(stored) == "table" then
     return stored.name or stored.key
   end

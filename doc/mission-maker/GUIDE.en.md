@@ -969,11 +969,29 @@ Two cases where that is not what happens:
     Details: [CTLD 2.2.0 release notes](https://github.com/VEAF/CTLD/releases/tag/published-v2.2.0).
 
 !!! note "CTLD 2.2.2: parachuted troops are renamed"
-    The tools ship CTLD 2.2.2 since 6.44.0.
+    The change came with 6.44.0.
     Parachuted troops now carry the names of landed troops: the group `TroopGrp_<template>-<id>`, each unit `<ROLE>-<id>`.
     Adapt a mission script that looked for the old name, `<template>-<id>`.
     The troop menu of a grounded helicopter also follows a FOB just built and an airfield that changes sides.
     Details: [CTLD 2.2.2 release notes](https://github.com/VEAF/CTLD/releases/tag/published-v2.2.2).
+
+!!! note "CTLD 2.3.0: crate sections you can hide, and a mission order for dropped troops"
+    The tools ship CTLD 2.3.0 since 6.45.0.
+    An existing `ctld-config.yaml` keeps working as it is, and the game behaves as before until you use the new settings.
+    `.\veaf-tools.exe mission ctld-upgrade` adds the new list, empty.
+
+    `hiddenCrateSections` lists the crate sections that players do not see in *Request Equipment*.
+    A hidden crate still works everywhere else: unpacking, AA systems, scripts.
+    A section with nothing to offer the player no longer shows either.
+
+    Each troop template of `loadableGroups` can carry a `dropOrder`, which its group follows once on the ground:
+
+    - `zoneThenEnemyThenWander` (the default, as before): the waypoint zone it lands in, else the nearest enemy, else a short walk;
+    - `zoneOnly`: the nearest waypoint zone of its side;
+    - `enemyOnly`: the nearest enemy.
+
+    « Parachute All » below the minimum altitude, with two troop groups or more aboard, no longer freezes the server.
+    Details: [CTLD 2.3.0 release notes](https://github.com/VEAF/CTLD/releases/tag/published-v2.3.0).
 
 !!! warning "Missions built with veaf-tools 6.14.0 or earlier: rebuild them"
     Those versions did not write the line that starts CTLD. In game this shows up as **no CTLD

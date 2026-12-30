@@ -47,6 +47,11 @@ For that campaign, read "Needs: mission 6.44.0" as "merged by 2026-12-16".
 - **The static targets of a combat zone are missing from the live map, stay after their destruction, or a training zone's targets show to one side only** (« on ne voit pas les cibles de la CZ »).
   Expected: the statics of an active zone show as ground units; a `training: true` zone's targets show to both sides, any other's only when a radar sees them. A base's decoration never shows. Check first that the zone was active.
   Look: `veafLive.groundRefs`, `veafCombatZone.activeZoneStatics` and `activeTrainingNames`. Lot FIX-SITAC-LIVE-ZONE-STATICS. Needs: a mission built after 6.44.0.
+- **A ground target the pilots see is missing from the live map, shows too easily, or a lost one follows the vehicle** (« on est dessus et la carte ne montre rien », « je vois des cibles derrière la montagne »).
+  Expected, on a campaign too: a low pass (under 1 500 m, in the zone's circle or within 3 km of a vehicle), a pod (twice the height, 15 km at most, 60 s) or a CTLD JTAC (10 km) detects the whole zone for an hour, any other group for 10 min; once nobody sees it, it stays at its last known position. Terrain is not tested, on purpose. Outside a campaign, only while the map is watched or recorded. The pod's rule is an estimate: too many or too few targets means tuning `veafLive.POD`.
+  Look: `dcs.log` « detected by »; `veafLive.watch`, `sees`, `contactOn`, `POD_AIRCRAFT` (the pod is guessed from the type); bot `plugins/campaign/reader.py` (`_as_last_seen`). With an older bot, a lost target shows at its **true** position: that is the sign. Lot FEAT-SITAC-GROUND-CONTACTS (bot 45). Needs: a mission built after 6.44.0, bot.
+- **The live map slows the mission since the ground targets are detected by the pilots.**
+  A pass every 10 s, spread over the ground pass's batches: 3.5 ms of Lua for 460 units and 10 players on the mocks, DCS's own time not measured. Look: `veafLive.groundUnits`, `veafLive.WATCH_SECONDS`. Same lot.
 - **An airfield's weather on the map shows a negative cloud base.** It should show the coverage alone when the airfield is above the clouds. Look: `_sitacCloudsOf` in `veafWeather.lua`. Same lot, ticket 03; same need, for a campaign too.
 - **The side list, the airfield colours or the neutral airspaces are wrong on the live map.**
   Look: `veafLive.airfields`; site `airfieldsLayer.ts`. Same lot, FEAT-SITAC-LIVE-FEEDBACK.
@@ -232,11 +237,21 @@ The `[CAMPAIGN …]` lines of `dcs.log` are written only when the campaign's deb
   Skynet 3.7.0 changed how a network wakes and how it answers a HARM. Look: R56 items 1 to 5, `veafSkynetIadsHelper.lua`. An upstream fault goes to Flogas. Lot CHORE-BUMP-SKYNET-AND-CTLD 01 (VMCT 1382). Needs: mission 6.42.0.
 - **A SAM that appears in a network switched off by a script never emits, or emits in a network left dark.**
   It should take the state the other sites were left in, lit by default. Look: `_applyDeactivatedState` in `veafSkynetIadsHelper.lua`. Lot FIX-SKYNET-OFF-SPAWN-AND-SCRIPTED-FARP 01 (VMCT 1556). Needs: a mission built after 6.44.0.
+- **A crate section is missing from the CTLD *Request Equipment* menu, or dropped troops do not go where expected.**
+  CTLD 2.3.0 hides a section with nothing to offer the player, and those `hiddenCrateSections` lists; a troop template's `dropOrder` routes its group. Look: `ctld-config.yaml`; `dcs.log` « hiddenCrateSections », « unknown dropOrder », « ordered to march ». An upstream fault goes to `VEAF/CTLD`. Lot CHORE-VENDOR-CTLD-2-3-0. Needs: a mission built after 6.44.0.
 - **An AI Fat Cow ignores an order.** Look: `dcs.log` « CTLDFatCowManager: cow ». Same lot, ticket 02.
 - **The TRANSPORT MISSION menu misses an entry, or an entry only answers « Pas de mission de transport »** while one runs.
   The menu is built once at the start and never changes. Look: `veafTransportMission.buildRadioMenu`, `isRunning`. Lot FIX-REVIEW-ISSUES-2026-12-28 ticket 01. Needs: mission 6.45.0.
 - **`-cas` or `_cas` targets are on the wrong side**, or `dcs.log` says « is not on side … the side wins ».
   A written `side` wins over a country of the other side. Look: `veaf.countryOnSide`. Same lot, ticket 06. Needs: mission 6.45.0.
+- **A QRA scrambles where it never did, or on the wrong side.**
+  With no `enemy_coalitions`, it now takes the other side as its enemy. Look: `VeafQRACore:start`. Lot FIX-DOC-REVIEW-CODE-DEFECTS ticket 02. Needs: mission 6.45.0.
+- **`/weather fog` is refused, or `/carrier` answers that no carrier matches.**
+  The fog needs level 10 for the whole group (`/secu elevate`). Look: `veafWeather._mayChangeFog`, `findCarrier` in `veafCarrierOperations.lua`. Same lot, tickets 03 and 13. Needs: mission 6.45.0.
+- **An aircraft moved with `_move group` climbs, dives or stalls.**
+  Without `alt` it keeps its altitude; the speed is in m/s, 20 by default, too slow for an airplane. Look: `veafMove.moveGroup`. Same lot, ticket 01. Needs: mission 6.45.0.
+- **`_spawn unit, …, immortal` still takes damage, or a carrier's heading is a few degrees off.**
+  Look: `SetImmortal` in `veafSpawn.spawnUnit`; `veaf.getNorthCorrection`. Same lot, tickets 07 and 09. Needs: mission 6.45.0.
 - **A sanctuary does not react to a shot.**
   A weapon whose target has no `isExist` is ignored. Look: `dcs.log` « weapon target with no isExist method »: category 5 is scenery and harmless; 1 or 3 means real targets are skipped, and the guard must change. R50. Lot FIX-SANCTUARY-WEAPON-TARGET-NO-ISEXIST (VMCT 1139). Needs: mission 6.30.0.
 - **A QRA scrambles with the opposition at 0 aircraft, or never comes back.**

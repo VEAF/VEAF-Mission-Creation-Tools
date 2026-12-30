@@ -80,6 +80,18 @@ class TestMissionValidator(unittest.TestCase):
         folder = _make_folder("modules:\n  NOPE: true\n", mission_table=_MISSION_WITH_PLAYER)
         self.assertTrue(any(i.level == ERROR for i in validate_mission_folder(folder)))
 
+    def test_a_shortcut_without_its_dash_is_a_warning(self) -> None:
+        """FIX-DOC-REVIEW-CODE-DEFECTS ticket 10: nothing added the dash, and nothing said so."""
+        folder = _make_folder(
+            "modules:\n  SHORTCUTS:\n    enabled: true\n    shortcuts:\n"
+            '      - {name: smoke, command: "_spawn smoke"}\n      - {name: "-redsmoke", command: "_spawn smoke"}\n',
+            _MISSION_WITH_PLAYER,
+        )
+        found = [i for i in validate_mission_folder(folder) if "-smoke" in i.message or "redsmoke" in i.message]
+        self.assertEqual(
+            [(i.level, "'smoke'" in i.message or "« smoke »" in i.message) for i in found], [(WARNING, True)]
+        )
+
     def test_missing_custom_script_is_an_error(self) -> None:
         folder = _make_folder(
             "custom_scripts:\n  scripts:\n    - path: src/scripts/ghost.lua\n",

@@ -1333,6 +1333,21 @@ limitations:
     fields (Ben Gurion 2 696 m for 2 973 m), 9 of them in Normandy under the 1 500 m below which no
     campaign aeroplane takes off.
 
+- id: ctld-parachute-all-freezes-the-server
+  kind: tool
+  area: runtime
+  title: "« Parachute All » below the minimum altitude freezes the server when two troop groups are aboard"
+  fixed_in: "6.45.0"
+  symptom: |
+    CTLD 2.2.2 and earlier retry the drop for ever when it is refused for altitude: the mission's scripts
+    never return, the mission stops and the server no longer answers. Measured 2026-12-30 under the Lua
+    mocks, two groups aboard at 5 m: 2.2.2 loops, 2.3.0 sends the altitude message once.
+  workaround: |
+    Climb above the minimum altitude before « Parachute All », or drop the groups one by one.
+    Fixed in VEAF/CTLD 2.3.0 (VEAF/CTLD#385): rebuild the mission.
+  cost: |
+    Reported by a mission maker as a server freeze (VEAF/CTLD#385).
+
 - id: ctld-troop-menu-stale-on-zone-change
   kind: tool
   area: runtime
@@ -3071,3 +3086,16 @@ limitations:
   cost: |
     AGM-88F fired on an SA-5 site of the campaign showed nowhere on the game master's map, neither in flight nor
     as an impact; and the impacts of stock missiles lost what they had hit.
+- id: live-map-pod-by-aircraft-type
+  kind: tool
+  area: runtime
+  title: "The live map takes a targeting pod to be on board from the aircraft's type, and does not know where it looks"
+  symptom: |
+    A player's aircraft detects the ground targets within twice its height above the ground, 15 km at most, after
+    60 seconds (FEAT-SITAC-GROUND-CONTACTS), when its type is in `veafLive.POD_AIRCRAFT`: a targeting pod can be mounted
+    on it, or it has its own sight. The mission checks neither the loadout nor where the pod points, and tests no
+    terrain: an F-16 without a pod detects too, and so does one that looks elsewhere. A mod's aircraft with a pod does
+    not. What DCS answers a script about a player's pod (`getSensors`, `hasSensors`, `getAmmo`) was never measured.
+  workaround: |
+    A mission script may change the list: `veafLive.POD_AIRCRAFT["<DCS type>"] = true` for a mod, `= nil` to take a type
+    out. The rule's figures are in `veafLive.POD`.

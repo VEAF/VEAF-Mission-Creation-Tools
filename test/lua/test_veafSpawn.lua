@@ -561,7 +561,35 @@ function TestVeafSpawnEffects:test_destroy_unitname_wins_over_name()
 end
 
 function TestVeafSpawnEffects:test_destroy_with_no_name_clears_the_circle()
-  luaunit.assertEquals(unitsDestroyedBy("_destroy"), { "Bystander", "Tank-1" })
+  luaunit.assertEquals(unitsDestroyedBy("_destroy, radius 100"), { "Bystander", "Tank-1" })
+end
+
+--- With neither a name nor a radius the circle is empty: the pilot is told instead of meeting silence
+--- (FIX-DOC-REVIEW-CODE-DEFECTS ticket 06).
+function TestVeafSpawnEffects:test_destroy_with_no_name_and_no_radius_is_refused_with_a_message()
+  local savedOutText, said = trigger.action.outText, {}
+  trigger.action.outText = function(text)
+    table.insert(said, text)
+  end
+  local destroyed = unitsDestroyedBy("_destroy")
+  unitsDestroyedBy("_destroy, unitname Tank-1")
+  trigger.action.outText = savedOutText
+  luaunit.assertEquals(destroyed, {})
+  luaunit.assertEquals(said, { veaf.t("spawn.destroy_needs_target") })
+end
+
+--- The flare altitude is a setting (FIX-DOC-REVIEW-CODE-DEFECTS ticket 07).
+function TestVeafSpawnEffects:test_flare_reads_its_default_altitude_from_the_setting()
+  local savedSpawn, savedAltitude = veafSpawn.spawnIlluminationFlare, veafSpawn.IlluminationFlareAglAltitude
+  local altitudes = {}
+  veafSpawn.spawnIlluminationFlare = function(_, _, _, _, altitude)
+    table.insert(altitudes, altitude)
+  end
+  veafSpawn.IlluminationFlareAglAltitude = 600
+  veafSpawn.executeCommand({ x = 0, y = 0, z = 0 }, "_spawn flare", coalition.side.BLUE, 0, true)
+  veafSpawn.executeCommand({ x = 0, y = 0, z = 0 }, "_spawn flare, alt 800", coalition.side.BLUE, 0, true)
+  veafSpawn.spawnIlluminationFlare, veafSpawn.IlluminationFlareAglAltitude = savedSpawn, savedAltitude
+  luaunit.assertEquals(altitudes, { 600, 800 })
 end
 
 --- The radius branch destroys the objects the search found. It used to look each one up again with

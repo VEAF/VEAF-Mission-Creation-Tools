@@ -13,6 +13,7 @@ from pathlib import Path
 
 import luadata  # type: ignore[import-untyped]
 import yaml
+from aircrafts_injector.catalogue import SKELETON_CATALOGUES, empty_catalogue_yaml
 from mission_tools import (
     DEFAULT_SCRIPTS_LOCATION,
     GENERATED_LUA_ARTIFACTS,
@@ -69,6 +70,7 @@ from veaf_libs.lua_module_scanner import get_modules
 from veaf_libs.lua_syntax import LuaSyntaxError, check_lua_syntax
 from veaf_libs.paths import resolve_path
 from veaf_libs.progress import spinner_context
+from veaf_libs.shipped_defaults import shipped_default_file
 from veaf_libs.yaml_validator import RETIRED_MODULES, validate_modules_semantics, validate_yaml_file
 
 from mission_builder.coalition_placeholder import ensure_coalitions_populated
@@ -1438,6 +1440,18 @@ class MissionBuilderWorker(BaseWorker):
                 target_path = self.mission_folder / relative_path / f.name
                 if not target_path.exists():
                     target_path.parent.mkdir(parents=True, exist_ok=True)
+                    shipped = shipped_default_file(self.mission_folder, f"{relative_path}/{f.name}")
+                    if (
+                        relative_path == "src"
+                        and f.name in SKELETON_CATALOGUES
+                        and shipped is not None
+                        and shipped.samefile(f)
+                    ):
+                        # empty, as `prepare` lays it down: a full copy no longer follows the tools' updates. Only
+                        # when the catalogue steps fall back to this very file, which a `scripts_path` build may not
+                        logger.warning(t("builder.empty_catalogue_created", file=target_path))
+                        target_path.write_text(empty_catalogue_yaml(f.name), encoding="utf-8", newline="\n")
+                        continue
                     logger.warning(t("builder.copied_from_defaults", file=target_path, folder=defaults_folder))
                     shutil.copy(f, target_path)
 
@@ -2799,7 +2813,7 @@ class MissionBuilderWorker(BaseWorker):
                 checklist_images=image_keys,
                 mission_channels=mission_channels(self.mission_folder),
                 campaign_data=self._campaign_data(yaml_dict),
-                radio_presets=mission_radio_presets(self.mission_folder),
+                radio_presets=mission_radio_presets(self.mission_folder, self.pipeline_cfg.get("presets")),
             )
         except LuaSyntaxError as exc:
             logger.error(

@@ -198,6 +198,38 @@ function TestVeafQraLifecycle:test_start_sets_state_ready()
   luaunit.assertEquals(q.state, veafQraManager.STATUS_READY)
 end
 
+--- FIX-DOC-REVIEW-CODE-DEFECTS ticket 02: a QRA told no enemy saw nobody and never took off.
+function TestVeafQraLifecycle:test_start_without_an_enemy_takes_the_other_side()
+  local q = _newSilentQRA():setCoalition(coalition.side.RED)
+  q.enemyCoalitions = {}
+  q:start()
+  luaunit.assertEquals(q.enemyCoalitions, { [coalition.side.BLUE] = coalition.side.BLUE })
+end
+
+function TestVeafQraLifecycle:test_start_keeps_the_enemies_the_mission_names()
+  local q = _newSilentQRA():setCoalition(coalition.side.BLUE)
+  q:start()
+  luaunit.assertEquals(q.enemyCoalitions, { [coalition.side.BLUE] = coalition.side.BLUE })
+end
+
+function TestVeafQraLifecycle:test_start_without_an_enemy_nor_a_side_guesses_nothing()
+  local q = _newSilentQRA()
+  q.enemyCoalitions = {}
+  q:start()
+  luaunit.assertEquals(q.enemyCoalitions, {})
+end
+
+--- The same ticket: the draw of `addRandomGroup` was handed whole to the spawn, which spawned nothing.
+function TestVeafQraLifecycle:test_addRandomGroup_draws_its_groups()
+  local q = _newSilentQRA()
+  q:addGroup("Always"):addRandomGroup({ "A", "B" }, 2)
+  for _ = 1, 2 do -- the definition is not consumed by a draw
+    local chosen = q:chooseGroupsToDeploy(1)
+    table.sort(chosen)
+    luaunit.assertEquals(chosen, { "A", "Always", "B" })
+  end
+end
+
 function TestVeafQraLifecycle:test_rearm_after_dead_sets_state_ready()
   local q = _newSilentQRA()
   q.state = veafQraManager.STATUS_DEAD

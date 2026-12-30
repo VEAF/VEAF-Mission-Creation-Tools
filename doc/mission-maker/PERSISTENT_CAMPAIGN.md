@@ -625,7 +625,8 @@ sitac = {
   `kind` vaut `garrison` (unité vivante de la garnison d'une zone tenue par un camp, à sa position **actuelle** dans le monde quand sa zone est réveillée ; à son point enregistré quand la zone dort ou que l'unité n'est pas encore dans le monde ; une zone neutre n'en a pas) ou `convoy` (un véhicule d'un convoi en route ; `zone` est sa destination, `route` les deux extrémités de l'axe que trace la carte F10, en paires `[lat, lon]`) ou `aircraft` (un avion IA ennemi en vol, [plus bas](#sitac-aircraft)).
   Une unité détruite n'y est plus : elle passe dans `losses` ([plus bas](#sitac-losses)).
   `role` est la famille de l'unité, que la carte du site dessine par une icône : `sam` (toute pièce d'un système sol-air à missiles : lanceur, radar, poste de commandement, et le soldat MANPADS), `aaa` (artillerie antiaérienne), `heavy_armor` (chars), `light_vehicle` (blindé léger, véhicule armé, camion, voiture), `infantry` (soldats) ou `other` (artillerie, radar d'alerte avancée, train, type inconnu). La mission la lit dans les attributs DCS du type : un type nouveau est classé sans rien mettre à jour.
-  `detected` est vrai pour le camp des joueurs ; pour l'autre camp, c'est la révélation de la zone au moment de la sauvegarde (garnison) ou un convoi [détecté](#convoy-intel) par un survol ; une unité ennemie qu'un radar du camp des joueurs voit est détectée aussi. Le fichier n'est pas public : c'est le bot qui filtre selon le niveau d'accès.
+  `detected` est vrai pour le camp des joueurs ; pour l'autre camp, c'est une unité d'une zone [détectée](#intel) ou d'un convoi [détecté](#convoy-intel) au moment de la sauvegarde ; une unité ennemie qu'un radar du camp des joueurs voit est détectée aussi. Le fichier n'est pas public : c'est le bot qui filtre selon le niveau d'accès.
+  `contacts` accompagne une unité au sol ennemie détectée ainsi : `{ blue = { age, left, lat, lon, mgrs, elevation, heading } }`, sous le camp des joueurs, `age` en secondes depuis qu'il l'a vue et `left` avant qu'elle quitte la carte ; la position, celle où il l'a vue, n'y est qu'une fois l'unité perdue de vue. `lat` et `lon` de l'unité restent sa position réelle : c'est le bot qui montre l'autre au pilote.
   `heading` est le cap de l'unité, en degrés depuis le nord **vrai** (de 0 à 360), et `speed` sa vitesse sol en m/s : une unité à son point enregistré (zone endormie) est à l'arrêt, `speed = 0`, tournée comme elle a été posée.
   La mission convertit le cap de la carte en cap vrai : le nord de la carte DCS s'écarte du nord vrai d'un degré ou deux sur un théâtre, et une carte web tracerait un vecteur de travers.
   `threat` est la portée d'engagement d'une unité de défense aérienne, en mètres (rôle `sam` ou `aaa`) : la plus grande portée maximale des missiles de son type (`getAmmo`, `rangeMaxAltMax`), lue une fois sur une unité vivante de ce type ; une unité qui n'a que des canons reçoit 3 000 m (`veafCampaign.GUN_THREAT`, une estimation : DCS ne donne aucune portée pour un obus).
@@ -1140,10 +1141,15 @@ Une tâche dont la cible est passée à l'ennemi est retirée, sans récompense.
 La garnison d'une zone ennemie est **inconnue** des joueurs (« force inconnue » sur la carte) jusqu'à ce qu'elle soit reconnue, pour `intel.seconds` (une heure) :
 
 - par un **survol** : un avion de joueur dans le cercle de la zone, à moins de `intel.overflight_altitude` (1 500 m) du sol ;
+- par une **nacelle de désignation** : un avion de joueur qui en porte une, à une distance du centre de la zone de deux fois sa hauteur au-dessus du sol au plus, 15 km au maximum, pendant 60 secondes ;
+- par un **JTAC** de CTLD à moins de 10 km du centre de la zone ;
 - par un **drone JTAC** ou du **renseignement** acheté à la boutique ;
 - par une **équipe espion** : le groupe de troupes CTLD 2 « Spy » déposé à moins de `intel.spy_range` (5 km) d'une zone ennemie y marche tout seul, et la révèle en y entrant.
 
 Une zone reconnue affiche sa force sur la carte, et F10 → Autres → VEAF → Campagne → **Renseignement** donne sa composition, défense antiaérienne en tête.
+Un survol, une nacelle ou un JTAC mettent aussi chaque unité sur la carte du site, à sa [dernière position connue](persistent-campaign/site-map.md#ground-contacts) ; tant qu'ils voient la zone, l'heure repart.
+Ni la nacelle ni le relief ne sont vérifiés : la nacelle est supposée présente sur les types qui peuvent en porter une (`veafLive.POD_AIRCRAFT`).
+Après un redémarrage de la mission, une zone détectée le reste pour le temps qui lui restait, ses unités là où la mission les place.
 `intel.hidden: false` montre toutes les garnisons à tout le monde.
 
 ### Les convois ennemis {#convoy-intel}
@@ -1151,8 +1157,9 @@ Une zone reconnue affiche sa force sur la carte, et F10 → Autres → VEAF → 
 Un convoi ennemi en route est **renseigné** dès que son départ est annoncé : on connaît son trajet, pas ses véhicules.
 
 Il devient **détecté** quand un joueur passe à moins de `intel.convoy_range` (3 000 m) d'un de ses véhicules, à moins de `intel.overflight_altitude` (1 500 m) du sol.
-Tous ses véhicules apparaissent alors sur la carte du site, à leur position réelle, pendant `intel.convoy_seconds` (600 s) après le dernier passage.
-Un nouveau passage relance ce délai.
+Une nacelle de désignation ou un JTAC le détectent aussi, comme une zone, la distance comptée jusqu'à un de ses véhicules.
+Tous ses véhicules apparaissent alors sur la carte du site pendant `intel.convoy_seconds` (600 s) après le dernier passage, à leur [dernière position connue](persistent-campaign/site-map.md#ground-contacts).
+Un nouveau passage relance ce délai et les remet à leur position réelle.
 Le camp reçoit un seul message, quand le convoi devient détecté.
 Le passage est jugé sur tout le trajet de l'avion, donc un passage rapide compte aussi.
 Un joueur au sol près du convoi compte également, comme dans le cercle d'une zone.

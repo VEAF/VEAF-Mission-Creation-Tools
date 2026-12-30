@@ -2947,12 +2947,28 @@ function veafCampaign.hidesFrom(zone, side, detail)
   else
     known = veafCampaign.isRevealed(zone)
   end
+  return veafCampaign.hasToDetect(zone, side) and not known
+end
+
+--- Whether a side has to detect a zone to know it, detected now or not: see `hidesFrom`.
+--- @param zone table
+--- @param side string "blue" or "red"
+--- @return boolean
+function veafCampaign.hasToDetect(zone, side)
   return veafCampaign.isPersistent()
     and veafCampaign.setting("intel", "hidden") == true
     and side == veafCampaign.playerSide()
     and veafCampaign.SIDES[zone.entry.owner] ~= nil
     and zone.entry.owner ~= side
-    and not known
+end
+
+--- Note where each unit of a zone or a convoy stands, as the players' side sees it now (FEAT-SITAC-GROUND-CONTACTS): the
+--- web map reads the units only now and then, and shows them there once nobody sees them any more.
+--- @param target table a zone, or a convoy's record, just detected (`veafLive.detect`)
+function veafCampaign.noteContacts(target)
+  for _, ref in ipairs(target.entry and veafCampaign.garrisonRefs(target, true) or veafCampaign.convoyRefs(target, true)) do
+    veafCampaign.sitacUnitRecordOf(ref)
+  end
 end
 
 --- How many there are of each type, air defence first, then by type name.
@@ -3432,6 +3448,11 @@ function veafCampaign.onConvoyRespawned(convoyName)
   for _, record in ipairs(veafCampaign.convoys) do
     if record.name == convoyName then
       veafCampaign.convoyUnits(record)
+      -- a detected convoy stays one under its new names, held where it was born again (FEAT-SITAC-GROUND-CONTACTS)
+      if record.side ~= veafCampaign.playerSide() and veafCampaign.isDetected(record) then
+        record.watchedUntil = math.max(record.watchedUntil or 0, timer.getTime() + 1)
+        veafCampaign.noteContacts(record)
+      end
       return
     end
   end
@@ -4724,7 +4745,7 @@ function veafCampaign.ctldTroopTemplate(groupName)
   end
   local ok, manager = pcall(CTLDTroopManager.getInstance)
   local stored = ok and manager and manager._droppedTemplates and manager._droppedTemplates[groupName]
-  -- CTLD keeps `{ key, name, weight, total, specificParams }` per dropped group; `name` is the template's
+  -- CTLD keeps `{ key, name, weight, total, dropOrder }` per dropped group; `name` is the template's
   if type(stored) == "table" then
     return stored.name or stored.key
   end
@@ -5382,6 +5403,8 @@ function veafCampaign.sitacUnitOf(record)
     speed = record.speed,
     -- an air defence unit's engagement range, metres (FEAT-CAMPAIGN-SITAC-CONTROLLER 12)
     threat = record.threat,
+    -- where the players' side last saw an enemy ground unit, and for how long (FEAT-SITAC-GROUND-CONTACTS)
+    contacts = record.contact and { [veafCampaign.playerSide()] = veafLive.contactEntry(record.contact) } or nil,
   }
 end
 
@@ -5476,13 +5499,95 @@ function veafCampaign.sitacAircraftRefs()
   return refs
 end
 
+--- Whether the players' side sees a unit of a zone or a convoy: its own, one it holds a contact on, or one a radar of the
+--- side sees now. Written on its reference, with what the contact is read from (`sitacUnitRecordOf`).
+--- @param ref table the reference
+--- @param target table the zone, or the convoy's record
+--- @param noRadar boolean|nil do not ask the radars: a pass over every one of them is not made for a mission nobody watches
+--- @return table the reference
+local function detectedRef(ref, target, noRadar)
+  local own = veafCampaign.playerSide()
+  if ref.side == own then
+    ref.detected = true
+    return ref
+  end
+  ref.target = target
+  ref.radar = not noRadar and ref.name ~= nil and veafCampaign.radarDetectedNames()[ref.name] == true
+  ref.detected = ref.radar or veafLive.holds(own, ref.name, target)
+  return ref
+end
+
+--- The living garrison units of a zone held by a side, as references not read yet: see `sitacUnitRefs`.
+--- @param zone table
+--- @param noRadar boolean|nil see `detectedRef`
+--- @return table a list
+function veafCampaign.garrisonRefs(zone, noRadar)
+  local refs, entry = {}, zone.entry
+  if veafCampaign.SIDES[entry.owner] == nil then
+    return refs
+  end
+  local awake = zone.awake ~= false
+  for _, group in ipairs(entry.garrison or {}) do
+    for index, unit in ipairs(group.units or {}) do
+      local name = veafCampaign.unitName(group, index)
+      if unit.alive then
+        local ref = {
+          side = entry.owner,
+          kind = "garrison",
+          type = unit.type,
+          group = group.name,
+          name = name,
+          record = unit,
+          awake = awake,
+          zone = zone.name,
+        }
+        table.insert(refs, detectedRef(ref, zone, noRadar))
+      else
+        -- brought back, it is another unit
+        veafLive.contacts[veafCampaign.playerSide()][name] = nil
+      end
+    end
+  end
+  return refs
+end
+
+--- The vehicles of a convoy under way, as references not read yet: see `sitacUnitRefs`.
+--- @param record table the convoy's record
+--- @param noRadar boolean|nil see `detectedRef`
+--- @return table a list
+function veafCampaign.convoyRefs(record, noRadar)
+  local refs = {}
+  -- raw points: converted with the unit, in the drain (`sitacUnitOf`)
+  local route
+  if record.axisFrom and record.axisTo then
+    route = { { x = record.axisFrom.x, z = record.axisFrom.z }, { x = record.axisTo.x, z = record.axisTo.z } }
+  end
+  for _, vehicle in ipairs(veafCampaign.convoyUnits(record)) do
+    local okName, name = pcall(vehicle.getName, vehicle)
+    local first = #refs == 0
+    local ref = {
+      side = record.side,
+      kind = "convoy",
+      type = vehicle:getTypeName(),
+      group = record.name,
+      name = okName and name or nil,
+      object = vehicle,
+      zone = record.to,
+      route = first and route or nil,
+      first = first or nil,
+    }
+    table.insert(refs, detectedRef(ref, record, noRadar))
+  end
+  return refs
+end
+
 --- The units a web map can place, as references not read yet (FEAT-CAMPAIGN-SITAC-REALTIME 01): the living garrison
 --- units of every zone held by a side and the vehicles of every convoy under way, with what they are but not where;
 --- then the enemy side's AI aircraft in flight (`sitacAircraftRefs`) unless `groundOnly`: the live feed sends those
 --- with the players' aircraft, at their rate.
 --- Cheap: no point read, no conversion; `sitacUnitRecordOf` reads each one, so the live feed can read a batch per tick.
---- `detected` is true for the players' side; for the other side, a garrison's is its zone's detected level now
---- (`isDetected`), and so is a convoy's, every vehicle of it at once (a low pass, FEAT-CAMPAIGN-CONVOY-OVERFLIGHT); its
+--- `detected` is true for the players' side; for the other side, when the players' side holds a contact on the unit
+--- (`veafLive.holds`, FEAT-SITAC-GROUND-CONTACTS): its zone or its convoy is detected now, whole; a convoy's
 --- report only informs (the sitac `convoys` entry). The first vehicle of a convoy is `first` and carries its `route` (the F10 axis).
 --- Whatever its zone's level, an enemy garrison unit or convoy vehicle a players' side radar sees is `detected`
 --- (FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY 04): the radar pass of the aircraft (`radarDetectedNames`), read once.
@@ -5490,68 +5595,21 @@ end
 --- @return table a list
 function veafCampaign.sitacUnitRefs(groundOnly)
   local refs = {}
-  local own = veafCampaign.playerSide()
-  local seen
-  local function seenByRadar(name)
-    seen = seen or veafCampaign.radarDetectedNames()
-    return name ~= nil and seen[name] == true
+  local function add(more)
+    for _, ref in ipairs(more) do
+      table.insert(refs, ref)
+    end
   end
   for _, zone in ipairs(veafCampaign.zoneList) do
-    local entry = zone.entry
-    if veafCampaign.SIDES[entry.owner] ~= nil then
-      local detected = entry.owner == own or veafCampaign.isDetected(zone)
-      local awake = zone.awake ~= false
-      for _, group in ipairs(entry.garrison or {}) do
-        for index, unit in ipairs(group.units or {}) do
-          if unit.alive then
-            local name = veafCampaign.unitName(group, index)
-            table.insert(refs, {
-              side = entry.owner,
-              kind = "garrison",
-              type = unit.type,
-              group = group.name,
-              name = name,
-              record = unit,
-              awake = awake,
-              zone = zone.name,
-              detected = detected or seenByRadar(name),
-            })
-          end
-        end
-      end
-    end
+    add(veafCampaign.garrisonRefs(zone))
   end
   for _, record in ipairs(veafCampaign.convoys) do
     if not record.ended then
-      local detected = record.side == own or veafCampaign.isDetected(record)
-      -- raw points: converted with the unit, in the drain (`sitacUnitOf`)
-      local route
-      if record.axisFrom and record.axisTo then
-        route = { { x = record.axisFrom.x, z = record.axisFrom.z }, { x = record.axisTo.x, z = record.axisTo.z } }
-      end
-      local first = true
-      for _, vehicle in ipairs(veafCampaign.convoyUnits(record)) do
-        local okName, name = pcall(vehicle.getName, vehicle)
-        table.insert(refs, {
-          side = record.side,
-          kind = "convoy",
-          type = vehicle:getTypeName(),
-          group = record.name,
-          name = okName and name or nil,
-          object = vehicle,
-          zone = record.to,
-          detected = detected or seenByRadar(okName and name or nil),
-          route = route,
-          first = first,
-        })
-        route, first = nil, nil
-      end
+      add(veafCampaign.convoyRefs(record))
     end
   end
   if not groundOnly then
-    for _, ref in ipairs(veafCampaign.sitacAircraftRefs()) do
-      table.insert(refs, ref)
-    end
+    add(veafCampaign.sitacAircraftRefs())
   end
   return refs
 end
@@ -5603,6 +5661,9 @@ function veafCampaign.sitacUnitRecordOf(ref)
     record.heading, record.speed = math.deg(ref.record and ref.record.heading or 0) % 360, 0
   end
   record.threat = veafCampaign.unitThreat(ref.type, object)
+  if ref.target then
+    record.contact = veafLive.contactOn(veafCampaign.playerSide(), ref.name, ref.target, point, record.heading, ref.radar)
+  end
   return record
 end
 

@@ -59,7 +59,7 @@ Les commandes `/send`, `/pause`, `/restart`, `/restartnow`, `/halt`, `/haltnow` 
 | `/carrier stop <nom>` | Arrête les opérations aériennes |
 | `/carrier atc <nom>` | Affiche les informations du porte-avions |
 
-`<nom>` est une partie du nom du groupe, **en un seul mot et sans tiret**. Pour le groupe `CVN-71 Roosevelt`, tapez `71` ou `roosevelt` : `CVN-71` n'est pas trouvé. Si aucun groupe ne correspond, rien ne s'affiche ; l'erreur est dans le journal de la mission.
+`<nom>` est une partie du nom du groupe, **en un seul mot**. Pour le groupe `CVN-71 Roosevelt`, tapez `CVN-71`, `71` ou `roosevelt`. Si aucun groupe ne correspond, la mission vous le dit. Sans nom, c'est le seul porte-avions de la mission, s'il est seul.
 
 ```
 /carrier start roosevelt 60

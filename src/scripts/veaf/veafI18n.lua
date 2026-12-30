@@ -159,6 +159,10 @@ veaf.i18nCatalog = {
   },
 
   -- veafCarrierOperations
+  ["carrier.remote_not_found"] = {
+    fr = "Aucun porte-avions ne correspond à « %s ». Tapez /carrier list pour les voir.",
+    en = "No carrier matches '%s'. Type /carrier list to see them.",
+  },
   ["carrier.not_found"] = {
     fr = "Groupe porte-avions introuvable : %s",
     en = "Cannot find the carrier group %s",
@@ -208,6 +212,18 @@ veaf.i18nCatalog = {
   ["spawn.cannot_find_group"] = {
     fr = "impossible de trouver le groupe %s",
     en = "cannot find group %s",
+  },
+  ["spawn.destroy_needs_target"] = {
+    fr = "Rien n'a été détruit : ajoutez « , radius 100 » (en mètres) ou « , unitname [nom] »",
+    en = 'Nothing was destroyed: add ", radius 100" (in metres) or ", unitname [name]"',
+  },
+  ["spawn.unknown_skill"] = {
+    fr = "Niveau « %s » inconnu (average, good, high, excellent, random) : l'unité prend « random »",
+    en = 'Unknown skill "%s" (average, good, high, excellent, random): the unit takes "random"',
+  },
+  ["spawn.unit_spacing_ignored"] = {
+    fr = "« spacing » n'a pas d'effet sur « _spawn unit » : il espace les unités d'un groupe",
+    en = '"spacing" does nothing on "_spawn unit": it spaces the units of a group',
   },
   ["spawn.air_wip"] = {
     fr = "Les avions ne peuvent pas être créés par un marqueur pour le moment (les hélicoptères, si)",
@@ -668,7 +684,8 @@ veaf.i18nCatalog = {
     fr = "Créez un marqueur et tapez « _move <group|tanker|afac>, name <groupname> » dans le texte\n"
       .. "Cela envoie un ordre de déplacement au groupe spécifié dans DCS\n"
       .. "Tapez « _move group, name [groupname] » pour déplacer le groupe vers le point du marqueur\n"
-      .. "     ajoutez « , speed [speed] » pour déplacer le groupe à la vitesse indiquée (en nœuds)\n"
+      .. "     ajoutez « , speed [speed] » pour déplacer le groupe à la vitesse indiquée (en m/s ; 10 m/s = 19 nœuds, 20 par défaut)\n"
+      .. "     ajoutez « , alt [altitude] » pour un aéronef (en mètres au-dessus de la mer) ; sans cela, il garde la sienne\n"
       .. "Tapez « _move tanker, name [groupname] » pour créer un nouveau plan de vol ravitailleur et déplacer le ravitailleur.\n"
       .. "     ajoutez « , speed [speed] » pour déplacer le ravitailleur et exécuter sa mission de ravitaillement à la vitesse indiquée (en nœuds)\n"
       .. "     ajoutez « , alt [altitude] » pour préciser l'altitude de la branche de ravitaillement (en pieds)\n"
@@ -678,7 +695,8 @@ veaf.i18nCatalog = {
     en = 'Create a marker and type "_move <group|tanker|afac>, name <groupname> " in the text\n'
       .. "This will issue a move command to the specified group in the DCS world\n"
       .. 'Type "_move group, name [groupname]" to move the specified group to the marker point\n'
-      .. '     add ", speed [speed]" to make the group move and at the specified speed (in knots)\n'
+      .. '     add ", speed [speed]" to make the group move at the specified speed (in m/s; 10 m/s = 19 knots, 20 by default)\n'
+      .. '     add ", alt [altitude]" for an aircraft (in metres above the sea); without it, it keeps its own\n'
       .. 'Type "_move tanker, name [groupname]" to create a new tanker flight plan and move the specified tanker.\n'
       .. '     add ", speed [speed]" to make the tanker move and execute its refuel mission at the specified speed (in knots)\n'
       .. '     add ", alt [altitude]" to specify the refuel leg altitude (in feet)\n'
@@ -1653,6 +1671,10 @@ veaf.i18nCatalog = {
     en = "SPAWN",
   },
   -- veaf.lua — the CTLD submenu and its sling-loading toggle (FEAT-CTLD-SLINGLOAD-TOGGLE, #60).
+  ["weather.fog_level_required"] = {
+    fr = "Changer le brouillard demande le niveau %d ; vous agissez au niveau %d. Un pilote de niveau suffisant peut taper /secu elevate.",
+    en = "Changing the fog needs level %d; you act at level %d. A pilot with enough level can type /secu elevate.",
+  },
   -- veafWeather — the welcome brief a pilot gets on taking a slot (FEAT-SLOT-WELCOME-BRIEF, #301).
   -- Deliberately shorter than the ATIS: the full report is a radio command away, and a greeting that
   -- fills the screen at every slot change stops being read.
@@ -1665,8 +1687,8 @@ veaf.i18nCatalog = {
   -- A carrier keeps no runway: it turns into the wind, so its heading is what a pilot on the deck
   -- needs. The wording is the carrier group's own — `carrier.atc_navigation` says "Cap actuel
   -- (vrai)" / "Current heading (true)" — rather than a second vocabulary for the same number.
-  -- "(vrai)" is accurate and not decoration: the heading comes from `veaf.getHeading(unit, true)`,
-  -- the same call carrier operations make, which returns the true heading and not the magnetic one.
+  -- "(vrai)" is accurate and not decoration: the heading comes from `veaf.getHeading(unit)`, corrected
+  -- to true north, as in the carrier group's report.
   -- %03d because a heading is read as three digits; "cap 9" is not a heading.
   ["weather.welcome_brief_ship"] = {
     fr = "Bienvenue à bord du %s — cap actuel (vrai) %03d\n%s",
@@ -2312,6 +2334,7 @@ veaf.i18nCatalog = {
   },
   ["campaign.intel.by_overflight"] = { fr = "survol", en = "overflight" },
   ["campaign.intel.by_jtac"] = { fr = "drone JTAC", en = "JTAC drone" },
+  ["campaign.intel.by_pod"] = { fr = "nacelle de désignation", en = "targeting pod" },
   ["campaign.intel.by_purchase"] = { fr = "renseignement acheté", en = "intel bought" },
   ["campaign.intel.by_spy"] = { fr = "équipe espion", en = "spy team" },
   ["campaign.intel.report"] = { fr = "%s — garnison à %d %% :", en = "%s — garrison at %d%%:" },

@@ -1,6 +1,6 @@
 # FIX-DOC-REVIEW-CODE-DEFECTS — the code defects the 6.43.0 doc review found
 
-Status: ⬜ ready
+Status: ✅ done
 
 The doc review before 6.43.0 checked every page against the code. Where the code was wrong, the doc now describes what the code does, and the defect is a ticket here (David, 2026-12-08: « il faudra faire des tickets pour ça »).
 

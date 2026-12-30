@@ -226,11 +226,25 @@ end
 -- veafMove.moveGroup
 -- @param point eventPos
 -- @param string groupName the group name to move on
--- @param float speed in knots
+-- @param float speed in m/s, as DCS reads it
+-- @param float altitude in metres above sea level; negative when the marker gives none: an aircraft then keeps
+--   its own, where -1 m used to be sent
 ------------------------------------------------------------------------------
 function veafMove.moveGroup(eventPos, groupName, speed, altitude)
   veaf.loggers.get(veafMove.Id):debug("veafMove.moveGroup(groupName = " .. groupName .. ", speed = " .. speed .. ", altitude=" .. altitude)
   veaf.loggers.get(veafMove.Id):debug(string.format("veafMove.moveGroup: eventPos  x=%.1f z=%.1f", eventPos.x, eventPos.z))
+
+  if altitude < 0 then
+    altitude = 0
+    local group = Group.getByName(groupName)
+    local category = group and group:getCategory()
+    if category == Group.Category.AIRPLANE or category == Group.Category.HELICOPTER then
+      local unit = group:getUnit(1)
+      if unit then
+        altitude = unit:getPoint().y
+      end
+    end
+  end
 
   local result = veaf.moveGroupTo(groupName, eventPos, speed, altitude)
   if not result then

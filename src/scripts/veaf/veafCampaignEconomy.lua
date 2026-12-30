@@ -671,20 +671,21 @@ end
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 --- The reveals that see each unit, the « detected » level; the others only inform (FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY).
-local DETECTING = { overflight = true, jtac = true }
+local DETECTING = { overflight = true, jtac = true, pod = true }
 
 --- Reveal an enemy zone to the players' side for a while: its strength on the map, its composition in
---- the Intel menu. A low pass and a JTAC (a drone is one) detect it too: its units go on the web map.
+--- the Intel menu. A low pass, a JTAC (a drone is one) and a targeting pod detect it too: its units go on the web map.
 --- @param zone table
 --- @param seconds number|nil the default is `intel.seconds`
---- @param how string the i18n key's last part: "overflight", "jtac", "purchase", "spy"
+--- @param how string the i18n key's last part: "overflight", "jtac", "pod", "purchase", "spy"
 function veafCampaignEconomy.reveal(zone, seconds, how)
   local now = timer.getTime()
   local untilTime = now + (seconds or veafCampaign.setting("intel", "seconds"))
   local informed = veafCampaign.isRevealed(zone)
   local detecting = DETECTING[how] and not veafCampaign.isDetected(zone)
   if DETECTING[how] then
-    zone.detectedUntil = math.max(zone.detectedUntil or 0, untilTime)
+    veafLive.detect(zone, untilTime - now)
+    veafCampaign.noteContacts(zone)
   end
   zone.revealedUntil = math.max(zone.revealedUntil or 0, untilTime)
   zone:draw()
@@ -724,69 +725,15 @@ function veafCampaignEconomy.reportIntel()
   trigger.action.outTextForCoalition(playerCoalition(), table.concat(reports, "\n\n"), 30)
 end
 
---- Where each player's unit was at the last check, by unit name: `{ x, y, z, at }`.
-veafCampaignEconomy.lastPlaces = {}
-
---- Metres per second above which a unit did not fly from its last place: its slot was taken again somewhere else.
-veafCampaignEconomy.MAX_PATH_SPEED = 1000
-
---- The path each player flew since the last check, `{ from, to }`; `from` is nil when it is not known. An aircraft at
---- 330 m/s is in and out of a convoy's circle 2.5 km abeam between two beats: its places alone would miss the pass.
---- @param players table the units
---- @return table a list
-local function playerPaths(players)
-  local now, places, paths = timer.getTime(), {}, {}
-  for _, unit in ipairs(players) do
-    if unit and unit:isExist() then
-      local point = unit:getPoint()
-      local here = { x = point.x, y = point.y, z = point.z, at = now }
-      local okName, name = pcall(unit.getName, unit)
-      local last = okName and name and veafCampaignEconomy.lastPlaces[name] or nil
-      if last then
-        local elapsed = now - last.at
-        local flown = math.sqrt((here.x - last.x) ^ 2 + (here.z - last.z) ^ 2)
-        if elapsed <= 0 or elapsed > 2 * veafCampaign.BEAT_SECONDS or flown > elapsed * veafCampaignEconomy.MAX_PATH_SPEED then
-          last = nil
-        end
-      end
-      if okName and name then
-        places[name] = here
-      end
-      table.insert(paths, { from = last, to = here })
-    end
-  end
-  veafCampaignEconomy.lastPlaces = places
-  return paths
-end
-
---- Whether a place is within `range` of a point and lower than `ceiling` above the ground under it.
-local function lowOver(place, point, range, ceiling)
-  return (place.x - point.x) ^ 2 + (place.z - point.z) ^ 2 <= range ^ 2
-    and place.y - land.getHeight({ x = place.x, y = place.z }) <= ceiling
-end
-
---- Whether a path is a low pass over a point: from where it ends, or from its nearest place to the point.
-local function passesOver(path, point, range, ceiling)
-  local from, to = path.from, path.to
-  if lowOver(to, point, range, ceiling) then
-    return true
-  end
-  if not from then
-    return false
-  end
-  local dx, dz = to.x - from.x, to.z - from.z
-  local length2 = dx * dx + dz * dz
-  local share = length2 > 0 and math.max(0, math.min(1, ((point.x - from.x) * dx + (point.z - from.z) * dz) / length2)) or 0
-  local nearest = { x = from.x + share * dx, y = from.y + share * (to.y - from.y), z = from.z + share * dz }
-  return lowOver(nearest, point, range, ceiling)
-end
-
---- An enemy convoy is detected by a low pass, for `intel.convoy_seconds` from now: each of its vehicles goes on the web
+--- An enemy convoy is detected, for `intel.convoy_seconds` from now: each of its vehicles goes on the web
 --- map where it stands, and the Tasks menu details it. One not reported yet is reported by the same message.
 --- @param record table the convoy's record
-function veafCampaignEconomy.detectConvoy(record)
+--- @param how string|nil the i18n key's last part, "overflight" when nil
+function veafCampaignEconomy.detectConvoy(record, how)
+  how = how or "overflight"
   local news = not veafCampaign.isDetected(record)
-  record.detectedUntil = timer.getTime() + veafCampaign.setting("intel", "convoy_seconds")
+  veafLive.detect(record, veafCampaign.setting("intel", "convoy_seconds"))
+  veafCampaign.noteContacts(record)
   if not record.reported then
     veafCampaign.markConvoyReported(record)
   end
@@ -795,70 +742,62 @@ function veafCampaignEconomy.detectConvoy(record)
       "campaign.intel.convoy_detected",
       veafCampaign.zoneTitle(record.from),
       veafCampaign.zoneTitle(record.to),
-      veaf.t("campaign.intel.by_overflight")
+      veaf.t("campaign.intel.by_" .. how)
     )
-    logger():info("convoy [%s] detected by overflight", record.name)
+    logger():info("convoy [%s] detected by %s", record.name, how)
   end
 end
 
---- A low pass detects an enemy convoy on the road: a player's path since the last check within `intel.convoy_range` of one
---- of its living vehicles (FEAT-CAMPAIGN-CONVOY-OVERFLIGHT). As for a zone, a player on the ground there counts.
---- @param players table the units of the players' side
---- @param ceiling number metres above the ground
-local function checkConvoyOverflights(players, ceiling)
+--- The zones a save gives back as detected: hold their units where they are placed now. What the other mission saw of them
+--- is not in the save.
+function veafCampaignEconomy.noteRestored()
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    if zone.contactsToNote and zone.placed then
+      zone.contactsToNote = nil
+      if veafCampaign.isDetected(zone) then
+        veafLive.detect(zone, 0)
+        veafCampaign.noteContacts(zone)
+      end
+    end
+  end
+end
+
+--- What this beat sees detects an enemy convoy on the road, by any of its living vehicles: a player's path since the last
+--- check within `intel.convoy_range` (FEAT-CAMPAIGN-CONVOY-OVERFLIGHT), a JTAC or a pod (`veafLive.sees`).
+--- @param watch table `veafLive.watch`
+local function checkConvoyOverflights(watch)
   if veafCampaign.setting("intel", "hidden") ~= true then
     return
   end
-  local onTheRoad = {}
+  local range = veafCampaign.setting("intel", "convoy_range")
   for _, record in ipairs(veafCampaign.convoys) do
     if record.side ~= veafCampaign.playerSide() and not record.ended then
-      table.insert(onTheRoad, record)
-    end
-  end
-  if #onTheRoad == 0 then
-    return
-  end
-  local paths = playerPaths(players)
-  local range = veafCampaign.setting("intel", "convoy_range")
-  local function flownOver(record)
-    for _, vehicle in ipairs(veafCampaign.convoyUnits(record)) do
-      local point = vehicle:getPoint()
-      for _, path in ipairs(paths) do
-        if passesOver(path, point, range, ceiling) then
-          return true
+      for _, vehicle in ipairs(veafCampaign.convoyUnits(record)) do
+        local how = veafLive.sees(watch, "convoy:" .. record.name, vehicle:getPoint(), range)
+        if how then
+          veafCampaignEconomy.detectConvoy(record, how)
+          break
         end
       end
-    end
-    return false
-  end
-  for _, record in ipairs(onTheRoad) do
-    if flownOver(record) then
-      veafCampaignEconomy.detectConvoy(record)
     end
   end
 end
 
---- An overflight reveals an awake enemy zone: a player aircraft of the side within its circle, lower than
---- `intel.overflight_altitude` above the ground. It detects an enemy convoy too (`checkConvoyOverflights`).
+--- What the players' side sees now, on the beat (`veafLive.sees`, the rule of any mission, FEAT-SITAC-GROUND-CONTACTS): an
+--- awake enemy zone is detected by a player's aircraft within its circle lower than `intel.overflight_altitude` above the
+--- ground, by a JTAC or by a pod; and so is an enemy convoy (`checkConvoyOverflights`). A zone seen again while it is
+--- detected gets its whole time back, without a word.
 function veafCampaignEconomy.checkOverflights()
-  local players = coalition.getPlayers(playerCoalition()) or {}
-  if #players == 0 then
+  local watch = veafLive.watch(veafCampaign.playerSide(), veafCampaign.setting("intel", "overflight_altitude"))
+  if not watch then
     return
   end
-  local ceiling = veafCampaign.setting("intel", "overflight_altitude")
-  checkConvoyOverflights(players, ceiling)
+  checkConvoyOverflights(watch)
   for _, zone in ipairs(veafCampaign.zoneList) do
-    if zone.placed and zone.awake and veafCampaign.hidesFrom(zone, veafCampaign.playerSide(), true) then
-      local center = zone:getCenter()
-      for _, unit in ipairs(players) do
-        if unit and unit:isExist() then
-          local point = unit:getPoint()
-          local inside = (point.x - center.x) ^ 2 + (point.z - center.z) ^ 2 <= (zone.entry.radius or 2000) ^ 2
-          if inside and point.y - land.getHeight({ x = point.x, y = point.z }) <= ceiling then
-            veafCampaignEconomy.reveal(zone, nil, "overflight")
-            break
-          end
-        end
+    if zone.placed and zone.awake and veafCampaign.hasToDetect(zone, veafCampaign.playerSide()) then
+      local how = veafLive.sees(watch, "zone:" .. zone.name, zone:getCenter(), zone.entry.radius or 2000)
+      if how then
+        veafCampaignEconomy.reveal(zone, nil, how)
       end
     end
   end
@@ -2646,6 +2585,7 @@ function veafCampaignEconomy.beat(now)
   elseif not playing and (veafCampaignEconomy.sessionGains or veafCampaignEconomy.ledger) then
     veafCampaignEconomy.summarizeSession("nobody left in a slot")
   end
+  veafCampaignEconomy.noteRestored()
   veafCampaignEconomy.checkOverflights()
   veafCampaignEconomy.followSpies()
   veafCampaignEconomy.checkTasks()
@@ -2758,6 +2698,8 @@ function veafCampaignEconomy.load(saved)
     local zone = veafCampaign.zones[name]
     if zone and tonumber(seconds) then
       zone.detectedUntil = timer.getTime() + tonumber(seconds)
+      -- the contacts are not saved: `noteRestored` makes them again
+      zone.contactsToNote = true
     end
   end
 end
@@ -2786,7 +2728,7 @@ function veafCampaignEconomy.initialize()
   veafCampaignEconomy.pilots, veafCampaignEconomy.sessionGains, veafCampaignEconomy.ledger = {}, nil, nil
   veafCampaignEconomy.sessionReasons = nil
   veafCampaignEconomy.tasks, veafCampaignEconomy.spies, veafCampaignEconomy.nextTasks = {}, {}, nil
-  veafCampaignEconomy.lastTaskId, veafCampaignEconomy.lastPlaces = 0, {}
+  veafCampaignEconomy.lastTaskId = 0
   veafCampaignEconomy.drones = {}
   veafCampaignEconomy.menuBuilt, veafCampaignEconomy.shopPath, veafCampaignEconomy.offers = false, nil, {}
   veafCampaignEconomy.counters = { purchases = 0, posted = 0, completed = 0, reveals = 0, spies = 0 }

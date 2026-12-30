@@ -10,6 +10,18 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 What Rex asked for after flying Oronte mission 1. The last two of its eight tickets: the players' side's assault convoys leave on their own when `attacks` lists it, with a task to escort them (04); a friendly convoy under fire calls for support, and a JTAC drone joins the players who attack a zone (05). Shipped before: the capture helicopter's refund, no take-off under a player's guns, a harder enemy, the friendly CAP, the time left on every timer; the civilian traffic was dropped. Not checked in game ([untested-in-production](../docs/agents/untested-in-production.md)).
 
+### [CHORE-VENDOR-CTLD-2-3-0](CHORE-VENDOR-CTLD-2-3-0/PRD.md) · ✅
+
+CTLD `2.3.0` vendored: « Parachute All » below the minimum altitude no longer freezes the server, a crate section can be hidden from the menu (`hiddenCrateSections`), and a troop template says where its group goes once on the ground (`dropOrder`). Catalogue `2.7.0` → `2.8.0`; no VMCT script to adapt (2026-12-30).
+
+### [FIX-DOC-REVIEW-CODE-DEFECTS](FIX-DOC-REVIEW-CODE-DEFECTS/PRD.md) · ✅
+
+Thirteen code defects, most of them found by the 6.43.0 doc review: a QRA without `enemy_coalitions` takes off, `/weather fog` from the chat needs the menu's level, the updater compares `-rc1`, the build creates the aircraft catalogues empty, `/carrier CVN-71` finds its ship, and eight more. Asked by David (2026-12-08).
+
+### [FEAT-SITAC-GROUND-CONTACTS](FEAT-SITAC-GROUND-CONTACTS/PRD.md) · ✅
+
+One detection rule for the web map in every mission: a low pass, a CTLD JTAC, or a targeting pod held in range for 60 s (up to twice the aircraft's height, 15 km at most). A ground target lost from sight stays at its last known position until its time runs out, and starts again when it is seen again. The bot serves the position and its age (DCSServerBot #45); fading it is the website's (website-2026 #362). Not checked in game: see `docs/agents/untested-in-production.md`.
+
 ### [FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS](FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS/PRD.md) · ✅
 
 A zone's `display_name` shows in the game as in the dossier: F10 map, Campaign menu, messages, and `label` in the `sitac` block, which the website does not read yet; `name` stays the key. A persistent campaign's dossier shows `intent`, `objectives` and `concept`, and `campaign validate` warns about what it does not show (2026-12-30).

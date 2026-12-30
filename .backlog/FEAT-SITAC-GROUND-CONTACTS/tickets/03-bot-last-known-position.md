@@ -1,6 +1,6 @@
 # 03 — A side gets the last known position, never the true one
 
-Status: ⬜ ready
+Status: ✅ done
 Type: feature
 Repository: VEAF/DCSServerBot, `plugins/campaign`
 

@@ -2360,7 +2360,7 @@ Un mot-clé inconnu est signalé au pilote.
 
 Spawne une unité individuelle.
 
-**Signature complète :** `veafSpawn.spawnUnit(spawnPosition, radius, name, czName, country, alt, hdg, unitName, role, static, code, freq, mod, silent, hiddenOnMFD, job)`
+**Signature complète :** `veafSpawn.spawnUnit(spawnPosition, radius, name, czName, country, alt, hdg, unitName, role, static, code, freq, mod, silent, hiddenOnMFD, job, skill, immortal)`
 
 **Paramètres :**
 
@@ -2380,6 +2380,8 @@ Spawne une unité individuelle.
 - `silent` (boolean, optionnel) — Masquer les messages
 - `hiddenOnMFD` (boolean, optionnel) — Masquer du MFD
 - `job` (table, optionnel) — Hélicoptère seulement : ce qu'il fait une fois spawné, `{ task, destination, altitude, speed }`
+- `skill` (string, optionnel) — Niveau de l'IA selon DCS (`"Average"`… `"Excellent"`), `"Random"` par défaut
+- `immortal` (boolean, optionnel) — L'unité ne prend aucun dégât (pas sur un static)
 
 **Retourne :** `string|nil` — Nom du groupe spawné, ou nil en cas d'échec
 

@@ -664,4 +664,76 @@ function TestHelicopterMarker:test_the_group_handler_hands_the_task_over()
   luaunit.assertEquals(#dcs_mocks.groupsAdded, 0)
 end
 
+--- FIX-DOC-REVIEW-CODE-DEFECTS ticket 07: `_spawn unit` took `skill`, `immortal` and `spacing` and ignored them.
+TestSpawnUnitOptions = {}
+
+function TestSpawnUnitOptions:setUp()
+  dcs_mocks.reset()
+  self.savedOutText, self.savedGetByName = trigger.action.outText, Group.getByName
+  self.said, self.commands = {}, {}
+  trigger.action.outText = function(text)
+    table.insert(self.said, text)
+  end
+  Group.getByName = function()
+    return {
+      getUnit = function()
+        return {
+          getPosition = function()
+            return { p = SPOT }
+          end,
+        }
+      end,
+      getController = function()
+        return {
+          setCommand = function(_, command)
+            table.insert(self.commands, command)
+          end,
+          setOnOff = function() end,
+          setOption = function() end,
+        }
+      end,
+    }
+  end
+end
+
+function TestSpawnUnitOptions:tearDown()
+  trigger.action.outText, Group.getByName = self.savedOutText, self.savedGetByName
+end
+
+function TestSpawnUnitOptions:_run(text)
+  veafSpawn.executeCommand(SPOT, text, coalition.side.BLUE, 0, true)
+  local group = lastSubmission()
+  return group.units[1]
+end
+
+function TestSpawnUnitOptions:test_skill_and_immortal_are_applied()
+  local unit = self:_run("_spawn unit, name M-1 Abrams, skill excellent, immortal")
+  luaunit.assertEquals(unit.skill, "Excellent")
+  luaunit.assertEquals(self.commands, { { id = "SetImmortal", params = { value = true } } })
+end
+
+function TestSpawnUnitOptions:test_without_them_the_unit_is_as_before()
+  local unit = self:_run("_spawn unit, name M-1 Abrams")
+  luaunit.assertEquals(unit.skill, "Random")
+  luaunit.assertEquals(self.commands, {})
+  luaunit.assertEquals(#self.said, 1) -- « unit spawned », nothing about spacing
+end
+
+function TestSpawnUnitOptions:test_dest_sets_a_spacing_nobody_typed_and_nothing_is_said_of_it()
+  local savedRoute, savedGive = veaf.generateVehiclesRoute, veafSpawn.giveFirstRoute
+  veaf.generateVehiclesRoute, veafSpawn.giveFirstRoute = function() end, function() end
+  self:_run("_spawn unit, name M-1 Abrams, dest Batumi")
+  veaf.generateVehiclesRoute, veafSpawn.giveFirstRoute = savedRoute, savedGive
+  for _, text in ipairs(self.said) do
+    luaunit.assertNotEquals(text, veaf.t("spawn.unit_spacing_ignored"))
+  end
+end
+
+function TestSpawnUnitOptions:test_an_unknown_skill_and_a_spacing_are_told_and_the_unit_still_comes()
+  local unit = self:_run("_spawn unit, name M-1 Abrams, skill god, spacing 3")
+  luaunit.assertEquals(unit.skill, "Random")
+  luaunit.assertEquals(self.said[1], veaf.t("spawn.unknown_skill", "god"))
+  luaunit.assertEquals(self.said[2], veaf.t("spawn.unit_spacing_ignored"))
+end
+
 os.exit(luaunit.LuaUnit.run())

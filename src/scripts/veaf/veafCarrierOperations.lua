@@ -710,8 +710,11 @@ function veafCarrierOperations.getAtcForCarrierOperations(groupName, skipNavigat
   local currentHeading = -1
   local currentSpeed = -1
   local startPosition = nil
+  -- both headings of this report are shown as « (true) »: the ship steers by the grid, so they are corrected here
+  local northCorrection = 0
   if carrierUnit then
-    currentHeading = veaf.round(math.deg(veaf.getHeading(carrierUnit, true)), 0)
+    northCorrection = math.deg(veaf.getNorthCorrection(carrierUnit:getPosition().p))
+    currentHeading = veaf.round(math.deg(veaf.getHeading(carrierUnit, true)) + northCorrection, 0) % 360
     currentSpeed = veaf.round(veaf.mpsToKnots(veaf.vecMag(carrierUnit:getVelocity())), 0)
     startPosition =
       { x = carrierUnit:getPosition().p.x, z = carrierUnit:getPosition().p.z, y = veafCarrierOperations.ALT_FOR_MEASURING_WIND } -- on deck, 50 meters above the water
@@ -747,7 +750,7 @@ function veafCarrierOperations.getAtcForCarrierOperations(groupName, skipNavigat
       result = result .. "\n"
     end
     --"  - BRC : " .. carrier.heading_mag .. " (".. carrier.heading .. " true) at " .. carrier.speed .. " kn\n" ..
-    result = result .. veaf.t("carrier.atc_brc", carrier.heading, carrier.speed, remainingTime)
+    result = result .. veaf.t("carrier.atc_brc", veaf.round(carrier.heading + northCorrection, 0) % 360, carrier.speed, remainingTime)
     if carrier.tankerData then
       result = result
         .. veaf.t(
@@ -1135,13 +1138,26 @@ function veafCarrierOperations.executeCommandFromRemote(parameters)
     return false
   end
 
+  --- The carrier group the pilot named, by any part of its name, or the mission's only one when no name is typed;
+  --- nil, and an answer to the pilot, otherwise.
   local function findCarrier(carrierName)
     local _result = nil
-    local _name = carrierName:lower()
-    for name, carrier in pairs(veafCarrierOperations.carriers) do
-      if name:lower():find(_name) then
-        _result = name
+    if not carrierName or carrierName == "" then
+      local only = next(veafCarrierOperations.carriers)
+      if only and not next(veafCarrierOperations.carriers, only) then
+        return only
       end
+    else
+      local _name = carrierName:lower()
+      for name, _ in pairs(veafCarrierOperations.carriers) do
+        -- a plain search: « - » is a quantifier in a Lua pattern, so `CVN-71` found nothing
+        if name:lower():find(_name, 1, true) then
+          _result = name
+        end
+      end
+    end
+    if not _result then
+      veafRemote.answerPilot(_unitName, veaf.t("carrier.remote_not_found", carrierName or ""))
     end
     return _result
   end
@@ -1164,13 +1180,16 @@ function veafCarrierOperations.executeCommandFromRemote(parameters)
       veaf.loggers.get(veafCarrierOperations.Id):debug(string.format("[%s] is listing carriers)", veaf.p(_pilot.name)))
       veafCarrierOperations.listAvailableCarriers(_groupId)
       return true
-    elseif _action and _action:lower() == "start" and _carrierName then
+    elseif _action and _action:lower() == "start" then
       ---@type number
       -- VMR-086: `_parameters` comes from a string match, so it is never a number and the
       -- duration the caller asked for was dropped on the floor. The dead branch also read a
       -- global `parameters` instead of `_parameters`, which is why nothing ever noticed.
       local _duration = tonumber(_parameters) or 45
       local _carrier = findCarrier(_carrierName)
+      if not _carrier then
+        return false
+      end
       veaf.loggers.get(veafCarrierOperations.Id):trace(string.format("_duration=%s", veaf.p(_duration)))
       veaf.loggers.get(veafCarrierOperations.Id):debug(
         string.format("[%s] is starting operations on carrier [%s] for %s)", veaf.p(_pilot.name), veaf.p(_carrier), veaf.p(_parameters))
@@ -1180,6 +1199,9 @@ function veafCarrierOperations.executeCommandFromRemote(parameters)
       return true
     elseif _action and _action:lower() == "stop" then
       local _carrier = findCarrier(_carrierName)
+      if not _carrier then
+        return false
+      end
       veaf.loggers
         .get(veafCarrierOperations.Id)
         :debug(string.format("[%s] is stopping operations on carrier [%s])", veaf.p(_pilot.name), veaf.p(_carrier)))
@@ -1187,6 +1209,9 @@ function veafCarrierOperations.executeCommandFromRemote(parameters)
       return true
     elseif _action and _action:lower() == "atc" then
       local _carrier = findCarrier(_carrierName)
+      if not _carrier then
+        return false
+      end
       veaf.loggers
         .get(veafCarrierOperations.Id)
         :debug(string.format("[%s] is requesting atc on carrier [%s])", veaf.p(_pilot.name), veaf.p(_carrier)))

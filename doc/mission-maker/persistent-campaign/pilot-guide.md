@@ -18,7 +18,7 @@
 - **Une garnison ennemie est « inconnue »** tant qu'elle n'a pas été reconnue : un survol bas, un drone, une équipe espion, ou du renseignement acheté.
   La reconnaissance a deux niveaux, qui durent chacun le temps du renseignement.
   Le renseignement acheté et l'équipe espion rendent la zone **renseignée** : on connaît sa garnison et sa composition, mais pas la place de chaque unité.
-  Un survol bas, un drone ou un JTAC rendent la zone **détectée** : chaque unité apparaît sur la carte du site, à sa position.
+  Un survol bas, une nacelle de désignation, un drone ou un JTAC rendent la zone **détectée** : chaque unité apparaît sur la carte du site, à sa [dernière position connue](site-map.md#ground-contacts).
   Une unité ennemie (garnison ou convoi) qu'un radar de votre camp voit est aussi **détectée**, quel que soit le niveau de sa zone : AWACS, EWR, SAM, navire ou avion piloté par l'IA, et ce qu'ils reçoivent en datalink.
   La vue d'un pilote et le radar d'un joueur ne comptent pas.
   Un convoi ennemi annoncé est renseigné : on connaît son axe, pas ses véhicules.

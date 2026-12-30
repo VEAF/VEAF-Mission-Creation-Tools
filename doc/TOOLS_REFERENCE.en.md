@@ -475,7 +475,9 @@ Available: 6.0.1
 Result:    6.0.1 > 6.0.0 → Update available ✓
 ```
 
-A version with a suffix (`6.0.1-rc1`) does not compare: the updater always installs it, with a warning.
+A version with a suffix comes before the final version and after the previous one: `6.0.0` < `6.0.1-rc1` < `6.0.1`. It does not replace a newer version.
+
+A version asked for by its tag (`--tag published-v6.0.0`) is always installed, even an older one, with a warning.
 
 ---
 

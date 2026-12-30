@@ -356,6 +356,47 @@ function TestVeafMoveFunctions:test_moveGroup_nonexistent_returns_false()
   luaunit.assertFalse(result)
 end
 
+--- FIX-DOC-REVIEW-CODE-DEFECTS ticket 01: without `alt`, an aircraft was sent to -1 m.
+function TestVeafMoveFunctions:_altitudeSent(category, altitude)
+  local savedGet, savedMove = Group.getByName, veaf.moveGroupTo
+  Group.getByName = function()
+    return {
+      getCategory = function()
+        return category
+      end,
+      getUnit = function()
+        return {
+          getPoint = function()
+            return { x = 0, y = 2500, z = 0 }
+          end,
+        }
+      end,
+    }
+  end
+  local sent
+  veaf.moveGroupTo = function(_, _, speed, alt)
+    sent = { speed = speed, altitude = alt }
+    return true
+  end
+  veafMove.moveGroup({ x = 0, y = 0, z = 0 }, "G", 20, altitude)
+  Group.getByName, veaf.moveGroupTo = savedGet, savedMove
+  luaunit.assertEquals(sent.speed, 20) -- m/s, untouched
+  return sent.altitude
+end
+
+function TestVeafMoveFunctions:test_moveGroup_without_alt_an_aircraft_keeps_its_altitude()
+  luaunit.assertEquals(self:_altitudeSent(Group.Category.AIRPLANE, -1), 2500)
+  luaunit.assertEquals(self:_altitudeSent(Group.Category.HELICOPTER, -1), 2500)
+end
+
+function TestVeafMoveFunctions:test_moveGroup_without_alt_a_ground_group_gets_zero()
+  luaunit.assertEquals(self:_altitudeSent(Group.Category.GROUND, -1), 0)
+end
+
+function TestVeafMoveFunctions:test_moveGroup_a_written_altitude_is_passed_on()
+  luaunit.assertEquals(self:_altitudeSent(Group.Category.AIRPLANE, 3000), 3000)
+end
+
 function TestVeafMoveFunctions:test_changeTanker_no_units_returns_false()
   local result = veafMove.changeTanker({ x = 0, y = 0, z = 0 }, -1, -1)
   luaunit.assertFalse(result)

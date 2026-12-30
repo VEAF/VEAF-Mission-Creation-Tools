@@ -40,7 +40,8 @@ _move group, name [NOM_GROUPE]
 ```
 
 Déplace le groupe nommé vers la position du marqueur, en ligne droite : le groupe reçoit une route d'un seul point, sans calcul d'itinéraire par les routes.
-Accepte les mots-clés optionnels `speed`/`spd` (défaut `20`, valeur transmise telle quelle à DCS) et `alt`/`altitude` (valeur transmise telle quelle à DCS).
+Accepte les mots-clés optionnels `speed`/`spd`, **en m/s** (défaut `20`, soit 39 nœuds), et `alt`/`altitude`, en mètres au-dessus de la mer.
+Sans `alt`, un avion ou un hélicoptère garde son altitude. Donnez toujours `speed` à un avion : 20 m/s ne le tiennent pas en l'air (200 m/s = 390 nœuds).
 
 ### Déplacer un ravitailleur
 

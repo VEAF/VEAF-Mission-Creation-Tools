@@ -164,7 +164,7 @@ end)
 
 veafSpawn.registerCommandHandler("flare", "OPEN", function(eventPos, options, coalition, markId, bypassSecurity)
   if not options.altitude or options.altitude == 0 then
-    options.altitude = 1000
+    options.altitude = veafSpawn.IlluminationFlareAglAltitude
   end
   if not options.power or options.power == 0 then
     options.power = 500

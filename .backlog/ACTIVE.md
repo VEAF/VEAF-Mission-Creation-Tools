@@ -49,3 +49,15 @@ Since 2026-12-30: 01 to 06 and the code of 07 done; left: the MarianaIslands swe
 Widen the shipped clear-ground catalogues to the places missions are built — round airfields, towns, road axes — under a weight ceiling per theatre. Needs a survey flown in DCS, so David's time; split from FIX-DEMO-VIDEO-FINDINGS (2026-10-23).
 
 Paused 2026-12-30 by David: the survey waits for the next DCS session.
+
+### [FEAT-SITAC-RADAR-TRIANGULATION](FEAT-SITAC-RADAR-TRIANGULATION/PRD.md) · ⏸
+
+Locate the enemy radars from the RWRs that hear them: an ellipse on the live map, smaller with more aircraft, wider angles and time, and a better bearing for the aircraft being tracked. Measurements in DCS first (needs a pilot in a cockpit), then an RWR simulated by the mission, then the pilots' real RWR as an option. Asked by David (2026-12-17).
+
+Paused 2026-12-30 by David: the first step is a measurement in flight, and none is planned.
+
+### [DOC-LUA-API-REFERENCE-SECOND-HALF](DOC-LUA-API-REFERENCE-SECOND-HALF/PRD.md) · ⏸
+
+Finish the review of LUA_API_REFERENCE from veafEventHandler to the end (50 listed corrections, examples that crash), write the Skynet and veafTransportMission sections, and fix five code defects the doc review found. Split from the 6.43.0 doc review by David (2026-12-08).
+
+Paused 2026-12-30 by David: the correction of the second half is done; two sections and two stale texts are left.

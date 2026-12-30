@@ -81,3 +81,7 @@ Numbers right on every runway once fixed. DCS's lengths are not the published on
 - **MarianasWWII**: the guided capture set it aside (« no blank mission can be made »). The blank mission exists (`MarianaIslandsWWII`); the install folder `MarianasWWII` was missing from the folder-to-theatre aliases. Fixed on the same branch; one more capture run on DAVID-BUREAU gets its frequencies and runways.
 - **Iraq, Kola, Nevada**: not installed on DAVID-BUREAU (`C:\jeux\DCS World\Mods\terrains`). Captured when someone with the map runs the same command.
 - One runway checked on the F10 map, and the layer checked on veaf.org (ticket 03).
+
+## Who has the maps (2026-12-30)
+
+David asked Tripack who owns the four missing maps (MarianasWWII, Iraq, Kola, Nevada), and waits for the answer.

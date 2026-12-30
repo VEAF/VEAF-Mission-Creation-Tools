@@ -1,6 +1,6 @@
 # FIX-CAMPAIGN-NEXT-BRIEFING-REFRESH — `campaign next` on an existing mission folder can rewrite the DCS briefing, and says when it is stale
 
-Status: ⬜ ready
+Status: ✅ done
 
 Origin: renaming the Israel campaign to « Le Rameau d'Olivier » (2026-12-21). `campaign next` on the existing mission folder kept the old operation name in the DCS briefing; the session had to delete the folder and recreate it. David asked for this lot on 2026-12-21 (« Oui, crée-le »).
 
@@ -23,6 +23,12 @@ Keep the refresh conservative, and make the stale briefing visible and fixable:
 
 | # | Ticket | Status |
 |---|---|---|
-| 01 | [Warn on a stale DCS briefing and add `--refresh-briefing`](tickets/01-refresh-briefing.md) | ⬜ |
+| 01 | [Warn on a stale DCS briefing and add `--refresh-briefing`](tickets/01-refresh-briefing.md) | ✅ |
 
 One branch, one PR.
+
+## What was built
+
+A field `briefing.yaml` no longer gives is left as it is: nothing tells a text of the template from an old one of ours.
+With an error in `briefing.yaml`, `--refresh-briefing` is refused and the briefing is not compared.
+The stored text is compared with the briefing in French and in English, so a refresh in the other language calls nothing stale.

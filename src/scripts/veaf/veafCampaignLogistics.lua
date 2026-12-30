@@ -1439,7 +1439,7 @@ function veafCampaignLogistics.followSapper(groupName, now)
     end
     veafCampaignLogistics.counters.teams = veafCampaignLogistics.counters.teams + 1
     walk(group, point, target:structuresCenter())
-    tell("campaign.demolition.sent", target.name)
+    tell("campaign.demolition.sent", veafCampaign.zoneLabel(target.name))
     return
   end
   local zone = team.zone and veafCampaign.zones[team.zone]
@@ -1455,7 +1455,7 @@ function veafCampaignLogistics.followSapper(groupName, now)
       end
     end
     walk(group, point, team.dropPoint)
-    tell("campaign.demolition.planted", zone.name, #team.charges, veafCampaign.setting("demolition", "fuse"))
+    tell("campaign.demolition.planted", veafCampaign.zoneLabel(zone.name), #team.charges, veafCampaign.setting("demolition", "fuse"))
   end
 end
 
@@ -1487,7 +1487,11 @@ function veafCampaignLogistics.onStructureLost(zone)
     if team.zone == zone.name and team.blownAt and timer.getTime() - team.blownAt <= veafCampaignLogistics.BLAST_CREDIT_SECONDS then
       veafCampaignLogistics.counters.demolished = veafCampaignLogistics.counters.demolished + 1
       if veafCampaignEconomy and veafCampaignEconomy.earn then
-        veafCampaignEconomy.earn(veafCampaign.setting("economy", "demolition"), "campaign.credits.demolition", zone.name)
+        veafCampaignEconomy.earn(
+          veafCampaign.setting("economy", "demolition"),
+          "campaign.credits.demolition",
+          veafCampaign.zoneLabel(zone.name)
+        )
       end
       return
     end
@@ -1653,11 +1657,11 @@ function veafCampaignLogistics.loadWeapons(parameters)
     end
   end
   if total == 0 then
-    return answer("campaign.warehouse.empty", zone.name)
+    return answer("campaign.warehouse.empty", veafCampaign.zoneLabel(zone.name))
   end
   veafCampaignLogistics.cargo[unitName] = { from = zone.name, items = items, total = total }
   veafCampaignLogistics.counters.loads = veafCampaignLogistics.counters.loads + 1
-  answer("campaign.warehouse.loaded", total, zone.name)
+  answer("campaign.warehouse.loaded", total, veafCampaign.zoneLabel(zone.name))
 end
 
 --- Radio command: unload the aircraft's weapons into the warehouse of another airfield of the side.
@@ -1679,7 +1683,7 @@ function veafCampaignLogistics.unloadWeapons(parameters)
   end
   veafCampaignLogistics.cargo[unitName] = nil
   veafCampaignLogistics.counters.unloads = veafCampaignLogistics.counters.unloads + 1
-  answer("campaign.warehouse.unloaded", cargo.total, zone.name)
+  answer("campaign.warehouse.unloaded", cargo.total, veafCampaign.zoneLabel(zone.name))
   -- paid once per airfield and per life of the aircraft: weapons carried back and forth earn nothing more
   local delivered = veafCampaignLogistics.delivered[unitName] or {}
   veafCampaignLogistics.delivered[unitName] = delivered
@@ -1710,7 +1714,7 @@ function veafCampaignLogistics.reportCargo(parameters)
   if not cargo then
     return answer("campaign.warehouse.nothing_aboard")
   end
-  answer("campaign.warehouse.cargo", cargo.total, cargo.from)
+  answer("campaign.warehouse.cargo", cargo.total, veafCampaign.zoneLabel(cargo.from))
 end
 
 --- A player's aircraft is lost, or a new one is born under its name: its cargo is gone.

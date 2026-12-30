@@ -67,21 +67,43 @@ class TestTheDossier:
         assert "campagne persistante" in slides[0]
         for title in (
             "2. Situation stratégique",
-            "3. Carte du réseau",
-            "4. Le réseau ennemi",
-            "5. Défenses aériennes connues",
-            "6. Axes d'effort",
-            "7. Nos moyens",
-            "8. Plan radio",
-            "9. Guide du joueur",
+            "3. Intention du commandement",
+            "4. Objectifs de la campagne",
+            "5. Carte du réseau",
+            "6. Le réseau ennemi",
+            "7. Défenses aériennes connues",
+            "8. Axes d'effort",
+            "9. Concept d'opération",
+            "10. Nos moyens",
+            "11. Plan radio",
+            "12. Guide du joueur",
         ):
             assert title in whole, title
         assert "1. Couper Senaki de son usine" in whole
         assert "adaptez-vous" in whole
+        # FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS 02: what is written for the pilots reaches them
+        for written in ("– But : briser l'offensive.", "– Reprendre Senaki.", "– Zugdidi n'est pas un objectif."):
+            assert written in whole, written
+        assert whole.count("Reprendre Senaki et détruire le dépôt de Khobi.") == 1
+        assert "Conditions de victoire" not in whole
         # the red factory feeds Senaki, named with its waypoint
         assert "Gudauta depot alimente Senaki (WP 2)." in whole
         assert "Senaki (WP 2)" in whole
         for absent in ("Mission 1", "ATO", "Météo", "Plan de navigation"):
+            assert absent not in whole, absent
+
+    def test_without_intent_objectives_nor_concept_it_has_no_page_for_them(self, tmp_path: Path) -> None:
+        campaign = _campaign()
+        raw = {"mission": "Tenir.", "axes": [{"title": "Couper", "text": "x"}]}
+        prose, issues = parse_prose(raw, campaign.missions, 1)
+        assert prose is not None, issues
+        with language("fr"):
+            report = theatre_dossier(
+                campaign, initial_state(campaign), prose, tmp_path, {}, cache_dir=tmp_path, fetch=lambda _url: None
+            )
+            whole = "\n".join(_slides(report.path))
+        assert "3. Carte du réseau" in whole
+        for absent in ("Intention du commandement", "Objectifs de la campagne", "Concept d'opération"):
             assert absent not in whole, absent
 
     def test_the_shop_prices_are_the_runtime_s(self) -> None:

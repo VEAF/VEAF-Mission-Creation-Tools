@@ -172,6 +172,29 @@ def parse_version_parts(version: str) -> list[int]:
     return [int(x) for x in version.split(".")]
 
 
+def version_sort_key(version: str) -> tuple[list[int], bool, list[tuple[int, int, str]]]:
+    """Return a key that sorts versions, pre-releases included.
+
+    A pre-release comes before its release and after the previous one: 6.43.0 < 6.44.0-rc1 < 6.44.0. Its number
+    counts as a number: rc2 < rc10. A build suffix (``+abc``) does not count.
+
+    Args:
+        version: A version such as ``6.44.0`` or ``6.44.0-rc1``.
+
+    Returns:
+        The key; trailing zeros are dropped, so ``6.44`` equals ``6.44.0``.
+
+    Raises:
+        ValueError: The numeric part is not dotted numbers.
+    """
+    numbers, _, suffix = version.split("+")[0].partition("-")
+    parts = parse_version_parts(numbers)
+    while parts and parts[-1] == 0:
+        parts.pop()
+    pieces = [(0, int(p), "") if p.isdecimal() else (1, 0, p.lower()) for p in re.findall(r"[0-9]+|[^0-9.]+", suffix)]
+    return parts, not suffix, pieces
+
+
 def version_matches_constraint(release_version: str, constraint: str) -> bool:
     """
     Return True if release_version satisfies the constraint.
@@ -400,17 +423,10 @@ class UpdateWorker:
             logger.info(t("updater.no_installed"))
             return True
 
-        # Simple version comparison (assumes semantic versioning)
+        # A release asked for by its tag (`--tag published-v6.0.0`) keeps the tag as its version, does not compare,
+        # and is installed: that is the documented way to a pre-release or back to an older version.
         try:
-            installed_parts = [int(x) for x in installed_version.split(".")]
-            release_parts = [int(x) for x in release_version.split(".")]
-
-            # Pad with zeros for comparison
-            max_len = max(len(installed_parts), len(release_parts))
-            installed_parts.extend([0] * (max_len - len(installed_parts)))
-            release_parts.extend([0] * (max_len - len(release_parts)))
-
-            if release_parts > installed_parts:
+            if version_sort_key(release_version) > version_sort_key(installed_version):
                 logger.info(t("updater.newer_available", installed=installed_version, release=release_version))
                 return True
             else:

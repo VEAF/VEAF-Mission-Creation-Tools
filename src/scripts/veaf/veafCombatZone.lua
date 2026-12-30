@@ -3022,6 +3022,28 @@ function veafCombatZone.activeTrainingNames()
   return names
 end
 
+--- The circle of each active zone that is not a training one, and the names of what it spawned: outside a campaign, a pilot
+--- detects a zone as a whole (FEAT-SITAC-GROUND-CONTACTS). A polygonal zone gets the circle around its corners.
+--- @return table a list of `{ name, center, radius, names }`
+function veafCombatZone.activeCircles()
+  local circles = {}
+  for _, zone in ipairs(veafCombatZone.zonesList) do
+    local center, drawn = zone:getCenter(), zone:getTriggerZone()
+    if zone:isActive() and not zone:isTraining() and center and drawn then
+      local radius = drawn.radius
+      if drawn.verticies then
+        radius = 0
+        for _, corner in pairs(drawn.verticies) do
+          -- a mission table's corner: its `y` is the runtime's `z`
+          radius = math.max(radius, math.sqrt((corner.x - center.x) ^ 2 + (corner.y - center.z) ^ 2))
+        end
+      end
+      table.insert(circles, { name = zone:getMissionEditorZoneName(), center = center, radius = radius, names = zone.spawnedGroups or {} })
+    end
+  end
+  return circles
+end
+
 -- add a zone
 function veafCombatZone.AddZone(zone)
   veaf.loggers

@@ -31,7 +31,7 @@ class MissionConfig:
     """Complete mission configuration."""
 
     position: Position | None = None  # Geographic position for solar calculations
-    base_date: str | None = None  # Base date for all versions
+    base_date: str | None = None  # Date the sun is computed on; default today
     versions: list = field(default_factory=list)  # List[VersionConfig]
 
     @classmethod

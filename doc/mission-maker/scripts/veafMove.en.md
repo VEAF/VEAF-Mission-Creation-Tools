@@ -41,7 +41,8 @@ _move group, name [GROUP_NAME]
 ```
 
 Moves the named group to the marker position in a straight line: the group gets a one-point route, with no road pathfinding.
-Accepts the optional keywords `speed`/`spd` (default `20`, passed to DCS as is) and `alt`/`altitude` (passed to DCS as is).
+Accepts the optional keywords `speed`/`spd`, **in m/s** (default `20`, 39 knots), and `alt`/`altitude`, in metres above the sea.
+Without `alt`, an airplane or a helicopter keeps its altitude. Always give an airplane a `speed`: 20 m/s does not keep it flying (200 m/s = 390 knots).
 
 ### Move a tanker
 

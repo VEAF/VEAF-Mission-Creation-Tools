@@ -220,7 +220,7 @@ sont interchangeables ; c'est le mot qui suit qui choisit l'action :
 
 Le nom de la constante est insensible à la casse (sans le préfixe `veafWeather.`).
 
-> ⚠️ **`fog` par le chat n'est pas protégé** : contrairement au menu radio, n'importe quel pilote inscrit (niveau 1 ou plus) peut changer le brouillard avec `/weather fog …`.
+**`fog` par le chat demande le niveau `SENIOR_PILOT`** (10), comme les entrées « + » du menu radio : c'est le niveau de votre groupe qui compte, le plus bas de ses pilotes, et `/secu elevate` l'élève pour deux minutes. Un refus s'affiche avec le niveau demandé.
 
 ---
 
@@ -249,7 +249,6 @@ Quelques choix à connaître :
 - **Un porte-avions n'a pas de piste en service** — il se met au vent, donc la piste est mobile. Il
   annonce à la place son **cap actuel (vrai)**, dans les mêmes termes que l'ATC du groupe aéronaval.
   Une **hélisurface** n'a ni l'un ni l'autre : elle donne la météo seule.
-  Le message dit « vrai », mais le cap est lu sans la correction vers le nord vrai : c'est un cap grille.
 - La météo de l'accueil est celle de l'ATIS du menu radio, sans son en-tête : l'accueil y ajoute le
   terrain et sa piste en service.
 

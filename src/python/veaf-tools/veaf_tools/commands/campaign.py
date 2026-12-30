@@ -76,6 +76,9 @@ def campaign_next(
     campaign_folder: str = typer.Argument(".", help=t("cmd.campaign.opt.folder")),
     players: str | None = typer.Option(None, help=t("cmd.campaign_next.opt.players")),
     result: str | None = typer.Option(None, help=t("cmd.campaign_next.opt.result")),
+    refresh_briefing: bool = typer.Option(
+        False, "--refresh-briefing", help=t("cmd.campaign_next.opt.refresh_briefing")
+    ),
     verbose: bool = typer.Option(False, help=VERBOSE_HELP),
     pause: bool = typer.Option(False, help=PAUSE_HELP),
 ) -> None:
@@ -93,7 +96,7 @@ def campaign_next(
             console.print(f"[red]✗[/]  {t('campaign.issue.bad_players', value=players)}")
             raise typer.Exit(code=1) from None
     issues, report = CampaignWorker(Path(campaign_folder).resolve()).next(
-        players=expected, result=Path(result).resolve() if result else None
+        players=expected, result=Path(result).resolve() if result else None, refresh_briefing=refresh_briefing
     )
     failed = _report(issues)
     if report is not None:

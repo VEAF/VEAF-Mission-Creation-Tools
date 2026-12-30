@@ -475,7 +475,9 @@ Disponible : 6.0.1
 Résultat :    6.0.1 > 6.0.0 → Mise à jour disponible ✓
 ```
 
-Une version qui porte un suffixe (`6.0.1-rc1`) ne se compare pas : l'updater l'installe toujours, avec un avertissement.
+Une version qui porte un suffixe vient avant la version finale et après la précédente : `6.0.0` < `6.0.1-rc1` < `6.0.1`. Elle ne remplace pas une version plus récente.
+
+Une version demandée par son tag (`--tag published-v6.0.0`) est toujours installée, même plus ancienne, avec un avertissement.
 
 ---
 

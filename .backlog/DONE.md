@@ -10,6 +10,22 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 CTLD `2.3.0` vendored: « Parachute All » below the minimum altitude no longer freezes the server, a crate section can be hidden from the menu (`hiddenCrateSections`), and a troop template says where its group goes once on the ground (`dropOrder`). Catalogue `2.7.0` → `2.8.0`; no VMCT script to adapt (2026-12-30).
 
+### [FIX-DOC-REVIEW-CODE-DEFECTS](FIX-DOC-REVIEW-CODE-DEFECTS/PRD.md) · ✅
+
+Thirteen code defects, most of them found by the 6.43.0 doc review: a QRA without `enemy_coalitions` takes off, `/weather fog` from the chat needs the menu's level, the updater compares `-rc1`, the build creates the aircraft catalogues empty, `/carrier CVN-71` finds its ship, and eight more. Asked by David (2026-12-08).
+
+### [FEAT-SITAC-GROUND-CONTACTS](FEAT-SITAC-GROUND-CONTACTS/PRD.md) · ✅
+
+One detection rule for the web map in every mission: a low pass, a CTLD JTAC, or a targeting pod held in range for 60 s (up to twice the aircraft's height, 15 km at most). A ground target lost from sight stays at its last known position until its time runs out, and starts again when it is seen again. The bot serves the position and its age (DCSServerBot #45); fading it is the website's (website-2026 #362). Not checked in game: see `docs/agents/untested-in-production.md`.
+
+### [FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS](FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS/PRD.md) · ✅
+
+A zone's `display_name` shows in the game as in the dossier: F10 map, Campaign menu, messages, and `label` in the `sitac` block, which the website does not read yet; `name` stays the key. A persistent campaign's dossier shows `intent`, `objectives` and `concept`, and `campaign validate` warns about what it does not show (2026-12-30).
+
+### [FIX-CAMPAIGN-NEXT-BRIEFING-REFRESH](FIX-CAMPAIGN-NEXT-BRIEFING-REFRESH/PRD.md) · ✅
+
+`campaign next` warns when the DCS briefing it keeps is no longer what `briefing.yaml` gives, and `--refresh-briefing` writes it again (2026-12-30).
+
 ### [FIX-REVIEW-ISSUES-2026-12-28](FIX-REVIEW-ISSUES-2026-12-28/PRD.md) · ✅
 
 Six defects of the automatic code review (#1561 to #1565, #1572): the transport menu that piled up in French, the CH-47F's FM presets, the labels of a recon shot of statics, the carrier's obstruction message, the SUPPORT module silent on an asset it does not hold, and `_cas` with a `side` and a `country` that disagree. Approved on 2026-12-30.

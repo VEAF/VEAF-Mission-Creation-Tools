@@ -40,7 +40,7 @@ veafSpawn.initialize()
 | `veafSpawn.SpawnKeyphrase` | `"_spawn"` | Marker prefix that triggers spawn |
 | `veafSpawn.DestroyKeyphrase` | `"_destroy"` | Marker prefix for destroy command |
 | `veafSpawn.TeleportKeyphrase` | `"_teleport"` | Marker prefix for teleport |
-| `veafSpawn.IlluminationFlareAglAltitude` | `1000` | Declared but not read: the default flare altitude (1000 m above the ground) is hard-coded in the `flare` command |
+| `veafSpawn.IlluminationFlareAglAltitude` | `1000` | Default altitude of the illumination flares, in metres above the ground |
 | `veafSpawn.ShellingInterval` | `5` | Seconds between shelling rounds |
 | `veafSpawn.AFAC.maximumAmount` | `8` | Max simultaneous AFACs per coalition |
 | `veafSpawn.HideRadioMenu` | `false` | Hide the Spawn submenu in F10 |
@@ -68,7 +68,10 @@ An **airplane** cannot be spawned this way (the command refuses it): use a CAP p
 - `side` — coalition override
 - `country` — country override; a written `side` wins over a country of the other side, such as an alias's
 
-`skill`, `spacing` and `immortal` are accepted by the marker but ignored by `_spawn unit`.
+- `skill` — the AI's level: `average`, `good`, `high`, `excellent` or `random` (default)
+- `immortal` — the unit takes no damage
+
+These two options do nothing on a static. `spacing` does nothing on a single unit: the command says so.
 
 ### Spawn a predefined group
 
@@ -357,9 +360,10 @@ _destroy, unitname Tank-1
 |--------|---------|-------------|
 | `unitname` | — | destroys the unit, static or group with that name, and nothing else |
 | `name` | — | same as `unitname`; when both are written, `unitname` wins |
-| `radius` | 0 | with no name: destroys every unit and static within this radius of the marker, in metres. Always give it: without it, the circle is empty (the `-destroy` alias passes `radius 100`) |
+| `radius` | — | with no name: destroys every unit and static within this radius of the marker, in metres (the `-destroy` alias passes `radius 100`) |
 
 With neither `unitname` nor `name`, the command clears the circle: check the name before you validate the marker.
+With no name and no `radius`, it destroys nothing and says so.
 
 ### Each pilot removes his own spawns {#own-spawns}
 

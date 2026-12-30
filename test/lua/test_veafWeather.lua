@@ -30,6 +30,9 @@ dofile(src .. "/veafI18n.lua")
 -- the brief's only real risk is calling the runway lookup wrongly, and a stub would hide that.
 dofile(src .. "/veafEventHandler.lua")
 dofile(src .. "/veafAirbases.lua")
+-- the real level rules: the chat's fog command is judged by them
+dofile(src .. "/veafSecurity.lua")
+dofile(src .. "/veafRemote.lua")
 dofile(src .. "/veafWeather.lua")
 
 -- The rendering assertions below pin the English wording; the weather report is
@@ -1006,6 +1009,7 @@ TestVeafWeatherRemoteFogKey = {}
 
 function TestVeafWeatherRemoteFogKey:setUp()
   self.activated = nil
+  self.pilot = { name = "Player1", level = veafSecurity.LEVEL_SENIOR_PILOT }
   self.originalSetAndActivateFog = veafWeather.setAndActivateFog
   veafWeather.setAndActivateFog = function(fogObject)
     self.activated = fogObject
@@ -1015,10 +1019,11 @@ end
 function TestVeafWeatherRemoteFogKey:tearDown()
   veafWeather.setAndActivateFog = self.originalSetAndActivateFog
   veafWeather.NOT_A_FOG = nil
+  veaf.SecurityDisabled = false
 end
 
 function TestVeafWeatherRemoteFogKey:_run(command)
-  return veafWeather.executeCommandFromRemote({ "pilot", "Player1", "Unit1", command })
+  return veafWeather.executeCommandFromRemote({ self.pilot, "Player1", "Unit1", command })
 end
 
 function TestVeafWeatherRemoteFogKey:test_a_known_preset_is_still_accepted()
@@ -1026,6 +1031,46 @@ function TestVeafWeatherRemoteFogKey:test_a_known_preset_is_still_accepted()
 
   luaunit.assertTrue(handled, "a real preset must still be applied")
   luaunit.assertEquals(self.activated, veafWeather.FOG_STATIC_HEAVY)
+end
+
+--- FIX-DOC-REVIEW-CODE-DEFECTS ticket 03: any listed pilot changed the fog for everybody.
+function TestVeafWeatherRemoteFogKey:test_a_pilot_below_the_menu_level_is_refused_and_told()
+  self.pilot.level = veafSecurity.LEVEL_KNOWN_PILOT
+  local savedAnswer, answers = veafRemote.answerPilot, {}
+  veafRemote.answerPilot = function(unitName, message)
+    table.insert(answers, { unitName, message })
+  end
+  local handled = self:_run("fog fog_static_heavy")
+  veafRemote.answerPilot = savedAnswer
+
+  luaunit.assertFalse(handled)
+  luaunit.assertNil(self.activated)
+  luaunit.assertEquals(answers, { { "Unit1", veaf.t("weather.fog_level_required", 10, 1) } })
+end
+
+--- In a group, the group's level counts as it does in the menu: its lowest pilot, or its elevation.
+function TestVeafWeatherRemoteFogKey:test_the_group_level_applies_when_the_pilot_sits_in_a_unit()
+  local savedGroup, savedLevel = veafSecurity.getGroupIdForUnit, veafSecurity.getEffectiveGroupLevel
+  local groupLevel = veafSecurity.LEVEL_KNOWN_PILOT
+  veafSecurity.getGroupIdForUnit = function()
+    return 12
+  end
+  veafSecurity.getEffectiveGroupLevel = function()
+    return groupLevel
+  end
+  local refused = self:_run("fog fog_static_heavy")
+  groupLevel = veafSecurity.LEVEL_SENIOR_PILOT
+  self.pilot.level = 0
+  local accepted = self:_run("fog fog_static_heavy")
+  veafSecurity.getGroupIdForUnit, veafSecurity.getEffectiveGroupLevel = savedGroup, savedLevel
+  luaunit.assertFalse(refused)
+  luaunit.assertTrue(accepted)
+end
+
+function TestVeafWeatherRemoteFogKey:test_security_switched_off_opens_the_fog()
+  self.pilot.level = -1
+  veaf.SecurityDisabled = true
+  luaunit.assertTrue(self:_run("fog fog_static_heavy"))
 end
 
 function TestVeafWeatherRemoteFogKey:test_an_unknown_key_is_refused_without_activating_anything()
@@ -1396,9 +1441,8 @@ function TestVeafWeatherWelcomeBrief:_ship(heading)
 end
 
 function TestVeafWeatherWelcomeBrief:test_the_heading_asked_for_is_the_true_one()
-  -- The message says "(true)" / "(vrai)", so the code must ask for the true heading and not the magnetic
-  -- one — otherwise the brief lies by a declination. Pinned because the first version of these tests
-  -- stubbed veaf.getHeading ignoring its arguments, and flipping that flag killed no test at all.
+  -- The message says "(true)" / "(vrai)", so the code must ask for the heading corrected to true north, and
+  -- not the raw one, which is read against the grid (FIX-DOC-REVIEW-CODE-DEFECTS ticket 09).
   local airbase = self:_ship(math.rad(45))
   veafAirbases.getNearestAirbase = function()
     return airbase
@@ -1407,7 +1451,7 @@ function TestVeafWeatherWelcomeBrief:test_the_heading_asked_for_is_the_true_one(
   veafWeather.buildWelcomeBrief(self:_unit())
   veaf.getHeading = self._savedMistHeading
   luaunit.assertNotNil(self.headingArgs, "veaf.getHeading was never called")
-  luaunit.assertTrue(self.headingArgs.raw, "the second argument must be true: the true heading, not magnetic")
+  luaunit.assertFalse(self.headingArgs.raw or false, "raw is the grid heading, not the true one")
 end
 
 function TestVeafWeatherWelcomeBrief:test_a_carrier_announces_its_course()

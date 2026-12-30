@@ -219,7 +219,7 @@ These commands go through the chat window (requires `veafRemote` and the
 
 The fog name is case-insensitive. Use the exact constant names listed above (without the `veafWeather.` prefix).
 
-> ⚠️ **`fog` through the chat is not protected**: unlike the radio menu, any listed pilot (level 1 or more) can change the fog with `/weather fog …`.
+**`fog` through the chat needs the `SENIOR_PILOT` level** (10), as the radio menu's "+" entries do: your group's level counts, that of its lowest pilot, and `/secu elevate` raises it for two minutes. A refusal is shown with the level it needs.
 
 ---
 
@@ -248,7 +248,6 @@ A few choices worth knowing:
 - **A carrier has no runway in service** — it turns into the wind, so the runway is mobile. It gives its
   **current heading (true)** instead, in the same words the carrier group's ATC uses. A **helipad** has
   neither: it gives the weather alone.
-  The message says "true", but the heading is read without the correction to true north: it is a grid heading.
 - The brief's weather is the radio menu's ATIS without its header: the brief adds the airfield and its
   runway in service.
 

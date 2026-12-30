@@ -19,7 +19,7 @@
   La nouvelle garnison apparaît aussitôt.
   Son infanterie tient une seule position, à moins de `infantry_radius` (600 m) du centre de la zone, hors du béton et des bâtiments ; blindés et défense sol-air gardent toute la zone.
   Une garnison déjà dans la sauvegarde garde ses positions : seule une garnison tirée de nouveau (une prise, un nouveau tirage) se place ainsi.
-- **Les véhicules d'une garnison bougent** : blindés, artillerie et camions se déplacent dans leur zone de temps en temps, par pelotons, et se dispersent quand ils sont attaqués.
+- **Les véhicules d'une garnison bougent** : blindés, artillerie et camions se déplacent dans leur zone de temps en temps, par pelotons, et se dispersent quand ils sont attaqués. Ils ne bougent pas tant qu'un raid de bombardiers est en route contre leur zone.
   L'infanterie, la défense sol-air et les sites SAM sous Skynet restent en place, ainsi que les bâtiments.
   Un véhicule ne s'éloigne jamais de plus de 80 % du rayon de sa zone : la prise de la zone se joue sur le terrain tenu dans ce rayon.
   Le réglage `garrison.behaviour` choisit `wander` (par défaut) ou `static`, pour un créateur qui veut une cible prévisible.

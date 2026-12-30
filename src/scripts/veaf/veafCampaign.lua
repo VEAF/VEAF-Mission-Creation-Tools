@@ -1726,11 +1726,15 @@ local function wanderPoint(position)
 end
 
 --- Send the platoons whose time has come to a new point of the zone: called at every beat. A platoon that has lost a unit
---- since its last move was attacked: it scatters on its own, and waits twice as long as that lasts before moving again.
+--- since its last move was attacked: it scatters on its own, and waits twice as long as that lasts before moving again. While a bomber raid is out against the
+--- zone, no platoon leaves: the bomber's aim is read once, when it spawns, minutes before its bombs fall (#1568).
 --- @param now number the mission time
 --- @return number the platoons sent
 function VeafCampaignZone:wanderGarrison(now)
   if self.awake == false or not self.mobileGroups or not veafCampaign.garrisonWanders() then
+    return 0
+  end
+  if veafCampaignOps and veafCampaignOps.raidOn and veafCampaignOps.raidOn(self) then
     return 0
   end
   local sent = 0

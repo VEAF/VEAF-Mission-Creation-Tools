@@ -3147,8 +3147,11 @@ function TestCampaignBombers:test_a_raid_aims_at_the_garrison_not_the_middle_of_
   local poti = veafCampaign.zones["Poti"]
   poti.entry.garrison = { { name = "g", units = { { type = "T-72B", x = poti.entry.x + 700, z = 400, heading = 0, alive = true } } } }
   veafCampaignLogistics.airStocks.red = 1000 -- a raid package is paid from the air stock
+  luaunit.assertNil(veafCampaignOps.raidOn(poti))
   local record = veafCampaignOps.sendRaid("red", poti)
   luaunit.assertNotNil(record)
+  luaunit.assertEquals(veafCampaignOps.raidOn(poti), record)
+  luaunit.assertNil(veafCampaignOps.raidOn(veafCampaign.zones["Kobuleti"]))
   local bomber
   for _, flight in ipairs(self.flights) do
     if flight.role == "campaign_bomber" then

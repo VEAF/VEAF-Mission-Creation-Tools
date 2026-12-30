@@ -19,7 +19,7 @@
   The new garrison appears at once.
   Its infantry holds one position, within `infantry_radius` (600 m) of the zone's centre, off the concrete and the buildings; armour and air defence keep the whole zone.
   A garrison already in the save keeps its positions: only a garrison drawn anew (a capture, a new draw) is placed this way.
-- **A garrison's vehicles move**: armour, artillery and lorries drive about their zone now and then, in platoons, and scatter when attacked.
+- **A garrison's vehicles move**: armour, artillery and lorries drive about their zone now and then, in platoons, and scatter when attacked. They stay put while a bomber raid is out against their zone.
   Infantry, air defence and the SAM sites under Skynet stay put, and so do buildings.
   A vehicle never drives beyond 80% of its zone's radius: a zone is taken by the ground held within that radius.
   The `garrison.behaviour` setting chooses `wander` (the default) or `static`, for a mission maker who wants a predictable target.

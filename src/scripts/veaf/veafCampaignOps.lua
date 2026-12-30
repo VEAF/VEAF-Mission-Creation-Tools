@@ -2967,6 +2967,18 @@ function veafCampaignOps.raidUnderway(side)
   return nil
 end
 
+--- The raid still out against a zone, if any.
+--- @param zone table
+--- @return table|nil the raid's record
+function veafCampaignOps.raidOn(zone)
+  for _, raid in ipairs(veafCampaignOps.raids) do
+    if raid.target == zone.name and not raid.done then
+      return raid
+    end
+  end
+  return nil
+end
+
 --- Whether a raid's flight holds: in the air within `HOLD_REACHED` of the hold point, climbed to its cruise
 --- altitude but `HOLD_ALTITUDE_SLACK`.
 local function holding(unit, hold, altitude)

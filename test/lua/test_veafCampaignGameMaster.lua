@@ -219,6 +219,22 @@ function TestGameMasterTasks:test_a_named_zone_and_a_set_reward()
   luaunit.assertEquals({ task.zone, task.reward }, { "Zugdidi", 750 })
 end
 
+-- FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS 01
+function TestGameMasterTasks:test_a_zone_is_found_and_marked_by_its_label()
+  start()
+  veafCampaign.zones["Zugdidi"].entry.label = "Zugdidi power plant"
+  luaunit.assertTrue(gm("_task attack, zone zugdidi power plant", 0))
+  luaunit.assertEquals(gmTasks()[1].zone, "Zugdidi", "the name stays the key")
+  luaunit.assertStrContains(self.marks[1].text, "Zugdidi power plant")
+end
+
+function TestGameMasterTasks:test_a_zone_s_name_wins_over_another_zone_s_label()
+  start()
+  veafCampaign.zones["Senaki"].entry.label = "Zugdidi"
+  luaunit.assertTrue(gm("_task attack, zone Zugdidi", 0))
+  luaunit.assertEquals(gmTasks()[1].zone, "Zugdidi")
+end
+
 function TestGameMasterTasks:test_a_kind_that_does_not_suit_the_zone_is_refused()
   start()
   local ok, message = gm("_task attack, zone Kobuleti")

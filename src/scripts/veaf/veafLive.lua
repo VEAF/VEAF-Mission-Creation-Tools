@@ -16,6 +16,8 @@
 -- * The airfields' sides, at each lease and at each capture (FEAT-SITAC-LIVE-FEEDBACK).
 -- * The controllers' tactical notes, read-only marks on their side's F10 map; the mission asks the bot for them when
 --   it starts, so they outlive a restart (FEAT-SITAC-LIVE-FEEDBACK).
+-- * What the players and the JTACs of a side detect of the other side's ground units, and where that side last saw each
+--   one (FEAT-SITAC-GROUND-CONTACTS): one rule, shared with the campaign.
 --
 -- The messages keep the names the campaign gave them (`campaignLivePlayers`, `campaignLiveUnits`,
 -- `campaignActionResult`): the bot's campaign plugin reads them by instance, whatever the mission.
@@ -550,6 +552,269 @@ function veafLive.radarDetectedNames(side)
 end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- What a side's players and JTACs detect on the ground (FEAT-SITAC-GROUND-CONTACTS, shared with the campaign)
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+-- A target is what is detected whole: a zone, a convoy, a group. It is any table; a detection writes on it
+-- `detectedUntil`, the mission time the side forgets it, and `watchedUntil`, the time until which it is held to be seen
+-- now. A contact is where the side last saw one unit of a target. Terrain is not tested (David, 2026-12-22).
+
+--- Outside a campaign, the figures of a campaign's `intel` settings: the height above the ground of a low pass, how far
+--- from a vehicle it detects its group, and how long a combat zone and a group stay detected.
+veafLive.INTEL = { overflight_altitude = 1500, seconds = 3600, convoy_range = 3000, convoy_seconds = 600 }
+
+--- What a targeting pod detects (David, 2026-12-30): within `height_ratio` times the aircraft's height above the ground,
+--- `max_range` metres at most, once in range for `seconds`. An estimate, to tune once it is used.
+veafLive.POD = { height_ratio = 2, max_range = 15000, seconds = 60 }
+
+--- The players' aircraft held to have a targeting pod, or a targeting sight of their own, by DCS type. Nothing measured
+--- says that DCS tells a script what pod a player carries, so the pod is held to be there. The pods are those of the
+--- default loadouts (`payloads.yaml`), plus the F-14's LANTIRN and the sights that are part of the aircraft.
+veafLive.POD_AIRCRAFT = {
+  ["A-10C"] = true,
+  ["A-10C_2"] = true,
+  ["AH-64D_BLK_II"] = true,
+  ["AV8BNA"] = true,
+  ["F-14A-135-GR"] = true,
+  ["F-14B"] = true,
+  ["F-14BU"] = true,
+  ["F-15ESE"] = true,
+  ["F-16C_50"] = true,
+  ["F-4E-45MC"] = true,
+  ["FA-18C_hornet"] = true,
+  ["JF-17"] = true,
+  ["Ka-50"] = true,
+  ["Ka-50_3"] = true,
+  ["Mi-24P"] = true,
+  ["OH58D"] = true,
+  ["SA342L"] = true,
+  ["SA342M"] = true,
+  ["Su-25T"] = true,
+}
+
+--- How far a JTAC detects when CTLD does not say (`JTAC_maxDistance`), metres.
+veafLive.JTAC_RANGE = 10000
+
+--- Seconds between two detection passes: a campaign's beat, and the live feed's own passes.
+veafLive.WATCH_SECONDS = 10
+
+--- Seconds a detection holds its target to be seen now: a pass and a half, so that a contact still watched is never
+--- taken for a lost one between two passes.
+veafLive.WATCHED_SECONDS = 15
+
+--- Metres per second above which a unit did not fly from its last place: its slot was taken again somewhere else.
+veafLive.MAX_PATH_SPEED = 1000
+
+--- What each side's last detection pass left, by side name: `{ [unit name] = { x, y, z, at, inPod } }`, `inPod` the mission
+--- time each target came in range of the unit's pod, by the target's key.
+veafLive.lastWatch = {}
+
+--- Where each side last saw each unit of the other one, by side name then unit name: `{ x, z, heading, at }`, `heading`
+--- from the map's north.
+veafLive.contacts = { blue = {}, red = {} }
+
+--- The living JTACs of a side that CTLD follows, as `{ x, z, range }`: a drone, a vehicle or a soldier.
+local function jtacsOf(side)
+  local manager = CTLDJTACManager and CTLDJTACManager._instance
+  local found = {}
+  for name, jtac in pairs(manager and manager.jtacs or {}) do
+    if jtac.coalitionId == veafLive.SIDES[side] then
+      local unit = jtac.unitName and Unit.getByName(jtac.unitName) or nil
+      if not jtac.unitName then
+        unit = ask(Group.getByName(name), "getUnits")
+        unit = type(unit) == "table" and unit[1] or nil
+      end
+      local okAlive, alive = pcall(veaf.isUnitAlive, unit)
+      local point = okAlive and alive and pointOf(unit)
+      if point then
+        local okRange, range = pcall(function()
+          return ctld.gs("JTAC_maxDistance")
+        end)
+        table.insert(found, { x = point.x, z = point.z, range = okRange and tonumber(range) or veafLive.JTAC_RANGE })
+      end
+    end
+  end
+  return found
+end
+
+--- What a side can detect with now, for one detection pass: its players, each with the path flown since the last pass
+--- (an aircraft at 330 m/s is in and out of a convoy's circle 2.5 km abeam between two passes: its places alone would
+--- miss it) and the range of its pod, and its JTACs.
+--- @param side string `blue` or `red`
+--- @param ceiling number metres above the ground under which a pass is low
+--- @return table|nil `{ side, at, ceiling, players, jtacs }`, nil when the side has neither
+function veafLive.watch(side, ceiling)
+  local now, before, after = timer.getTime(), veafLive.lastWatch[side] or {}, {}
+  local watch = { side = side, at = now, ceiling = ceiling, players = {}, jtacs = jtacsOf(side) }
+  local ok, units = pcall(coalition.getPlayers, veafLive.SIDES[side])
+  for _, unit in ipairs(ok and type(units) == "table" and units or {}) do
+    local point = ask(unit, "isExist") and pointOf(unit)
+    if point then
+      local here = { x = point.x, y = point.y, z = point.z, at = now, inPod = {} }
+      local name = ask(unit, "getName")
+      local last = name and before[name] or nil
+      if last then
+        local elapsed = now - last.at
+        local flown = math.sqrt((here.x - last.x) ^ 2 + (here.z - last.z) ^ 2)
+        if elapsed <= 0 or elapsed > 2 * veafLive.WATCH_SECONDS or flown > elapsed * veafLive.MAX_PATH_SPEED then
+          last = nil
+        end
+      end
+      if name then
+        after[name] = here
+      end
+      local podRange
+      if veafLive.POD_AIRCRAFT[ask(unit, "getTypeName") or ""] then
+        local height = point.y - land.getHeight({ x = point.x, y = point.z })
+        podRange = math.min(veafLive.POD.max_range, height * veafLive.POD.height_ratio)
+      end
+      table.insert(watch.players, { from = last, to = here, podRange = podRange })
+    end
+  end
+  veafLive.lastWatch[side] = after
+  if #watch.players == 0 and #watch.jtacs == 0 then
+    return nil
+  end
+  return watch
+end
+
+--- Whether two places are within `range` of each other, on the map.
+local function within(a, b, range)
+  return (a.x - b.x) ^ 2 + (a.z - b.z) ^ 2 <= range ^ 2
+end
+
+--- Whether a place is within `range` of a point and lower than `ceiling` above the ground under it.
+local function lowOver(place, point, range, ceiling)
+  return within(place, point, range) and place.y - land.getHeight({ x = place.x, y = place.z }) <= ceiling
+end
+
+--- Whether a player's path is a low pass over a point: from where it ends, or from its nearest place to the point.
+local function passesOver(path, point, range, ceiling)
+  local from, to = path.from, path.to
+  if lowOver(to, point, range, ceiling) then
+    return true
+  end
+  if not from then
+    return false
+  end
+  local dx, dz = to.x - from.x, to.z - from.z
+  local length2 = dx * dx + dz * dz
+  local share = length2 > 0 and math.max(0, math.min(1, ((point.x - from.x) * dx + (point.z - from.z) * dz) / length2)) or 0
+  local nearest = { x = from.x + share * dx, y = from.y + share * (to.y - from.y), z = from.z + share * dz }
+  return lowOver(nearest, point, range, ceiling)
+end
+
+--- Whether a player's pod has had the point in range long enough; notes since when it has.
+local function podSees(player, key, point, now)
+  if not (player.podRange and player.podRange > 0 and within(player.to, point, player.podRange)) then
+    return false
+  end
+  local since = player.to.inPod[key] or (player.from and player.from.inPod[key]) or now
+  player.to.inPod[key] = since
+  return now - since >= veafLive.POD.seconds
+end
+
+--- How a detection pass sees a point of a target: a player's low pass within `range` of it, a JTAC, or a player's pod.
+--- A zone is asked at its centre with its radius, a convoy or a group at each of its vehicles. A player on the ground there
+--- counts as a low pass.
+--- @param watch table `veafLive.watch`
+--- @param key string what names the target from a pass to the next
+--- @param point table a point with `x` and `z`
+--- @param range number metres
+--- @return string|nil `overflight`, `jtac` or `pod`; nil when it does not see it
+function veafLive.sees(watch, key, point, range)
+  local how
+  -- every pod is asked, even once a pass is found: its minute runs meanwhile
+  for _, player in ipairs(watch.players) do
+    if podSees(player, key, point, watch.at) then
+      how = how or "pod"
+    end
+    if how ~= "overflight" and passesOver(player, point, range, watch.ceiling) then
+      how = "overflight"
+    end
+  end
+  if how == nil or how == "pod" then
+    for _, jtac in ipairs(watch.jtacs) do
+      if within(jtac, point, jtac.range) then
+        return "jtac"
+      end
+    end
+  end
+  return how
+end
+
+--- A target is seen now: it stays detected for `seconds` from now, never less than what it had.
+--- @param target table
+--- @param seconds number
+function veafLive.detect(target, seconds)
+  local now = timer.getTime()
+  target.detectedUntil = math.max(target.detectedUntil or 0, now + seconds)
+  target.watchedUntil = now + veafLive.WATCHED_SECONDS
+end
+
+--- Whether a side holds a unit of a target as a contact now: the target is detected, and the side saw that unit, or
+--- sees the target now.
+--- @param side string the side that detects
+--- @param name string|nil the unit's name
+--- @param target table|nil its target
+--- @return boolean
+function veafLive.holds(side, name, target)
+  local now = timer.getTime()
+  if not (name and target and (target.detectedUntil or 0) > now) then
+    return false
+  end
+  return (target.watchedUntil or 0) > now or veafLive.contacts[side][name] ~= nil
+end
+
+--- The contact a side holds on a unit (`holds`), where it last saw it. The place follows the unit while its target is
+--- watched or a radar of the side sees it, and stays where it was otherwise. A contact out of time is forgotten.
+--- @param side string the side that detects
+--- @param name string|nil the unit's name
+--- @param target table|nil its target
+--- @param point table where the unit is, `x` and `z`
+--- @param heading number|nil where it points, from the map's north
+--- @param radar boolean|nil whether a radar of the side sees it now
+--- @return table|nil `{ age, left }`, whole seconds since it was seen and before it leaves; and, once lost, its last known
+---   `x`, `z` and `heading` (from the map's north)
+function veafLive.contactOn(side, name, target, point, heading, radar)
+  local held = veafLive.contacts[side]
+  if not veafLive.holds(side, name, target) then
+    if name then
+      held[name] = nil
+    end
+    return nil
+  end
+  local now = timer.getTime()
+  local left = math.ceil(target.detectedUntil - now)
+  if radar or target.watchedUntil and target.watchedUntil > now then
+    held[name] = { x = point.x, z = point.z, heading = heading, at = now }
+    return { age = 0, left = left }
+  end
+  local contact = held[name]
+  return { age = math.floor(now - contact.at), left = left, x = contact.x, z = contact.z, heading = contact.heading }
+end
+
+--- A contact as the bot gets it: `age` and `left`, and, once lost, its last known place in the shape of a unit's (`lat`,
+--- `lon`, `mgrs`, `elevation`, `heading` in degrees true). A unit seen now needs no place: the unit's own is the one.
+--- @param contact table|nil `contactOn`
+--- @return table|nil
+function veafLive.contactEntry(contact)
+  if not (contact and contact.x) then
+    return contact
+  end
+  local lat, lon = coord.LOtoLL({ x = contact.x, y = 0, z = contact.z })
+  return {
+    age = contact.age,
+    left = contact.left,
+    lat = lat,
+    lon = lon,
+    mgrs = mgrsOf(lat, lon),
+    elevation = elevationAt(contact.x, contact.z),
+    heading = trueHeadingOf(contact, contact.heading),
+  }
+end
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
 -- The weapons in flight (shared with the campaign, which also records where they end)
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -831,28 +1096,32 @@ function veafLive.livePlayers(own)
   return players
 end
 
---- Which side's radars see a unit, for a mission with no campaign: `{ blue = boolean, red = boolean }`, its own side
---- always true. The bot turns it into the `detected` of the side a controller watches.
+--- The side opposed to `blue` or `red`.
+local function enemyOf(side)
+  return side == "blue" and "red" or "blue"
+end
+
+--- Which sides know of a unit, for a mission with no campaign: `{ blue = boolean, red = boolean }`, its own side always
+--- true, the other when its radars see the unit or when it holds a contact on it. The bot turns it into the `detected`
+--- of the side a controller watches.
 --- @param side string the unit's side
---- @param name string|nil the unit's name
+--- @param radar boolean whether the other side's radars see it
+--- @param contact table|nil the other side's contact
 --- @return table
-local function detectedBy(side, name)
-  local seen = {}
-  for _, other in ipairs({ "blue", "red" }) do
-    seen[other] = other == side or (name ~= nil and veafLive.radarDetectedNames(other)[name] == true)
-  end
-  return seen
+local function detectedBy(side, radar, contact)
+  return { [side] = true, [enemyOf(side)] = radar or contact ~= nil }
 end
 
 --- A live DCS unit in the sitac's `units` shape (the campaign's `sitacUnitOf`): `side`, `kind`, `type`, `role`, `group`,
 --- `name`, `lat`, `lon`, `mgrs`, `detected`, `heading` (degrees true) and `speed`; an aircraft its `altitude` and `pressure_altitude`, any other
---- unit its terrain `elevation` and, for an air defence unit, its `threat`. Nil when the unit cannot be read.
+--- unit its terrain `elevation` and, for an air defence unit, its `threat`; `contacts`, by side, the contact the other
+--- side holds on it (`contactEntry`). Nil when the unit cannot be read.
 --- @param unit table a DCS unit
 --- @param side string `blue` or `red`
 --- @param kind string `aircraft`, `ground` or `ship`
 --- @param group string|nil the group's name
 --- @param options table|nil `known` true when both sides know the unit without a radar, `inert` true for a static object,
----   which has no weapon and so no `threat`
+---   which has no weapon and so no `threat`, `target` what the other side detects it with (`veafLive.targets`)
 --- @return table|nil
 function veafLive.unitEntry(unit, side, kind, group, options)
   options = options or {}
@@ -866,6 +1135,14 @@ function veafLive.unitEntry(unit, side, kind, group, options)
   local lat, lon = coord.LOtoLL({ x = point.x, y = 0, z = point.z })
   local heading, speed = motionOf(unit)
   local aircraft = kind == "aircraft"
+  local detected, contacts = { blue = true, red = true }, nil
+  if not options.known then
+    local other = enemyOf(side)
+    local radar = name ~= nil and veafLive.radarDetectedNames(other)[name] == true
+    local contact = options.target and veafLive.contactOn(other, name, options.target, point, heading, radar)
+    detected = detectedBy(side, radar, contact)
+    contacts = contact and { [other] = veafLive.contactEntry(contact) } or nil
+  end
   return {
     side = side,
     kind = kind,
@@ -876,7 +1153,8 @@ function veafLive.unitEntry(unit, side, kind, group, options)
     lat = lat,
     lon = lon,
     mgrs = mgrsOf(lat, lon),
-    detected = options.known and { blue = true, red = true } or detectedBy(side, name),
+    detected = detected,
+    contacts = contacts,
     altitude = aircraft and point.y or nil,
     pressure_altitude = aircraft and pressureAltitude(point) or nil,
     elevation = not aircraft and elevationAt(point.x, point.z) or nil,
@@ -950,9 +1228,27 @@ function veafLive.liveAircraft()
   return aircraft
 end
 
+--- What the other side detects of the ground units outside a campaign, by key: `zone:` and the name of an active combat
+--- zone and the side of its units, or `group:` and the name of any other group (FEAT-SITAC-GROUND-CONTACTS). Those of a
+--- zone deactivated or of a group gone are forgotten at the next ground pass.
+veafLive.targets = {}
+
+--- The active combat zones the other side has to detect, by group name: `{ key, center, radius }`. A training zone is known
+--- without that.
+local function zoneTargets()
+  local byGroup = {}
+  for _, zone in ipairs(veafCombatZone and veafCombatZone.activeCircles() or {}) do
+    for _, name in ipairs(zone.names) do
+      byGroup[name] = byGroup[name] or zone
+    end
+  end
+  return byGroup
+end
+
 --- The ground units and ships of a pass, for a mission with no campaign: references not read yet, `{ side, unit, group,
---- category, known, static }`, of the activated groups of both sides, then the targets the active combat zones placed as
---- static objects (`static` true), which are in no group. `known` is true for a training zone's.
+--- category, known, static, target, zone }`, of the activated groups of both sides, then the targets the active combat
+--- zones placed as static objects (`static` true), which are in no group. `known` is true for a training zone's.
+--- `target` is the key in `veafLive.targets`, `zone` the zone it stands for, nil for a group.
 --- @return table a list
 function veafLive.groundRefs()
   local refs = activeUnits({ Group.Category.GROUND, Group.Category.SHIP })
@@ -964,10 +1260,16 @@ function veafLive.groundRefs()
       table.insert(refs, { side = side, unit = target.static, group = target.name, category = category, static = true })
     end
   end
-  local known = knownNames()
+  local known, zones, targets = knownNames(), zoneTargets(), {}
   for _, ref in ipairs(refs) do
     ref.known = known[ref.group]
+    if ref.group and not ref.known then
+      ref.zone = zones[ref.group]
+      ref.target = ref.zone and "zone:" .. ref.zone.name .. ":" .. ref.side or "group:" .. ref.group
+      targets[ref.target] = targets[ref.target] or veafLive.targets[ref.target] or {}
+    end
   end
+  veafLive.targets = targets
   return refs
 end
 
@@ -983,18 +1285,47 @@ local function stillThere(ref)
   return ok and alive == true
 end
 
+--- Detect a target when this pass sees it by this unit: a zone by its circle, once a pass; a group by any of its vehicles.
+--- @param watch table the `veafLive.watch` of the side that detects
+--- @param ref table one of `groundRefs`
+--- @param target table its target
+local function watchTarget(watch, ref, target)
+  if target.seenAt == watch.at or (ref.zone and target.askedAt == watch.at) then
+    return
+  end
+  target.askedAt = watch.at
+  local point = ref.zone and ref.zone.center or pointOf(ref.unit)
+  local range = ref.zone and ref.zone.radius or veafLive.INTEL.convoy_range
+  local how = point and veafLive.sees(watch, ref.target, point, range)
+  if how then
+    if (target.detectedUntil or 0) <= watch.at then
+      veaf.loggers.get(veafLive.Id):info("[%s] detected by the %s side: %s", ref.target, watch.side, how)
+    end
+    target.seenAt = watch.at
+    veafLive.detect(target, ref.zone and veafLive.INTEL.seconds or veafLive.INTEL.convoy_seconds)
+  end
+end
+
 --- The units of `refs` from `first` to `last`, read now (`unitEntry`); one gone since the pass began is left out.
 --- @param refs table `groundRefs`
 --- @param first number
 --- @param last number
+--- @param watches table|nil what each side detects with in this pass, by side name (`veafLive.watch`): a unit it sees
+---   detects its whole zone or group. The units of the group already read show it at the next pass.
 --- @return table a list
-function veafLive.groundUnits(refs, first, last)
+function veafLive.groundUnits(refs, first, last, watches)
   local units = {}
   for index = first, last do
     local ref = refs[index]
     if stillThere(ref) then
       local kind = ref.category == Group.Category.SHIP and "ship" or "ground"
-      local entry = veafLive.unitEntry(ref.unit, ref.side, kind, ref.group, { known = ref.known, inert = ref.static })
+      local target = ref.target and veafLive.targets[ref.target]
+      local watch = target and watches and watches[enemyOf(ref.side)]
+      if watch then
+        watchTarget(watch, ref, target)
+      end
+      local options = { known = ref.known, inert = ref.static, target = target }
+      local entry = veafLive.unitEntry(ref.unit, ref.side, kind, ref.group, options)
       if entry then
         table.insert(units, entry)
       end
@@ -1003,10 +1334,22 @@ function veafLive.groundUnits(refs, first, last)
   return units
 end
 
+--- Forget what a side held on the units a whole pass did not read: a unit placed again under the same name is another one.
+--- @param there table the names of the units read, as a set
+local function forgetGone(there)
+  for _, held in pairs(veafLive.contacts) do
+    for name in pairs(held) do
+      if not there[name] then
+        held[name] = nil
+      end
+    end
+  end
+end
+
 --- Send the next batch of a ground pass: up to `batch_units` of its units, read now. `first` is the rank of the batch's
 --- first unit in the pass, `total` the units of the pass, `last` true on the batch that ends it, and `count` says how
 --- many were sent.
---- @param pass table `{ number, refs, next }`
+--- @param pass table `{ number, refs, next, there, watches }`
 --- @return boolean true when the pass is over
 local function sendGroundBatch(pass)
   local provider = veafLive.activeProvider()
@@ -1017,7 +1360,13 @@ local function sendGroundBatch(pass)
   if provider and provider.groundUnits then
     units = provider.groundUnits(pass.refs, first, stop)
   else
-    units = veafLive.groundUnits(pass.refs, first, stop)
+    units = veafLive.groundUnits(pass.refs, first, stop, pass.watches)
+    for _, unit in ipairs(units) do
+      pass.there[unit.name or ""] = true
+    end
+    if pass.next > #pass.refs then
+      forgetGone(pass.there)
+    end
   end
   veafLive.sendToBot({
     command = "campaignLiveUnits",
@@ -1233,7 +1582,15 @@ local function tick(loop)
     sendAirfields(loop, now)
     local provider = veafLive.activeProvider()
     local refs = provider and provider.groundRefs and provider.groundRefs() or veafLive.groundRefs()
-    loop.pass = { number = loop.passes, refs = refs, next = 1 }
+    loop.pass = { number = loop.passes, refs = refs, next = 1, there = {} }
+    -- a campaign detects on its own beat, watched or not
+    if provider == nil and now >= (loop.nextWatch or now) then
+      loop.nextWatch = now + veafLive.WATCH_SECONDS
+      loop.pass.watches = {}
+      for side in pairs(veafLive.SIDES) do
+        loop.pass.watches[side] = veafLive.watch(side, veafLive.INTEL.overflight_altitude)
+      end
+    end
   end
   if loop.pass and sendGroundBatch(loop.pass) then
     loop.pass = nil
@@ -1288,13 +1645,14 @@ function veafLive.lease(seconds, weatherWanted)
   return veafLive.leaseUntil
 end
 
---- Forget the lease and the loop (a mission starting again); the spawns seen, the weapons followed and the weather read
---- go with them.
+--- Forget the lease and the loop (a mission starting again); the spawns seen, the weapons followed, the weather read and
+--- the contacts go with them.
 function veafLive.reset()
   veafLive.loop, veafLive.leaseUntil = nil, nil
   veafLive.weatherMessage, veafLive.weatherReading, veafLive.weatherWanted = nil, nil, false
   veafLive.weaponsInFlight = {}
   veafLive.playerSpawns = {}
+  veafLive.lastWatch, veafLive.targets, veafLive.contacts = {}, {}, { blue = {}, red = {} }
 end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 # DCS units database (type, kind, category, attributes, fuel, countermeasures, decks, shapes,
 # weapon and detection ranges).
 # Generated from https://github.com/Quaggles/dcs-lua-datamine
-# Source ref: 583a4df0a806220679a60a4d2b669e9f805cc8ee
+# Source ref: 057822e31f599443da0b0fd74f0922034d638a1d
 # Canonical source for src/scripts/veaf/dcsUnits.lua (rendered by veaf-build).
 # Re-run `veaf-build update-dcs-data --units` to regenerate after a pin bump.
 # DO NOT EDIT BY HAND — CI fails if this file drifts from the generator output.
@@ -555,7 +555,6 @@ units:
   - Aircraft Carriers
   - DetectionByAWACS
   - Straight_in_approach_type
-  - HelicopterCarrier
   - AircraftCarrier
   - Armed Ship
   - Naval
@@ -5774,6 +5773,14 @@ units:
   attributes:
   - Cargos
   shape_name: l118_cargo
+- type: l118_unfolded
+  name: L118 Firing Pos
+  kind: static
+  category: Cargo
+  description: L118 Firing Pos
+  attributes:
+  - Cargos
+  shape_name: L118_Cargo_Unfolded
 - type: L118_Unit
   name: L118 Light Artillery Gun
   kind: vehicle
@@ -11132,6 +11139,8 @@ units:
   description: Firefighter RAF Rescue
   attributes:
   - APC
+  - Datalink
+  - human_vehicle
   - Infantry carriers
   - Armored vehicles
   - All
@@ -11722,6 +11731,27 @@ units:
   - AntiAir Armed Vehicles
   - HeavyArmoredUnits
   threat_range_m: 2500
+- type: type23frigate
+  name: Type 23 Frigate
+  kind: naval
+  category: Ship
+  description: Type 23 Frigate
+  attributes:
+  - Frigates
+  - Armed Ship
+  - Detection By AWACS
+  - Datalink
+  - Straight_in_approach_type
+  - HelicopterCarrier
+  - Naval
+  - All
+  - Ships
+  - Armed ships
+  - Armed Air Defence
+  - HeavyArmoredUnits
+  - Heavy armed ships
+  threat_range_m: 95000
+  detection_range_m: 200000
 - type: Type_021_1
   name: Type 021-1 Missile Boat
   kind: naval
@@ -11817,13 +11847,13 @@ units:
   description: Type 071 Amphibious Transport Dock
   attributes:
   - Aircraft Carriers
+  - HelicopterCarrier
   - RADAR_BAND1_FOR_ARM
   - RADAR_BAND2_FOR_ARM
   - DetectionByAWACS
   - Straight_in_approach_type
   - NO_SAM
   - Armed Ship
-  - HelicopterCarrier
   - AircraftCarrier
   - AircraftCarrier With Tramplin
   - Naval

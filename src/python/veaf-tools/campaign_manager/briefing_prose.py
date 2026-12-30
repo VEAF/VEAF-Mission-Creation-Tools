@@ -219,6 +219,29 @@ def parse_prose(raw: Any, missions: int, coming: int) -> tuple[BriefingProse | N
     )
 
 
+def unshown_sections(prose: BriefingProse | None) -> list[ValidationIssue]:
+    """What `briefing.yaml` holds and a persistent campaign shows its pilots nowhere.
+
+    Its theatre dossier has a cover of its own, and axes of effort in place of the missions' tasks
+    (`BriefingProse.effort`): a mission page gives at most its title, to the mission's name.
+
+    Args:
+        prose: `briefing.yaml`, or ``None``.
+
+    Returns:
+        One warning per section written for nothing.
+    """
+    if prose is None:
+        return []
+    sections = ["subtitle"] if prose.subtitle else []
+    sections += [
+        f"missions.{number}.tasks"
+        for number, page in sorted(prose.missions.items())
+        if page.tasks and (prose.axes or number != 1)
+    ]
+    return [_issue(WARNING, "not_shown_persistent", section=section) for section in sections]
+
+
 def load_prose(folder: Path, missions: int, coming: int) -> tuple[BriefingProse | None, list[ValidationIssue]]:
     """Read the campaign folder's `briefing.yaml`, if it has one.
 

@@ -6,7 +6,7 @@ par les joueurs. Utilisée par `inject-presets` pour vérifier que les fréquenc
 
 <!-- BEGIN generated: source note -->
 > **Source**: [dcs-lua-datamine](https://github.com/Quaggles/dcs-lua-datamine)  
-> Révision source: `583a4df0a806220679a60a4d2b669e9f805cc8ee`  
+> Révision source: `057822e31f599443da0b0fd74f0922034d638a1d`  
 > Régénérer avec `veaf-build update-dcs-data --radio` après un changement de révision.
 <!-- END generated: source note -->
 

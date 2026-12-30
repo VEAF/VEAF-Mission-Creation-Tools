@@ -2317,6 +2317,7 @@ veaf.i18nCatalog = {
   },
   ["campaign.intel.by_overflight"] = { fr = "survol", en = "overflight" },
   ["campaign.intel.by_jtac"] = { fr = "drone JTAC", en = "JTAC drone" },
+  ["campaign.intel.by_pod"] = { fr = "nacelle de désignation", en = "targeting pod" },
   ["campaign.intel.by_purchase"] = { fr = "renseignement acheté", en = "intel bought" },
   ["campaign.intel.by_spy"] = { fr = "équipe espion", en = "spy team" },
   ["campaign.intel.report"] = { fr = "%s — garnison à %d %% :", en = "%s — garrison at %d%%:" },

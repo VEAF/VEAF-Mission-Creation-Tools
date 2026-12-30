@@ -108,6 +108,7 @@ With a reserve, it empties as in a multi-mission campaign, and a side with nothi
 
 Then the mission of the `missions\mission-01\mission` folder is built like any mission, and put on the server.
 `campaign next` run again on the same folder updates it without touching the rest of the work done in it.
+The [DCS briefing](#dcs-briefing) is part of that work: `--refresh-briefing` writes it again.
 
 **Slots on every airfield of the campaign.** `campaign next` writes, in the mission's `src\warehouses.yaml`, the players' side's `airports:` list with **every airfield of the campaign**, whatever its side at the start.
 Without that list, the build opens dynamic slots only on the airfields the side holds when the mission is built: an airfield captured in flight had no slot to offer (Minakh, 2026-11-19).
@@ -181,17 +182,20 @@ On a server run by DCSServerBot, the mission also sends these named channels to 
 ### The theatre dossier and the kneeboard {#theatre-dossier}
 
 A persistent campaign has no mission of the day: instead of the [campaign briefing](CAMPAIGN.en.md#briefing-deck) and the [mission briefing](CAMPAIGN.en.md#mission-briefing), `campaign next` and `campaign briefing` write the **theatre dossier** into `missions\mission-01\`, `<operation>_dossier-de-theatre.pptx`, with its two maps (`carte-du-reseau.png`, `carte-des-defenses.png`).
-It is a dated picture of the situation ("État au 17/11/2026"), not an operation order: no objectives, no ATO, no weather.
+It is a dated picture of the situation ("État au 17/11/2026"), not an operation order: no objectives of the day, no ATO, no weather.
 The same dossier is also written as a PDF beside it, `<operation>_dossier-de-theatre.pdf`, readable without PowerPoint ([as every briefing is](CAMPAIGN.en.md#briefing-deck)).
 
 | Page | What it says |
 |---|---|
 | Cover | the operation, the theatre, the date of the picture |
-| Strategic situation | `briefing.yaml`: political, economic, enemy course of action |
+| Strategic situation | `briefing.yaml`: `mission` and `situation` (political, economic, enemy course of action, friendly forces) |
+| Commander's intent | `intent:` from `briefing.yaml`, when written |
+| Campaign objectives | `objectives:` from `briefing.yaml` (political, military, economic), when written |
 | Network map | each zone in its side's colour, a symbol per kind (square airfield, circle outpost, triangle factory, diamond depot), its [waypoint](#waypoints) number, the connections, the territory tinted by side and the front with its short hatches on each side, as on the F10 map |
 | The enemy network | which factory feeds which zones, what each depot speeds up, the zones already cut off, and the **critical nodes**: the enemy zones whose capture cuts other zones off from their factory |
 | Known air defences | the [long- and medium-range SAMs](#long-range-sams) with their reach drawn as a circle, and what intelligence knows of them ("probable" until a reconnaissance confirms it); ours too |
 | Axes of effort | `axes:` from `briefing.yaml`, given as indicative: the situation moves, adapt |
+| Concept of operations | `concept:` from `briefing.yaml`, when written: the phases and the points of attention |
 | Our means | our zones, our airfields, the AWACS and the tankers |
 | Radio plan | the UHF and VHF channels of the [radio plan](#radio-plan), read from `src/presets.yaml` |
 | Player's guide | the F10 Campaign menu, the rule for taking a zone, the [shop](#shop) prices |
@@ -208,6 +212,7 @@ axes:
 ```
 
 A `briefing.yaml` written before `axes:` still works: without that key, the tasks of `missions: 1:` stand in for it.
+The dossier shows neither `subtitle`, nor the tasks of the other missions, nor those of any mission when `axes:` is written: `campaign validate` warns about each text the pilots would not read.
 
 **The kneeboard.** `campaign next` also writes four kinds of pages into the mission's `src/mission/KNEEBOARD/IMAGES`, which the build puts into the `.miz` and every aircraft shows:
 
@@ -220,7 +225,21 @@ No weather page (the server makes the weather) and no objectives.
 These pages are named `NN-briefing-campaign-….jpg`: `campaign next` replaces them at every run and leaves the folder's other pages alone.
 They show the state at the time of `campaign next`, not the server's save: run `campaign next` and the build again to refresh them.
 
+#### The DCS briefing {#dcs-briefing}
+
 **The DCS briefing** comes down to the situation (the operation, the mission statement, the strategic situation), the axes of effort, and a pointer to the kneeboard for the map, the coordinates, the frequencies and the cheat sheet.
+
+`campaign next` writes it when it creates the mission folder, then keeps it: what you typed there is yours.
+After a change to `briefing.yaml` or to the campaign's name, it therefore warns that this briefing is out of date, and names the fields (`sortie`, `situation`, `blue_task`).
+To bring the change into the mission:
+
+```powershell
+.\veaf-tools.exe campaign next C:\Campaigns\Georgia --refresh-briefing
+```
+
+This option writes those fields again and **erases what was typed there by hand**.
+A field `briefing.yaml` no longer gives (the blue tasks, without an axis of effort) keeps its text: clear it in the Mission Editor.
+It is refused while `briefing.yaml` has an error.
 
 ### Long-range SAMs {#long-range-sams}
 
@@ -584,6 +603,7 @@ sitac = {
 ```
 
 - `zones` follows the order of `campaign.yaml`; `kind` is `airfield`, `outpost`, `factory` or `depot`; `lat`/`lon` are the zone's centre, in decimal degrees.
+- `label` is the name to show the players (`display_name` in `campaign.yaml`), absent when the zone has none; `name` stays the key, the one the connections, the convoys and the orders use.
 - `garrison` gives only the **counts** of units alive and in total, never their type: the composition stays hidden until the zone is reconnoitred, and the map is public. A neutral zone has none.
 - `capture` is there only during a capture; `structures`, only for a factory or a depot that has buildings.
 - `started` is the real time (seconds since 1970, UTC) the mission started: a new value means the mission restarted, and the website then clears the controller's contact cards. Without `os`, the mission reads the time from a file's date (see [The state file](CAMPAIGN.en.md#state-file)); absent when the scripting environment has neither `os` nor `io` and `lfs`.
@@ -605,7 +625,8 @@ sitac = {
   `kind` is `garrison` (a living unit of the garrison of a zone held by a side, at its **current** position in the world when its zone is awake; at its recorded point when the zone sleeps or the unit is not in the world yet; a neutral zone has none) or `convoy` (a vehicle of a convoy under way; `zone` is its destination, `route` the two ends of the axis the F10 map draws, as `[lat, lon]` pairs) or `aircraft` (an enemy AI aircraft in flight, [below](#sitac-aircraft)).
   A destroyed unit is no longer there: it moves to `losses` ([below](#sitac-losses)).
   `role` is the unit's family, which the website's map draws as an icon: `sam` (any piece of a surface-to-air missile system: launcher, radar, command post, and the MANPADS soldier), `aaa` (anti-aircraft artillery), `heavy_armor` (tanks), `light_vehicle` (light armour, armed vehicle, truck, car), `infantry` (soldiers) or `other` (artillery, early-warning radar, train, unknown type). The mission reads it from the type's DCS attributes: a new type is classified with nothing to update.
-  `detected` is true for the players' side; for the other side it is the zone's reveal at the time of the save (garrison) or a convoy [detected](#convoy-intel) by an overflight; an enemy unit a radar of the players' side sees is detected too. The file is not public: the bot filters by access level.
+  `detected` is true for the players' side; for the other side it is a unit of a zone [detected](#intel), or of a convoy [detected](#convoy-intel), at the time of the save; an enemy unit a radar of the players' side sees is detected too. The file is not public: the bot filters by access level.
+  `contacts` goes with an enemy ground unit detected that way: `{ blue = { age, left, lat, lon, mgrs, elevation, heading } }`, under the players' side, `age` in seconds since it saw the unit and `left` before the unit leaves the map; the position, where it saw it, is there only once the unit is lost from sight. The unit's own `lat` and `lon` stay its real position: the bot shows the pilot the other one.
   `heading` is where the unit points, in degrees from the **true** north (0 to 360), and `speed` its ground speed in m/s: a unit at its recorded point (a sleeping zone) stands still, `speed = 0`, facing the way it was placed.
   The mission turns the map's heading into a true one: the DCS map's north is off the true north by a degree or two over a theatre, which a web map would draw as a skewed vector.
   `threat` is an air defence unit's engagement range in metres (role `sam` or `aaa`): the longest maximum range of the missiles its type carries (`getAmmo`, `rangeMaxAltMax`), read once on a live unit of that type; a gun-only unit gets 3 000 m (`veafCampaign.GUN_THREAT`, an estimation: DCS gives a shell no range).
@@ -1074,10 +1095,15 @@ A task whose target went to the enemy is withdrawn, without reward.
 An enemy zone's garrison is **unknown** to the players ("strength unknown" on the map) until it is reconnoitred, for `intel.seconds` (one hour):
 
 - by an **overflight**: a player's aircraft within the zone's circle, less than `intel.overflight_altitude` (1,500 m) above the ground;
+- by a **targeting pod**: a player's aircraft that has one, no farther from the zone's centre than twice its height above the ground, 15 km at most, for 60 seconds;
+- by a CTLD **JTAC** within 10 km of the zone's centre;
 - by a **JTAC drone** or **intel** bought in the shop;
 - by a **spy team**: the "Spy" CTLD 2 troop group deployed within `intel.spy_range` (5 km) of an enemy zone walks into it on its own, and reveals it on arrival.
 
 A reconnoitred zone shows its strength on the map, and F10 → Other → VEAF → Campaign → **Intel** gives its composition, air defence first.
+An overflight, a pod or a JTAC also puts each unit on the website's map, at its [last known position](persistent-campaign/site-map.en.md#ground-contacts); while they see the zone, its hour starts again.
+Neither the pod nor the terrain is checked: the pod is taken to be there on the types that can carry one (`veafLive.POD_AIRCRAFT`).
+After a mission restart, a detected zone stays so for the time it had left, its units where the mission places them.
 `intel.hidden: false` shows every garrison to everyone.
 
 ### Enemy convoys {#convoy-intel}
@@ -1085,8 +1111,9 @@ A reconnoitred zone shows its strength on the map, and F10 → Other → VEAF �
 An enemy convoy on the road is **informed** as soon as its departure is announced: its route is known, not its vehicles.
 
 It becomes **detected** when a player passes within `intel.convoy_range` (3,000 m) of one of its vehicles, less than `intel.overflight_altitude` (1,500 m) above the ground.
-All its vehicles then show on the website map, at their real position, for `intel.convoy_seconds` (600 s) after the last pass.
-A new pass starts that time again.
+A targeting pod or a JTAC detects it too, as for a zone, the distance counted to one of its vehicles.
+All its vehicles then show on the website map for `intel.convoy_seconds` (600 s) after the last pass, at their [last known position](persistent-campaign/site-map.en.md#ground-contacts).
+A new pass starts that time again and puts them back at their real position.
 The side gets one message, when the convoy becomes detected.
 The pass is judged on the aircraft's whole path, so a fast pass counts too.
 A player on the ground near the convoy counts as well, as in a zone's circle.

@@ -47,7 +47,7 @@ It shows what happens live, and nothing else: no zones, no front, no convoys, no
 
 - every human pilot in flight, of both sides;
 - the AI aircraft, the ground units and the ships of your side;
-- the enemy units your side's radars detect;
+- the enemy units your side detects, by its radars, its pilots or its JTACs (see [Detected ground targets](#ground-contacts));
 - every target of an active [training combat zone](../scripts/veafCombatZone.en.md#training-mode), even with no radar to detect it;
 - the airfields your side holds (see [Airfields](#airfields));
 - the weapons your side fired that are still flying (see [Weapons in flight](../../pilot/map-controller.en.md#weapons));
@@ -203,6 +203,34 @@ Raise it above 100% to make it denser.
 The browser remembers this setting.
 The base maps have no slider.
 
+### Detected ground targets {#ground-contacts}
+
+The rule is the same on a campaign and on a server's map.
+Your side detects an enemy ground target in four ways:
+
+| Means | Condition |
+|---|---|
+| Low pass | a player less than 1,500 m above the ground, within the zone's circle, or within 3 km of a vehicle of a convoy or of another group |
+| Targeting pod | a player's aircraft or helicopter that has one, no farther than twice its height above the ground, 15 km at most, for 60 seconds |
+| JTAC | a CTLD JTAC (drone, vehicle or soldier) within 10 km |
+| Radar | an AI radar that sees the unit (AWACS, EWR, SAM, ship, aircraft) |
+
+For a zone, the distance of the pod and of the JTAC is counted to its centre.
+The first three means detect the whole zone, or the whole group, at once: a zone for an hour, a convoy or another group for 10 minutes after it was last observed.
+A radar shows only the unit it sees, for as long as it sees it.
+
+**A target nobody sees any more stays at its last known position** until that time is over, even if it has driven off since.
+If your side sees it again, it goes back to its real place and gets its whole time back.
+Destroyed, it leaves the map.
+The game master always sees the units at their real position.
+
+**Good to know:**
+
+- Terrain does not count: a target behind a ridge may be detected.
+- The mission does not know whether an aircraft really carries a pod, nor where it looks. It takes the pod to be there on the types that can carry one, and on those with a built-in sight: A-10C, AH-64D, AV-8B, F-14A (late) and F-14B, F-15E, F-16C, F-4E, F/A-18C, JF-17, Ka-50, Mi-24P, OH-58D, SA342L and M, Su-25T.
+- On a server's map, the mission looks for targets only while somebody watches the map, or while the SITAC records. A pass made before does not count.
+- On a server's map, a zone is an active [combat zone](../scripts/veafCombatZone.en.md).
+
 ### Zones {#zones}
 
 A zone is a circle in its side's colour, with the icon of its kind: airfield, outpost, factory or depot.
@@ -212,7 +240,7 @@ A zone with no waypoint keeps its name alone.
 A click on its icon opens a bubble: its kind, its side, its waypoint number, its garrison (units alive out of the total), its standing buildings, and a capture under way with its timer.
 In the pilot view, the bubble of a reconnoitred enemy zone also says what your side knows of it, and for how many more minutes.
 "Informed": the garrison is known, its composition shows line by line, but its units are not on the map (bought intel, spy team).
-"Detected": each unit is on the map, where it stands (low overflight, drone, JTAC).
+"Detected": each unit is on the map, where it stands (low overflight, drone, JTAC, targeting pod; see [Detected ground targets](#ground-contacts)).
 An enemy unit a radar of your side sees (AWACS, EWR, SAM, ship, AI aircraft) is detected too, on its own, whatever its zone's level.
 The bubble of a zone of your side always gives its composition.
 For an airfield, the bubble also gives the airfield's weather, as the ATIS gives it in game:
@@ -252,7 +280,7 @@ Hovering the truck gives its side, its route and its number of vehicles.
 When your view holds the convoy's vehicles (pilot, game master), the truck sits level with the lead vehicle: its real progress along the route.
 Otherwise (public view, undetected enemy convoy), the truck is put two thirds of the way along the line, as a stand-in.
 A reported enemy convoy is "informed": its hover says so, but its vehicles are not on the map.
-A player who passes within 3 km of one of its vehicles, under 1,500 m above the ground, detects it: all its vehicles are on the map, where they stand, for 10 minutes after the last pass.
+A player who passes within 3 km of one of its vehicles, under 1,500 m above the ground, detects it: all its vehicles are on the map for 10 minutes after the last pass, at their [last known position](#ground-contacts).
 When two convoys of the same side head for the same zone and cannot be told apart, the hover says so: "estimated position".
 
 ### Units {#units}

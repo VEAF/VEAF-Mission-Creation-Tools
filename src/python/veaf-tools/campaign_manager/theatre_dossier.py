@@ -4,9 +4,9 @@ A persistent campaign has no mission objectives and no plan the players follow: 
 sets it), no date, no "mission 1", no flight plan of the day. What guides them is the network: who holds what,
 what feeds what, where to cut it (David, 2026-11-17). One deck, in the VEAF look, dated with the state it shows:
 
-1. the cover; 2. the strategic situation; 3. the network map; 4. the enemy network and its critical nodes;
-5. the air defences known; 6. the axes of effort; 7. our means; 8. the radio plan; 9. the player's guide;
-10. the rules of engagement.
+the cover; the strategic situation; the intent and the campaign's objectives, when `briefing.yaml` writes them; the
+network map; the enemy network and its critical nodes; the air defences known; the axes of effort; the concept of
+operations, when written; our means; the radio plan; the player's guide; the rules of engagement.
 """
 
 from __future__ import annotations
@@ -37,7 +37,10 @@ from campaign_manager.briefing_deck import (
     _WIDTH,
     Block,
     Page,
+    _concept_page,
     _frame,
+    _intent_block,
+    _objective_blocks,
     _run,
     _titled_slide,
     _write_page,
@@ -199,6 +202,18 @@ def _situation_page(prose: BriefingProse | None) -> Page:
     if not blocks:
         blocks.append(Block(None, (t("campaign.deck.prose_missing"),)))
     return Page(t("campaign.dossier.title.situation"), blocks)
+
+
+def _intent_page(prose: BriefingProse | None) -> Page | None:
+    """The intent alone: the mission is on the strategic situation's page."""
+    blocks = _intent_block(prose)
+    return Page(t("campaign.deck.heading.intent"), [Block(None, blocks[0].paragraphs)]) if blocks else None
+
+
+def _objectives_page(prose: BriefingProse | None) -> Page | None:
+    """The written objectives alone: the dossier generates none, a persistent campaign having no mission of the day."""
+    blocks = _objective_blocks(prose)
+    return Page(t("campaign.deck.title.objectives"), blocks) if blocks else None
 
 
 def network_blocks(campaign: CampaignDefinition, picture: NetworkPicture, numbers: Mapping[str, int]) -> list[Block]:
@@ -512,6 +527,8 @@ def theatre_dossier(
     )
     sections: list[Page | None] = [
         _situation_page(prose),
+        _intent_page(prose),
+        _objectives_page(prose),
         Page(t("campaign.dossier.title.network_map"), is_map=True),
         Page(
             t("campaign.dossier.title.enemy_network"),
@@ -519,6 +536,7 @@ def theatre_dossier(
         ),
         _air_defence_page(campaign, state, numbers),
         _axes_page(prose),
+        _concept_page(prose),
         _means_page(campaign, state, numbers, (_group_types(mission_folder) or {}) if mission_folder else {}),
         _radio_page(mission_folder, campaign.player_side),
         Page(t("campaign.dossier.title.guide"), guide_blocks(campaign)),

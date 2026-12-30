@@ -382,6 +382,8 @@ Pour les sites dont les attributs DCS ne suffisent pas à décrire la compositio
 
 ### Cibles statiques {#static-targets}
 
+Sur [la carte temps réel d'un serveur](../persistent-campaign/site-map.md#server-map), les statiques d'une zone active s'affichent comme des unités au sol, jusqu'à leur destruction ou à la désactivation de la zone. Les autres statiques de la mission, comme le décor d'une base, n'y sont pas.
+
 Un objet statique de la zone compte comme une cible : la zone l'attend pour se terminer, et le panneau d'infos le compte parmi les ennemis restants, en « structure(s) » — en mode entraînement, avec son type. Mais un statique n'a pas de moteur et reste froid au pod de désignation ; les véhicules, eux, apparaissent moteur chaud (voir [veafSpawn](veafSpawn.md#warm-start)).
 
 ## Tags de nom d'unité et de groupe
@@ -788,10 +790,11 @@ Quand plusieurs zones chaînées sont définies, **une seule est tirée au hasar
 
 ## Mode entraînement {#training-mode}
 
-Mettre une zone en mode entraînement change deux choses :
+Mettre une zone en mode entraînement change trois choses :
 
 - **Pas de sécurité** : n'importe quel joueur peut activer ou désactiver la zone via le menu radio (normalement ces commandes sont réservées au niveau effectif du groupe — voir [veafSecurity](veafSecurity.md)).
 - **État détaillé** : le message d'info de la zone compte les unités restantes par type, donnant aux pilotes une vue claire de ce qu'il reste. Il ne donne pas leurs positions : c'est la fumée, posée au centre des unités restantes, qui les situe.
+- **Cibles connues sur la carte temps réel** : tant que la zone est active, les deux camps voient ses cibles sur [la carte du site](../persistent-campaign/site-map.md#server-map), véhicules et statiques, sans qu'un radar les détecte. Dans une autre zone, l'ennemi n'apparaît que s'il est détecté.
 
 ```lua
 VeafCombatZone:new()

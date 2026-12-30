@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-SITAC-LIVE-ZONE-STATICS](FIX-SITAC-LIVE-ZONE-STATICS/PRD.md) · ✅
+
+The static targets of the active combat zones show on the live map of a server, and a training zone's targets are known to both sides without a radar; an airfield above the clouds' base no longer gets a negative cloud base (issue 1571). Not checked in game; the missions must be rebuilt (2026-12-30).
+
 ### [DOC-REMOTE-AND-COMPARE](DOC-REMOTE-AND-COMPARE/PRD.md) · ✅
 
 A page for `veafRemote` (the chat commands, and how to add one), and a section on comparing two versions of a mission with `mission extract`, which replaces the v5 Lua normalizers: the last two subjects the 2023 documentation issues asked for (2026-12-30).

@@ -14,6 +14,10 @@ A zone's `display_name` shows in the game as in the dossier: F10 map, Campaign m
 
 `campaign next` warns when the DCS briefing it keeps is no longer what `briefing.yaml` gives, and `--refresh-briefing` writes it again (2026-12-30).
 
+### [FIX-SKYNET-OFF-SPAWN-AND-SCRIPTED-FARP](FIX-SKYNET-OFF-SPAWN-AND-SCRIPTED-FARP/PRD.md) · ✅
+
+A SAM that appears in a Skynet network switched off by a script takes the state its neighbours were left in, instead of staying dark for good (#1556); a FARP a script asks for is built even when no clear ground is found for its escort, instead of being refused with nobody to read it (#1557). Reported by Sharko (2026-12-30).
+
 ### [FIX-CAMPAIGN-RESTART-STOCKS](FIX-CAMPAIGN-RESTART-STOCKS/PRD.md) · ✅
 
 A restarted campaign keeps the weapons aboard an aircraft, back in the warehouse they were loaded from, and pays a supply convoy on the road back once instead of twice, without adding its vehicles to the reserve (#1566, #1567). Older saves load as they are. Approved on 2026-12-30.

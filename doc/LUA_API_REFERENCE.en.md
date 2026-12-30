@@ -2715,7 +2715,7 @@ Spawn Forward Arming and Refueling Point (FARP).
 - `freq` (number, optional) - TACAN channel (1-126)
 - `mod` (string, optional) - TACAN band (`"X"` or `"Y"`)
 
-**Returns:** `string|nil` - the FARP name, or `nil` when it is refused for want of clear ground for its escort (nothing is created then)
+**Returns:** `string|nil` - the FARP name, or `nil` when it is refused for want of clear ground for its escort (nothing is created then). With `silent` it is never refused: nobody would read the message
 
 **Example:**
 ```lua

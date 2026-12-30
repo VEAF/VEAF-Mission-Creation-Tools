@@ -200,6 +200,8 @@ The `[CAMPAIGN …]` lines of `dcs.log` are written only when the campaign's deb
   It took 151 s before 6.44.0. Look: `veafMove.moveTanker` (it now faces its leg); the `wcTanker::onEvent:4` line dates its return. Lot FIX-DCS-CHECKS-2026-12-07 ticket 03. Needs: mission 6.44.0.
 - **A FARP just laid is missing from the CTLD menu of a landed helicopter.**
   Look: `veafGrass.buildFarpUnits`. A field that changes hands has the same gap in CTLD, not fixed. An `Invisible FARP` does not die from explosions: DCS, known. Same lot, ticket 05. Needs: mission 6.44.0.
+- **A FARP laid by a trigger is missing, or its escort stands in the trees or on a pad.**
+  A scripted FARP is never refused: with no clear ground the escort ignores the trees, then takes the requested bearing. Look: `dcs.log` « built anyway since a script asked for it », `veafSpawn.spawnFarp`. Lot FIX-SKYNET-OFF-SPAWN-AND-SCRIPTED-FARP 02 (VMCT 1557). Needs: a mission built after 6.44.0.
 - **A combat zone of destroyed buildings does not announce its end** (« Verrou de Goudaouta », 2026-12-17). Known defect, **not fixed**.
   Look: R66. Lot FIX-COMBATZONE-BUILDING-COMPLETION, still ready.
 - **The combat missions are not under MISSIONS, or « Activer la mission » sits at the VEAF root.**
@@ -216,6 +218,8 @@ The `[CAMPAIGN …]` lines of `dcs.log` are written only when the campaign's deb
   Reported on Senaki and Zugdidi in October. The scripts do hand `coldAtStart = false`; what DCS makes of it is unknown. R35. Lot FIX-COMBATZONE-DEAD-UNIT-HAS-NO-GROUP 02.
 - **A red SAM network stays dark or stays lit; the SKYNET menu does not come back.**
   Skynet 3.7.0 changed how a network wakes and how it answers a HARM. Look: R56 items 1 to 5, `veafSkynetIadsHelper.lua`. An upstream fault goes to Flogas. Lot CHORE-BUMP-SKYNET-AND-CTLD 01 (VMCT 1382). Needs: mission 6.42.0.
+- **A SAM that appears in a network switched off by a script never emits, or emits in a network left dark.**
+  It should take the state the other sites were left in, lit by default. Look: `_applyDeactivatedState` in `veafSkynetIadsHelper.lua`. Lot FIX-SKYNET-OFF-SPAWN-AND-SCRIPTED-FARP 01 (VMCT 1556). Needs: a mission built after 6.44.0.
 - **An AI Fat Cow ignores an order.** Look: `dcs.log` « CTLDFatCowManager: cow ». Same lot, ticket 02.
 - **A sanctuary does not react to a shot.**
   A weapon whose target has no `isExist` is ignored. Look: `dcs.log` « weapon target with no isExist method »: category 5 is scenery and harmless; 1 or 3 means real targets are skipped, and the guard must change. R50. Lot FIX-SANCTUARY-WEAPON-TARGET-NO-ISEXIST (VMCT 1139). Needs: mission 6.30.0.

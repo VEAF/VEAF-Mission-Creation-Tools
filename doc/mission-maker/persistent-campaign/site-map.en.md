@@ -26,7 +26,7 @@ The server-side setup is in [The map on the website](../PERSISTENT_CAMPAIGN.en.m
    The **Dynamic campaigns** page lists the running campaigns, with their server, their theatre and the time of the last save.
 2. Click a campaign.
 
-On the site's servers page, the map icon next to a server, when it has one, also leads to its campaign's map.
+On the site's servers page, the map icon next to a server that runs a campaign also leads to that campaign's map.
 
 **A server's live map:**
 

@@ -6086,10 +6086,15 @@ function veafCampaign.stateTable()
   return veafCampaign.stateFromSnapshot(veafCampaign.saveSnapshot())
 end
 
+--- The name of the campaign's folder in `Missions\Saves`.
+--- @return string
+function veafCampaign.saveFolderName()
+  return (string.gsub(veafCampaign.data.campaign or "campaign", "[^%w%-_ ]", "_"))
+end
+
 --- The folder the state files go to, under the DCS write directory, one per campaign.
 function veafCampaign.stateFolder(writeDir)
-  local name = string.gsub(veafCampaign.data.campaign or "campaign", "[^%w%-_ ]", "_")
-  return writeDir .. "Missions\\Saves\\" .. name .. "\\"
+  return writeDir .. "Missions\\Saves\\" .. veafCampaign.saveFolderName() .. "\\"
 end
 
 --- The state file of this mission; a persistent campaign has a single one, which it reloads.
@@ -6579,7 +6584,7 @@ function veafCampaign.realtimeLease(seconds)
 end
 
 -- What the campaign hands the live feed while it runs: its rates, its players' side, its enemy aircraft and weapons, the
--- garrisons and convoys of its zones, its run's start and its website actions (the shop, the assault order).
+-- garrisons and convoys of its zones, its run's start, its name and its website actions (the shop, the assault order).
 veafLive.setProvider({
   active = function()
     return veafCampaign.data ~= nil
@@ -6604,6 +6609,13 @@ veafLive.setProvider({
   end,
   started = function()
     return veafCampaign.startedAt
+  end,
+  campaign = function()
+    return {
+      name = veafCampaign.data.campaign or "campaign",
+      folder = veafCampaign.saveFolderName(),
+      persistent = veafCampaign.isPersistent(),
+    }
   end,
   websiteAction = function(request)
     if veafCampaignEconomy and veafCampaignEconomy.websiteAction then

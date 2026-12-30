@@ -990,6 +990,7 @@ veafLive.provider = nil
 --- - `aircraft()`, `weapons()`: the lists sent with the players;
 --- - `groundRefs()` and `groundUnits(refs, first, last)`: the ground units of a pass, read a batch at a time;
 --- - `started()`: the real time the mission run started;
+--- - `campaign()`: the campaign that runs, `{ name, folder, persistent }` (`folder` its save folder's name);
 --- - `websiteAction(request)`: the website's action, answered by the provider.
 --- @param provider table|nil
 function veafLive.setProvider(provider)
@@ -1759,14 +1760,24 @@ function veafLive.takeNotes(request)
   return ours
 end
 
---- Ask the bot for this server's notes (`campaignMissionStarted`), again until it answers or `NOTES_ASKS` is reached.
+--- Tell the bot which mission runs (`campaignMissionStarted`): its map and `campaign`, the campaign that runs or false for
+--- any other mission; the bot answers with this server's notes. The bot asks for it too (its `campaignMissionRequest`):
+--- after its own restart, and on a server paused before the first ask below, whose mission time stands still.
+--- @return boolean true when it was handed over
+function veafLive.announceMission()
+  local provider = veafLive.activeProvider()
+  local campaign = provider and provider.campaign and provider.campaign() or false
+  return veafLive.sendToBot({ command = "campaignMissionStarted", theatre = env.mission.theatre, campaign = campaign })
+end
+
+--- Ask the bot for this server's notes (`announceMission`), again until it answers or `NOTES_ASKS` is reached.
 --- @param asked number|nil how many times it was asked already
 function veafLive.askNotes(asked)
   asked = asked or 0
   if notesReceived or asked >= veafLive.NOTES_ASKS then
     return
   end
-  veafLive.sendToBot({ command = "campaignMissionStarted", theatre = env.mission.theatre })
+  veafLive.announceMission()
   veafScheduler.scheduleFunction(veafLive.askNotes, { asked + 1 }, timer.getTime() + veafLive.NOTES_ASK_SECONDS)
 end
 

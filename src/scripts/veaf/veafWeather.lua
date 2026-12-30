@@ -1530,8 +1530,8 @@ end
 --- @param veafAirbase table|nil the airbase; no runway is given without one
 --- @return string|nil runway the runway number as the ATIS recommends it (`"09"`), nil when it gives none
 --- @return table|nil clouds `coverage` (`FEW`, `SCT`, `BKN`, `OVC`) and `base_ft` (feet ABOVE THE GROUND, AGL, rounded
----   to 500 ft: the reference of the ATIS's cloud line; absent when the ground is above the base); `{ coverage = "CAVOK" }` when the ATIS says CAVOK instead of
----   giving its clouds; nil with no clouds, even when the ATIS says CAVOK
+---   to 500 ft: the reference of the ATIS's cloud line; absent when the ground is above the base);
+---   `{ coverage = "CAVOK" }` when the ATIS says CAVOK instead of giving its clouds; nil with no clouds, even when the ATIS says CAVOK
 function veafWeather.sitacRunwayAndClouds(vec3, veafAirbase)
   local weatherData = veafWeatherData:create(vec3)
   local runway = veafAirbase and veafAirbase:getRunwayInServiceString(weatherData.WindDirection) or nil

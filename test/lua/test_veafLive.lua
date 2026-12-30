@@ -519,6 +519,13 @@ function TestLive:test_a_destroyed_static_and_a_deactivated_zone_leave_the_map()
   luaunit.assertEquals(groundPass(), {})
 end
 
+function TestLive:test_a_static_two_active_levels_share_is_sent_once()
+  local shared = staticOf("Shelter-1")
+  self:addZone("Kobuleti easy", { shared }):setTraining(true)
+  self:addZone("Kobuleti medium", { shared })
+  luaunit.assertEquals(#veafLive.groundRefs(), 1)
+end
+
 function TestLive:test_a_static_air_defence_has_no_threat_and_a_static_hull_is_a_ship()
   self:addZone("Kobuleti", {
     staticOf("Gun", { type = "ZU-23 Emplacement" }),

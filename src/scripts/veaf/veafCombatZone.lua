@@ -2988,15 +2988,17 @@ end
 
 --- The statics the active zones spawned and that still stand, for the live map (FIX-SITAC-LIVE-ZONE-STATICS 01): no other
 --- static of the mission is a target. An included zone's elements are spawned by the zone that includes them, so they
---- are here. The spawned groups are left out: the live map reads them from DCS.
+--- are here. The spawned groups are left out: the live map reads them from DCS. A static keeps its editor name when its
+--- zone does not rename its units, so two active levels that share one hold the same name: it is one object, given once.
 --- @return table a list of `{ name, static }`
 function veafCombatZone.activeZoneStatics()
-  local found = {}
+  local found, seen = {}, {}
   for _, zone in ipairs(veafCombatZone.zonesList) do
     if zone:isActive() then
       for _, name in ipairs(zone.spawnedGroups or {}) do
-        local static = not Group.getByName(name) and veafCombatZone.getStandingStatic(name) or nil
+        local static = not seen[name] and not Group.getByName(name) and veafCombatZone.getStandingStatic(name) or nil
         if static then
+          seen[name] = true
           table.insert(found, { name = name, static = static })
         end
       end

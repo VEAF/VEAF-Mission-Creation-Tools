@@ -62,6 +62,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **A SAM that appears in a Skynet network switched off by a script is no longer dark for good, and a FARP laid by a trigger is no longer refused in silence** (FIX-SKYNET-OFF-SPAWN-AND-SCRIPTED-FARP, reported by Sharko, #1556 and #1557): a group that joins a deactivated network takes the state its neighbours were left in (lit by default), and its arrival no longer rebuilds the point defences there; `activateNetwork` rebuilds them. A `-farp` run by a script is always built: when no clear ground is found for the escort, the search runs again without the tree probe, which can say "no room" on an open field, then falls back to the requested bearing, with a warning in `dcs.log`. A FARP asked for with a marker is still refused, with its message.
 
+- **The live map shows the ground targets the pilots detect, on the Open Trainings as in the campaigns, and keeps a lost one at its last known position** (FEAT-SITAC-GROUND-CONTACTS): outside a campaign, only an AI radar detected a ground unit. A player's low pass and a CTLD JTAC now detect an active combat zone (for an hour) or any other group (for 10 minutes), by the campaigns' own rule; and, everywhere, so does an aircraft with a targeting pod: within twice its height above the ground, 15 km at most, after 60 seconds. A target nobody sees any more stays where it was last seen until its time is over, instead of being followed; the game master keeps the true positions. The mission cannot read whether a pod is on board: it goes by the aircraft's type (`veafLive.POD_AIRCRAFT`). The last known positions need the bot's matching version.
+
 ## [6.44.0] — 2026-12-19
 
 ### Fixed

@@ -18,7 +18,7 @@
 - **An enemy garrison is "unknown"** until it has been reconnoitred: a low overflight, a drone, a spy team, or bought intel.
   Reconnaissance has two levels, each lasting the time of the intel.
   Bought intel and a spy team make the zone **informed**: its garrison and composition are known, not where each unit stands.
-  A low overflight, a drone or a JTAC make the zone **detected**: each unit shows on the website map, where it stands.
+  A low overflight, a targeting pod, a drone or a JTAC make the zone **detected**: each unit shows on the website map, at its [last known position](site-map.en.md#ground-contacts).
   An enemy unit (garrison or convoy) a radar of your side sees is **detected** too, whatever its zone's level: AWACS, EWR, SAM, ship or AI-flown aircraft, and what they get by datalink.
   A pilot's eyes and a player's radar do not count.
   A reported enemy convoy is informed: its axis is known, not its vehicles.

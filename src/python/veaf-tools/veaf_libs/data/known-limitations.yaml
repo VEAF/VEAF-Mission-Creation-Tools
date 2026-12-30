@@ -3071,3 +3071,16 @@ limitations:
   cost: |
     AGM-88F fired on an SA-5 site of the campaign showed nowhere on the game master's map, neither in flight nor
     as an impact; and the impacts of stock missiles lost what they had hit.
+- id: live-map-pod-by-aircraft-type
+  kind: tool
+  area: runtime
+  title: "The live map takes a targeting pod to be on board from the aircraft's type, and does not know where it looks"
+  symptom: |
+    A player's aircraft detects the ground targets within twice its height above the ground, 15 km at most, after
+    60 seconds (FEAT-SITAC-GROUND-CONTACTS), when its type is in `veafLive.POD_AIRCRAFT`: a targeting pod can be mounted
+    on it, or it has its own sight. The mission checks neither the loadout nor where the pod points, and tests no
+    terrain: an F-16 without a pod detects too, and so does one that looks elsewhere. A mod's aircraft with a pod does
+    not. What DCS answers a script about a player's pod (`getSensors`, `hasSensors`, `getAmmo`) was never measured.
+  workaround: |
+    A mission script may change the list: `veafLive.POD_AIRCRAFT["<DCS type>"] = true` for a mod, `= nil` to take a type
+    out. The rule's figures are in `veafLive.POD`.

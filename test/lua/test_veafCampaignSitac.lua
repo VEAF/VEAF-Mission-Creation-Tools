@@ -497,7 +497,7 @@ end
 function TestCampaignSitac:test_red_garrison_units_are_tagged_with_the_detection_of_their_zone()
   dcs_mocks.currentTime = 100
   veafCampaign.zones["Kafr Naya"].revealedUntil = 500
-  veafCampaign.zones["Kafr Naya"].detectedUntil = 500
+  veafLive.detect(veafCampaign.zones["Kafr Naya"], 400)
   -- informed only: the garrison is known, not its units one by one
   veafCampaign.zones["Anadan"].revealedUntil = 500
   local units = sitacUnits(veafCampaign.stateTable().sitac, "garrison")

@@ -1,6 +1,6 @@
 # FEAT-SITAC-GROUND-CONTACTS — one rule for the ground targets pilots detect, remembered and fading
 
-Status: ⬜ ready
+Status: ✅ done
 
 David, 2026-12-22, after a flight on Privé 2 (Syria Open Training), on 22 targets the SITAC held as undetected: « faut pas me dire qu'elles ne sont pas détectées avec autant de bleus (dont 2 hélicos TBA) sur zone ».
 Then, on a rule made for the Open Trainings alone: « et pourquoi on ne prend pas les règles des campagnes pour les OT ? ».
@@ -29,9 +29,10 @@ Planned for the week of 2026-12-28, after [FIX-SITAC-LIVE-ZONE-STATICS](../FIX-S
 
 A campaign keeps the rest of its intelligence: the « informed » level, the spy teams, the intel bought in the shop.
 
-## Open until measured
+## The pod is not measured (David, 2026-12-30)
 
-DCS may not say whether a player's aircraft carries a pod: `Unit:getAmmo` lists weapons only according to a forum thread, and nothing found confirms what `getSensors` or `hasSensors` answer for one. Where the pod points is not known to the scripts, as far as we know. Ticket 01 measures before anything is written.
+DCS may not say whether a player's aircraft carries a pod: `Unit:getAmmo` lists weapons only according to a forum thread, and nothing found confirms what `getSensors` or `hasSensors` answer for one. Where the pod points is not known to the scripts, as far as we know.
+David accepted the rule D8 and flies no check for now: the mission takes the pod to be there on a list of aircraft types (`veafLive.POD_AIRCRAFT`).
 
 ## Tickets
 
@@ -39,3 +40,18 @@ DCS may not say whether a player's aircraft carries a pod: `Unit:getAmmo` lists 
 - [02](tickets/02-one-detection-rule.md) — the mission: one rule, and the last known positions
 - [03](tickets/03-bot-last-known-position.md) — the bot: a side gets the last known position, never the true one
 - The website's part, the fading symbol, is [VEAF/website-2026#362](https://github.com/VEAF/website-2026/issues/362).
+
+## What was built (2026-12-30)
+
+- `veafLive.watch` and `veafLive.sees` are the one rule: a low pass, a pod, a JTAC. The campaign's beat and the live feed's ground pass both call them.
+- A JTAC is one CTLD follows, and detects within CTLD's own range (`JTAC_maxDistance`, 10 km). In a campaign, it used to be the drone bought for a zone, for that zone, once.
+- A zone or a group seen again gets its whole time back. A campaign's zone used to run out its hour, then be detected anew.
+- `veafLive.contactOn` keeps where a side last saw a unit. The mission sends it beside the true place (`contacts`), and the bot shows a side the one it may see (VEAF/DCSServerBot#45).
+- Outside a campaign, the detection runs while the feed does, as everything the mission does for the map: a pass made while nobody watches and nothing records is not known.
+- **Cost**, on the mocks with Lua 5.1, 460 ground units and 10 players with a pod in range of many: a detection pass adds 3.5 ms every 10 s to the ground passes, spread over ten batches, about 1 ms on the longest. The time DCS itself takes to answer is not in it.
+
+## Closed without an in-game check
+
+What to look at when production answers is in `docs/agents/untested-in-production.md`.
+
+The demo mission has no step for it yet: `VEAF/VEAF-Demo-Mission-v6` was out of reach of the session. The step to add: open the server's live map as a blue pilot, fly low over an active combat zone that is not a training one, check that its targets show, leave, and check that a vehicle that drives stays where it was last seen.

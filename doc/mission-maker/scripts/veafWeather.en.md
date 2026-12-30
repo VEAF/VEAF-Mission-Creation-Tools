@@ -219,7 +219,7 @@ These commands go through the chat window (requires `veafRemote` and the
 
 The fog name is case-insensitive. Use the exact constant names listed above (without the `veafWeather.` prefix).
 
-> ⚠️ **`fog` through the chat is not protected**: unlike the radio menu, any connected pilot can change the fog with `/weather fog …`.
+> ⚠️ **`fog` through the chat is not protected**: unlike the radio menu, any listed pilot (level 1 or more) can change the fog with `/weather fog …`.
 
 ---
 

@@ -63,6 +63,24 @@ The `.miz` is exploded into `src/mission/`. The round trip is **repeatable**: op
 `.miz` in the DCS editor, saving, re-extracting and rebuilding does not duplicate the VEAF triggers
 — the build strips them before injecting them again.
 
+## Comparing two versions of a mission {#compare-versions}
+
+The DCS editor does not always write the mission's tables in the same order: after a mere save, comparing the two files directly can show thousands of lines that have not really changed.
+`mission extract` solves this. It rewrites the mission, the warehouses and the texts with the keys always in the same order, so only your real changes are left.
+
+- **Your folder is in Git**: extract the `.miz`, then run `git diff`.
+- **You have two `.miz` files**: extract them into two empty folders, then compare the folders with your usual tool.
+
+```powershell
+.\veaf-tools.exe mission extract before.miz compare\before
+.\veaf-tools.exe mission extract after.miz compare\after
+git diff --no-index compare\before compare\after
+```
+
+`extract` removes the VEAF and community scripts, and the groups the build injects: the comparison does not show them.
+
+This replaces the v5 "normalizers" (`veafMissionNormalizer` and the Lua dictionary normalizer). v6 has no tool to sort an arbitrary Lua file, such as a server's `options.lua`.
+
 ## The gotcha {#gotcha}
 
 **The first argument of `build` is the mission's name, not its folder.**

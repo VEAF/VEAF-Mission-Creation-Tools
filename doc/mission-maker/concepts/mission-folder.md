@@ -64,6 +64,24 @@ Le `.miz` est décompressé dans `src/mission/`. L'aller-retour est **rejouable*
 construit dans l'éditeur DCS, sauvegarder, ré-extraire, reconstruire ne duplique pas les
 déclencheurs VEAF — le build les retire avant de les réinjecter.
 
+## Comparer deux versions d'une mission {#compare-versions}
+
+L'éditeur DCS n'écrit pas toujours les tables de la mission dans le même ordre : après un simple enregistrement, une comparaison directe des deux fichiers peut montrer des milliers de lignes qui n'ont pas vraiment changé.
+`mission extract` règle ce problème. Il réécrit la mission, les entrepôts et les textes avec les clés toujours dans le même ordre ; il ne reste donc que vos vraies modifications.
+
+- **Votre dossier est dans Git** : extrayez le `.miz`, puis lancez `git diff`.
+- **Vous avez deux fichiers `.miz`** : extrayez-les dans deux dossiers vides, puis comparez les dossiers avec votre outil habituel.
+
+```powershell
+.\veaf-tools.exe mission extract avant.miz comparaison\avant
+.\veaf-tools.exe mission extract apres.miz comparaison\apres
+git diff --no-index comparaison\avant comparaison\apres
+```
+
+`extract` retire les scripts VEAF et communautaires, ainsi que les groupes que le build injecte : la comparaison ne les montre pas.
+
+C'est ce qui remplace les « normaliseurs » de la v5 (`veafMissionNormalizer` et le normaliseur de dictionnaires Lua). La v6 n'a pas d'outil pour trier un fichier Lua quelconque, comme le `options.lua` d'un serveur.
+
 ## Le piège {#gotcha}
 
 **Le premier argument de `build` est le nom de la mission, pas son dossier.**

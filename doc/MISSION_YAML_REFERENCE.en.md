@@ -624,7 +624,7 @@ modules:
 | `TRANSPORTMISSION` | veafTransportMission | [veafTransportMission](mission-maker/scripts/veafTransportMission.en.md) |
 | `AIRBASES` | veafAirbases | [veafAirbases](mission-maker/scripts/veafAirbases.en.md) |
 | `GROUNDAI` | veafGroundAI | [veafGroundAI](mission-maker/scripts/veafGroundAI.en.md) |
-| `REMOTE` | veafRemote | — |
+| `REMOTE` | veafRemote | [veafRemote](mission-maker/scripts/veafRemote.en.md) |
 | `SKYNET_MONITOR` | veafSkynetMonitor | — |
 | `I18N` | veafI18n | [veafI18n](mission-maker/scripts/veafI18n.en.md) |
 

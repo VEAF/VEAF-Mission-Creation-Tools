@@ -398,14 +398,9 @@ function veafSpawn.executeCommand(
       for i = 1, options.multiplier do
         local spawnedGroup = nil
 
-        if options.side and options.country then
-          -- a written `side` wins over a country of the other side, the one an alias such as `-arty`
-          -- carries: `-arty, side red` spawned a blue battery
-          local countrySide = veaf.getCoalitionForCountry(options.country, true)
-          if (countrySide == 1 or countrySide == 2) and countrySide ~= options.side then
-            options.country = nil
-          end
-        end
+        -- a written `side` wins over a country of the other side, the one an alias such as `-arty`
+        -- carries: `-arty, side red` spawned a blue battery
+        options.country = veaf.countryOnSide(options.side, options.country)
 
         if not options.side then
           if options.country then

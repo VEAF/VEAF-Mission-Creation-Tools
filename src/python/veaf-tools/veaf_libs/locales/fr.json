@@ -1683,6 +1683,7 @@
   "campaign.issue.objective_not_measurable": "campaign.yaml : une mission persistante ne sait pas mesurer la destruction de `{zone}`. Nommez une usine ou un dépôt (`destroy: {{zone: <nom>, kind: factory}}`).",
   "campaign.issue.objective_battery_explicit_garrison": "campaign.yaml : un objectif détruit la batterie longue portée de `{zone}`, mais la zone liste sa propre `garrison`, qui ne tire aucune batterie : retirez la `garrison` ou l'objectif.",
   "campaign.issue.objective_no_battery": "campaign.yaml : un objectif détruit la batterie longue portée de `{zone}`, qui n'en a pas (`long_range_sam: true`).",
+  "campaign.issue.objectives_only_spare": "campaign.yaml : tous les objectifs sont des `spare`, une contrainte qui ne peut qu'échouer : la mission ne pourrait jamais être gagnée. Ajoutez un objectif d'un autre type.",
   "campaign.issue.result_missing": "Le fichier de résultat {path} n'existe pas. Récupérez `persistent.result` dans les Saved Games du serveur (Missions\\Saves\\<campagne>).",
   "campaign.issue.result_unreadable": "Le fichier de résultat {path} ne se lit pas.",
   "campaign.issue.result_cut_short": "Le fichier de résultat {path} est coupé : il n'a pas son mot de fin. Récupérez-le de nouveau quand la mission est finie.",

@@ -2986,6 +2986,42 @@ function veafCombatZone.GetZone(zoneName)
   end
 end
 
+--- The statics the active zones spawned and that still stand, for the live map (FIX-SITAC-LIVE-ZONE-STATICS 01): no other
+--- static of the mission is a target. An included zone's elements are spawned by the zone that includes them, so they
+--- are here. The spawned groups are left out: the live map reads them from DCS. A static keeps its editor name when its
+--- zone does not rename its units, so two active levels that share one hold the same name: it is one object, given once.
+--- @return table a list of `{ name, static }`
+function veafCombatZone.activeZoneStatics()
+  local found, seen = {}, {}
+  for _, zone in ipairs(veafCombatZone.zonesList) do
+    if zone:isActive() then
+      for _, name in ipairs(zone.spawnedGroups or {}) do
+        local static = not seen[name] and not Group.getByName(name) and veafCombatZone.getStandingStatic(name) or nil
+        if static then
+          seen[name] = true
+          table.insert(found, { name = name, static = static })
+        end
+      end
+    end
+  end
+  return found
+end
+
+--- The names of the groups and statics the active training zones spawned: both sides know them on the live map, with no
+--- radar detecting them (FIX-SITAC-LIVE-ZONE-STATICS 02).
+--- @return table a set of names
+function veafCombatZone.activeTrainingNames()
+  local names = {}
+  for _, zone in ipairs(veafCombatZone.zonesList) do
+    if zone:isActive() and zone:isTraining() then
+      for _, name in ipairs(zone.spawnedGroups or {}) do
+        names[name] = true
+      end
+    end
+  end
+  return names
+end
+
 -- add a zone
 function veafCombatZone.AddZone(zone)
   veaf.loggers

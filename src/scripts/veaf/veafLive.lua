@@ -851,8 +851,11 @@ end
 --- @param side string `blue` or `red`
 --- @param kind string `aircraft`, `ground` or `ship`
 --- @param group string|nil the group's name
+--- @param options table|nil `known` true when both sides know the unit without a radar, `inert` true for a static object,
+---   which has no weapon and so no `threat`
 --- @return table|nil
-function veafLive.unitEntry(unit, side, kind, group)
+function veafLive.unitEntry(unit, side, kind, group, options)
+  options = options or {}
   local point = pointOf(unit)
   local okType, typeName = pcall(unit.getTypeName, unit)
   if not (point and okType) then
@@ -873,13 +876,13 @@ function veafLive.unitEntry(unit, side, kind, group)
     lat = lat,
     lon = lon,
     mgrs = mgrsOf(lat, lon),
-    detected = detectedBy(side, name),
+    detected = options.known and { blue = true, red = true } or detectedBy(side, name),
     altitude = aircraft and point.y or nil,
     pressure_altitude = aircraft and pressureAltitude(point) or nil,
     elevation = not aircraft and elevationAt(point.x, point.z) or nil,
     heading = trueHeadingOf(point, heading),
     speed = speed,
-    threat = not aircraft and veafLive.unitThreat(typeName, unit) or nil,
+    threat = not aircraft and not options.inert and veafLive.unitThreat(typeName, unit) or nil,
   }
 end
 
@@ -921,18 +924,25 @@ local function activeUnits(categories, keep)
   return found
 end
 
+--- The names of the groups and statics both sides know without a radar: those of the active training combat zones
+--- (FIX-SITAC-LIVE-ZONE-STATICS 02). Empty in a mission with no combat zone.
+--- @return table a set of names
+local function knownNames()
+  return veafCombatZone and veafCombatZone.activeTrainingNames() or {}
+end
+
 --- The AI aircraft in flight, both sides, for a mission with no campaign: the sitac's `units` shape (`unitEntry`,
 --- `kind = "aircraft"`). A human's aircraft is in the players' list, one on the ground is left out.
 --- @return table a list
 function veafLive.liveAircraft()
-  local aircraft = {}
+  local aircraft, known = {}, knownNames()
   local inFlight = function(unit)
     local okAir, inAir = pcall(unit.inAir, unit)
     local okPlayer, player = pcall(unit.getPlayerName, unit)
     return okAir and inAir == true and okPlayer and player == nil
   end
   for _, found in ipairs(activeUnits({ Group.Category.AIRPLANE, Group.Category.HELICOPTER }, inFlight)) do
-    local entry = veafLive.unitEntry(found.unit, found.side, "aircraft", found.group)
+    local entry = veafLive.unitEntry(found.unit, found.side, "aircraft", found.group, { known = known[found.group] })
     if entry then
       table.insert(aircraft, entry)
     end
@@ -941,10 +951,36 @@ function veafLive.liveAircraft()
 end
 
 --- The ground units and ships of a pass, for a mission with no campaign: references not read yet, `{ side, unit, group,
---- category }`, of the activated groups of both sides.
+--- category, known, static }`, of the activated groups of both sides, then the targets the active combat zones placed as
+--- static objects (`static` true), which are in no group. `known` is true for a training zone's.
 --- @return table a list
 function veafLive.groundRefs()
-  return activeUnits({ Group.Category.GROUND, Group.Category.SHIP })
+  local refs = activeUnits({ Group.Category.GROUND, Group.Category.SHIP })
+  for _, target in ipairs(veafCombatZone and veafCombatZone.activeZoneStatics() or {}) do
+    local side = sideNameOf(ask(target.static, "getCoalition"))
+    if side then
+      local ship = attributesOf(ask(target.static, "getTypeName"))["Ships"]
+      local category = ship and Group.Category.SHIP or Group.Category.GROUND
+      table.insert(refs, { side = side, unit = target.static, group = target.name, category = category, static = true })
+    end
+  end
+  local known = knownNames()
+  for _, ref in ipairs(refs) do
+    ref.known = known[ref.group]
+  end
+  return refs
+end
+
+--- Whether the unit of a ground pass is still there. A destroyed static still has its object, and a static has no
+--- `isActive`: `veafCombatZone.getStandingStatic` tells.
+--- @param ref table one of `groundRefs`
+--- @return boolean
+local function stillThere(ref)
+  if ref.static then
+    return veafCombatZone.getStandingStatic(ref.group) ~= nil
+  end
+  local ok, alive = pcall(veaf.isUnitAlive, ref.unit)
+  return ok and alive == true
 end
 
 --- The units of `refs` from `first` to `last`, read now (`unitEntry`); one gone since the pass began is left out.
@@ -956,9 +992,9 @@ function veafLive.groundUnits(refs, first, last)
   local units = {}
   for index = first, last do
     local ref = refs[index]
-    local okAlive, alive = pcall(veaf.isUnitAlive, ref.unit)
-    if okAlive and alive then
-      local entry = veafLive.unitEntry(ref.unit, ref.side, ref.category == Group.Category.SHIP and "ship" or "ground", ref.group)
+    if stillThere(ref) then
+      local kind = ref.category == Group.Category.SHIP and "ship" or "ground"
+      local entry = veafLive.unitEntry(ref.unit, ref.side, kind, ref.group, { known = ref.known, inert = ref.static })
       if entry then
         table.insert(units, entry)
       end

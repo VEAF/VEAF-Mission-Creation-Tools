@@ -375,6 +375,8 @@ For sites whose composition the DCS attributes cannot describe, a pattern table 
 
 ### Static targets {#static-targets}
 
+On [a server's live map](../persistent-campaign/site-map.en.md#server-map), the statics of an active zone show as ground units, until they are destroyed or the zone is deactivated. The mission's other statics, such as a base's decoration, are not on it.
+
 A static object in the zone counts as a target: the zone waits for it before completing, and the info panel counts it among the enemies left, as "structure(s)" — with its type in training mode. But a static has no engine and stays cold on a targeting pod; vehicles spawn warm (see [veafSpawn](veafSpawn.en.md#warm-start)).
 
 ## Unit and Group Name Tags
@@ -779,10 +781,11 @@ When multiple chained zones are defined, **one is picked at random** — useful 
 
 ## Training Mode {#training-mode}
 
-Setting a zone to training mode changes two things:
+Setting a zone to training mode changes three things:
 
 - **No security**: any player can activate or deactivate the zone via the radio menu (normally these commands are restricted to the group's effective level — see [veafSecurity](veafSecurity.en.md)).
 - **Verbose status**: the zone info message counts the remaining units by type, giving pilots a clear picture of what is left. It does not give their positions: the smoke, dropped at the centre of the remaining units, is what locates them.
+- **Targets known on the live map**: while the zone is active, both sides see its targets on [the website's map](../persistent-campaign/site-map.en.md#server-map), vehicles and statics, with no radar detecting them. In any other zone, an enemy shows only when detected.
 
 ```lua
 VeafCombatZone:new()

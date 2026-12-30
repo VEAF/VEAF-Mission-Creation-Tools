@@ -44,6 +44,10 @@ For that campaign, read "Needs: mission 6.44.0" as "merged by 2026-12-16".
   Look: site `useCampaignProfile.ts`, `CampaignProfileMenu.vue`. A chosen profile is remembered in the browser and wins; a game master's campaign opens on « Maître de jeu ». Lot FEAT-SITAC-CONTROLLER-PROFILE (site 320, 322). Needs: site.
 - **A tactical note does not show on the F10 map, shows to the other side, or is lost after a mission restart** (expected back at t+1 min).
   Look: `veafLive.lua` (`setNotes`, `askNotes`, `dcs.log` « cannot draw the note »); bot `plugins/campaign/notes.py`. An outdated hook is reported by the bot: DCS must restart after a bot update that changes the hook. Lot FEAT-SITAC-LIVE-FEEDBACK (VMCT 1514, bot 28, site 309). Needs: mission 6.44.0, bot, site.
+- **The static targets of a combat zone are missing from the live map, stay after their destruction, or a training zone's targets show to one side only** (« on ne voit pas les cibles de la CZ »).
+  Expected: the statics of an active zone show as ground units; a `training: true` zone's targets show to both sides, any other's only when a radar sees them. A base's decoration never shows. Check first that the zone was active.
+  Look: `veafLive.groundRefs`, `veafCombatZone.activeZoneStatics` and `activeTrainingNames`. Lot FIX-SITAC-LIVE-ZONE-STATICS. Needs: a mission built after 6.44.0.
+- **An airfield's weather on the map shows a negative cloud base.** It should show the coverage alone when the airfield is above the clouds. Look: `_sitacCloudsOf` in `veafWeather.lua`. Same lot, ticket 03; same need, for a campaign too.
 - **The side list, the airfield colours or the neutral airspaces are wrong on the live map.**
   Look: `veafLive.airfields`; site `airfieldsLayer.ts`. Same lot, FEAT-SITAC-LIVE-FEEDBACK.
 - **The live map of a server stays empty, or a pilot shows up late** (expected within 2 min), **or the feed never stops once everybody left.**
@@ -158,6 +162,8 @@ The `[CAMPAIGN …]` lines of `dcs.log` are written only when the campaign's deb
   Without `UN Peacekeepers` in the mission's blue coalition, it leaves under blue's first country, and `dcs.log` says so. Look: `veafCampaignDirected.lua` (« humanitarian convoy », « declared group »). Lot FEAT-CAMPAIGN-DIRECTED-OBJECTIVES (VMCT 1540). Live on the private campaign since 2026-12-21. Needs: a mission built from `develop` after 2026-12-20.
 - **After a restart, an airfield's weapons are wrong, or a side has gained points or reserve vehicles from nowhere.**
   Expected: the weapons aboard a transport are back at the airfield they were loaded from, and a supply convoy on the road is paid back once. What DCS's `getInventory` and `setItem` really do was never measured. Weapons lost, or points gained, before this fix stay so. Look: `veafCampaignLogistics.warehouseWithCargo`, `veafCampaign.applySave`. Lot FIX-CAMPAIGN-RESTART-STOCKS. Needs: a mission built from `develop` after 2026-12-30.
+- **A bomber's carpet, the impact log or the shop's smoke misses the garrison's vehicles, or a factory's label names the wrong zones.**
+  Expected: all three read where the vehicles are now, and the label follows a capture or a lost building at the next beat. The time saved by not searching the supply network again was counted on the mocks, never measured in DCS. Look: `veafCampaign.garrisonUnitPoint`; `veafCampaignLogistics.supplyDelays` (`supplySignature`). Lot FIX-CAMPAIGN-POSITIONS-AND-SPARE. Needs: a mission built from `develop` after 2026-12-30.
 - **An older campaign lot misbehaves.** These were already closed, each with a flight check nobody ran; most have been live for weeks, which is the best test they had.
 
   | What goes wrong | Lot |
@@ -221,6 +227,10 @@ The `[CAMPAIGN …]` lines of `dcs.log` are written only when the campaign's deb
 - **A SAM that appears in a network switched off by a script never emits, or emits in a network left dark.**
   It should take the state the other sites were left in, lit by default. Look: `_applyDeactivatedState` in `veafSkynetIadsHelper.lua`. Lot FIX-SKYNET-OFF-SPAWN-AND-SCRIPTED-FARP 01 (VMCT 1556). Needs: a mission built after 6.44.0.
 - **An AI Fat Cow ignores an order.** Look: `dcs.log` « CTLDFatCowManager: cow ». Same lot, ticket 02.
+- **The TRANSPORT MISSION menu misses an entry, or an entry only answers « Pas de mission de transport »** while one runs.
+  The menu is built once at the start and never changes. Look: `veafTransportMission.buildRadioMenu`, `isRunning`. Lot FIX-REVIEW-ISSUES-2026-12-28 ticket 01. Needs: mission 6.45.0.
+- **`-cas` or `_cas` targets are on the wrong side**, or `dcs.log` says « is not on side … the side wins ».
+  A written `side` wins over a country of the other side. Look: `veaf.countryOnSide`. Same lot, ticket 06. Needs: mission 6.45.0.
 - **A sanctuary does not react to a shot.**
   A weapon whose target has no `isExist` is ignored. Look: `dcs.log` « weapon target with no isExist method »: category 5 is scenery and harmless; 1 or 3 means real targets are skipped, and the guard must change. R50. Lot FIX-SANCTUARY-WEAPON-TARGET-NO-ISEXIST (VMCT 1139). Needs: mission 6.30.0.
 - **A QRA scrambles with the opposition at 0 aircraft, or never comes back.**

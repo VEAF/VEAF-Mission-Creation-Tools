@@ -4,10 +4,6 @@
 
 Lots written up and ready to take.
 
-### [FIX-SITAC-LIVE-ZONE-STATICS](FIX-SITAC-LIVE-ZONE-STATICS/PRD.md) · ⬜
-
-The static targets of a combat zone never show on the live map, to anybody: outside a campaign it reads the DCS groups only. Send those of the active zones, and make a training zone's targets known to both sides. Planned for the week of 2026-12-28 with VEAF/website-2026#356. Reported by David on Privé 1 (2026-12-21).
-
 ### [FEAT-SITAC-GROUND-CONTACTS](FEAT-SITAC-GROUND-CONTACTS/PRD.md) · ⬜
 
 On an Open Training's live map, a ground target counts as detected only while an AI radar sees it: 22 targets went undetected under two attack helicopters. Use the campaigns' low-pass rule there too, add the aircraft with a targeting pod, and show a target no longer seen at its last known position, fading, in both. Planned for the week of 2026-12-28, after FIX-SITAC-LIVE-ZONE-STATICS. Reported by David on Privé 2 (2026-12-22).

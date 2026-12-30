@@ -226,11 +226,10 @@ function TestVeafCasCharacterisation:test_any_other_side_value_means_red()
   luaunit.assertEquals(veafCasMission.markTextAnalysis("_cas, side banana").side, veafCasMission.SIDE_RED)
 end
 
--- DEFECT, recorded not fixed: only the FIRST space separates key from value, so a second
--- space becomes part of the value — and " BLUE" is not "BLUE", so a pilot who typed two
--- spaces silently gets the enemy side.
-function TestVeafCasCharacterisation:test_a_double_space_before_BLUE_silently_yields_red()
-  luaunit.assertEquals(veafCasMission.markTextAnalysis("_cas, side  BLUE").side, veafCasMission.SIDE_RED)
+-- FIXED (#1572): only the FIRST space separates key from value, so a pilot who typed two spaces
+-- silently got the enemy side. It matters more since a written side wins over the country.
+function TestVeafCasCharacterisation:test_a_double_space_before_BLUE_is_still_blue()
+  luaunit.assertEquals(veafCasMission.markTextAnalysis("_cas, side  BLUE").side, veafCasMission.SIDE_BLUE)
 end
 
 -- FIXED (ticket 03): `disperse` alone was written to mean "after 15 seconds"
@@ -963,6 +962,26 @@ function TestVeafCasSpawnedGroups:test_a_country_gives_the_targets_side_and_coun
     asked = { side = side, country = country }
   end
   veafCasMission.executeCommand({ x = 0, y = 0, z = 0 }, "_cas, country russia", coalition.side.BLUE, nil, true, {})
+  luaunit.assertEquals(asked, { side = coalition.side.RED, country = "RUSSIA" })
+end
+
+--- #1572: DCS takes a group's coalition from its country, so `side red, country usa` spawned blue targets.
+function TestVeafCasSpawnedGroups:test_a_written_side_wins_over_a_country_of_the_other_side()
+  local asked = nil
+  veafCasMission.generateCasMission = function(_, _, _, _, _, _, side, country)
+    asked = { side = side, country = country }
+  end
+  veafCasMission.executeCommand({ x = 0, y = 0, z = 0 }, "_cas, side red, country usa", coalition.side.BLUE, nil, true, {})
+  luaunit.assertEquals(asked.side, coalition.side.RED)
+  luaunit.assertEquals(veaf.getCoalitionForCountry(asked.country, true), coalition.side.RED)
+end
+
+function TestVeafCasSpawnedGroups:test_a_country_of_the_written_side_is_kept()
+  local asked = nil
+  veafCasMission.generateCasMission = function(_, _, _, _, _, _, side, country)
+    asked = { side = side, country = country }
+  end
+  veafCasMission.executeCommand({ x = 0, y = 0, z = 0 }, "_cas, side red, country russia", coalition.side.BLUE, nil, true, {})
   luaunit.assertEquals(asked, { side = coalition.side.RED, country = "RUSSIA" })
 end
 

@@ -76,10 +76,10 @@ class TestMarks:
         assert sorted(m[3] for m in marks) == ["Kub 2P25 ln", "Kub 2P25 ln", "RADAR 1S91"]
 
     @staticmethod
-    def _shot(units: list[LiveUnit], mark: str = "groups") -> dict[str, Any]:
+    def _shot(units: list[LiveUnit], mark: str = "groups", labels: dict[str, str] | None = None) -> dict[str, Any]:
         """A shot looking north at (1040, 1000) from 900 m, of *units*."""
         return shot_metadata(
-            Shot("05-khan", "Khan", ["Khan"], 0, 30, 900, mark, {}),
+            Shot("05-khan", "Khan", ["Khan"], 0, 30, 900, mark, labels or {}),
             camera_for(1040, 1000, 800, heading=0, pitch=30, slant=900),
             units,
             (1040, 1000, 800),
@@ -108,6 +108,22 @@ class TestMarks:
         ]
         marks = marks_of(self._shot(units), (WIDTH, HEIGHT - INFO_BAR_PX))
         assert [m[3] for m in marks] == ["Target area"]
+
+    def test_the_labels_given_name_a_shot_of_statics(self) -> None:
+        """#1563: a shot of statics ignored its ``labels``, though the doc says they win."""
+        units = [
+            LiveUnit("static", 1, "Range target 1", "T-72B", 1040, 1000, 800),
+            LiveUnit("static", 1, "Bunker 1", ".Command Center", 1060, 1010, 800),
+            LiveUnit("static", 1, "Bunker 2", ".Command Center", 1020, 990, 800),
+        ]
+
+        def marked(labels: dict[str, str]) -> list[str]:
+            return sorted(m[3] for m in marks_of(self._shot(units, labels=labels), (WIDTH, HEIGHT - INFO_BAR_PX)))
+
+        assert marked({"Bunker": "Hardened shelters", "Range": "Hardened shelters"}) == ["Hardened shelters"]
+        assert marked({"Bunker": "Hardened shelters", "Range": "Tanks"}) == ["Hardened shelters", "Tanks"]
+        assert marked({"Bunker": "Hardened shelters"}) == ["Hardened shelters", "Target area"]
+        assert marked({"Nothing": "Unused"}) == ["Target area"]
 
     def test_each_ship_gets_its_own_ring(self) -> None:
         units = [

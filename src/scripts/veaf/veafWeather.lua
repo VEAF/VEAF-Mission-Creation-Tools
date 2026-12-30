@@ -1506,7 +1506,7 @@ local _cloudCodes = {
 --- The clouds the ATIS gives from its weather data.
 --- @param weatherData table a `veafWeatherData`
 --- @param bHeight boolean true for the base above the ground (the ATIS's), false above the sea
---- @return table|nil
+--- @return table|nil without `base_ft` when the base is not above that reference, as the ATIS leaves the height out
 local function _sitacCloudsOf(weatherData, bHeight)
   local code = _cloudCodes[weatherData:getNormalizedCloudsDensity()]
   if not code then
@@ -1515,7 +1515,11 @@ local function _sitacCloudsOf(weatherData, bHeight)
   if weatherData:isCavok() then
     return { coverage = "CAVOK" }
   end
-  return { coverage = code, base_ft = _roundedCloudBaseFeet(weatherData:getNormalizedCloudBaseMeters(bHeight)) }
+  local baseMeters = weatherData:getNormalizedCloudBaseMeters(bHeight)
+  if baseMeters == nil or baseMeters <= 0 then
+    return { coverage = code } -- an airfield above the clouds' base (issue 1571)
+  end
+  return { coverage = code, base_ft = _roundedCloudBaseFeet(baseMeters) }
 end
 
 --- The runway in service and the clouds the ATIS gives at a point (FEAT-CAMPAIGN-SITAC-WEATHER 03), taken from the
@@ -1526,8 +1530,8 @@ end
 --- @param veafAirbase table|nil the airbase; no runway is given without one
 --- @return string|nil runway the runway number as the ATIS recommends it (`"09"`), nil when it gives none
 --- @return table|nil clouds `coverage` (`FEW`, `SCT`, `BKN`, `OVC`) and `base_ft` (feet ABOVE THE GROUND, AGL, rounded
----   to 500 ft: the reference of the ATIS's cloud line); `{ coverage = "CAVOK" }` when the ATIS says CAVOK instead of
----   giving its clouds; nil with no clouds, even when the ATIS says CAVOK
+---   to 500 ft: the reference of the ATIS's cloud line; absent when the ground is above the base);
+---   `{ coverage = "CAVOK" }` when the ATIS says CAVOK instead of giving its clouds; nil with no clouds, even when the ATIS says CAVOK
 function veafWeather.sitacRunwayAndClouds(vec3, veafAirbase)
   local weatherData = veafWeatherData:create(vec3)
   local runway = veafAirbase and veafAirbase:getRunwayInServiceString(weatherData.WindDirection) or nil

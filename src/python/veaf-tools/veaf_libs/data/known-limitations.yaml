@@ -275,8 +275,11 @@ limitations:
     happens: after a smoke request both "request" and "marked" entries are shown, each reset adds
     another "request", and the mission's entries stay after it ends. The CAS mission had the same
     defect, measured 2026-11-10 and fixed by FEAT-RADIO-MENU-ORDER (its menu is now fixed).
+    An English mission is affected by one entry: "Drop zone information" is removed under a title no
+    entry carries, so each new transport mission adds one more.
   workaround: |
-    None in flight: use the first matching entry. An English mission is not affected.
+    None in flight: use the first matching entry.
+  fixed_in: "6.45.0"
 
 - id: briefing-channels-are-dcs-slots
   kind: tool

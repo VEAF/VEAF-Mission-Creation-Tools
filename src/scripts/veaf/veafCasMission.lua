@@ -551,7 +551,7 @@ veafCasMission.MarkerSpec = {
       keys = { "side" },
       apply = function(options, value)
         if value then
-          if value:upper() == "BLUE" then
+          if veaf.trim(value):upper() == "BLUE" then
             options.side = veafCasMission.SIDE_BLUE
           else
             options.side = veafCasMission.SIDE_RED

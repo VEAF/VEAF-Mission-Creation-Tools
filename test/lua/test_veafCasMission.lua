@@ -226,11 +226,10 @@ function TestVeafCasCharacterisation:test_any_other_side_value_means_red()
   luaunit.assertEquals(veafCasMission.markTextAnalysis("_cas, side banana").side, veafCasMission.SIDE_RED)
 end
 
--- DEFECT, recorded not fixed: only the FIRST space separates key from value, so a second
--- space becomes part of the value — and " BLUE" is not "BLUE", so a pilot who typed two
--- spaces silently gets the enemy side.
-function TestVeafCasCharacterisation:test_a_double_space_before_BLUE_silently_yields_red()
-  luaunit.assertEquals(veafCasMission.markTextAnalysis("_cas, side  BLUE").side, veafCasMission.SIDE_RED)
+-- FIXED (#1572): only the FIRST space separates key from value, so a pilot who typed two spaces
+-- silently got the enemy side. It matters more since a written side wins over the country.
+function TestVeafCasCharacterisation:test_a_double_space_before_BLUE_is_still_blue()
+  luaunit.assertEquals(veafCasMission.markTextAnalysis("_cas, side  BLUE").side, veafCasMission.SIDE_BLUE)
 end
 
 -- FIXED (ticket 03): `disperse` alone was written to mean "after 15 seconds"

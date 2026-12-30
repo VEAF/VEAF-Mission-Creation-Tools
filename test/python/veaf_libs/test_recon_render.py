@@ -118,10 +118,11 @@ class TestMarks:
         ]
 
         def marked(labels: dict[str, str]) -> list[str]:
-            return [m[3] for m in marks_of(self._shot(units, labels=labels), (WIDTH, HEIGHT - INFO_BAR_PX))]
+            return sorted(m[3] for m in marks_of(self._shot(units, labels=labels), (WIDTH, HEIGHT - INFO_BAR_PX)))
 
-        assert marked({"Bunker": "Hardened shelters"}) == ["Hardened shelters"]
-        assert marked({"Bunker": "Hardened shelters", "Range": "Tanks"}) == ["Tanks, Hardened shelters"]
+        assert marked({"Bunker": "Hardened shelters", "Range": "Hardened shelters"}) == ["Hardened shelters"]
+        assert marked({"Bunker": "Hardened shelters", "Range": "Tanks"}) == ["Hardened shelters", "Tanks"]
+        assert marked({"Bunker": "Hardened shelters"}) == ["Hardened shelters", "Target area"]
         assert marked({"Nothing": "Unused"}) == ["Target area"]
 
     def test_each_ship_gets_its_own_ring(self) -> None:

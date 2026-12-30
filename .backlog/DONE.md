@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [CHORE-VENDOR-CTLD-2-3-0](CHORE-VENDOR-CTLD-2-3-0/PRD.md) · ✅
+
+CTLD `2.3.0` vendored: « Parachute All » below the minimum altitude no longer freezes the server, a crate section can be hidden from the menu (`hiddenCrateSections`), and a troop template says where its group goes once on the ground (`dropOrder`). Catalogue `2.7.0` → `2.8.0`; no VMCT script to adapt (2026-12-30).
+
 ### [FIX-DOC-REVIEW-CODE-DEFECTS](FIX-DOC-REVIEW-CODE-DEFECTS/PRD.md) · ✅
 
 Thirteen code defects, most of them found by the 6.43.0 doc review: a QRA without `enemy_coalitions` takes off, `/weather fog` from the chat needs the menu's level, the updater compares `-rc1`, the build creates the aircraft catalogues empty, `/carrier CVN-71` finds its ship, and eight more. Asked by David (2026-12-08).

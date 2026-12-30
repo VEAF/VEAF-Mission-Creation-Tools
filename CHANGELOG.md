@@ -69,6 +69,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **The DCS units database knows the Type 23 frigate and the L118 in firing position** (datamine pin `057822e3`, from #1555): `dcsUnits.yaml` and `dcsUnits.lua` gain the ship `type23frigate` and the static `l118_unfolded`. The Atlantic Conveyor loses the `HelicopterCarrier` attribute and keeps `AircraftCarrier`, so its warehouse still takes helicopters; the RAF firefighter vehicle gains `Datalink` and `human_vehicle`. The radio table is regenerated at the same pin and no radio changes.
 
+- **CTLD 2.3.0: « Parachute All » no longer freezes the server, crate sections can be hidden, and a troop template says where its group goes** (CHORE-VENDOR-CTLD-2-3-0, #1560). Pressed below the minimum altitude with two troop groups aboard, « Parachute All » looped for ever; the pilot now gets the altitude message once and keeps every group. The new list `hiddenCrateSections` keeps crate sections out of *Request Equipment*, and a section with nothing to offer no longer shows. `dropOrder` on a troop template sends its group to the nearest waypoint zone only or the nearest enemy only; without it, nothing changes. An existing `ctld-config.yaml` works as it is; `mission ctld-upgrade` adds the new list, empty.
+
 ## [6.44.0] — 2026-12-19
 
 ### Fixed

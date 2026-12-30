@@ -178,7 +178,7 @@ class TestAgainstTheVendoredCatalogue:
         assert sorted(changed) == sorted(
             [
                 '-configVersion: "2.0.0"',
-                '+configVersion: "2.7.0"',
+                '+configVersion: "2.8.0"',
                 "+  enableParachuteDrop: true",
                 "+  crateDropExtraDistance: 2",
                 "+  crateSpawnGap: 0.5",
@@ -343,7 +343,7 @@ class TestListsNewerThanTheMission:
         since = _vendored_since()
         upgraded = upgrade_to_catalogue(_as_2_2_0(catalogue), catalogue, since)
         document = yaml.safe_load(upgraded)
-        assert document["configVersion"] == "2.7.0"
+        assert document["configVersion"] == "2.8.0"
         assert document["mm_facing"]["fatCowLoadouts"] == yaml.safe_load(catalogue)["mm_facing"]["fatCowLoadouts"]
         assert find_catalogue_gap(upgraded, catalogue, since) is None
 
@@ -493,3 +493,36 @@ class TestSettingsTheEngineReadsOutsideTheCatalogue:
         assert (
             yaml.safe_load((folder / "ctld-config.yaml").read_text(encoding="utf-8"))["mm_facing"]["i18n_lang"] == "fr"
         )
+
+
+class TestTheCtld230List:
+    """CTLD 2.3.0 (catalogue 2.8.0) adds the list `hiddenCrateSections`, which a 2.7.0 file does not hold."""
+
+    @staticmethod
+    def _as_2_7_0(catalogue: str) -> str:
+        ruamel = YAML()
+        ruamel.preserve_quotes = True
+        document = ruamel.load(apply_veaf_overrides(catalogue))
+        document["configVersion"] = "2.7.0"
+        del document["mm_facing"]["hiddenCrateSections"]
+        stream = io.StringIO()
+        ruamel.dump(document, stream)
+        return stream.getvalue()
+
+    def test_a_2_7_0_file_misses_only_it(self) -> None:
+        catalogue = _vendored_catalogue()
+
+        gap = find_catalogue_gap(self._as_2_7_0(catalogue), catalogue, _vendored_since())
+
+        assert gap is not None
+        assert gap.missing == (("mm_facing", "hiddenCrateSections"),)
+        assert gap.removed == ()
+
+    def test_the_upgrade_writes_it_empty_so_every_section_stays_shown(self) -> None:
+        catalogue = _vendored_catalogue()
+        since = _vendored_since()
+
+        upgraded = upgrade_to_catalogue(self._as_2_7_0(catalogue), catalogue, since)
+
+        assert yaml.safe_load(upgraded)["mm_facing"]["hiddenCrateSections"] == []
+        assert find_catalogue_gap(upgraded, catalogue, since) is None

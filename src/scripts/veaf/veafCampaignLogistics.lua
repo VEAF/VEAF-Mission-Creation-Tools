@@ -1489,6 +1489,50 @@ local function warehouseOf(zone)
   return ok and warehouse or nil
 end
 
+--- The airfield a cargo goes back to in the save: the one it was loaded at, or the first other one the players' side
+--- holds when the enemy took that one meanwhile.
+--- @param cargo table
+--- @return string|nil the zone's name, nil when the players' side has no airfield left
+local function cargoHome(cargo)
+  local side = veafCampaign.playerSide()
+  local origin = veafCampaign.zones[cargo.from]
+  if origin and origin.entry.owner == side then
+    return cargo.from
+  end
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    if zone.entry.owner == side and warehouseOf(zone) then
+      return zone.name
+    end
+  end
+  return nil
+end
+
+--- An airfield zone's inventory as the save keeps it: with the weapons aboard the aircraft that go back there
+--- (`cargoHome`), since a restart restores neither the aircraft nor its cargo.
+--- @param zoneName string
+--- @param inventory table|nil what its warehouse holds now, left as it is
+--- @return table|nil the inventory to save
+function veafCampaignLogistics.warehouseWithCargo(zoneName, inventory)
+  local weapons = nil
+  for _, cargo in pairs(inventory and veafCampaignLogistics.cargo or {}) do
+    if cargoHome(cargo) == zoneName then
+      weapons = weapons or veaf.deepCopy(inventory.weapon or {})
+      for name, count in pairs(cargo.items) do
+        weapons[name] = (weapons[name] or 0) + count
+      end
+    end
+  end
+  if not weapons then
+    return inventory
+  end
+  local saved = {}
+  for key, value in pairs(inventory) do
+    saved[key] = value
+  end
+  saved.weapon = weapons
+  return saved
+end
+
 --- Set each airfield zone's weapon counts back to what the save read: a count of DCS's unlimited is left.
 --- @return number the warehouses restored
 function veafCampaignLogistics.restoreWarehouses()
@@ -1756,7 +1800,11 @@ end
 function veafCampaignLogistics.save()
   local away, airAway = veafCampaignLogistics.paidSurvivors()
   for _, delivery in ipairs(veafCampaignLogistics.deliveries) do
-    away[delivery.side] = (away[delivery.side] or 0) + delivery.cost
+    -- a retired convoy is refunded already: its delivery only waits for the next beat to leave the list. Not `ended`:
+    -- the save at the mission's end may find no unit left in the world, and that is no loss
+    if not (delivery.convoy and delivery.convoy.retired) then
+      away[delivery.side] = (away[delivery.side] or 0) + delivery.cost
+    end
   end
   local stocks, airStocks = {}, {}
   for _, side in ipairs(SIDE_NAMES) do

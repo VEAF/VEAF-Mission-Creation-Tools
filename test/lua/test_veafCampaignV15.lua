@@ -2001,6 +2001,84 @@ function TestCampaignSupplyConvoys:test_the_players_zones_are_supplied_by_convoy
   luaunit.assertEquals(veafCampaign.convoys[1].side, "blue")
 end
 
+-- FIX-CAMPAIGN-RESTART-STOCKS 01: a restart paid a supply convoy back twice, and gave its vehicles to the reserve
+
+--- Restart the campaign from its save, `change` applied to the saved text first.
+local function restart(self, change)
+  luaunit.assertTrue(veafCampaign.writeState())
+  if change then
+    for path, content in pairs(self.files) do
+      self.files[path] = change(content)
+    end
+  end
+  start({ resources = { per_hour = 0 } })
+end
+
+--- A supply convoy of Senaki on the road, and what red held before it was paid.
+local function supplyOnTheRoad(self)
+  memoryFileSystem(self)
+  senakiNeedsConvoys(self)
+  veafCampaign.data.sides = { red = { reserve = { armor = 1 } } }
+  local before = veafCampaignLogistics.stock("red")
+  veafCampaignLogistics.dispatchDeliveries(0)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), before - 12)
+  return veafCampaign.convoys[1], before
+end
+
+function TestCampaignSupplyConvoys:test_a_restart_pays_a_supply_convoy_back_once_and_leaves_the_reserve()
+  local _, before = supplyOnTheRoad(self)
+  restart(self)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), before)
+  luaunit.assertEquals(veafCampaign.reserveOf("red"), { armor = 1 })
+end
+
+function TestCampaignSupplyConvoys:test_a_save_of_before_the_kind_knows_a_supply_convoy_by_its_name()
+  local record, before = supplyOnTheRoad(self)
+  record.name = record.name .. " 2" -- a second convoy on the same axis
+  self.convoyUnits[record.name] = self.convoyUnits["Tkvarcheli - Senaki supply"]
+  dcs_mocks.addGroup(record.name, {
+    getUnits = function()
+      return self.convoyUnits[record.name]
+    end,
+  })
+  local removed = 0
+  restart(self, function(content)
+    local text, count = string.gsub(content, '%["kind"%]="supply",?', "")
+    removed = removed + count
+    return text
+  end)
+  luaunit.assertTrue(removed > 0, "the save says the kind")
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), before)
+  luaunit.assertEquals(veafCampaign.reserveOf("red"), { armor = 1 })
+end
+
+function TestCampaignSupplyConvoys:test_a_restart_still_brings_an_assault_convoy_home()
+  memoryFileSystem(self)
+  senakiNeedsConvoys(self)
+  veafCampaign.data.sides = { blue = { reserve = { armor = 1 } } }
+  local before = veafCampaignLogistics.stock("blue")
+  enemyConvoyAt("Poti - Senaki assault", "blue", { x = 70000, z = 0 })
+  restart(self)
+  luaunit.assertEquals(veafCampaignLogistics.stock("blue"), before + veafCampaign.unitsPrice({ "M-2 Bradley" }))
+  luaunit.assertEquals(veafCampaign.reserveOf("blue").armor, 2)
+end
+
+function TestCampaignSupplyConvoys:test_a_last_save_that_finds_no_unit_in_the_world_still_pays_the_delivery_back()
+  local record, before = supplyOnTheRoad(self)
+  self.convoyUnits[record.name] = {}
+  restart(self)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), before)
+end
+
+function TestCampaignSupplyConvoys:test_a_convoy_ended_before_the_network_looks_is_not_paid_back_by_the_save()
+  local record, before = supplyOnTheRoad(self)
+  veafCampaign.retireConvoy(record, "not arrived") -- refunds its survivors at once
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), before)
+  luaunit.assertEquals(#veafCampaignLogistics.deliveries, 1, "the network has not looked yet")
+  restart(self)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), before)
+end
+
 -- ---------------------------------------------------------------------------
 -- Paid spawns (ticket 14)
 -- ---------------------------------------------------------------------------
@@ -2299,6 +2377,45 @@ function TestCampaignWarehouse:test_the_cargo_is_lost_with_the_aircraft()
   veafCampaignLogistics.loadWeapons("Huey")
   veafCampaignLogistics.onAircraftGone({ initiator = { unitName = "Huey" } })
   luaunit.assertNil(veafCampaignLogistics.cargo["Huey"])
+end
+
+-- FIX-CAMPAIGN-RESTART-STOCKS 02: the weapons aboard an aircraft were in no part of the save
+function TestCampaignWarehouse:test_the_weapons_aboard_are_saved_at_the_airfield_they_come_from()
+  memoryFileSystem(self)
+  start()
+  warehouses(self)
+  pilot("Huey", { x = 100 }, { category = Unit.Category.HELICOPTER })
+  veafCampaignLogistics.loadWeapons("Huey")
+  local kobuleti = self.stocks["Kobuleti"]
+  kobuleti["weapons.bombs.Mk_82"] = nil -- the last ones are aboard, and the warehouse lists the weapon no more
+  luaunit.assertTrue(veafCampaign.writeState())
+  luaunit.assertEquals(kobuleti, { ["weapons.missiles.AIM_9"] = 20 }, "the save changes nothing in the warehouse")
+  luaunit.assertEquals(veafCampaignLogistics.cargo["Huey"].total, 14, "nor aboard")
+  start()
+  luaunit.assertEquals(kobuleti, { ["weapons.missiles.AIM_9"] = 30, ["weapons.bombs.Mk_82"] = 4 })
+  luaunit.assertEquals(veafCampaignLogistics.cargo, {})
+end
+
+function TestCampaignWarehouse:test_the_weapons_aboard_do_not_go_to_the_enemy_that_took_their_airfield()
+  start()
+  warehouses(self)
+  veafCampaign.zones["Poti"].entry.airbase = "Poti"
+  pilot("Huey", { x = 100 }, { category = Unit.Category.HELICOPTER })
+  veafCampaignLogistics.loadWeapons("Huey")
+  veafCampaign.zones["Kobuleti"].entry.owner = "red"
+  local zones = veafCampaign.stateTable().zones
+  luaunit.assertEquals(zones["Kobuleti"].warehouse.weapon["weapons.missiles.AIM_9"], 20)
+  luaunit.assertEquals(zones["Poti"].warehouse.weapon, { ["weapons.missiles.AIM_9"] = 10, ["weapons.bombs.Mk_82"] = 4 })
+end
+
+function TestCampaignWarehouse:test_weapons_unloaded_or_lost_do_not_come_back_with_the_save()
+  start()
+  warehouses(self)
+  pilot("Huey", { x = 100 }, { category = Unit.Category.HELICOPTER })
+  veafCampaignLogistics.loadWeapons("Huey")
+  veafCampaignLogistics.onAircraftGone({ initiator = { unitName = "Huey" } })
+  local saved = veafCampaign.stateTable().zones["Kobuleti"].warehouse
+  luaunit.assertEquals(saved.weapon, { ["weapons.missiles.AIM_9"] = 20, ["weapons.bombs.Mk_82"] = 0 })
 end
 
 function TestCampaignWarehouse:test_the_counts_are_restored_at_the_load_an_unlimited_one_left()

@@ -5828,13 +5828,17 @@ function veafCampaign.saveSnapshot()
   }
   for _, zone in ipairs(veafCampaign.zoneList) do
     zone:recordMissiles()
+    local warehouse = zone:readWarehouse()
+    if veafCampaignLogistics and veafCampaignLogistics.warehouseWithCargo then
+      warehouse = veafCampaignLogistics.warehouseWithCargo(zone.name, warehouse)
+    end
     table.insert(snapshot.zones, {
       name = zone.name,
       record = deepCopy({
         owner = zone.entry.owner,
         garrison = zone.entry.garrison,
         capture = zone.entry.capture,
-        warehouse = zone:readWarehouse(),
+        warehouse = warehouse,
         structures = zone.entry.structures,
         structures_side = zone.entry.structures_side,
         depot_down_seconds = zone.entry.depot_down_seconds,
@@ -5848,6 +5852,7 @@ function veafCampaign.saveSnapshot()
       snapshot.convoys,
       deepCopy({
         name = record.name,
+        kind = record.kind,
         side = record.side,
         from = record.from,
         to = record.to,
@@ -6725,6 +6730,18 @@ function veafCampaign.readSave()
   return nil, "unreadable"
 end
 
+--- Whether a saved convoy is one of the supply network's. A save written before the convoys had a `kind` tells it by the
+--- name `sendSupplyConvoy` gives: `<from> - <to> supply`, numbered when that name was taken.
+--- @param record table a convoy of the save
+--- @return boolean
+local function savedSupplyConvoy(record)
+  if record.kind ~= nil then
+    return record.kind == "supply"
+  end
+  local name = tostring(record.name)
+  return string.find(name, " supply$") ~= nil or string.find(name, " supply %d+$") ~= nil
+end
+
 --- Lay a save over the data table: each zone the save knows takes its owner, garrison and capture; a zone
 --- the save does not know keeps its declared state; a saved zone the campaign no longer has is dropped.
 --- A save of another campaign or format, or marked reset, is not used.
@@ -6771,9 +6788,11 @@ function veafCampaign.applySave(state)
   end
   veafCampaign.savedParts = type(state.parts) == "table" and state.parts or {}
   -- a convoy still on the road when the server stopped is not restored: its survivors go back to the
-  -- reserve it was paid from, as between two missions, so a restart does not leak units
+  -- reserve it was paid from, as between two missions, so a restart does not leak units. A supply convoy took nothing
+  -- from the reserve, and the logistics' part of the save pays its delivery back
   for _, record in ipairs(type(state.convoys) == "table" and state.convoys or {}) do
-    local reserve = veafCampaign.reserveOf(record.side)
+    local supply = savedSupplyConvoy(record)
+    local reserve = not supply and veafCampaign.reserveOf(record.side)
     if reserve and type(record.alive) == "table" then
       for _, unitType in ipairs(record.alive) do
         local category = veafCampaign.reserveCategory(unitType)
@@ -6781,7 +6800,7 @@ function veafCampaign.applySave(state)
       end
     end
     -- and their price into the side's resources, bought or not: what survives comes home (ticket 12)
-    if veafCampaign.SIDES[record.side] and type(record.alive) == "table" then
+    if not supply and veafCampaign.SIDES[record.side] and type(record.alive) == "table" then
       veafCampaign.homecoming[record.side] = (veafCampaign.homecoming[record.side] or 0) + veafCampaign.unitsPrice(record.alive)
     end
   end

@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-CAMPAIGN-RESTART-STOCKS](FIX-CAMPAIGN-RESTART-STOCKS/PRD.md) · ✅
+
+A restarted campaign keeps the weapons aboard an aircraft, back in the warehouse they were loaded from, and pays a supply convoy on the road back once instead of twice, without adding its vehicles to the reserve (#1566, #1567). Older saves load as they are. Approved on 2026-12-30.
+
 ### [FIX-SITAC-LIVE-ZONE-STATICS](FIX-SITAC-LIVE-ZONE-STATICS/PRD.md) · ✅
 
 The static targets of the active combat zones show on the live map of a server, and a training zone's targets are known to both sides without a radar; an airfield above the clouds' base no longer gets a negative cloud base (issue 1571). Not checked in game; the missions must be rebuilt (2026-12-30).

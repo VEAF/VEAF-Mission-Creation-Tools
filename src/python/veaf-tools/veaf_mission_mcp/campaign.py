@@ -161,7 +161,10 @@ def campaign_apply(campaign_folder: Path, state_file: Path) -> dict[str, Any]:
 
 
 def campaign_next(
-    campaign_folder: Path, players: int | str | None = None, result: Path | None = None
+    campaign_folder: Path,
+    players: int | str | None = None,
+    result: Path | None = None,
+    refresh_briefing: bool = False,
 ) -> dict[str, Any]:
     """Create, or refresh, the next mission's folder from the campaign state.
 
@@ -171,6 +174,7 @@ def campaign_next(
             `campaign.yaml`'s `players`.
         result: For a campaign of chained missions, the `persistent.result` file of the mission just won,
             fetched from the server: it is recorded and the next sector is built.
+        refresh_briefing: Whether to write the DCS briefing again on a folder that exists, over what it holds.
 
     Returns:
         ``{mission, folder, created, airbases, conditions, economy, briefing_deck, mission_deck,
@@ -179,6 +183,8 @@ def campaign_next(
         deck written next to it (``None`` when `briefing.yaml` has an error) and the mission's own
         briefing (``None`` until the mission is built); and the factual part of its strategic briefing
         in each language. ``economy`` is the enemy's economy computed for a chained mission, ``None`` otherwise.
+        ``stale_briefing`` names the DCS briefing's fields a refresh kept although `briefing.yaml` or the campaign now
+        gives others: ``refresh_briefing`` writes them.
 
     Raises:
         ValueError: The campaign is invalid, not started, has no mission template, or `players` is not a
@@ -190,7 +196,9 @@ def campaign_next(
             expected = parse_players(players)
         except ValueError:
             raise ValueError(t("campaign.issue.bad_players", value=players)) from None
-    issues, report = CampaignWorker(campaign_folder).next(players=expected, result=result)
+    issues, report = CampaignWorker(campaign_folder).next(
+        players=expected, result=result, refresh_briefing=refresh_briefing
+    )
     _refuse(issues)
     assert report is not None
     return {
@@ -202,6 +210,7 @@ def campaign_next(
         "interpreter_commands": report.interpreter_commands,
         "airbases": report.airbases,
         "dropped_channels": report.dropped_channels,
+        "stale_briefing": report.stale_briefing,
         "conditions": (
             {
                 "date": report.conditions.date.isoformat(),

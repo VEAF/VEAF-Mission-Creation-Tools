@@ -6,6 +6,14 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS](FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS/PRD.md) · ✅
+
+A zone's `display_name` shows in the game as in the dossier: F10 map, Campaign menu, messages, and `label` in the `sitac` block, which the website does not read yet; `name` stays the key. A persistent campaign's dossier shows `intent`, `objectives` and `concept`, and `campaign validate` warns about what it does not show (2026-12-30).
+
+### [FIX-CAMPAIGN-NEXT-BRIEFING-REFRESH](FIX-CAMPAIGN-NEXT-BRIEFING-REFRESH/PRD.md) · ✅
+
+`campaign next` warns when the DCS briefing it keeps is no longer what `briefing.yaml` gives, and `--refresh-briefing` writes it again (2026-12-30).
+
 ### [FIX-CAMPAIGN-RESTART-STOCKS](FIX-CAMPAIGN-RESTART-STOCKS/PRD.md) · ✅
 
 A restarted campaign keeps the weapons aboard an aircraft, back in the warehouse they were loaded from, and pays a supply convoy on the road back once instead of twice, without adding its vehicles to the reserve (#1566, #1567). Older saves load as they are. Approved on 2026-12-30.

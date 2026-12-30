@@ -434,6 +434,35 @@ function TestCampaignZoneTitle:test_a_zone_with_a_waypoint_is_named_with_its_num
   luaunit.assertStrContains(veafCampaign.situationText(), "Senaki (WP 7)")
 end
 
+-- FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS 01: the `display_name` of `campaign.yaml`, the name the dossier gives
+function TestCampaignZoneTitle:test_a_zone_with_a_label_is_named_by_it_everywhere_a_player_reads()
+  local data = persistentData()
+  data.objectives = { { kind = "capture", zones = { "Senaki" } } }
+  data.zones[2].waypoint = 7
+  data.zones[2].label = "Senaki refinery"
+  veafCampaign.data = data
+  veafCampaign.initialize()
+  luaunit.assertEquals(veafCampaign.zoneTitle("Senaki"), "Senaki refinery (WP 7)")
+  luaunit.assertEquals(veafCampaign.zoneLabel("Kobuleti"), "Kobuleti")
+  luaunit.assertEquals(veafCampaign.zoneLabel("Nowhere"), "Nowhere")
+  luaunit.assertStrContains(veafCampaign.zones["Senaki"]:mapLabel(), "Senaki refinery (WP 7)")
+  local situation = veafCampaign.situationText()
+  luaunit.assertStrContains(situation, "Senaki refinery (WP 7)")
+  luaunit.assertStrContains(situation, "capture Senaki refinery")
+end
+
+function TestCampaignZoneTitle:test_a_save_loads_under_the_name_after_the_label_changed()
+  self.files["C:\\Saved Games\\DCS\\Missions\\Saves\\Caucasus Front\\persistent.state"] =
+    'return {campaign="Caucasus Front",format_version=1,zones={Senaki={owner="blue"}}}'
+  local data = persistentData()
+  data.zones[2].label = "Another name"
+  veafCampaign.data = data
+  veafCampaign.initialize()
+  luaunit.assertEquals(veafCampaign.loadResult, "loaded")
+  luaunit.assertEquals(veafCampaign.zones["Senaki"].entry.owner, "blue")
+  luaunit.assertEquals(veafCampaign.zoneLabel("Senaki"), "Another name")
+end
+
 -- ---------------------------------------------------------------------------
 -- The save reloaded
 -- ---------------------------------------------------------------------------

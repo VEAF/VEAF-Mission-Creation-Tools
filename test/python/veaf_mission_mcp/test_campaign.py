@@ -13,6 +13,7 @@ from veaf_libs.blank_mission import generate_blank_mission
 from veaf_mission_mcp.actions import register_default_actions
 from veaf_mission_mcp.campaign import campaign_apply, campaign_briefing, campaign_next, campaign_status
 from veaf_mission_mcp.catalog import ActionCatalog
+from veaf_mission_mcp.mission_settings import read_briefing, set_briefing
 
 
 def _campaign_folder(tmp_path: Path) -> Path:
@@ -147,6 +148,19 @@ def test_next_through_the_catalog_takes_tonights_players(tmp_path: Path) -> None
     result = catalog.run_action("campaign_next", {"campaign_folder": str(folder), "players": "5-7"})
     mission_yaml = yaml.safe_load((Path(result["folder"]) / "mission.yaml").read_text(encoding="utf-8"))
     assert mission_yaml["opposition"] == {"level": 7, "follow": "air_to_air", "players_coalition": "BLUE"}
+
+
+def test_next_through_the_catalog_refreshes_a_stale_briefing(tmp_path: Path) -> None:
+    """FIX-CAMPAIGN-NEXT-BRIEFING-REFRESH: an agent reads which fields are stale, and can write them."""
+    catalog = ActionCatalog()
+    register_default_actions(catalog)
+    folder = str(_campaign_folder(tmp_path))
+    created = catalog.run_action("campaign_next", {"campaign_folder": folder})
+    set_briefing(Path(created["folder"]), situation="An old text")
+    assert catalog.run_action("campaign_next", {"campaign_folder": folder})["stale_briefing"] == ["situation"]
+    refreshed = catalog.run_action("campaign_next", {"campaign_folder": folder, "refresh_briefing": True})
+    assert refreshed["stale_briefing"] == []
+    assert read_briefing(Path(created["folder"]))["situation"] != "An old text"
 
 
 def test_next_refuses_a_wrong_count_of_players(tmp_path: Path) -> None:

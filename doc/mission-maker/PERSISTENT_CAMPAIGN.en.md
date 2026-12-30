@@ -108,6 +108,7 @@ With a reserve, it empties as in a multi-mission campaign, and a side with nothi
 
 Then the mission of the `missions\mission-01\mission` folder is built like any mission, and put on the server.
 `campaign next` run again on the same folder updates it without touching the rest of the work done in it.
+The [DCS briefing](#dcs-briefing) is part of that work: `--refresh-briefing` writes it again.
 
 **Slots on every airfield of the campaign.** `campaign next` writes, in the mission's `src\warehouses.yaml`, the players' side's `airports:` list with **every airfield of the campaign**, whatever its side at the start.
 Without that list, the build opens dynamic slots only on the airfields the side holds when the mission is built: an airfield captured in flight had no slot to offer (Minakh, 2026-11-19).
@@ -181,17 +182,20 @@ On a server run by DCSServerBot, the mission also sends these named channels to 
 ### The theatre dossier and the kneeboard {#theatre-dossier}
 
 A persistent campaign has no mission of the day: instead of the [campaign briefing](CAMPAIGN.en.md#briefing-deck) and the [mission briefing](CAMPAIGN.en.md#mission-briefing), `campaign next` and `campaign briefing` write the **theatre dossier** into `missions\mission-01\`, `<operation>_dossier-de-theatre.pptx`, with its two maps (`carte-du-reseau.png`, `carte-des-defenses.png`).
-It is a dated picture of the situation ("État au 17/11/2026"), not an operation order: no objectives, no ATO, no weather.
+It is a dated picture of the situation ("État au 17/11/2026"), not an operation order: no objectives of the day, no ATO, no weather.
 The same dossier is also written as a PDF beside it, `<operation>_dossier-de-theatre.pdf`, readable without PowerPoint ([as every briefing is](CAMPAIGN.en.md#briefing-deck)).
 
 | Page | What it says |
 |---|---|
 | Cover | the operation, the theatre, the date of the picture |
-| Strategic situation | `briefing.yaml`: political, economic, enemy course of action |
+| Strategic situation | `briefing.yaml`: `mission` and `situation` (political, economic, enemy course of action, friendly forces) |
+| Commander's intent | `intent:` from `briefing.yaml`, when written |
+| Campaign objectives | `objectives:` from `briefing.yaml` (political, military, economic), when written |
 | Network map | each zone in its side's colour, a symbol per kind (square airfield, circle outpost, triangle factory, diamond depot), its [waypoint](#waypoints) number, the connections, the territory tinted by side and the front with its short hatches on each side, as on the F10 map |
 | The enemy network | which factory feeds which zones, what each depot speeds up, the zones already cut off, and the **critical nodes**: the enemy zones whose capture cuts other zones off from their factory |
 | Known air defences | the [long- and medium-range SAMs](#long-range-sams) with their reach drawn as a circle, and what intelligence knows of them ("probable" until a reconnaissance confirms it); ours too |
 | Axes of effort | `axes:` from `briefing.yaml`, given as indicative: the situation moves, adapt |
+| Concept of operations | `concept:` from `briefing.yaml`, when written: the phases and the points of attention |
 | Our means | our zones, our airfields, the AWACS and the tankers |
 | Radio plan | the UHF and VHF channels of the [radio plan](#radio-plan), read from `src/presets.yaml` |
 | Player's guide | the F10 Campaign menu, the rule for taking a zone, the [shop](#shop) prices |
@@ -208,6 +212,7 @@ axes:
 ```
 
 A `briefing.yaml` written before `axes:` still works: without that key, the tasks of `missions: 1:` stand in for it.
+The dossier shows neither `subtitle`, nor the tasks of the other missions, nor those of any mission when `axes:` is written: `campaign validate` warns about each text the pilots would not read.
 
 **The kneeboard.** `campaign next` also writes four kinds of pages into the mission's `src/mission/KNEEBOARD/IMAGES`, which the build puts into the `.miz` and every aircraft shows:
 
@@ -220,7 +225,21 @@ No weather page (the server makes the weather) and no objectives.
 These pages are named `NN-briefing-campaign-….jpg`: `campaign next` replaces them at every run and leaves the folder's other pages alone.
 They show the state at the time of `campaign next`, not the server's save: run `campaign next` and the build again to refresh them.
 
+#### The DCS briefing {#dcs-briefing}
+
 **The DCS briefing** comes down to the situation (the operation, the mission statement, the strategic situation), the axes of effort, and a pointer to the kneeboard for the map, the coordinates, the frequencies and the cheat sheet.
+
+`campaign next` writes it when it creates the mission folder, then keeps it: what you typed there is yours.
+After a change to `briefing.yaml` or to the campaign's name, it therefore warns that this briefing is out of date, and names the fields (`sortie`, `situation`, `blue_task`).
+To bring the change into the mission:
+
+```powershell
+.\veaf-tools.exe campaign next C:\Campaigns\Georgia --refresh-briefing
+```
+
+This option writes those fields again and **erases what was typed there by hand**.
+A field `briefing.yaml` no longer gives (the blue tasks, without an axis of effort) keeps its text: clear it in the Mission Editor.
+It is refused while `briefing.yaml` has an error.
 
 ### Long-range SAMs {#long-range-sams}
 
@@ -582,6 +601,7 @@ sitac = {
 ```
 
 - `zones` follows the order of `campaign.yaml`; `kind` is `airfield`, `outpost`, `factory` or `depot`; `lat`/`lon` are the zone's centre, in decimal degrees.
+- `label` is the name to show the players (`display_name` in `campaign.yaml`), absent when the zone has none; `name` stays the key, the one the connections, the convoys and the orders use.
 - `garrison` gives only the **counts** of units alive and in total, never their type: the composition stays hidden until the zone is reconnoitred, and the map is public. A neutral zone has none.
 - `capture` is there only during a capture; `structures`, only for a factory or a depot that has buildings.
 - `started` is the real time (seconds since 1970, UTC) the mission started: a new value means the mission restarted, and the website then clears the controller's contact cards. Without `os`, the mission reads the time from a file's date (see [The state file](CAMPAIGN.en.md#state-file)); absent when the scripting environment has neither `os` nor `io` and `lfs`.

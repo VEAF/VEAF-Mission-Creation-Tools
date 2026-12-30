@@ -108,6 +108,7 @@ Avec une réserve, elle se vide comme en campagne multi-missions, et un camp à 
 
 Puis on construit la mission du dossier `missions\mission-01\mission` comme n'importe quelle mission, et on la met sur le serveur.
 `campaign next` relancé sur le même dossier la met à jour sans toucher au reste du travail fait dedans.
+Le [briefing DCS](#dcs-briefing) en fait partie : il se réécrit avec `--refresh-briefing`.
 
 **Des slots sur chaque aérodrome de la campagne.** `campaign next` écrit, dans le `src\warehouses.yaml` de la mission, la liste `airports:` du camp des joueurs avec **chaque aérodrome de la campagne**, quel que soit son camp au départ.
 Sans cette liste, la construction n'ouvre les slots dynamiques que sur les aérodromes que le camp tient au moment de construire : un aérodrome pris en vol n'avait aucun slot à offrir (Minakh, le 19/11/2026).
@@ -181,17 +182,20 @@ Sur un serveur tenu par DCSServerBot, la mission envoie aussi ces canaux nommés
 ### Le dossier de théâtre et la planchette {#theatre-dossier}
 
 Une campagne persistante n'a pas de mission du jour : à la place du [briefing de campagne](CAMPAIGN.md#briefing-deck) et du [briefing de mission](CAMPAIGN.md#mission-briefing), `campaign next` et `campaign briefing` écrivent dans `missions\mission-01\` le **dossier de théâtre**, `<opération>_dossier-de-theatre.pptx`, avec ses deux cartes (`carte-du-reseau.png`, `carte-des-defenses.png`).
-C'est un état de la situation, daté (« État au 17/11/2026 »), pas un ordre d'opération : ni objectifs, ni ATO, ni météo.
+C'est un état de la situation, daté (« État au 17/11/2026 »), pas un ordre d'opération : ni objectifs du jour, ni ATO, ni météo.
 Le même dossier s'écrit aussi en PDF à côté, `<opération>_dossier-de-theatre.pdf`, lisible sans PowerPoint ([comme chaque briefing](CAMPAIGN.md#briefing-deck)).
 
 | Page | Ce qu'elle dit |
 |---|---|
 | Couverture | l'opération, le théâtre, la date de l'état |
-| Situation stratégique | `briefing.yaml` : politique, économique, mode d'action ennemi |
+| Situation stratégique | `briefing.yaml` : `mission` et `situation` (politique, économique, mode d'action ennemi, forces amies) |
+| Intention du commandement | `intent:` de `briefing.yaml`, s'il est écrit |
+| Objectifs de la campagne | `objectives:` de `briefing.yaml` (politiques, militaires, économiques), s'il est écrit |
 | Carte du réseau | chaque zone dans la couleur de son camp, un symbole par sorte (carré aérodrome, rond avant-poste, triangle usine, losange dépôt), son numéro de [waypoint](#waypoints), les liaisons, le territoire teinté par camp et le front, avec ses petites hachures de chaque côté, comme sur la carte F10 |
 | Le réseau ennemi | quelle usine alimente quelles zones, ce que chaque dépôt accélère, les zones déjà coupées, et les **nœuds critiques** : les zones ennemies dont la prise isole d'autres zones de leur usine |
 | Défenses aériennes connues | les [SAM longue et moyenne portée](#long-range-sams) avec leur portée en cercle, et ce que le renseignement en sait (« probable » tant qu'aucune reconnaissance ne l'a confirmé) ; les nôtres aussi |
 | Axes d'effort | `axes:` de `briefing.yaml`, présentés comme indicatifs : la situation évolue, adaptez-vous |
+| Concept d'opération | `concept:` de `briefing.yaml`, s'il est écrit : les phases et les points de vigilance |
 | Nos moyens | nos zones, nos aérodromes, l'AWACS et les ravitailleurs |
 | Plan radio | les canaux UHF et VHF du [plan radio](#radio-plan), lus dans `src/presets.yaml` |
 | Guide du joueur | le menu F10 Campagne, la règle de prise d'une zone, les prix de la [boutique](#shop) |
@@ -208,6 +212,7 @@ axes:
 ```
 
 Un `briefing.yaml` écrit avant `axes:` reste valable : sans cette clé, les tâches de `missions: 1:` en tiennent lieu.
+Le dossier ne montre ni `subtitle`, ni les tâches des autres missions, ni celles d'aucune mission quand `axes:` est écrit : `campaign validate` avertit de chaque texte que les pilotes ne liraient pas.
 
 **La planchette.** `campaign next` écrit aussi quatre sortes de pages dans `src/mission/KNEEBOARD/IMAGES` de la mission, que le build met dans le `.miz` et que chaque appareil affiche :
 
@@ -220,7 +225,21 @@ Pas de page météo (c'est le serveur qui la fait) ni d'objectifs.
 Ces pages s'appellent `NN-briefing-campaign-….jpg` : `campaign next` les remplace à chaque passage et laisse les autres pages du dossier telles quelles.
 Elles montrent l'état au moment de `campaign next`, pas celui de la sauvegarde du serveur : relancez `campaign next` puis le build pour les rafraîchir.
 
+#### Le briefing DCS {#dcs-briefing}
+
 **Le briefing DCS** se réduit à la situation (l'opération, l'énoncé de mission, la situation stratégique), aux axes d'effort, et à un renvoi vers la planchette pour la carte, les coordonnées, les fréquences et l'aide-mémoire.
+
+`campaign next` l'écrit quand il crée le dossier de mission, puis le garde : ce que vous y avez tapé vous appartient.
+Après un changement de `briefing.yaml` ou du nom de la campagne, il avertit donc que ce briefing n'est plus à jour, et nomme les champs en cause (`sortie`, `situation`, `blue_task`).
+Pour l'amener dans la mission :
+
+```powershell
+.\veaf-tools.exe campaign next C:\Campagnes\Georgie --refresh-briefing
+```
+
+Cette option réécrit ces champs et **efface ce qui y a été tapé à la main**.
+Un champ que `briefing.yaml` ne donne plus (les tâches bleues, sans axe d'effort) garde son texte : effacez-le dans le Mission Editor.
+Elle est refusée tant que `briefing.yaml` a une erreur.
 
 ### Les SAM longue portée {#long-range-sams}
 
@@ -582,6 +601,7 @@ sitac = {
 ```
 
 - `zones` suit l'ordre de `campaign.yaml` ; `kind` vaut `airfield`, `outpost`, `factory` ou `depot` ; `lat`/`lon` sont le centre de la zone, en degrés décimaux.
+- `label` est le nom à montrer aux joueurs (`display_name` de `campaign.yaml`), absent quand la zone n'en a pas ; `name` reste la clé, celle des liaisons, des convois et des ordres.
 - `garrison` ne donne que des **nombres** d'unités vivantes et totales, jamais leur type : la composition reste cachée tant que la zone n'est pas reconnue, et la carte est publique. Une zone neutre n'en a pas.
 - `capture` n'apparaît que pendant une capture ; `structures`, que pour une usine ou un dépôt qui a des bâtiments.
 - `started` est l'heure réelle (secondes depuis 1970, UTC) à laquelle la mission a démarré : une nouvelle valeur veut dire que la mission a redémarré, et le site efface alors les fiches de contact du contrôleur. Sans `os`, la mission lit l'heure dans la date d'un fichier (voir [Le fichier d'état](CAMPAIGN.md#state-file)) ; absent quand l'environnement de script n'a ni `os`, ni `io` et `lfs`.

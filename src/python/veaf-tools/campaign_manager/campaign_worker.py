@@ -20,7 +20,7 @@ from veaf_libs.mission_validator import ERROR, WARNING, ValidationIssue
 from veaf_libs.shipped_defaults import shipped_defaults_dir
 
 from campaign_manager.briefing_deck import DeckReport, campaign_deck
-from campaign_manager.briefing_prose import BriefingProse, load_prose
+from campaign_manager.briefing_prose import BriefingProse, load_prose, unshown_sections
 from campaign_manager.campaign_checks import campaign_warnings
 from campaign_manager.campaign_manager import initial_state, load_campaign, load_state, save_state, validate_state
 from campaign_manager.debriefing import debriefing_text
@@ -274,7 +274,7 @@ class CampaignWorker:
         return issues, view, state, registry, economy
 
     def next(
-        self, players: tuple[int, int] | None = None, result: Path | None = None
+        self, players: tuple[int, int] | None = None, result: Path | None = None, refresh_briefing: bool = False
     ) -> tuple[list[ValidationIssue], NextMissionReport | None]:
         """Create, or refresh, the next mission's folder: ``missions/mission-NN/mission``.
 
@@ -282,6 +282,8 @@ class CampaignWorker:
             players: How many players are expected tonight, beating `campaign.yaml`'s `players`.
             result: The result file of the mission just won, for a campaign of chained missions: it is recorded in the
                 registry and the next sector is built. Without it the mission being played is built again.
+            refresh_briefing: Whether to write the DCS briefing again on a folder that exists, over what it holds.
+                Refused while `briefing.yaml` has an error.
 
         Returns:
             Every issue found, and the report — ``None`` when any issue is an error.
@@ -313,7 +315,10 @@ class CampaignWorker:
         folder = self.mission_folder(state.mission + 1) / MISSION_SUBFOLDER
         # the tasks name the zones the waypoints go to; a defect in briefing.yaml is the deck's to report
         prose, prose_issues = load_prose(self.folder, campaign.missions, state.mission + 1)
-        usable = prose is not None and not any(i.level == ERROR for i in prose_issues)
+        broken = any(i.level == ERROR for i in prose_issues)
+        if refresh_briefing and broken:
+            return issues + prose_issues, None
+        usable = prose is not None and not broken
         page = prose.missions.get(state.mission + 1) if prose and usable else None
         try:
             report = prepare_next_mission(
@@ -325,9 +330,13 @@ class CampaignWorker:
                 page=page,
                 # a persistent campaign written with `axes:` has no page, and still its operation and axes
                 prose=prose if page or (campaign.mode == "persistent" and usable) else None,
+                refresh_briefing=refresh_briefing,
             )
         except FileNotFoundError as error:
             return [*issues, ValidationIssue(ERROR, str(error))], None
+        if report.stale_briefing and not broken:
+            fields = ", ".join(report.stale_briefing)
+            issues = [*issues, ValidationIssue(WARNING, t("campaign.issue.stale_briefing", fields=fields))]
         # the deck comes with the folder; neither a defect in briefing.yaml nor a failure to draw it
         # stops the mission, which is what the squadron flies
         try:
@@ -405,6 +414,7 @@ class CampaignWorker:
         if any(issue.level == ERROR for issue in issues):
             return issues, None
         if campaign.mode == "persistent":
+            issues = issues + unshown_sections(prose)
             mission_folder = self.mission_folder(state.mission + 1) / MISSION_SUBFOLDER
             dossier = theatre_dossier(
                 campaign,
@@ -474,4 +484,7 @@ class CampaignWorker:
                 return issues + state_issues
             issues = issues + validate_state(campaign, state)
             coming = state.mission + 1
-        return issues + load_prose(self.folder, campaign.missions, coming)[1]
+        prose, prose_issues = load_prose(self.folder, campaign.missions, coming)
+        if campaign.mode == "persistent":
+            prose_issues = prose_issues + unshown_sections(prose)
+        return issues + prose_issues

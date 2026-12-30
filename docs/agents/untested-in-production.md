@@ -229,6 +229,14 @@ The `[CAMPAIGN …]` lines of `dcs.log` are written only when the campaign's deb
   The menu is built once at the start and never changes. Look: `veafTransportMission.buildRadioMenu`, `isRunning`. Lot FIX-REVIEW-ISSUES-2026-12-28 ticket 01. Needs: mission 6.45.0.
 - **`-cas` or `_cas` targets are on the wrong side**, or `dcs.log` says « is not on side … the side wins ».
   A written `side` wins over a country of the other side. Look: `veaf.countryOnSide`. Same lot, ticket 06. Needs: mission 6.45.0.
+- **A QRA scrambles where it never did, or on the wrong side.**
+  With no `enemy_coalitions`, it now takes the other side as its enemy. Look: `VeafQRACore:start`. Lot FIX-DOC-REVIEW-CODE-DEFECTS ticket 02. Needs: mission 6.45.0.
+- **`/weather fog` is refused, or `/carrier` answers that no carrier matches.**
+  The fog needs level 10 for the whole group (`/secu elevate`). Look: `veafWeather._mayChangeFog`, `findCarrier` in `veafCarrierOperations.lua`. Same lot, tickets 03 and 13. Needs: mission 6.45.0.
+- **An aircraft moved with `_move group` climbs, dives or stalls.**
+  Without `alt` it keeps its altitude; the speed is in m/s, 20 by default, too slow for an airplane. Look: `veafMove.moveGroup`. Same lot, ticket 01. Needs: mission 6.45.0.
+- **`_spawn unit, …, immortal` still takes damage, or a carrier's heading is a few degrees off.**
+  Look: `SetImmortal` in `veafSpawn.spawnUnit`; `veaf.getNorthCorrection`. Same lot, tickets 07 and 09. Needs: mission 6.45.0.
 - **A sanctuary does not react to a shot.**
   A weapon whose target has no `isExist` is ignored. Look: `dcs.log` « weapon target with no isExist method »: category 5 is scenery and harmless; 1 or 3 means real targets are skipped, and the guard must change. R50. Lot FIX-SANCTUARY-WEAPON-TARGET-NO-ISEXIST (VMCT 1139). Needs: mission 6.30.0.
 - **A QRA scrambles with the opposition at 0 aircraft, or never comes back.**

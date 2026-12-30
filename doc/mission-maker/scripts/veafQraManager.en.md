@@ -61,7 +61,7 @@ modules:
     definitions:
       - name: "QRA-North"                 # REQUIRED — identifier and radio prefix
         coalition: RED                    # REQUIRED — RED | BLUE
-        enemy_coalitions: [BLUE]          # REQUIRED in practice — without it, nothing triggers the QRA
+        enemy_coalitions: [BLUE]          # default: the other side
         trigger_zone: "ZONE-QRA-NORTH"   # DCS trigger zone defining the airspace
         # zone_radius: 30000             # radius in metres, for a zone following a unit (follow_unit)
         # simple_groups: ["MiG-29 QRA Flight"]  # OR a plain list, always scrambled — never with
@@ -98,7 +98,7 @@ modules:
 |-------|------|---------|----------|-------------|
 | `name` | string | — | Yes | Internal identifier and radio prefix |
 | `coalition` | string | — | Yes | Defending coalition: `RED` or `BLUE` |
-| `enemy_coalitions` | string[] | `[]` | **Yes in practice** | Coalitions whose players trigger a scramble. There is no default: without this key, the QRA sees no enemy, never takes off and sends no message |
+| `enemy_coalitions` | string[] | the other side | No | Coalitions whose players trigger a scramble. Without this key: the other side (`BLUE` for a `RED` QRA, and the reverse) |
 | `trigger_zone` | string | — | No | DCS trigger zone name |
 | `zone_radius` | integer | — | No | Zone radius in metres, for a zone following a unit (`follow_unit`) with no trigger zone. With a `trigger_zone`, the trigger zone's own radius counts; with neither, the zone has no centre and the QRA does nothing |
 | `simple_groups` | string[] | `[]` | No | DCS group names to always scramble, or VEAF commands (`[0,0]_spawn unit, name shilka, country russia`, `-sa6`): an entry starting with `[` or `-` is a command, and `validate` does not look for it in the mission. **Never with** `groups_by_enemy_count`: beside it, these groups never take off (a level-1 rule replaces them, a lowest level above 1 keeps level 1 from firing), and `validate` says so |
@@ -240,7 +240,7 @@ Use one of the following to define the protected airspace:
 | Method | Description |
 |--------|-------------|
 | `:addGroup(name)` | Add a DCS group name to scramble (call multiple times for multiple groups) |
-| `:addRandomGroup(groups, number, bias)` | **Does not work today**: the draw is stored inside tier 1 instead of replacing it, and nothing is drawn. To pick `number` groups from a list, write `:setRandomGroupsToDeployByEnemyQuantity(1, groups, number, bias)` |
+| `:addRandomGroup(groups, number, bias)` | Draw `number` groups from a list, without replacement, beside those added by `:addGroup` |
 | `:setGroupsToDeployByEnemyQuantity(n, groups)` | Scale response: deploy **every** group of `groups` when at least `n` enemies are in zone (the biggest tier reached wins) |
 | `:setRandomGroupsToDeployByEnemyQuantity(n, groups, number, bias)` | The same, drawing `number` groups without replacement |
 
@@ -249,7 +249,7 @@ Use one of the following to define the protected airspace:
 | Method | Description |
 |--------|-------------|
 | `:setCoalition(side)` | Coalition that owns this QRA (e.g. `coalition.side.RED`) |
-| `:addEnnemyCoalition(side)` | Add an enemy coalition. **Required in practice**: there is no default, and a QRA with no enemy coalition never takes off |
+| `:addEnnemyCoalition(side)` | Add an enemy coalition. Without one, `:start()` takes the other side |
 
 ### Behavior
 

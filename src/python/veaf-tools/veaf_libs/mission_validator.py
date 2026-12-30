@@ -105,6 +105,9 @@ def validate_mission_folder(folder: Path) -> list[ValidationIssue]:
     # 2d'. a cap_missions key the generator does not read
     issues += _check_cap_mission_keys(yaml_data)
 
+    # 2d''. a custom shortcut whose name lacks the dash the player types
+    issues += _check_shortcut_dashes(yaml_data)
+
     # 2e. the opposition level the build would refuse (FEAT-OPPOSITION-SCALES-WITH-PLAYERS)
     issues += _check_opposition(yaml_data)
 
@@ -235,6 +238,26 @@ def _check_qra_simple_groups_beside_levels(yaml_data: dict) -> list[ValidationIs
                 )
             )
     return issues
+
+
+def _check_shortcut_dashes(yaml_data: dict) -> list[ValidationIssue]:
+    """Warn on a custom shortcut whose name does not start with ``-``: no marker ever triggers it.
+
+    Args:
+        yaml_data: The parsed ``mission.yaml``.
+
+    Returns:
+        One warning per such shortcut.
+    """
+    config = (yaml_data.get("modules") or {}).get("SHORTCUTS")
+    if not isinstance(config, dict):
+        return []
+    names = [s.get("name") for s in config.get("shortcuts") or [] if isinstance(s, dict)]
+    return [
+        ValidationIssue(WARNING, t("validate.shortcut_without_dash", name=name))
+        for name in names
+        if isinstance(name, str) and not name.startswith("-")
+    ]
 
 
 def _check_opposition(yaml_data: dict) -> list[ValidationIssue]:

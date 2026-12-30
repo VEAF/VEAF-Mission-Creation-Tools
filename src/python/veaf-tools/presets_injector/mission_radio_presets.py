@@ -1,6 +1,6 @@
 """The mission's named radio channels, for DCSServerBot and the VEAF website's live radio.
 
-The build reads the mission's radio plan (``src/presets.yaml``: the ``channel_lists`` each coalition
+The build reads the mission's radio plan (the file of the ``presets`` step, ``src/presets.yaml`` by default: the ``channel_lists`` each coalition
 projects onto its aircraft, resolved against ``channels_collection``) and writes the channels it uses
 into ``veaf-config.lua``, as ``veafRadioPresets.Plan``. At run time ``veafRadioPresets`` sends that
 list to DCSServerBot (``radioPresets``), which serves it to the website: each member picks "Magic" or
@@ -189,17 +189,22 @@ def radio_presets(presets: object) -> list[dict[str, Any]]:
     return result
 
 
-def mission_radio_presets(folder: Path) -> list[dict[str, Any]]:
+def mission_radio_presets(folder: Path, step: object = None) -> list[dict[str, Any]]:
     """The named channels of a mission folder's radio plan, for ``veaf-config.lua``.
 
     Args:
         folder: The mission folder.
+        step: The mission's ``pipeline.presets``: the channels come from the file whose presets the aircraft
+            get, and there are none when the step is off.
 
     Returns:
-        See :func:`radio_presets`; empty without ``src/presets.yaml`` and when it does not parse (the
+        See :func:`radio_presets`; empty without the presets file and when it does not parse (the
         presets step reports it, in its own words).
     """
-    path = folder / "src" / "presets.yaml"
+    if step is False or (isinstance(step, dict) and step.get("enabled") is False):
+        return []
+    file = step.get("file") if isinstance(step, dict) else None
+    path = folder / (file or "src/presets.yaml")
     if not path.is_file():
         return []
     try:

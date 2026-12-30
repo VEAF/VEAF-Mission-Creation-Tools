@@ -67,6 +67,25 @@ class TestCompleteDefaultsFiltering(unittest.TestCase):
         self.assertTrue((tmpdir / "src" / "spawnables.yaml").exists())
         shutil.rmtree(tmpdir)
 
+    def test_a_missing_aircraft_catalogue_is_created_empty(self) -> None:
+        """A full copy froze the catalogue of the day (FIX-DOC-REVIEW-CODE-DEFECTS ticket 04)."""
+        from aircrafts_injector.catalogue import empty_catalogue_yaml
+
+        names = ["spawnables.yaml", "dynamic-slot-templates.yaml"]
+        tmpdir, _ = self._run({}, names)
+        for name in names:
+            self.assertEqual((tmpdir / "src" / name).read_text(encoding="utf-8"), empty_catalogue_yaml(name))
+        shutil.rmtree(tmpdir)
+
+    def test_a_catalogue_the_steps_cannot_fall_back_to_is_copied(self) -> None:
+        """With another scripts path, the fallback reads elsewhere: an empty file would lose the aircraft."""
+        from unittest.mock import patch
+
+        with patch("mission_builder.mission_builder_worker.shipped_default_file", return_value=None):
+            tmpdir, _ = self._run({}, ["spawnables.yaml"])
+        self.assertEqual((tmpdir / "src" / "spawnables.yaml").read_text(encoding="utf-8"), "# spawnables.yaml default")
+        shutil.rmtree(tmpdir)
+
     def test_file_not_copied_when_pipeline_step_disabled(self) -> None:
         """spawnables.yaml is NOT copied when its pipeline step is disabled."""
         tmpdir, _ = self._run(

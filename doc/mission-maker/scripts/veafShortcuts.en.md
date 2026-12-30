@@ -51,7 +51,7 @@ modules:
 | `enabled` | boolean | `true` | No | Enable or disable the module |
 | `logLevel` | string | *(global)* | No | Per-module log level override |
 | `shortcuts` | object[] | `[]` | No | Additional custom aliases |
-| `shortcuts[].name` | string | — | Yes | Alias name, **dash included** (`-redsmoke`): the exact text the player types in a marker. A name written without the dash is never recognised |
+| `shortcuts[].name` | string | — | Yes | Alias name, **dash included** (`-redsmoke`): the exact text the player types in a marker. A name written without the dash is never recognised, and `mission validate` reports it |
 | `shortcuts[].description` | string | — | No | Description of the alias, carried into the exported alias list (`AliasesList.json`) |
 | `shortcuts[].command` | string | — | Yes | Full VEAF command to execute, as it would be typed in a marker (e.g. `_spawn smoke, color red`) |
 | `shortcuts[].bypass_security` | boolean | `false` | No | If true, this alias ignores the security system |

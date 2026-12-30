@@ -2161,6 +2161,25 @@ end
 -- remote interface
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
+--- May this pilot change the fog from the chat? The same level as the radio menu's « + » entries, and the same
+--- group rule (the lowest pilot of the group, `/secu elevate` included); a pilot in no unit is judged on their own
+--- level. A refusal is told to the pilot.
+--- @param pilot table the remote user, with their `level`
+--- @param unitName string|nil the unit the pilot sits in
+--- @return boolean
+function veafWeather._mayChangeFog(pilot, unitName)
+  if veafSecurity.isSecurityDisabled() then
+    return true
+  end
+  local groupId = veafSecurity.getGroupIdForUnit(unitName)
+  local level = groupId and veafSecurity.getEffectiveGroupLevel(groupId) or tonumber(pilot.level) or 0
+  if level >= veafSecurity.LEVEL_SENIOR_PILOT then
+    return true
+  end
+  veafRemote.answerPilot(unitName, veaf.t("weather.fog_level_required", veafSecurity.LEVEL_SENIOR_PILOT, math.max(level, 0)))
+  return false
+end
+
 -- execute command from the remote interface
 function veafWeather.executeCommandFromRemote(parameters)
   veaf.loggers.get(veafWeather.Id):debug(string.format("veafWeather.executeCommandFromRemote()"))
@@ -2202,6 +2221,9 @@ function veafWeather.executeCommandFromRemote(parameters)
         -- constant that is not a fog object would otherwise turn this command into a Lua error.
         local fogObject = veafWeather[uName]
         if type(fogObject) == "table" and fogObject.enable then
+          if not veafWeather._mayChangeFog(_pilot, _unitName) then
+            return false
+          end
           veaf.loggers.get(veafWeather.Id):debug(string.format("[%s] is requesting fog [%s]", veaf.p(_pilotName), veaf.p(uName)))
           veafWeather.setAndActivateFog(fogObject)
           return true
@@ -2252,7 +2274,8 @@ function veafWeather.getShipCourse(veafAirbaseShip)
     return nil
   end
   local okHeading, heading = pcall(function()
-    return veaf.round(math.deg(veaf.getHeading(dcsUnit, true)), 0)
+    -- against true north, as the message says: `getHeading(unit, true)` is the grid heading
+    return veaf.round(math.deg(veaf.getHeading(dcsUnit)), 0) % 360
   end)
   if not okHeading or not heading then
     return nil

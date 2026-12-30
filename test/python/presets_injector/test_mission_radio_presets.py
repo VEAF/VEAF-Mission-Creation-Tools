@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import pytest
 import yaml
 from presets_injector.mission_radio_presets import mission_radio_presets, radio_presets
 
@@ -151,3 +152,26 @@ def test_mission_folder(tmp_path):
 
     # THEN
     assert mission_radio_presets(tmp_path) == radio_presets(_PRESETS)
+
+
+@pytest.mark.parametrize("step", [False, {"enabled": False}])
+def test_no_channel_when_the_presets_step_is_off(tmp_path, step):
+    # GIVEN a radio plan the build does not inject
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "presets.yaml").write_text(yaml.safe_dump(_PRESETS, sort_keys=False), encoding="utf-8")
+
+    # THEN its channels are on no radio, so the website does not list them
+    assert mission_radio_presets(tmp_path, step) == []
+    assert mission_radio_presets(tmp_path, True) == radio_presets(_PRESETS)
+    assert mission_radio_presets(tmp_path, {"kneeboards": False}) == radio_presets(_PRESETS)
+
+
+def test_the_channels_come_from_the_file_of_the_step(tmp_path):
+    # GIVEN two plans, the second one named by `pipeline.presets.file`
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "presets.yaml").write_text("channel_lists: {}", encoding="utf-8")
+    (tmp_path / "other.yaml").write_text(yaml.safe_dump(_PRESETS, sort_keys=False), encoding="utf-8")
+
+    # THEN
+    assert mission_radio_presets(tmp_path, {"file": "other.yaml"}) == radio_presets(_PRESETS)
+    assert mission_radio_presets(tmp_path, {"file": "absent.yaml"}) == []

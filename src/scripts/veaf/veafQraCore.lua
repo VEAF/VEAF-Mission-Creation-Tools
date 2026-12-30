@@ -985,6 +985,11 @@ end
 -- Spawn / despawn methods
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
+--- Is this entry a draw, `{ groups, number, bias }`, rather than a list of groups?
+local function isRandomDraw(entry)
+  return type(entry) == "table" and type(entry[1]) == "table" and type(entry[2]) == "number" and type(entry[3]) == "number"
+end
+
 function VeafQRACore:chooseGroupsToDeploy(nbUnitsInZone)
   veaf.loggers.get(veafQraManager.Id):debug("VeafQRACore[%s]:chooseGroupsToDeploy(%s)", veaf.lp(self.name), veaf.lp(nbUnitsInZone))
   -- compared, not taken in `pairs()` order: that order is the hash's, and tiers set 5, 1, 3 iterate
@@ -998,19 +1003,21 @@ function VeafQRACore:chooseGroupsToDeploy(nbUnitsInZone)
     end
   end
   if groupsToDeploy then
-    -- process a random group definition
-    local groupsToChooseFrom = groupsToDeploy[1]
-    local numberOfGroups = groupsToDeploy[2]
-    local bias = groupsToDeploy[3]
-    if
-      groupsToChooseFrom
-      and type(groupsToChooseFrom) == "table"
-      and numberOfGroups
-      and type(numberOfGroups) == "number"
-      and bias
-      and type(bias) == "number"
-    then
-      groupsToDeploy = veafReactiveZone.pickDistinctGroups(groupsToChooseFrom, numberOfGroups, bias)
+    if isRandomDraw(groupsToDeploy) then
+      groupsToDeploy = veafReactiveZone.pickDistinctGroups(groupsToDeploy[1], groupsToDeploy[2], groupsToDeploy[3])
+    elseif type(groupsToDeploy) == "table" then
+      -- `addRandomGroup` puts its draw among the tier's groups
+      local drawn = {}
+      for _, entry in pairs(groupsToDeploy) do
+        if isRandomDraw(entry) then
+          for _, group in ipairs(veafReactiveZone.pickDistinctGroups(entry[1], entry[2], entry[3])) do
+            table.insert(drawn, group)
+          end
+        else
+          table.insert(drawn, entry)
+        end
+      end
+      groupsToDeploy = drawn
     end
   end
   return groupsToDeploy
@@ -1073,6 +1080,10 @@ end
 
 function VeafQRACore:start()
   veaf.loggers.get(veafQraManager.Id):debug("VeafQRACore[%s]:start()", veaf.lp(self.name))
+  -- no enemy named: the other side. With none, the QRA saw nobody and never took off, without a word
+  if next(self.enemyCoalitions) == nil and (self.coalition == coalition.side.RED or self.coalition == coalition.side.BLUE) then
+    self:addEnnemyCoalition(veaf.getOppositeCoalition(self.coalition))
+  end
   self.scheduled_state = nil --make sure you reset the scheduled state if you are within the bounds of this method
   self:rearm()
   self:check()

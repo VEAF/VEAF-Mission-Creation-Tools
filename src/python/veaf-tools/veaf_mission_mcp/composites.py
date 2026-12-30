@@ -337,7 +337,8 @@ def create_qra(
         country_id: DCS numeric country id for the interceptors.
         country_name: DCS country name for the interceptors.
         category: Kept for compatibility and ignored: the category comes from the aircraft type.
-        enemy_coalitions: Optional coalitions whose entry scrambles the QRA (upper-cased).
+        enemy_coalitions: Optional coalitions whose entry scrambles the QRA (upper-cased); the other side when
+            omitted.
         qra: Optional extra `definitions[]` keys (e.g. `delay_before_activating`).
 
     Returns:

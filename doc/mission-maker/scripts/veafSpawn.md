@@ -39,7 +39,7 @@ veafSpawn.initialize()
 | `veafSpawn.SpawnKeyphrase` | `"_spawn"` | Préfixe du marqueur déclencheur de spawn |
 | `veafSpawn.DestroyKeyphrase` | `"_destroy"` | Préfixe de la commande de destruction |
 | `veafSpawn.TeleportKeyphrase` | `"_teleport"` | Préfixe de la commande de téléportation |
-| `veafSpawn.IlluminationFlareAglAltitude` | `1000` | Déclarée mais non lue : l'altitude par défaut des fusées (1000 m au-dessus du sol) est écrite en dur dans la commande `flare` |
+| `veafSpawn.IlluminationFlareAglAltitude` | `1000` | Altitude par défaut des fusées éclairantes, en mètres au-dessus du sol |
 | `veafSpawn.ShellingInterval` | `5` | Secondes entre les tirs |
 | `veafSpawn.AFAC.maximumAmount` | `8` | Nombre maximum d'AFAC simultanés par coalition |
 | `veafSpawn.HideRadioMenu` | `false` | Masquer le sous-menu Spawn dans le F10 |
@@ -67,7 +67,10 @@ Un **avion** ne peut pas être créé ainsi (la commande le refuse) : passez par
 - `side` — coalition
 - `country` — pays ; un `side` écrit l'emporte sur un pays de l'autre camp, celui d'un alias par exemple
 
-`skill`, `spacing` et `immortal` sont acceptés par le marqueur mais ignorés par `_spawn unit`.
+- `skill` — niveau de l'IA : `average`, `good`, `high`, `excellent` ou `random` (défaut)
+- `immortal` — l'unité ne prend aucun dégât
+
+Ces deux options ne font rien sur un static. `spacing` ne fait rien sur une unité seule : la commande le dit.
 
 ### Faire apparaître un groupe prédéfini
 
@@ -357,9 +360,10 @@ _destroy, unitname Tank-1
 |--------|--------|-------------|
 | `unitname` | — | détruit l'unité, le static ou le groupe qui porte ce nom, et rien d'autre |
 | `name` | — | synonyme de `unitname` ; si les deux sont écrits, `unitname` l'emporte |
-| `radius` | 0 | sans nom : détruit toutes les unités et tous les statics dans ce rayon autour du marqueur, en mètres. Donnez-le toujours : sans lui, le cercle est nul (l'alias `-destroy` passe `radius 100`) |
+| `radius` | — | sans nom : détruit toutes les unités et tous les statics dans ce rayon autour du marqueur, en mètres (l'alias `-destroy` passe `radius 100`) |
 
 Sans `unitname` ni `name`, la commande vide le cercle : vérifiez le nom avant de valider le marqueur.
+Sans nom ni `radius`, elle ne détruit rien et le dit.
 
 ### Chaque pilote retire ses propres spawns {#own-spawns}
 

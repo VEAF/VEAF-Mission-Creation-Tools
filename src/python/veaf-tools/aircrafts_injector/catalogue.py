@@ -349,6 +349,16 @@ def merge_missing(
     return merged, added
 
 
+#: The two aircraft catalogues, laid down empty rather than copied in full, by `prepare` and by the build.
+#:
+#: Copying them is what froze a mission folder: 637 KB of duplicate on the day the folder was
+#: created, read by every later build and refreshed by nothing (FEAT-DEFAULTS-CATALOGUE-FLOW).
+#: Since the build falls back to the shipped catalogue whenever the mission's file holds no group,
+#: the copy buys nothing at all — and the skeleton's header comment says so, so nobody reads the
+#: empty file as a way to switch the step off.
+SKELETON_CATALOGUES: frozenset[str] = frozenset({SPAWNABLES_FILENAME, DYNAMIC_TEMPLATES_FILENAME})
+
+
 def empty_catalogue_yaml(filename: str) -> str:
     """The skeleton ``prepare`` lays down in place of a full copy of the shipped catalogue.
 

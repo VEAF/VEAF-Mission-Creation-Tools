@@ -544,7 +544,8 @@ end
 --- game on 2026-08-28, the search exhausted 0 times out of 4, dense woods included.
 ---
 --- `ignoredNamePrefix`, optional, is handed to `isSpotOccupied`: what the group may stand beside.
-function veafGrass.findClearBearing(baseAngle, positionsFor, own, ignoredNamePrefix)
+--- `ignoreTrees`, optional, leaves `Disposition` out: only units, statics, aprons and buildings count.
+function veafGrass.findClearBearing(baseAngle, positionsFor, own, ignoredNamePrefix, ignoreTrees)
   -- Read once, here: a full turn tries 24 bearings at each distance, and each bearing tests every
   -- position the group would occupy, so asking DCS for its airbase list inside the probe would mean
   -- thousands of calls per FARP.
@@ -578,7 +579,10 @@ function veafGrass.findClearBearing(baseAngle, positionsFor, own, ignoredNamePre
   -- trees and the occupancy probe finds it free, it returns `baseAngle, 1` without asking for a cloud.
   -- Tier 2's intent below — the original bearing first, so the group stays where it was aimed — was
   -- unreachable while this tier returned a candidate whenever the cloud answered at all.
-  local cloudAngle, cloudScale = bearingFromSceneryCloud(baseAngle, positionsFor, own, allClear)
+  local cloudAngle, cloudScale
+  if not ignoreTrees then
+    cloudAngle, cloudScale = bearingFromSceneryCloud(baseAngle, positionsFor, own, allClear)
+  end
   if cloudAngle then
     return cloudAngle, cloudScale, true
   end
@@ -593,7 +597,7 @@ function veafGrass.findClearBearing(baseAngle, positionsFor, own, ignoredNamePre
     if not allClear(angle, scale) then
       return false
     end
-    if veaf.doNotAvoidScenery or not own or not Disposition or not Disposition.getSimpleZones then
+    if ignoreTrees or veaf.doNotAvoidScenery or not own or not Disposition or not Disposition.getSimpleZones then
       return true
     end
     return isClearOfScenery(positionsFor(angle, scale) or {})
@@ -1724,11 +1728,12 @@ end
 -- having taken the only clear bearing — so a `-farp` that was accepted never falls back to the
 -- requested bearing in silence.
 -- @param farp table the FARP, mission-table shape, heading in radians
+-- @param ignoreTrees boolean|nil true to search on units, statics, aprons and buildings alone (#1557)
 -- @return boolean true when the search found a bearing for the escort, table|nil `{ angle, scale }`
 ------------------------------------------------------------------------------
-function veafGrass.canPlaceFarpEscort(farp)
+function veafGrass.canPlaceFarpEscort(farp, ignoreTrees)
   local _, escortPositionsAt = veafGrass.farpEscortLayout(farp)
-  local angle, scale, found = veafGrass.findClearBearing(math.deg(farp.heading or 0), escortPositionsAt, farp)
+  local angle, scale, found = veafGrass.findClearBearing(math.deg(farp.heading or 0), escortPositionsAt, farp, nil, ignoreTrees)
   if not found then
     return false, nil
   end

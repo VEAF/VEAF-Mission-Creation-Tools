@@ -1735,11 +1735,57 @@ function TestVeafSpawnFarpRefusal:test_a_farp_whose_escort_has_nowhere_to_go_is_
   luaunit.assertEquals(messages[1].text, veaf.t("spawn.farp_escort_unplaceable", "FARP-Crowded"))
 end
 
-function TestVeafSpawnFarpRefusal:test_a_silent_refusal_says_nothing_to_the_players()
+--- #1557: a FARP laid by a trigger is silent, so nobody reads a refusal: it is built all the same.
+function TestVeafSpawnFarpRefusal:test_a_scripted_farp_whose_escort_has_nowhere_to_go_is_built_anyway()
   self:_occupied(true)
   local result = veafSpawn.spawnFarp({ x = 0, y = 0, z = 0 }, 0, "FARP-Quiet", "usa", "invisible", 2, 0, 10, true, false, true)
+  luaunit.assertEquals(result, "FARP-Quiet")
+  luaunit.assertTrue(#self.statics >= 1, "the platform must be created")
+  luaunit.assertEquals(#dcs_mocks.messagesContaining("FARP-Quiet"), 0, "a script never spams the players")
+end
+
+--- The scenery probe can say "no room" on open grass (disposition-small-query-blocks-open-grass). A
+--- scripted FARP then takes the bearing that no unit, static or building occupies.
+function TestVeafSpawnFarpRefusal:_escortPlacementWithBlindSceneryProbe(silent)
+  local savedDisposition, savedBuild, savedGetByName = Disposition, veafGrass.buildFarpUnits, StaticObject.getByName
+  -- the platform just added is found by its name, as in DCS
+  StaticObject.getByName = function(name)
+    return { name = name }
+  end
+  Disposition = {
+    getSimpleZones = function()
+      return {}
+    end,
+  }
+  -- everything north of the FARP is taken, the requested heading (0) included
+  veafGrass.isSpotOccupied = function(position)
+    return position.x > 50
+  end
+  local built, placement = false, nil
+  veafGrass.buildFarpUnits = function(_, _, _, _, _, _, _, _, escortPlacement)
+    built, placement = true, escortPlacement
+  end
+  local ok, result = pcall(veafSpawn.spawnFarp, { x = 0, y = 0, z = 0 }, 0, "FARP-Grass", "usa", "invisible", 2, 0, 10, silent, false, true)
+  Disposition, veafGrass.buildFarpUnits, StaticObject.getByName = savedDisposition, savedBuild, savedGetByName
+  luaunit.assertTrue(ok, tostring(result))
+  return result, built, placement
+end
+
+function TestVeafSpawnFarpRefusal:test_a_scripted_farp_ignores_the_tree_probe_when_it_refuses_everything()
+  local result, built, placement = self:_escortPlacementWithBlindSceneryProbe(true)
+  luaunit.assertEquals(result, "FARP-Grass")
+  luaunit.assertTrue(built)
+  luaunit.assertNotNil(placement, "a bearing nothing occupies was available")
+  luaunit.assertTrue(math.cos(math.rad(placement.angle)) * 150 <= 50, "the escort must not stand on the occupied side")
+  luaunit.assertEquals(placement.scale, 1)
+end
+
+function TestVeafSpawnFarpRefusal:test_a_marker_farp_is_still_refused_in_the_trees()
+  local result, built = self:_escortPlacementWithBlindSceneryProbe(false)
   luaunit.assertNil(result)
-  luaunit.assertEquals(#dcs_mocks.messagesContaining("FARP-Quiet"), 0)
+  luaunit.assertFalse(built)
+  luaunit.assertEquals(#self.statics, 0)
+  luaunit.assertEquals(#dcs_mocks.messagesContaining("FARP-Grass"), 1)
 end
 
 function TestVeafSpawnFarpRefusal:test_a_farp_on_open_ground_is_not_refused()

@@ -1358,6 +1358,9 @@ end
 function TestVeafSkynetDeactivatedStaysDown:test_a_group_spawned_into_a_deactivated_network_does_not_wake_it()
   veafSkynet.iadsSamUnitsTypes["SA-6 Launcher"] = true
   local net = _netWithIads("blue iads", coalition.side.BLUE)
+  net.iads.addSAMSite = function()
+    return { goLive = function() end }
+  end
   veafSkynet.deactivateNetwork(net)
 
   local calls, restore = _captureSchedule()
@@ -1366,6 +1369,84 @@ function TestVeafSkynetDeactivatedStaysDown:test_a_group_spawned_into_a_deactiva
 
   luaunit.assertTrue(added, "the group must still be attached — that is what `skynet true` asks for")
   luaunit.assertEquals(#calls, 0, "attaching a group woke a deliberately deactivated network")
+end
+
+-- #1556: `addSAMSite` leaves the new site dark and nothing lights it in a network that is off. It must
+-- end in the state `deactivateNetwork` gave the sites that were already there.
+function TestVeafSkynetDeactivatedStaysDown:_stateOfASiteAddedAfter(elementStates, reactivate)
+  veafSkynet.iadsSamUnitsTypes["SA-6 Launcher"] = true
+  local net = _netWithIads("blue iads", coalition.side.BLUE)
+  local site = { calls = {} }
+  for _, method in ipairs({ "goLive", "goDark", "goAutonomous", "resetAutonomousState" }) do
+    site[method] = function(self)
+      table.insert(self.calls, method)
+    end
+  end
+  net.iads.addSAMSite = function()
+    return site
+  end
+  local _, restore = _captureSchedule()
+  veafSkynet.deactivateNetwork(net, elementStates)
+  if reactivate then
+    veafSkynet.activateNetwork(net)
+  end
+  local added = veafSkynet.addGroupToNetwork("blue iads", _makeGroupWithUnits({ "SA-6 Launcher" }), false, false, nil, true)
+  restore()
+  luaunit.assertTrue(added)
+  return site.calls
+end
+
+function TestVeafSkynetDeactivatedStaysDown:test_a_site_added_to_a_deactivated_network_goes_live_by_default()
+  luaunit.assertEquals(self:_stateOfASiteAddedAfter(nil), { "goLive" })
+end
+
+function TestVeafSkynetDeactivatedStaysDown:test_a_site_added_to_a_network_left_dark_stays_dark()
+  luaunit.assertEquals(self:_stateOfASiteAddedAfter(veafSkynet.SkynetElementStates.Dark), { "goDark" })
+end
+
+function TestVeafSkynetDeactivatedStaysDown:test_a_site_added_to_a_network_left_autonomous_goes_autonomous()
+  luaunit.assertEquals(self:_stateOfASiteAddedAfter(veafSkynet.SkynetElementStates.Autonomous), { "resetAutonomousState", "goAutonomous" })
+end
+
+function TestVeafSkynetDeactivatedStaysDown:test_a_site_added_to_a_reactivated_network_is_left_to_skynet()
+  luaunit.assertEquals(self:_stateOfASiteAddedAfter(nil, true), {})
+end
+
+-- `deactivateNetwork` takes the point defences apart. Building them again for one spawn walks every
+-- site, and in `Dcs` mode switches radars on in a network left dark.
+function TestVeafSkynetDeactivatedStaysDown:_pointDefencesBuiltAfterASpawn(deactivated)
+  _netWithIads("blue iads", coalition.side.BLUE, { deactivated = deactivated })
+  local saved = {
+    getByName = Group.getByName,
+    exists = veafSkynet.dcsObjectStillExists,
+    add = veafSkynet.addGroupToNetwork,
+    build = veafSkynet.initializePointDefences,
+  }
+  local built = 0
+  Group.getByName = function()
+    return _makeGroupWithUnits({ "SA-6 Launcher" })
+  end
+  veafSkynet.dcsObjectStillExists = function()
+    return true
+  end
+  veafSkynet.addGroupToNetwork = function()
+    return true
+  end
+  veafSkynet.initializePointDefences = function()
+    built = built + 1
+  end
+  local ok, err = pcall(veafSkynet._integrateSpawn, "SA6", coalition.side.BLUE, false)
+  Group.getByName = saved.getByName
+  veafSkynet.dcsObjectStillExists = saved.exists
+  veafSkynet.addGroupToNetwork = saved.add
+  veafSkynet.initializePointDefences = saved.build
+  luaunit.assertTrue(ok, tostring(err))
+  return built
+end
+
+function TestVeafSkynetDeactivatedStaysDown:test_a_spawn_rebuilds_no_point_defence_in_a_deactivated_network()
+  luaunit.assertEquals(self:_pointDefencesBuiltAfterASpawn(true), 0)
+  luaunit.assertEquals(self:_pointDefencesBuiltAfterASpawn(nil), 1, "a live network still builds them")
 end
 
 -- ---------------------------------------------------------------------------

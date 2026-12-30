@@ -55,12 +55,13 @@ Le décor (tentes, dépôts, escorte) est placé à distance fixe du FARP, dans 
 
 C'est le cas courant plus qu'un cas limite : on pose un FARP statique dans la mission (c'est lui qui autorise l'apparition sur ce FARP une fois la zone prise), puis on lance `-farp` par-dessus. Avant, l'escorte s'installait sur les plateformes, assez près pour qu'un hélicoptère qui atterrit y trouve un camion.
 
-Quatre précisions :
+Cinq précisions :
 
 - **Un FARP dégagé ne bouge pas.** La direction d'origine est essayée en premier, donc une mission qui fonctionne garde exactement son décor.
 - **Les forêts sont évitées aussi**, en plus des unités, des objets statiques et des plateformes. Le module demande d'abord à DCS si l'emplacement prévu est hors des arbres, véhicule par véhicule ; s'il l'est et que rien ne l'occupe, l'escorte reste exactement où elle était prévue. Sinon, il demande à DCS une liste d'emplacements sans arbres et choisit le plus proche. Avant ce correctif, l'escorte était déplacée de quelques dizaines de mètres même en pleine campagne.
 - Le groupe entier est vérifié, pas seulement son premier véhicule : l'escorte occupe une ligne d'une trentaine de mètres, et un emplacement libre dont la queue dépasse bloquerait quand même une plateforme.
 - **Si l'escorte ne trouve de place nulle part, la commande `-farp` est refusée** : rien n'est créé, et le message « FARP … refusé : aucun terrain dégagé pour son escorte » s'affiche. Replacez le marqueur un peu plus loin. C'est ce qui arrive **en forêt dense**, quand aucun relèvement à 150, 225 ou 300 m n'est hors des arbres (mesuré en jeu le 2026-10-03) ; sur terrain dégagé, rien ne bouge. Un FARP **placé dans l'éditeur de mission** n'est jamais refusé : personne n'est là pour lire le message, donc son décor est construit quand même, à sa position d'origine.
+- **Un FARP lancé par un script** (trigger, `veafShortcuts.ExecuteBatchAliasesList`) n'est jamais refusé non plus, pour la même raison. Si aucune place n'est trouvée, le module cherche à nouveau sans tenir compte des arbres, car DCS répond parfois « pas de place » sur un champ dégagé. S'il ne trouve toujours rien, l'escorte est posée dans la direction demandée. Le `dcs.log` garde un avertissement « built anyway ».
 
 > Les marqueurs des `Invisible FARP` sont volontairement collés au centre pour matérialiser le FARP : ils ne se déplacent pas.
 

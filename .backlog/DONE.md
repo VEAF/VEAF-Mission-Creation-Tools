@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-SKYNET-OFF-SPAWN-AND-SCRIPTED-FARP](FIX-SKYNET-OFF-SPAWN-AND-SCRIPTED-FARP/PRD.md) · ✅
+
+A SAM that appears in a Skynet network switched off by a script takes the state its neighbours were left in, instead of staying dark for good (#1556); a FARP a script asks for is built even when no clear ground is found for its escort, instead of being refused with nobody to read it (#1557). Reported by Sharko (2026-12-30).
+
 ### [DOC-REMOTE-AND-COMPARE](DOC-REMOTE-AND-COMPARE/PRD.md) · ✅
 
 A page for `veafRemote` (the chat commands, and how to add one), and a section on comparing two versions of a mission with `mission extract`, which replaces the v5 Lua normalizers: the last two subjects the 2023 documentation issues asked for (2026-12-30).

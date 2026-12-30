@@ -104,18 +104,27 @@ function veafSpawn.spawnFarp(
   }
 
   -- The escort is placed on clear ground, or the FARP is refused with a message (David, 2026-08-27).
-  -- Asked before the platform exists, so a refused FARP leaves nothing behind. Only this command
+  -- Asked before the platform exists, so a refused FARP leaves nothing behind. Only a player's command
   -- refuses: somebody standing at the marker can read the message and move it, whereas the editor's
   -- static FARPs have nobody, so `veafGrass.buildFarpsUnits` never asks and keeps today's fallback.
+  -- A FARP laid by a script (`silent`) has nobody either, so it is built all the same (#1557): on a
+  -- bearing nothing occupies, trees ignored — the tree probe can say « no room » on open grass
+  -- (`disposition-small-query-blocks-open-grass`) — and failing that on the requested bearing.
   -- Measured in game on 2026-08-28, the search exhausted 0 times out of 4, dense woods included: the
   -- refusal is narrow by construction (FIX-PLACEMENT-IGNORES-SCENERY ticket 04).
   local escortPlaceable, escortPlacement = veafGrass.canPlaceFarpEscort(_farpStatic)
   if not escortPlaceable then
-    veaf.loggers.get(veafSpawn.Id):warn("FARP %s refused: no clear ground for its escort", veaf.p(name))
     if not silent then
+      veaf.loggers.get(veafSpawn.Id):warn("FARP %s refused: no clear ground for its escort", veaf.p(name))
       trigger.action.outText(veaf.t("spawn.farp_escort_unplaceable", name), 15)
+      return nil
     end
-    return nil
+    escortPlaceable, escortPlacement = veafGrass.canPlaceFarpEscort(_farpStatic, true)
+    veaf.loggers.get(veafSpawn.Id):warn(
+      "FARP %s: no clear ground for its escort, built anyway since a script asked for it (%s)",
+      veaf.p(name),
+      escortPlaceable and "trees ignored" or "on the requested bearing"
+    )
   end
 
   veaf.addStatic(_farpStatic)

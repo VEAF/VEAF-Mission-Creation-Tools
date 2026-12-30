@@ -1137,7 +1137,7 @@ Les marques, en mode `groups` (par défaut) :
 - **Une zone faite seulement de statiques** (un champ de tir) reçoit un seul cercle, « Zone cibles ».
 - **Chaque navire a son cercle** : les navires d'un groupe naviguent à des kilomètres les uns des autres.
 - **Les cercles proches de même catégorie fusionnent**, pour que les étiquettes ne s'empilent pas.
-- `labels` donné dans la prise l'emporte sur la catégorie.
+- `labels` donné dans la prise l'emporte sur la catégorie, et sur « Zone cibles » : si plusieurs étiquettes nomment les statiques d'une même prise, le cercle les porte toutes.
 
 Le bandeau donne la position de la cible en DDM et en MGRS.
 

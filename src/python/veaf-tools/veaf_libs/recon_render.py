@@ -254,7 +254,7 @@ def marks_of(meta: dict[str, Any], size: tuple[int, int]) -> list[tuple[float, f
     In ``groups`` mode one ring covers each group's projected units, moving vehicles included — their
     positions are read just before the grab (David, 2026-11-17, over FIX-MARTEAU-PLAY-FINDINGS 07) — and
     is labelled by the group's category; a ship gets a ring of its own, the ships of one group sailing
-    kilometres apart; a shot of statics only gets a single ring, the target area; and close rings of the
+    kilometres apart; a shot of statics only gets a single ring, the target area (or its statics' ``labels``); and close rings of the
     same label are merged. In ``units`` mode one ring per unit, labelled by type. What projects outside
     the frame, or behind the camera, is not marked. ``labels`` given in the shot win.
 
@@ -287,7 +287,8 @@ def marks_of(meta: dict[str, Any], size: tuple[int, int]) -> list[tuple[float, f
     if units and all(u.kind == "static" for u in units):
         if not projected:
             return []
-        return [(*_ring([p for _, p in projected], 36), t("recon.category.target_area"))]
+        named = dict.fromkeys(label for u, _ in projected if (label := _label(labels, u.group, "")))
+        return [(*_ring([p for _, p in projected], 36), ", ".join(named) or t("recon.category.target_area"))]
 
     groups: dict[str, list[tuple[LiveUnit, tuple[float, float]]]] = {}
     for index, (unit, point) in enumerate(projected):

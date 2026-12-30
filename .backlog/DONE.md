@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-REVIEW-ISSUES-2026-12-28](FIX-REVIEW-ISSUES-2026-12-28/PRD.md) · ✅
+
+Six defects of the automatic code review (#1561 to #1565, #1572): the transport menu that piled up in French, the CH-47F's FM presets, the labels of a recon shot of statics, the carrier's obstruction message, the SUPPORT module silent on an asset it does not hold, and `_cas` with a `side` and a `country` that disagree. Approved on 2026-12-30.
+
 ### [FIX-CAMPAIGN-RESTART-STOCKS](FIX-CAMPAIGN-RESTART-STOCKS/PRD.md) · ✅
 
 A restarted campaign keeps the weapons aboard an aircraft, back in the warehouse they were loaded from, and pays a supply convoy on the road back once instead of twice, without adding its vehicles to the reserve (#1566, #1567). Older saves load as they are. Approved on 2026-12-30.

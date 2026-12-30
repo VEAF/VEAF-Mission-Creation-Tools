@@ -454,6 +454,8 @@ function veafCasMission.executeCommand(eventPos, eventText, coalition, markId, b
           return
         end
 
+        options.country = veaf.countryOnSide(options.side, options.country)
+
         if not options.side then
           if options.country then
             -- deduct the side from the country (a country in no coalition spawns in the command's own)

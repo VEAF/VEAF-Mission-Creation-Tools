@@ -215,6 +215,10 @@ The `[CAMPAIGN …]` lines of `dcs.log` are written only when the campaign's deb
 - **A red SAM network stays dark or stays lit; the SKYNET menu does not come back.**
   Skynet 3.7.0 changed how a network wakes and how it answers a HARM. Look: R56 items 1 to 5, `veafSkynetIadsHelper.lua`. An upstream fault goes to Flogas. Lot CHORE-BUMP-SKYNET-AND-CTLD 01 (VMCT 1382). Needs: mission 6.42.0.
 - **An AI Fat Cow ignores an order.** Look: `dcs.log` « CTLDFatCowManager: cow ». Same lot, ticket 02.
+- **The TRANSPORT MISSION menu misses an entry, or an entry only answers « Pas de mission de transport »** while one runs.
+  The menu is built once at the start and never changes. Look: `veafTransportMission.buildRadioMenu`, `isRunning`. Lot FIX-REVIEW-ISSUES-2026-12-28 ticket 01. Needs: mission 6.45.0.
+- **`-cas` or `_cas` targets are on the wrong side**, or `dcs.log` says « is not on side … the side wins ».
+  A written `side` wins over a country of the other side. Look: `veaf.countryOnSide`. Same lot, ticket 06. Needs: mission 6.45.0.
 - **A sanctuary does not react to a shot.**
   A weapon whose target has no `isExist` is ignored. Look: `dcs.log` « weapon target with no isExist method »: category 5 is scenery and harmless; 1 or 3 means real targets are skipped, and the guard must change. R50. Lot FIX-SANCTUARY-WEAPON-TARGET-NO-ISEXIST (VMCT 1139). Needs: mission 6.30.0.
 - **A QRA scrambles with the opposition at 0 aircraft, or never comes back.**

@@ -966,6 +966,26 @@ function TestVeafCasSpawnedGroups:test_a_country_gives_the_targets_side_and_coun
   luaunit.assertEquals(asked, { side = coalition.side.RED, country = "RUSSIA" })
 end
 
+--- #1572: DCS takes a group's coalition from its country, so `side red, country usa` spawned blue targets.
+function TestVeafCasSpawnedGroups:test_a_written_side_wins_over_a_country_of_the_other_side()
+  local asked = nil
+  veafCasMission.generateCasMission = function(_, _, _, _, _, _, side, country)
+    asked = { side = side, country = country }
+  end
+  veafCasMission.executeCommand({ x = 0, y = 0, z = 0 }, "_cas, side red, country usa", coalition.side.BLUE, nil, true, {})
+  luaunit.assertEquals(asked.side, coalition.side.RED)
+  luaunit.assertEquals(veaf.getCoalitionForCountry(asked.country, true), coalition.side.RED)
+end
+
+function TestVeafCasSpawnedGroups:test_a_country_of_the_written_side_is_kept()
+  local asked = nil
+  veafCasMission.generateCasMission = function(_, _, _, _, _, _, side, country)
+    asked = { side = side, country = country }
+  end
+  veafCasMission.executeCommand({ x = 0, y = 0, z = 0 }, "_cas, side red, country russia", coalition.side.BLUE, nil, true, {})
+  luaunit.assertEquals(asked, { side = coalition.side.RED, country = "RUSSIA" })
+end
+
 -- FEAT-CAMPAIGN-AIR-DEFENCE-VARIETY 02: the medium-range batteries a zone's `medium_range_sam` draws, by side and era
 TestVeafCasMissionMediumRange = {}
 

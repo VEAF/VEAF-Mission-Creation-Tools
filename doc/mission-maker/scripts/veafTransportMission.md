@@ -65,16 +65,13 @@ _transport, size 3, defense 2, from FARP London
 
 ## Menu radio F10
 
-Le menu **F10 → Autres → VEAF → MISSION DE TRANSPORT** propose toujours :
+Le menu **F10 → Autres → VEAF → MISSION DE TRANSPORT** garde les mêmes entrées toute la mission. Sans mission de transport en cours, chacune (sauf l'aide) répond comment en lancer une.
 
 - **AIDE** — rappel d'utilisation
-
-Une fois une mission générée, il ajoute :
-
 - **Infos sur la zone de largage** — nombre d'unités amies sur la zone de livraison, ainsi que ses coordonnées (Lat/Lon, MGRS, relèvement/distance depuis le bullseye), altitude et vent
 - **Passer l'objectif en cours** — annule la mission en cours et fait le ménage ; réservé aux pilotes `SENIOR_PILOT`
 - **Marquage de la zone de largage** (sous-menu)
-  - **Demander de la fumée sur la zone de largage** — fumigène vert sur la zone de livraison ; la demande suivante est possible 3 minutes plus tard
+  - **Demander de la fumée sur la zone de largage** — fumigène vert sur la zone de livraison ; la demande suivante est possible 3 minutes plus tard, et l'entrée le dit si vous insistez
   - **Demander une fusée éclairante sur la zone de largage** — la demande suivante est possible 2 minutes plus tard
 
 ---

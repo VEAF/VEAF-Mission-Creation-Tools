@@ -32,6 +32,7 @@ Chaque moyen est un groupe posé dans l'éditeur, avec une **orbite** dans sa ro
   `dcs.log` l'écrit aussi, avec sa distance à la menace : `[AWACS Magic] retreat: orbit moved 100 km (Jisr al-Shughur), orbit now 180/81 NM from the bullseye, 100 km from [Jisr al-Shughur]`.
 - **Ses marques le suivent** : sa branche et une étiquette avec son nom et sa fréquence, dessinées sur la carte F10 pour son seul camp, effacées et redessinées à chaque déplacement, si bien que la carte et l'annonce disent toujours la même chose.
 - **Un moyen réapparu** (menu des assets, boutique de la campagne) revient sur son orbite de l'éditeur : il est réévalué depuis là.
+- **Un moyen qui n'est pas tenu est nommé dans `dcs.log`**, une fois par raison : `[AWACS Magic] is not held:` suivi de la cause, un nom de groupe inconnu ou une route sans tâche **Orbit**. Un moyen abattu y paraît aussi.
 
 ## Les menaces {#threats}
 

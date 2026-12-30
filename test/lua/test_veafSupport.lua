@@ -118,6 +118,12 @@ function TestVeafSupport:setUp()
   veafSupport.configure({ assets = { "AWACS Magic" } })
   veafSupport.threatSource, veafSupport.frontLimit, veafSupport.tell = nil, nil, nil
   veafSupport.state = {}
+  veafSupport.complaints = {}
+  self.warned = {}
+  self.saved.warn = veaf.loggers.get(veafSupport.Id).warn
+  veaf.loggers.get(veafSupport.Id).warn = function(_, text, ...)
+    table.insert(this.warned, string.format(text, ...))
+  end
 end
 
 function TestVeafSupport:tearDown()
@@ -125,6 +131,37 @@ function TestVeafSupport:tearDown()
   coalition.getMainRefPoint = self.saved.ref
   trigger.action.lineToAll, trigger.action.textToAll = self.saved.line, self.saved.text
   trigger.action.removeMark, veaf.getGroupData = self.saved.remove, self.saved.data
+  veaf.loggers.get(veafSupport.Id).warn = self.saved.warn
+end
+
+--- #1565: an asset that is not held said nothing, so `dcs.log` could not tell it from one that never had to move.
+function TestVeafSupport:test_an_unknown_asset_is_named_once_in_the_log()
+  veafSupport.follow("AWACS Typo", 0)
+  veafSupport.follow("AWACS Typo", 60)
+  luaunit.assertEquals(self.warned, { "[AWACS Typo] is not held: no group of this name is alive in the mission" })
+end
+
+function TestVeafSupport:test_an_asset_with_no_orbit_is_named_with_the_reason()
+  local route = veafMove._getTankerRouteData
+  veafMove._getTankerRouteData = function(name)
+    return nil, "Cannot find an ORBIT task in the route of tanker " .. name
+  end
+  veafSupport.follow("AWACS Magic", 0)
+  veafSupport.follow("AWACS Magic", 60)
+  luaunit.assertEquals(self.warned, { "[AWACS Magic] is not held: Cannot find an ORBIT task in the route of tanker AWACS Magic" })
+  -- held again, then lost again: said again
+  veafMove._getTankerRouteData = route
+  veafSupport.follow("AWACS Magic", 120)
+  veafMove._getTankerRouteData = function()
+    return nil, "gone"
+  end
+  veafSupport.follow("AWACS Magic", 180)
+  luaunit.assertEquals(#self.warned, 2)
+end
+
+function TestVeafSupport:test_a_held_asset_warns_of_nothing()
+  veafSupport.follow("AWACS Magic", 0)
+  luaunit.assertEquals(self.warned, {})
 end
 
 function TestVeafSupport:test_with_no_threat_it_stays_on_its_orbit_and_marks_it_for_its_side()

@@ -221,6 +221,7 @@ luaunit.assertIsTrue(ok, err)
 | `test_veafCasMission.lua` | CAS threat package generation |
 | `test_veafCasMission_menu.lua` | Fixed CAS MISSION menu: no entry added or removed during a mission, answers with no mission running |
 | `test_veafTransportMission.lua` | Transport mission setup |
+| `test_veafTransportMission_menu.lua` | Fixed TRANSPORT MISSION menu: no entry added or removed during a mission, answers with no mission running |
 | `test_veafCarrierOperations.lua` | Carrier recovery sequence |
 | `test_veafMove.lua` | Move/teleport command parsing |
 | `test_veafMove_escort.lua` | Escort-task recovery after the escorted group is recreated |

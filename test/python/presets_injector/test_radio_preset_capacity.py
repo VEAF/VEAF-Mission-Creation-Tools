@@ -419,16 +419,29 @@ class TestManualAssignmentsAreCapped(unittest.TestCase):
         self.manager = pm.PresetsManager()
         self.manager.read_yaml(_SHIPPED_DEFAULT_PRESETS)
 
-    def test_the_shipped_ch47_fm_radio_gets_its_20_slots(self):
+    def _lengthen_the_shipped_fm_list(self):
+        source = self.manager.radio_collections["blue_radios"].radio_definitions["radio_fm_30"]
+        for number in range(21, 31):
+            source.add_channel(Channel(name_or_number=number, freq=29.0 + number))
+        return source
+
+    def test_the_shipped_manual_presets_fit_their_radios(self):
+        # #1562: the shipped FM list kept 30 channels, so every default build with a CH-47F warned.
         preset = self.manager.get_radios_for("blue", "helicopter", "CH-47Fbl1")
         self.assertIsNotNone(preset)
-        radios = preset.to_dict()
-        self.assertEqual(sorted(radios[1]["channels"]), list(range(1, 21)))
+        self.assertEqual(sorted(preset.to_dict()[1]["channels"]), list(range(1, 21)))
+        self.assertEqual(self.manager._capacity_warned, set())
+
+    def test_a_longer_manual_list_is_cut_to_the_20_slots(self):
+        self._lengthen_the_shipped_fm_list()
+        preset = self.manager.get_radios_for("blue", "helicopter", "CH-47Fbl1")
+        self.assertIsNotNone(preset)
+        self.assertEqual(sorted(preset.to_dict()[1]["channels"]), list(range(1, 21)))
         self.assertEqual(self.manager._capacity_warned, {("CH-47Fbl1", 1, 20, 10)})
 
-    def test_the_shipped_list_itself_is_not_changed(self):
+    def test_the_source_list_itself_is_not_changed(self):
+        source = self._lengthen_the_shipped_fm_list()
         self.manager.get_radios_for("blue", "helicopter", "CH-47Fbl1")
-        source = self.manager.radio_collections["blue_radios"].radio_definitions["radio_fm_30"]
         self.assertEqual(len(source.channels), 30)
         assigned = self.manager.preset_assignments.get_preset_for(
             coalition="blue", aircraft_type="helicopter", unit_type="CH-47Fbl1"

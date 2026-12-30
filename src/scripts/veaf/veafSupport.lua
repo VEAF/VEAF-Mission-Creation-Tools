@@ -49,6 +49,9 @@ veafSupport.settings = {}
 --- By asset name: `{ station, groupId, lastMove, calmSince, marks }`.
 veafSupport.state = {}
 
+--- By asset name: why it is not held, as last written in `dcs.log`.
+veafSupport.complaints = {}
+
 --- The campaign's hooks, nil in a mission alone.
 veafSupport.threatSource = nil -- function(side) -> { { center = { x, z }, reach = metres, name = string } }
 veafSupport.frontLimit = nil -- function(side, anchor, threat) -> metres from the threat the orbit never comes nearer
@@ -83,12 +86,16 @@ function veafSupport.setting(key)
   return value
 end
 
---- The orbit an asset was given in the Mission Editor, `{ x, z }`, with the end of its leg when it has one.
+--- The orbit an asset was given in the Mission Editor, `{ x, z }`, with the end of its leg when it has one;
+--- or nil, nil and why there is none.
 function veafSupport.anchor(name)
-  local data = veafMove and veafMove._getTankerRouteData and veafMove._getTankerRouteData(name)
+  local data, problem = nil, nil
+  if veafMove and veafMove._getTankerRouteData then
+    data, problem = veafMove._getTankerRouteData(name)
+  end
   local point = data and data.point2
   if not point then
-    return nil
+    return nil, nil, problem or "no route data"
   end
   local leg = data.point3 and { x = data.point3.x, z = data.point3.y } or nil
   return { x = point.x, z = point.y }, leg
@@ -287,18 +294,29 @@ local function move(name, state, side, point, target, why, now)
   return true
 end
 
+--- Say in `dcs.log` why an asset is not held, once per reason: the pass comes back every minute.
+local function complain(name, why)
+  if veafSupport.complaints[name] ~= why then
+    veafSupport.complaints[name] = why
+    logger():warn("[%s] is not held: %s", tostring(name), tostring(why))
+  end
+end
+
 --- Weigh one asset: retreat at once when a threat reaches its orbit, advance only after a long calm and a big step.
 --- @param name string
 --- @param now number the mission time
 function veafSupport.follow(name, now)
   local group = Group.getByName(name)
   if not (group and group.isExist and group:isExist()) then
+    complain(name, "no group of this name is alive in the mission")
     return
   end
-  local anchor, anchorLeg = veafSupport.anchor(name)
+  local anchor, anchorLeg, problem = veafSupport.anchor(name)
   if not anchor then
+    complain(name, problem)
     return
   end
+  veafSupport.complaints[name] = nil
   local side = group:getCoalition()
   local state = veafSupport.state[name] or {}
   veafSupport.state[name] = state
@@ -373,6 +391,7 @@ end
 function veafSupport.initialize()
   logger():info("Initializing module")
   veafSupport.state = {}
+  veafSupport.complaints = {}
   if not (veafMove and veafMove.moveTanker) then
     logger():error("veafMove is needed to move an orbit: the SUPPORT module does nothing")
     return false

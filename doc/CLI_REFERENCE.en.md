@@ -1131,7 +1131,7 @@ The marks, in `groups` mode (the default):
 - **A zone made only of statics** (a range) gets a single ring, "Target area".
 - **Each ship gets its own ring**: the ships of one group sail kilometres apart.
 - **Close rings of one category merge**, so that their labels do not pile up.
-- `labels` given in the shot win over the category.
+- `labels` given in the shot win over the category, and over "Target area": when several labels name the statics of one shot, its ring carries them all.
 
 The banner gives the target's position in DDM and MGRS.
 

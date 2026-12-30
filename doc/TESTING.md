@@ -221,6 +221,7 @@ luaunit.assertIsTrue(ok, err)
 | `test_veafCasMission.lua` | Génération de packages de menaces CAS |
 | `test_veafCasMission_menu.lua` | Menu MISSION CAS fixe : aucune entrée ajoutée ni retirée pendant une mission, réponses sans mission en cours |
 | `test_veafTransportMission.lua` | Setup de mission de transport |
+| `test_veafTransportMission_menu.lua` | Menu MISSION DE TRANSPORT fixe : aucune entrée ajoutée ni retirée pendant une mission, réponses sans mission en cours |
 | `test_veafCarrierOperations.lua` | Séquence de recovery porte-avions |
 | `test_veafMove.lua` | Parsing de commandes de déplacement/téléportation |
 | `test_veafMove_escort.lua` | Récupération de la tâche Escort après recréation du groupe escorté |

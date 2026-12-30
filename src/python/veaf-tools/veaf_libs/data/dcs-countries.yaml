@@ -1,6 +1,6 @@
 # DCS country name -> id table.
 # Generated from https://github.com/Quaggles/dcs-lua-datamine
-# Source ref: 583a4df0a806220679a60a4d2b669e9f805cc8ee
+# Source ref: 057822e31f599443da0b0fd74f0922034d638a1d
 # Re-run `veaf-build update-dcs-data --countries` to regenerate after a pin bump.
 # DO NOT EDIT BY HAND — CI fails if this file drifts from the generator output.
 

@@ -2041,7 +2041,14 @@ function veafCampaignOps.friendlyCapSent(side, name, zone, origin, radius, price
   veafCampaign.announce(
     side,
     side,
-    veaf.t("campaign.friendly_cap", aircraft.count, aircraft.type, origin.name, zone.name, math.floor(radius / 1000))
+    veaf.t(
+      "campaign.friendly_cap",
+      aircraft.count,
+      aircraft.type,
+      veafCampaign.zoneLabel(origin.name),
+      veafCampaign.zoneLabel(zone.name),
+      math.floor(radius / 1000)
+    )
   )
 end
 
@@ -2967,6 +2974,18 @@ function veafCampaignOps.raidUnderway(side)
   return nil
 end
 
+--- The raid still out against a zone, if any.
+--- @param zone table
+--- @return table|nil the raid's record
+function veafCampaignOps.raidOn(zone)
+  for _, raid in ipairs(veafCampaignOps.raids) do
+    if raid.target == zone.name and not raid.done then
+      return raid
+    end
+  end
+  return nil
+end
+
 --- Whether a raid's flight holds: in the air within `HOLD_REACHED` of the hold point, climbed to its cruise
 --- altitude but `HOLD_ALTITUDE_SLACK`.
 local function holding(unit, hold, altitude)
@@ -3207,7 +3226,7 @@ local function isScenery(object)
 end
 
 --- Where a bomb fell, said against the aim and the garrison: its distance to the aim, and to the nearest live
---- garrison unit of the zone nearest the aim (the units as the zone records them).
+--- garrison unit of the zone nearest the aim, where the units are now (`VeafCampaignZone:unitPoint`).
 --- @param point table where the bomb ended, `{ x, z }`
 --- @param aim table the bomber's aim, `{ x, z }`
 --- @return string
@@ -3222,8 +3241,9 @@ function veafCampaignOps.describeImpact(point, aim)
   end
   local nearest, nearestDistance = nil, nil
   for _, group in ipairs(zone and zone.entry.garrison or {}) do
-    for _, unit in ipairs(group.units) do
-      local d = unit.alive and distance2d(point, unit)
+    for index, unit in ipairs(group.units) do
+      local where = unit.alive and zone:unitPoint(group, index)
+      local d = where and distance2d(point, where)
       if d and (not nearestDistance or d < nearestDistance) then
         nearest, nearestDistance = unit, d
       end
@@ -3257,9 +3277,10 @@ function veafCampaignOps.nearestTarget(point)
         end
       end
       for _, group in ipairs(zone.entry.garrison or {}) do
-        for _, unit in ipairs(group.units) do
-          if unit.alive then
-            consider(tostring(unit.type), zone.name, unit.x, unit.z)
+        for index, unit in ipairs(group.units) do
+          local where = unit.alive and zone:unitPoint(group, index)
+          if where then
+            consider(tostring(unit.type), zone.name, where.x, where.z)
           end
         end
       end
@@ -3394,8 +3415,9 @@ function veafCampaignOps.targetsNear(point, radius)
       for _, group in ipairs(zone.entry.garrison or {}) do
         for index, unit in ipairs(group.units) do
           local name = veafCampaign.unitName(group, index)
-          if unit.alive or diedJustNow(name) then
-            consider(tostring(unit.type), zone.name, unit.x, unit.z, function()
+          local where = (unit.alive or diedJustNow(name)) and zone:unitPoint(group, index)
+          if where then
+            consider(tostring(unit.type), zone.name, where.x, where.z, function()
               return unitLifeText(Unit.getByName(name))
             end)
           end

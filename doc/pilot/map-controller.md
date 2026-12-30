@@ -99,7 +99,7 @@ Un pilote n'a pas cette liste : sa carte suit [le camp de son slot](../mission-m
 Le camp choisi décide de ce que vous voyez :
 
 - les avions, les unités et les navires de ce camp ;
-- les ennemis que ses radars détectent, et les cibles des [zones d'entraînement](../mission-maker/scripts/veafCombatZone.md#training-mode) actives ;
+- les ennemis que ce camp détecte, à leur [dernière position connue](../mission-maker/persistent-campaign/site-map.md#ground-contacts), et les cibles des [zones d'entraînement](../mission-maker/scripts/veafCombatZone.md#training-mode) actives ;
 - ses aérodromes ;
 - ses zones de contrôle et ses notes tactiques.
 

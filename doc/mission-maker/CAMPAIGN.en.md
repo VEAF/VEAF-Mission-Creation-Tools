@@ -353,6 +353,7 @@ Only the annex speaks of the game's mechanics: the rest reads as a staff would s
 The deck never gives an enemy strength, nor its reserve: only what the intelligence says of it, with the reliability of its source.
 A fixed site — a zone's long-range SAM — is named as soon as the campaign state records it: its battery is drawn when the mission starts, so it is "likely, type unconfirmed" before mission 1, then named ("SA-10 battery confirmed") from mission 2 on.
 A zone can carry its own intelligence text (`intel:`) and the name the players read (`display_name: Khobi depot`).
+That name also shows in the game: on the F10 map, in the Campaign menu and in the messages. `name` stays the key of the save, the objectives and the connections: changing `display_name` resets nothing.
 
 ```yaml
 operation: Kolkhida

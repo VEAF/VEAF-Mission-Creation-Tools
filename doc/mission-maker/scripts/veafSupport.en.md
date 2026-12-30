@@ -32,6 +32,7 @@ Each asset is a group placed in the Mission Editor, with an **Orbit** in its rou
   `dcs.log` writes it too, with its distance to the threat: `[AWACS Magic] retreat: orbit moved 100 km (Jisr al-Shughur), orbit now 180/81 NM from the bullseye, 100 km from [Jisr al-Shughur]`.
 - **Its marks follow it**: its leg and a label with its name and frequency, drawn on the F10 map for its side only, removed and redrawn at each move, so the map and the announcement always agree.
 - **A respawned asset** (the assets menu, the campaign's shop) comes back on its Mission Editor orbit: it is weighed again from there.
+- **An asset that is not held is named in `dcs.log`**, once per reason: `[AWACS Magic] is not held:` then the cause, an unknown group name or a route with no **Orbit** task. An asset shot down shows there too.
 
 ## The threats {#threats}
 

@@ -98,6 +98,12 @@ veafTransportMission.friendlyGroupAliveCheckTaskID = "none"
 -- Friendly group ADF transmission loop function id
 veafTransportMission.friendlyGroupAdfLoopTaskID = "none"
 
+--- Smoke and flare requests: available, or asked for and waiting for their reset function
+veafTransportMission.smokeAvailable = true
+veafTransportMission.flareAvailable = true
+veafTransportMission.smokeResetTaskID = "none"
+veafTransportMission.flareResetTaskID = "none"
+
 --- Radio menus paths
 veafTransportMission.targetMarkersPath = nil
 veafTransportMission.targetInfoPath = nil
@@ -429,33 +435,8 @@ function veafTransportMission.generateTransportMission(targetSpot, size, defense
     veaf.loggers.get(veafTransportMission.Id):debug("Done generating blocade")
   end
 
-  -- add radio menu for drop zone information (by player group)
-  veafRadio.addCommandToSubmenu(
-    veaf.t("menu.transportmission.info"),
-    veafTransportMission.rootPath,
-    veafTransportMission.reportTargetInformation,
-    nil,
-    veafRadio.USAGE_ForGroup
-  )
-
-  -- add radio menus for commands
-  veafRadio.addSecuredCommandToSubmenu(veaf.t("menu.transportmission.skip"), veafTransportMission.rootPath, veafTransportMission.skip)
-  veafTransportMission.targetMarkersPath = veafRadio.addSubMenu(veaf.t("menu.transportmission.markers"), veafTransportMission.rootPath)
-  veafRadio.addCommandToSubmenu(
-    veaf.t("menu.transportmission.request_smoke"),
-    veafTransportMission.targetMarkersPath,
-    veafTransportMission.smokeTarget
-  )
-  veafRadio.addCommandToSubmenu(
-    veaf.t("menu.transportmission.request_flare"),
-    veafTransportMission.targetMarkersPath,
-    veafTransportMission.flareTarget
-  )
-
   local message = veaf.t("transport.see_f10") -- TODO
   trigger.action.outText(message, 5)
-
-  veafRadio.refreshRadioMenu()
 
   -- start checking for targets destruction
   veafTransportMission.friendlyGroupWatchdog()
@@ -478,6 +459,10 @@ function veafTransportMission.friendlyGroupWatchdog()
 end
 
 function veafTransportMission.reportTargetInformation(unitName)
+  if not veafTransportMission.isRunning() then
+    veaf.outTextForUnit(unitName, veaf.t("transport.no_mission"), 10)
+    return
+  end
   -- generate information dispatch
   local nbVehicles, nbInfantry = veafUnits.countInfantryAndVehicles(veafTransportMission.BlueGroupName)
 
@@ -527,55 +512,61 @@ end
 --- add a smoke marker over the drop zone
 function veafTransportMission.smokeTarget()
   veaf.loggers.get(veafTransportMission.Id):debug("smokeTarget()")
+  if not veafTransportMission.isRunning() then
+    trigger.action.outText(veaf.t("transport.no_mission"), 5)
+    return
+  end
+  if not veafTransportMission.smokeAvailable then
+    trigger.action.outText(veaf.t("transport.smoke_already_requested"), 5)
+    return
+  end
   veafSpawn.spawnSmoke(veaf.getAveragePosition(veafTransportMission.BlueGroupName), trigger.smokeColor.Green)
   trigger.action.outText(veaf.t("transport.smoke_requested"), 5)
-  veafRadio.delCommand(veafTransportMission.targetMarkersPath, "Request smoke on drop zone")
-  veafRadio.addCommandToSubmenu(veaf.t("menu.transportmission.smoke_done"), veafTransportMission.targetMarkersPath, veaf.emptyFunction)
+  veafTransportMission.smokeAvailable = false
   veafTransportMission.smokeResetTaskID =
     veaf.scheduleFunction(veafTransportMission.smokeReset, {}, timer.getTime() + veafTransportMission.SecondsBetweenSmokeRequests)
-  veafRadio.refreshRadioMenu()
 end
 
---- Reset the smoke request radio menu
+--- Make the smoke request available again
 function veafTransportMission.smokeReset()
   veaf.loggers.get(veafTransportMission.Id):debug("smokeReset()")
-  veafRadio.delCommand(veafTransportMission.targetMarkersPath, "Drop zone is marked with GREEN smoke")
-  veafRadio.addCommandToSubmenu(
-    veaf.t("menu.transportmission.request_smoke"),
-    veafTransportMission.targetMarkersPath,
-    veafTransportMission.smokeTarget
-  )
+  veafTransportMission.smokeAvailable = true
+  veafTransportMission.smokeResetTaskID = "none"
   trigger.action.outText(veaf.t("transport.smoke_available"), 5)
-  veafRadio.refreshRadioMenu()
 end
 
 --- add an illumination flare over the target area
 function veafTransportMission.flareTarget()
   veaf.loggers.get(veafTransportMission.Id):debug("flareTarget()")
+  if not veafTransportMission.isRunning() then
+    trigger.action.outText(veaf.t("transport.no_mission"), 5)
+    return
+  end
+  if not veafTransportMission.flareAvailable then
+    trigger.action.outText(veaf.t("transport.illum_already_requested"), 5)
+    return
+  end
   veafSpawn.spawnIlluminationFlare(veaf.getAveragePosition(veafTransportMission.BlueGroupName))
   trigger.action.outText(veaf.t("transport.illum_requested"), 5)
-  veafRadio.delCommand(veafTransportMission.targetMarkersPath, "Request illumination flare over drop zone")
-  veafRadio.addCommandToSubmenu(veaf.t("menu.transportmission.flare_done"), veafTransportMission.targetMarkersPath, veaf.emptyFunction)
+  veafTransportMission.flareAvailable = false
   veafTransportMission.flareResetTaskID =
     veaf.scheduleFunction(veafTransportMission.flareReset, {}, timer.getTime() + veafTransportMission.SecondsBetweenFlareRequests)
-  veafRadio.refreshRadioMenu()
 end
 
---- Reset the flare request radio menu
+--- Make the flare request available again
 function veafTransportMission.flareReset()
   veaf.loggers.get(veafTransportMission.Id):debug("flareReset()")
-  veafRadio.delCommand(veafTransportMission.targetMarkersPath, "Drop zone is lit with illumination flare")
-  veafRadio.addCommandToSubmenu(
-    veaf.t("menu.transportmission.request_flare"),
-    veafTransportMission.targetMarkersPath,
-    veafTransportMission.flareTarget
-  )
+  veafTransportMission.flareAvailable = true
+  veafTransportMission.flareResetTaskID = "none"
   trigger.action.outText(veaf.t("transport.illum_available"), 5)
-  veafRadio.refreshRadioMenu()
 end
 
 --- Called from the "Skip delivery" radio menu : remove the current transport mission
 function veafTransportMission.skip()
+  if not veafTransportMission.isRunning() then
+    trigger.action.outText(veaf.t("transport.no_mission"), 5)
+    return
+  end
   veafTransportMission.cleanupAfterMission()
   trigger.action.outText(veaf.t("transport.cleaned"), 5)
 end
@@ -637,12 +628,17 @@ function veafTransportMission.cleanupAfterMission()
   end
   veafTransportMission.friendlyGroupAdfLoopTaskID = "none"
 
-  veafRadio.delCommand(veafTransportMission.rootPath, "Skip current objective")
-  veafRadio.delCommand(veafTransportMission.rootPath, "Get current objective situation")
-  veafRadio.delCommand(veafTransportMission.rootPath, "Drop zone markers")
-  veafRadio.delSubmenu(veafTransportMission.targetMarkersPath, veafTransportMission.rootPath)
-
-  veafRadio.refreshRadioMenu()
+  -- the markers are available again for the next mission; the menu itself does not change
+  if veafTransportMission.smokeResetTaskID ~= "none" then
+    veaf.removeFunction(veafTransportMission.smokeResetTaskID)
+  end
+  veafTransportMission.smokeResetTaskID = "none"
+  veafTransportMission.smokeAvailable = true
+  if veafTransportMission.flareResetTaskID ~= "none" then
+    veaf.removeFunction(veafTransportMission.flareResetTaskID)
+  end
+  veafTransportMission.flareResetTaskID = "none"
+  veafTransportMission.flareAvailable = true
   veaf.loggers.get(veafTransportMission.Id):trace("cleanupAfterMission DONE")
 end
 
@@ -650,7 +646,14 @@ end
 -- Radio menu and help
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
---- Build the initial radio menu
+--- True while a transport mission runs: its watchdog is scheduled from the spawn until the cleanup.
+function veafTransportMission.isRunning()
+  return veafTransportMission.friendlyGroupAliveCheckTaskID ~= "none"
+end
+
+--- Build the radio menu, once: it keeps the same entries whether a transport mission runs or not, each saying so when it
+--- cannot act, as `veafCasMission.buildRadioMenu` does. The entries used to be removed by their English titles, so in a
+--- French mission they piled up (#1561).
 function veafTransportMission.buildRadioMenu()
   veafTransportMission.rootPath = veafRadio.addRootMenu(veafTransportMission.RadioMenuName)
   veafRadio.addCommandToSubmenu(
@@ -659,6 +662,25 @@ function veafTransportMission.buildRadioMenu()
     veafTransportMission.help,
     nil,
     veafRadio.USAGE_ForGroup
+  )
+  veafRadio.addCommandToSubmenu(
+    veaf.t("menu.transportmission.info"),
+    veafTransportMission.rootPath,
+    veafTransportMission.reportTargetInformation,
+    nil,
+    veafRadio.USAGE_ForGroup
+  )
+  veafRadio.addSecuredCommandToSubmenu(veaf.t("menu.transportmission.skip"), veafTransportMission.rootPath, veafTransportMission.skip)
+  veafTransportMission.targetMarkersPath = veafRadio.addSubMenu(veaf.t("menu.transportmission.markers"), veafTransportMission.rootPath)
+  veafRadio.addCommandToSubmenu(
+    veaf.t("menu.transportmission.request_smoke"),
+    veafTransportMission.targetMarkersPath,
+    veafTransportMission.smokeTarget
+  )
+  veafRadio.addCommandToSubmenu(
+    veaf.t("menu.transportmission.request_flare"),
+    veafTransportMission.targetMarkersPath,
+    veafTransportMission.flareTarget
   )
 end
 

@@ -362,6 +362,18 @@ class TestTheDataTable:
         }
 
 
+class TestTheZonesNamesInTheDataTable:
+    def test_a_zone_carries_its_display_name_only_when_it_has_one(self) -> None:
+        # FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS 01: the game names a zone as the dossier does, the name stays the key
+        raw = copy.deepcopy(VALID)
+        raw["zones"][1]["display_name"] = "Base de Senaki"
+        campaign, issues = parse_campaign(raw)
+        assert campaign is not None, issues
+        zones = {zone["name"]: zone for zone in mission_data(campaign, initial_state(campaign))["zones"]}
+        assert zones["Senaki"]["label"] == "Base de Senaki"
+        assert "label" not in zones["Kobuleti"]
+
+
 class TestApply:
     def test_a_persistent_campaign_has_nothing_to_apply(self, tmp_path: Path) -> None:
         raw = copy.deepcopy(VALID)
@@ -580,6 +592,16 @@ class TestTheObjectives:
         campaign, issues = _parse(head={"mode": "persistent", "objectives": [{"spare": "Nowhere"}]})
         assert campaign is None
         assert t("campaign.issue.objective_unknown_zone", zone="Nowhere") in _errors(issues)
+
+    def test_zones_only_to_spare_leave_nothing_to_win(self) -> None:
+        """#1570: such a mission was won at its first beat."""
+        spares = [{"spare": "Senaki"}, {"spare": "Gudauta depot"}]
+        campaign, issues = _parse(head={"mode": "persistent", "objectives": spares})
+        assert campaign is None
+        assert t("campaign.issue.objectives_only_spare") in _errors(issues)
+
+        _, issues = _parse(head={"mode": "persistent", "objectives": [*spares, {"capture": ["Senaki"]}]})
+        assert t("campaign.issue.objectives_only_spare") not in _errors(issues)
 
     def test_destroying_a_garrison_cannot_be_measured_by_a_persistent_mission(self) -> None:
         campaign, issues = _parse(

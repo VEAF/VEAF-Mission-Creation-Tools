@@ -1294,6 +1294,18 @@ veaf.i18nCatalog = {
   },
 
   -- veafTransportMission
+  ["transport.no_mission"] = {
+    fr = "Pas de mission de transport : posez un marqueur _transport sur la carte F10",
+    en = "No transport mission: place a _transport marker on the F10 map",
+  },
+  ["transport.smoke_already_requested"] = {
+    fr = "Fumée déjà demandée : le marquage fumigène sera de nouveau disponible sous peu",
+    en = "Smoke already requested: the smoke marker will be available again shortly",
+  },
+  ["transport.illum_already_requested"] = {
+    fr = "Fusée éclairante déjà demandée : l'éclairage sera de nouveau disponible sous peu",
+    en = "Illumination flare already requested: illumination will be available again shortly",
+  },
   ["transport.exists"] = {
     fr = "Une mission de transport existe déjà !",
     en = "A transport mission already exists !",
@@ -1866,10 +1878,6 @@ veaf.i18nCatalog = {
     fr = "Arrêter le convoi le plus proche sur place",
     en = "Halt closest convoy where it stands",
   },
-  ["menu.transportmission.flare_done"] = {
-    fr = "Zone de largage éclairée par fusée",
-    en = "Drop zone is lit with illumination flare",
-  },
   ["menu.transportmission.info"] = {
     fr = "Infos sur la zone de largage",
     en = "Drop zone information",
@@ -1889,10 +1897,6 @@ veaf.i18nCatalog = {
   ["menu.transportmission.skip"] = {
     fr = "Passer l'objectif en cours",
     en = "Skip current objective",
-  },
-  ["menu.transportmission.smoke_done"] = {
-    fr = "Zone de largage marquée à la fumée VERTE",
-    en = "Drop zone is marked with GREEN smoke",
   },
   ["menu.weather.atc_and_weather"] = {
     fr = "ATC et météo d'un coup",
@@ -2291,6 +2295,7 @@ veaf.i18nCatalog = {
   },
   ["campaign.intel.by_overflight"] = { fr = "survol", en = "overflight" },
   ["campaign.intel.by_jtac"] = { fr = "drone JTAC", en = "JTAC drone" },
+  ["campaign.intel.by_pod"] = { fr = "nacelle de désignation", en = "targeting pod" },
   ["campaign.intel.by_purchase"] = { fr = "renseignement acheté", en = "intel bought" },
   ["campaign.intel.by_spy"] = { fr = "équipe espion", en = "spy team" },
   ["campaign.intel.report"] = { fr = "%s — garnison à %d %% :", en = "%s — garrison at %d%%:" },

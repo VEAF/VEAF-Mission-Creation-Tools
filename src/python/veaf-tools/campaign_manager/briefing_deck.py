@@ -281,24 +281,33 @@ def _military_page(campaign: CampaignDefinition, state: CampaignState, prose: Br
     return Page(t("campaign.deck.title.military"), blocks, note=t("campaign.deck.intel_note"))
 
 
-def _intent_page(prose: BriefingProse | None) -> Page | None:
-    blocks = _prose_block(prose, "campaign.deck.heading.mission", "mission", "mission")
+def _intent_block(prose: BriefingProse | None) -> list[Block]:
+    """The intent of `briefing.yaml`, one line per part written; empty without any."""
     intent = [
         t(f"campaign.deck.intent.{part}", text=_after_colon(paragraph))
         for part in ("purpose", "main_effect", "method", "end_state")
         for paragraph in (prose.text("intent", part) if prose else ())
     ]
-    if intent:
-        blocks.append(Block(t("campaign.deck.heading.intent"), tuple(intent)))
+    return [Block(t("campaign.deck.heading.intent"), tuple(intent))] if intent else []
+
+
+def _intent_page(prose: BriefingProse | None) -> Page | None:
+    blocks = _prose_block(prose, "campaign.deck.heading.mission", "mission", "mission") + _intent_block(prose)
     return Page(t("campaign.deck.title.intent"), blocks) if blocks else None
 
 
-def _objectives_page(campaign: CampaignDefinition, state: CampaignState, prose: BriefingProse | None) -> Page:
+def _objective_blocks(prose: BriefingProse | None) -> list[Block]:
+    """The objectives `briefing.yaml` writes, a block per kind."""
     blocks = []
     for part in ("political", "military", "economic"):
         paragraphs = prose.text("objectives", part) if prose else ()
         if paragraphs:
             blocks.append(Block(t(f"campaign.deck.heading.objectives_{part}"), tuple(f"– {p}" for p in paragraphs)))
+    return blocks
+
+
+def _objectives_page(campaign: CampaignDefinition, state: CampaignState, prose: BriefingProse | None) -> Page:
+    blocks = _objective_blocks(prose)
     conditions = []
     for objective in campaign.objectives:
         key = "capture" if objective.kind == "capture" else "destroy"

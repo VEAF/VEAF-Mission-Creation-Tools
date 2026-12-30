@@ -1010,6 +1010,22 @@ function TestCampaignShop:setUp()
   start({ economy = { start_credits = 100 }, air = {} })
 end
 
+-- #1568: the smoke fell where the vehicle was drawn, not where it had driven to
+function TestCampaignShop:test_the_smoke_marks_a_vehicle_where_it_is()
+  veafCampaignEconomy.credits = 1000
+  local senaki = veafCampaign.zones["Senaki"]
+  senaki.awake = true
+  local group = senaki.entry.garrison[1]
+  local driven = group.units[1].x + 400
+  dcs_mocks.addUnit(veafCampaign.unitName(group, 1), {
+    getPoint = function()
+      return { x = driven, y = 0, z = 0 }
+    end,
+  })
+  luaunit.assertTrue(veafCampaignEconomy.buy({ "smoke", "Senaki" }))
+  luaunit.assertEquals(self.effects[1], { "smoke", driven })
+end
+
 -- FEAT-CAMPAIGN-SUPPLY-STAGING 06: the shop sells a resupply helicopter for a building past its delay, never before
 function TestCampaignShop:test_a_resupply_helicopter_is_sold_for_a_building_past_its_delay_only()
   veafCampaignEconomy.credits = 1000
@@ -2273,6 +2289,119 @@ function TestCampaignConvoyOverflight:test_the_beat_looks_at_the_convoys()
   end
   veafCampaignEconomy.beat(0)
   luaunit.assertTrue(veafCampaign.isDetected(record))
+end
+
+-- the last known positions (FEAT-SITAC-GROUND-CONTACTS)
+
+--- The convoy's vehicles as the live feed sends them now, by name.
+local function vehiclesSent()
+  local refs, byName = veafCampaign.sitacUnitRefs(true), {}
+  for _, unit in ipairs(veafCampaign.liveGroundUnits(refs, 1, #refs)) do
+    if unit.kind == "convoy" then
+      byName[unit.name] = unit
+    end
+  end
+  return byName
+end
+
+function TestCampaignConvoyOverflight:test_a_lost_convoy_stays_where_it_was_last_seen_until_its_time_is_over()
+  start({ air = {} })
+  local _, vehicles = convoyAt({ 50000 })
+  local name = CONVOY .. " #1"
+  pass(1000, 50000, 300)
+  local unit = vehiclesSent()[name]
+  luaunit.assertEquals(unit.contacts, { blue = { age = 0, left = 600 } })
+  -- nobody asked the web map while it was seen: the place is the one of the pass
+  vehicles[1].x = 55000
+  dcs_mocks.currentTime = 1100
+  unit = vehiclesSent()[name]
+  luaunit.assertTrue(unit.detected)
+  luaunit.assertAlmostEquals(unit.lat, 0.55, 1e-9)
+  luaunit.assertAlmostEquals(unit.contacts.blue.lat, 0.5, 1e-9)
+  luaunit.assertEquals({ unit.contacts.blue.age, unit.contacts.blue.left }, { 100, 500 })
+  dcs_mocks.currentTime = 1601
+  unit = vehiclesSent()[name]
+  luaunit.assertFalse(unit.detected)
+  luaunit.assertNil(unit.contacts)
+end
+
+function TestCampaignConvoyOverflight:test_a_detected_convoy_keeps_its_contacts_under_the_new_names_of_a_split()
+  start({ air = {} })
+  local record, vehicles = convoyAt({ 50000 })
+  pass(1000, 50000, 300)
+  dcs_mocks.currentTime = 1100
+  vehicles[1].getName = function()
+    return "split #1"
+  end
+  veafCampaign.onConvoyRespawned(record.name)
+  dcs_mocks.currentTime = 1200
+  vehicles[1].x = 58000
+  local unit = vehiclesSent()["split #1"]
+  luaunit.assertAlmostEquals(unit.contacts.blue.lat, 0.5, 1e-9)
+end
+
+function TestCampaignConvoyOverflight:test_a_pod_detects_a_convoy_from_high_after_a_minute()
+  start({ air = {} })
+  local record = convoyAt({ 50000 })
+  local savedPods = veafLive.POD_AIRCRAFT
+  veafLive.POD_AIRCRAFT = setmetatable({}, {
+    __index = function()
+      return true
+    end,
+  })
+  for time = 1000, 1050, 10 do
+    pass(time, 42000, 5000)
+  end
+  luaunit.assertFalse(veafCampaign.isDetected(record))
+  pass(1060, 42000, 5000)
+  veafLive.POD_AIRCRAFT = savedPods
+  luaunit.assertTrue(veafCampaign.isDetected(record))
+  luaunit.assertEquals(#dcs_mocks.messagesContaining("vehicles are spotted (targeting pod)"), 1)
+end
+
+function TestCampaignConvoyOverflight:test_a_zone_seen_again_gets_its_time_back_without_a_word()
+  start({ air = {} })
+  local senaki = veafCampaign.zones["Senaki"]
+  senaki.awake = true
+  pass(1000, 100500, 300)
+  luaunit.assertEquals(senaki.detectedUntil, 4600)
+  dcs_mocks.messages = {}
+  pass(2000, 100500, 300)
+  luaunit.assertEquals(senaki.detectedUntil, 5600)
+  luaunit.assertEquals(dcs_mocks.messages, {})
+end
+
+function TestCampaignConvoyOverflight:test_a_zone_detected_before_a_restart_holds_its_units_where_they_are_placed()
+  start({ air = {} })
+  local senaki = veafCampaign.zones["Senaki"]
+  dcs_mocks.currentTime = 100
+  veafCampaignEconomy.load({ detected = { Senaki = 300 } })
+  local function detected()
+    for _, ref in ipairs(veafCampaign.garrisonRefs(senaki)) do
+      return ref.detected
+    end
+  end
+  luaunit.assertFalse(detected())
+  veafCampaignEconomy.beat(100)
+  luaunit.assertTrue(detected())
+  dcs_mocks.currentTime = 390
+  luaunit.assertTrue(detected())
+  dcs_mocks.currentTime = 401
+  luaunit.assertFalse(detected())
+end
+
+function TestCampaignConvoyOverflight:test_a_garrison_unit_that_died_and_came_back_is_not_known()
+  start({ air = {} })
+  local senaki = veafCampaign.zones["Senaki"]
+  veafCampaignEconomy.reveal(senaki, 600, "jtac")
+  local unit = senaki.entry.garrison[1].units[1]
+  luaunit.assertTrue(veafCampaign.garrisonRefs(senaki)[1].detected)
+  dcs_mocks.currentTime = dcs_mocks.currentTime + 60
+  unit.alive = false
+  veafCampaign.garrisonRefs(senaki)
+  unit.alive = true
+  luaunit.assertFalse(veafCampaign.garrisonRefs(senaki)[1].detected)
+  luaunit.assertTrue(veafCampaign.garrisonRefs(senaki)[2].detected)
 end
 
 -- the Tasks menu (ticket 03)

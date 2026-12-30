@@ -312,6 +312,44 @@ function TestVeafCarrierWithMockCarrier:test_continueCarrierOperations_zero_wind
   luaunit.assertIsNumber(veafCarrierOperations.carriers[CARRIER_NAME].heading)
 end
 
+--- #1564: the message was given the number of obstructions as well, so every value sat one place too far.
+function TestVeafCarrierWithMockCarrier:test_an_obstruction_message_names_heading_group_and_new_heading()
+  local pointInPolygon, outText = veaf.pointInPolygon, veaf.outTextForGroup
+  local group, said = Group.getByName, nil
+  Group.getByName = function(name)
+    local escort = {
+      getTypeName = function()
+        return "PERRY"
+      end,
+      getName = function()
+        return "Escort"
+      end,
+      getID = function()
+        return -1
+      end,
+      getPosition = function()
+        return { p = { x = 0, y = 0, z = 0 } }
+      end,
+    }
+    local found = group(name)
+    return setmetatable({
+      getUnits = function()
+        return { escort }
+      end,
+    }, { __index = found })
+  end
+  veaf.pointInPolygon = function()
+    return true
+  end
+  veaf.outTextForGroup = function(_, text)
+    said = said or text
+  end
+  local ok, err = pcall(veafCarrierOperations.continueCarrierOperations, CARRIER_NAME)
+  Group.getByName, veaf.pointInPolygon, veaf.outTextForGroup = group, pointInPolygon, outText
+  luaunit.assertTrue(ok, tostring(err))
+  luaunit.assertEquals(said, "Obstruction found at heading 0, derouting " .. CARRIER_NAME .. " to heading 90")
+end
+
 function TestVeafCarrierWithMockCarrier:test_continueCarrierOperations_with_wind()
   atmosphere.getWind = function(point)
     return { x = 3, y = 0, z = 3 }

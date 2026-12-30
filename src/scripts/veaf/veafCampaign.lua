@@ -39,7 +39,7 @@ veafCampaign.Id = "CAMPAIGN"
 veaf.loggers.new(veafCampaign.Id, veafCampaign.LogLevel)
 
 --- The campaign's data table, written by the build into the mission before this module initializes:
---- `{ campaign, mission, missions, format_version, state_write_seconds, objectives, zones = { { name,
+--- `{ campaign, mission, missions, format_version, state_write_seconds, objectives, zones = { { name, label,
 --- x, z, radius, owner, size, kind, garrison_list, garrison, capture } }, connections, sides,
 --- scenery_destroyed }`. Nil in a mission that is not part of a campaign, in which case the module
 --- does nothing.
@@ -1726,11 +1726,15 @@ local function wanderPoint(position)
 end
 
 --- Send the platoons whose time has come to a new point of the zone: called at every beat. A platoon that has lost a unit
---- since its last move was attacked: it scatters on its own, and waits twice as long as that lasts before moving again.
+--- since its last move was attacked: it scatters on its own, and waits twice as long as that lasts before moving again. While a bomber raid is out against the
+--- zone, no platoon leaves: the bomber's aim is read once, when it spawns, minutes before its bombs fall (#1568).
 --- @param now number the mission time
 --- @return number the platoons sent
 function VeafCampaignZone:wanderGarrison(now)
   if self.awake == false or not self.mobileGroups or not veafCampaign.garrisonWanders() then
+    return 0
+  end
+  if veafCampaignOps and veafCampaignOps.raidOn and veafCampaignOps.raidOn(self) then
     return 0
   end
   local sent = 0
@@ -2079,6 +2083,26 @@ end
 -- Factory buildings (FEAT-DYNAMIC-CAMPAIGN ticket 11)
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
+--- The name the players read for a zone: its `label` (the `display_name` of `campaign.yaml`) when it has one, else its
+--- name. The name stays the key of the state, the objectives, the connections and every lookup.
+--- @param name string the zone's name
+--- @return string
+function veafCampaign.zoneLabel(name)
+  local zone = veafCampaign.zones[name]
+  return zone and zone.entry.label or name
+end
+
+--- The names the players read for several zones, in their order.
+--- @param names table the zones' names
+--- @return table
+function veafCampaign.zoneLabels(names)
+  local labels = {}
+  for _, name in ipairs(names) do
+    table.insert(labels, veafCampaign.zoneLabel(name))
+  end
+  return labels
+end
+
 --- How the players read a zone's name: with the number of its waypoint in their flight plan when it has one,
 --- "Taftanaz (WP 7)" (David, 2026-11-16: "the waypoint numbers, everywhere, as in Foothold").
 --- @param name string the zone's name
@@ -2087,9 +2111,9 @@ function veafCampaign.zoneTitle(name)
   local zone = veafCampaign.zones[name]
   local waypoint = zone and zone.entry.waypoint
   if waypoint then
-    return veaf.t("campaign.zone_with_waypoint", name, waypoint)
+    return veaf.t("campaign.zone_with_waypoint", veafCampaign.zoneLabel(name), waypoint)
   end
-  return name
+  return veafCampaign.zoneLabel(name)
 end
 
 --- Whether the zone is a factory: a few buildings that make its owner's resources.
@@ -2212,17 +2236,45 @@ function VeafCampaignZone:structuresCenter()
   return { x = x / #structures, y = 0, z = z / #structures }
 end
 
---- Where a bomber should drop: the middle of the densest cluster of live garrison units, within `radius` metres of
---- each other. A zone's centre is no aim: an airfield's is its runway, where no garrison unit stands, and a carpet laid
+--- Where a garrison unit is: in the world while its zone is awake, since its platoons drive about without their record
+--- moving (#1568); else at its wreck when it is dead, or at its record.
+--- @param name string the unit's DCS name (`veafCampaign.unitName`)
+--- @param record table the recorded unit
+--- @param awake boolean whether its zone is awake
+--- @return table|nil its point, with the map `x`/`z`; nil when neither the world nor the record tells
+--- @return table|nil the DCS unit, when the point is read from the world
+function veafCampaign.garrisonUnitPoint(name, record, awake)
+  local object = awake and Unit.getByName(name) or nil
+  local point = veafLive.pointOf(object)
+  if point then
+    return point, object
+  end
+  if not record.alive and record.diedX and record.diedZ then
+    return { x = record.diedX, z = record.diedZ }
+  end
+  return record.x and record.z and record or nil
+end
+
+--- Where a unit of the zone's garrison is now: see `veafCampaign.garrisonUnitPoint`.
+--- @param group table the recorded group
+--- @param index number the unit, in its group
+--- @return table|nil its point, with the map `x`/`z`
+function VeafCampaignZone:unitPoint(group, index)
+  return (veafCampaign.garrisonUnitPoint(veafCampaign.unitName(group, index), group.units[index], self.awake ~= false))
+end
+
+--- Where a bomber should drop: the middle of the densest cluster of live garrison units, where they are now, within
+--- `radius` metres of each other. A zone's centre is no aim: an airfield's is its runway, where no garrison unit stands, and a carpet laid
 --- there killed nothing (Rex, 2026-11-29).
 --- @param radius number metres within which units count as one cluster
 --- @return table|nil `{ x, y, z }`, nil when no garrison unit is alive
 function VeafCampaignZone:garrisonAim(radius)
   local live = {}
   for _, group in ipairs(self.entry.garrison or {}) do
-    for _, unit in ipairs(group.units) do
-      if unit.alive then
-        table.insert(live, unit)
+    for index, unit in ipairs(group.units) do
+      local point = unit.alive and self:unitPoint(group, index)
+      if point then
+        table.insert(live, point)
       end
     end
   end
@@ -2880,12 +2932,28 @@ function veafCampaign.hidesFrom(zone, side, detail)
   else
     known = veafCampaign.isRevealed(zone)
   end
+  return veafCampaign.hasToDetect(zone, side) and not known
+end
+
+--- Whether a side has to detect a zone to know it, detected now or not: see `hidesFrom`.
+--- @param zone table
+--- @param side string "blue" or "red"
+--- @return boolean
+function veafCampaign.hasToDetect(zone, side)
   return veafCampaign.isPersistent()
     and veafCampaign.setting("intel", "hidden") == true
     and side == veafCampaign.playerSide()
     and veafCampaign.SIDES[zone.entry.owner] ~= nil
     and zone.entry.owner ~= side
-    and not known
+end
+
+--- Note where each unit of a zone or a convoy stands, as the players' side sees it now (FEAT-SITAC-GROUND-CONTACTS): the
+--- web map reads the units only now and then, and shows them there once nobody sees them any more.
+--- @param target table a zone, or a convoy's record, just detected (`veafLive.detect`)
+function veafCampaign.noteContacts(target)
+  for _, ref in ipairs(target.entry and veafCampaign.garrisonRefs(target, true) or veafCampaign.convoyRefs(target, true)) do
+    veafCampaign.sitacUnitRecordOf(ref)
+  end
 end
 
 --- How many there are of each type, air defence first, then by type name.
@@ -2931,11 +2999,15 @@ function veafCampaign.garrisonComposition(zone)
 end
 
 --- What a side sees of the zone on the map.
-function VeafCampaignZone:labelFor(side)
+--- @param side string
+--- @param suffix string|nil the zone's `kindSuffix`, the same for both sides, when the caller has it already
+--- @return string
+function VeafCampaignZone:labelFor(side, suffix)
+  suffix = suffix or self:kindSuffix()
   if veafCampaign.hidesFrom(self, side) then
-    return veaf.t("campaign.map_label_hidden", veafCampaign.zoneTitle(self.name)) .. self:kindSuffix()
+    return veaf.t("campaign.map_label_hidden", veafCampaign.zoneTitle(self.name)) .. suffix
   end
-  return self:mapLabel() .. self:kindSuffix()
+  return self:mapLabel() .. suffix
 end
 
 --- Draw the zone on the F10 map: a circle coloured by owner, for everybody, and its label — for
@@ -2943,7 +3015,8 @@ end
 --- while the owner and the labels stay the same.
 --- @return boolean true when the zone was (re)drawn
 function VeafCampaignZone:draw()
-  local blueLabel, redLabel = self:labelFor("blue"), self:labelFor("red")
+  local suffix = self:kindSuffix()
+  local blueLabel, redLabel = self:labelFor("blue", suffix), self:labelFor("red", suffix)
   local signature = self.entry.owner .. "|" .. blueLabel .. "|" .. redLabel
   if signature == self.drawnSignature then
     return false
@@ -3343,6 +3416,11 @@ function veafCampaign.onConvoyRespawned(convoyName)
   for _, record in ipairs(veafCampaign.convoys) do
     if record.name == convoyName then
       veafCampaign.convoyUnits(record)
+      -- a detected convoy stays one under its new names, held where it was born again (FEAT-SITAC-GROUND-CONTACTS)
+      if record.side ~= veafCampaign.playerSide() and veafCampaign.isDetected(record) then
+        record.watchedUntil = math.max(record.watchedUntil or 0, timer.getTime() + 1)
+        veafCampaign.noteContacts(record)
+      end
       return
     end
   end
@@ -4207,7 +4285,8 @@ end
 function veafCampaign.orderAssault(parameters)
   local from, to = veafCampaign.zones[parameters[1]], veafCampaign.zones[parameters[2]]
   if not (from and to) or from.entry.owner ~= "blue" or to.entry.owner == "blue" or convoyUnderway("blue", to.name) then
-    local told = veaf.t("campaign.assault_refused", tostring(parameters[1]), tostring(parameters[2]))
+    local told =
+      veaf.t("campaign.assault_refused", veafCampaign.zoneLabel(tostring(parameters[1])), veafCampaign.zoneLabel(tostring(parameters[2])))
     trigger.action.outTextForCoalition(coalition.side.BLUE, told, 15)
     return false, told
   end
@@ -4694,7 +4773,7 @@ function veafCampaign.situationText(side)
       if veafCampaignObjectives and veafCampaignObjectives.active then
         table.insert(lines, veafCampaignObjectives.situationLine(index))
       else
-        table.insert(lines, veaf.t("campaign.objective." .. objective.kind, table.concat(objective.zones, ", ")))
+        table.insert(lines, veaf.t("campaign.objective." .. objective.kind, table.concat(veafCampaign.zoneLabels(objective.zones), ", ")))
       end
     end
   end
@@ -5258,6 +5337,8 @@ function veafCampaign.sitacUnitOf(record)
     speed = record.speed,
     -- an air defence unit's engagement range, metres (FEAT-CAMPAIGN-SITAC-CONTROLLER 12)
     threat = record.threat,
+    -- where the players' side last saw an enemy ground unit, and for how long (FEAT-SITAC-GROUND-CONTACTS)
+    contacts = record.contact and { [veafCampaign.playerSide()] = veafLive.contactEntry(record.contact) } or nil,
   }
 end
 
@@ -5352,13 +5433,95 @@ function veafCampaign.sitacAircraftRefs()
   return refs
 end
 
+--- Whether the players' side sees a unit of a zone or a convoy: its own, one it holds a contact on, or one a radar of the
+--- side sees now. Written on its reference, with what the contact is read from (`sitacUnitRecordOf`).
+--- @param ref table the reference
+--- @param target table the zone, or the convoy's record
+--- @param noRadar boolean|nil do not ask the radars: a pass over every one of them is not made for a mission nobody watches
+--- @return table the reference
+local function detectedRef(ref, target, noRadar)
+  local own = veafCampaign.playerSide()
+  if ref.side == own then
+    ref.detected = true
+    return ref
+  end
+  ref.target = target
+  ref.radar = not noRadar and ref.name ~= nil and veafCampaign.radarDetectedNames()[ref.name] == true
+  ref.detected = ref.radar or veafLive.holds(own, ref.name, target)
+  return ref
+end
+
+--- The living garrison units of a zone held by a side, as references not read yet: see `sitacUnitRefs`.
+--- @param zone table
+--- @param noRadar boolean|nil see `detectedRef`
+--- @return table a list
+function veafCampaign.garrisonRefs(zone, noRadar)
+  local refs, entry = {}, zone.entry
+  if veafCampaign.SIDES[entry.owner] == nil then
+    return refs
+  end
+  local awake = zone.awake ~= false
+  for _, group in ipairs(entry.garrison or {}) do
+    for index, unit in ipairs(group.units or {}) do
+      local name = veafCampaign.unitName(group, index)
+      if unit.alive then
+        local ref = {
+          side = entry.owner,
+          kind = "garrison",
+          type = unit.type,
+          group = group.name,
+          name = name,
+          record = unit,
+          awake = awake,
+          zone = zone.name,
+        }
+        table.insert(refs, detectedRef(ref, zone, noRadar))
+      else
+        -- brought back, it is another unit
+        veafLive.contacts[veafCampaign.playerSide()][name] = nil
+      end
+    end
+  end
+  return refs
+end
+
+--- The vehicles of a convoy under way, as references not read yet: see `sitacUnitRefs`.
+--- @param record table the convoy's record
+--- @param noRadar boolean|nil see `detectedRef`
+--- @return table a list
+function veafCampaign.convoyRefs(record, noRadar)
+  local refs = {}
+  -- raw points: converted with the unit, in the drain (`sitacUnitOf`)
+  local route
+  if record.axisFrom and record.axisTo then
+    route = { { x = record.axisFrom.x, z = record.axisFrom.z }, { x = record.axisTo.x, z = record.axisTo.z } }
+  end
+  for _, vehicle in ipairs(veafCampaign.convoyUnits(record)) do
+    local okName, name = pcall(vehicle.getName, vehicle)
+    local first = #refs == 0
+    local ref = {
+      side = record.side,
+      kind = "convoy",
+      type = vehicle:getTypeName(),
+      group = record.name,
+      name = okName and name or nil,
+      object = vehicle,
+      zone = record.to,
+      route = first and route or nil,
+      first = first or nil,
+    }
+    table.insert(refs, detectedRef(ref, record, noRadar))
+  end
+  return refs
+end
+
 --- The units a web map can place, as references not read yet (FEAT-CAMPAIGN-SITAC-REALTIME 01): the living garrison
 --- units of every zone held by a side and the vehicles of every convoy under way, with what they are but not where;
 --- then the enemy side's AI aircraft in flight (`sitacAircraftRefs`) unless `groundOnly`: the live feed sends those
 --- with the players' aircraft, at their rate.
 --- Cheap: no point read, no conversion; `sitacUnitRecordOf` reads each one, so the live feed can read a batch per tick.
---- `detected` is true for the players' side; for the other side, a garrison's is its zone's detected level now
---- (`isDetected`), and so is a convoy's, every vehicle of it at once (a low pass, FEAT-CAMPAIGN-CONVOY-OVERFLIGHT); its
+--- `detected` is true for the players' side; for the other side, when the players' side holds a contact on the unit
+--- (`veafLive.holds`, FEAT-SITAC-GROUND-CONTACTS): its zone or its convoy is detected now, whole; a convoy's
 --- report only informs (the sitac `convoys` entry). The first vehicle of a convoy is `first` and carries its `route` (the F10 axis).
 --- Whatever its zone's level, an enemy garrison unit or convoy vehicle a players' side radar sees is `detected`
 --- (FEAT-CAMPAIGN-SITAC-ENEMY-VISIBILITY 04): the radar pass of the aircraft (`radarDetectedNames`), read once.
@@ -5366,68 +5529,21 @@ end
 --- @return table a list
 function veafCampaign.sitacUnitRefs(groundOnly)
   local refs = {}
-  local own = veafCampaign.playerSide()
-  local seen
-  local function seenByRadar(name)
-    seen = seen or veafCampaign.radarDetectedNames()
-    return name ~= nil and seen[name] == true
+  local function add(more)
+    for _, ref in ipairs(more) do
+      table.insert(refs, ref)
+    end
   end
   for _, zone in ipairs(veafCampaign.zoneList) do
-    local entry = zone.entry
-    if veafCampaign.SIDES[entry.owner] ~= nil then
-      local detected = entry.owner == own or veafCampaign.isDetected(zone)
-      local awake = zone.awake ~= false
-      for _, group in ipairs(entry.garrison or {}) do
-        for index, unit in ipairs(group.units or {}) do
-          if unit.alive then
-            local name = veafCampaign.unitName(group, index)
-            table.insert(refs, {
-              side = entry.owner,
-              kind = "garrison",
-              type = unit.type,
-              group = group.name,
-              name = name,
-              record = unit,
-              awake = awake,
-              zone = zone.name,
-              detected = detected or seenByRadar(name),
-            })
-          end
-        end
-      end
-    end
+    add(veafCampaign.garrisonRefs(zone))
   end
   for _, record in ipairs(veafCampaign.convoys) do
     if not record.ended then
-      local detected = record.side == own or veafCampaign.isDetected(record)
-      -- raw points: converted with the unit, in the drain (`sitacUnitOf`)
-      local route
-      if record.axisFrom and record.axisTo then
-        route = { { x = record.axisFrom.x, z = record.axisFrom.z }, { x = record.axisTo.x, z = record.axisTo.z } }
-      end
-      local first = true
-      for _, vehicle in ipairs(veafCampaign.convoyUnits(record)) do
-        local okName, name = pcall(vehicle.getName, vehicle)
-        table.insert(refs, {
-          side = record.side,
-          kind = "convoy",
-          type = vehicle:getTypeName(),
-          group = record.name,
-          name = okName and name or nil,
-          object = vehicle,
-          zone = record.to,
-          detected = detected or seenByRadar(okName and name or nil),
-          route = route,
-          first = first,
-        })
-        route, first = nil, nil
-      end
+      add(veafCampaign.convoyRefs(record))
     end
   end
   if not groundOnly then
-    for _, ref in ipairs(veafCampaign.sitacAircraftRefs()) do
-      table.insert(refs, ref)
-    end
+    add(veafCampaign.sitacAircraftRefs())
   end
   return refs
 end
@@ -5445,14 +5561,7 @@ function veafCampaign.sitacUnitRecordOf(ref)
     if not ref.record.alive then
       return nil
     end
-    object = ref.awake and Unit.getByName(ref.name) or nil
-    point = pointOf(object)
-    if not point then
-      object = nil
-      if ref.record.x and ref.record.z then
-        point = ref.record
-      end
-    end
+    point, object = veafCampaign.garrisonUnitPoint(ref.name, ref.record, ref.awake)
   else
     object = ref.object
     point = pointOf(object)
@@ -5486,6 +5595,9 @@ function veafCampaign.sitacUnitRecordOf(ref)
     record.heading, record.speed = math.deg(ref.record and ref.record.heading or 0) % 360, 0
   end
   record.threat = veafCampaign.unitThreat(ref.type, object)
+  if ref.target then
+    record.contact = veafLive.contactOn(veafCampaign.playerSide(), ref.name, ref.target, point, record.heading, ref.radar)
+  end
   return record
 end
 
@@ -5675,6 +5787,7 @@ function veafCampaign.sitacTable(withoutUnits)
       local timers = veafCampaign.zoneTimers(zone, timer.getTime())
       table.insert(zones, {
         name = zone.name,
+        label = entry.label, -- the name to show, absent when it is `name`, the key
         waypoint = entry.waypoint,
         kind = entry.kind or (entry.airbase and "airfield" or "outpost"),
         lat = lat,

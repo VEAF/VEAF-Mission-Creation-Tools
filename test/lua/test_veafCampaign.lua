@@ -2289,6 +2289,17 @@ function TestVeafCampaignAssault:test_the_blue_menu_lists_each_blue_zone_towards
   luaunit.assertEquals(veafCampaign.assaultPath.commands[1].isSecured, true)
 end
 
+-- FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS 01
+function TestVeafCampaignAssault:test_the_blue_menu_names_a_zone_by_its_label()
+  veaf.config.language = "en"
+  veafCampaign.initialize()
+  veafCampaign.zones["Poti"].entry.label = "Port of Poti"
+  veafCampaign.buildAssaultMenu()
+  local command = veafCampaign.assaultPath.commands[1]
+  luaunit.assertEquals(command.title, "Kutaisi to Port of Poti")
+  luaunit.assertEquals(command.parameters, { "Kutaisi", "Poti" })
+end
+
 -- ---------------------------------------------------------------------------
 -- TestVeafCampaignGarrisonWander — the vehicles of a zone garrison drive about it and scatter under attack
 -- (FIX-CAMPAIGN-REX-FIELD-REPORTS 01)
@@ -2459,6 +2470,24 @@ function TestVeafCampaignGarrisonWander:test_a_platoon_that_lost_a_unit_scatters
   luaunit.assertEquals(dcs_mocks.tasksSet[1].group, "Hatay garrison - mobile 2")
   -- the hurt one waits twice the time it scatters for
   luaunit.assertTrue(zone.mobileGroups[1].nextAt >= 100000 + 2 * 90)
+end
+
+-- #1568: a bomber's aim is read when it spawns; a platoon that left afterwards would not be under its bombs
+function TestVeafCampaignGarrisonWander:test_no_platoon_leaves_while_a_raid_is_out_against_the_zone()
+  local sizes = { ["Hatay garrison - mobile 1"] = { n = 2 }, ["Hatay garrison - mobile 2"] = { n = 3 } }
+  local zone = zoneWithPlatoons(sizes)
+  local saved, raid = veafCampaignOps, { target = "Hatay" }
+  veafCampaignOps = {
+    raidOn = function(target)
+      return target.name == raid.target and raid or nil
+    end,
+  }
+  local during = zone:wanderGarrison(100000)
+  raid = {}
+  local after = zone:wanderGarrison(100000)
+  veafCampaignOps = saved
+  luaunit.assertEquals(during, 0)
+  luaunit.assertEquals(after, 2)
 end
 
 function TestVeafCampaignGarrisonWander:test_a_sleeping_zone_sends_nothing()

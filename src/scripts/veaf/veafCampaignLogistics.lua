@@ -437,11 +437,41 @@ local function workingFactories(side)
   return sources
 end
 
+--- What the supply delays depend on and that changes during a mission: each zone's owner, its buildings standing, and
+--- whether it has something in store.
+--- @return string
+local function supplySignature()
+  local parts = {
+    tostring(veafCampaign.setting("network", "hop_seconds")),
+    tostring(veafCampaign.setting("network", "damaged_factory_seconds")),
+  }
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    local standing, total = zone:structuresStanding()
+    local stored = (veafCampaignLogistics.depotStores[zone.name] or 0) > 0
+    table.insert(
+      parts,
+      string.format("%s %s %d/%d %s", tostring(zone.entry.owner), tostring(zone.placed), standing, total, tostring(stored))
+    )
+  end
+  return table.concat(parts, "|")
+end
+
+--- The supply delays by side, `{ signature, delays, filled = zone names }`: the F10 map asks for them at every beat (#1569).
+veafCampaignLogistics.delaysCache = {}
+
 --- Every zone's supply delay for a side: from its working factories, and from its depots that still have
---- something in store. A depot a factory reaches is full again first.
+--- something in store. A depot a factory reaches is full again first. Computed again only when `supplySignature` changed.
 --- @param side string
---- @return table by zone name, `{ delay, source, kind }`; a zone absent is cut off
+--- @return table by zone name, `{ delay, source, kind }`; a zone absent is cut off. Shared between the callers: read only
 function veafCampaignLogistics.supplyDelays(side)
+  local cached = veafCampaignLogistics.delaysCache[side]
+  if cached and cached.signature == supplySignature() then
+    for _, name in ipairs(cached.filled) do
+      veafCampaignLogistics.depotStores[name] = veafCampaign.setting("network", "depot_store")
+    end
+    return cached.delays
+  end
+  local filled = {}
   local factories = workingFactories(side)
   local fromFactories = veafCampaignLogistics.shortestDelays(side, factories)
   local sources = factories
@@ -449,13 +479,17 @@ function veafCampaignLogistics.supplyDelays(side)
     if zone.placed and zone.entry.owner == side and zone:isWorkingDepot() then
       if fromFactories[zone.name] then
         veafCampaignLogistics.depotStores[zone.name] = veafCampaign.setting("network", "depot_store")
+        table.insert(filled, zone.name)
       end
       if (veafCampaignLogistics.depotStores[zone.name] or 0) > 0 then
         table.insert(sources, { zone = zone, kind = "depot" })
       end
     end
   end
-  return veafCampaignLogistics.shortestDelays(side, sources)
+  local delays = veafCampaignLogistics.shortestDelays(side, sources)
+  -- signed once the depots are filled: signed before, the next call would compute it all again
+  veafCampaignLogistics.delaysCache[side] = { signature = supplySignature(), delays = delays, filled = filled }
+  return delays
 end
 
 --- The zones a working factory feeds: those of its side whose supply comes from it, the nearest first, itself left out
@@ -1405,7 +1439,7 @@ function veafCampaignLogistics.followSapper(groupName, now)
     end
     veafCampaignLogistics.counters.teams = veafCampaignLogistics.counters.teams + 1
     walk(group, point, target:structuresCenter())
-    tell("campaign.demolition.sent", target.name)
+    tell("campaign.demolition.sent", veafCampaign.zoneLabel(target.name))
     return
   end
   local zone = team.zone and veafCampaign.zones[team.zone]
@@ -1421,7 +1455,7 @@ function veafCampaignLogistics.followSapper(groupName, now)
       end
     end
     walk(group, point, team.dropPoint)
-    tell("campaign.demolition.planted", zone.name, #team.charges, veafCampaign.setting("demolition", "fuse"))
+    tell("campaign.demolition.planted", veafCampaign.zoneLabel(zone.name), #team.charges, veafCampaign.setting("demolition", "fuse"))
   end
 end
 
@@ -1453,7 +1487,11 @@ function veafCampaignLogistics.onStructureLost(zone)
     if team.zone == zone.name and team.blownAt and timer.getTime() - team.blownAt <= veafCampaignLogistics.BLAST_CREDIT_SECONDS then
       veafCampaignLogistics.counters.demolished = veafCampaignLogistics.counters.demolished + 1
       if veafCampaignEconomy and veafCampaignEconomy.earn then
-        veafCampaignEconomy.earn(veafCampaign.setting("economy", "demolition"), "campaign.credits.demolition", zone.name)
+        veafCampaignEconomy.earn(
+          veafCampaign.setting("economy", "demolition"),
+          "campaign.credits.demolition",
+          veafCampaign.zoneLabel(zone.name)
+        )
       end
       return
     end
@@ -1619,11 +1657,11 @@ function veafCampaignLogistics.loadWeapons(parameters)
     end
   end
   if total == 0 then
-    return answer("campaign.warehouse.empty", zone.name)
+    return answer("campaign.warehouse.empty", veafCampaign.zoneLabel(zone.name))
   end
   veafCampaignLogistics.cargo[unitName] = { from = zone.name, items = items, total = total }
   veafCampaignLogistics.counters.loads = veafCampaignLogistics.counters.loads + 1
-  answer("campaign.warehouse.loaded", total, zone.name)
+  answer("campaign.warehouse.loaded", total, veafCampaign.zoneLabel(zone.name))
 end
 
 --- Radio command: unload the aircraft's weapons into the warehouse of another airfield of the side.
@@ -1645,7 +1683,7 @@ function veafCampaignLogistics.unloadWeapons(parameters)
   end
   veafCampaignLogistics.cargo[unitName] = nil
   veafCampaignLogistics.counters.unloads = veafCampaignLogistics.counters.unloads + 1
-  answer("campaign.warehouse.unloaded", cargo.total, zone.name)
+  answer("campaign.warehouse.unloaded", cargo.total, veafCampaign.zoneLabel(zone.name))
   -- paid once per airfield and per life of the aircraft: weapons carried back and forth earn nothing more
   local delivered = veafCampaignLogistics.delivered[unitName] or {}
   veafCampaignLogistics.delivered[unitName] = delivered
@@ -1676,7 +1714,7 @@ function veafCampaignLogistics.reportCargo(parameters)
   if not cargo then
     return answer("campaign.warehouse.nothing_aboard")
   end
-  answer("campaign.warehouse.cargo", cargo.total, cargo.from)
+  answer("campaign.warehouse.cargo", cargo.total, veafCampaign.zoneLabel(cargo.from))
 end
 
 --- A player's aircraft is lost, or a new one is born under its name: its cargo is gone.
@@ -1915,6 +1953,7 @@ function veafCampaignLogistics.initialize()
   veafCampaignLogistics.active = veafCampaign.setting("resources", "enabled") == true
   veafCampaignLogistics.stocks, veafCampaignLogistics.deliveries, veafCampaignLogistics.depotStores = {}, {}, {}
   veafCampaignLogistics.airStocks = {}
+  veafCampaignLogistics.delaysCache = {}
   veafCampaignLogistics.paidSpawns, veafCampaignLogistics.sappers, veafCampaignLogistics.cargo = {}, {}, {}
   veafCampaignLogistics.delivered, veafCampaignLogistics.retryAt = {}, {}
   veafCampaignLogistics.lastBeat, veafCampaignLogistics.nextStatus = nil, nil

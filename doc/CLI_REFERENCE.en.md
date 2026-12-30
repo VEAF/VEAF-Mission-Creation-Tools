@@ -617,6 +617,7 @@ Create, or refresh, the next mission's folder from the campaign state.
 |---|---|---|---|
 | `--players` | `str` | *(none)* | How many players are expected tonight: a count (`6`) or a range (`5-7`). Sizes the mission's air opposition ([`opposition:` block](mission-maker/scripts/veafQraManager.en.md#opposition-level)), beating `campaign.yaml`'s `players`. |
 | `--result` | `str` | *(none)* | Chained missions (`sectors` in `campaign.yaml`): the `persistent.result` file the server wrote when the mission was won. It is recorded in `campaign-registry.yaml`, then the next sector is built (see [chained missions](mission-maker/PERSISTENT_CAMPAIGN.en.md#chain)). A defeat is played again. |
+| `--refresh-briefing` | `boolean` | `false` | Writes the DCS briefing again from `briefing.yaml` on a mission folder that exists, erasing what was typed by hand (see [the DCS briefing](mission-maker/PERSISTENT_CAMPAIGN.en.md#dcs-briefing)). Without it, a briefing out of date is kept, with a warning. |
 | `--verbose` | `boolean` | `false` | If set, the script will output a lot of debug information. |
 | `--pause` | `boolean` | `false` | If set, the script will pause when finished and wait for the user to press a key. |
 
@@ -1131,7 +1132,7 @@ The marks, in `groups` mode (the default):
 - **A zone made only of statics** (a range) gets a single ring, "Target area".
 - **Each ship gets its own ring**: the ships of one group sail kilometres apart.
 - **Close rings of one category merge**, so that their labels do not pile up.
-- `labels` given in the shot win over the category.
+- `labels` given in the shot win over the category, and over "Target area": in a zone made only of statics, each label given gets its ring, and "Target area" circles the statics no label names.
 
 The banner gives the target's position in DDM and MGRS.
 

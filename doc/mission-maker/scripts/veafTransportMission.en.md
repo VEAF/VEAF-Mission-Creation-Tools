@@ -65,16 +65,13 @@ _transport, size 3, defense 2, from FARP London
 
 ## F10 Radio Menu
 
-The **F10 → Other → VEAF → TRANSPORT MISSION** menu always exposes:
+The **F10 → Other → VEAF → TRANSPORT MISSION** menu keeps the same entries all mission long. With no transport mission running, each one (but the help) answers how to start one.
 
 - **HELP** — usage reminder
-
-Once a mission is generated, it adds:
-
 - **Drop zone information** — count of friendly units at the drop zone, plus its coordinates (Lat/Lon, MGRS, bearing/range from bullseye), altitude and wind
 - **Skip current objective** — cancel the current mission and clean up; reserved to `SENIOR_PILOT` pilots
 - **Drop zone markers** (submenu)
-  - **Request smoke on drop zone** — green smoke over the drop zone; the next request is possible 3 minutes later
+  - **Request smoke on drop zone** — green smoke over the drop zone; the next request is possible 3 minutes later, and the entry says so if you ask sooner
   - **Request illumination flare over drop zone** — the next request is possible 2 minutes later
 
 ---

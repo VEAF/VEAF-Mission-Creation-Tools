@@ -342,19 +342,10 @@ function veafCarrierOperations.continueCarrierOperations(groupName, userUnitName
         newDir = newDir - 360
       end
 
-      local msg = string.format(
-        "Obstruction found at heading %s, derouting %s to heading %s",
-        veaf.p(#obstructions),
-        veaf.p(dir),
-        veaf.p(groupName),
-        veaf.p(newDir)
-      )
+      local msg =
+        string.format("Obstruction found at heading %s, derouting %s to heading %s", veaf.p(dir), veaf.p(groupName), veaf.p(newDir))
       veaf.loggers.get(veafCarrierOperations.Id):debug(msg)
-      veaf.outTextForGroup(
-        userUnitName,
-        veaf.t("carrier.obstruction", veaf.p(#obstructions), veaf.p(dir), veaf.p(groupName), veaf.p(newDir)),
-        5
-      )
+      veaf.outTextForGroup(userUnitName, veaf.t("carrier.obstruction", veaf.p(dir), veaf.p(groupName), veaf.p(newDir)), 5)
       headingRad = math.rad(newDir)
       length = 4000
       newWaypoint = {

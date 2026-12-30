@@ -3057,6 +3057,22 @@ function veaf.getCoalitionForCountry(countryName, asNumber)
   return result
 end
 
+--- A written `side` wins over a country of the other side: DCS takes a group's coalition from its country, so
+--- `side red, country usa` would spawn a blue group.
+--- @param side number|nil the side asked for (1 red, 2 blue)
+--- @param countryName string|nil the country asked for, or carried by an alias
+--- @return string|nil country the country, or nil when it belongs to the other side
+function veaf.countryOnSide(side, countryName)
+  if side and countryName then
+    local countrySide = veaf.getCoalitionForCountry(countryName, true)
+    if (countrySide == 1 or countrySide == 2) and countrySide ~= side then
+      veaf.loggers.get(veaf.Id):info("country [%s] is not on side %s: ignored, the side wins", veaf.p(countryName), veaf.p(side))
+      return nil
+    end
+  end
+  return countryName
+end
+
 --- Resolve the side a `country X` spawn belongs to, and the country it is spawned with.
 --- A country that is in no coalition of the mission (`country germany` where the red side holds Third Reich) has no
 --- side: the spawn took the neutral one, no Skynet network matched it, and a whole combat zone stopped on `networkName

@@ -97,7 +97,9 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   friendly_wake_radius = 5000,
   friendly_wake_altitude = 300,
   friendly_wake_speed = 150,
-  attacks = { "red" }, -- the sides that counter-attack an enemy zone on their own
+  -- the sides that counter-attack an enemy zone on their own; the players' side, listed, sends convoys the players are
+  -- asked to escort, within `resources.auto_share` of its stock an hour (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 04)
+  attacks = { "red" },
   attack_seconds = 900, -- seconds between two counter-attacks of a side
   -- FEAT-CAMPAIGN-CONVOYS-FOLLOW-STRIKERS: on 2026-11-20 three players had red's three convoys to watch all evening. A
   -- side has one assault convoy on the road per `players_per_convoy` enemy players armed to stop one (bombs, rockets,
@@ -187,6 +189,17 @@ veafCampaign.DYNAMIC_DEFAULTS = {
     upgrades_per_zone = 2, -- groups bought in the shop a zone holds at most, as Foothold (FEAT-CAMPAIGN-SHOP-UPGRADES 01)
   },
   tasks = { count = 3, refresh_seconds = 300, air_kills = 2, rewards = {} },
+  -- FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 05, only while players fly: a friendly convoy under fire calls for support, and
+  -- its loss costs `support_penalty` credits; a JTAC drone joins the players who attack an enemy zone from within
+  -- `jtac_range` (metres), for `jtac_seconds`, the next one `jtac_cooldown_seconds` later at the soonest. Estimates, to tune
+  events = {
+    convoy_support = true,
+    support_penalty = 150,
+    jtac = true,
+    jtac_range = 30000,
+    jtac_seconds = 1800,
+    jtac_cooldown_seconds = 1800,
+  },
   -- `convoy_range` and `convoy_seconds`: a low pass within that many metres of an enemy convoy's vehicle detects the
   -- convoy for that long (FEAT-CAMPAIGN-CONVOY-OVERFLIGHT; David, 2026-12-16: 3 km, 10 minutes, as it moves)
   intel = {
@@ -226,7 +239,7 @@ veafCampaign.DYNAMIC_DEFAULTS = {
   -- start, background and factory output raised on 2026-11-17: on the first server evening red ran dry after
   -- 1 h 20 (no raid, SEAD or CAP), its two garrisons taken by helicopter having cost it 128 points of 225
   -- `auto_share`: the percentage of its stock a side's automatic sorties of the PRD of FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12
-  -- (the friendly CAP) spend in an hour at most (David, 2026-12-13: "que ça ne vide pas les stocks en boucle")
+  -- (the friendly CAP, the friendly assaults, the JTAC event) spend in an hour at most (David, 2026-12-13: "que ça ne vide pas les stocks en boucle")
   -- `air_share`: the percentage of a save's single stock (before FEAT-CAMPAIGN-AIR-ECONOMY) that goes to the air stock on load
   resources = { enabled = true, start = 1000, background_per_hour = 60, reserve = 100, auto_share = 25, air_share = 40, prices = {} },
   -- `rebuild_seconds`: a destroyed building stays destroyed this long, a supply helicopter notwithstanding
@@ -2034,6 +2047,7 @@ function VeafCampaignZone:onUnitLost(groupIndex, unitIndex, point)
   veafCampaign.lossTimes[veafCampaign.unitName(group, unitIndex)] = timer.getTime()
   unit.diedAt = veafCampaign.wallClock() -- the real time, saved with the record: it survives a restart (the timeline)
   self.lastLossAt = timer.getTime() -- under fire: no delivery reinforces it for a while (ticket 03)
+  self.lastLossOwner = self.entry.owner -- whose loss it was: the zone may change hands right after
   if self:countUnits() == 0 then
     self:becomeNeutral()
   end
@@ -2382,6 +2396,7 @@ function VeafCampaignZone:onStructureLost(index)
   structure.alive = false
   structure.down_seconds = 0 -- counts, with the campaign's clock, towards `factory.rebuild_seconds`
   self.lastLossAt = timer.getTime() -- a building lost is under fire too (FEAT-CAMPAIGN-SUPPLY-STAGING 04)
+  self.lastLossOwner = self.entry.owner
   veafCampaign.structureIndex[veafCampaign.structureName(self, index)] = nil
   veafCampaign.counters.structuresLost = veafCampaign.counters.structuresLost + 1
   local standing, total = self:structuresStanding()
@@ -3331,6 +3346,20 @@ function veafCampaign.givenUp(kind, side, target)
   return entry ~= nil and (entry.bannedUntil or 0) > timer.getTime()
 end
 
+--- Send an assault nobody ordered. The players' side's is bound by the rule on every automatic sortie, and the players
+--- are asked to escort it (`veafCampaignEvents.sendAssault`, FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 04).
+--- @param side string "blue" or "red"
+--- @param from table the zone it leaves from
+--- @param to table the zone it goes to
+--- @return table|nil the convoy's record
+--- @return boolean|nil true when it only waits for points
+local function sendAutomaticAssault(side, from, to)
+  if veafCampaign.isPersistent() and side == veafCampaign.playerSide() and veafCampaignEvents then
+    return veafCampaignEvents.sendAssault(side, from, to)
+  end
+  return veafCampaign.sendConvoy(side, from, to)
+end
+
 --- Send the assaults that are due, if they still make sense: the source still held by its side. In a persistent
 --- campaign an assault counts against the side's convoy cap (`convoyRoom`): when the cap is reached it waits for a
 --- free place instead of leaving (FEAT-CAMPAIGN-CONVOYS-FOLLOW-STRIKERS 01).
@@ -3363,7 +3392,10 @@ function veafCampaign.launchDueAssaults(now)
         veafCampaign.pendingAssaults[key] = pending
       else
         veafCampaign.forgetTold("assault " .. key)
-        veafCampaign.sendConvoy(pending.side, from, to)
+        local _, waits = sendAutomaticAssault(pending.side, from, to)
+        if waits then
+          veafCampaign.pendingAssaults[key] = pending
+        end
       end
     end
   end
@@ -3507,6 +3539,14 @@ function veafCampaign.convoyLine(record)
   ) .. (record.lastDistance and veaf.t("campaign.convoy_distance_left", math.floor(record.lastDistance / 1000 + 0.5)) or "")
 end
 
+--- Whether the players of a side are asked to cover a convoy of theirs: an assault that left on its own.
+--- @param record table the convoy's record
+--- @param side string "blue" or "red"
+--- @return boolean
+local function convoyToCover(record, side)
+  return record.side == side and record.auto == true and not record.ended
+end
+
 --- The heading of those lines, by the intelligence.
 --- @return string
 function veafCampaign.convoysHeading()
@@ -3520,7 +3560,8 @@ veafCampaign.remindedAt = {}
 --- A player takes a slot: his group hears of the enemy columns already reported to his side and still on the road,
 --- with the distance to their target as `followConvoyProgress` last measured it. `reportConvoy` tells a column once,
 --- at its departure; a pilot who joined later never heard of it (FIX-CAMPAIGN-CONVOY-INTEL-REMINDER, Jisr al-Shughur,
---- 2026-12-11). Nothing is sent when there is no such column.
+--- 2026-12-11). His side's own convoys to cover follow (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 04). Nothing is sent when
+--- there is neither.
 --- @param event table the S_EVENT_BIRTH or S_EVENT_PLAYER_ENTER_UNIT as veafEventHandler hands it over
 function veafCampaign.onPlayerBirth(event)
   local unit = veafCampaign.playerUnitOf(event)
@@ -3546,17 +3587,26 @@ function veafCampaign.onPlayerBirth(event)
   if not side then
     return
   end
-  local lines = {}
+  local enemy, own = {}, {}
   for _, record in ipairs(veafCampaign.convoys) do
     if veafCampaign.convoyKnownTo(record, side) then
-      table.insert(lines, veafCampaign.convoyLine(record))
+      table.insert(enemy, veafCampaign.convoyLine(record))
+    elseif convoyToCover(record, side) then
+      table.insert(own, veafCampaign.convoyLine(record))
     end
   end
-  if #lines == 0 then
+  local texts = {}
+  if #enemy > 0 then
+    table.insert(texts, veafCampaign.convoysHeading() .. table.concat(enemy))
+  end
+  if #own > 0 then
+    table.insert(texts, veaf.t("campaign.speaker." .. side) .. veaf.t("campaign.convoys_to_cover") .. table.concat(own))
+  end
+  if #texts == 0 then
     return
   end
   veafCampaign.remindedAt[name] = now
-  trigger.action.outTextForGroup(group:getID(), veafCampaign.convoysHeading() .. table.concat(lines), 20)
+  trigger.action.outTextForGroup(group:getID(), table.concat(texts, "\n"), 20)
 end
 
 --- Take a convoy off the road: its units leave the world, its place under the convoy cap is free, and what was paid
@@ -3604,6 +3654,14 @@ end
 --- The convoy watch's handler of a convoy (`veafGroundAI`), or nil.
 local function convoyHandler(record)
   return veafGroundAI and veafGroundAI.convoysByGroupName and veafGroundAI.convoysByGroupName[record.name]
+end
+
+--- When a convoy last fired or was fired at, as its watch saw it; nil when it never was.
+--- @param record table the convoy's record
+--- @return number|nil the mission time
+function veafCampaign.convoyLastFire(record)
+  local handler = convoyHandler(record)
+  return handler and handler.lastFireExchanged or nil
 end
 
 --- Whether a convoy to retire may leave the world now (FIX-CAMPAIGN-THIRD-SERVER-FLIGHT 07): no player within
@@ -4173,6 +4231,14 @@ function veafCampaign.followConvoyProgress(record, now)
       veaf.t("campaign.convoy_close_in", math.floor(distance / 1000 + 0.5), veafCampaign.zoneTitle(record.to)),
       20
     )
+    if convoyToCover(record, record.side) then
+      veafCampaign.announce(
+        record.side,
+        record.side,
+        veaf.t("campaign.convoy_close_in_own", math.floor(distance / 1000 + 0.5), veafCampaign.zoneTitle(record.to)),
+        20
+      )
+    end
   end
   record.lastPoint, record.lastDistance = here, distance
 end
@@ -4438,9 +4504,10 @@ end
 --- or not — is taken only when every candidate is defended (FEAT-CAMPAIGN-CONVOYS-FOLLOW-STRIKERS 02): the
 --- players choose between defending and attacking. The positions are read now; a convoy on the road keeps its target.
 --- @param side string "blue" or "red"
+--- @param forPlayers boolean|nil true for the players' own task: a convoy on its way there, or lost there, leaves nothing out
 --- @return table|nil the target zone
 --- @return table|nil the zone the convoy leaves from
-function veafCampaign.attackTarget(side)
+function veafCampaign.attackTarget(side, forPlayers)
   local enemy = veafCampaign.enemyOf(side)
   local hunters = veafCampaign.convoyHunters(side) or {}
   local radius = veafCampaign.setting("defended_radius")
@@ -4451,8 +4518,7 @@ function veafCampaign.attackTarget(side)
     if
       zone.placed
       and zone.entry.owner == enemy
-      and not convoyUnderway(side, zone.name)
-      and not veafCampaign.givenUp("convoy", side, zone.name)
+      and (forPlayers or not (convoyUnderway(side, zone.name) or veafCampaign.givenUp("convoy", side, zone.name)))
     then
       for _, neighbour in ipairs(veafCampaign.neighbours(zone.name)) do
         if neighbour.entry.owner == side then
@@ -4507,7 +4573,7 @@ function veafCampaign.launchOffensives(now)
           if target then
             veafCampaign.forgetTold("attack " .. side)
             veaf.loggers.get(veafCampaign.Id):info("%s counter-attacks [%s] from [%s]", side, target.name, from.name)
-            if veafCampaign.sendConvoy(side, from, target) then
+            if sendAutomaticAssault(side, from, target) then
               veafCampaign.keepAwake(target, veafCampaign.setting("helicopter_timeout"))
             end
           end
@@ -8159,6 +8225,7 @@ function veafCampaign.initialize()
       "veafCampaignEconomy",
       "veafCampaignDirected",
       "veafCampaignObjectives",
+      "veafCampaignEvents",
     }) do
       local module = _G[name] -- by name: a module left out of the mission is skipped, not the end of the list
       if module and module.initialize then

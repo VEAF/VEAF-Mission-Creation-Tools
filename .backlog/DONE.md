@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12](FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12/PRD.md) · ✅
+
+What Rex asked for after flying Oronte mission 1. The last two of its eight tickets: the players' side's assault convoys leave on their own when `attacks` lists it, with a task to escort them (04); a friendly convoy under fire calls for support, and a JTAC drone joins the players who attack a zone (05). Shipped before: the capture helicopter's refund, no take-off under a player's guns, a harder enemy, the friendly CAP, the time left on every timer; the civilian traffic was dropped. Not checked in game ([untested-in-production](../docs/agents/untested-in-production.md)).
+
 ### [CHORE-VENDOR-CTLD-2-3-0](CHORE-VENDOR-CTLD-2-3-0/PRD.md) · ✅
 
 CTLD `2.3.0` vendored: « Parachute All » below the minimum altitude no longer freezes the server, a crate section can be hidden from the menu (`hiddenCrateSections`), and a troop template says where its group goes once on the ground (`dropOrder`). Catalogue `2.7.0` → `2.8.0`; no VMCT script to adapt (2026-12-30).

@@ -55,6 +55,7 @@ a VEAF module — the generator starts it from its own block, before the module 
 | `CAMPAIGN` | `veafCampaign` | 240 | 28 | -- | `initialize()` |
 | `CAMPAIGNDIR` | `veafCampaignDirected` | -- | -- | -- | `initialize()` |
 | `CAMPAIGNECO` | `veafCampaignEconomy` | -- | -- | -- | `initialize()` |
+| `CAMPAIGNEVT` | `veafCampaignEvents` | -- | -- | -- | `initialize()` |
 | `CAMPAIGNLOG` | `veafCampaignLogistics` | -- | -- | -- | `initialize()` |
 | `CAMPAIGNOBJ` | `veafCampaignObjectives` | -- | -- | -- | `initialize()` |
 | `CAMPAIGNOPS` | `veafCampaignOps` | -- | -- | -- | `initialize()` |

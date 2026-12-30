@@ -289,7 +289,7 @@ veafCampaignOps.raidSerial = veafCampaignOps.raidSerial or 0
 veafCampaignOps.helicopters = {}
 veafCampaignOps.flights = {}
 
---- What the automatic sorties of each side spent, `{ at, points }`, for their budget per hour (`autoBudgetLeft`).
+--- What the automatic sorties of each side spent, `{ at, points, pool }`, for their budget per hour (`autoBudgetLeft`).
 veafCampaignOps.autoSpent = {}
 
 --- The base each side concentrates its defence on while it is short of air, by side (FEAT-CAMPAIGN-AIR-ECONOMY 05).
@@ -1789,27 +1789,40 @@ function veafCampaignOps.reviewFriendlyCaps(side)
 end
 
 --- What a side's automatic sorties may still spend this hour, in points (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12, a budget
---- per hour): `resources.auto_share` percent of its air stock as it stood before the past hour's sorties and of an hour of
---- its air production, less what they spent. Unbounded when nothing counts the stock. The hour of production counts since
+--- per hour): `resources.auto_share` percent of one of its stocks as it stood before the past hour's sorties and of an hour
+--- of its production, less what they spent. Unbounded when nothing counts the stock. The hour of production counts since
 --- FEAT-CAMPAIGN-AIR-ECONOMY: the air stock stays under its ceiling, and a quarter of it alone did not pay one CAP.
 --- @param side string
 --- @param now number the mission time
+--- @param pool string "air" or "ground"
 --- @return number points
-function veafCampaignOps.autoBudgetLeft(side, now)
+function veafCampaignOps.autoBudgetLeft(side, now, pool)
   if not (veafCampaignLogistics and veafCampaignLogistics.active) then
     return math.huge
   end
   local spent, kept = 0, {}
   for _, entry in ipairs(veafCampaignOps.autoSpent[side] or {}) do
     if now - entry.at < 3600 then
-      spent = spent + entry.points
       table.insert(kept, entry)
+      if entry.pool == pool then
+        spent = spent + entry.points
+      end
     end
   end
   veafCampaignOps.autoSpent[side] = kept
   local share = veafCampaign.setting("resources", "auto_share") / 100
-  local hour = veafCampaignLogistics.productionPerHour(side, "air")
-  return share * (veafCampaignLogistics.stock(side, "air") + spent + hour) - spent
+  local hour = veafCampaignLogistics.productionPerHour(side, pool)
+  return share * (veafCampaignLogistics.stock(side, pool) + spent + hour) - spent
+end
+
+--- Book what an automatic sortie of a side cost against its hour's budget.
+--- @param side string
+--- @param points number
+--- @param pool string "air" or "ground"
+--- @param now number the mission time
+function veafCampaignOps.bookAuto(side, points, pool, now)
+  veafCampaignOps.autoSpent[side] = veafCampaignOps.autoSpent[side] or {}
+  table.insert(veafCampaignOps.autoSpent[side], { at = now, points = points, pool = pool })
 end
 
 --- The base a side concentrates its defence on, while it does (FEAT-CAMPAIGN-AIR-ECONOMY 05), or nil.
@@ -1980,7 +1993,7 @@ function veafCampaignOps.maintainCaps(side)
   local price = veafCampaignOps.flightPrice(side, "cap")
   local now = timer.getTime()
   if friendly then
-    local left = veafCampaignOps.autoBudgetLeft(side, now)
+    local left = veafCampaignOps.autoBudgetLeft(side, now, "air")
     if price > left then
       local key = "budget cap " .. side
       if veafCampaign.toldOnce[key] == nil then
@@ -2035,8 +2048,7 @@ function veafCampaignOps.friendlyCapSent(side, name, zone, origin, radius, price
   if flight then
     flight.auto, flight.fromStock, flight.capZone = true, true, zone.name
   end
-  veafCampaignOps.autoSpent[side] = veafCampaignOps.autoSpent[side] or {}
-  table.insert(veafCampaignOps.autoSpent[side], { at = now, points = price })
+  veafCampaignOps.bookAuto(side, price, "air", now)
   local aircraft = veafCampaignOps.aircraft(side, "cap")
   veafCampaign.announce(
     side,

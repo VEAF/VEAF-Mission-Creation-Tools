@@ -120,6 +120,13 @@ Three tasks at a time, drawn from the situation and renewed every 5 minutes, eac
 
 A task whose target has gone to the enemy is withdrawn, with no reward.
 
+Two more tasks may come on top, each with a mark that follows the convoy:
+
+- **Escort an assault convoy**: in the campaigns that allow it, our convoys leave on their own to attack the enemy; 300 credits when the zone is taken.
+- **Support a convoy under attack**: one of our convoys is under fire while you fly; 200 credits if it gets out of it, 150 credits lost if it is destroyed.
+
+When you attack an enemy zone, a JTAC drone may also join you for half an hour: the message gives its laser code.
+
 The game master may post other tasks, on top of these three: defend a zone of yours, or a free task, a written order on a group or at a point.
 Their order shows in the F10 menu « Tâches » (Tasks) and on the map.
 

@@ -59,6 +59,7 @@ local _moduleOrder = {
   "veafLive",
   "veafCampaign",
   "veafCampaignDirected",
+  "veafCampaignEvents",
   "veafCampaignObjectives",
   "veafCampaignOps",
   "veafCampaignEconomy",

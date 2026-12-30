@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 — Rex's feedback on the Oronte campaign: one defect, a harder enemy, more life on the map
 
-Status: ⬜ ready — 04 and 05 approved by David (2026-12-14), to build; 01, 02, 03, 07 and 08 shipped, not checked in game ([untested-in-production](../../docs/agents/untested-in-production.md)); 06 dropped
+Status: ✅ done — 01, 02, 03, 04, 05, 07 and 08 shipped, not checked in game ([untested-in-production](../../docs/agents/untested-in-production.md)); 06 dropped
 
 Origin: Rex (F-15E pilot) on Discord, evening of 2026-12-12, after flying the persistent campaign « Bouclier de l'Oronte » (mission 1, won that night at 21:45 UTC); passed on by David on 2026-12-13 (« retours de Rex à noter »).
 His overall verdict: the campaign is good, but still a bit too easy compared with Foothold.
@@ -12,8 +12,8 @@ His overall verdict: the campaign is good, but still a bit too easy compared wit
 | 01 | [A bought capture helicopter dies at once, and no other can be bought](tickets/01-capture-helicopter-lost.md) | fix |
 | 02 | [Enemy fighters spawn under the players' noses](tickets/02-enemy-fighters-spawn-overhead.md) | fix (low) |
 | 03 | [A harder enemy: Tor M2, Pantsir, fighters that bother](tickets/03-harder-enemy.md) | feature: a Tor M2 or a Pantsir in every red garrison, MiG-29S with R-77, one CAP per fighter, `Excellent` pilots; in review, in-game check pending |
-| 04 | [Friendly assault convoys that leave on their own and need the players](tickets/04-friendly-assaults.md) | feature |
-| 05 | [Events: a JTAC on an objective, a convoy calling for support](tickets/05-events.md) | feature |
+| 04 | [Friendly assault convoys that leave on their own and need the players](tickets/04-friendly-assaults.md) | feature: `attacks: [red, blue]` sends them, paid from blue's ground stock within the constraint below, with an escort task |
+| 05 | [Events: a JTAC on an objective, a convoy calling for support](tickets/05-events.md) | feature: `dynamic.events`, only while players fly |
 | 06 | ~~[Civilian traffic to blur the search for enemy convoys](tickets/06-civilian-traffic.md)~~ 🚫 | feature |
 | 07 | [A friendly CAP that goes up on its own](tickets/07-friendly-cap.md) | feature: `cap: [red, blue]` keeps one blue CAP up while an enemy fighter flies, paid from blue's stock within `resources.auto_share` per hour, given up on a zone after two losses; in review, in-game check pending |
 | 08 | [Time left on every campaign timer](tickets/08-time-left-counters.md) | feature (David, 2026-12-13): VMCT merged (#1487), bot (VEAF/DCSServerBot#18) and website (VEAF/website-2026#288) in review |

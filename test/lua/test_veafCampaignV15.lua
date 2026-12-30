@@ -5251,7 +5251,7 @@ end
 function TestCampaignAirEconomy:test_the_friendly_cap_budget_counts_an_hour_of_air_production()
   -- a quarter of 220 alone (55) does not pay a CAP of 60; with Kobuleti's hour, a quarter of 340 (85) pays one
   start({ cap = { "red", "blue" } })
-  luaunit.assertAlmostEquals(veafCampaignOps.autoBudgetLeft("blue", 0), 85, 0.001)
+  luaunit.assertAlmostEquals(veafCampaignOps.autoBudgetLeft("blue", 0, "air"), 85, 0.001)
 end
 
 function TestCampaignAirEconomy:test_the_airbases_make_the_air_stock_the_factories_the_ground_one()

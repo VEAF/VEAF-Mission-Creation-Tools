@@ -50,6 +50,9 @@ Le camp rouge joue seul (réglable par `attacks`) :
 - **Elle prend les zones neutres en hélicoptère**, et ravitaille ses zones abîmées par hélicoptère toutes les 10 minutes (`supply_seconds`).
 - **Elle retient ses échecs.** Après deux hélicoptères ou convois ratés de suite vers la même zone, elle n'y envoie plus rien pendant une heure.
 
+Avec `attacks: [red, blue]`, les convois d'assaut des joueurs partent aussi d'eux-mêmes, et une tâche demande de les escorter : voir [Les assauts amis](../PERSISTENT_CAMPAIGN.md#friendly-assaults).
+Un convoi attaqué qui demande du soutien et un drone JTAC qui rejoint une attaque sont décrits dans [Les événements](../PERSISTENT_CAMPAIGN.md#events).
+
 Voir [Un front qui bouge tout seul](../PERSISTENT_CAMPAIGN.md#front).
 
 ## L'économie : ressources, usines, crédits {#economy}

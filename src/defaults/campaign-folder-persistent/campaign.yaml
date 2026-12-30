@@ -93,7 +93,7 @@ dynamic:
   friendly_wake_radius: 5000
   friendly_wake_altitude: 300
   friendly_wake_speed: 150
-  attacks: [red]
+  attacks: [red]   # the sides whose assault convoys leave on their own; add the players' side for friendly convoys to escort
   attack_seconds: 900
   supply: [red]
   supply_seconds: 600
@@ -107,6 +107,10 @@ dynamic:
     upgrades_per_zone: 2   # air defence or troops bought on a zone (Shop > Zone upgrades), at most
   tasks:
     count: 3
+  events:   # only while players fly
+    convoy_support: true   # a friendly convoy under fire calls for support
+    support_penalty: 150   # credits its loss costs
+    jtac: true   # a JTAC drone joins the players who attack an enemy zone, one at a time
   intel:
     hidden: true
   # the V1.5: resources, factories, the supply network, sappers, warehouses, bombers, territory

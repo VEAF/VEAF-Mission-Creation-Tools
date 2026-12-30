@@ -150,6 +150,12 @@ The `[CAMPAIGN …]` lines of `dcs.log` are written only when the campaign's deb
   A zone kept from the save keeps its old garrison until it is redrawn: this is expected. Look: `[CAMPAIGN AIRDEF]`. Same lot, ticket 03.
 - **No friendly CAP answers a red fighter.**
   Look: `dcs.log` « blue cannot pay a CAP », « blue sends no CAP »; `cap: [red, blue]` in the built mission. Same lot, ticket 07.
+- **No friendly convoy leaves on its own, too many are lost, or its escort task never ends** (« nos convois ne partent jamais »).
+  Needs `attacks: [red, blue]` in the built mission. One at a time; two lost in a row toward a zone stop them there for an hour: this is expected. How far a convoy gets without help was never measured. Look: `dcs.log` « sends an assault on its own », « blue sends no assault on »; `veafCampaignEvents.sendAssault`, `reviewAssaults`. Same lot, ticket 04. Needs: a mission built from `develop` after 2026-12-30.
+- **A convoy under fire does not call, calls for nothing, or the credits lost look unfair.**
+  Only while a player flies, once per convoy; DCS names no shooter for some shell hits, and those do not count. Look: `dcs.log` « calls for support », « CREDITS - »; `veafCampaignEvents.callForSupport`, `taskState`; `events.support_penalty`. Same lot, ticket 05. Same need.
+- **The JTAC drone never joins an attack, comes over the wrong zone, or stays on the map.**
+  Look: `dcs.log` « JTAC [ », « sends no JTAC »; the air stock's budget may hold it back; `veafCampaignEvents.attackedZone`, `followJtac`. CTLD's lasing with two drones up (codes 1687 and 1688) was never seen. Same lot, ticket 05. Same need.
 - **Chained missions: an objective is not met, the mission's result is missing, the next mission starts with the wrong stock or garrisons.**
   Never flown end to end. Look: `veafCampaignObjectives.lua` (« objective #n »), `persistent.result` in the save's folder and its closing keyword, `campaign_manager/registry.py`, `veafCasMission.applyTypeTables`. Lot FEAT-CAMPAIGN-CHAINED-MISSIONS 01 to 05. Needs: mission 6.43.0.
 - **No CTLD logistics on a blue rear base, or a base stays asleep with a friendly pilot over it.**

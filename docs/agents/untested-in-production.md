@@ -44,6 +44,10 @@ For that campaign, read "Needs: mission 6.44.0" as "merged by 2026-12-16".
   Look: site `useCampaignProfile.ts`, `CampaignProfileMenu.vue`. A chosen profile is remembered in the browser and wins; a game master's campaign opens on « Maître de jeu ». Lot FEAT-SITAC-CONTROLLER-PROFILE (site 320, 322). Needs: site.
 - **A tactical note does not show on the F10 map, shows to the other side, or is lost after a mission restart** (expected back at t+1 min).
   Look: `veafLive.lua` (`setNotes`, `askNotes`, `dcs.log` « cannot draw the note »); bot `plugins/campaign/notes.py`. An outdated hook is reported by the bot: DCS must restart after a bot update that changes the hook. Lot FEAT-SITAC-LIVE-FEEDBACK (VMCT 1514, bot 28, site 309). Needs: mission 6.44.0, bot, site.
+- **The static targets of a combat zone are missing from the live map, stay after their destruction, or a training zone's targets show to one side only** (« on ne voit pas les cibles de la CZ »).
+  Expected: the statics of an active zone show as ground units; a `training: true` zone's targets show to both sides, any other's only when a radar sees them. A base's decoration never shows. Check first that the zone was active.
+  Look: `veafLive.groundRefs`, `veafCombatZone.activeZoneStatics` and `activeTrainingNames`. Lot FIX-SITAC-LIVE-ZONE-STATICS. Needs: a mission built after 6.44.0.
+- **An airfield's weather on the map shows a negative cloud base.** It should show the coverage alone when the airfield is above the clouds. Look: `_sitacCloudsOf` in `veafWeather.lua`. Same lot, ticket 03; same need, for a campaign too.
 - **The side list, the airfield colours or the neutral airspaces are wrong on the live map.**
   Look: `veafLive.airfields`; site `airfieldsLayer.ts`. Same lot, FEAT-SITAC-LIVE-FEEDBACK.
 - **The live map of a server stays empty, or a pilot shows up late** (expected within 2 min), **or the feed never stops once everybody left.**

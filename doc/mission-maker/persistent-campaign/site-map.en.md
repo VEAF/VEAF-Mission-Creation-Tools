@@ -48,6 +48,7 @@ It shows what happens live, and nothing else: no zones, no front, no convoys, no
 - every human pilot in flight, of both sides;
 - the AI aircraft, the ground units and the ships of your side;
 - the enemy units your side's radars detect;
+- every target of an active [training combat zone](../scripts/veafCombatZone.en.md#training-mode), even with no radar to detect it;
 - the airfields your side holds (see [Airfields](#airfields));
 - the weapons your side fired that are still flying (see [Weapons in flight](../../pilot/map-controller.en.md#weapons));
 - your side's bullseye;

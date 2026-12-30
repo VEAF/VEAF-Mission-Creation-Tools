@@ -14,6 +14,10 @@ A SAM that appears in a Skynet network switched off by a script takes the state 
 
 A restarted campaign keeps the weapons aboard an aircraft, back in the warehouse they were loaded from, and pays a supply convoy on the road back once instead of twice, without adding its vehicles to the reserve (#1566, #1567). Older saves load as they are. Approved on 2026-12-30.
 
+### [FIX-SITAC-LIVE-ZONE-STATICS](FIX-SITAC-LIVE-ZONE-STATICS/PRD.md) · ✅
+
+The static targets of the active combat zones show on the live map of a server, and a training zone's targets are known to both sides without a radar; an airfield above the clouds' base no longer gets a negative cloud base (issue 1571). Not checked in game; the missions must be rebuilt (2026-12-30).
+
 ### [DOC-REMOTE-AND-COMPARE](DOC-REMOTE-AND-COMPARE/PRD.md) · ✅
 
 A page for `veafRemote` (the chat commands, and how to add one), and a section on comparing two versions of a mission with `mission extract`, which replaces the v5 Lua normalizers: the last two subjects the 2023 documentation issues asked for (2026-12-30).

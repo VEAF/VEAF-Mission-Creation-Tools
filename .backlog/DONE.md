@@ -10,9 +10,21 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 Six defects of the automatic code review (#1561 to #1565, #1572): the transport menu that piled up in French, the CH-47F's FM presets, the labels of a recon shot of statics, the carrier's obstruction message, the SUPPORT module silent on an asset it does not hold, and `_cas` with a `side` and a `country` that disagree. Approved on 2026-12-30.
 
+### [FIX-SKYNET-OFF-SPAWN-AND-SCRIPTED-FARP](FIX-SKYNET-OFF-SPAWN-AND-SCRIPTED-FARP/PRD.md) · ✅
+
+A SAM that appears in a Skynet network switched off by a script takes the state its neighbours were left in, instead of staying dark for good (#1556); a FARP a script asks for is built even when no clear ground is found for its escort, instead of being refused with nobody to read it (#1557). Reported by Sharko (2026-12-30).
+
 ### [FIX-CAMPAIGN-RESTART-STOCKS](FIX-CAMPAIGN-RESTART-STOCKS/PRD.md) · ✅
 
 A restarted campaign keeps the weapons aboard an aircraft, back in the warehouse they were loaded from, and pays a supply convoy on the road back once instead of twice, without adding its vehicles to the reserve (#1566, #1567). Older saves load as they are. Approved on 2026-12-30.
+
+### [FIX-SITAC-LIVE-ZONE-STATICS](FIX-SITAC-LIVE-ZONE-STATICS/PRD.md) · ✅
+
+The static targets of the active combat zones show on the live map of a server, and a training zone's targets are known to both sides without a radar; an airfield above the clouds' base no longer gets a negative cloud base (issue 1571). Not checked in game; the missions must be rebuilt (2026-12-30).
+
+### [FIX-CAMPAIGN-POSITIONS-AND-SPARE](FIX-CAMPAIGN-POSITIONS-AND-SPARE/PRD.md) · ✅
+
+A persistent campaign aims its bombers, logs its impacts and drops the shop's smoke where the garrison's vehicles are now, not where they were drawn (#1568); the F10 map no longer searches the supply network again at every beat (#1569); a zone to spare is a constraint, neither announced as met nor able to win the mission alone (#1570). Approved on 2026-12-30.
 
 ### [DOC-REMOTE-AND-COMPARE](DOC-REMOTE-AND-COMPARE/PRD.md) · ✅
 

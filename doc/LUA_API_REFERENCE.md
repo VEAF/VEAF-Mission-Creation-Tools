@@ -2717,7 +2717,7 @@ Spawne un point d'armement et de ravitaillement avancé (FARP).
 - `freq` (number, optionnel) — Canal TACAN (1-126)
 - `mod` (string, optionnel) — Bande TACAN (`"X"` ou `"Y"`)
 
-**Retourne :** `string|nil` — le nom du FARP, ou `nil` quand il est refusé faute de terrain dégagé pour son escorte (rien n'est alors créé)
+**Retourne :** `string|nil` — le nom du FARP, ou `nil` quand il est refusé faute de terrain dégagé pour son escorte (rien n'est alors créé). Avec `silent`, il n'est jamais refusé : personne ne lirait le message
 
 **Exemple :**
 ```lua

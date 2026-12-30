@@ -14,6 +14,7 @@ dofile(src .. "/veafMissionDb.lua")
 dofile(src .. "/veafEventHandler.lua")
 dofile(src .. "/dcsUnits.lua")
 dofile(src .. "/veafLive.lua")
+dofile(src .. "/veafCombatZone.lua")
 
 -- ---------------------------------------------------------------------------
 -- Helpers
@@ -101,7 +102,11 @@ function TestLive:setUp()
     weather = veafWeather,
     airbases = veafAirbases,
     getByName = Airbase.getByName,
+    combatZone = veafCombatZone,
+    getStatic = StaticObject.getByName,
+    getGroup = Group.getByName,
   }
+  veafCombatZone.zonesList = {}
   coord.LOtoLL = function(point)
     return 42 + point.x / 100000, 41 + point.z / 100000, 0
   end
@@ -150,6 +155,8 @@ function TestLive:tearDown()
   coord.LOtoLL, coord.LLtoLO = self.saved.LOtoLL, self.saved.LLtoLO
   dcsbot = self.saved.dcsbot
   veafLive.setProvider(self.saved.provider)
+  veafCombatZone = self.saved.combatZone
+  StaticObject.getByName, Group.getByName = self.saved.getStatic, self.saved.getGroup
   veafCommands, veafSecurity = self.saved.commands, self.saved.security
   atmosphere = self.saved.atmosphere
   veafWeather, veafAirbases, Airbase.getByName = self.saved.weather, self.saved.airbases, self.saved.getByName
@@ -436,6 +443,127 @@ function TestLive:test_a_unit_gone_during_a_pass_is_left_out()
   dcs_mocks.runScheduled(1)
   local batches = self:sentOf("campaignLiveUnits")
   luaunit.assertEquals({ batches[2].count, batches[2].total }, { 9, 60 })
+end
+
+-- ---------------------------------------------------------------------------
+-- The targets of the combat zones (FIX-SITAC-LIVE-ZONE-STATICS)
+-- ---------------------------------------------------------------------------
+
+--- A DCS static double: like the real one, it has no `getGroup`, `isActive`, `getAmmo` nor `getPlayerName`.
+local function staticOf(name, options)
+  options = options or {}
+  local static = unitOf({ name = name, type = options.type or "Shelter", x = options.x })
+  static.isActive, static.getAmmo, static.getPlayerName, static.getFuel, static.inAir, static.getCallsign = nil, nil, nil, nil, nil, nil
+  static.life = 10
+  function static.getLife()
+    return static.life
+  end
+  function static.getCoalition()
+    return options.side or coalition.side.RED
+  end
+  return static
+end
+
+--- Put `statics` in the world, and return a zone that spawned them and the groups named in `groups`.
+function TestLive:addZone(name, statics, groups)
+  local zone = VeafCombatZone:new():setMissionEditorZoneName(name):setActive(true)
+  self.statics = self.statics or {}
+  for _, static in ipairs(statics) do
+    self.statics[static.getName()] = static
+    zone:addSpawnedGroup(static.getName())
+  end
+  for _, group in ipairs(groups or {}) do
+    zone:addSpawnedGroup(group)
+  end
+  local world = self.statics
+  StaticObject.getByName = function(asked)
+    return world[asked]
+  end
+  table.insert(veafCombatZone.zonesList, zone)
+  return zone
+end
+
+--- The units of a whole ground pass read now, by name.
+local function groundPass()
+  local refs, byName = veafLive.groundRefs(), {}
+  for _, unit in ipairs(veafLive.groundUnits(refs, 1, #refs)) do
+    byName[unit.name] = unit
+  end
+  return byName
+end
+
+function TestLive:test_the_statics_of_an_active_zone_are_sent_in_the_units_shape()
+  self:addZone("Kobuleti", { staticOf("Shelter-1", { x = 1000 }) })
+  self.statics["Base decoration"] = staticOf("Base decoration")
+  veafLive.lease(5)
+  local batch = self:sentOf("campaignLiveUnits")[1]
+  luaunit.assertEquals({ batch.count, batch.total, batch.last }, { 1, 1, true })
+  local unit = batch.units[1]
+  luaunit.assertEquals({ unit.side, unit.kind, unit.type, unit.role, unit.group }, { "red", "ground", "Shelter", "other", "Shelter-1" })
+  luaunit.assertAlmostEquals(unit.lat, 42.01, 1e-9)
+  luaunit.assertEquals(unit.speed, 0)
+  luaunit.assertNotNil(unit.elevation)
+  -- not a training zone: the radar rule holds
+  luaunit.assertEquals(unit.detected, { blue = false, red = true })
+end
+
+function TestLive:test_a_destroyed_static_and_a_deactivated_zone_leave_the_map()
+  local zone = self:addZone("Kobuleti", { staticOf("Shelter-1"), staticOf("Shelter-2") })
+  local refs = veafLive.groundRefs()
+  self.statics["Shelter-1"].life = 0
+  luaunit.assertEquals(#veafLive.groundUnits(refs, 1, 2), 1) -- destroyed during the pass
+  local names = groundPass()
+  luaunit.assertNil(names["Shelter-1"])
+  luaunit.assertNotNil(names["Shelter-2"])
+  zone:setActive(false)
+  luaunit.assertEquals(groundPass(), {})
+end
+
+function TestLive:test_a_static_two_active_levels_share_is_sent_once()
+  local shared = staticOf("Shelter-1")
+  self:addZone("Kobuleti easy", { shared }):setTraining(true)
+  self:addZone("Kobuleti medium", { shared })
+  luaunit.assertEquals(#veafLive.groundRefs(), 1)
+end
+
+function TestLive:test_a_static_air_defence_has_no_threat_and_a_static_hull_is_a_ship()
+  self:addZone("Kobuleti", {
+    staticOf("Gun", { type = "ZU-23 Emplacement" }),
+    staticOf("Hull", { type = "CVN_71", side = coalition.side.BLUE }),
+    staticOf("Neutral", { side = coalition.side.NEUTRAL }),
+  })
+  local names = groundPass()
+  luaunit.assertEquals(names["Gun"].role, "aaa")
+  luaunit.assertNil(names["Gun"].threat)
+  luaunit.assertEquals({ names["Hull"].kind, names["Hull"].side }, { "ship", "blue" })
+  luaunit.assertNil(names["Neutral"])
+end
+
+function TestLive:test_both_sides_know_the_targets_of_an_active_training_zone_only()
+  self:addGroup(coalition.side.RED, Group.Category.GROUND, "Range armor", { unitOf({ name = "Range-1" }) })
+  self:addGroup(coalition.side.RED, Group.Category.GROUND, "Beslan armor", { unitOf({ name = "Beslan-1" }) })
+  self:addGroup(coalition.side.RED, Group.Category.HELICOPTER, "Range helo", { unitOf({ name = "Helo-1", type = "Mi-8MT", inAir = true }) })
+  Group.getByName = function(name)
+    return (name == "Range armor" or name == "Beslan armor" or name == "Range helo") and {} or nil
+  end
+  local range = self:addZone("Kobuleti", { staticOf("Range shelter") }, { "Range armor", "Range helo" }):setTraining(true)
+  self:addZone("Beslan", { staticOf("Beslan shelter") }, { "Beslan armor" })
+  local both, radar = { blue = true, red = true }, { blue = false, red = true }
+  local names = groundPass()
+  luaunit.assertEquals(names["Range-1"].detected, both)
+  luaunit.assertEquals(names["Range shelter"].detected, both)
+  luaunit.assertEquals(names["Beslan-1"].detected, radar)
+  luaunit.assertEquals(names["Beslan shelter"].detected, radar)
+  luaunit.assertEquals(veafLive.liveAircraft()[1].detected, both)
+  range:setActive(false)
+  luaunit.assertEquals(groundPass()["Range-1"].detected, radar)
+end
+
+function TestLive:test_a_mission_without_combat_zones_is_unchanged()
+  veafCombatZone = nil
+  self:addGroup(coalition.side.RED, Group.Category.GROUND, "Armor", { unitOf({ name = "Armor-1" }) })
+  luaunit.assertEquals(groundPass()["Armor-1"].detected, { blue = false, red = true })
+  luaunit.assertEquals(veafLive.liveAircraft(), {})
 end
 
 function TestLive:test_a_pass_starts_every_three_seconds()

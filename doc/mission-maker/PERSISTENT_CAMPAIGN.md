@@ -19,7 +19,7 @@
   La nouvelle garnison apparaît aussitôt.
   Son infanterie tient une seule position, à moins de `infantry_radius` (600 m) du centre de la zone, hors du béton et des bâtiments ; blindés et défense sol-air gardent toute la zone.
   Une garnison déjà dans la sauvegarde garde ses positions : seule une garnison tirée de nouveau (une prise, un nouveau tirage) se place ainsi.
-- **Les véhicules d'une garnison bougent** : blindés, artillerie et camions se déplacent dans leur zone de temps en temps, par pelotons, et se dispersent quand ils sont attaqués.
+- **Les véhicules d'une garnison bougent** : blindés, artillerie et camions se déplacent dans leur zone de temps en temps, par pelotons, et se dispersent quand ils sont attaqués. Ils ne bougent pas tant qu'un raid de bombardiers est en route contre leur zone.
   L'infanterie, la défense sol-air et les sites SAM sous Skynet restent en place, ainsi que les bâtiments.
   Un véhicule ne s'éloigne jamais de plus de 80 % du rayon de sa zone : la prise de la zone se joue sur le terrain tenu dans ce rayon.
   Le réglage `garrison.behaviour` choisit `wander` (par défaut) ou `static`, pour un créateur qui veut une cible prévisible.
@@ -269,6 +269,8 @@ Une mission persistante peut avoir des objectifs, en plus de ses zones.
 Sans objectif, elle se gagne quand l'ennemi ne tient plus aucune zone.
 Avec des objectifs, elle se termine quand chaque objectif est atteint ou manqué : elle est gagnée si aucun n'est manqué, ou si au moins un objectif autre qu'un `spare` est atteint ; sinon elle est perdue.
 Un `spare` intact est une contrainte : il ne suffit pas à gagner une campagne dont tous les autres objectifs sont manqués.
+Il n'est pas annoncé comme atteint, et le rapport de situation le montre par `[-]`, tenu jusqu'ici, jusqu'à la fin.
+Une mission a besoin d'au moins un objectif autre qu'un `spare` : `campaign validate` refuse une liste qui n'en a pas.
 Un objectif manqué reste manqué, mais la campagne continue : une soirée calme ne doit pas mettre fin à une campagne prévue pour durer des semaines.
 Elle se perd aussi quand vous ne tenez plus aucune zone.
 

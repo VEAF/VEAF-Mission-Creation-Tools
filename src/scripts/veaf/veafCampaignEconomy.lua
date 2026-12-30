@@ -1025,10 +1025,11 @@ veafCampaignEconomy.effects = {
   smoke = function(zone)
     local placed = 0
     for _, group in ipairs(zone.entry.garrison or {}) do
-      for _, unit in ipairs(group.units) do
-        if unit.alive and placed < 3 then
+      for index, unit in ipairs(group.units) do
+        local where = unit.alive and placed < 3 and zone:unitPoint(group, index)
+        if where then
           placed = placed + 1
-          veafSpawn.spawnSmoke({ x = unit.x, y = land.getHeight({ x = unit.x, y = unit.z }), z = unit.z }, trigger.smokeColor.Red, 20)
+          veafSpawn.spawnSmoke({ x = where.x, y = land.getHeight({ x = where.x, y = where.z }), z = where.z }, trigger.smokeColor.Red, 20)
         end
       end
     end

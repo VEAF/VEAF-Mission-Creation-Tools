@@ -606,7 +606,9 @@ veafSkynet.deactivateNetworkOfCoalition(coalition.side.RED, veafSkynet.SkynetEle
 
 **Un réseau désactivé reste désactivé.** Faire apparaître un SAM dedans ne le rallume plus : le groupe est bien rattaché — c'est ce que demande `skynet true` — mais le réseau ne se réveille pas tout seul. Avant, l'apparition d'un seul SAM suffisait à remettre en route un réseau qu'on venait d'éteindre.
 
-Pour le rallumer, il faut le demander. Tout ce qui a été rattaché entre-temps s'allume avec lui :
+Le nouveau groupe prend l'état donné aux autres éléments à la désactivation : allumé par défaut, éteint si le réseau a été laissé en `Dark`, autonome s'il a été laissé en `Autonomous`.
+
+Pour le rallumer, il faut le demander. Tout ce qui a été rattaché entre-temps repasse avec lui sous le contrôle de Skynet :
 
 ```lua
 veafSkynet.activateNetworkOfCoalition(coalition.side.RED)

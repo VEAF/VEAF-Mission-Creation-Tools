@@ -437,11 +437,41 @@ local function workingFactories(side)
   return sources
 end
 
+--- What the supply delays depend on and that changes during a mission: each zone's owner, its buildings standing, and
+--- whether it has something in store.
+--- @return string
+local function supplySignature()
+  local parts = {
+    tostring(veafCampaign.setting("network", "hop_seconds")),
+    tostring(veafCampaign.setting("network", "damaged_factory_seconds")),
+  }
+  for _, zone in ipairs(veafCampaign.zoneList) do
+    local standing, total = zone:structuresStanding()
+    local stored = (veafCampaignLogistics.depotStores[zone.name] or 0) > 0
+    table.insert(
+      parts,
+      string.format("%s %s %d/%d %s", tostring(zone.entry.owner), tostring(zone.placed), standing, total, tostring(stored))
+    )
+  end
+  return table.concat(parts, "|")
+end
+
+--- The supply delays by side, `{ signature, delays, filled = zone names }`: the F10 map asks for them at every beat (#1569).
+veafCampaignLogistics.delaysCache = {}
+
 --- Every zone's supply delay for a side: from its working factories, and from its depots that still have
---- something in store. A depot a factory reaches is full again first.
+--- something in store. A depot a factory reaches is full again first. Computed again only when `supplySignature` changed.
 --- @param side string
---- @return table by zone name, `{ delay, source, kind }`; a zone absent is cut off
+--- @return table by zone name, `{ delay, source, kind }`; a zone absent is cut off. Shared between the callers: read only
 function veafCampaignLogistics.supplyDelays(side)
+  local cached = veafCampaignLogistics.delaysCache[side]
+  if cached and cached.signature == supplySignature() then
+    for _, name in ipairs(cached.filled) do
+      veafCampaignLogistics.depotStores[name] = veafCampaign.setting("network", "depot_store")
+    end
+    return cached.delays
+  end
+  local filled = {}
   local factories = workingFactories(side)
   local fromFactories = veafCampaignLogistics.shortestDelays(side, factories)
   local sources = factories
@@ -449,13 +479,17 @@ function veafCampaignLogistics.supplyDelays(side)
     if zone.placed and zone.entry.owner == side and zone:isWorkingDepot() then
       if fromFactories[zone.name] then
         veafCampaignLogistics.depotStores[zone.name] = veafCampaign.setting("network", "depot_store")
+        table.insert(filled, zone.name)
       end
       if (veafCampaignLogistics.depotStores[zone.name] or 0) > 0 then
         table.insert(sources, { zone = zone, kind = "depot" })
       end
     end
   end
-  return veafCampaignLogistics.shortestDelays(side, sources)
+  local delays = veafCampaignLogistics.shortestDelays(side, sources)
+  -- signed once the depots are filled: signed before, the next call would compute it all again
+  veafCampaignLogistics.delaysCache[side] = { signature = supplySignature(), delays = delays, filled = filled }
+  return delays
 end
 
 --- The zones a working factory feeds: those of its side whose supply comes from it, the nearest first, itself left out
@@ -1915,6 +1949,7 @@ function veafCampaignLogistics.initialize()
   veafCampaignLogistics.active = veafCampaign.setting("resources", "enabled") == true
   veafCampaignLogistics.stocks, veafCampaignLogistics.deliveries, veafCampaignLogistics.depotStores = {}, {}, {}
   veafCampaignLogistics.airStocks = {}
+  veafCampaignLogistics.delaysCache = {}
   veafCampaignLogistics.paidSpawns, veafCampaignLogistics.sappers, veafCampaignLogistics.cargo = {}, {}, {}
   veafCampaignLogistics.delivered, veafCampaignLogistics.retryAt = {}, {}
   veafCampaignLogistics.lastBeat, veafCampaignLogistics.nextStatus = nil, nil

@@ -1010,6 +1010,22 @@ function TestCampaignShop:setUp()
   start({ economy = { start_credits = 100 }, air = {} })
 end
 
+-- #1568: the smoke fell where the vehicle was drawn, not where it had driven to
+function TestCampaignShop:test_the_smoke_marks_a_vehicle_where_it_is()
+  veafCampaignEconomy.credits = 1000
+  local senaki = veafCampaign.zones["Senaki"]
+  senaki.awake = true
+  local group = senaki.entry.garrison[1]
+  local driven = group.units[1].x + 400
+  dcs_mocks.addUnit(veafCampaign.unitName(group, 1), {
+    getPoint = function()
+      return { x = driven, y = 0, z = 0 }
+    end,
+  })
+  luaunit.assertTrue(veafCampaignEconomy.buy({ "smoke", "Senaki" }))
+  luaunit.assertEquals(self.effects[1], { "smoke", driven })
+end
+
 -- FEAT-CAMPAIGN-SUPPLY-STAGING 06: the shop sells a resupply helicopter for a building past its delay, never before
 function TestCampaignShop:test_a_resupply_helicopter_is_sold_for_a_building_past_its_delay_only()
   veafCampaignEconomy.credits = 1000

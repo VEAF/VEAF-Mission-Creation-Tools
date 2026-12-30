@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-CAMPAIGN-POSITIONS-AND-SPARE](FIX-CAMPAIGN-POSITIONS-AND-SPARE/PRD.md) · ✅
+
+A persistent campaign aims its bombers, logs its impacts and drops the shop's smoke where the garrison's vehicles are now, not where they were drawn (#1568); the F10 map no longer searches the supply network again at every beat (#1569); a zone to spare is a constraint, neither announced as met nor able to win the mission alone (#1570). Approved on 2026-12-30.
+
 ### [DOC-REMOTE-AND-COMPARE](DOC-REMOTE-AND-COMPARE/PRD.md) · ✅
 
 A page for `veafRemote` (the chat commands, and how to add one), and a section on comparing two versions of a mission with `mission extract`, which replaces the v5 Lua normalizers: the last two subjects the 2023 documentation issues asked for (2026-12-30).

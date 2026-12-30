@@ -2212,17 +2212,45 @@ function VeafCampaignZone:structuresCenter()
   return { x = x / #structures, y = 0, z = z / #structures }
 end
 
---- Where a bomber should drop: the middle of the densest cluster of live garrison units, within `radius` metres of
---- each other. A zone's centre is no aim: an airfield's is its runway, where no garrison unit stands, and a carpet laid
+--- Where a garrison unit is: in the world while its zone is awake, since its platoons drive about without their record
+--- moving (#1568); else at its wreck when it is dead, or at its record.
+--- @param name string the unit's DCS name (`veafCampaign.unitName`)
+--- @param record table the recorded unit
+--- @param awake boolean whether its zone is awake
+--- @return table|nil its point, with the map `x`/`z`; nil when neither the world nor the record tells
+--- @return table|nil the DCS unit, when the point is read from the world
+function veafCampaign.garrisonUnitPoint(name, record, awake)
+  local object = awake and Unit.getByName(name) or nil
+  local point = veafLive.pointOf(object)
+  if point then
+    return point, object
+  end
+  if not record.alive and record.diedX and record.diedZ then
+    return { x = record.diedX, z = record.diedZ }
+  end
+  return record.x and record.z and record or nil
+end
+
+--- Where a unit of the zone's garrison is now: see `veafCampaign.garrisonUnitPoint`.
+--- @param group table the recorded group
+--- @param index number the unit, in its group
+--- @return table|nil its point, with the map `x`/`z`
+function VeafCampaignZone:unitPoint(group, index)
+  return (veafCampaign.garrisonUnitPoint(veafCampaign.unitName(group, index), group.units[index], self.awake ~= false))
+end
+
+--- Where a bomber should drop: the middle of the densest cluster of live garrison units, where they are now, within
+--- `radius` metres of each other. A zone's centre is no aim: an airfield's is its runway, where no garrison unit stands, and a carpet laid
 --- there killed nothing (Rex, 2026-11-29).
 --- @param radius number metres within which units count as one cluster
 --- @return table|nil `{ x, y, z }`, nil when no garrison unit is alive
 function VeafCampaignZone:garrisonAim(radius)
   local live = {}
   for _, group in ipairs(self.entry.garrison or {}) do
-    for _, unit in ipairs(group.units) do
-      if unit.alive then
-        table.insert(live, unit)
+    for index, unit in ipairs(group.units) do
+      local point = unit.alive and self:unitPoint(group, index)
+      if point then
+        table.insert(live, point)
       end
     end
   end
@@ -2931,11 +2959,15 @@ function veafCampaign.garrisonComposition(zone)
 end
 
 --- What a side sees of the zone on the map.
-function VeafCampaignZone:labelFor(side)
+--- @param side string
+--- @param suffix string|nil the zone's `kindSuffix`, the same for both sides, when the caller has it already
+--- @return string
+function VeafCampaignZone:labelFor(side, suffix)
+  suffix = suffix or self:kindSuffix()
   if veafCampaign.hidesFrom(self, side) then
-    return veaf.t("campaign.map_label_hidden", veafCampaign.zoneTitle(self.name)) .. self:kindSuffix()
+    return veaf.t("campaign.map_label_hidden", veafCampaign.zoneTitle(self.name)) .. suffix
   end
-  return self:mapLabel() .. self:kindSuffix()
+  return self:mapLabel() .. suffix
 end
 
 --- Draw the zone on the F10 map: a circle coloured by owner, for everybody, and its label — for
@@ -2943,7 +2975,8 @@ end
 --- while the owner and the labels stay the same.
 --- @return boolean true when the zone was (re)drawn
 function VeafCampaignZone:draw()
-  local blueLabel, redLabel = self:labelFor("blue"), self:labelFor("red")
+  local suffix = self:kindSuffix()
+  local blueLabel, redLabel = self:labelFor("blue", suffix), self:labelFor("red", suffix)
   local signature = self.entry.owner .. "|" .. blueLabel .. "|" .. redLabel
   if signature == self.drawnSignature then
     return false
@@ -5445,14 +5478,7 @@ function veafCampaign.sitacUnitRecordOf(ref)
     if not ref.record.alive then
       return nil
     end
-    object = ref.awake and Unit.getByName(ref.name) or nil
-    point = pointOf(object)
-    if not point then
-      object = nil
-      if ref.record.x and ref.record.z then
-        point = ref.record
-      end
-    end
+    point, object = veafCampaign.garrisonUnitPoint(ref.name, ref.record, ref.awake)
   else
     object = ref.object
     point = pointOf(object)

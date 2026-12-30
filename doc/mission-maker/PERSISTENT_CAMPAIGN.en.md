@@ -269,6 +269,8 @@ A persistent mission can have objectives besides its zones.
 With none, it is won when the enemy holds no zone left.
 With objectives, it ends once every objective is met or failed: it is won when none failed, or when at least one objective other than a `spare` is met; otherwise it is lost.
 A `spare` untouched is a constraint: it does not win a campaign whose other objectives all failed.
+It is not announced as met, and the situation report shows it as `[-]`, held so far, until the end.
+A mission needs at least one objective other than a `spare`: `campaign validate` refuses a list that has none.
 A failed objective stays failed, but the campaign goes on: one quiet evening must not end a campaign meant to last weeks.
 It is also lost when you hold no zone left.
 

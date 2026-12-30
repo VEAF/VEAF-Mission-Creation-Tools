@@ -469,6 +469,24 @@ function TestObjectives:test_a_failed_objective_stays_failed_across_a_restart()
   luaunit.assertEquals(#dcs_mocks.messagesContaining("Objective failed: spare Senaki"), 1)
 end
 
+-- #1570: a zone to spare is a constraint, held so far and never achieved before the end
+function TestObjectives:test_a_zone_to_spare_is_neither_announced_nor_ticked_while_the_mission_runs()
+  start({ { kind = "spare", zones = { "Senaki" } }, DESTROY_POTI })
+  luaunit.assertNil(veafCampaignObjectives.evaluate())
+  luaunit.assertEquals(#dcs_mocks.messagesContaining("Objective met: spare Senaki"), 0)
+  luaunit.assertStrContains(veafCampaign.situationText("blue"), "- [-] spare Senaki")
+  destroyBuildings("Poti")
+  luaunit.assertEquals(#dcs_mocks.messagesContaining("Objective met: spare Senaki"), 0)
+  luaunit.assertEquals(veafCampaign.over, "victory")
+  luaunit.assertStrContains(veafCampaignObjectives.situationLine(1), "- [x] spare Senaki")
+end
+
+function TestObjectives:test_zones_only_to_spare_do_not_win_the_mission_at_the_first_beat()
+  start({ { kind = "spare", zones = { "Senaki" } } })
+  luaunit.assertNil(veafCampaignObjectives.evaluate())
+  luaunit.assertNil(veafCampaign.over)
+end
+
 function TestObjectives:test_a_zone_to_spare_untouched_counts_as_met()
   start({ { kind = "spare", zones = { "Senaki" } }, DESTROY_POTI })
   luaunit.assertNil(veafCampaign.over)

@@ -581,6 +581,16 @@ class TestTheObjectives:
         assert campaign is None
         assert t("campaign.issue.objective_unknown_zone", zone="Nowhere") in _errors(issues)
 
+    def test_zones_only_to_spare_leave_nothing_to_win(self) -> None:
+        """#1570: such a mission was won at its first beat."""
+        spares = [{"spare": "Senaki"}, {"spare": "Gudauta depot"}]
+        campaign, issues = _parse(head={"mode": "persistent", "objectives": spares})
+        assert campaign is None
+        assert t("campaign.issue.objectives_only_spare") in _errors(issues)
+
+        _, issues = _parse(head={"mode": "persistent", "objectives": [*spares, {"capture": ["Senaki"]}]})
+        assert t("campaign.issue.objectives_only_spare") not in _errors(issues)
+
     def test_destroying_a_garrison_cannot_be_measured_by_a_persistent_mission(self) -> None:
         campaign, issues = _parse(
             head={"mode": "persistent", "objectives": [{"destroy": {"zone": "Gudauta depot", "kind": "logistics"}}]}

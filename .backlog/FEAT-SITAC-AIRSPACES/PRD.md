@@ -1,6 +1,8 @@
 # FEAT-SITAC-AIRSPACES — real airspaces (CTR, TMA, restricted zones) on the SITAC
 
-Status: 🧑 waiting-human — shipped and deployed 2026-12-14 (VMCT #1503, site #299; the LotATC part was reverted, VEAF-Servers #65); waiting for David's check on veaf.org (Syria and Caucasus layers, the Damascus CTA's shape)
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
+
+Status before it closed: shipped and deployed 2026-12-14 (VMCT #1503, site #299; the LotATC part was reverted, VEAF-Servers #65); waiting for David's check on veaf.org (Syria and Caucasus layers, the Damascus CTA's shape)
 
 Origin: David, 2026-12-14, after the airfield diagrams (FEAT-SITAC-AIRFIELD-DIAGRAMS): « pour les zones ATC, ça serait pas mal de reprendre les infos réelles (cartes VAC et APPR) », then « comment fait LotATC ? », then « a+b ».
 

@@ -1,6 +1,6 @@
 # 03 — Documentation, deployment and the in-game check
 
-Status: 🧑 waiting-human — documentation written (2026-12-16); the control session deploys, waiting for David's check in game
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 
 1. Documentation: `doc/mission-maker/persistent-campaign/site-map.md`, `doc/pilot/map-controller.md` and the live map section of `doc/mission-maker/GUIDE.md`, in both languages.
 2. Deploy the bot, then the website; the other order works too, every pilot staying on blue until both are there. The Lua hook did not change: the bot restarts, DCS does not.

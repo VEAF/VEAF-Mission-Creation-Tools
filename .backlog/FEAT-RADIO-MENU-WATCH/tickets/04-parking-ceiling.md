@@ -1,6 +1,6 @@
 # 04 — A possible 8191 ceiling on the parked pool (from DCS's binary)
 
-Status: 🧑 waiting-human — waits for the in-game check below (David's decision a: measure first)
+Status: ⏸ paused — taken up if a server log shows `commandCount enormous`, or at the next DCS session
 
 ## What the binary shows
 

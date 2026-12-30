@@ -1,6 +1,6 @@
 # FIX-TRIPACK-FIELD-REPORTS — three defects a 6.19.0 flight surfaced, one of them our own fix left half-applied
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
 
 Origin: Tripack's session of 2026-09-03 on `Snowfox_20260903.miz` (Persian Gulf), reported the same
 evening with screenshots and `dcs.log`. Three reports, unrelated in the code and related in time:
@@ -124,7 +124,7 @@ drops `taskSelected`, `uncontrolled`, `frequency`, `modulation`, `communication`
 | 01 | [Skynet's scheduler keeps the promise its docstring makes](tickets/01-skynet-scheduler-floor.md) | fix | ✅ |
 | 02 | [A zone's naval element looks for water, not for dry land](tickets/02-naval-elements-look-for-water.md) | fix | ✅ |
 | 03 | [Why the terrain check refuses a ship already at sea](tickets/03-measure-the-naval-refusal.md) | fix | ✅ |
-| 04 | [ZU-23s of a combat zone come up kilometres out to sea](tickets/04-units-displaced-out-to-sea.md) | fix | 🧑 |
+| 04 | [ZU-23s of a combat zone come up kilometres out to sea](tickets/04-units-displaced-out-to-sea.md) | fix | ✅ |
 | 05 | [A cloned group loses the mission task the editor gave it](tickets/05-qra-scrambles-without-engaging.md) | fix | ✅ |
 
 **All five are workable.** Tripack sent `Snowfox_20260903.miz`, its Skynet-off twin and the mission

@@ -1,6 +1,6 @@
 # 06 — Docs and the in-game check
 
-Status: 🧑 waiting-human — item 1 and 3 done (2026-12-15: `doc/mission-maker/GUIDE.md#live-map`, FR and EN, no new page); item 2, the in-game check, is the control session's or David's, after the deploy
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 
 Repository: VMCT (`doc/`, FR and EN), the website's help if it has one.
 

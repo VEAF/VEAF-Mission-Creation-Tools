@@ -1,6 +1,8 @@
 # FEAT-SITAC-PILOT-SIDE-BY-SLOT — a pilot sees the live map of the side he flies for
 
-Status: 🧑 waiting-human — merged 2026-12-16 (VEAF/DCSServerBot#29, VEAF/website-2026#314), waiting for David's check in game
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
+
+Status before it closed: merged 2026-12-16 (VEAF/DCSServerBot#29, VEAF/website-2026#314), waiting for David's check in game
 
 On a server's live map (FEAT-SITAC-LIVE-ANY-MISSION), every pilot gets the blue side's map, whatever the side he flies for.
 A pilot in a red slot therefore reads blue's units, detections, notes, fuel and weapons, and reads his own side's notes on the F10 map only.

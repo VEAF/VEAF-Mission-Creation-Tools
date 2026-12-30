@@ -1,6 +1,6 @@
 # 01 — A bought capture helicopter dies at once, and no other can be bought
 
-Status: 🧑 waiting-human (local in-game check, see the end)
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 
 Rex, 2026-12-12: « les hélicos de capture ne fonctionnent pas, on en a spawné un, il est mort direct, et après, impossible d'en spawner un nouveau, aucun message après le message de décès du premier ».
 

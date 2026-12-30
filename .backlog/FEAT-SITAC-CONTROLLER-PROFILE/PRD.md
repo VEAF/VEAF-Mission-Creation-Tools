@@ -1,6 +1,8 @@
 # FEAT-SITAC-CONTROLLER-PROFILE — the controller has his own view of the map
 
-Status: 🧑 waiting-human — merged and deployed (VEAF/website-2026#320 on 2026-12-16, #322 on 2026-12-17; VMCT #1520, #1522), waiting for David's check on a live server
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
+
+Status before it closed: merged and deployed (VEAF/website-2026#320 on 2026-12-16, #322 on 2026-12-17; VMCT #1520, #1522), waiting for David's check on a live server
 
 David, 2026-12-16: « on devrait avoir une vue contrôleur différente de la vue pilote non ? ».
 

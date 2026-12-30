@@ -1,6 +1,6 @@
 # 01 — The mission
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 Type: feature
 
 1. `veafCampaign.recordMissionLoss` keeps, for a convoy vehicle, whether it was detected at its death; `sitacLosses` uses it.

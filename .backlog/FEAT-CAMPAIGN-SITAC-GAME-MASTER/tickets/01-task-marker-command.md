@@ -1,6 +1,6 @@
 # 01 — The `_task` marker command: post, list, close
 
-Status: 🔄 in progress
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 
 A VEAF marker command, game master security level, for the campaign's players' side:
 - post a task of a kind (`attack`, `capture`, `resupply`, `air`, `intercept`, `defend`, `free`) on the zone nearest the marker or named in it, with an optional reward and, for `defend`, a duration;

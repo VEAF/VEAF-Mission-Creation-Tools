@@ -1,6 +1,6 @@
 # 02 — Missions declared after `initialize()` land at the root of the VEAF menu
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 Type: fix (6.29.0 regression, caused by ticket 01)
 Files: `src/scripts/veaf/veafCombatMission.lua`, `test/lua/test_veafCombatMission_menu.lua`, `CHANGELOG.md`
 

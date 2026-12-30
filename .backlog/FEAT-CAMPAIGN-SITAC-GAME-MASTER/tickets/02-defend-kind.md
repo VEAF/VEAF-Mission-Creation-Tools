@@ -1,6 +1,6 @@
 # 02 — The `defend` kind
 
-Status: 🔄 in progress
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 
 `defend` on a friendly zone, with a duration or not:
 - done when the duration runs out with the zone still ours, or, without a duration, when no enemy assault convoy heads for it any more after one did (destroyed or retired);

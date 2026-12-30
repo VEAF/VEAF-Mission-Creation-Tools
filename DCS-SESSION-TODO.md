@@ -4,6 +4,10 @@ Everything the backlog is waiting on that **needs DCS started** — nothing here
 keyboard on a workstation without the game. Each item says what to run, what to look at, and what it
 unblocks, so a session can be worked through without re-reading the whole backlog.
 
+**Since 2026-12-30 no session is planned** (David: nobody flies for these checks, production is the test).
+[`docs/agents/untested-in-production.md`](docs/agents/untested-in-production.md) lists what shipped unchecked, by symptom: read it first when a fault is reported.
+The procedures below stay as the way to reproduce a fault it names by its R number, and for the few lots that still need a measurement before their code is written.
+
 **Tick a line off by deleting it**, and update the ticket it names. The backlog indexes (`.backlog/README.md`)
 stay the source of truth for scope and status; this file is only the running order for a session in front of
 the game.

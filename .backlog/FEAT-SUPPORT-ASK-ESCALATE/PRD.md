@@ -1,6 +1,6 @@
 # FEAT-SUPPORT-ASK-ESCALATE — turn an answered question into an issue
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
 
 Origin: David, 2026-09-22, in the `/ask` thread about CSAR configuration
 ([1551871856972271616](https://discord.com/channels/471061487662792715/1551871856972271616)). Tripack
@@ -53,7 +53,7 @@ Decided with David on 2026-10-04, after finding that half of it already existed:
 
 | # | Title | Status |
 |---|---|---|
-| 01 | [Escalate a thread into a bug or a suggestion](tickets/01-escalate-a-thread.md) | 🧑 |
+| 01 | [Escalate a thread into a bug or a suggestion](tickets/01-escalate-a-thread.md) | ✅ |
 
 ## Former index entry
 

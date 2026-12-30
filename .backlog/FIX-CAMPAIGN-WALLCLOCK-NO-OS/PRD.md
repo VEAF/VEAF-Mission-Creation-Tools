@@ -1,6 +1,6 @@
 # FIX-CAMPAIGN-WALLCLOCK-NO-OS — the campaign's real time when DCS sanitizes `os`
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
 
 `veafCampaign.wallClock()` reads the real time with `os.time()`.
 On the VEAF production servers, `MissionScripting.lua` sanitizes `os` and leaves `io` and `lfs` open (measured 2026-12-14 on `C:\DCS World OpenBeta Server\Scripts\MissionScripting.lua`).

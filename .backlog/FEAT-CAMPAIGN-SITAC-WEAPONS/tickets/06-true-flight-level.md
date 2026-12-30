@@ -1,6 +1,6 @@
 # 06 — A true flight level on the contact cards
 
-Status: 🧑 waiting-human — coded; left to David in game, 10 minutes: level flight, altimeter on 1013 (29.92), the card shows the same flight level within 1
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 Type: feature
 Repositories: VMCT, `VEAF/DCSServerBot`, `VEAF/website-2026`
 

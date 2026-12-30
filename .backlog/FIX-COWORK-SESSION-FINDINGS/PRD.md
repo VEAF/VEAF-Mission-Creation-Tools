@@ -1,6 +1,6 @@
 # FIX-COWORK-SESSION-FINDINGS — what a Cowork session taught us about building an objective mission
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
 
 Origin: Trakdah's Claude Cowork session of 2026-10-25 (VMCT 6.31.4, Caucasus, "Fire at Adler", two AJS-37 on dynamic slots, Cold War low-level strike), read from his JSON export, plus the post-mortem his assistant wrote afterwards on the route, and three requests from David.
 Cowork runs the assistant in the cloud and reaches the VEAF MCP server on the user's PC through the Claude desktop app's device bridge: the first session of that kind we could read end to end.

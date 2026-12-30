@@ -51,3 +51,9 @@ Broaden the shipped default radio presets, after phase 1 of the radio preset pro
 ### [POC-DCS-DYNAMIC-WEATHER](POC-DCS-DYNAMIC-WEATHER/PRD.md) · ⬜
 
 Measure DCS's dynamic weather on our server before using it in persistent campaigns: does it change during a mission, do clients see the same, what a restart gives. A test mission flown by two clients on Privé 2; answers go to the DCS traps and the campaign page. Until then, persistent campaigns take the bot's real weather (David, 2026-11-17).
+
+### [FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12](FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12/PRD.md) · ⬜
+
+Rex's feedback after flying Oronte mission 1: a bought capture helicopter dies at once and blocks the next one (defect), enemy fighters spawning over the players, a harder enemy (Tor M2, Pantsir, fighters), friendly assault convoys leaving on their own, events (JTAC, convoy calling for support), civilian traffic, a friendly CAP going up on its own, the time left on every campaign timer (capture, rebuild, assault). Eight tickets; 01 first, the others for David to choose. Ticket 01 implemented (2026-12-13, VMCT #1483), waiting for its local in-game check; ticket 02 (no take-off from a field a player flies over) done and 08 (the time left, in game and in the sitac block) done in VMCT, its bot and website part left; 03 (a Tor M2 or a Pantsir in every red garrison, MiG-29S with R-77, one CAP per fighter, `Excellent` pilots) implemented, in review, then 07 in David's order; 04 to 06 wait for his word.
+
+Since 2026-12-30: 04 and 05 approved by David (2026-12-14), to build; 01, 02, 03, 07 and 08 shipped, not checked in game ([untested-in-production](../docs/agents/untested-in-production.md)); 06 dropped.

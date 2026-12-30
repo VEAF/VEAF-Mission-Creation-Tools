@@ -1,6 +1,6 @@
 # 01 — Emit `initialize()` after the missions it builds the menu from
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 Type: fix
 Files: `src/python/veaf-tools/veaf_libs/lua_config_generator.py` (branch `elif mod_id == "COMBATMISSION":`), `test/python/veaf_libs/`, `CHANGELOG.md`
 

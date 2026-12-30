@@ -1,6 +1,8 @@
 # FEAT-SITAC-FLIGHT-RECORDING — the SITAC records what it showed, to replay a flight as it was seen
 
-Status: 🧑 waiting-human — everything shipped 2026-12-19 except ticket 01, the measure on a real group flight
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
+
+Status before it closed: everything shipped 2026-12-19 except ticket 01, the measure on a real group flight
 
 David, 2026-12-18: « il faut faire l'enregistrement de la mission aussi », then « on a le plan avec Tacview mais pas encore l'enregistrement autonome ».
 Then, on the recorder: « uniquement quand un pilote le demande ; un peu comme un magnétoscope : on le démarre et on l'arrête (ou il s'arrête tout seul 30 minutes après la déconnexion du joueur qui l'a démarré), et on peut le programmer (démarrer à telle heure, tels jours, et s'arrêter à telle heure - comme un cron) ».

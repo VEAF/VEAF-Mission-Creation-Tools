@@ -1,6 +1,6 @@
 # 01 — The mission
 
-Status: 🔄 in-progress
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 Type: feature
 
 `veafLive` sends a `campaignLiveWeather` message outside a campaign:

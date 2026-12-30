@@ -1,6 +1,6 @@
 # 03 — aspect and a priority cut-off in the target ranking
 
-Status: 🧑 waiting-human — done on the mocks, values to tune in R42 of `DCS-SESSION-TODO.md`
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 Type: feature
 Issue: [#187](https://github.com/VEAF/VEAF-Mission-Creation-Tools/issues/187)
 

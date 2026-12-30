@@ -1,6 +1,6 @@
 # 06 — Documentation and the in-game check
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 
 Repositories: VMCT (`doc/`, FR and EN), `VEAF/website-2026` (the help pages of the campaign map and of the radio).
 

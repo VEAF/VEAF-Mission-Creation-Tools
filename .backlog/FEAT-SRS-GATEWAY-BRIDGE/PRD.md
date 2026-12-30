@@ -1,6 +1,8 @@
 # FEAT-SRS-GATEWAY-BRIDGE — the mission speaks on SRS through DCSServerBot and the VEAF SRS gateway
 
-Status: 🧑 waiting-human — built 2026-12-07; waits on the deployment of the bot plugin and of the gateway, then on an in-game check (*Left to check*)
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
+
+Status before it closed: built 2026-12-07; waits on the deployment of the bot plugin and of the gateway, then on an in-game check (*Left to check*)
 
 Origin: David, 2026-12-07, study of [VEAF/VEAF-SRS-Gateway](https://github.com/VEAF/VEAF-SRS-Gateway) (`docs/ETUDE.md`).
 

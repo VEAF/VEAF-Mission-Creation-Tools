@@ -1,6 +1,6 @@
 # 01 — Objectives in a persistent mission
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 
 Give a persistent mission objectives, evaluated in Lua at runtime (there is no `apply` in persistent mode). Today they are parsed and ignored.
 

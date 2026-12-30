@@ -1,6 +1,6 @@
 # 01 — The map capture dumps the runways
 
-Status: 🧑 waiting-human — captured by David on 2026-12-14 (ten theatres); MarianasWWII still to capture, and Iraq, Kola, Nevada by someone who has those maps
+Status: ⏸ paused — ten theatres captured 2026-12-14; MarianasWWII, Iraq, Kola and Nevada left, at the next DCS session
 
 ## What
 

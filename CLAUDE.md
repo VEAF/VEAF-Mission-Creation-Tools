@@ -204,6 +204,14 @@ Single-context: `CONTEXT.md` + `docs/adr/`. See `docs/agents/domain.md`.
 them confused raises no error — only a wrong position. Read `docs/agents/dcs-coordinates.md` before
 writing code that places anything.
 
+### Shipped without an in-game check
+
+`docs/agents/untested-in-production.md` lists, by symptom, what was built on the mocks and never checked
+in the real game or on veaf.org. **Search it first when a fault is reported in production** — server,
+campaign, live map, web radio, replays, Discord bot: it names the lot, the code to suspect and what was
+expected. David flies no check any more (2026-12-30): a lot whose only remaining step is one closes as ✅
+and adds its entry there, instead of waiting 🧑. When production answers, delete the entry.
+
 ### DCS runtime traps
 
 `docs/agents/dcs-runtime-traps.md` collects the DCS behaviours that **raise no error** and are wrong

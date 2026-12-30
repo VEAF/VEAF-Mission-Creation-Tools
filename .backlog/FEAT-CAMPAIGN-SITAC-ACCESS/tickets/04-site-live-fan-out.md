@@ -1,6 +1,6 @@
 # 04 — Real time: one bot read per campaign and view, whatever the viewers
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 
 Repository: `VEAF/website-2026`, `backend/app/services/dcsbot.py` (`get_campaign_live`, `open_campaign_lease`).
 

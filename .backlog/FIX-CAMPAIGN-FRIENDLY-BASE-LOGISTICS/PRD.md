@@ -1,6 +1,8 @@
 # FIX-CAMPAIGN-FRIENDLY-BASE-LOGISTICS — a blue pilot on a blue rear base has no CTLD logistics
 
-Status: 🧑 waiting-human — merged in #1450 (2026-12-08); in-game check R61 of `DCS-SESSION-TODO.md`
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
+
+Status before it closed: merged in #1450 (2026-12-08); in-game check R61 of `DCS-SESSION-TODO.md`
 
 Origin: the Campagne server, evening of 2026-12-07, mission `Campagne_Oronte`. Rex landed at Taftanaz (blue) in a Ka-50, then a Mi-8: no CTLD logistic zone, no green smoke. Decided by David the same evening: both fixes, one PR.
 

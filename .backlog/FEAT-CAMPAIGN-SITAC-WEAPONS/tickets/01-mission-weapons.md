@@ -1,6 +1,6 @@
 # 01 — The mission tracks weapons in flight and records impacts
 
-Status: 🔄 in-progress
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 
 A `S_EVENT_SHOT` handler keeps each missile, bomb and rocket in flight while the real-time lease is open; rockets of one shooter within the salvo window collapse into one tracked object with a count.
 Each live tick adds a `weapons` list to the live table (position, altitude, heading, DCS type, category, shooter, side, salvo count); a weapon gone (`isExist()` false) leaves the list and becomes an impact at its last position.

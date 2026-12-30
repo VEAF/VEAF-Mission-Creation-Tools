@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SCENERY-SAVE — the destroyed scenery is written when something falls, not every minute
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
 
 Origin: David, 2026-12-06, from the measure of the campaign state: `scenery_destroyed` is **768 096 of 852 994 bytes (90 %)** and is rewritten whole every 60 s of mission time although it changes only when a building or a pole falls.
 "Not rewriting all the time for nothing is a very good idea. The same principle, two files in turn, and react to a destruction event if there is one." Noted for later, not for now.

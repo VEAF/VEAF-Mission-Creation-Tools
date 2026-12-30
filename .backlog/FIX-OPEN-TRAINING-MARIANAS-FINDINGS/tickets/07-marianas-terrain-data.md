@@ -1,6 +1,6 @@
 # 07 — MarianaIslands terrain data, and a placement warning that says what was not checked
 
-Status: 🧑 waiting-human — the code is done; the MarianaIslands sweeps are David's
+Status: ⏸ paused — the code is done; the MarianaIslands sweeps are left, at the next DCS session
 
 Files: `veaf_libs/data/` (elevation grid, parking, clear-ground catalogue for MarianaIslands), `veaf_mission_mcp/add_group.py` and the placement warnings, `known-limitations.yaml`, the Open Training prompt.
 

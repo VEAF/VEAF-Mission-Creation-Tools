@@ -1,6 +1,6 @@
 # 02 — The bomber leaves from a field it can taxi on
 
-Status: 🧑 waiting-human (the fallback is implemented; the in-game measure needs David's DCS)
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 
 Measure in a local DCS, on Syria, which fields accept a B-1B spawned `From Runway`: the aircraft takes off within `takeoff_timeout`, no `No path found` in `dcs.log`. Hatay first (it failed on 2026-12-10), then the campaign's other fields with a runway long enough for the bomber.
 Record the fields that fail, and the DCS behaviour, in `known-limitations.yaml` (`kind: dcs`, with the date).

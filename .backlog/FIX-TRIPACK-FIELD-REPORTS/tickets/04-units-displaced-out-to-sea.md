@@ -1,6 +1,6 @@
 # 04 — ZU-23s of a combat zone come up kilometres out to sea
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 
 Type: fix
 

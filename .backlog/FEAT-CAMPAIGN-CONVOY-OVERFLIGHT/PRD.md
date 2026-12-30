@@ -1,6 +1,8 @@
 # FEAT-CAMPAIGN-CONVOY-OVERFLIGHT — a low pass detects an enemy convoy
 
-Status: 🧑 waiting-human — merged (VMCT #1519), the Campagne rebuilt and restarted 2026-12-16, waiting for David's check in game (15 minutes)
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
+
+Status before it closed: merged (VMCT #1519), the Campagne rebuilt and restarted 2026-12-16, waiting for David's check in game (15 minutes)
 
 On 2026-12-16, pilots flew over an enemy convoy on the Syria campaign and did not see it on the website map in the Pilot view.
 Read live at that moment: the column « Jisr al-Shughur - Hatay assault » (5 vehicles) was `informed`, and its vehicles had `detected = false` with a blue F-16 5.4 km away.
@@ -24,5 +26,5 @@ An enemy convoy's vehicles are `detected` by a radar of the players' side and by
 | # | Ticket | Status |
 |---|---|---|
 | 01 | [The overflight detects a convoy](tickets/01-convoy-overflight.md) | ✅ |
-| 02 | [Documentation, rebuild of the campaign, check in game](tickets/02-doc-deploy-check.md) | 🧑 |
+| 02 | [Documentation, rebuild of the campaign, check in game](tickets/02-doc-deploy-check.md) | ✅ |
 | 03 | [The enemy convoys in the in-game « Tâches » menu](tickets/03-convoys-in-tasks-menu.md), before ticket 02 | ✅ |

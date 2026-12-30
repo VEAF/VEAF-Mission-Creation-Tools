@@ -1,6 +1,6 @@
 # 08 — One air defence group per garrison, up to level 5
 
-Status: 🧑 waiting-human — implemented; waits for the redraw of the Oronte red garrisons (live server, server empty, David's go), then the in-game check
+Status: ✅ done — the redraw is no longer needed: the Oronte campaign restarted from scratch on 2026-12-21, on a build that holds the fix (David, 2026-12-30)
 Type: fix
 
 ## Found

@@ -1,6 +1,6 @@
 # 06 — Demonstration campaign: Israel in one persistent mission
 
-Status: ⬜ ready
+Status: ✅ done — live since 2026-12-21 as « Le Rameau d'Olivier », one persistent mission with its original objectives; closed by David, 2026-12-30. Its step in the demo mission was not made
 
 **Scope changed by David on 2026-12-20:** « probablement pas une bonne idée de la découper en plusieurs missions, une grosse mission persistante suffira sans doute ; par contre on garde tous les trucs originaux (défense de convoi humanitaire, de camp de réfugiés, interdiction militaire d'une zone, etc.) ».
 So: **one persistent mission** on the Syria map, no `sectors`, no `campaign next`; the six-mission split below is kept only as the geography and the order of the front. The original objectives of ticket 07 are part of it and are no longer optional.

@@ -1,6 +1,6 @@
 # FIX-CAMPAIGN-THIRD-SERVER-FLIGHT — what the third evening on the server taught
 
-Status: 🧑 waiting-human — ticket 08: the redraw of the Oronte red garrisons (live server, server empty, David's go), then its in-game check
+Status: ✅ done — closed by David, 2026-12-30: the redraw of ticket 08 is no longer needed, the Oronte campaign restarted from scratch on 2026-12-21, on a build that holds the fix
 
 Flight check: tickets 01 to 07, 09 and 10 on the Campagne server: a slot on every campaign airfield including a captured one, the sitac's players, ranking, ejected pilots, tasks and support aircraft, a convoy under fire that keeps its place, revived units paid at their spawn price, and the air defence prices to tune after an evening (its `ECONOMY SUMMARY`).
 

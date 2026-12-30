@@ -2,7 +2,7 @@ import shutil
 from pathlib import Path
 
 import typer
-from aircrafts_injector.catalogue import DYNAMIC_TEMPLATES_FILENAME, SPAWNABLES_FILENAME, empty_catalogue_yaml
+from aircrafts_injector.catalogue import SKELETON_CATALOGUES, empty_catalogue_yaml
 from veaf_libs.ctld_config import CTLD_CONFIG_FILENAME
 from veaf_libs.paths import resolve_path
 from veaf_libs.shipped_defaults import defaults_source_candidates as _defaults_source_candidates
@@ -10,15 +10,6 @@ from veaf_libs.shipped_defaults import resolve_defaults_source as _resolve_defau
 
 from veaf_tools.app import README_HELP, VERBOSE_HELP, VERSION, app, console, logger, t, tn
 from veaf_tools.helpers import _ask_replace
-
-#: The two aircraft catalogues, laid down empty rather than copied in full.
-#:
-#: Copying them is what froze a mission folder: 637 KB of duplicate on the day the folder was
-#: created, read by every later build and refreshed by nothing (FEAT-DEFAULTS-CATALOGUE-FLOW).
-#: Since the build falls back to the shipped catalogue whenever the mission's file holds no group,
-#: the copy buys nothing at all — and the skeleton's header comment says so, so nobody reads the
-#: empty file as a way to switch the step off.
-SKELETON_CATALOGUES: frozenset[str] = frozenset({SPAWNABLES_FILENAME, DYNAMIC_TEMPLATES_FILENAME})
 
 
 def _install_default_file(source_file: Path, dest_file: Path, relative_path: Path) -> None:

@@ -60,7 +60,7 @@ modules:
     definitions:
       - name: "QRA-Nord"                  # REQUIS — identifiant et préfixe radio
         coalition: RED                    # REQUIS — RED | BLUE
-        enemy_coalitions: [BLUE]          # REQUIS en pratique — sans elle, rien ne déclenche la QRA
+        enemy_coalitions: [BLUE]          # défaut : l'autre camp
         trigger_zone: "ZONE-QRA-NORD"    # zone de trigger DCS définissant l'espace aérien
         # zone_radius: 30000             # rayon en mètres, pour une zone qui suit une unité (follow_unit)
         # simple_groups: ["Vol QRA MiG-29"]  # OU une liste simple, toujours scramblée — jamais avec
@@ -97,7 +97,7 @@ modules:
 |-------|------|--------|--------|-------------|
 | `name` | string | — | Oui | Identifiant interne et préfixe radio |
 | `coalition` | string | — | Oui | Coalition défensive : `RED` ou `BLUE` |
-| `enemy_coalitions` | string[] | `[]` | **Oui en pratique** | Coalitions dont les joueurs déclenchent un scramble. Il n'y a pas de valeur par défaut : sans cette clé, la QRA ne voit aucun ennemi, ne décolle jamais et n'envoie aucun message |
+| `enemy_coalitions` | string[] | l'autre camp | Non | Coalitions dont les joueurs déclenchent un scramble. Sans cette clé : l'autre camp (`BLUE` pour une QRA `RED`, et l'inverse) |
 | `trigger_zone` | string | — | Non | Nom de la zone de trigger DCS |
 | `zone_radius` | entier | — | Non | Rayon de zone en mètres, pour une zone qui suit une unité (`follow_unit`) sans trigger zone. Avec une `trigger_zone`, c'est le rayon de la trigger zone qui compte ; sans l'une ni l'autre, la zone n'a pas de centre et la QRA ne fait rien |
 | `simple_groups` | string[] | `[]` | Non | Noms de groupes DCS à toujours scrambler, ou commandes VEAF (`[0,0]_spawn unit, name shilka, country russia`, `-sa6`) : une entrée qui commence par `[` ou `-` est une commande, `validate` ne la cherche pas dans la mission. **Jamais avec** `groups_by_enemy_count` : à côté, ces groupes ne décollent jamais (une règle de niveau 1 les remplace, un niveau le plus bas supérieur à 1 empêche le niveau 1 de se déclencher), et `validate` le signale |
@@ -240,7 +240,7 @@ Utilisez l'une des options suivantes :
 | Méthode | Description |
 |---------|-------------|
 | `:addGroup(name)` | Ajouter un groupe DCS à scrambler (appeler plusieurs fois pour plusieurs groupes) |
-| `:addRandomGroup(groups, number, bias)` | **Ne fonctionne pas aujourd'hui** : le tirage est rangé à l'intérieur du palier 1 au lieu de le remplacer, et rien n'est tiré. Pour piocher `number` groupes dans une liste, écrivez `:setRandomGroupsToDeployByEnemyQuantity(1, groups, number, bias)` |
+| `:addRandomGroup(groups, number, bias)` | Tirer `number` groupes dans une liste, sans remise, en plus de ceux ajoutés par `:addGroup` |
 | `:setGroupsToDeployByEnemyQuantity(n, groups)` | Adapter la réponse : déployer **tous** les `groups` quand au moins `n` ennemis sont dans la zone (le plus grand palier atteint l'emporte) |
 | `:setRandomGroupsToDeployByEnemyQuantity(n, groups, number, bias)` | Même chose, en tirant `number` groupes sans remise |
 
@@ -249,7 +249,7 @@ Utilisez l'une des options suivantes :
 | Méthode | Description |
 |---------|-------------|
 | `:setCoalition(side)` | Coalition qui possède cette QRA (ex. `coalition.side.RED`) |
-| `:addEnnemyCoalition(side)` | Ajouter une coalition ennemie. **Obligatoire en pratique** : il n'y a pas de défaut, et une QRA sans coalition ennemie ne décolle jamais |
+| `:addEnnemyCoalition(side)` | Ajouter une coalition ennemie. Sans elle, `:start()` prend l'autre camp |
 
 ### Comportement
 

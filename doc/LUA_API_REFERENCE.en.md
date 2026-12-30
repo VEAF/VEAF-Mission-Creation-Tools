@@ -2358,7 +2358,7 @@ An unknown keyword is reported to the pilot.
 
 Spawn single unit.
 
-**Full signature:** `veafSpawn.spawnUnit(spawnPosition, radius, name, czName, country, alt, hdg, unitName, role, static, code, freq, mod, silent, hiddenOnMFD, job)`
+**Full signature:** `veafSpawn.spawnUnit(spawnPosition, radius, name, czName, country, alt, hdg, unitName, role, static, code, freq, mod, silent, hiddenOnMFD, job, skill, immortal)`
 
 **Parameters:**
 
@@ -2378,6 +2378,8 @@ Spawn single unit.
 - `silent` (boolean, optional) - Suppress messages
 - `hiddenOnMFD` (boolean, optional) - Hide from MFD
 - `job` (table, optional) - Helicopter only: what it does once spawned, `{ task, destination, altitude, speed }`
+- `skill` (string, optional) - The AI's level as DCS names it (`"Average"`… `"Excellent"`), `"Random"` by default
+- `immortal` (boolean, optional) - The unit takes no damage (not on a static)
 
 **Returns:** `string|nil` - Name of the spawned group, or nil on failure
 

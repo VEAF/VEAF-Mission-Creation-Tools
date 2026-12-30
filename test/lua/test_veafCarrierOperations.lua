@@ -442,6 +442,24 @@ function TestVeafCarrierWithMockCarrier:test_executeCommandFromRemote_atc_with_c
   luaunit.assertTrue(result)
 end
 
+--- FIX-DOC-REVIEW-CODE-DEFECTS ticket 09: the headings the report calls « (true) » were grid headings.
+function TestVeafCarrierWithMockCarrier:test_getAtc_gives_its_headings_against_true_north()
+  local savedCorrection, savedHeading = veaf.getNorthCorrection, veaf.getHeading
+  veaf.getNorthCorrection = function()
+    return math.rad(5)
+  end
+  veaf.getHeading = function(_, raw)
+    luaunit.assertTrue(raw)
+    return math.rad(357)
+  end
+  local carrier = veafCarrierOperations.carriers[CARRIER_NAME]
+  carrier.conductingAirOperations, carrier.airOperationsEndAt, carrier.heading, carrier.speed = true, 600, 90, 20
+  local text = veafCarrierOperations.getAtcForCarrierOperations(CARRIER_NAME)
+  veaf.getNorthCorrection, veaf.getHeading = savedCorrection, savedHeading
+  luaunit.assertStrContains(text, "BRC : 95 ")
+  luaunit.assertStrMatches(text, ".*%(%a+%) 2\n.*")
+end
+
 -- SECREV-007: getAtcForCarrierOperations must nil-check the carrier before
 -- dereferencing it, returning nil for an unknown group instead of crashing.
 function TestVeafCarrierWithMockCarrier:test_getAtc_unknown_group_returns_nil()
@@ -505,6 +523,70 @@ function TestSecrev2CarrierRemoteDuration:test_the_carrier_is_still_resolved()
   -- never found the carrier at all.
   self:_durationFor("start Stennis 90")
   luaunit.assertEquals(self.started[1].carrier, "Stennis")
+end
+
+--- FIX-DOC-REVIEW-CODE-DEFECTS ticket 13: « - » was read as a Lua pattern, and an unknown name raised.
+TestVeafCarrierRemoteName = {}
+
+function TestVeafCarrierRemoteName:setUp()
+  self.savedRemote = veafRemote
+  veafRemote = {}
+  self.saved = {
+    carriers = veafCarrierOperations.carriers,
+    start = veafCarrierOperations.startCarrierOperations,
+    stop = veafCarrierOperations.stopCarrierOperations,
+  }
+  veafCarrierOperations.carriers = { ["CVN-71 Roosevelt"] = {} }
+  self.started, self.answers = {}, {}
+  veafCarrierOperations.startCarrierOperations = function(parameters)
+    table.insert(self.started, parameters[1][1])
+  end
+  veafCarrierOperations.stopCarrierOperations = function()
+    error("nothing to stop")
+  end
+  veafRemote.answerPilot = function(unitName, message)
+    table.insert(self.answers, { unitName, message })
+  end
+end
+
+function TestVeafCarrierRemoteName:tearDown()
+  veafCarrierOperations.carriers = self.saved.carriers
+  veafCarrierOperations.startCarrierOperations = self.saved.start
+  veafCarrierOperations.stopCarrierOperations = self.saved.stop
+  veafRemote = self.savedRemote
+end
+
+function TestVeafCarrierRemoteName:_run(command)
+  return veafCarrierOperations.executeCommandFromRemote({ { name = "Zip", level = 9 }, "Zip", "Unit1", command })
+end
+
+function TestVeafCarrierRemoteName:test_a_name_typed_with_its_hyphen_is_found()
+  luaunit.assertTrue(self:_run("start CVN-71"))
+  luaunit.assertEquals(self.started, { "CVN-71 Roosevelt" })
+  luaunit.assertEquals(self.answers, {})
+end
+
+function TestVeafCarrierRemoteName:test_a_name_that_matches_nothing_answers_the_pilot()
+  for _, command in ipairs({ "start nimitz", "stop nimitz", "atc nimitz" }) do
+    self.answers = {}
+    luaunit.assertFalse(self:_run(command))
+    luaunit.assertEquals(self.answers, { { "Unit1", veaf.t("carrier.remote_not_found", "nimitz") } })
+  end
+  luaunit.assertEquals(self.started, {})
+end
+
+function TestVeafCarrierRemoteName:test_no_name_takes_the_only_carrier()
+  luaunit.assertTrue(self:_run("start"))
+  luaunit.assertEquals(self.started, { "CVN-71 Roosevelt" })
+end
+
+function TestVeafCarrierRemoteName:test_no_name_among_several_carriers_answers_the_pilot()
+  veafCarrierOperations.carriers["CVN-74 Stennis"] = {}
+  for _, command in ipairs({ "start", "stop", "atc" }) do
+    self.answers = {}
+    luaunit.assertFalse(self:_run(command))
+    luaunit.assertEquals(#self.answers, 1)
+  end
 end
 
 -- ---------------------------------------------------------------------------

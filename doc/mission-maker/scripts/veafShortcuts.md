@@ -51,7 +51,7 @@ modules:
 | `enabled` | booléen | `true` | Non | Activer ou désactiver le module |
 | `logLevel` | string | *(global)* | Non | Surcharge du niveau de log par module |
 | `shortcuts` | objet[] | `[]` | Non | Alias personnalisés supplémentaires |
-| `shortcuts[].name` | string | — | Oui | Nom de l'alias, **tiret compris** (`-fumeerouge`) : c'est le texte exact que le joueur tape dans un marqueur. Un nom écrit sans le tiret n'est jamais reconnu |
+| `shortcuts[].name` | string | — | Oui | Nom de l'alias, **tiret compris** (`-fumeerouge`) : c'est le texte exact que le joueur tape dans un marqueur. Un nom écrit sans le tiret n'est jamais reconnu, et `mission validate` le signale |
 | `shortcuts[].description` | string | — | Non | Description de l'alias, reprise dans la liste exportée des alias (`AliasesList.json`) |
 | `shortcuts[].command` | string | — | Oui | Commande VEAF complète à exécuter, comme on la taperait dans un marqueur (ex : `_spawn smoke, color red`) |
 | `shortcuts[].bypass_security` | booléen | `false` | Non | Si true, cet alias ignore le système de sécurité |

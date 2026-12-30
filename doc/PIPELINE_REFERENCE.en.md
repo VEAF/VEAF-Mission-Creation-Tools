@@ -22,7 +22,7 @@ The two aircraft steps run first: they create the slots that then receive the pr
 The section numbers below follow the reading order, not the build order.
 
 Each step is **on by default**.
-When its file is missing from the mission folder, the build first copies the shipped file (`published/src/defaults/mission-folder/`) there, with a warning, and the step runs on that copy.
+When its file is missing from the mission folder, the build first copies the shipped file (`published/src/defaults/mission-folder/`) there, with a warning, and the step runs on that copy (the two aircraft catalogues are created [empty](#shipped-catalogue-fallback)).
 To skip a step, set it to `false` in `mission.yaml`: its file is then not copied.
 `spawn_data` also embeds the framework spawn database: `src/spawn-groups.yaml` only extends it.
 
@@ -203,7 +203,7 @@ A channel can be defined in three ways, in `channel_lists` as well as `radios_co
 ### Heading on the VEAF website (`kind:`) {#channel-kind}
 
 The build also sends the plan's named channels to DCSServerBot, for the VEAF website's radio; nothing to declare in `mission.yaml`.
-This always reads `src/presets.yaml`, even with `presets: false` or another `file:` under `pipeline:`.
+It reads them from the `presets` step's file (its `file:`, else `src/presets.yaml`); with `presets: false`, nothing is sent.
 `kind:` files a channel under a heading of that radio: `airfield`, `support`, `carrier`, `jtac`, `flight`, `beacon` or `other`.
 It goes on the channel's definition in `channels_collection`, or on a `channel_lists` entry with no channel name (`{freq, title, kind}`).
 Without `kind:`, the heading comes from the collection: `flights` gives `flight`, `bases` and `airports-*` give `airfield`, any other gives `other`.
@@ -394,8 +394,8 @@ These two steps are the only ones in the pipeline with a **fallback**: their inp
 2. otherwise the shipped catalogue, under `published/src/defaults/mission-folder/src/`.
 
 An empty file means "I add nothing to the shipped catalogue", not "inject nothing".
-An **absent** file, though, is recreated by the build: it copies the whole shipped catalogue there, with a warning, and that copy no longer follows tool updates.
-So keep the empty file `prepare` lays down, or empty the copy.
+An **absent** file is recreated empty by the build, with a warning: the shipped catalogue applies then too.
+A mission built before 6.45.0 may hold a whole copy, which no longer follows the tools' updates: empty it if you changed nothing in it.
 Two consequences worth knowing:
 
 - `spawnable_aircrafts: false` / `dynamic_slot_templates: false` remains the only way to disable the step, and the fallback does not resurrect it;

@@ -1,6 +1,6 @@
 # 13 — `/carrier` never finds a carrier whose name is typed with its hyphen
 
-Status: ⬜ ready
+Status: ✅ done
 
 Found while writing the `veafRemote` page (DOC-REMOTE-AND-COMPARE, 2026-12-30), after the 6.43.0 review.
 

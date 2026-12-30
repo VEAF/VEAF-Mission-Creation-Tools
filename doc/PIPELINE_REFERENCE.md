@@ -22,7 +22,7 @@ Les deux étapes d'avions passent en premier : elles créent les slots qui reço
 Les numéros des sections plus bas suivent l'ordre de lecture, pas celui du build.
 
 Chaque étape est **active par défaut**.
-Si son fichier manque dans le dossier de mission, le build y copie d'abord le fichier livré (`published/src/defaults/mission-folder/`), avec un avertissement, puis l'étape tourne sur cette copie.
+Si son fichier manque dans le dossier de mission, le build y copie d'abord le fichier livré (`published/src/defaults/mission-folder/`), avec un avertissement, puis l'étape tourne sur cette copie (les deux catalogues d'aéronefs sont créés [vides](#shipped-catalogue-fallback)).
 Pour ne pas exécuter une étape, mettez-la à `false` dans `mission.yaml` : son fichier n'est alors pas copié.
 `spawn_data` embarque en plus la base de spawn du framework : le fichier `src/spawn-groups.yaml` ne sert qu'à l'étendre.
 
@@ -203,7 +203,7 @@ Un canal peut être défini de trois façons, dans `channel_lists` comme dans `r
 ### Rubrique sur le site VEAF (`kind:`) {#channel-kind}
 
 Le build envoie aussi les canaux nommés du plan à DCSServerBot, pour la radio du site VEAF ; rien à déclarer dans `mission.yaml`.
-Cet envoi lit toujours `src/presets.yaml`, même avec `presets: false` ou un `file:` différent dans `pipeline:`.
+Il les lit dans le fichier de l'étape `presets` (son `file:`, sinon `src/presets.yaml`) ; avec `presets: false`, rien n'est envoyé.
 `kind:` range un canal dans une rubrique de cette radio : `airfield`, `support`, `carrier`, `jtac`, `flight`, `beacon` ou `other`.
 Il s'écrit sur la définition du canal dans `channels_collection`, ou sur une entrée sans nom de canal de `channel_lists` (`{freq, title, kind}`).
 Sans `kind:`, la rubrique vient de la collection : `flights` donne `flight`, `bases` et `airports-*` donnent `airfield`, les autres `other`.
@@ -395,8 +395,8 @@ Ces deux étapes sont les seules du pipeline à avoir un **repli** : leur entré
 2. sinon le catalogue livré, sous `published/src/defaults/mission-folder/src/`.
 
 Un fichier vide veut dire « je n'ajoute rien au catalogue livré », pas « je ne veux rien injecter ».
-Un fichier **absent**, lui, est recréé par le build : il y recopie le catalogue livré en entier, avec un avertissement, et cette copie ne suit plus les mises à jour des outils.
-Gardez donc le fichier vide que pose `prepare`, ou videz la copie.
+Un fichier **absent** est recréé vide par le build, avec un avertissement : le catalogue livré s'applique donc aussi.
+Une mission construite avant la 6.45.0 peut en porter une copie entière, qui ne suit plus les mises à jour des outils : videz-la si vous n'y avez rien changé.
 Deux conséquences à connaître :
 
 - `spawnable_aircrafts: false` / `dynamic_slot_templates: false` reste le seul moyen de désactiver l'étape, et le repli ne la ressuscite pas ;

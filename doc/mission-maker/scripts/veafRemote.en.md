@@ -59,7 +59,7 @@ The commands `/send`, `/pause`, `/restart`, `/restartnow`, `/halt`, `/haltnow` a
 | `/carrier stop <name>` | Stops air operations |
 | `/carrier atc <name>` | Shows the carrier's information |
 
-`<name>` is a part of the group's name, **in one word and without a hyphen**. For the group `CVN-71 Roosevelt`, type `71` or `roosevelt`: `CVN-71` is not found. When no group matches, nothing is shown; the error is in the mission log.
+`<name>` is a part of the group's name, **in one word**. For the group `CVN-71 Roosevelt`, type `CVN-71`, `71` or `roosevelt`. When no group matches, the mission tells you. With no name, it is the mission's only carrier, when there is one.
 
 ```
 /carrier start roosevelt 60

@@ -393,6 +393,11 @@ veafSpawn.registerCommandHandler("destroy", "SENIOR_PILOT", function(eventPos, o
   if not unitName and not veaf.isBlank(options.name) then
     unitName = options.name
   end
+  if not unitName and options.radius <= 0 then
+    -- an empty circle destroys nothing, and said nothing; the pilot is asked rather than given a radius
+    trigger.action.outText(veaf.t("spawn.destroy_needs_target"), 10)
+    return nil, nil, false
+  end
   veafSpawn.destroy(eventPos, options.radius, unitName)
   return nil, nil, false
 end)

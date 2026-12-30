@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-DOC-REVIEW-CODE-DEFECTS](FIX-DOC-REVIEW-CODE-DEFECTS/PRD.md) · ✅
+
+Thirteen code defects, most of them found by the 6.43.0 doc review: a QRA without `enemy_coalitions` takes off, `/weather fog` from the chat needs the menu's level, the updater compares `-rc1`, the build creates the aircraft catalogues empty, `/carrier CVN-71` finds its ship, and eight more. Asked by David (2026-12-08).
+
 ### [FEAT-SITAC-GROUND-CONTACTS](FEAT-SITAC-GROUND-CONTACTS/PRD.md) · ✅
 
 One detection rule for the web map in every mission: a low pass, a CTLD JTAC, or a targeting pod held in range for 60 s (up to twice the aircraft's height, 15 km at most). A ground target lost from sight stays at its last known position until its time runs out, and starts again when it is seen again. The bot serves the position and its age (DCSServerBot #45); fading it is the website's (website-2026 #362). Not checked in game: see `docs/agents/untested-in-production.md`.

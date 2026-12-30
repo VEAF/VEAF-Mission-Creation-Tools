@@ -95,7 +95,13 @@ veafSpawn.ParameterRules = {
     end,
   },
   { keys = { "radius" }, apply = _num("radius") },
-  { keys = { "spacing" }, apply = _num("spacing") },
+  {
+    keys = { "spacing" },
+    apply = function(options, val)
+      _num("spacing")(options, val)
+      options.spacingTyped = true -- the commands and `dest` set `spacing` too
+    end,
+  },
   { keys = { "multiplier" }, apply = _num("multiplier") },
   { keys = { "alt" }, apply = _num("altitude") },
   { keys = { "altdelta" }, apply = _num("altitudedelta") },

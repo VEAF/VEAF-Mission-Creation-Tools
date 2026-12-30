@@ -79,7 +79,7 @@ This will:
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `position` | object | No | Geographic position for solar calculations (default: the theatre's point) |
-| `base_date` | string | No | Base date for all versions (defaults to today) |
+| `base_date` | string | No | Date sunrise and sunset are computed on, whatever the `date` of a version (defaults to today) |
 | `versions` | array | Yes | List of version configurations |
 
 ### Position Object
@@ -150,7 +150,7 @@ versions:
 
 - **ISO Format**: `2024-03-15` → specific date
 - **Keywords**: `today`, `tomorrow`, `yesterday`
-- **Relative**: `+1`, `-2` → days from base_date
+- **Relative**: `+1`, `-2` → days from the day the tool runs
 
 ### Examples
 

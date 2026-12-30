@@ -27,6 +27,8 @@
 -- @param boolean hiddenOnMFD
 -- @param table job (helicopter only) what it does once spawned: `{ task, destination, altitude, speed }`,
 --   see veafAircraftSpawn.spawnHelicopterGroup
+-- @param string skill (optional, not for a static) a DCS skill level, "Random" by default
+-- @param boolean immortal (optional, not for a static) true for a unit that takes no damage
 function veafSpawn.spawnUnit(
   spawnPosition,
   radius,
@@ -43,7 +45,9 @@ function veafSpawn.spawnUnit(
   mod,
   silent,
   hiddenOnMFD,
-  job
+  job,
+  skill,
+  immortal
 )
   country = veafSpawn.defaultCountry(country)
   alt = alt or 0
@@ -178,7 +182,7 @@ function veafSpawn.spawnUnit(
         ["type"] = unit.typeName,
         ["name"] = unitName,
         ["speed"] = 0,
-        ["skill"] = "Random",
+        ["skill"] = skill or "Random",
         ["heading"] = math.rad(hdg),
       }
       if unit.helicopter then
@@ -209,6 +213,13 @@ function veafSpawn.spawnUnit(
   else
     veaf.loggers.get(veafSpawn.Id):trace("Spawning GROUND_UNIT")
     veaf.addGroup({ country = country, category = "GROUND_UNIT", groupName = groupName, units = units, hiddenOnMFD = hiddenOnMFD })
+  end
+
+  if immortal and not (unit.static or static) then
+    local spawnedGroup = groupName and Group.getByName(groupName)
+    if spawnedGroup then
+      spawnedGroup:getController():setCommand({ id = "SetImmortal", params = { value = true } })
+    end
   end
 
   if role == "jtac" and not static then
@@ -1914,7 +1925,19 @@ function veafSpawn.helicopterJob(options)
   return { task = options.task, destination = options.destination, altitude = altitude, speed = speed, radius = options.capradius }
 end
 
+--- The skill levels DCS knows, by what a pilot types.
+local DCS_SKILLS = { average = "Average", good = "Good", high = "High", excellent = "Excellent", random = "Random" }
+
 veafSpawn.registerCommandHandler("unit", "KNOWN_PILOT", function(eventPos, options, coalition, markId, bypassSecurity)
+  local skill = options.skill and DCS_SKILLS[options.skill:lower()]
+  if not options.silent then
+    if options.skill and not skill then
+      trigger.action.outText(veaf.t("spawn.unknown_skill", options.skill), 10)
+    end
+    if options.spacingTyped then
+      trigger.action.outText(veaf.t("spawn.unit_spacing_ignored"), 10)
+    end
+  end
   local code = options.laserCode
   local channel = options.freq
   local band = options.mod
@@ -1939,7 +1962,9 @@ veafSpawn.registerCommandHandler("unit", "KNOWN_PILOT", function(eventPos, optio
     band,
     options.silent,
     not options.showMFD,
-    veafSpawn.helicopterJob(options)
+    veafSpawn.helicopterJob(options),
+    skill,
+    options.immortal
   )
   return g, nil, false
 end)

@@ -172,7 +172,7 @@ Found by the backlog reconciliation of 2026-12-08: these lots are 🧑 with thei
 3. **`farp-spot` against DCS** — [`FIX-FARP-PLACEMENT`](.backlog/FIX-FARP-PLACEMENT/PRD.md) 03. With the bridge on the Marianas OT, run `.\veaf-tools.exe dcs farp-spot MarianaIslands --at -22300,-12450` (Merizo, the example of `doc/CLI_REFERENCE.md`).
    - **A spot about 1.2 km away, 2.5 m over 80 m, the one the mission's probe found**: close the lot.
    - **Another spot, or none**: note the spot and its slope; the search or the slope test differs from the probe.
-4. **The parked F10 commands against the 8191 ceiling** — [`FEAT-RADIO-MENU-WATCH`](.backlog/FEAT-RADIO-MENU-WATCH/PRD.md) 04. Load a mission as a multiplayer server, park 9 000 commands for group 999999 through the bridge with VMCT's own call, have a client join.
+4. **The parked F10 commands against the 8191 ceiling** — (dropped 2026-12-30, kept as the way to reproduce it) [`FEAT-RADIO-MENU-WATCH`](.backlog/FEAT-RADIO-MENU-WATCH/PRD.md) 04. Load a mission as a multiplayer server, park 9 000 commands for group 999999 through the bridge with VMCT's own call, have a client join.
    - **`commandCount enormous` in the server's `dcs.log`**: the ceiling is real; the ticket's fix (submenus of a thousand) is due.
    - **No such line, the client's menu works**: no ceiling at 9 000; close the ticket with the count.
 5. **The MarianaIslands sweeps** — [`FIX-OPEN-TRAINING-MARIANAS-FINDINGS`](.backlog/FIX-OPEN-TRAINING-MARIANAS-FINDINGS/PRD.md) 07. Run `terrain-sweep MarianaIslands`, `capture-map --parking` and `clear-ground-sweep` on MarianaIslands; ship the parking capture and the clear-ground catalogue. No verdict to read: the files are the result.

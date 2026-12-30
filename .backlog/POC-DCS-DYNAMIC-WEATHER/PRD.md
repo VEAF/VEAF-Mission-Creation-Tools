@@ -1,6 +1,6 @@
 # POC-DCS-DYNAMIC-WEATHER — measure DCS's dynamic weather on our server before using it
 
-Status: ⬜ ready
+Status: 🚫 wontfix — David, 2026-12-30: persistent campaigns keep the real weather the bot injects, and the live map would not follow a weather that changes
 
 Origin: the persistent campaign's first server flight (Syria, Privé 1, 2026-11-16).
 David wants weather that changes in a mission meant to run for weeks, and asked whether DCS's dynamic weather (cyclones and anticyclones placed in the Mission Editor) can give it.

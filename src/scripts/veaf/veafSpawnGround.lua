@@ -113,13 +113,14 @@ function veafSpawn.spawnFarp(
   -- Measured in game on 2026-08-28, the search exhausted 0 times out of 4, dense woods included: the
   -- refusal is narrow by construction (FIX-PLACEMENT-IGNORES-SCENERY ticket 04).
   local escortPlaceable, escortPlacement = veafGrass.canPlaceFarpEscort(_farpStatic)
+  local ignoreTrees = not escortPlaceable
   if not escortPlaceable then
     if not silent then
       veaf.loggers.get(veafSpawn.Id):warn("FARP %s refused: no clear ground for its escort", veaf.p(name))
       trigger.action.outText(veaf.t("spawn.farp_escort_unplaceable", name), 15)
       return nil
     end
-    escortPlaceable, escortPlacement = veafGrass.canPlaceFarpEscort(_farpStatic, true)
+    escortPlaceable, escortPlacement = veafGrass.canPlaceFarpEscort(_farpStatic, ignoreTrees)
     veaf.loggers.get(veafSpawn.Id):warn(
       "FARP %s: no clear ground for its escort, built anyway since a script asked for it (%s)",
       veaf.p(name),
@@ -135,7 +136,7 @@ function veafSpawn.spawnFarp(
     veaf.loggers.get(veafSpawn.Id):debug("Spawned the FARP static %s", veaf.lp(name))
 
     -- populate the FARP but make the units invisible to MFDs as they are redundant (FARP already shows if wanted)
-    veafGrass.buildFarpUnits(_farpStatic, nil, name, hiddenOnMFD, noFarpMarkers, code, freq, mod, escortPlacement)
+    veafGrass.buildFarpUnits(_farpStatic, nil, name, hiddenOnMFD, noFarpMarkers, code, freq, mod, escortPlacement, ignoreTrees)
   end
 
   return name

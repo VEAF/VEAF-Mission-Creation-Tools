@@ -1762,8 +1762,9 @@ function TestVeafSpawnFarpRefusal:_escortPlacementWithBlindSceneryProbe(silent)
     return position.x > 50
   end
   local built, placement = false, nil
-  veafGrass.buildFarpUnits = function(_, _, _, _, _, _, _, _, escortPlacement)
+  veafGrass.buildFarpUnits = function(_, _, _, _, _, _, _, _, escortPlacement, ignoreTrees)
     built, placement = true, escortPlacement
+    self.ignoreTrees = ignoreTrees
   end
   local ok, result = pcall(veafSpawn.spawnFarp, { x = 0, y = 0, z = 0 }, 0, "FARP-Grass", "usa", "invisible", 2, 0, 10, silent, false, true)
   Disposition, veafGrass.buildFarpUnits, StaticObject.getByName = savedDisposition, savedBuild, savedGetByName
@@ -1778,6 +1779,7 @@ function TestVeafSpawnFarpRefusal:test_a_scripted_farp_ignores_the_tree_probe_wh
   luaunit.assertNotNil(placement, "a bearing nothing occupies was available")
   luaunit.assertTrue(math.cos(math.rad(placement.angle)) * 150 <= 50, "the escort must not stand on the occupied side")
   luaunit.assertEquals(placement.scale, 1)
+  luaunit.assertTrue(self.ignoreTrees, "the tents and props must not ask the tree probe again")
 end
 
 function TestVeafSpawnFarpRefusal:test_a_marker_farp_is_still_refused_in_the_trees()

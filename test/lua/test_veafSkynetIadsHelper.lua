@@ -1278,6 +1278,19 @@ function TestVeafSkynetDeactivatedStaysDown:test_activateNetwork_clears_the_mark
   luaunit.assertEquals(#calls, 1, "reactivating on purpose must schedule the activation")
 end
 
+function TestVeafSkynetDeactivatedStaysDown:test_activateNetwork_builds_the_point_defences_again()
+  local net = _netWithIads("red iads", coalition.side.RED, { deactivated = true })
+  local saved, built = veafSkynet.initializePointDefences, nil
+  veafSkynet.initializePointDefences = function(network)
+    built = network
+  end
+  local _, restore = _captureSchedule()
+  veafSkynet.activateNetwork(net)
+  restore()
+  veafSkynet.initializePointDefences = saved
+  luaunit.assertIs(built, net)
+end
+
 -- Since Skynet 3.7.0, `SkynetIADS:deactivate()` removes the network's radio menu, and `activate()`
 -- does not put it back. The mock below does what 3.7.0 does with the menu, and nothing else.
 local function _withSkynetRadioMenu(net)

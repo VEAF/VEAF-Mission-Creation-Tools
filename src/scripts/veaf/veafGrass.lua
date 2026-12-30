@@ -1821,8 +1821,21 @@ end
 -- @param unit farp : the FARP unit
 -- @param escortPlacement table|nil `{ angle, scale }` from `canPlaceFarpEscort`, passed by `-farp` only:
 --        used when the escort's own search exhausts once the tents and props stand
+-- @param ignoreTrees boolean|nil true when the tree probe refused every spot for a scripted FARP (#1557):
+--        nothing of the layout asks it again, or each piece would fall back to its bearing, occupied or not
 ------------------------------------------------------------------------------
-function veafGrass.buildFarpUnits(farp, grassRunwayUnits, groupName, hiddenOnMFD, noFarpMarkers, code, freq, mod, escortPlacement)
+function veafGrass.buildFarpUnits(
+  farp,
+  grassRunwayUnits,
+  groupName,
+  hiddenOnMFD,
+  noFarpMarkers,
+  code,
+  freq,
+  mod,
+  escortPlacement,
+  ignoreTrees
+)
   veaf.loggers.get(veafGrass.Id):debug("buildFarpUnits()")
   veaf.loggers.get(veafGrass.Id):trace("farp=%s", farp)
   veaf.loggers.get(veafGrass.Id):trace("grassRunwayUnits=%s", grassRunwayUnits)
@@ -1899,7 +1912,7 @@ function veafGrass.buildFarpUnits(farp, grassRunwayUnits, groupName, hiddenOnMFD
     return positions
   end
 
-  local tentAngle, tentScale = veafGrass.findClearBearing(angle, tentPositionsAt, farp)
+  local tentAngle, tentScale = veafGrass.findClearBearing(angle, tentPositionsAt, farp, nil, ignoreTrees)
   local tentPositions = tentPositionsAt(tentAngle, tentScale)
 
   -- create tents
@@ -1989,7 +2002,7 @@ function veafGrass.buildFarpUnits(farp, grassRunwayUnits, groupName, hiddenOnMFD
     return positions
   end
 
-  local otherAngle, otherScale = veafGrass.findClearBearing(angle, otherPositionsAt, farp)
+  local otherAngle, otherScale = veafGrass.findClearBearing(angle, otherPositionsAt, farp, nil, ignoreTrees)
   local otherPositions = otherPositionsAt(otherAngle, otherScale)
 
   for j, typeName in ipairs(otherUnits) do
@@ -2052,7 +2065,7 @@ function veafGrass.buildFarpUnits(farp, grassRunwayUnits, groupName, hiddenOnMFD
     return positions
   end
 
-  local windsockBearing, windsockScale = veafGrass.findClearBearing(angle, windsockPositionsAt, farp)
+  local windsockBearing, windsockScale = veafGrass.findClearBearing(angle, windsockPositionsAt, farp, nil, ignoreTrees)
   local windsockPositions = windsockPositionsAt(windsockBearing, windsockScale)
   veaf.loggers.get(veafGrass.Id):debug(
     "FARP windsock: bearing %s requested, %s used at %sx distance",
@@ -2111,7 +2124,7 @@ function veafGrass.buildFarpUnits(farp, grassRunwayUnits, groupName, hiddenOnMFD
   -- same bearing, so counting them as obstacles moved the escort on open ground every time (R19,
   -- 2026-10-03). Everything else — another group, another FARP's props, a building — still occupies.
   local ownPropsPrefix = string.format("FARP %s unit #", farp.groupName)
-  local escortAngle, escortScale, escortFound = veafGrass.findClearBearing(angle, escortPositionsAt, farp, ownPropsPrefix)
+  local escortAngle, escortScale, escortFound = veafGrass.findClearBearing(angle, escortPositionsAt, farp, ownPropsPrefix, ignoreTrees)
   if not escortFound and escortPlacement then
     -- `-farp` accepted this FARP on a placement found before the tents and props stood. Keeping it beats
     -- the requested bearing, which the search has just found taken.

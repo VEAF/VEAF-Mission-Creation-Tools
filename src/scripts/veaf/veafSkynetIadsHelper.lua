@@ -2182,7 +2182,6 @@ function veafSkynet.deactivateNetwork(veafSkynetNetwork, elementStates)
 
   -- Copying the elements and emptying the Skynet lists before doing the state switch to ensure that Skynet does not keep controlling the elements after deactivation.
   -- Does not seem necessary after all, and keeping the lists in the Skynet network allows to reactivate it later if needed.
-  -- Note that as it is, reactivating will not rebuild point defences, so it is more of a testing thing still.
   -- Code kept here just in case.
   --[[
     local skynetGroups = {}
@@ -2231,6 +2230,10 @@ function veafSkynet.activateNetwork(veafSkynetNetwork)
   end
 
   veafSkynetNetwork.deactivated = nil
+  -- `deactivateNetwork` took the point defences apart, and a group that joined since has none.
+  if veafSkynetNetwork.iads then
+    veafSkynet.initializePointDefences(veafSkynetNetwork)
+  end
   veaf.loggers.get(veafSkynet.Id):debug(string.format("activating network %s on purpose", veaf.p(networkName)))
   -- Since Skynet 3.7.0, iads:deactivate() removes the network's radio menu and activate() does not
   -- put it back; addRadioMenu() does nothing when the menu is already there.

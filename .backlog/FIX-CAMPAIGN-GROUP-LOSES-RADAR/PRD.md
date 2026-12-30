@@ -1,6 +1,6 @@
 # FIX-CAMPAIGN-GROUP-LOSES-RADAR — a SAM site recorded without its radar or command post is dead, and nothing says so
 
-Status: 🧑 waiting-human — tickets 01 and 02 merged in #1432 (2026-12-07); ticket 03 waits for the next rebuild of the Oronte campaign mission, after the release
+Status: ✅ done — 01 and 02 shipped in 6.43.0; closed by David, 2026-12-30: nothing to repair, the Oronte campaign restarted from scratch on 2026-12-21, on a build that holds the fix
 
 Rex, 2026-12-07: the IRIS-T site on waypoint 9 of the Oronte campaign (zone Jisr al-Shughur) does not deploy. He suspected a slope. The investigation of ticket 01 of `FIX-CAMPAIGN-SLOPE-AWARE-SITES` found another cause, read from the server's `persistent.state` and `dcs.log` on 2026-12-07.
 

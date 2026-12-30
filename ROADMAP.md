@@ -272,9 +272,6 @@ Since 2026-12-30 a lot whose only remaining step is an in-game check closes, and
 | [`FIX-CONVERT-V5-SILENT-LOSSES`](.backlog/archive/FIX-CONVERT-V5-SILENT-LOSSES.md) | 🧑 | All five tickets shipped 2026-08-17 and released. Waiting on Sharko's two harnesses, which are the acceptance test we agreed to. |
 | [`CHORE-SMS-QUICK-WINS`](.backlog/CHORE-SMS-QUICK-WINS/PRD.md) | 🔄 | Ticket 02 is **delivered but unproven**: Gemini CLI is not installed here, so "tested rather than assumed" is unmet. One command validates it. |
 | [`FEAT-ASSIST-FOLLOWUP`](.backlog/FEAT-ASSIST-FOLLOWUP/PRD.md) | 🔄 | Ticket 01 shipped 2026-08-11 and still wants one flight — no unit test can see DCS's resource cache. 02 needs a second pilot, 03 needs cockpit time, 04 deferred on purpose. |
-| [`ENRICH-DEFAULT-PRESETS`](.backlog/ENRICH-DEFAULT-PRESETS/PRD.md) | ⬜ | A 🧑 **collaboration session with Tripack** to broaden the default `presets.yaml`. |
-| [`FEAT-ASSIST-AUTHORING`](.backlog/FEAT-ASSIST-AUTHORING/PRD.md) | ⏸ | Parked by David 2026-08-03 — checklists nobody reviews are not worth generating. Ticket 06 waits on a pilot's verdict on the F-14B(U) procedure. |
-| [`REFACTOR-SPAWN-AIR-TEMPLATES`](.backlog/REFACTOR-SPAWN-AIR-TEMPLATES/PRD.md) | ⏸ | Parked on purpose: no player-visible symptom. Do it when someone is already in that code. |
 
 **`FEAT-DCS-SMOKE-HARNESS` closed 2026-08-15**, and it paid twice over. Run on the DCS workstation on
 2026-08-06 it answered two pending in-game questions by machine rather than by a person — closing

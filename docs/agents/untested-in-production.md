@@ -26,13 +26,13 @@ Read on the servers on 2026-12-30. Refresh this table when it matters: the versi
 | Privé 1, Privé 2, Public 1 (Open Training) | missions built with 6.44.0 |
 | Public 2 | server stopped |
 | Campagne, public (`Campagne_Oronte`) | 6.43.0 by its own words; the lots say it was rebuilt from `develop` up to 2026-12-16, so it holds the work merged by then and **not** what came after |
-| Campagne, private (`Campagne_Rameau_Olivier`) | 6.44.0 |
+| Campagne, private (`Campagne_Rameau_Olivier`) | 6.44.0 by its own words, restarted from scratch on 2026-12-21; its published page describes the humanitarian convoy and the refugee camp, so it was built from a `develop` that holds FEAT-CAMPAIGN-DIRECTED-OBJECTIVES |
 | Bot | 3.0.5.7, up to date with `veaf-3.0.5` |
 | Site | up to date with `main` (deployed 2026-12-29) |
 | Gateway | up to date with `main` |
 | Support bot | built from the commit of 2026-10-05 |
 
-**To watch after it goes live**, not deployed on 2026-12-30: FEAT-CAMPAIGN-DIRECTED-OBJECTIVES everywhere; on the public campaign, the lots merged after 2026-12-16 (FIX-CONVOY-SPLIT-LOSS, FEAT-SITAC-LIVE-GAPS, FEAT-SITAC-LIVE-WEATHER, and maybe the flight level of FEAT-CAMPAIGN-SITAC-WEAPONS 06, merged that evening).
+**To watch after it goes live**, not deployed on 2026-12-30: on the public campaign, FEAT-CAMPAIGN-DIRECTED-OBJECTIVES and the lots merged after 2026-12-16 (FIX-CONVOY-SPLIT-LOSS, FEAT-SITAC-LIVE-GAPS, FEAT-SITAC-LIVE-WEATHER, and maybe the flight level of FEAT-CAMPAIGN-SITAC-WEAPONS 06, merged that evening).
 For that campaign, read "Needs: mission 6.44.0" as "merged by 2026-12-16".
 
 ## Live map of a server (SITAC, outside a campaign)
@@ -150,11 +150,12 @@ The `[CAMPAIGN …]` lines of `dcs.log` are written only when the campaign's deb
 - **A bomber raid stays on the runway, or a B-1B starts in the air.**
   Starting in the air is the intended fallback when no known field is near: `veafCampaignOps.BOMBER_RUNWAY_FIELDS` holds Akrotiri and Gaziantep only; Hatay has no taxi path for it. A stuck flight is refunded. Lot FIX-CAMPAIGN-BOUGHT-FLIGHT-STUCK (VMCT 1481). Needs: mission 6.44.0.
 - **A bomber blows up in flight with no enemy near.** Known defect, cause not found, **not fixed**: hit by its own GBU-38 on 2026-12-08.
-  Look: the lines of the raid in `dcs.log`, and the table of ticket 01 that reads them. Lot FIX-CAMPAIGN-BOMBER-OWN-BOMB, still open.
+  Seen once: a B-1B at 8 147 m, 28 km from its aim, hit 6 s after its first release. With the campaign's debug on, `dcs.log` follows the bomber and its nearest bomb every second after a release (`RELEASE_TRACK_SECONDS`); ticket 01 says how to read the lines.
+  Leads not checked: a hard turn after the release, the altitude, one `AttackUnit` per unit. The route itself was read and does not turn the bomber into its bombs. Lot FIX-CAMPAIGN-BOMBER-OWN-BOMB, dropped by David on 2026-12-30: reopen it if this happens again.
 - **Destroyed buildings stand again after a restart, or the wrong ones are destroyed.**
   The scenery has its own file since 6.43.0. Known hole: a disk that refuses the first write next to a stale file of another campaign. Look: `veafCampaign.destroyedScenery`, `dcs.log` « cannot write the destroyed scenery ». Lot FEAT-CAMPAIGN-SCENERY-SAVE (VMCT 1414). Needs: mission 6.43.0.
 - **The humanitarian convoy leaves under the wrong flag, or a declared static's destruction does not count.**
-  Without `UN Peacekeepers` in the mission's blue coalition, it leaves under blue's first country, and `dcs.log` says so. Look: `veafCampaignDirected.lua` (« humanitarian convoy », « declared group »). Lot FEAT-CAMPAIGN-DIRECTED-OBJECTIVES (VMCT 1540). Needs: a release after 6.44.0.
+  Without `UN Peacekeepers` in the mission's blue coalition, it leaves under blue's first country, and `dcs.log` says so. Look: `veafCampaignDirected.lua` (« humanitarian convoy », « declared group »). Lot FEAT-CAMPAIGN-DIRECTED-OBJECTIVES (VMCT 1540). Live on the private campaign since 2026-12-21. Needs: a mission built from `develop` after 2026-12-20.
 - **An older campaign lot misbehaves.** These were already closed, each with a flight check nobody ran; most have been live for weeks, which is the best test they had.
 
   | What goes wrong | Lot |
@@ -204,7 +205,8 @@ The `[CAMPAIGN …]` lines of `dcs.log` are written only when the campaign's deb
 - **A blue menu shows to a red slot, a dynamic slot above all.**
   Look: `veafRadio.humanGroups[<id>].coalition` must be 1 or 2, never nil; R58. Issue 1317.
 - **The whole F10 menu stops answering after many hours, or `commandCount enormous` in `dcs.log`.** The fix is designed, **not coded**.
-  Freed commands are parked for ever (`veafRadio._parkedCommand`, group 999999); a DCS ceiling at 8 191 is suspected. Lot FEAT-RADIO-MENU-WATCH 04, still open.
+  Freed commands are parked for ever (`veafRadio._parkedCommand`, group 999999); a DCS ceiling at 8 191 per menu node is suspected, from reading `wRadio.dll`. Look: `dcs.log` of the server, `MissionCommandMenu …, commandCount enormous`, when a client joins; `RADIO.menu_stats` logs the parked total.
+  Fix, if the line shows: park the commands in submenus of a thousand each (ticket 04). Lot FEAT-RADIO-MENU-WATCH, dropped by David on 2026-12-30: reopen it then.
 - **« Next page » is not the last entry of a menu page.** Look: `veafRadio.lua`. Lot FIX-RADIO-NEXT-PAGE-IN-F10.
 - **A listed pilot is refused a secured command, or an unlisted one is accepted.**
   Look: `veaf-pilots.txt` and the hook's level, sent with each slot change; `dcs.log` « with no known level », with `VEAF-REMOTE` and `VEAF-SECURITY` at debug; R38. Lots FIX-SECU-VERB-AND-LOG-NOISE, FIX-SECURITY-GROUP-LEVEL. Needs: mission built after the second, and the hook 2.7.1.

@@ -25,6 +25,7 @@ Planned for the week of 2026-12-28, after [FIX-SITAC-LIVE-ZONE-STATICS](../FIX-S
 | D5 | Look | The symbol fades with the time left, until it leaves |
 | D6 | AI radars, enemy aircraft | Unchanged: a radar detects a ground unit as long as it sees it, and enemy aircraft have no other rule |
 | D7 | The game master | Always sees every unit at its true position, not faded |
+| D8 | The range of a pod (David, 2026-12-30) | Within twice the aircraft's height above the ground, 15 km at most, after 60 s in range. An estimate, to tune once it is used |
 
 A campaign keeps the rest of its intelligence: the « informed » level, the spy teams, the intel bought in the shop.
 

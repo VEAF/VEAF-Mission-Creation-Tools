@@ -23,7 +23,7 @@ from veaf_libs.dcs_airdromes import airdrome_id_for_name, airdromes_for_theatre
 from veaf_libs.i18n import language, t
 from veaf_mission_mcp.airbase import set_airbase_coalition
 from veaf_mission_mcp.mission_folder import load_folder_mission
-from veaf_mission_mcp.mission_settings import set_briefing
+from veaf_mission_mcp.mission_settings import read_briefing, set_briefing
 
 from campaign_manager.briefing_prose import BriefingProse, MissionPage
 from campaign_manager.mission_conditions import MissionConditions, fit_folder_cloud_base, set_conditions
@@ -87,6 +87,8 @@ class NextMissionReport:
     whatever its owner, so one captured in flight has its slots ready."""
     dropped_channels: dict[str, list[str]] = field(default_factory=dict)
     """The channels the radio plan written now had no preset for, by radio (``"UHF"``, ``"VHF"``)."""
+    stale_briefing: list[str] = field(default_factory=list)
+    """The DCS briefing's fields a refresh kept although `dcs_briefing` would write them otherwise now."""
 
 
 def mission_data(
@@ -128,6 +130,9 @@ def mission_data(
             entry["airbase"] = zone.location.airfield
         else:
             entry["lat"], entry["lon"] = zone.location.lat, zone.location.lon
+        if zone.label != zone.name:
+            # the name the players read, the dossier's: the name above stays the key
+            entry["label"] = zone.label
         if zone.kind:
             entry["kind"] = zone.kind
         if zone.name in numbers:
@@ -750,6 +755,29 @@ def dcs_briefing(
     return fields
 
 
+def stale_briefing_fields(mission_folder: Path, briefings: list[dict[str, str]]) -> list[str]:
+    """The fields of a mission folder's DCS briefing that are not what `campaign next` would write now.
+
+    Args:
+        mission_folder: The mission folder.
+        briefings: What `dcs_briefing` gives now, in each language: the folder may have been written in another one
+            than today's.
+
+    Returns:
+        The names of the fields that match none of them, line endings and spaces around a line aside.
+    """
+
+    def lines(text: str) -> list[str]:
+        return [line.strip() for line in text.strip().splitlines()]
+
+    stored = read_briefing(mission_folder)
+    return [
+        name
+        for name in briefings[0]
+        if all(lines(stored[name]) != lines(briefing[name]) for briefing in briefings if name in briefing)
+    ]
+
+
 def prepare_next_mission(
     campaign: CampaignDefinition,
     state: CampaignState,
@@ -758,6 +786,7 @@ def prepare_next_mission(
     players: tuple[int, int] | None = None,
     page: MissionPage | None = None,
     prose: BriefingProse | None = None,
+    refresh_briefing: bool = False,
 ) -> NextMissionReport:
     """Create, or refresh, the next mission's folder from the campaign state.
 
@@ -775,6 +804,8 @@ def prepare_next_mission(
             neither, the mission's `opposition:` block is left as it is.
         page: The coming mission's page of `briefing.yaml`, whose tasks name the zones its waypoints go
             to; ``None`` for the campaign's objectives.
+        prose: The whole `briefing.yaml`, or ``None``.
+        refresh_briefing: Whether to write the DCS briefing again on a folder that exists, over what it holds.
 
     Returns:
         What was produced.
@@ -810,10 +841,17 @@ def prepare_next_mission(
         with language(lang):
             text = strategic_situation(campaign, state)
         (mission_folder / BRIEFING_FILE.format(lang=lang)).write_text(text, encoding="utf-8")
-    if created:
-        # the mission flies with the facts even if nobody designs it further; a refresh leaves the
-        # briefing alone, since what was written on top of them is design
+    stale_briefing: list[str] = []
+    if created or refresh_briefing:
+        # the mission flies with the facts even if nobody designs it further
         set_briefing(mission_folder, **dcs_briefing(campaign, state, page, prose))
+    else:
+        # a refresh leaves the briefing alone, since what was written on top of them is design, and says it is stale
+        briefings = []
+        for lang in BRIEFING_LANGUAGES:
+            with language(lang):
+                briefings.append(dcs_briefing(campaign, state, page, prose))
+        stale_briefing = stale_briefing_fields(mission_folder, briefings)
     _enable_campaign_module(mission_folder / "mission.yaml", campaign.era)
     if campaign.mode == "persistent":
         add_campaign_cargo(mission_folder, campaign.dynamic)
@@ -861,4 +899,5 @@ def prepare_next_mission(
         interpreter_commands=interpreter_commands(mission_folder) if campaign.mode == "persistent" else [],
         slot_airbases=slot_airbases,
         dropped_channels=dropped_channels,
+        stale_briefing=stale_briefing,
     )

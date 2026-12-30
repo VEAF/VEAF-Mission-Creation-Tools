@@ -371,6 +371,18 @@ class TestTheDataTable:
         }
 
 
+class TestTheZonesNamesInTheDataTable:
+    def test_a_zone_carries_its_display_name_only_when_it_has_one(self) -> None:
+        # FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS 01: the game names a zone as the dossier does, the name stays the key
+        raw = copy.deepcopy(VALID)
+        raw["zones"][1]["display_name"] = "Base de Senaki"
+        campaign, issues = parse_campaign(raw)
+        assert campaign is not None, issues
+        zones = {zone["name"]: zone for zone in mission_data(campaign, initial_state(campaign))["zones"]}
+        assert zones["Senaki"]["label"] == "Base de Senaki"
+        assert "label" not in zones["Kobuleti"]
+
+
 class TestApply:
     def test_a_persistent_campaign_has_nothing_to_apply(self, tmp_path: Path) -> None:
         raw = copy.deepcopy(VALID)

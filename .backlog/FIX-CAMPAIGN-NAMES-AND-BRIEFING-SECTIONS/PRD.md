@@ -1,6 +1,6 @@
 # FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS — a zone's `display_name` reaches the game, and a persistent campaign's dossier shows every section of `briefing.yaml`
 
-Status: ⬜ ready
+Status: ✅ done
 
 Origin: rebuilding « Le Rameau d'Olivier » (2026-12-21). The dossier called three red factories « Centrale de Hadera », « Raffinerie d'Ashdod », « Centrale d'Ashkelon », while the game showed « Hadera », « Ashdod », « Ashkelon »; and two warnings written for the pilots in `briefing.yaml` were never shown. David asked for this lot on 2026-12-21 (« Oui, crée-le »).
 
@@ -18,7 +18,14 @@ Origin: rebuilding « Le Rameau d'Olivier » (2026-12-21). The dossier called th
 
 | # | Ticket | Status |
 |---|---|---|
-| 01 | [A zone's `display_name` reaches the scripts and the game](tickets/01-display-name-in-game.md) | ⬜ |
-| 02 | [The persistent dossier shows `intent`, `objectives` and `concept`, or `validate` warns](tickets/02-briefing-sections-persistent.md) | ⬜ |
+| 01 | [A zone's `display_name` reaches the scripts and the game](tickets/01-display-name-in-game.md) | ✅ |
+| 02 | [The persistent dossier shows `intent`, `objectives` and `concept`, or `validate` warns](tickets/02-briefing-sections-persistent.md) | ✅ |
 
 One branch, one PR.
+
+## What was built
+
+- The website reads the zones from the `sitac` block and shows `name`: the block now carries `label`, and showing it is a change of the website, in its own issue.
+- The dossier generates no objectives page, so the written `objectives` are shown, not warned about. What it still does not show, and `campaign validate` warns about: `subtitle`, and the tasks of `missions` that `axes` replace.
+- The names of the waypoints in the aircraft are unchanged: they come from the first word of `name`.
+- Tested on the Lua mocks, not in DCS: see [untested-in-production](../../docs/agents/untested-in-production.md).

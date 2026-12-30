@@ -915,7 +915,7 @@ function veafCampaignEconomy.followSpy(groupName)
       { x = center.x, y = center.z, type = "Turning Point", action = "Off Road", speed = 5 },
     }
     group:getController():setTask({ id = "Mission", params = { route = { points = route } } })
-    tell("campaign.intel.spy_sent", best.name)
+    tell("campaign.intel.spy_sent", veafCampaign.zoneLabel(best.name))
     return
   end
   local zone = spy.zone and veafCampaign.zones[spy.zone]
@@ -1001,7 +1001,12 @@ local function sendStrike(zone, role)
   end
   local spawned = veafCampaignOps.spawnStrike(side, role, zone, origin)
   if spawned then
-    tell("campaign.shop.strike", veaf.t("campaign.shop.item." .. role), origin.name, veafCampaign.zoneTitle(zone.name))
+    tell(
+      "campaign.shop.strike",
+      veaf.t("campaign.shop.item." .. role),
+      veafCampaign.zoneLabel(origin.name),
+      veafCampaign.zoneTitle(zone.name)
+    )
   end
   return spawned ~= nil, "campaign.shop.refused_spawn"
 end
@@ -1104,10 +1109,10 @@ veafCampaignEconomy.effects = {
     if spawned then
       tell(
         measured and "campaign.shop.barcap" or "campaign.shop.barcap_assumed",
-        zone.name,
+        veafCampaign.zoneLabel(zone.name),
         math.floor(distance / 1000),
         math.floor(reach / 1000),
-        origin.name
+        veafCampaign.zoneLabel(origin.name)
       )
     end
     return spawned ~= nil, "campaign.shop.refused_spawn"
@@ -1256,7 +1261,7 @@ function veafCampaignEconomy.buyEscort(parameters)
   veafCampaignEconomy.counters.purchases = veafCampaignEconomy.counters.purchases + 1
   trigger.action.outTextForCoalition(
     playerCoalition(),
-    veaf.t("campaign.shop.escort", group:getName(), origin.name, price, veafCampaignEconomy.credits),
+    veaf.t("campaign.shop.escort", group:getName(), veafCampaign.zoneLabel(origin.name), price, veafCampaignEconomy.credits),
     15
   )
   logger():info(
@@ -1323,7 +1328,13 @@ function veafCampaignEconomy.buy(parameters)
   for index = helicoptersBefore + 1, #veafCampaignOps.helicopters do
     veafCampaignOps.helicopters[index].purchase = purchase
   end
-  tell("campaign.shop.bought", veaf.t("campaign.shop.item." .. itemId), zoneName or "-", price, veafCampaignEconomy.credits)
+  tell(
+    "campaign.shop.bought",
+    veaf.t("campaign.shop.item." .. itemId),
+    zoneName and veafCampaign.zoneLabel(zoneName) or "-",
+    price,
+    veafCampaignEconomy.credits
+  )
   logger():info("bought [%s] for [%s], %d credits", itemId, tostring(zoneName), price)
   veafCampaign.debug("SHOP", "%s bought on [%s] for %d credits, %d left", itemId, tostring(zoneName), price, veafCampaignEconomy.credits)
   return true
@@ -1666,13 +1677,13 @@ end
 
 --- A task's title, as the F10 mark, the menu and the announcements give it: a free task's text, else its zone.
 --- @param task table
---- @param zoneLabel string|nil how the zone is named, the zone's name by default
+--- @param zoneLabel string|nil how the zone is named, `veafCampaign.zoneLabel` by default
 --- @return string
 local function taskTitle(task, zoneLabel)
   if task.kind == "free" then
     return veaf.t("campaign.task.free", task.text or "-", task.reward)
   end
-  return veaf.t("campaign.task." .. task.kind, zoneLabel or task.zone or "-", task.reward)
+  return veaf.t("campaign.task." .. task.kind, zoneLabel or task.zone and veafCampaign.zoneLabel(task.zone) or "-", task.reward)
 end
 
 --- The first living unit of a group, or nil when the group is gone or has no unit left.
@@ -2031,16 +2042,23 @@ local TASK_ZONES = { attack = "enemy", capture = "neutral", resupply = "own", de
 --- The kinds a game master posts.
 local TASK_KINDS = { attack = true, capture = true, resupply = true, air = true, intercept = true, defend = true, free = true }
 
---- The zone a name gives (its name or its title, any case), or nil.
+--- The zone a name gives (its name, its label or its title, any case), or nil. A name wins over a label: two zones may
+--- share a label, or one bear the name of another.
 local function zoneNamed(name)
   local wanted = name:lower()
+  local byLabel = nil
   for _, zone in ipairs(veafCampaign.zoneList) do
     -- a zone left out of the mission has no place (`getCenter` has no x)
-    if zone.placed and (zone.name:lower() == wanted or veafCampaign.zoneTitle(zone.name):lower() == wanted) then
-      return zone
+    if zone.placed then
+      if zone.name:lower() == wanted then
+        return zone
+      end
+      if veafCampaign.zoneLabel(zone.name):lower() == wanted or veafCampaign.zoneTitle(zone.name):lower() == wanted then
+        byLabel = byLabel or zone
+      end
     end
   end
-  return nil
+  return byLabel
 end
 
 --- The zone whose centre is nearest a point, or nil.

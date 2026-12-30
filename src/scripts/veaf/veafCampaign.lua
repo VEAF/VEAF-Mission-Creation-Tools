@@ -39,7 +39,7 @@ veafCampaign.Id = "CAMPAIGN"
 veaf.loggers.new(veafCampaign.Id, veafCampaign.LogLevel)
 
 --- The campaign's data table, written by the build into the mission before this module initializes:
---- `{ campaign, mission, missions, format_version, state_write_seconds, objectives, zones = { { name,
+--- `{ campaign, mission, missions, format_version, state_write_seconds, objectives, zones = { { name, label,
 --- x, z, radius, owner, size, kind, garrison_list, garrison, capture } }, connections, sides,
 --- scenery_destroyed }`. Nil in a mission that is not part of a campaign, in which case the module
 --- does nothing.
@@ -2096,6 +2096,26 @@ end
 -- Factory buildings (FEAT-DYNAMIC-CAMPAIGN ticket 11)
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
+--- The name the players read for a zone: its `label` (the `display_name` of `campaign.yaml`) when it has one, else its
+--- name. The name stays the key of the state, the objectives, the connections and every lookup.
+--- @param name string the zone's name
+--- @return string
+function veafCampaign.zoneLabel(name)
+  local zone = veafCampaign.zones[name]
+  return zone and zone.entry.label or name
+end
+
+--- The names the players read for several zones, in their order.
+--- @param names table the zones' names
+--- @return table
+function veafCampaign.zoneLabels(names)
+  local labels = {}
+  for _, name in ipairs(names) do
+    table.insert(labels, veafCampaign.zoneLabel(name))
+  end
+  return labels
+end
+
 --- How the players read a zone's name: with the number of its waypoint in their flight plan when it has one,
 --- "Taftanaz (WP 7)" (David, 2026-11-16: "the waypoint numbers, everywhere, as in Foothold").
 --- @param name string the zone's name
@@ -2104,9 +2124,9 @@ function veafCampaign.zoneTitle(name)
   local zone = veafCampaign.zones[name]
   local waypoint = zone and zone.entry.waypoint
   if waypoint then
-    return veaf.t("campaign.zone_with_waypoint", name, waypoint)
+    return veaf.t("campaign.zone_with_waypoint", veafCampaign.zoneLabel(name), waypoint)
   end
-  return name
+  return veafCampaign.zoneLabel(name)
 end
 
 --- Whether the zone is a factory: a few buildings that make its owner's resources.
@@ -4308,7 +4328,8 @@ end
 function veafCampaign.orderAssault(parameters)
   local from, to = veafCampaign.zones[parameters[1]], veafCampaign.zones[parameters[2]]
   if not (from and to) or from.entry.owner ~= "blue" or to.entry.owner == "blue" or convoyUnderway("blue", to.name) then
-    local told = veaf.t("campaign.assault_refused", tostring(parameters[1]), tostring(parameters[2]))
+    local told =
+      veaf.t("campaign.assault_refused", veafCampaign.zoneLabel(tostring(parameters[1])), veafCampaign.zoneLabel(tostring(parameters[2])))
     trigger.action.outTextForCoalition(coalition.side.BLUE, told, 15)
     return false, told
   end
@@ -4795,7 +4816,7 @@ function veafCampaign.situationText(side)
       if veafCampaignObjectives and veafCampaignObjectives.active then
         table.insert(lines, veafCampaignObjectives.situationLine(index))
       else
-        table.insert(lines, veaf.t("campaign.objective." .. objective.kind, table.concat(objective.zones, ", ")))
+        table.insert(lines, veaf.t("campaign.objective." .. objective.kind, table.concat(veafCampaign.zoneLabels(objective.zones), ", ")))
       end
     end
   end
@@ -5769,6 +5790,7 @@ function veafCampaign.sitacTable(withoutUnits)
       local timers = veafCampaign.zoneTimers(zone, timer.getTime())
       table.insert(zones, {
         name = zone.name,
+        label = entry.label, -- the name to show, absent when it is `name`, the key
         waypoint = entry.waypoint,
         kind = entry.kind or (entry.airbase and "airfield" or "outpost"),
         lat = lat,

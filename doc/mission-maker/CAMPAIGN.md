@@ -353,6 +353,7 @@ Seule l'annexe parle de la mécanique du jeu : le reste se lit comme un état-ma
 Le document ne donne jamais un effectif ennemi, ni sa réserve : seulement ce que le renseignement en dit, avec la fiabilité de sa source.
 Un site fixe — le SAM longue portée d'une zone — est nommé dès que l'état de la campagne l'enregistre : sa batterie est tirée au démarrage de la mission, donc il est « probable, type non confirmé » avant la mission 1, puis nommé (« Batterie SA-10 confirmée ») à partir de la mission 2.
 Une zone peut porter son propre texte de renseignement (`intel:`) et le nom que les joueurs lisent (`display_name: Dépôt de Khobi`).
+Ce nom se lit aussi dans le jeu : sur la carte F10, dans le menu Campagne et dans les messages. `name` reste la clé de la sauvegarde, des objectifs et des liaisons : changer `display_name` ne remet rien à zéro.
 
 ```yaml
 operation: Kolkhida

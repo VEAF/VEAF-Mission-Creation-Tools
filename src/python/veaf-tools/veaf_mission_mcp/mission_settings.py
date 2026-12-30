@@ -278,6 +278,24 @@ def set_bullseye(target: Path, *, coalition: str, position: dict[str, float]) ->
     return {"coalition": side, "bullseye": table["bullseye"], "durable": durable}
 
 
+def read_briefing(target: Path) -> dict[str, str]:
+    """Read the briefing texts where `set_briefing` writes them.
+
+    Args:
+        target: The mission folder or `.miz`.
+
+    Returns:
+        Every field `set_briefing` takes, an empty string for one the mission does not have.
+    """
+    mission, content = open_mission(target)
+    dictionary = mission.dictionary_content or {}
+    texts: dict[str, str] = {}
+    for field, key in _BRIEFING_FIELDS.items():
+        text = str(content.get(key) or "")
+        texts[field] = str(dictionary.get(text, text))
+    return texts
+
+
 def set_briefing(target: Path, **texts: str | None) -> dict[str, Any]:
     """Set the briefing texts, in place, backed up first; a field left out is untouched.
 

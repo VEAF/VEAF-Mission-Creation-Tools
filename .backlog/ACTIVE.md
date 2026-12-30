@@ -50,10 +50,6 @@ What the second evening of "Bouclier de l'Oronte" on the Campagne server taught 
 
 Claude acting in a running mission while the squadron flies — spawn, destroy, move convoys, text and voice messages — from the conversation, never with raw Lua. Rewritten 2026-12-14 on the bot (the route the website's game master already uses, opened to any mission) and the mission's own SRS voice through the gateway, instead of the `dcs-serve` bridge and an SSH tunnel; paused by David the same day. D1, D4 and D6 as rewritten wait for his confirmation.
 
-### [FEAT-ASSIST-AUTHORING](FEAT-ASSIST-AUTHORING/PRD.md) · ⏸
-
-Guided checklists written by an instructor (`control: bouton power sur main pwr`) instead of element ids, through a deterministic matcher. Delivered in #651; ticket 05 (another aircraft) paused by David.
-
 ### [FEAT-BRIEFING-MAP](FEAT-BRIEFING-MAP/PRD.md) · ⏸
 
 The briefing map drawn by the tools rather than by each mission's own script. Paused 2026-09-30: only missions built from the Open Training prompt need it.
@@ -61,10 +57,6 @@ The briefing map drawn by the tools rather than by each mission's own script. Pa
 ### [POC-AUTO-TOWER](POC-AUTO-TOWER/PRD.md) · ⏸
 
 An automatic tower in French that frames the human pilots only, triggered by where they are, with no voice or F10 input. The idea came from reviewing the LivingRadio mod, not kept for our servers. Paused 2026-11-16: noted, not for now. Revised 2026-12-07: built on the VEAF SRS gateway (`veafRadio` → DCSServerBot → gateway), every frequency of the airfield, proof of concept limited to entering and leaving the airfield zone.
-
-### [REFACTOR-SPAWN-AIR-TEMPLATES](REFACTOR-SPAWN-AIR-TEMPLATES/PRD.md) · ⏸
-
-How an air template is chosen for a spawn has no clear model (#284). Its one visible symptom (#240) is fixed; resume when a lot is already in this code.
 
 ### [FEAT-SITAC-AIRFIELD-DIAGRAMS](FEAT-SITAC-AIRFIELD-DIAGRAMS/PRD.md) · ⏸
 
@@ -77,18 +69,6 @@ Since 2026-12-30: shipped (VMCT #1498, site #295, #298); left: the runway captur
 What the in-game checks of 2026-12-07 found: an escort does not follow a group added by script (so the `-awacs` escort never joins), a CAP chases a leaving target far out of its zone with no watchdog order, a tanker moved by `veafMove` comes back in DCS's Tanker menu after 2.5 min instead of 1, an alias command drops `delayed` (`-cap fox3, delayed 30` spawns at once), a FARP laid around a landed helicopter is missing from its CTLD menu until it takes off, and an `Invisible FARP` resists explosions. Five tickets, all measured through the bridge. Implemented 2026-12-13: the tanker teleported facing its leg (03), the CAP rid of its template's unbounded `EngageTargets` (02), the FARP troop zone announced to CTLD (05), ticket 04 done earlier (#1469); each waits for its in-game check, and ticket 01 for the discriminating run written in it (DCS needed).
 
 Since 2026-12-30: 02 to 05 done, not checked in game ([untested-in-production](../docs/agents/untested-in-production.md)); 01, the escort of a group added by script, is **not fixed** and needs its discriminating run in DCS. Nothing is expected of David.
-
-### [FEAT-RADIO-MENU-WATCH](FEAT-RADIO-MENU-WATCH/PRD.md) · ⏸
-
-Watching the F10 menu in a real multiplayer mission: the parked ids of FIX-RADIO-MENU-ID-RECYCLING pile up for the whole mission, cost nothing measurable in single player up to 50 000 (2026-10-10), but what a server sends its clients is not measured. A `RADIO.menu_stats` option logs the menu's size and changes, to turn on for an OT; the whitepaper on DCS recycling menu ids, FR and EN, ships with it. Merged on `develop` (#1117). Ticket 03 closed by David on 2026-10-29: the menu works on the Open Training missions, the network was not measured. Left, ticket 04: DCS's clear binary shows an 8191-per-node ceiling the parked pool may hit, to settle with an in-game check before any fix.
-
-Since 2026-12-30: 04 only: the fix is designed, not coded; it is taken up if production shows the ceiling ([untested-in-production](../docs/agents/untested-in-production.md)).
-
-### [FIX-CAMPAIGN-BOMBER-OWN-BOMB](FIX-CAMPAIGN-BOMBER-OWN-BOMB/PRD.md) · ⏸
-
-A campaign B-1B with GBU-38 was hit by its own bomb 6 s after its first releases, at 8 147 m, 28 km out (raid 5 of FIX-CAMPAIGN-RAID-EFFECTIVENESS, 2026-12-08). The cause is not known; split from that lot by David. The code shows no cause; the lot logs the bomber and its bombs every second after a release, and waits for a raid in David's DCS (2026-12-13).
-
-Since 2026-12-30: not fixed, the cause is unknown; the next raid that shows it in a log takes it up ([untested-in-production](../docs/agents/untested-in-production.md)).
 
 ### [FIX-OPEN-TRAINING-MARIANAS-FINDINGS](FIX-OPEN-TRAINING-MARIANAS-FINDINGS/PRD.md) · ⏸
 

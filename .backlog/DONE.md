@@ -800,6 +800,12 @@ On a server run by DCSServerBot, `veafRadio` sends its SRS messages to the bot (
 
 Closed 2026-12-30, shipped and not checked in game (David: production is the test); see [untested-in-production](../docs/agents/untested-in-production.md).
 
+### [FEAT-ASSIST-AUTHORING](FEAT-ASSIST-AUTHORING/PRD.md) · ✅
+
+Guided checklists written by an instructor (`control: bouton power sur main pwr`) instead of element ids, through a deterministic matcher. Delivered in #651; ticket 05 (another aircraft) paused by David.
+
+Closed 2026-12-30 by David: the tool is delivered; a checklist for another aircraft will be a request of its own.
+
 ## 🚫 Won't fix
 
 ### [FEAT-CHERRY-PORTABLE-KIT](FEAT-CHERRY-PORTABLE-KIT/PRD.md) · 🚫
@@ -809,3 +815,21 @@ Study of a portable Cherry Studio shipped with prefilled data. Abandoned 2026-11
 ### [FIX-CAMPAIGN-SLOPE-AWARE-SITES](FIX-CAMPAIGN-SLOPE-AWARE-SITES/PRD.md) · 🚫
 
 A SAM or artillery site is placed without looking at the slope. Closed 2026-12-07: the waypoint 9 failure that prompted it was a radar and a command post lost from the record, not the slope, and nothing shows a slope blocking a site. The nine placement points stay listed in ticket 01; reopen if a whole site still does not deploy once `FIX-CAMPAIGN-GROUP-LOSES-RADAR` is out.
+
+### [REFACTOR-SPAWN-AIR-TEMPLATES](REFACTOR-SPAWN-AIR-TEMPLATES/PRD.md) · 🚫
+
+How an air template is chosen for a spawn has no clear model (#284). Its one visible symptom (#240) is fixed; resume when a lot is already in this code.
+
+Dropped 2026-12-30 by David: no gain for the players, and the visible symptom is fixed.
+
+### [FEAT-RADIO-MENU-WATCH](FEAT-RADIO-MENU-WATCH/PRD.md) · 🚫
+
+Watching the F10 menu in a real multiplayer mission: the parked ids of FIX-RADIO-MENU-ID-RECYCLING pile up for the whole mission, cost nothing measurable in single player up to 50 000 (2026-10-10), but what a server sends its clients is not measured. A `RADIO.menu_stats` option logs the menu's size and changes, to turn on for an OT; the whitepaper on DCS recycling menu ids, FR and EN, ships with it. Merged on `develop` (#1117). Ticket 03 closed by David on 2026-10-29: the menu works on the Open Training missions, the network was not measured. Left, ticket 04: DCS's clear binary shows an 8191-per-node ceiling the parked pool may hit, to settle with an in-game check before any fix.
+
+Dropped 2026-12-30 by David: 01 to 03 are delivered; the ceiling of 04 was never seen. The log line and the designed fix stay in [untested-in-production](../docs/agents/untested-in-production.md).
+
+### [FIX-CAMPAIGN-BOMBER-OWN-BOMB](FIX-CAMPAIGN-BOMBER-OWN-BOMB/PRD.md) · 🚫
+
+A campaign B-1B with GBU-38 was hit by its own bomb 6 s after its first releases, at 8 147 m, 28 km out (raid 5 of FIX-CAMPAIGN-RAID-EFFECTIVENESS, 2026-12-08). The cause is not known; split from that lot by David. The code shows no cause; the lot logs the bomber and its bombs every second after a release, and waits for a raid in David's DCS (2026-12-13).
+
+Dropped 2026-12-30 by David: seen once, cause unknown, not fixed. The leads and the log lines stay in [untested-in-production](../docs/agents/untested-in-production.md).

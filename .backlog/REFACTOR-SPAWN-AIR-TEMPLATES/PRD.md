@@ -1,6 +1,6 @@
 # REFACTOR-SPAWN-AIR-TEMPLATES — rationalise how an air template is chosen
 
-Status: ⏸ paused — its one player-visible symptom, #240, is fixed by `FIX-CAP-SIDE-TEMPLATES`; do the rest when someone is already in this code.
+Status: 🚫 wontfix — David, 2026-12-30: no gain for the players; the one visible symptom, #240, is fixed by `FIX-CAP-SIDE-TEMPLATES`
 
 Origin: [#284](https://github.com/VEAF/VEAF-Mission-Creation-Tools/issues/284), MacFlorent, 2025-01,
 with screenshots and a five-comment discussion on the issue.

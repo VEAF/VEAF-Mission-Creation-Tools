@@ -137,6 +137,7 @@ veafSkynet.SkynetElementStates = {
 --table containing the structure of each IADS network, first level is accessed with the IADS name. This contains the .coalitionID of the network, the IADS network (.iads), the groups added to the network (.groups) stored by groupName,
 --wether this network should appear on the radio menu (.includeInRadio) and lastly if this network is in debug mode (.debugFlag). The groups store whether the group was .forceEwr or .pointDefense.
 --It also carries .dynamicSpawn (does this network integrate groups spawned during the mission) and .deactivated (was this network switched off on purpose, in which case nothing may bring it back up implicitly).
+--.deactivatedState is the veafSkynet.SkynetElementStates its elements were left in, for the groups that join it afterwards.
 veafSkynet.structure = {}
 
 --What a veafSpawn command asked for, per group name, so that the birth-event handler can honour the
@@ -1200,7 +1201,9 @@ function veafSkynet._integrateSpawn(groupName, coalitionId, requireDynamicSpawn)
   veaf.loggers
     .get(veafSkynet.Id)
     :debug(string.format("DYNAMIC SPAWN adding spawned group [%s] to IADS network [%s]", groupName, networkName))
-  if veafSkynet.addGroupToNetwork(networkName, dcsGroup, false, false) then
+  -- Not in a deactivated network: `deactivateNetwork` took its point defences apart, and building them
+  -- again walks every site — in `Dcs` mode it switches radars on in a network left dark (#1556).
+  if veafSkynet.addGroupToNetwork(networkName, dcsGroup, false, false) and not network.deactivated then
     veafSkynet.initializePointDefences(network)
     --iads:buildRadarCoverage()
   end
@@ -1384,6 +1387,21 @@ function veafSkynet.isGroupUsable(dcsGroup)
     end
 
     return false
+  end
+end
+
+--- Put one element in the state a deactivated network leaves its elements in.
+---
+--- @param skynetElement table a Skynet SAM site or EW radar
+--- @param elementState number|nil a `veafSkynet.SkynetElementStates`, `Live` when nil
+local function _applyDeactivatedState(skynetElement, elementState)
+  if elementState == veafSkynet.SkynetElementStates.Autonomous then
+    skynetElement:resetAutonomousState()
+    skynetElement:goAutonomous()
+  elseif elementState == veafSkynet.SkynetElementStates.Dark then
+    skynetElement:goDark() -- goDark will not always turn the radar off - eg an EWR that is tracking targets will stay on
+  else
+    skynetElement:goLive() -- goLive will not always turn the radar on - eg a SAM site out of ammo will stay off
   end
 end
 
@@ -1619,6 +1637,14 @@ function veafSkynet.addGroupToNetwork(networkName, dcsGroup, forceEwr, pointDefe
     -- reactivate (rebuild coverage) the IADS
     veaf.loggers.get(veafSkynet.Id):trace("reactivate (rebuild coverage) the IADS")
     veafSkynet.delayedActivate(networkName)
+
+    -- #1556: `addSAMSite` ends in `goDark()` and counts on a running Skynet to light the site. In a
+    -- network switched off on purpose nothing ever would, so the group takes the state its neighbours
+    -- were left in.
+    local network = veafSkynet.structure[networkName]
+    if network.deactivated and addedElement then
+      _applyDeactivatedState(addedElement, network.deactivatedState)
+    end
 
     --add the added site to the structure of the network it was added to
     veafSkynet.structure[networkName].groups[groupName] = { forceEwr = forceEwr, pointDefense = defended_name }
@@ -2127,14 +2153,7 @@ function veafSkynet.deactivateNetwork(veafSkynetNetwork, elementStates)
     skynetElement:cleanUp()
 
     veafSkynet.removePointDefencesFromSkynetElement(skynetElement)
-    if elementState == veafSkynet.SkynetElementStates.Autonomous then
-      skynetElement:resetAutonomousState()
-      skynetElement:goAutonomous()
-    elseif elementState == veafSkynet.SkynetElementStates.Dark then
-      skynetElement:goDark() -- goDark will not always turn the radar off - eg an EWR that is tracking targets will stay on
-    else
-      skynetElement:goLive() -- goLive will not always turn the radar on - eg a SAM site out of ammo will stay off
-    end
+    _applyDeactivatedState(skynetElement, elementState)
   end
 
   -- #261: this used to call veafSkynet.monitorDynamicSpawn(false), which removes the event handler
@@ -2144,8 +2163,10 @@ function veafSkynet.deactivateNetwork(veafSkynetNetwork, elementStates)
   -- Marking the network instead. Note that `dynamicSpawn` is deliberately left alone: a group
   -- spawned with `skynet true` into a deactivated network still gets attached — that is what the
   -- option asks for — it simply must not wake the network up, which delayedActivate now refuses.
-  -- The group lights up with the rest when someone reactivates the network on purpose.
+  -- The group takes the state kept here, the one its neighbours are left in (#1556), and comes back
+  -- under Skynet with the rest when someone reactivates the network on purpose.
   veafSkynetNetwork.deactivated = true
+  veafSkynetNetwork.deactivatedState = elementState
   iads:deactivate()
 
   local ewrs = iads:getEarlyWarningRadars()
@@ -2161,7 +2182,6 @@ function veafSkynet.deactivateNetwork(veafSkynetNetwork, elementStates)
 
   -- Copying the elements and emptying the Skynet lists before doing the state switch to ensure that Skynet does not keep controlling the elements after deactivation.
   -- Does not seem necessary after all, and keeping the lists in the Skynet network allows to reactivate it later if needed.
-  -- Note that as it is, reactivating will not rebuild point defences, so it is more of a testing thing still.
   -- Code kept here just in case.
   --[[
     local skynetGroups = {}
@@ -2210,6 +2230,10 @@ function veafSkynet.activateNetwork(veafSkynetNetwork)
   end
 
   veafSkynetNetwork.deactivated = nil
+  -- `deactivateNetwork` took the point defences apart, and a group that joined since has none.
+  if veafSkynetNetwork.iads then
+    veafSkynet.initializePointDefences(veafSkynetNetwork)
+  end
   veaf.loggers.get(veafSkynet.Id):debug(string.format("activating network %s on purpose", veaf.p(networkName)))
   -- Since Skynet 3.7.0, iads:deactivate() removes the network's radio menu and activate() does not
   -- put it back; addRadioMenu() does nothing when the menu is already there.

@@ -1484,6 +1484,68 @@ function TestCampaignNetwork:test_the_map_label_of_a_factory_names_the_zones_it_
   luaunit.assertNotStrContains(veafCampaign.zones["Zugdidi"]:labelFor("red"), "feeds")
 end
 
+--- The runs of the shortest-path search while `body` runs.
+local function searchesDuring(body)
+  local count, search = 0, veafCampaignLogistics.shortestDelays
+  veafCampaignLogistics.shortestDelays = function(...)
+    count = count + 1
+    return search(...)
+  end
+  local ok, problem = pcall(body)
+  veafCampaignLogistics.shortestDelays = search
+  assert(ok, problem)
+  return count
+end
+
+-- #1569: the label of a factory ran the whole search twice at every beat, before "nothing changed" was tested
+function TestCampaignNetwork:test_the_map_does_not_search_the_network_again_while_nothing_changed()
+  network(nil, true)
+  local factory = veafCampaign.zones["Tkvarcheli"]
+  factory:draw()
+  luaunit.assertEquals(
+    searchesDuring(function()
+      factory:draw()
+      veafCampaignLogistics.networkText("red")
+      veafCampaignLogistics.sitacSupply("red")
+    end),
+    0
+  )
+end
+
+function TestCampaignNetwork:test_one_change_costs_one_computation_even_when_it_fills_a_depot()
+  network(nil, true)
+  veafCampaignLogistics.supplyDelays("red")
+  veafCampaignLogistics.depotStores["Zugdidi"] = 0
+  luaunit.assertEquals(
+    searchesDuring(function()
+      veafCampaignLogistics.supplyDelays("red")
+      veafCampaignLogistics.supplyDelays("red")
+    end),
+    2 -- one computation: from the factories, then with the depots
+  )
+end
+
+function TestCampaignNetwork:test_the_kept_delays_follow_a_capture_a_loss_and_a_repair()
+  network()
+  local structures = veafCampaign.zones["Tkvarcheli"].entry.structures
+  luaunit.assertEquals(veafCampaignLogistics.supplyDelays("red")["Senaki"].delay, 1200)
+  structures[1].alive = false
+  local slope = veafCampaign.setting("network", "damaged_factory_seconds")
+  luaunit.assertEquals(veafCampaignLogistics.supplyDelays("red")["Senaki"].delay, 1200 + slope)
+  structures[1].alive = true
+  luaunit.assertEquals(veafCampaignLogistics.supplyDelays("red")["Senaki"].delay, 1200)
+  veafCampaign.zones["Zugdidi"].entry.owner = "blue"
+  luaunit.assertNil(veafCampaignLogistics.supplyDelays("red")["Senaki"])
+end
+
+function TestCampaignNetwork:test_a_depot_a_factory_reaches_is_filled_again_from_the_kept_delays()
+  network({ network = { depot_store = 3 } }, true)
+  veafCampaignLogistics.supplyDelays("red")
+  veafCampaignLogistics.depotStores["Zugdidi"] = 1
+  veafCampaignLogistics.supplyDelays("red")
+  luaunit.assertEquals(veafCampaignLogistics.depotStores["Zugdidi"], 3)
+end
+
 function TestCampaignNetwork:test_the_players_read_their_network()
   network()
   local text = veafCampaignLogistics.networkText("blue")
@@ -3149,13 +3211,64 @@ function TestCampaignBombers:test_the_garrison_aim_is_the_densest_cluster_of_liv
   luaunit.assertNil(poti:garrisonAim(300))
 end
 
+--- Poti held by one tank that has driven `east` metres from its record; the wake state is the caller's.
+local function tankDrivenAway(east)
+  start()
+  local poti = veafCampaign.zones["Poti"]
+  local x = poti.entry.x
+  poti.entry.garrison = { { name = "g", units = { { type = "T-72B", x = x, z = 0, heading = 0, alive = true } } } }
+  poti.awake = true
+  dcs_mocks.addUnit("g #1", {
+    getPoint = function()
+      return { x = x, y = 0, z = east }
+    end,
+  })
+  return poti, x
+end
+
+-- #1568: the platoons drive about, their record does not follow them
+function TestCampaignBombers:test_the_garrison_aim_is_where_the_vehicles_are_not_where_they_were_drawn()
+  local poti, x = tankDrivenAway(400)
+  local aim = poti:garrisonAim(300)
+  luaunit.assertAlmostEquals(aim.x, x, 0.01)
+  luaunit.assertAlmostEquals(aim.z, 400, 0.01)
+  poti.awake = false -- asleep, it comes back at its record
+  luaunit.assertAlmostEquals(poti:garrisonAim(300).z, 0, 0.01)
+end
+
+function TestCampaignBombers:test_the_impact_log_reads_where_the_vehicles_are()
+  local _, x = tankDrivenAway(400)
+  local onIt, onItsRecord = { x = x, z = 400 }, { x = x, z = 0 }
+  luaunit.assertStrContains(veafCampaignOps.describeImpact(onIt, onIt), "0 m from the nearest T-72B of [Poti]")
+  luaunit.assertStrContains(veafCampaignOps.describeImpact(onItsRecord, onIt), "400 m from the nearest T-72B of [Poti]")
+  luaunit.assertEquals(veafCampaignOps.nearestTarget(onIt).distance, 0)
+  luaunit.assertEquals(#veafCampaignOps.targetsNear(onIt, 300), 1)
+  luaunit.assertEquals(#veafCampaignOps.targetsNear(onItsRecord, 300), 0)
+end
+
+function TestCampaignBombers:test_a_vehicle_just_killed_is_logged_at_its_wreck()
+  local poti, x = tankDrivenAway(400)
+  dcs_mocks.addUnit("g #1", {
+    getPoint = function()
+      error("the unit is gone")
+    end,
+  })
+  local unit = poti.entry.garrison[1].units[1]
+  unit.alive, unit.diedX, unit.diedZ = false, x, 390
+  veafCampaignOps.lastDeath["g #1"] = timer.getTime()
+  luaunit.assertEquals(veafCampaignOps.targetsNear({ x = x, z = 400 }, 300)[1].distance, 10)
+end
+
 function TestCampaignBombers:test_a_raid_aims_at_the_garrison_not_the_middle_of_the_zone()
   start({ bombers = { min_distance = 50000 } })
   local poti = veafCampaign.zones["Poti"]
   poti.entry.garrison = { { name = "g", units = { { type = "T-72B", x = poti.entry.x + 700, z = 400, heading = 0, alive = true } } } }
   veafCampaignLogistics.airStocks.red = 1000 -- a raid package is paid from the air stock
+  luaunit.assertNil(veafCampaignOps.raidOn(poti))
   local record = veafCampaignOps.sendRaid("red", poti)
   luaunit.assertNotNil(record)
+  luaunit.assertEquals(veafCampaignOps.raidOn(poti), record)
+  luaunit.assertNil(veafCampaignOps.raidOn(veafCampaign.zones["Kobuleti"]))
   local bomber
   for _, flight in ipairs(self.flights) do
     if flight.role == "campaign_bomber" then
@@ -3869,9 +3982,14 @@ local function garrisonAt(distances)
   return poti
 end
 
---- Make DCS answer for the garrison unit `name`: `life` of `life0` (life0 nil: it cannot be read).
+--- Make DCS answer for the garrison unit `name` of `garrisonAt`, standing at its record: `life` of `life0` (life0 nil:
+--- it cannot be read).
 local function liveUnitNamed(name, life, life0)
   dcs_mocks.addUnit(name, {
+    getPoint = function()
+      local record = veafCampaign.zones["Poti"].entry.garrison[1].units[tonumber(name:match("#(%d+)$"))]
+      return { x = record.x, y = 0, z = record.z }
+    end,
     getLife = function()
       return life
     end,

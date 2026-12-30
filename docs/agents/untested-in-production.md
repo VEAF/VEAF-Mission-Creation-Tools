@@ -162,6 +162,8 @@ The `[CAMPAIGN …]` lines of `dcs.log` are written only when the campaign's deb
   Without `UN Peacekeepers` in the mission's blue coalition, it leaves under blue's first country, and `dcs.log` says so. Look: `veafCampaignDirected.lua` (« humanitarian convoy », « declared group »). Lot FEAT-CAMPAIGN-DIRECTED-OBJECTIVES (VMCT 1540). Live on the private campaign since 2026-12-21. Needs: a mission built from `develop` after 2026-12-20.
 - **After a restart, an airfield's weapons are wrong, or a side has gained points or reserve vehicles from nowhere.**
   Expected: the weapons aboard a transport are back at the airfield they were loaded from, and a supply convoy on the road is paid back once. What DCS's `getInventory` and `setItem` really do was never measured. Weapons lost, or points gained, before this fix stay so. Look: `veafCampaignLogistics.warehouseWithCargo`, `veafCampaign.applySave`. Lot FIX-CAMPAIGN-RESTART-STOCKS. Needs: a mission built from `develop` after 2026-12-30.
+- **A bomber's carpet, the impact log or the shop's smoke misses the garrison's vehicles, or a factory's label names the wrong zones.**
+  Expected: all three read where the vehicles are now, and the label follows a capture or a lost building at the next beat. The time saved by not searching the supply network again was counted on the mocks, never measured in DCS. Look: `veafCampaign.garrisonUnitPoint`; `veafCampaignLogistics.supplyDelays` (`supplySignature`). Lot FIX-CAMPAIGN-POSITIONS-AND-SPARE. Needs: a mission built from `develop` after 2026-12-30.
 - **An older campaign lot misbehaves.** These were already closed, each with a flight check nobody ran; most have been live for weeks, which is the best test they had.
 
   | What goes wrong | Lot |

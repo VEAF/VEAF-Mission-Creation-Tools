@@ -685,6 +685,9 @@ def _parse_objectives(
             known = False
         if known:
             objectives.append(objective)
+    if objectives and len(objectives) == len(raw) and all(objective.kind == "spare" for objective in objectives):
+        # a zone to spare is a constraint: it can only fail, so alone it leaves nothing to win (#1570)
+        issues.append(_error("objectives_only_spare"))
     return objectives
 
 

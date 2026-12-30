@@ -595,7 +595,9 @@ veafSkynet.deactivateNetworkOfCoalition(coalition.side.RED, veafSkynet.SkynetEle
 
 **A deactivated network stays deactivated.** Spawning a SAM into it no longer wakes it up: the group is still attached — that is what `skynet true` asks for — but the network does not come back on its own. Before, one spawned SAM was enough to restart a network you had just switched off.
 
-Bringing it back up is a deliberate call. Everything attached meanwhile comes up with it:
+The new group takes the state the other elements were given at deactivation: switched on by default, off if the network was left `Dark`, autonomous if it was left `Autonomous`.
+
+Bringing it back up is a deliberate call. Everything attached meanwhile goes back under Skynet's control with it:
 
 ```lua
 veafSkynet.activateNetworkOfCoalition(coalition.side.RED)

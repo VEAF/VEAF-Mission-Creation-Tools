@@ -544,7 +544,8 @@ end
 --- game on 2026-08-28, the search exhausted 0 times out of 4, dense woods included.
 ---
 --- `ignoredNamePrefix`, optional, is handed to `isSpotOccupied`: what the group may stand beside.
-function veafGrass.findClearBearing(baseAngle, positionsFor, own, ignoredNamePrefix)
+--- `ignoreTrees`, optional, leaves `Disposition` out: only units, statics, aprons and buildings count.
+function veafGrass.findClearBearing(baseAngle, positionsFor, own, ignoredNamePrefix, ignoreTrees)
   -- Read once, here: a full turn tries 24 bearings at each distance, and each bearing tests every
   -- position the group would occupy, so asking DCS for its airbase list inside the probe would mean
   -- thousands of calls per FARP.
@@ -578,7 +579,10 @@ function veafGrass.findClearBearing(baseAngle, positionsFor, own, ignoredNamePre
   -- trees and the occupancy probe finds it free, it returns `baseAngle, 1` without asking for a cloud.
   -- Tier 2's intent below — the original bearing first, so the group stays where it was aimed — was
   -- unreachable while this tier returned a candidate whenever the cloud answered at all.
-  local cloudAngle, cloudScale = bearingFromSceneryCloud(baseAngle, positionsFor, own, allClear)
+  local cloudAngle, cloudScale
+  if not ignoreTrees then
+    cloudAngle, cloudScale = bearingFromSceneryCloud(baseAngle, positionsFor, own, allClear)
+  end
   if cloudAngle then
     return cloudAngle, cloudScale, true
   end
@@ -593,7 +597,7 @@ function veafGrass.findClearBearing(baseAngle, positionsFor, own, ignoredNamePre
     if not allClear(angle, scale) then
       return false
     end
-    if veaf.doNotAvoidScenery or not own or not Disposition or not Disposition.getSimpleZones then
+    if ignoreTrees or veaf.doNotAvoidScenery or not own or not Disposition or not Disposition.getSimpleZones then
       return true
     end
     return isClearOfScenery(positionsFor(angle, scale) or {})
@@ -1724,11 +1728,12 @@ end
 -- having taken the only clear bearing — so a `-farp` that was accepted never falls back to the
 -- requested bearing in silence.
 -- @param farp table the FARP, mission-table shape, heading in radians
+-- @param ignoreTrees boolean|nil true to search on units, statics, aprons and buildings alone (#1557)
 -- @return boolean true when the search found a bearing for the escort, table|nil `{ angle, scale }`
 ------------------------------------------------------------------------------
-function veafGrass.canPlaceFarpEscort(farp)
+function veafGrass.canPlaceFarpEscort(farp, ignoreTrees)
   local _, escortPositionsAt = veafGrass.farpEscortLayout(farp)
-  local angle, scale, found = veafGrass.findClearBearing(math.deg(farp.heading or 0), escortPositionsAt, farp)
+  local angle, scale, found = veafGrass.findClearBearing(math.deg(farp.heading or 0), escortPositionsAt, farp, nil, ignoreTrees)
   if not found then
     return false, nil
   end
@@ -1816,8 +1821,21 @@ end
 -- @param unit farp : the FARP unit
 -- @param escortPlacement table|nil `{ angle, scale }` from `canPlaceFarpEscort`, passed by `-farp` only:
 --        used when the escort's own search exhausts once the tents and props stand
+-- @param ignoreTrees boolean|nil true when the tree probe refused every spot for a scripted FARP (#1557):
+--        nothing of the layout asks it again, or each piece would fall back to its bearing, occupied or not
 ------------------------------------------------------------------------------
-function veafGrass.buildFarpUnits(farp, grassRunwayUnits, groupName, hiddenOnMFD, noFarpMarkers, code, freq, mod, escortPlacement)
+function veafGrass.buildFarpUnits(
+  farp,
+  grassRunwayUnits,
+  groupName,
+  hiddenOnMFD,
+  noFarpMarkers,
+  code,
+  freq,
+  mod,
+  escortPlacement,
+  ignoreTrees
+)
   veaf.loggers.get(veafGrass.Id):debug("buildFarpUnits()")
   veaf.loggers.get(veafGrass.Id):trace("farp=%s", farp)
   veaf.loggers.get(veafGrass.Id):trace("grassRunwayUnits=%s", grassRunwayUnits)
@@ -1894,7 +1912,7 @@ function veafGrass.buildFarpUnits(farp, grassRunwayUnits, groupName, hiddenOnMFD
     return positions
   end
 
-  local tentAngle, tentScale = veafGrass.findClearBearing(angle, tentPositionsAt, farp)
+  local tentAngle, tentScale = veafGrass.findClearBearing(angle, tentPositionsAt, farp, nil, ignoreTrees)
   local tentPositions = tentPositionsAt(tentAngle, tentScale)
 
   -- create tents
@@ -1984,7 +2002,7 @@ function veafGrass.buildFarpUnits(farp, grassRunwayUnits, groupName, hiddenOnMFD
     return positions
   end
 
-  local otherAngle, otherScale = veafGrass.findClearBearing(angle, otherPositionsAt, farp)
+  local otherAngle, otherScale = veafGrass.findClearBearing(angle, otherPositionsAt, farp, nil, ignoreTrees)
   local otherPositions = otherPositionsAt(otherAngle, otherScale)
 
   for j, typeName in ipairs(otherUnits) do
@@ -2047,7 +2065,7 @@ function veafGrass.buildFarpUnits(farp, grassRunwayUnits, groupName, hiddenOnMFD
     return positions
   end
 
-  local windsockBearing, windsockScale = veafGrass.findClearBearing(angle, windsockPositionsAt, farp)
+  local windsockBearing, windsockScale = veafGrass.findClearBearing(angle, windsockPositionsAt, farp, nil, ignoreTrees)
   local windsockPositions = windsockPositionsAt(windsockBearing, windsockScale)
   veaf.loggers.get(veafGrass.Id):debug(
     "FARP windsock: bearing %s requested, %s used at %sx distance",
@@ -2106,7 +2124,7 @@ function veafGrass.buildFarpUnits(farp, grassRunwayUnits, groupName, hiddenOnMFD
   -- same bearing, so counting them as obstacles moved the escort on open ground every time (R19,
   -- 2026-10-03). Everything else — another group, another FARP's props, a building — still occupies.
   local ownPropsPrefix = string.format("FARP %s unit #", farp.groupName)
-  local escortAngle, escortScale, escortFound = veafGrass.findClearBearing(angle, escortPositionsAt, farp, ownPropsPrefix)
+  local escortAngle, escortScale, escortFound = veafGrass.findClearBearing(angle, escortPositionsAt, farp, ownPropsPrefix, ignoreTrees)
   if not escortFound and escortPlacement then
     -- `-farp` accepted this FARP on a placement found before the tents and props stood. Keeping it beats
     -- the requested bearing, which the search has just found taken.

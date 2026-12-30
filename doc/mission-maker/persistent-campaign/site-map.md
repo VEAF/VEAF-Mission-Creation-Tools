@@ -48,6 +48,7 @@ Elle montre le direct, et rien d'autre : pas de zones, pas de front, pas de conv
 - tous les pilotes humains en vol, des deux camps ;
 - les avions IA, les unités au sol et les navires de votre camp ;
 - les unités ennemies que les radars de votre camp détectent ;
+- toutes les cibles d'une [zone de combat d'entraînement](../scripts/veafCombatZone.md#training-mode) active, même sans radar pour les détecter ;
 - les aérodromes que tient votre camp (voir [Les aérodromes](#airfields)) ;
 - les armes que votre camp a tirées et qui volent encore (voir [Les armes en vol](../../pilot/map-controller.md#weapons)) ;
 - le bullseye de votre camp ;

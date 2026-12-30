@@ -2463,6 +2463,22 @@ function TestVeafWeatherSitacRunwayAndClouds:test_a_preset_keeps_its_coverage()
   luaunit.assertEquals(record.clouds, { coverage = "BKN", base_ft = 3000 })
 end
 
+function TestVeafWeatherSitacRunwayAndClouds:test_an_airfield_above_the_cloud_base_gets_the_coverage_without_a_height()
+  -- issue 1571: the base is 300 m above the sea, the ground 351 m; the ATIS gives no height either
+  self:_clouds("", 6, 300)
+  local vec3 = { x = 0, y = 0, z = 0 }
+  local atis = veafWeatherData:create(vec3):toStringClouds(veafWeatherUnitSystem.Systems.Faa, true)
+  luaunit.assertStrContains(atis, "Broken clouds")
+  luaunit.assertNotStrContains(atis, "ft")
+  luaunit.assertEquals(veafWeather.sitacWeather(vec3, self.airbase).clouds, { coverage = "BKN" })
+  -- the base at the very height of the ground, too
+  self:_clouds("", 6, veafWeatherData:create(vec3).AltitudeMeter)
+  luaunit.assertEquals(veafWeather.sitacWeather(vec3, self.airbase).clouds, { coverage = "BKN" })
+  -- the whole mission's weather is above the sea: it keeps its base
+  self:_clouds("", 6, 300)
+  luaunit.assertEquals(veafWeather.sitacMissionWeather(vec3).clouds, { coverage = "BKN", base_ft = 1000 })
+end
+
 function TestVeafWeatherSitacRunwayAndClouds:test_when_the_atis_says_cavok_the_clouds_say_cavok()
   self:_clouds("", 2, 3000) -- a high layer (2650 m above the ground, 8700 ft)
   local vec3 = { x = 0, y = 0, z = 0 }

@@ -191,6 +191,8 @@ The `[CAMPAIGN …]` lines of `dcs.log` are written only when the campaign's deb
   | A date in the campaign's name in the server browser | FEAT-CAMPAIGN-MISSION-FILE |
   | The campaign map does not follow the save | FEAT-CAMPAIGN-SITAC-STATE |
   | The dynamic campaign costs more FPS than Foothold | FEAT-DYNAMIC-CAMPAIGN |
+- **A zone still has two names, or a menu, a mark or a message shows the wrong one.**
+  Expected: the `display_name` of `campaign.yaml` on the F10 map, in the Campaign menu and in the messages; the website's map shows `name` until it reads `label`, and the aircraft's waypoints keep the first word of `name`. Look: `veafCampaign.zoneLabel`; `label` in the mission's `src/campaign-data.yaml`. Lot FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS 01. Needs: a campaign mission built after 2026-12-30.
 
 ## Open Training and any VMCT mission
 

@@ -33,7 +33,7 @@ from veaf_libs.i18n import language, t
 from veaf_libs.lua_config_generator import generate_config_lua
 from veaf_libs.mission_validator import ERROR, WARNING
 from veaf_mission_mcp.mission_folder import load_folder_mission
-from veaf_mission_mcp.mission_settings import set_briefing
+from veaf_mission_mcp.mission_settings import read_briefing, set_briefing
 
 REPO = Path(__file__).resolve().parents[3]
 
@@ -260,6 +260,40 @@ class TestTheMissionFolder:
         set_briefing(tmp_path / "m1", situation="Claude's narrative")
         prepare_next_mission(campaign, initial_state(campaign), tmp_path, tmp_path / "m1")
         assert _briefing(load_folder_mission(tmp_path / "m1")) == "Claude's narrative"
+
+    # FIX-CAMPAIGN-NEXT-BRIEFING-REFRESH 01
+    def test_a_refresh_says_which_fields_of_the_briefing_are_stale(self, tmp_path: Path) -> None:
+        _template(tmp_path)
+        campaign, page = _campaign(), MissionPage(title="La porte de Poti", tasks=())
+        prepare_next_mission(campaign, initial_state(campaign), tmp_path, tmp_path / "m1", page=page)
+        same = prepare_next_mission(campaign, initial_state(campaign), tmp_path, tmp_path / "m1", page=page)
+        assert same.stale_briefing == []
+        renamed = MissionPage(title="La porte de Khobi", tasks=())
+        report = prepare_next_mission(campaign, initial_state(campaign), tmp_path, tmp_path / "m1", page=renamed)
+        assert report.stale_briefing == ["sortie"]
+        assert read_briefing(tmp_path / "m1")["sortie"] == "La porte de Poti"
+
+    def test_a_refresh_in_another_language_is_not_stale(self, tmp_path: Path) -> None:
+        _template(tmp_path)
+        campaign = _campaign()
+        with language("fr"):
+            prepare_next_mission(campaign, initial_state(campaign), tmp_path, tmp_path / "m1")
+        with language("en"):
+            report = prepare_next_mission(campaign, initial_state(campaign), tmp_path, tmp_path / "m1")
+        assert report.stale_briefing == []
+
+    def test_a_refresh_told_to_writes_the_briefing_again(self, tmp_path: Path) -> None:
+        _template(tmp_path)
+        campaign = _campaign()
+        prepare_next_mission(campaign, initial_state(campaign), tmp_path, tmp_path / "m1")
+        written = read_briefing(tmp_path / "m1")["situation"]
+        set_briefing(tmp_path / "m1", situation="An old text", red_task="Hold")
+        report = prepare_next_mission(
+            campaign, initial_state(campaign), tmp_path, tmp_path / "m1", refresh_briefing=True
+        )
+        assert report.stale_briefing == []
+        assert read_briefing(tmp_path / "m1")["situation"] == written
+        assert read_briefing(tmp_path / "m1")["red_task"] == "Hold"
 
     def test_a_missing_template_is_reported(self, tmp_path: Path) -> None:
         with pytest.raises(FileNotFoundError, match="template"):
@@ -653,6 +687,41 @@ class TestAPersistentDcsBriefing:
         assert written["blue_task"] == "1. Couper le réseau"
         # FEAT-CAMPAIGN-SKYNET 01: a persistent campaign's mission starts Skynet
         assert yaml.safe_load(mission_yaml)["modules"]["SKYNET"] == {"enabled": True, "dynamic_spawn": False}
+
+    def test_a_changed_briefing_yaml_warns_then_is_written_on_demand(self, tmp_path: Path) -> None:
+        # FIX-CAMPAIGN-NEXT-BRIEFING-REFRESH: renamed « Le Rameau d'Olivier », the mission kept the old operation name
+        raw = copy.deepcopy(VALID)
+        raw["campaign"].update({"mode": "persistent", "objectives": []})
+        (tmp_path / CAMPAIGN_FILE).write_text(yaml.safe_dump(raw), encoding="utf-8")
+        prose_file = tmp_path / "briefing.yaml"
+        axes = [{"title": "Couper le réseau", "text": "Saraqib."}]
+        prose_file.write_text(yaml.safe_dump({"operation": "Bouclier", "axes": axes}), encoding="utf-8")
+        _template(tmp_path)
+        worker = CampaignWorker(tmp_path, tile_cache=tmp_path, tile_fetch=lambda _url: None)
+        worker.init()
+
+        def stale(refresh: bool = False) -> bool:
+            issues, report = worker.next(refresh_briefing=refresh)
+            assert report is not None, issues
+            return any("--refresh-briefing" in issue.message for issue in issues)
+
+        assert not stale()
+        assert not stale()
+        folder = tmp_path / "missions" / "mission-01" / "mission"
+        prose_file.write_text(yaml.safe_dump({"operation": "Rameau", "axes": axes}), encoding="utf-8")
+        assert stale()
+        assert read_briefing(folder)["sortie"] == "Bouclier"
+        assert not stale(refresh=True)
+        assert read_briefing(folder)["sortie"] == "Rameau"
+        assert not stale()
+
+        # a broken briefing.yaml rewrites nothing, and is not taken for a stale briefing
+        prose_file.write_text("situation: 12\n", encoding="utf-8")
+        assert not stale()
+        issues, report = worker.next(refresh_briefing=True)
+        assert report is None
+        assert any("situation" in issue.message for issue in issues)
+        assert read_briefing(folder)["sortie"] == "Rameau"
 
     def test_situation_axes_and_the_kneeboard(self) -> None:
         from campaign_manager.briefing_prose import BriefingProse, Titled

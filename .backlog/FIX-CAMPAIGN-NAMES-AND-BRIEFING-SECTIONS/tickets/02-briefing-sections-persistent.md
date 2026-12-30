@@ -1,6 +1,6 @@
 # 02 — The persistent dossier shows `intent`, `objectives` and `concept`, or `validate` warns
 
-Status: ⬜ ready
+Status: ✅ done
 
 - `theatre_dossier.py` shows `intent` and `concept` (phases and `attention`) for a persistent campaign, reusing the page builders of `briefing_deck.py` (`_intent_page`, `_concept_page`) rather than copying them.
 - `objectives`: compare with what the dossier already generates. If the written section adds something, show it; if it would duplicate the generated page, do not show it and make `campaign validate` warn that `objectives` is not shown in a persistent campaign (FR + EN locale keys).

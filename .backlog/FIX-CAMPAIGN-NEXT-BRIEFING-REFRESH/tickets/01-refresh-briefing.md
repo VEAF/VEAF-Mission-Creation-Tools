@@ -1,6 +1,6 @@
 # 01 — Warn on a stale DCS briefing and add `--refresh-briefing`
 
-Status: ⬜ ready
+Status: ✅ done
 
 - In `prepare_next_mission`, on a refresh (`created` false), read the mission's current `sortie`, `situation` and `blue_task`, and compare them with `dcs_briefing(campaign, state, page, prose)`.
   When one differs, add a warning to the report (FR + EN locale keys) that names `--refresh-briefing`.

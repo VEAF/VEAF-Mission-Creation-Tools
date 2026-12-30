@@ -6,6 +6,14 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS](FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS/PRD.md) · ✅
+
+A zone's `display_name` shows in the game as in the dossier: F10 map, Campaign menu, messages, and `label` in the `sitac` block, which the website does not read yet; `name` stays the key. A persistent campaign's dossier shows `intent`, `objectives` and `concept`, and `campaign validate` warns about what it does not show (2026-12-30).
+
+### [FIX-CAMPAIGN-NEXT-BRIEFING-REFRESH](FIX-CAMPAIGN-NEXT-BRIEFING-REFRESH/PRD.md) · ✅
+
+`campaign next` warns when the DCS briefing it keeps is no longer what `briefing.yaml` gives, and `--refresh-briefing` writes it again (2026-12-30).
+
 ### [FIX-REVIEW-ISSUES-2026-12-28](FIX-REVIEW-ISSUES-2026-12-28/PRD.md) · ✅
 
 Six defects of the automatic code review (#1561 to #1565, #1572): the transport menu that piled up in French, the CH-47F's FM presets, the labels of a recon shot of statics, the carrier's obstruction message, the SUPPORT module silent on an asset it does not hold, and `_cas` with a `side` and a `country` that disagree. Approved on 2026-12-30.

@@ -2289,6 +2289,17 @@ function TestVeafCampaignAssault:test_the_blue_menu_lists_each_blue_zone_towards
   luaunit.assertEquals(veafCampaign.assaultPath.commands[1].isSecured, true)
 end
 
+-- FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS 01
+function TestVeafCampaignAssault:test_the_blue_menu_names_a_zone_by_its_label()
+  veaf.config.language = "en"
+  veafCampaign.initialize()
+  veafCampaign.zones["Poti"].entry.label = "Port of Poti"
+  veafCampaign.buildAssaultMenu()
+  local command = veafCampaign.assaultPath.commands[1]
+  luaunit.assertEquals(command.title, "Kutaisi to Port of Poti")
+  luaunit.assertEquals(command.parameters, { "Kutaisi", "Poti" })
+end
+
 -- ---------------------------------------------------------------------------
 -- TestVeafCampaignGarrisonWander — the vehicles of a zone garrison drive about it and scatter under attack
 -- (FIX-CAMPAIGN-REX-FIELD-REPORTS 01)

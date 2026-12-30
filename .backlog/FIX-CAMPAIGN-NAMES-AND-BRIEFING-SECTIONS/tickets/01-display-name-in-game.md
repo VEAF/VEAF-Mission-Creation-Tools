@@ -1,6 +1,6 @@
 # 01 — A zone's `display_name` reaches the scripts and the game
 
-Status: ⬜ ready
+Status: ✅ done
 
 - `mission_data` (`campaign_manager/next_mission.py`) writes each zone's label (`CampaignZone.label`, l.174 of `models.py`) into `veafCampaign.data`, next to `name`, only when it differs from `name`.
 - `veafCampaign.lua` uses that label wherever a pilot reads a zone: F10 marks and their text, the Campaign menu, messages (capture, attack, situation header). The state, the objectives, the connections and every lookup keep `name` as their key.

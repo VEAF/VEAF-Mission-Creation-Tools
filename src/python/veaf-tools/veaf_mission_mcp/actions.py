@@ -1874,12 +1874,23 @@ def register_default_actions(catalog: ActionCatalog) -> None:
                             "the mission being played is built again. A lost mission is replayed, not followed."
                         ),
                     },
+                    "refresh_briefing": {
+                        "type": "boolean",
+                        "description": (
+                            "Write the DCS briefing (sortie, situation, blue task) again from briefing.yaml on a "
+                            "folder that EXISTS, erasing what was typed over it. A refresh without it keeps the "
+                            "briefing and warns when it differs. Refused while briefing.yaml has an error."
+                        ),
+                    },
                 },
                 "required": ["campaign_folder"],
             },
         ),
         handler=lambda p: campaign_next(
-            Path(p["campaign_folder"]), p.get("players"), Path(p["result"]) if p.get("result") else None
+            Path(p["campaign_folder"]),
+            p.get("players"),
+            Path(p["result"]) if p.get("result") else None,
+            bool(p.get("refresh_briefing")),
         ),
     )
     catalog.register(

@@ -8,7 +8,7 @@ from typing import Any
 
 import yaml
 from campaign_fixture import PROSE, VALID
-from campaign_manager.briefing_prose import PROSE_FILE, load_prose, parse_prose
+from campaign_manager.briefing_prose import PROSE_FILE, load_prose, parse_prose, unshown_sections
 from campaign_manager.campaign_worker import CAMPAIGN_FILE, CampaignWorker
 from veaf_libs.i18n import t
 from veaf_libs.mission_validator import ERROR, WARNING
@@ -70,6 +70,41 @@ class TestReadingTheProse:
         assert prose is not None
         assert [issue.level for issue in issues] == [WARNING]
         assert issues[0].message == t("campaign.issue.prose.no_mission_page", mission=2)
+
+
+class TestWhatAPersistentCampaignDoesNotShow:
+    """FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS 02: a text written for the pilots reaches them, or its author is told."""
+
+    @staticmethod
+    def _unshown(raw: dict[str, Any]) -> list[str]:
+        return [issue.message for issue in unshown_sections(parse_prose(raw, missions=3, coming=1)[0])]
+
+    @staticmethod
+    def _message(section: str) -> str:
+        return t("campaign.issue.prose.not_shown_persistent", section=section)
+
+    def test_the_first_missions_tasks_are_the_axes_when_none_is_written(self) -> None:
+        raw = copy.deepcopy(PROSE)
+        raw["missions"][2] = {"title": "Khobi", "tasks": [{"title": "Prendre Khobi", "text": "x"}]}
+        assert self._unshown(raw) == [self._message("subtitle"), self._message("missions.2.tasks")]
+
+    def test_axes_replace_every_missions_tasks(self) -> None:
+        raw = copy.deepcopy(PROSE)
+        raw["axes"] = [{"title": "Couper", "text": "x"}]
+        del raw["subtitle"]
+        assert self._unshown(raw) == [self._message("missions.1.tasks")]
+
+    def test_no_prose_is_nothing_to_show(self) -> None:
+        assert unshown_sections(None) == []
+
+    def test_campaign_validate_says_it_of_a_persistent_campaign_only(self, tmp_path: Path) -> None:
+        raw = copy.deepcopy(VALID)
+        (tmp_path / PROSE_FILE).write_text(yaml.safe_dump(PROSE, allow_unicode=True), encoding="utf-8")
+        (tmp_path / CAMPAIGN_FILE).write_text(yaml.safe_dump(raw), encoding="utf-8")
+        assert self._message("subtitle") not in [i.message for i in CampaignWorker(tmp_path).validate()]
+        raw["campaign"].update({"mode": "persistent", "objectives": []})
+        (tmp_path / CAMPAIGN_FILE).write_text(yaml.safe_dump(raw), encoding="utf-8")
+        assert self._message("subtitle") in [i.message for i in CampaignWorker(tmp_path).validate()]
 
 
 class TestTheFile:

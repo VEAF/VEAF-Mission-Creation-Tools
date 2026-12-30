@@ -2041,7 +2041,14 @@ function veafCampaignOps.friendlyCapSent(side, name, zone, origin, radius, price
   veafCampaign.announce(
     side,
     side,
-    veaf.t("campaign.friendly_cap", aircraft.count, aircraft.type, origin.name, zone.name, math.floor(radius / 1000))
+    veaf.t(
+      "campaign.friendly_cap",
+      aircraft.count,
+      aircraft.type,
+      veafCampaign.zoneLabel(origin.name),
+      veafCampaign.zoneLabel(zone.name),
+      math.floor(radius / 1000)
+    )
   )
 end
 

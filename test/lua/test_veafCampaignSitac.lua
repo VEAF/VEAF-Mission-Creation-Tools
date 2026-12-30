@@ -238,6 +238,14 @@ function TestCampaignSitac:test_a_zone_carries_its_waypoint_and_owner()
   luaunit.assertEquals(sitacZone(sitac, "Tal Rifaat").owner, "neutral")
 end
 
+-- the name stays the key the connections and the orders use; the label is what a map shows
+function TestCampaignSitac:test_a_zone_carries_its_label_when_it_has_one()
+  veafCampaign.zones["Minakh"].entry.label = "Minakh air base"
+  local sitac = veafCampaign.stateTable().sitac
+  luaunit.assertEquals(sitacZone(sitac, "Minakh").label, "Minakh air base")
+  luaunit.assertNil(sitacZone(sitac, "Anadan").label)
+end
+
 function TestCampaignSitac:test_the_garrison_is_counted_never_listed()
   veafCampaign.zones["Anadan"].entry.garrison = garrison("Anadan", 2)
   local entry = sitacZone(veafCampaign.stateTable().sitac, "Anadan")

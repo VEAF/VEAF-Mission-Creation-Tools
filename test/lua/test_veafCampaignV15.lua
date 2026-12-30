@@ -2063,6 +2063,13 @@ function TestCampaignSupplyConvoys:test_a_restart_still_brings_an_assault_convoy
   luaunit.assertEquals(veafCampaign.reserveOf("blue").armor, 2)
 end
 
+function TestCampaignSupplyConvoys:test_a_last_save_that_finds_no_unit_in_the_world_still_pays_the_delivery_back()
+  local record, before = supplyOnTheRoad(self)
+  self.convoyUnits[record.name] = {}
+  restart(self)
+  luaunit.assertEquals(veafCampaignLogistics.stock("red"), before)
+end
+
 function TestCampaignSupplyConvoys:test_a_convoy_ended_before_the_network_looks_is_not_paid_back_by_the_save()
   local record, before = supplyOnTheRoad(self)
   veafCampaign.retireConvoy(record, "not arrived") -- refunds its survivors at once
@@ -2387,6 +2394,18 @@ function TestCampaignWarehouse:test_the_weapons_aboard_are_saved_at_the_airfield
   start()
   luaunit.assertEquals(kobuleti, { ["weapons.missiles.AIM_9"] = 30, ["weapons.bombs.Mk_82"] = 4 })
   luaunit.assertEquals(veafCampaignLogistics.cargo, {})
+end
+
+function TestCampaignWarehouse:test_the_weapons_aboard_do_not_go_to_the_enemy_that_took_their_airfield()
+  start()
+  warehouses(self)
+  veafCampaign.zones["Poti"].entry.airbase = "Poti"
+  pilot("Huey", { x = 100 }, { category = Unit.Category.HELICOPTER })
+  veafCampaignLogistics.loadWeapons("Huey")
+  veafCampaign.zones["Kobuleti"].entry.owner = "red"
+  local zones = veafCampaign.stateTable().zones
+  luaunit.assertEquals(zones["Kobuleti"].warehouse.weapon["weapons.missiles.AIM_9"], 20)
+  luaunit.assertEquals(zones["Poti"].warehouse.weapon, { ["weapons.missiles.AIM_9"] = 10, ["weapons.bombs.Mk_82"] = 4 })
 end
 
 function TestCampaignWarehouse:test_weapons_unloaded_or_lost_do_not_come_back_with_the_save()

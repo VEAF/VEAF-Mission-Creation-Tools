@@ -2125,6 +2125,21 @@ veaf.i18nCatalog = {
     fr = "\n- %s, de %s vers %s",
     en = "\n- %s, from %s to %s",
   },
+  -- the friendly assaults and the events (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 04 and 05)
+  ["campaign.convoys_to_cover"] = { fr = "nos convois à couvrir.", en = "our convoys to cover." },
+  ["campaign.convoy_close_in_own"] = {
+    fr = "Notre convoi d'assaut est à %d km de %s : couvrez-le.",
+    en = "Our assault convoy is %d km from %s: cover it.",
+  },
+  ["campaign.event.convoy_support"] = {
+    fr = "Notre convoi parti de %s vers %s est sous le feu et demande du soutien. Sa perte coûtera %d crédits.",
+    en = "Our convoy from %s to %s is under fire and calls for support. Losing it will cost %d credits.",
+  },
+  ["campaign.event.jtac"] = {
+    fr = "Un drone JTAC soutient l'attaque de %s : laser %d, pendant %d min.",
+    en = "A JTAC drone supports the attack on %s: laser %d, for %d min.",
+  },
+  ["campaign.event.jtac_leaves"] = { fr = "Le drone JTAC quitte %s.", en = "The JTAC drone leaves %s." },
   ["campaign.convoy_kind.assault"] = { fr = "assaut", en = "assault" },
   ["campaign.convoy_kind.supply"] = { fr = "ravitaillement", en = "supply" },
   ["campaign.convoy_distance_left"] = { fr = ", à %d km", en = ", %d km out" },
@@ -2235,6 +2250,7 @@ veaf.i18nCatalog = {
   ["campaign.map_label_hidden"] = { fr = "%s — force inconnue", en = "%s — strength unknown" },
   ["campaign.situation.zone_hidden"] = { fr = "- %s : %s, garnison inconnue", en = "- %s: %s, garrison unknown" },
   ["campaign.credits.earned"] = { fr = "Crédits : +%d (%s), solde %d", en = "Credits: +%d (%s), balance %d" },
+  ["campaign.credits.lost"] = { fr = "Crédits : -%d (%s), solde %d", en = "Credits: -%d (%s), balance %d" },
   ["campaign.credits.kill"] = { fr = "victoire de %s", en = "kill by %s" },
   ["campaign.credits.kill_held"] = {
     fr = "victoire de %s ; %d de plus à son atterrissage sur une base amie",
@@ -2247,6 +2263,7 @@ veaf.i18nCatalog = {
   },
   ["campaign.credits.capture"] = { fr = "prise de %s", en = "%s captured" },
   ["campaign.credits.delivery"] = { fr = "ravitaillement de %s", en = "%s resupplied" },
+  ["campaign.credits.task_failed"] = { fr = "tâche échouée : %s", en = "task failed: %s" },
   ["campaign.credits.task"] = { fr = "tâche accomplie : %s", en = "task done: %s" },
   ["campaign.credits.rescue"] = { fr = "%s a ramené %d pilote(s) au MASH", en = "%s brought %d pilot(s) back to the MASH" },
   ["campaign.credits.balance"] = { fr = "Crédits de la coalition : %d", en = "Coalition credits: %d" },
@@ -2360,6 +2377,11 @@ veaf.i18nCatalog = {
   ["campaign.task.air"] = { fr = "Supériorité aérienne%.0s (%d cr.)", en = "Air superiority%.0s (%d cr.)" },
   ["campaign.task.posted"] = { fr = "Nouvelle tâche : %s", en = "New task: %s" },
   ["campaign.task.withdrawn"] = { fr = "Tâche retirée : %s", en = "Task withdrawn: %s" },
+  ["campaign.task.escort"] = { fr = "Escorter le convoi d'assaut vers %s (%d cr.)", en = "Escort the assault convoy to %s (%d cr.)" },
+  ["campaign.task.support"] = {
+    fr = "Soutenir le convoi attaqué en route vers %s (%d cr.)",
+    en = "Support the convoy under attack on its way to %s (%d cr.)",
+  },
   -- the game master's tasks (FEAT-CAMPAIGN-SITAC-GAME-MASTER 01 to 03)
   ["campaign.task.defend"] = { fr = "Défendre %s (%d cr.)", en = "Defend %s (%d cr.)" },
   ["campaign.task.free"] = { fr = "%s (%d cr.)", en = "%s (%d cr.)" },

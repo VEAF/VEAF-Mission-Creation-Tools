@@ -835,7 +835,7 @@ Sa garnison arrive groupe par groupe, environ `wake_units_per_beat` (10) unités
 ## Un front qui bouge tout seul {#front}
 
 - **Contre-attaques** : toutes les `attack_seconds` (900 s), un camp listé dans `attacks` (le rouge par défaut) envoie un convoi d'assaut contre la zone ennemie la plus faible qui le borde.
-  Seuls ces camps envoient aussi d'eux-mêmes des convois vers une zone neutre ; le camp des joueurs achète les siens (F10 → Autres → VEAF → Campagne → Assauts), et aucun convoi automatique ne part vers une zone qu'un convoi du même camp vise déjà.
+  Seuls ces camps envoient aussi d'eux-mêmes des convois vers une zone neutre ; le camp des joueurs achète les siens (F10 → Autres → VEAF → Campagne → Assauts), sauf s'il est listé lui aussi (voir [Les assauts amis](#friendly-assaults)), et aucun convoi automatique ne part vers une zone qu'un convoi du même camp vise déjà.
 - **Autant de convois que de joueurs pour les arrêter** : un camp a sur la route un convoi d'assaut par tranche de `players_per_convoy` (4) joueurs adverses armés pour en arrêter un, arrondi au-dessus, au moins 1, au plus `max_convoys` (3) ; les assauts vers une zone neutre comptent aussi, et attendent qu'une place se libère.
   Compte un joueur dans un slot, en vol ou au sol, qui emporte des bombes, des roquettes ou des missiles air-sol (Maverick, Hellfire, APKWS…) ; un chasseur armé pour l'air-air seulement, ou un avion SEAD qui n'emporte que des missiles antiradar, ne compte pas, et le canon non plus.
   Un convoi déjà sur la route y reste quand des joueurs partent : le compte ne décide que du départ d'un nouveau convoi. Le 20/11/2026, à trois joueurs, le rouge gardait trois convois sur la route toute la soirée.
@@ -921,6 +921,46 @@ Trois garde-fous l'empêchent de vider le stock, l'IA de DCS perdant souvent ses
 - **Le recul après un échec** : une CAP abattue, ou restée au sol, sans avoir rien abattu compte comme un échec.
   Après `route_failures` (2) échecs de suite sur une zone, le camp n'y envoie plus de CAP pendant `route_failure_seconds` (3 600 s), et prend sa zone du front suivante s'il en a une.
   Une CAP qui a abattu un avion efface le compte ; une CAP rentrée sans perte ne compte pas.
+
+## Les assauts amis {#friendly-assaults}
+
+Ajoutez le camp des joueurs à `attacks` pour que ses convois d'assaut partent d'eux-mêmes : les joueurs ont alors des convois à protéger, sans passer par la boutique.
+
+```yaml
+dynamic:
+  attacks: [red, blue]
+```
+
+- **Quand et où** : comme les contre-attaques de l'ennemi, toutes les `attack_seconds` (900 s), contre la zone ennemie la plus faible qui nous borde, et vers une zone neutre voisine.
+  Face à une IA sans joueur, un seul de nos convois d'assaut roule à la fois ; un convoi acheté compte aussi.
+- **Les joueurs sont prévenus** : un message au départ, une [tâche](#tasks) « Escorter le convoi d'assaut » dont le marqueur suit le convoi, un rappel à chaque pilote qui prend un slot, puis un message à `intel_close_km` (15 km) de la cible.
+- **Qui paie** : le stock sol du camp, pas les crédits des joueurs.
+
+Les mêmes garde-fous que pour la CAP amie protègent ce stock :
+
+- **Un budget par heure** : au plus `resources.auto_share` (25 %) du stock sol, compté à part du stock air.
+- **La réserve** : aucun convoi ne part si le stock sol passait sous `resources.reserve` (100).
+- **Le recul après un échec** : après `route_failures` (2) convois perdus de suite vers une zone, le camp n'y envoie plus rien pendant `route_failure_seconds` (3 600 s).
+
+`dcs.log` dit chaque départ, et une fois chaque refus : `blue sends no assault on [Senaki]: …`.
+Les assauts achetés ne sont pas limités par ces règles.
+
+## Les événements {#events}
+
+Deux événements surviennent d'eux-mêmes, seulement quand au moins un joueur du camp est en vol :
+
+- **Un convoi demande du soutien** : un de nos convois, d'assaut ou de ravitaillement, qui tire ou se fait tirer dessus appelle les joueurs, une seule fois par convoi.
+  Une [tâche](#tasks) « Soutenir le convoi attaqué » apparaît.
+  Elle rapporte 200 crédits si le convoi arrive, ou si plus rien n'est tiré pendant `retire_quiet_seconds` (300 s).
+  Elle coûte `events.support_penalty` (150) crédits au camp si le convoi est détruit ; le solde ne descend jamais sous zéro.
+  Si plus aucun joueur ne vole quand le convoi est détruit, la tâche est retirée sans rien coûter.
+- **Un drone JTAC rejoint une attaque** : quand une zone ennemie vient de perdre une unité ou un bâtiment et qu'un joueur vole à moins de `events.jtac_range` (30 km), un MQ-9 arrive au-dessus d'elle et désigne ses cibles au laser, code 1687.
+  La zone est alors [détectée](#intel).
+  Il reste `events.jtac_seconds` (1 800 s), ou jusqu'à la chute de la zone.
+  Un seul drone d'événement vole à la fois, et le suivant attend `events.jtac_cooldown_seconds` (1 800 s).
+  Il est payé par le stock air du camp, avec les mêmes garde-fous que la CAP amie ; il ne vient pas au-dessus d'une zone qui a déjà un drone acheté à la boutique.
+
+`events.convoy_support: false` et `events.jtac: false` coupent chacun le leur.
 
 ## Crédits et boutique {#shop}
 
@@ -1066,6 +1106,10 @@ Le même menu liste ensuite les [convois ennemis](#convoy-intel) connus, qui ne 
 | Ravitailler notre zone la plus abîmée | elle est au complet | 200 |
 | Supériorité aérienne | `tasks.air_kills` (2) aéronefs abattus | 200 |
 | Intercepter les bombardiers ennemis en route | le bombardier est abattu ; retirée s'il rentre | 400 |
+| Escorter un [convoi d'assaut ami](#friendly-assaults) parti de lui-même | la zone visée est à nous ; retirée si le convoi n'arrive pas | 300 |
+| Soutenir un [convoi attaqué](#events) | il arrive, ou plus rien n'est tiré pendant 300 s ; sa perte coûte 150 crédits | 200 |
+
+Les tâches d'un convoi s'ajoutent aux autres sans prendre leur place, et ne sont pas reprises après un redémarrage.
 
 Une tâche dont la cible est passée à l'ennemi est retirée, sans récompense.
 
@@ -1542,7 +1586,7 @@ garrison_types:
 | `friendly_wake_radius` | 5000 | mètres : un joueur du camp d'une zone, posé ou bas et lent, aussi près de son centre la réveille |
 | `friendly_wake_altitude` | 300 | mètres au-dessus du sol sous lesquels un joueur ami en vol compte |
 | `friendly_wake_speed` | 150 | km/h sous lesquels un joueur ami en vol compte |
-| `attacks` | `[red]` | les camps qui contre-attaquent seuls |
+| `attacks` | `[red]` | les camps qui contre-attaquent seuls ; avec celui des joueurs, voir [les assauts amis](#friendly-assaults) |
 | `attack_seconds` | 900 | intervalle entre deux contre-attaques d'un camp |
 | `max_convoys` | 3 | convois d'assaut d'un camp sur la route, au plus |
 | `players_per_convoy` | 4 | joueurs adverses armés pour arrêter un convoi qui valent un convoi de plus sur la route |
@@ -1574,7 +1618,8 @@ garrison_types:
 | `hunter` | `{enabled: true, ground_kills: 8, air_kills: 4, chance: 10}` | le Hunter |
 | `air` | voir [l'aviation ennemie](#air) et [le stock air](#air-stock) | `strike_seconds` (900), `max_flights` (6), `cap_per_players` (1), `cap_helicopter_chance` (25), `sweep_chance` (20), `sweep_cooldown_seconds` (1800), `skill` (`Excellent`), `start` (calculé), `per_base_per_hour` (120), `stock_max` (calculé), `concentrate_horizon_minutes` (15), et les avions de chaque camp (`cap`, `cas`, `sead`, `bomber`, `sweep`) |
 | `economy` | voir [la boutique](#shop) | `start_credits`, `kill_ground`, `kill_sam` (30), `kill_air` (50), `kill_building` (100), `rescue` (200), `capture`, `delivery`, `prices`, `tanker`, `credits_per_point` (6), `demolition` (100), `warehouse_delivery` (50), `landing_share` (50), `upgrades_per_zone` (2) |
-| `tasks` | voir [les tâches](#tasks) | `count`, `refresh_seconds`, `air_kills`, `rewards` (`attack`, `capture`, `resupply`, `air`, `intercept`) |
+| `tasks` | voir [les tâches](#tasks) | `count`, `refresh_seconds`, `air_kills`, `rewards` (`attack`, `capture`, `resupply`, `air`, `intercept`, `escort`, `support`) |
+| `events` | voir [les événements](#events) | `convoy_support` (true), `support_penalty` (150), `jtac` (true), `jtac_range` (30000 m), `jtac_seconds` (1800), `jtac_cooldown_seconds` (1800) |
 | `intel` | voir [le renseignement](#intel) | `hidden`, `seconds`, `overflight_altitude`, `convoy_range` (3000 m), `convoy_seconds` (600), `spy_troops`, `spy_range` |
 | `resources` | voir [les ressources](#resources) | `enabled` (true), `start` (1000), `background_per_hour` (60), `reserve` (100), `auto_share` (25), `air_share` (40), `prices` |
 | `factory` | voir [les usines](#zone-kinds) | `buildings` (3), `per_hour` (180), `types`, `rebuild_seconds` (1800) |

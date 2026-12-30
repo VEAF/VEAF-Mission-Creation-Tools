@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12](FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12/PRD.md) · ✅
+
+What Rex asked for after flying Oronte mission 1. The last two of its eight tickets: the players' side's assault convoys leave on their own when `attacks` lists it, with a task to escort them (04); a friendly convoy under fire calls for support, and a JTAC drone joins the players who attack a zone (05). Shipped before: the capture helicopter's refund, no take-off under a player's guns, a harder enemy, the friendly CAP, the time left on every timer; the civilian traffic was dropped. Not checked in game ([untested-in-production](../docs/agents/untested-in-production.md)).
+
 ### [FIX-REVIEW-ISSUES-2026-12-28](FIX-REVIEW-ISSUES-2026-12-28/PRD.md) · ✅
 
 Six defects of the automatic code review (#1561 to #1565, #1572): the transport menu that piled up in French, the CH-47F's FM presets, the labels of a recon shot of statics, the carrier's obstruction message, the SUPPORT module silent on an asset it does not hold, and `_cas` with a `side` and a `country` that disagree. Approved on 2026-12-30.

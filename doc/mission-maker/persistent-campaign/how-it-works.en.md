@@ -50,6 +50,9 @@ The red side plays alone (set by `attacks`):
 - **It takes neutral zones by helicopter**, and resupplies its damaged zones by helicopter every 10 minutes (`supply_seconds`).
 - **It remembers its failures.** After two helicopters or convoys fail in a row toward the same zone, it sends nothing there for an hour.
 
+With `attacks: [red, blue]`, the players' assault convoys leave on their own too, and a task asks to escort them: see [Friendly assaults](../PERSISTENT_CAMPAIGN.en.md#friendly-assaults).
+A convoy under attack that calls for support and a JTAC drone that joins an attack are described in [Events](../PERSISTENT_CAMPAIGN.en.md#events).
+
 See [A front that moves on its own](../PERSISTENT_CAMPAIGN.en.md#front).
 
 ## The economy: resources, factories, credits {#economy}

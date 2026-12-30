@@ -191,6 +191,14 @@ _SCHEMA: dict[str, Check | dict[str, Check]] = {
         "upgrades_per_zone": _natural,
     },
     "tasks": {"count": _natural, "refresh_seconds": _positive, "air_kills": _positive, "rewards": _counts},
+    "events": {
+        "convoy_support": _flag,
+        "support_penalty": _natural,
+        "jtac": _flag,
+        "jtac_range": _positive,
+        "jtac_seconds": _positive,
+        "jtac_cooldown_seconds": _natural,
+    },
     "intel": {
         "hidden": _flag,
         "seconds": _positive,

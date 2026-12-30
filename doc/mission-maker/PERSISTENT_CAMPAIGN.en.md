@@ -835,7 +835,7 @@ Its garrison comes group by group, about `wake_units_per_beat` (10) units per be
 ## A front that moves on its own {#front}
 
 - **Counter-attacks**: every `attack_seconds` (900 s), a side listed in `attacks` (red by default) sends an assault convoy against the weakest enemy zone it borders.
-  Only those sides send convoys on their own toward a neutral zone too; the players' side buys theirs (F10 → Other → VEAF → Campaign → Assaults), and no automatic convoy leaves for a zone a convoy of the same side already drives to.
+  Only those sides send convoys on their own toward a neutral zone too; the players' side buys theirs (F10 → Other → VEAF → Campaign → Assaults), unless it is listed too (see [Friendly assaults](#friendly-assaults)), and no automatic convoy leaves for a zone a convoy of the same side already drives to.
 - **As many convoys as there are players to stop them**: a side has one assault convoy on the road per `players_per_convoy` (4) enemy players armed to stop one, rounded up, at least 1, at most `max_convoys` (3); assaults on a neutral zone count too, and wait for a free place.
   A player counts in a slot, airborne or on the ground, carrying bombs, rockets or air-to-ground missiles (Maverick, Hellfire, APKWS…); a fighter armed for air-to-air only, or a SEAD aircraft carrying anti-radiation missiles only, does not, nor does the gun.
   A convoy already on the road stays there when players leave: the count only decides whether a new convoy leaves. On 2026-11-20, with three players, red kept three convoys on the road all evening.
@@ -921,6 +921,46 @@ Three safeguards keep it from emptying the stock, as DCS's AI often loses its ai
 - **A back-off after failures**: a CAP shot down, or stuck on the ground, with no kill counts as a failure.
   After `route_failures` (2) failures in a row over a zone, the side sends no CAP there for `route_failure_seconds` (3,600 s), and takes its next front zone if it has one.
   A CAP that shot an aircraft down clears the count; a CAP back home with no loss counts for nothing.
+
+## Friendly assaults {#friendly-assaults}
+
+Add the players' side to `attacks` and its assault convoys leave on their own: the players then have convoys to protect, without going through the shop.
+
+```yaml
+dynamic:
+  attacks: [red, blue]
+```
+
+- **When and where**: like the enemy's counter-attacks, every `attack_seconds` (900 s), against the weakest enemy zone bordering ours, and toward a neighbouring neutral zone.
+  Against an AI with no player, only one of our assault convoys drives at a time; a bought convoy counts too.
+- **The players are told**: a message at the departure, an "Escort the assault convoy" [task](#tasks) whose mark follows the convoy, a reminder to each pilot who takes a slot, then a message at `intel_close_km` (15 km) from the target.
+- **Who pays**: the side's ground stock, not the players' credits.
+
+The same safeguards as the friendly CAP's protect that stock:
+
+- **A budget per hour**: at most `resources.auto_share` (25%) of the ground stock, counted apart from the air stock.
+- **The reserve**: no convoy leaves if the ground stock would drop below `resources.reserve` (100).
+- **A back-off after failures**: after `route_failures` (2) convoys lost in a row toward a zone, the side sends nothing there for `route_failure_seconds` (3,600 s).
+
+`dcs.log` tells each departure, and each refusal once: `blue sends no assault on [Senaki]: …`.
+Bought assaults are not limited by these rules.
+
+## Events {#events}
+
+Two events happen on their own, only while at least one player of the side is flying:
+
+- **A convoy calls for support**: one of our convoys, assault or supply, that fires or is fired at calls the players, once per convoy.
+  A "Support the convoy under attack" [task](#tasks) appears.
+  It pays 200 credits if the convoy arrives, or if nothing is fired any more for `retire_quiet_seconds` (300 s).
+  It costs the side `events.support_penalty` (150) credits if the convoy is destroyed; the balance never drops below zero.
+  If no player flies any more when the convoy is destroyed, the task is withdrawn and costs nothing.
+- **A JTAC drone joins an attack**: when an enemy zone has just lost a unit or a building and a player flies within `events.jtac_range` (30 km), an MQ-9 arrives over it and lases its targets, code 1687.
+  The zone is then [detected](#intel).
+  It stays `events.jtac_seconds` (1,800 s), or until the zone falls.
+  Only one event drone flies at a time, and the next one waits `events.jtac_cooldown_seconds` (1,800 s).
+  The side's air stock pays for it, with the same safeguards as the friendly CAP; it does not come over a zone that already has a drone bought in the shop.
+
+`events.convoy_support: false` and `events.jtac: false` each switch their own off.
 
 ## Credits and shop {#shop}
 
@@ -1066,6 +1106,10 @@ The same menu then lists the known [enemy convoys](#convoy-intel), which are not
 | Resupply our most damaged zone | it is back to full strength | 200 |
 | Air superiority | `tasks.air_kills` (2) aircraft shot down | 200 |
 | Intercept the enemy bombers on their way | the bomber is shot down; withdrawn if it goes home | 400 |
+| Escort a [friendly assault convoy](#friendly-assaults) that left on its own | the target zone is ours; withdrawn if the convoy does not arrive | 300 |
+| Support a [convoy under attack](#events) | it arrives, or nothing is fired any more for 300 s; its loss costs 150 credits | 200 |
+
+A convoy's tasks come on top of the others without taking their place, and are not restored after a restart.
 
 A task whose target went to the enemy is withdrawn, without reward.
 
@@ -1542,7 +1586,7 @@ garrison_types:
 | `friendly_wake_radius` | 5000 | metres: a player of a zone's side, landed or low and slow, this close to its centre wakes it |
 | `friendly_wake_altitude` | 300 | metres above the ground below which a friendly player in the air counts |
 | `friendly_wake_speed` | 150 | km/h below which a friendly player in the air counts |
-| `attacks` | `[red]` | the sides that counter-attack on their own |
+| `attacks` | `[red]` | the sides that counter-attack on their own; with the players' side, see [friendly assaults](#friendly-assaults) |
 | `attack_seconds` | 900 | interval between two counter-attacks of a side |
 | `max_convoys` | 3 | a side's assault convoys on the road, at most |
 | `players_per_convoy` | 4 | enemy players armed to stop a convoy that are worth one more convoy on the road |
@@ -1574,7 +1618,8 @@ garrison_types:
 | `hunter` | `{enabled: true, ground_kills: 8, air_kills: 4, chance: 10}` | the Hunter |
 | `air` | see [enemy air](#air) and [the air stock](#air-stock) | `strike_seconds` (900), `max_flights` (6), `cap_per_players` (1), `cap_helicopter_chance` (25), `sweep_chance` (20), `sweep_cooldown_seconds` (1800), `skill` (`Excellent`), `start` (computed), `per_base_per_hour` (120), `stock_max` (computed), `concentrate_horizon_minutes` (15), and each side's aircraft (`cap`, `cas`, `sead`, `bomber`, `sweep`) |
 | `economy` | see [the shop](#shop) | `start_credits`, `kill_ground`, `kill_sam` (30), `kill_air` (50), `kill_building` (100), `rescue` (200), `capture`, `delivery`, `prices`, `tanker`, `credits_per_point` (6), `demolition` (100), `warehouse_delivery` (50), `landing_share` (50), `upgrades_per_zone` (2) |
-| `tasks` | see [the tasks](#tasks) | `count`, `refresh_seconds`, `air_kills`, `rewards` (`attack`, `capture`, `resupply`, `air`, `intercept`) |
+| `tasks` | see [the tasks](#tasks) | `count`, `refresh_seconds`, `air_kills`, `rewards` (`attack`, `capture`, `resupply`, `air`, `intercept`, `escort`, `support`) |
+| `events` | see [the events](#events) | `convoy_support` (true), `support_penalty` (150), `jtac` (true), `jtac_range` (30000 m), `jtac_seconds` (1800), `jtac_cooldown_seconds` (1800) |
 | `intel` | see [intelligence](#intel) | `hidden`, `seconds`, `overflight_altitude`, `convoy_range` (3000 m), `convoy_seconds` (600), `spy_troops`, `spy_range` |
 | `resources` | see [the resources](#resources) | `enabled` (true), `start` (1000), `background_per_hour` (60), `reserve` (100), `auto_share` (25), `air_share` (40), `prices` |
 | `factory` | see [the factories](#zone-kinds) | `buildings` (3), `per_hour` (180), `types`, `rebuild_seconds` (1800) |

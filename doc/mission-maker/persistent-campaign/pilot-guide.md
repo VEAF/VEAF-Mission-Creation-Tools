@@ -120,6 +120,13 @@ Trois tâches à la fois, tirées de la situation et renouvelées toutes les 5 m
 
 Une tâche dont la cible est passée à l'ennemi est retirée, sans récompense.
 
+Deux autres tâches peuvent s'ajouter, chacune avec un marqueur qui suit le convoi :
+
+- **Escorter un convoi d'assaut** : dans les campagnes qui le prévoient, nos convois partent d'eux-mêmes attaquer l'ennemi ; 300 crédits quand la zone est prise.
+- **Soutenir un convoi attaqué** : un de nos convois est sous le feu pendant que vous volez ; 200 crédits s'il s'en sort, 150 crédits perdus s'il est détruit.
+
+Quand vous attaquez une zone ennemie, un drone JTAC peut aussi vous rejoindre pour une demi-heure : le message donne son code laser.
+
 Le game master peut poster d'autres tâches, en plus de ces trois : défendre une de vos zones, ou une tâche libre, un ordre écrit sur un groupe ou en un point.
 Leur ordre s'affiche dans le menu F10 « Tâches » et sur la carte.
 

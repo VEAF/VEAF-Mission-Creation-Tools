@@ -1,6 +1,6 @@
 # DOC-LUA-API-REFERENCE-SECOND-HALF — finish the review of LUA_API_REFERENCE
 
-Status: ⬜ ready
+Status: ⏸ paused — David, 2026-12-30: ticket 01 done; two sections (02) and two stale texts (03) are left, for few readers
 
 Split from the 6.43.0 doc review (David, 2026-12-08: cut the Lua review, release, finish after).
 

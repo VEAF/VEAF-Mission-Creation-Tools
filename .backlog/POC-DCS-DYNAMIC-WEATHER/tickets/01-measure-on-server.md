@@ -1,6 +1,6 @@
 # 01 — A test mission flown on a server, two clients compared
 
-Status: ⬜ ready
+Status: 🚫 wontfix — David, 2026-12-30
 
 **The mission**: a small mission on one theatre, dynamic weather on, one cyclone placed so that its front crosses an airfield within the first hour, one anticyclone elsewhere; two slots on that airfield; no other script needed. Note the DCS version.
 

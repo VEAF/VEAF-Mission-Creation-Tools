@@ -1,6 +1,6 @@
 # 03 — code defects found by the review
 
-Status: ⬜ ready
+Status: ⏸ paused — with the lot (David, 2026-12-30)
 
 Found by the 6.43.0 review of CLI_REFERENCE and TOOLS_REFERENCE, not fixed:
 

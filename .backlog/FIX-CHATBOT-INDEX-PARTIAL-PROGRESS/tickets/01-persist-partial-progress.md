@@ -1,6 +1,6 @@
 # 01 — Persist partial progress and resume it every day
 
-Status: 🧑 waiting-human
+Status: ✅ done — the daily rebuild has been green since at least 2026-12-25
 
 1. `build-index.mjs`: save the cache after every batch, with an atomic write.
 2. `docs-chatbot-index.yml`: restore and save as two steps, the save after a failure too; timeout at 30 minutes; daily schedule.

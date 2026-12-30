@@ -1,6 +1,6 @@
 # 05 — The real RWR, as an option
 
-Status: ⬜ ready
+Status: ⏸ paused — with the lot (David, 2026-12-30)
 Type: feature
 Needs: 01 (the modules fill `LoGetTWSInfo`), 04
 

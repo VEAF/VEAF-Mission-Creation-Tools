@@ -800,6 +800,60 @@ On a server run by DCSServerBot, `veafRadio` sends its SRS messages to the bot (
 
 Closed 2026-12-30, shipped and not checked in game (David: production is the test); see [untested-in-production](../docs/agents/untested-in-production.md).
 
+### [FEAT-ASSIST-AUTHORING](FEAT-ASSIST-AUTHORING/PRD.md) · ✅
+
+Guided checklists written by an instructor (`control: bouton power sur main pwr`) instead of element ids, through a deterministic matcher. Delivered in #651; ticket 05 (another aircraft) paused by David.
+
+Closed 2026-12-30 by David: the tool is delivered; a checklist for another aircraft will be a request of its own.
+
+### [FEAT-CAMPAIGN-CHAINED-MISSIONS](FEAT-CAMPAIGN-CHAINED-MISSIONS/PRD.md) · ✅
+
+A campaign of chained persistent missions: each mission covers a limited sector, has objectives (destruction first) and ends when they are met; `campaign next` builds the next one from a reduced bridgehead, and a national economy carries over, so the capacity destroyed in one sector lowers the enemy's starting stock in the next. Garrison and SAM tables become settable per campaign, so red can field Western or Israeli equipment while players stay blue. Framed by the control session on 2026-12-06 from David's Israel scenario on the Syria map; six tickets, one PR. Tickets 01 to 05 implemented on 2026-12-06 and waiting for flight checks (🧑); 06 (the Israel campaign) is not started.
+
+Closed 2026-12-30 by David: the code is shipped, not checked in game ([untested-in-production](../docs/agents/untested-in-production.md)), and the Israel campaign is live since 2026-12-21 as « Le Rameau d'Olivier ».
+
+### [CHORE-CAMPAIGN-FOLLOWUPS-2026-12-07](CHORE-CAMPAIGN-FOLLOWUPS-2026-12-07/PRD.md) · ✅
+
+The loose ends of the evening of 2026-12-06. The campaign page of the site links `/documentation/latest/` in VEAF/VEAF-Servers#63; merging it and republishing the pages wait for the control session; the corrected public artifact is published (2026-12-13). The in-game checks are tracked by their own lots; the Israel campaign questions are David's.
+
+Closed 2026-12-30 by David: the questions left were about the Israel campaign, live since 2026-12-21.
+
+### [FIX-CAMPAIGN-SECOND-SERVER-FLIGHT](FIX-CAMPAIGN-SECOND-SERVER-FLIGHT/PRD.md) · ✅
+
+What the second evening of "Bouclier de l'Oronte" on the Campagne server taught (2026-11-17): red aircraft that never take off at Taftanaz, a depot that repairs itself forever (decided: a depot has buildings to destroy), deliveries that bring a whole group back, helicopters and convoys that never arrive, freezes when a zone wakes, garrisons on roofs, a heavier air defence, per-pilot credits, the Campaign menu's admin commands last. Thirteen tickets, one PR, merged in #1310 (2026-11-18), shipped in 6.39.0. Waits for ticket 12's redraw of the red garrisons in the Oronte save (live server, server empty, David's go) and its in-game check; the other tickets' in-game checks are flight checks.
+
+Closed 2026-12-30 by David: no redraw needed, the Oronte campaign restarted from scratch on 2026-12-21, on a build that holds the fix.
+
+### [FIX-CAMPAIGN-THIRD-SERVER-FLIGHT](FIX-CAMPAIGN-THIRD-SERVER-FLIGHT/PRD.md) · ✅
+
+What the third evening of "Bouclier de l'Oronte" taught (2026-11-19): a captured airfield offers no slot, since only the airbases owned at build time get Dynamic Slots; the sitac should show what Foothold's does. Scope decided by David: slots on every campaign airfield; players, ranking, ejected pilots, task board and support aircraft in the sitac block. Ten tickets, merged in #1321 (2026-11-20) and #1326 (2026-11-22), shipped in 6.39.0. Waits for ticket 08's redraw of the red garrisons in the Oronte save (live server, server empty, David's go: the same redraw as ticket 12 of FIX-CAMPAIGN-SECOND-SERVER-FLIGHT); the other tickets' in-game checks are flight checks.
+
+Closed 2026-12-30 by David: no redraw needed, the Oronte campaign restarted from scratch on 2026-12-21, on a build that holds the fix.
+
+### [FIX-CAMPAIGN-GROUP-LOSES-RADAR](FIX-CAMPAIGN-GROUP-LOSES-RADAR/PRD.md) · ✅
+
+The IRIS-T SLM site of waypoint 9 (Jisr al-Shughur) is saved without its radar and command post, so Skynet refuses it and it cannot engage (Rex, 2026-12-07; the slope was suspected, not the cause). `recordPlaced` drops units on concrete or near a building without a log line. Log each unit dropped with its reason, place again a group that lost a part it cannot do without, and repair the saved site on the server. Three tickets. Tickets 01 and 02 merged in #1432 on 2026-12-07; ticket 03 waits for the next rebuild of the campaign mission, after the release.
+
+Closed 2026-12-30 by David: nothing to repair, the Oronte campaign restarted from scratch on 2026-12-21, on a build that holds the fix.
+
+### [ENRICH-DEFAULT-PRESETS](ENRICH-DEFAULT-PRESETS/PRD.md) · ✅
+
+Broaden the shipped default radio presets, after phase 1 of the radio preset projection.
+
+Closed 2026-12-30 by David: reached another way, the shipped role-based channel lists (ADR 0010) give every aircraft its presets.
+
+### [FIX-CHATBOT-INDEX-PARTIAL-PROGRESS](FIX-CHATBOT-INDEX-PARTIAL-PROGRESS/PRD.md) · ✅
+
+The documentation assistant's index had not been rebuilt since 2026-12-08: the job's 10-minute timeout killed every large rebuild, which lost all its embeddings, and the missing chunks then outgrew Gemini's 1000 a day. The progress is now saved after every batch and a daily run goes on from there. Merged on David's go (2026-12-17, #1516); waiting for a green daily run, expected on 2026-12-19.
+
+Closed 2026-12-30 by David: the daily rebuild has been green since at least 2026-12-25.
+
+### [CHORE-BUMP-SKYNET-AND-CTLD](CHORE-BUMP-SKYNET-AND-CTLD/PRD.md) · ✅
+
+Skynet 3.5.0 → 3.7.0 and CTLD 2.1.0 → 2.1.1, from issue #1256: both vendored and merged in #1382 (2026-12-03), with the radio menu fix 3.7.0 called for. Not a mechanical bump: 3.6.0 changes how the network wakes and how HARM defence behaves, so it owes R56 of `DCS-SESSION-TODO.md`, no pilot needed but for the CTLD item. Then ticket 03, the answer owed to Flogas, who released both versions and asked David about the VMCT integration on 2026-11-08: David's go on the exact text.
+
+Closed 2026-12-30 by David: both bumps shipped, not checked in game ([untested-in-production](../docs/agents/untested-in-production.md)); no answer is sent.
+
 ## 🚫 Won't fix
 
 ### [FEAT-CHERRY-PORTABLE-KIT](FEAT-CHERRY-PORTABLE-KIT/PRD.md) · 🚫
@@ -809,3 +863,27 @@ Study of a portable Cherry Studio shipped with prefilled data. Abandoned 2026-11
 ### [FIX-CAMPAIGN-SLOPE-AWARE-SITES](FIX-CAMPAIGN-SLOPE-AWARE-SITES/PRD.md) · 🚫
 
 A SAM or artillery site is placed without looking at the slope. Closed 2026-12-07: the waypoint 9 failure that prompted it was a radar and a command post lost from the record, not the slope, and nothing shows a slope blocking a site. The nine placement points stay listed in ticket 01; reopen if a whole site still does not deploy once `FIX-CAMPAIGN-GROUP-LOSES-RADAR` is out.
+
+### [REFACTOR-SPAWN-AIR-TEMPLATES](REFACTOR-SPAWN-AIR-TEMPLATES/PRD.md) · 🚫
+
+How an air template is chosen for a spawn has no clear model (#284). Its one visible symptom (#240) is fixed; resume when a lot is already in this code.
+
+Dropped 2026-12-30 by David: no gain for the players, and the visible symptom is fixed.
+
+### [FEAT-RADIO-MENU-WATCH](FEAT-RADIO-MENU-WATCH/PRD.md) · 🚫
+
+Watching the F10 menu in a real multiplayer mission: the parked ids of FIX-RADIO-MENU-ID-RECYCLING pile up for the whole mission, cost nothing measurable in single player up to 50 000 (2026-10-10), but what a server sends its clients is not measured. A `RADIO.menu_stats` option logs the menu's size and changes, to turn on for an OT; the whitepaper on DCS recycling menu ids, FR and EN, ships with it. Merged on `develop` (#1117). Ticket 03 closed by David on 2026-10-29: the menu works on the Open Training missions, the network was not measured. Left, ticket 04: DCS's clear binary shows an 8191-per-node ceiling the parked pool may hit, to settle with an in-game check before any fix.
+
+Dropped 2026-12-30 by David: 01 to 03 are delivered; the ceiling of 04 was never seen. The log line and the designed fix stay in [untested-in-production](../docs/agents/untested-in-production.md).
+
+### [FIX-CAMPAIGN-BOMBER-OWN-BOMB](FIX-CAMPAIGN-BOMBER-OWN-BOMB/PRD.md) · 🚫
+
+A campaign B-1B with GBU-38 was hit by its own bomb 6 s after its first releases, at 8 147 m, 28 km out (raid 5 of FIX-CAMPAIGN-RAID-EFFECTIVENESS, 2026-12-08). The cause is not known; split from that lot by David. The code shows no cause; the lot logs the bomber and its bombs every second after a release, and waits for a raid in David's DCS (2026-12-13).
+
+Dropped 2026-12-30 by David: seen once, cause unknown, not fixed. The leads and the log lines stay in [untested-in-production](../docs/agents/untested-in-production.md).
+
+### [POC-DCS-DYNAMIC-WEATHER](POC-DCS-DYNAMIC-WEATHER/PRD.md) · 🚫
+
+Measure DCS's dynamic weather on our server before using it in persistent campaigns: does it change during a mission, do clients see the same, what a restart gives. A test mission flown by two clients on Privé 2; answers go to the DCS traps and the campaign page. Until then, persistent campaigns take the bot's real weather (David, 2026-11-17).
+
+Dropped 2026-12-30 by David: persistent campaigns keep the real weather the bot injects.

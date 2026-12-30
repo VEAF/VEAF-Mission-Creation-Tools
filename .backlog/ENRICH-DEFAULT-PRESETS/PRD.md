@@ -1,6 +1,6 @@
 # Lot ENRICH-DEFAULT-PRESETS — broaden the shipped default radio presets (with Tripack)
 
-Status: ⬜ ready
+Status: ✅ done — closed by David, 2026-12-30: reached another way, the shipped `channel_lists` (ADR 0010) give every aircraft its presets
 Branch: feat/enrich-default-presets → PR → develop
 
 ## Problem Statement

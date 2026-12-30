@@ -1,6 +1,6 @@
 # 02 — Stale statuses, the in-game checks still owed, the Israel campaign questions
 
-Status: 🧑 waiting-human — first two items done or struck off; the Israel questions are David's, the session archive is the control session's
+Status: ✅ done — David, 2026-12-30: the Israel campaign is live since 2026-12-21, on the Syria map; its questions no longer arise
 
 - ~~Backlog statuses to correct, David's go needed per lot: `FEAT-CAMPAIGN-SAVE-INCREMENTAL`, ticket 07 of `FEAT-CAMPAIGN-SITAC-UNITS`.~~ Done in #1435 (2026-12-07); the statuses left stale after it were reconciled on 2026-12-08.
 - ~~In-game checks still owed on the campaign server: the scenery reloaded after a restart, and the supply staging.~~ Struck off 2026-12-13: each is tracked by the lot it belongs to, so this ticket only duplicated them.

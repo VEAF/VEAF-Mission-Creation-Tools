@@ -267,6 +267,12 @@ local function fireOn(record, at)
   veafGroundAI.convoysByGroupName[record.name] = { lastFireExchanged = at }
 end
 
+--- A zone lost a unit at that time.
+local function lossIn(name, at)
+  local lost = veafCampaign.zones[name]
+  lost.lastLossAt, lost.lastLossOwner = at, lost.entry.owner
+end
+
 local function convoyFrom(side, purchased)
   return veafCampaign.sendConvoy(side, veafCampaign.zones.Poti, veafCampaign.zones.Senaki, purchased)
 end
@@ -464,6 +470,26 @@ function TestFriendlyAssault:test_the_players_are_told_when_the_convoy_closes_in
   luaunit.assertTrue(heard(self, "Our assault convoy is 10 km from Senaki"))
 end
 
+function TestFriendlyAssault:test_assaults_lost_or_under_way_leave_the_players_their_attack_task()
+  start()
+  local function offered()
+    for _, task in ipairs(veafCampaignEconomy.candidateTasks()) do
+      if task.kind == "attack" then
+        return task.zone
+      end
+    end
+  end
+  veafCampaignEconomy.tasks = {}
+  convoyFrom("blue")
+  luaunit.assertEquals(offered(), "Senaki")
+  veafCampaign.convoys = {}
+  for _ = 1, 2 do
+    veafCampaign.recordFailure("convoy", "blue", "Poti", "Senaki", "destroyed")
+  end
+  luaunit.assertNil(veafCampaign.attackTarget("blue"))
+  luaunit.assertEquals(offered(), "Senaki")
+end
+
 -- ---------------------------------------------------------------------------
 -- A convoy calling for support (ticket 05)
 -- ---------------------------------------------------------------------------
@@ -544,6 +570,22 @@ function TestConvoySupport:test_a_convoy_destroyed_with_nobody_in_the_air_costs_
   luaunit.assertEquals(veafCampaignEconomy.credits, credits)
 end
 
+function TestConvoySupport:test_a_convoy_taken_off_the_road_before_it_arrived_pays_nothing()
+  for _, case in ipairs({ { "supply", false, 0 }, { "supply", true, 200 }, { nil, false, 0 } }) do
+    start()
+    local record = convoyFrom("blue", true)
+    record.kind = case[1]
+    fireOn(record, 100)
+    beat(100)
+    local credits = veafCampaignEconomy.credits
+    record.ended, record.retired, record.arrived = true, true, case[2]
+    beat(110)
+    luaunit.assertEquals(#tasksOf("support"), 0)
+    luaunit.assertEquals(veafCampaignEconomy.credits, credits + case[3])
+    veafCampaign.convoys, veafCampaignEconomy.tasks = {}, {}
+  end
+end
+
 -- ---------------------------------------------------------------------------
 -- A JTAC over the zone the players attack (ticket 05)
 -- ---------------------------------------------------------------------------
@@ -558,7 +600,7 @@ function TestJtacEvent:test_a_drone_joins_the_players_who_attack_a_zone()
   rich()
   beat(100)
   luaunit.assertEquals(#self.drones, 0, "nothing attacked")
-  veafCampaign.zones.Senaki.lastLossAt = 100
+  lossIn("Senaki", 100)
   beat(110)
   luaunit.assertEquals(#self.drones, 1)
   luaunit.assertEquals(self.drones[1].x, 100000)
@@ -571,35 +613,35 @@ end
 function TestJtacEvent:test_nobody_near_a_zone_of_ours_an_old_loss_or_the_event_off_brings_none()
   rich()
   self.player.x = 60000
-  veafCampaign.zones.Senaki.lastLossAt = 100
+  lossIn("Senaki", 100)
   beat(110)
   self.player.x, self.player.flying = 100000, false
   beat(120)
   self.player.flying = true
   veafCampaign.zones.Senaki.lastLossAt = nil
-  veafCampaign.zones.Poti.lastLossAt = 120
+  lossIn("Poti", 120)
   self.player.x = 50000
   beat(130)
   self.player.x = 100000
-  veafCampaign.zones.Senaki.lastLossAt = 130
+  lossIn("Senaki", 130)
   beat(430)
   veafCampaign.data.dynamic.events = { jtac = false }
-  veafCampaign.zones.Senaki.lastLossAt = 430
+  lossIn("Senaki", 430)
   beat(440)
   luaunit.assertEquals(#self.drones, 0)
 end
 
 function TestJtacEvent:test_one_at_a_time_then_a_pause_after_it_leaves()
   rich()
-  veafCampaign.zones.Senaki.lastLossAt = 100
+  lossIn("Senaki", 100)
   beat(100)
-  veafCampaign.zones.Senaki.lastLossAt = 1890
+  lossIn("Senaki", 1890)
   beat(1890)
   luaunit.assertEquals(#self.drones, 1)
   beat(1900) -- 1800 s over the zone
   luaunit.assertNil(Group.getByName("drone 1"))
   luaunit.assertTrue(heard(self, "The JTAC drone leaves Senaki"))
-  veafCampaign.zones.Senaki.lastLossAt = 3690
+  lossIn("Senaki", 3690)
   beat(3690)
   luaunit.assertEquals(#self.drones, 1)
   beat(3700)
@@ -608,7 +650,7 @@ end
 
 function TestJtacEvent:test_it_leaves_once_the_zone_falls()
   rich()
-  veafCampaign.zones.Senaki.lastLossAt = 100
+  lossIn("Senaki", 100)
   beat(100)
   veafCampaign.zones.Senaki.entry.owner = "blue"
   beat(110)
@@ -619,13 +661,13 @@ end
 function TestJtacEvent:test_two_drones_lost_in_a_row_give_the_zone_up()
   rich({ jtac_cooldown_seconds = 0 })
   for index = 1, 2 do
-    veafCampaign.zones.Senaki.lastLossAt = index * 100
+    lossIn("Senaki", index * 100)
     beat(index * 100)
     luaunit.assertEquals(#self.drones, index)
     dcs_mocks.removeGroup("drone " .. index)
     beat(index * 100 + 10)
   end
-  veafCampaign.zones.Senaki.lastLossAt = 300
+  lossIn("Senaki", 300)
   beat(300)
   luaunit.assertEquals(#self.drones, 2)
 end
@@ -636,7 +678,7 @@ function TestJtacEvent:test_the_budget_and_the_reserve_hold_it_back()
     { air = { start = 110, per_base_per_hour = 0 }, resources = { auto_share = 100 } },
   }) do
     start(dynamic)
-    veafCampaign.zones.Senaki.lastLossAt = 100
+    lossIn("Senaki", 100)
     beat(100)
     luaunit.assertEquals(#self.drones, 0)
   end
@@ -647,7 +689,7 @@ function TestJtacEvent:test_none_over_a_zone_with_a_drone_bought_in_the_shop()
   veafCampaignEconomy.credits = 1000
   luaunit.assertTrue(veafCampaignEconomy.buy({ "jtac", "Senaki" }))
   luaunit.assertEquals(self.drones[1].code, 1688)
-  veafCampaign.zones.Senaki.lastLossAt = 100
+  lossIn("Senaki", 100)
   beat(100)
   luaunit.assertEquals(#self.drones, 1)
 end
@@ -655,7 +697,7 @@ end
 function TestJtacEvent:test_a_mission_without_the_drone_s_template_asks_for_none()
   rich()
   veafSpawn.airUnitTemplates = {}
-  veafCampaign.zones.Senaki.lastLossAt = 100
+  lossIn("Senaki", 100)
   beat(100)
   luaunit.assertEquals(#self.drones, 0)
 end
@@ -668,11 +710,53 @@ function TestJtacEvent:test_a_drone_that_cannot_be_launched_costs_nothing_and_is
     return false
   end
   for now = 100, 200, 10 do
-    veafCampaign.zones.Senaki.lastLossAt = now
+    lossIn("Senaki", now)
     beat(now)
   end
   luaunit.assertEquals(asked, 1)
   luaunit.assertEquals(veafCampaignLogistics.stock("blue", "air"), 2000)
+end
+
+function TestJtacEvent:test_what_we_lost_in_a_zone_the_enemy_just_took_is_no_attack_of_ours()
+  rich()
+  self.player.x = 50000
+  local poti = veafCampaign.zones.Poti
+  poti:onUnitLost(1, 1)
+  poti.entry.owner = "red"
+  beat(10)
+  luaunit.assertEquals(#self.drones, 0)
+  lossIn("Poti", 20)
+  beat(20)
+  luaunit.assertEquals(#self.drones, 1)
+end
+
+function TestJtacEvent:test_the_callsign_of_a_drone_that_is_gone_names_one_over_another_zone()
+  rich()
+  local spawn = veafSpawn.spawnAFAC
+  veafSpawn.spawnAFAC = function(...)
+    self.drones = {}
+    return spawn(...)
+  end
+  local zones = veafCampaign.zones
+  veafCampaignEconomy.launchDrone(zones.Senaki, 1687)
+  dcs_mocks.removeGroup("drone 1")
+  veafCampaignEconomy.launchDrone(zones.Zugdidi, 1688)
+  luaunit.assertFalse(veafCampaignEconomy.droneOver(zones.Senaki))
+  luaunit.assertTrue(veafCampaignEconomy.droneOver(zones.Zugdidi))
+end
+
+function TestJtacEvent:test_the_friendly_cap_comes_first_on_the_hour_s_budget()
+  local price = veafCampaign.unitPrice("MQ-9 Reaper")
+  for _, case in ipairs({ { { "red" }, 1 }, { { "red", "blue" }, 0 } }) do
+    self.drones = {}
+    -- the whole stock may be spent: enough for the drone, not for a CAP after it
+    local air = { start = price + 110, per_base_per_hour = 0, blue = { cap = { type = "F-15C", count = 2 } } }
+    start({ cap = case[1], air = air, resources = { auto_share = 100 } })
+    lossIn("Senaki", 100)
+    beat(100)
+    luaunit.assertEquals(#self.drones, case[2])
+    dcs_mocks.removeGroup("drone 1")
+  end
 end
 
 os.exit(luaunit.LuaUnit.run())

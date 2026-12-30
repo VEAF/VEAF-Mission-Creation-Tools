@@ -1034,6 +1034,12 @@ function veafCampaignEconomy.launchDrone(zone, code)
     false,
     false
   ) or nil
+  -- the callsign of a drone that is gone names the next one: it is over this zone only
+  for other, known in pairs(veafCampaignEconomy.drones) do
+    if known == name then
+      veafCampaignEconomy.drones[other] = nil
+    end
+  end
   veafCampaignEconomy.drones[zone.name] = name
   return name
 end
@@ -1751,7 +1757,7 @@ function veafCampaignEconomy.candidateTasks()
   if raid and not kindPosted("intercept") then
     table.insert(candidates, { kind = "intercept", zone = raid.target, raid = raid })
   end
-  local attack = veafCampaign.attackTarget(own)
+  local attack = veafCampaign.attackTarget(own, true)
   if attack and not zonePosted(attack.name) then
     table.insert(candidates, { kind = "attack", zone = attack.name })
   end

@@ -187,14 +187,15 @@ end
 
 --- Where a convoy's task stands. An `escort` is done once the zone is taken, withdrawn when the convoy ends otherwise. A
 --- `support` is done once nothing was fired for `retire_quiet_seconds` or the convoy arrived; destroyed, it is failed, or
---- withdrawn when no player flies any more.
+--- withdrawn when no player flies any more; taken off the road before it arrived, it is withdrawn.
 --- @param task table
 --- @return string|nil "done", "failed", "withdrawn" or nil
 function veafCampaignEvents.taskState(task)
   local record = task.convoy
   local lost = veafCampaignEvents.convoyLost(record)
+  local held = veafCampaign.zones[record.to].entry.owner == record.side
   if task.kind == "escort" then
-    if not lost and veafCampaign.zones[record.to].entry.owner == record.side then
+    if not lost and held then
       return "done"
     end
     return record.ended and "withdrawn" or nil
@@ -202,9 +203,14 @@ function veafCampaignEvents.taskState(task)
   if lost then
     return #veafCampaignEvents.airbornePlayers() > 0 and "failed" or "withdrawn"
   end
+  if record.ended then
+    -- a supply convoy goes to a zone its side already holds: only its delivery counts
+    local arrived = record.arrived or #(record.absorbed or {}) > 0 or (record.kind ~= "supply" and held)
+    return arrived and "done" or "withdrawn"
+  end
   local quietSince = math.max(record.calledAt, veafCampaign.convoyLastFire(record) or 0)
   local quiet = timer.getTime() - quietSince >= veafCampaign.setting("retire_quiet_seconds")
-  return (record.ended or quiet) and "done" or nil
+  return quiet and "done" or nil
 end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -225,6 +231,7 @@ function veafCampaignEvents.attackedZone(now)
     local attacked = zone.placed
       and zone.entry.owner == veafCampaign.enemyOf(own)
       and zone.lastLossAt
+      and zone.lastLossOwner == zone.entry.owner -- not what we lost there before the enemy took it
       and now - zone.lastLossAt < veafCampaign.setting("network", "under_fire_seconds")
       and (best == nil or zone.lastLossAt > best.lastLossAt)
       and not veafCampaignEconomy.droneOver(zone)
@@ -266,7 +273,9 @@ function veafCampaignEvents.sendJtac(side, now)
     return
   end
   local price = veafCampaign.unitPrice(veafCampaignEvents.JTAC_TYPE)
-  local reason, why = unpayable(side, price, "air", now)
+  -- the friendly CAP comes first: it spends the same hour's budget, and a drone must not keep it on the ground
+  local kept = veafCampaign.sideListed("cap", side) and veafCampaignOps.flightPrice(side, "cap") or 0
+  local reason, why = unpayable(side, price + kept, "air", now)
   if reason then
     refuse("event jtac", reason, string.format("%s sends no JTAC over [%s]: %s", side, zone.name, why))
     return

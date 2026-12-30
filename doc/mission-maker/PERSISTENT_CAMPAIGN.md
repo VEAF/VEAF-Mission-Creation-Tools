@@ -973,12 +973,14 @@ Deux événements surviennent d'eux-mêmes, seulement quand au moins un joueur d
   Une [tâche](#tasks) « Soutenir le convoi attaqué » apparaît.
   Elle rapporte 200 crédits si le convoi arrive, ou si plus rien n'est tiré pendant `retire_quiet_seconds` (300 s).
   Elle coûte `events.support_penalty` (150) crédits au camp si le convoi est détruit ; le solde ne descend jamais sous zéro.
-  Si plus aucun joueur ne vole quand le convoi est détruit, la tâche est retirée sans rien coûter.
+  Si plus aucun joueur ne vole quand le convoi est détruit, ou si le convoi est retiré avant d'arriver, la tâche est retirée sans rien rapporter ni coûter.
 - **Un drone JTAC rejoint une attaque** : quand une zone ennemie vient de perdre une unité ou un bâtiment et qu'un joueur vole à moins de `events.jtac_range` (30 km), un MQ-9 arrive au-dessus d'elle et désigne ses cibles au laser, code 1687.
   La zone est alors [détectée](#intel).
   Il reste `events.jtac_seconds` (1 800 s), ou jusqu'à la chute de la zone.
   Un seul drone d'événement vole à la fois, et le suivant attend `events.jtac_cooldown_seconds` (1 800 s).
-  Il est payé par le stock air du camp, avec les mêmes garde-fous que la CAP amie ; il ne vient pas au-dessus d'une zone qui a déjà un drone acheté à la boutique.
+  Il est payé par le stock air du camp, avec les mêmes garde-fous que la CAP amie.
+  Quand le camp des joueurs est dans `cap`, le drone ne part que si le budget de l'heure peut encore payer une CAP après lui : une petite campagne avec CAP amie peut donc ne jamais le voir, sauf à monter `resources.auto_share`.
+  Il ne vient pas au-dessus d'une zone qui a déjà un drone acheté à la boutique.
 
 `events.convoy_support: false` et `events.jtac: false` coupent chacun le leur.
 

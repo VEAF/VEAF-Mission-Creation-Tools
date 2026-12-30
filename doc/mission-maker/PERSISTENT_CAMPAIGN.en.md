@@ -973,12 +973,14 @@ Two events happen on their own, only while at least one player of the side is fl
   A "Support the convoy under attack" [task](#tasks) appears.
   It pays 200 credits if the convoy arrives, or if nothing is fired any more for `retire_quiet_seconds` (300 s).
   It costs the side `events.support_penalty` (150) credits if the convoy is destroyed; the balance never drops below zero.
-  If no player flies any more when the convoy is destroyed, the task is withdrawn and costs nothing.
+  If no player flies any more when the convoy is destroyed, or the convoy is withdrawn before it arrives, the task is withdrawn and neither pays nor costs anything.
 - **A JTAC drone joins an attack**: when an enemy zone has just lost a unit or a building and a player flies within `events.jtac_range` (30 km), an MQ-9 arrives over it and lases its targets, code 1687.
   The zone is then [detected](#intel).
   It stays `events.jtac_seconds` (1,800 s), or until the zone falls.
   Only one event drone flies at a time, and the next one waits `events.jtac_cooldown_seconds` (1,800 s).
-  The side's air stock pays for it, with the same safeguards as the friendly CAP; it does not come over a zone that already has a drone bought in the shop.
+  The side's air stock pays for it, with the same safeguards as the friendly CAP.
+  When the players' side is in `cap`, the drone leaves only if the hour's budget can still pay a CAP after it: a small campaign with a friendly CAP may therefore never see it, unless `resources.auto_share` is raised.
+  It does not come over a zone that already has a drone bought in the shop.
 
 `events.convoy_support: false` and `events.jtac: false` each switch their own off.
 

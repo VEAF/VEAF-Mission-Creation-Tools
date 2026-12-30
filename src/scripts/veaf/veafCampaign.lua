@@ -2047,6 +2047,7 @@ function VeafCampaignZone:onUnitLost(groupIndex, unitIndex, point)
   veafCampaign.lossTimes[veafCampaign.unitName(group, unitIndex)] = timer.getTime()
   unit.diedAt = veafCampaign.wallClock() -- the real time, saved with the record: it survives a restart (the timeline)
   self.lastLossAt = timer.getTime() -- under fire: no delivery reinforces it for a while (ticket 03)
+  self.lastLossOwner = self.entry.owner -- whose loss it was: the zone may change hands right after
   if self:countUnits() == 0 then
     self:becomeNeutral()
   end
@@ -2395,6 +2396,7 @@ function VeafCampaignZone:onStructureLost(index)
   structure.alive = false
   structure.down_seconds = 0 -- counts, with the campaign's clock, towards `factory.rebuild_seconds`
   self.lastLossAt = timer.getTime() -- a building lost is under fire too (FEAT-CAMPAIGN-SUPPLY-STAGING 04)
+  self.lastLossOwner = self.entry.owner
   veafCampaign.structureIndex[veafCampaign.structureName(self, index)] = nil
   veafCampaign.counters.structuresLost = veafCampaign.counters.structuresLost + 1
   local standing, total = self:structuresStanding()
@@ -4481,9 +4483,10 @@ end
 --- or not — is taken only when every candidate is defended (FEAT-CAMPAIGN-CONVOYS-FOLLOW-STRIKERS 02): the
 --- players choose between defending and attacking. The positions are read now; a convoy on the road keeps its target.
 --- @param side string "blue" or "red"
+--- @param forPlayers boolean|nil true for the players' own task: a convoy on its way there, or lost there, leaves nothing out
 --- @return table|nil the target zone
 --- @return table|nil the zone the convoy leaves from
-function veafCampaign.attackTarget(side)
+function veafCampaign.attackTarget(side, forPlayers)
   local enemy = veafCampaign.enemyOf(side)
   local hunters = veafCampaign.convoyHunters(side) or {}
   local radius = veafCampaign.setting("defended_radius")
@@ -4494,8 +4497,7 @@ function veafCampaign.attackTarget(side)
     if
       zone.placed
       and zone.entry.owner == enemy
-      and not convoyUnderway(side, zone.name)
-      and not veafCampaign.givenUp("convoy", side, zone.name)
+      and (forPlayers or not (convoyUnderway(side, zone.name) or veafCampaign.givenUp("convoy", side, zone.name)))
     then
       for _, neighbour in ipairs(veafCampaign.neighbours(zone.name)) do
         if neighbour.entry.owner == side then

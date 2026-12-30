@@ -1310,7 +1310,8 @@ The players move stock from one field to another, in a helicopter or a transport
 2. on the ground at **another** airfield of the coalition, **Unload weapons** puts in exactly what is aboard, and earns `economy.warehouse_delivery` (50) credits, once per airfield in each flight;
 3. **Cargo** tells what is aboard.
 
-The cargo is lost with the aircraft, and with the server: it is not saved.
+The cargo is lost with the aircraft.
+If the server restarts during the transport, the weapons aboard go back to the warehouse they were loaded from.
 `warehouse.enabled: false` removes the menu and the restoring of the stocks.
 
 ## Strategic bombers {#bombers}

@@ -1310,7 +1310,8 @@ Les joueurs déplacent du stock d'un terrain à l'autre, en hélicoptère ou en 
 2. posé sur un **autre** aérodrome de la coalition, **Décharger l'armement** dépose exactement ce qui est à bord, et rapporte `economy.warehouse_delivery` (50) crédits, une fois par terrain pour chaque vol ;
 3. **Armement à bord** dit ce qu'on transporte.
 
-Le chargement est perdu avec l'appareil, et avec le serveur : il n'est pas sauvegardé.
+Le chargement est perdu avec l'appareil.
+Si le serveur redémarre pendant le transport, les armes à bord reviennent dans l'entrepôt où elles ont été chargées.
 `warehouse.enabled: false` retire le menu et la remise des stocks.
 
 ## Les bombardiers stratégiques {#bombers}

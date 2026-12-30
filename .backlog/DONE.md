@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-CAMPAIGN-RESTART-STOCKS](FIX-CAMPAIGN-RESTART-STOCKS/PRD.md) · ✅
+
+A restarted campaign keeps the weapons aboard an aircraft, back in the warehouse they were loaded from, and pays a supply convoy on the road back once instead of twice, without adding its vehicles to the reserve (#1566, #1567). Older saves load as they are. Approved on 2026-12-30.
+
 ### [DOC-REMOTE-AND-COMPARE](DOC-REMOTE-AND-COMPARE/PRD.md) · ✅
 
 A page for `veafRemote` (the chat commands, and how to add one), and a section on comparing two versions of a mission with `mission extract`, which replaces the v5 Lua normalizers: the last two subjects the 2023 documentation issues asked for (2026-12-30).

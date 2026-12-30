@@ -222,8 +222,9 @@ limitations:
     losses, its capture in progress, the credits and the intelligence. It does not keep the AI flights,
     supply helicopters and assault convoys on their way: after a restart they are gone, their side
     sends new ones on its cadence, and a convoy's survivors go back to its side's reserve and, since the
-    V1.5, their price to its resources. The weapons a player carries from one warehouse to another are
-    lost too. The scenery destroyed is recorded in the save but not destroyed again at start.
+    V1.5, their price to its resources. The weapons a player carries from one warehouse to another go
+    back to the one they were loaded from. The scenery destroyed is recorded in the save but not
+    destroyed again at start.
   workaround: |
     None needed for the front: zones and garrisons come back. Restart a server between two sorties
     when it matters.

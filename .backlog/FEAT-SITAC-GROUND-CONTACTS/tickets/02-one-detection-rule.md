@@ -1,6 +1,6 @@
 # 02 — One rule, and the last known positions
 
-Status: ⬜ ready
+Status: ✅ done
 Type: feature
 
 1. Take the campaign's detection by the players (low pass over a zone, low pass near a convoy, JTAC) out into a piece that `veafLive` and the campaign both call. The campaign's settings keep their names, their values and their messages.

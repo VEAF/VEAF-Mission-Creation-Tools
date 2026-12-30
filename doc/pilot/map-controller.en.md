@@ -101,7 +101,7 @@ A pilot does not have this list: their map follows [the side of their slot](../m
 The chosen side decides what you see:
 
 - that side's aircraft, units and ships;
-- the enemies its radars detect, and the targets of the active [training zones](../mission-maker/scripts/veafCombatZone.en.md#training-mode);
+- the enemies that side detects, at their [last known position](../mission-maker/persistent-campaign/site-map.en.md#ground-contacts), and the targets of the active [training zones](../mission-maker/scripts/veafCombatZone.en.md#training-mode);
 - its airfields;
 - its control zones and its tactical notes.
 

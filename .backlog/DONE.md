@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FEAT-SITAC-GROUND-CONTACTS](FEAT-SITAC-GROUND-CONTACTS/PRD.md) · ✅
+
+One detection rule for the web map in every mission: a low pass, a CTLD JTAC, or a targeting pod held in range for 60 s (up to twice the aircraft's height, 15 km at most). A ground target lost from sight stays at its last known position until its time runs out, and starts again when it is seen again. The bot serves the position and its age (DCSServerBot #45); fading it is the website's (website-2026 #362). Not checked in game: see `docs/agents/untested-in-production.md`.
+
 ### [FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS](FIX-CAMPAIGN-NAMES-AND-BRIEFING-SECTIONS/PRD.md) · ✅
 
 A zone's `display_name` shows in the game as in the dossier: F10 map, Campaign menu, messages, and `label` in the `sitac` block, which the website does not read yet; `name` stays the key. A persistent campaign's dossier shows `intent`, `objectives` and `concept`, and `campaign validate` warns about what it does not show (2026-12-30).

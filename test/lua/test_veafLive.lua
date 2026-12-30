@@ -105,6 +105,7 @@ function TestLive:setUp()
     combatZone = veafCombatZone,
     getStatic = StaticObject.getByName,
     getGroup = Group.getByName,
+    radarScan = veafLive.radarScan,
   }
   veafCombatZone.zonesList = {}
   coord.LOtoLL = function(point)
@@ -155,6 +156,7 @@ function TestLive:tearDown()
   coord.LOtoLL, coord.LLtoLO = self.saved.LOtoLL, self.saved.LLtoLO
   dcsbot = self.saved.dcsbot
   veafLive.setProvider(self.saved.provider)
+  veafLive.radarScan = self.saved.radarScan
   veafCombatZone = self.saved.combatZone
   StaticObject.getByName, Group.getByName = self.saved.getStatic, self.saved.getGroup
   veafCommands, veafSecurity = self.saved.commands, self.saved.security
@@ -564,6 +566,237 @@ function TestLive:test_a_mission_without_combat_zones_is_unchanged()
   self:addGroup(coalition.side.RED, Group.Category.GROUND, "Armor", { unitOf({ name = "Armor-1" }) })
   luaunit.assertEquals(groundPass()["Armor-1"].detected, { blue = false, red = true })
   luaunit.assertEquals(veafLive.liveAircraft(), {})
+end
+
+-- ---------------------------------------------------------------------------
+-- What the pilots detect, and the last known positions (FEAT-SITAC-GROUND-CONTACTS)
+-- ---------------------------------------------------------------------------
+
+--- A unit whose place, heading and life the test changes.
+local function movingUnit(name, x, options)
+  local unit = unitOf(options or { name = name })
+  unit.x, unit.y, unit.z = x, 0, 0
+  function unit.getName()
+    return name
+  end
+  function unit.getPoint()
+    return { x = unit.x, y = unit.y, z = unit.z }
+  end
+  return unit
+end
+
+--- A pilot of `side` in a `typeName`, at `x` and `y` metres above the ground, moved by the test.
+function TestLive:addPilot(name, typeName, x, y, side)
+  local pilot = movingUnit(name, x, { name = name, type = typeName, player = name, inAir = true })
+  pilot.y = y
+  table.insert(self.players[side or coalition.side.BLUE], pilot)
+  return pilot
+end
+
+--- Let the feed run to `time`, its lease renewed, and give what the last whole pass said of each unit, by name.
+function TestLive:unitsAt(time)
+  while timer.getTime() < time do
+    veafLive.lease(60)
+    dcs_mocks.runScheduled(math.min(time, timer.getTime() + 1))
+  end
+  local byName = {}
+  local batches = self:sentOf("campaignLiveUnits")
+  local pass = batches[#batches].pass
+  for _, batch in ipairs(batches) do
+    if batch.pass == pass then
+      for _, unit in ipairs(batch.units) do
+        byName[unit.name] = unit
+      end
+    end
+  end
+  return byName
+end
+
+--- Two red tanks of one group, 2 km apart, and the feed opened.
+function TestLive:startWithArmor()
+  local tanks = { movingUnit("Armor-1", 50000), movingUnit("Armor-2", 52000) }
+  self:addGroup(coalition.side.RED, Group.Category.GROUND, "Armor", tanks)
+  veafLive.lease(60)
+  return tanks
+end
+
+function TestLive:test_a_low_pass_near_one_vehicle_detects_its_whole_group()
+  self:startWithArmor()
+  self:addPilot("Zip", "Mirage-F1CE", 47500, 1000)
+  local units = self:unitsAt(16)
+  for _, name in ipairs({ "Armor-1", "Armor-2" }) do
+    luaunit.assertEquals(units[name].detected, { blue = true, red = true })
+    luaunit.assertEquals(units[name].contacts.blue.age, 0)
+    luaunit.assertNil(units[name].contacts.blue.lat)
+    luaunit.assertNil(units[name].contacts.red)
+  end
+end
+
+function TestLive:test_a_pass_too_high_or_too_far_detects_nothing()
+  self:startWithArmor()
+  local pilot = self:addPilot("Zip", "Mirage-F1CE", 50000, 1600)
+  luaunit.assertEquals(self:unitsAt(16)["Armor-1"].detected, { blue = false, red = true })
+  pilot.x, pilot.y = 46000, 300
+  local unit = self:unitsAt(45)["Armor-1"]
+  luaunit.assertEquals(unit.detected, { blue = false, red = true })
+  luaunit.assertNil(unit.contacts)
+end
+
+function TestLive:test_a_contact_stays_where_it_was_last_seen_then_moves_when_seen_again_and_leaves_at_the_end()
+  local tanks = self:startWithArmor()
+  local pilot = self:addPilot("Zip", "Mirage-F1CE", 50000, 300)
+  self:unitsAt(16)
+  pilot.x = 0
+  self:unitsAt(40) -- lost
+  tanks[1].x = 60000 -- drives off unseen
+  local unit = self:unitsAt(60)["Armor-1"]
+  luaunit.assertEquals(unit.detected.blue, true)
+  luaunit.assertAlmostEquals(unit.lat, 42.6, 1e-9) -- the game master's: its true place
+  luaunit.assertAlmostEquals(unit.contacts.blue.lat, 42.5, 1e-9)
+  luaunit.assertNotNil(unit.contacts.blue.mgrs)
+  luaunit.assertNotNil(unit.contacts.blue.elevation)
+  local age, left = unit.contacts.blue.age, unit.contacts.blue.left
+  luaunit.assertTrue(age > 15 and age < 60)
+  luaunit.assertTrue(left > 500 and left < 600)
+  -- seen again: it moves, and gets its whole time back
+  pilot.x = 60000
+  unit = self:unitsAt(75)["Armor-1"]
+  luaunit.assertEquals(unit.contacts.blue.age, 0)
+  luaunit.assertTrue(unit.contacts.blue.left > left)
+  -- then nobody
+  pilot.x = 0
+  unit = self:unitsAt(120)["Armor-1"]
+  luaunit.assertAlmostEquals(unit.contacts.blue.lat, 42.6, 1e-9)
+  unit = self:unitsAt(700)["Armor-1"]
+  luaunit.assertEquals(unit.detected, { blue = false, red = true })
+  luaunit.assertNil(unit.contacts)
+  luaunit.assertEquals(veafLive.contacts.blue, {})
+end
+
+function TestLive:test_a_radar_moves_a_contact_but_leaves_none_behind()
+  local tanks = self:startWithArmor()
+  veafLive.radarScan = function(side)
+    return side == "blue" and self.radar or {}, 1
+  end
+  self.radar = { ["Armor-1"] = true }
+  local unit = self:unitsAt(16)["Armor-1"]
+  luaunit.assertEquals({ unit.detected.blue, unit.contacts }, { true, nil })
+  self.radar = {}
+  luaunit.assertFalse(self:unitsAt(40)["Armor-1"].detected.blue)
+  -- a contact the radar sees follows the unit, its time unchanged
+  local pilot = self:addPilot("Zip", "Mirage-F1CE", 50000, 300)
+  self:unitsAt(55)
+  pilot.x = 0
+  self:unitsAt(80)
+  tanks[1].x, tanks[2].x = 60000, 60000
+  self.radar = { ["Armor-1"] = true }
+  local units = self:unitsAt(100)
+  luaunit.assertEquals(units["Armor-1"].contacts.blue.age, 0)
+  luaunit.assertAlmostEquals(units["Armor-2"].contacts.blue.lat, 42.52, 1e-9)
+  luaunit.assertEquals(units["Armor-1"].contacts.blue.left, units["Armor-2"].contacts.blue.left)
+end
+
+function TestLive:test_a_pod_detects_from_high_after_a_minute_in_range()
+  self:startWithArmor()
+  -- 5000 m high: 10 km of range
+  local pilot = self:addPilot("Zip", "F-16C_50", 41000, 5000)
+  luaunit.assertFalse(self:unitsAt(50)["Armor-1"].detected.blue)
+  luaunit.assertTrue(self:unitsAt(80)["Armor-1"].detected.blue)
+  luaunit.assertEquals(pilot.x, 41000)
+end
+
+function TestLive:test_a_pod_out_of_range_starts_its_minute_again()
+  self:startWithArmor()
+  local pilot = self:addPilot("Zip", "F-16C_50", 41000, 5000)
+  self:unitsAt(40)
+  pilot.x = 39000 -- 11 km
+  self:unitsAt(55)
+  pilot.x = 41000
+  luaunit.assertFalse(self:unitsAt(100)["Armor-1"].detected.blue)
+  luaunit.assertTrue(self:unitsAt(135)["Armor-1"].detected.blue)
+end
+
+function TestLive:test_a_pod_reaches_fifteen_kilometres_at_most_and_needs_the_aircraft_for_it()
+  self:startWithArmor()
+  self:addPilot("Zip", "F-16C_50", 34000, 12000) -- 16 km
+  self:addPilot("Rex", "Mirage-F1CE", 45000, 8000) -- no pod
+  luaunit.assertFalse(self:unitsAt(100)["Armor-1"].detected.blue)
+end
+
+function TestLive:test_a_combat_zone_is_detected_whole_by_its_circle_statics_included()
+  local tank = movingUnit("Beslan-1", 50000)
+  self:addGroup(coalition.side.RED, Group.Category.GROUND, "Beslan armor", { tank })
+  Group.getByName = function(name)
+    return name == "Beslan armor" and {} or nil
+  end
+  local zone = self:addZone("Beslan", { staticOf("Shelter-1", { x = 53000 }) }, { "Beslan armor" })
+  zone.zoneCenter, zone.triggerZone = { x = 54000, y = 0, z = 0 }, { type = 0, radius = 5000 }
+  -- near a vehicle, but out of the circle: a zone is not a group
+  local pilot = self:addPilot("Zip", "Mirage-F1CE", 48500, 300)
+  veafLive.lease(60)
+  luaunit.assertFalse(self:unitsAt(16)["Beslan-1"].detected.blue)
+  pilot.x = 58000
+  local units = self:unitsAt(35)
+  luaunit.assertTrue(units["Beslan-1"].detected.blue)
+  luaunit.assertTrue(units["Shelter-1"].detected.blue)
+  luaunit.assertTrue(units["Shelter-1"].contacts.blue.left > 3500)
+  -- deactivated then activated again: nothing is known of the new targets
+  pilot.x = 0
+  self:unitsAt(60)
+  zone:setActive(false)
+  self:unitsAt(70)
+  zone:setActive(true)
+  luaunit.assertFalse(self:unitsAt(80)["Shelter-1"].detected.blue)
+end
+
+function TestLive:test_a_polygonal_zone_has_the_circle_around_its_corners()
+  local zone = self:addZone("Beslan", {})
+  zone.zoneCenter = { x = 1000, y = 0, z = 2000 }
+  zone.triggerZone = { type = 2, radius = 10, verticies = { { x = 1000, y = 2500 }, { x = 4000, y = 6000 } } }
+  luaunit.assertEquals(veafCombatZone.activeCircles()[1].radius, 5000)
+  zone:setTraining(true)
+  luaunit.assertEquals(veafCombatZone.activeCircles(), {})
+end
+
+function TestLive:test_a_jtac_detects_in_its_range_for_its_own_side()
+  self:startWithArmor()
+  local drone = movingUnit("Pontiac-1", 41000)
+  Group.getByName = function(name)
+    return name == "Pontiac" and groupOf("Pontiac", { drone }) or nil
+  end
+  local saved = CTLDJTACManager
+  CTLDJTACManager = { _instance = { jtacs = { Pontiac = { coalitionId = coalition.side.RED } } } }
+  luaunit.assertFalse(self:unitsAt(16)["Armor-1"].detected.blue)
+  CTLDJTACManager._instance.jtacs.Pontiac.coalitionId = coalition.side.BLUE
+  local units = self:unitsAt(35)
+  CTLDJTACManager = saved
+  luaunit.assertTrue(units["Armor-1"].detected.blue)
+end
+
+function TestLive:test_each_side_detects_the_other_and_a_side_with_nobody_nothing()
+  self:addGroup(coalition.side.BLUE, Group.Category.GROUND, "Abrams", { movingUnit("Abrams-1", 50000) })
+  self:startWithArmor()
+  self:addPilot("Ivan", "Mirage-F1CE", 50000, 300, coalition.side.RED)
+  local units = self:unitsAt(16)
+  luaunit.assertEquals(units["Abrams-1"].detected, { blue = true, red = true })
+  luaunit.assertEquals(units["Abrams-1"].contacts.red.age, 0)
+  luaunit.assertEquals(units["Armor-1"].detected, { blue = false, red = true })
+end
+
+function TestLive:test_a_unit_placed_again_under_the_same_name_is_another_one()
+  local tanks = self:startWithArmor()
+  local pilot = self:addPilot("Zip", "Mirage-F1CE", 50000, 300)
+  self:unitsAt(16)
+  pilot.x = 0
+  self:unitsAt(40)
+  tanks[1].isExist = function()
+    return false
+  end
+  self:unitsAt(50)
+  luaunit.assertNil(veafLive.contacts.blue["Armor-1"])
+  luaunit.assertNotNil(veafLive.contacts.blue["Armor-2"])
+  veafLive.reset()
+  luaunit.assertEquals(veafLive.contacts, { blue = {}, red = {} })
 end
 
 function TestLive:test_a_pass_starts_every_three_seconds()

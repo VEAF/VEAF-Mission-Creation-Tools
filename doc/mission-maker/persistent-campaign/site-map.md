@@ -47,7 +47,7 @@ Elle montre le direct, et rien d'autre : pas de zones, pas de front, pas de conv
 
 - tous les pilotes humains en vol, des deux camps ;
 - les avions IA, les unités au sol et les navires de votre camp ;
-- les unités ennemies que les radars de votre camp détectent ;
+- les unités ennemies que votre camp détecte, par ses radars, ses pilotes ou ses JTAC (voir [Les cibles au sol détectées](#ground-contacts)) ;
 - toutes les cibles d'une [zone de combat d'entraînement](../scripts/veafCombatZone.md#training-mode) active, même sans radar pour les détecter ;
 - les aérodromes que tient votre camp (voir [Les aérodromes](#airfields)) ;
 - les armes que votre camp a tirées et qui volent encore (voir [Les armes en vol](../../pilot/map-controller.md#weapons)) ;
@@ -203,6 +203,34 @@ Montez-le au-dessus de 100 % pour la rendre plus dense.
 Le navigateur retient ce réglage.
 Les fonds de carte n'ont pas de curseur.
 
+### Les cibles au sol détectées {#ground-contacts}
+
+La règle est la même sur une campagne et sur la carte d'un serveur.
+Votre camp détecte une cible au sol ennemie de quatre façons :
+
+| Moyen | Condition |
+|---|---|
+| Passage bas | un joueur à moins de 1 500 m du sol, dans le cercle de la zone, ou à moins de 3 km d'un véhicule d'un convoi ou d'un autre groupe |
+| Nacelle de désignation | un avion ou un hélicoptère de joueur qui en porte une, à une distance de deux fois sa hauteur au-dessus du sol au plus, 15 km au maximum, pendant 60 secondes |
+| JTAC | un JTAC de CTLD (drone, véhicule ou soldat) à moins de 10 km |
+| Radar | un radar de l'IA qui voit l'unité (AWACS, EWR, SAM, navire, avion) |
+
+Pour une zone, la distance de la nacelle et du JTAC se compte jusqu'à son centre.
+Les trois premiers moyens détectent toute la zone, ou tout le groupe, d'un coup : une zone pour une heure, un convoi ou un autre groupe pour 10 minutes après la dernière observation.
+Un radar ne montre que l'unité qu'il voit, tant qu'il la voit.
+
+**Une cible que personne ne voit plus reste à sa dernière position connue** jusqu'à la fin de ce temps, même si elle a roulé depuis.
+Si votre camp la voit de nouveau, elle reprend sa place réelle et tout son temps.
+Détruite, elle quitte la carte.
+Le maître de jeu voit toujours les unités à leur position réelle.
+
+**À savoir :**
+
+- Le relief ne compte pas : une cible derrière une crête peut être détectée.
+- La mission ne sait pas si un avion porte vraiment une nacelle, ni où elle regarde. Elle suppose qu'elle est là sur les types qui peuvent en porter une, et sur ceux qui ont un viseur intégré : A-10C, AH-64D, AV-8B, F-14A (tardif) et F-14B, F-15E, F-16C, F-4E, F/A-18C, JF-17, Ka-50, Mi-24P, OH-58D, SA342L et M, Su-25T.
+- Sur la carte d'un serveur, la mission ne cherche les cibles que tant que quelqu'un regarde la carte, ou que la SITAC enregistre. Un passage fait avant ne compte pas.
+- Sur la carte d'un serveur, une zone est une [zone de combat](../scripts/veafCombatZone.md) active.
+
 ### Les zones {#zones}
 
 Une zone est un cercle dans la couleur de son camp, avec l'icône de sa sorte : aérodrome, avant-poste, usine ou dépôt.
@@ -212,7 +240,7 @@ Une zone sans waypoint garde son nom seul.
 Un clic sur son icône ouvre une bulle : sa sorte, son camp, son numéro de waypoint, sa garnison (unités vivantes sur le total), ses bâtiments debout, et une capture en cours avec son chrono.
 En vue pilote, la bulle d'une zone ennemie reconnue dit aussi ce que votre camp en sait, et pour combien de minutes encore.
 « Renseigné » : la garnison est connue, sa composition s'affiche ligne par ligne, mais ses unités ne sont pas sur la carte (renseignement acheté, équipe espion).
-« Détecté » : chaque unité est sur la carte, à sa position (survol bas, drone, JTAC).
+« Détecté » : chaque unité est sur la carte, à sa position (survol bas, drone, JTAC, nacelle de désignation ; voir [Les cibles au sol détectées](#ground-contacts)).
 Une unité ennemie qu'un radar de votre camp voit (AWACS, EWR, SAM, navire, avion de l'IA) est aussi détectée, indépendamment du niveau de sa zone.
 La bulle d'une zone de votre camp donne toujours sa composition.
 Pour un aérodrome, la bulle donne aussi la météo du terrain, telle que l'ATIS la donne en jeu :
@@ -252,7 +280,7 @@ Le survol du camion donne son camp, son trajet et son nombre de véhicules.
 Quand votre vue contient les véhicules du convoi (pilote, game master), le camion est placé à la hauteur du véhicule de tête : c'est sa vraie progression sur le trajet.
 Sinon (vue publique, convoi ennemi non détecté), le camion est posé aux deux tiers de la ligne, à titre indicatif.
 Un convoi ennemi annoncé est « renseigné » : son infobulle le dit, mais ses véhicules ne sont pas sur la carte.
-Un joueur qui passe à moins de 3 km d'un de ses véhicules, sous 1 500 m du sol, le détecte : tous ses véhicules sont sur la carte, à leur position, pendant 10 minutes après le dernier passage.
+Un joueur qui passe à moins de 3 km d'un de ses véhicules, sous 1 500 m du sol, le détecte : tous ses véhicules sont sur la carte pendant 10 minutes après le dernier passage, à leur [dernière position connue](#ground-contacts).
 Si deux convois du même camp vont vers la même zone et qu'on ne peut pas les distinguer, le survol le signale : « position estimée ».
 
 ### Les unités {#units}

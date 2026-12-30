@@ -1,6 +1,6 @@
 # 01 — The destroyed scenery in a file of its own, written when something falls
 
-Status: 🧑 waiting-human (code delivered and reviewed; the local DCS test before release is David's)
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 Type: feature
 Repository: VMCT (this one)
 

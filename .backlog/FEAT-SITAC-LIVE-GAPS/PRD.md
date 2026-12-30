@@ -1,6 +1,6 @@
 # FEAT-SITAC-LIVE-GAPS — what the map still misses: a convoy's wrecks, the bullseye and the weapons outside a campaign
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
 
 Asked by David on 2026-12-17: « les épaves + bullseye et armes hors campagne ».
 

@@ -1,6 +1,6 @@
 # 03 — One colour per radio
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 Type: feature
 
 David, 2026-12-17: « ajoute aussi une couleur par radio, avec un effet coloré sur le pilote qui parle (comme maintenant mais en couleur) ».

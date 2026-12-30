@@ -1,6 +1,6 @@
 # 02 — The mission sends each player's slot callsign and spawn time
 
-Status: 🔄 in-progress
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 Type: feature
 Repository: VMCT (this one), the campaign's `sitac` block and live table.
 

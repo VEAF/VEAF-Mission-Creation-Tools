@@ -1,6 +1,6 @@
 # 02 — Escort a humanitarian convoy
 
-Status: 🧑 waiting-human (local check in DCS, below)
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 
 - A blue convoy leaves a place for another on a schedule, outside the supply network (reuse the campaign convoys: route, speed, announce, axis on the map).
 - Country « United Nations Peacekeepers » (id 82): check that DCS accepts it for a campaign convoy, in DCS; if not, a blue country with white vehicles.

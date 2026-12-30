@@ -1,6 +1,8 @@
 # FIX-CAMPAIGN-CONVOY-INTEL-REMINDER — a pilot who joins late still hears of the enemy columns on the road, and every pilot hears one close in
 
-Status: 🧑 waiting-human — shipped (VMCT #1478); waiting for David's in-game check
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
+
+Status before it closed: shipped (VMCT #1478); waiting for David's in-game check
 
 Origin: David, 2026-12-11, on the Campagne server (`Campagne_Oronte`): « y'a un convoi rouge en train d'attaquer Jisr et les joueurs disent qu'ils n'ont eu aucun message ».
 

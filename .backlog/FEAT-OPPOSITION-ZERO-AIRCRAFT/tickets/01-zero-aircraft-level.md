@@ -1,6 +1,6 @@
 # 01 — *Niveau → 0 avion*: the QRA that scale with the opposition stay on the ground
 
-Status: 🧑 waiting-human — R51 in `DCS-SESSION-TODO.md`
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 Type: feat
 
 ## To do

@@ -181,7 +181,8 @@ scheduler owes the same floor.
 
 Tickets 02 and 03 sit on the combat-zone spawn path and are workable now; 04 and 05 are held at 🧑
 for want of the reporter's mission file and a `debug` run, with a purpose-built test mission as the
-fallback if neither arrives.
+fallback if neither arrives. Closed 2026-12-30: 05 verified in game on 2026-10-03, 04 not reproduced and left to
+[`docs/agents/untested-in-production.md`](docs/agents/untested-in-production.md).
 
 ### New since that order — the support programme (2026-09-05)
 
@@ -261,13 +262,14 @@ spotters are MANPADS and they shoot. Nothing in the shipped code waits on it.
 
 Not on a decision anyone can take at a keyboard here. The ones needing the game started are collected, in
 running order and with the commands to paste, in [DCS-SESSION-TODO.md](DCS-SESSION-TODO.md).
+Since 2026-12-30 a lot whose only remaining step is an in-game check closes, and its entry goes to
+[`docs/agents/untested-in-production.md`](docs/agents/untested-in-production.md).
 
 | Lot | Status | Gate |
 |-----|--------|------|
 | [`FIX-WAREHOUSES-LIST-FORM`](.backlog/archive/FIX-WAREHOUSES-LIST-FORM.md) | 🧑 | Fixed, tested and **shipped in 6.15.0**. Waiting on Tripack rebuilding his mission on it and confirming the airfields come back. |
 | [`FIX-WAREHOUSES-INCREMENTAL`](.backlog/archive/FIX-WAREHOUSES-INCREMENTAL.md) | 🧑 | Implemented 2026-08-16; one in-game confirmation that a mission with a single assigned airfield still ships all the others. |
 | [`FIX-CONVERT-V5-SILENT-LOSSES`](.backlog/archive/FIX-CONVERT-V5-SILENT-LOSSES.md) | 🧑 | All five tickets shipped 2026-08-17 and released. Waiting on Sharko's two harnesses, which are the acceptance test we agreed to. |
-| [`FEAT-AWACS-ESCORT-COMMANDS`](.backlog/FEAT-AWACS-ESCORT-COMMANDS/PRD.md) | 🧑 | Blocked **on a lot rather than a person since 2026-08-18**: `FIX-ESCORT-RESPAWN-TASK` located the escort bug, so shipping `-escortme` on top of it would hand a pilot a decorative escort. Unblocks itself at order 4 above; the AWACS half never depended on it and can ship first. |
 | [`CHORE-SMS-QUICK-WINS`](.backlog/CHORE-SMS-QUICK-WINS/PRD.md) | 🔄 | Ticket 02 is **delivered but unproven**: Gemini CLI is not installed here, so "tested rather than assumed" is unmet. One command validates it. |
 | [`FEAT-ASSIST-FOLLOWUP`](.backlog/FEAT-ASSIST-FOLLOWUP/PRD.md) | 🔄 | Ticket 01 shipped 2026-08-11 and still wants one flight — no unit test can see DCS's resource cache. 02 needs a second pilot, 03 needs cockpit time, 04 deferred on purpose. |
 | [`ENRICH-DEFAULT-PRESETS`](.backlog/ENRICH-DEFAULT-PRESETS/PRD.md) | ⬜ | A 🧑 **collaboration session with Tripack** to broaden the default `presets.yaml`. |

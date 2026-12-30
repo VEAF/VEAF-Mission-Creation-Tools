@@ -1,6 +1,6 @@
 # FEAT-FORCED-MISSION-OPTIONS — the mission options a mission maker sets by hand in the editor
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
 
 ## Where it comes from
 

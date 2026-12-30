@@ -1,6 +1,8 @@
 # FEAT-CAMPAIGN-SAVE-HISTORY — every campaign keeps a tiered history of its saves off the DCS server, shown and restorable from the website
 
-Status: 🧑 waiting-human — shipped (VMCT #1482, bot #16, site #284, #285, #286); waiting for David's check of a restore
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
+
+Status before it closed: shipped (VMCT #1482, bot #16, site #284, #285, #286); waiting for David's check of a restore
 
 Origin: David, 2026-12-13: « sauvegarder automatiquement l'état des campagnes en mode "incrémental virtuel" […] avec une page d'admin qui montre les détails de l'état de chaque save, une petite map (statique) basée sur la SITAC […] et bien sûr l'option de restaurer, avec un backup avant restore au cas où ».
 

@@ -1,6 +1,6 @@
 # CHORE-WEBSITE-CI-AND-TAILWIND — the website's CI runs no test, and tailwind 4 waits
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
 
 Found on 2026-12-15 while folding 34 Dependabot PRs into `VEAF/website-2026` #305 (merged and deployed the same day).
 

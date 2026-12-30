@@ -1,6 +1,6 @@
 # FEAT-CAMPAIGN-SITAC-ACCESS — the SITAC and the radio give, server by server, what the mission gives in DCS
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
 
 Origin: David, 2026-12-14: « pour les permissions / rôles, on a oublié un aspect : ça dépend du serveur ».
 The aim is that people can do on the website (SITAC, radio) what they can do in the mission in DCS, no more and no less.

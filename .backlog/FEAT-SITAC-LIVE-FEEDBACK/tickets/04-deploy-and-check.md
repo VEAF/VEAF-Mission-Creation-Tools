@@ -1,6 +1,6 @@
 # 04 — Deployment and the in-game check
 
-Status: 🧑 waiting-human — the control session deploys, David checks
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 
 In this order:
 

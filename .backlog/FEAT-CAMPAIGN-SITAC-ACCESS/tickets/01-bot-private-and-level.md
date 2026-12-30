@@ -1,6 +1,6 @@
 # 01 — The bot says whether a campaign is private, and computes a Discord id's level
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 
 Repository: `VEAF/DCSServerBot` (base `veaf-3.0.5`), plugins `campaign` and `veafpilots`.
 

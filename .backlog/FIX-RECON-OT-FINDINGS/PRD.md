@@ -1,6 +1,6 @@
 # FIX-RECON-OT-FINDINGS — recon photos one combat zone at a time
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
 
 Origin: the recon photos of the eight Open Training missions (2026-11-17/18, VMCT 6.37.0): 203 photos for 215 zones, taken with local scripts that worked around the recon commands.
 David validated the result (plural category labels, one ring per group, DCS's own screenshot with the window in the background); this lot brings that behaviour into `veaf-tools dcs recon-*`.

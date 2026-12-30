@@ -1,6 +1,6 @@
 # 05 — Garrison and SAM tables per campaign
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 
 **Mandatory** (decision of 2026-12-06: players stay blue, Israel is red): the only way to give red Western or Israeli equipment. May land before ticket 04, it does not depend on the registry.
 

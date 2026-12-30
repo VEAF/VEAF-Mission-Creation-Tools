@@ -1,6 +1,6 @@
 # 01 — Measure a real evening, with the recorder itself
 
-Status: 🧑 waiting-human — measure the recorder on the first real group flight (CPU, disk, chunk sizes)
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 Type: spike
 Blocked by: 02 deployed, and a real evening on a recorded server
 

@@ -1,6 +1,6 @@
 # 03 — The website gives the view, real time and actions by server
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 
 Repository: `VEAF/website-2026`, `backend/app/services/campaign_view.py` and the campaign map page.
 

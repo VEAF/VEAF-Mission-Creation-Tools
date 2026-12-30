@@ -1,6 +1,8 @@
 # FIX-RELAY-RENDERS-MARKDOWN — a relayed comment shows its markup instead of its formatting
 
-Status: 🧑 waiting-human — built 2026-09-29 (option b, and ticket 02 kept in the lot); one reading left in a real thread, see *Left to read*
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
+
+Status before it closed: built 2026-09-29 (option b, and ticket 02 kept in the lot); one reading left in a real thread, see *Left to read*
 
 Origin: David, 2026-09-09, from the live thread of
 [#946](https://github.com/VEAF/VEAF-Mission-Creation-Tools/issues/946) right after the relay was

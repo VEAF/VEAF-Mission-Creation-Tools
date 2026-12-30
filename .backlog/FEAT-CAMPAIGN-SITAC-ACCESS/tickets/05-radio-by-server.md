@@ -1,6 +1,6 @@
 # 05 — The radio follows the server's rule
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 
 Repository: `VEAF/website-2026` (`backend/app/auth/permissions.py`, `services/radio_rules.py`, the radio page); `VEAF/VEAF-SRS-Gateway` only if the gateway itself checks who may speak.
 

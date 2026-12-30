@@ -1,6 +1,6 @@
 # 03 — add_map_drawing takes a line style
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 
 Files: `veaf_mission_mcp/map_drawings.py`, `veaf_mission_mcp/actions.py` (schema and description), the authoring skill if it lists the shapes, tests.
 

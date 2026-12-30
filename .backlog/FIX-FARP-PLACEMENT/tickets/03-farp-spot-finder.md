@@ -1,6 +1,6 @@
 # 03 — An in-game finder for a flat, clear FARP spot
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 
 Files: `veaf_tools` (a `dcs` subcommand next to `clear-ground-check`), the dcs-bridge client, docs, tests on the Lua it sends.
 

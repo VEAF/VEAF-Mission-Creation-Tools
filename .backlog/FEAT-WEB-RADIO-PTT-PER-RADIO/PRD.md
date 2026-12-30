@@ -1,6 +1,6 @@
 # FEAT-WEB-RADIO-PTT-PER-RADIO — one push-to-talk key per radio in the web radio
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
 
 David, 2026-12-14: « permettre de paramétrer une touche pour chaque radio, indépendamment ».
 

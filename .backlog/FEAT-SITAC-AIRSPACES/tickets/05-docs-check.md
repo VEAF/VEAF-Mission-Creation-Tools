@@ -1,6 +1,6 @@
 # 05 — Documentation and the check
 
-Status: 🔄 in-progress
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 
 Repositories: VMCT (`doc/`, FR and EN), `VEAF/website-2026` (the campaign map's help page).
 

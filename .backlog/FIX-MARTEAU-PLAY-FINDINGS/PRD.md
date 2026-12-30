@@ -1,6 +1,8 @@
 # FIX-MARTEAU-PLAY-FINDINGS — fixes and rules from the evening of 2026-10-29
 
-Status: 🧑 waiting-human (in-game check R53, #1221 merged)
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
+
+Status before it closed: (in-game check R53, #1221 merged)
 
 Origin: the mission "Marteau du Golan" (Syria, built with VMCT 6.34.0) flown on Private 1 on 2026-10-29, then read through the server's `dcs.log` and the Tacview recording. David's task T426.
 

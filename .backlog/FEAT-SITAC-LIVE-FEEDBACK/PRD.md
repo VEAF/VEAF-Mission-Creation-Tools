@@ -1,6 +1,8 @@
 # FEAT-SITAC-LIVE-FEEDBACK — the live map of a server, after its first evening
 
-Status: 🧑 waiting-human — the deployment, then David's check in game
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
+
+Status before it closed: the deployment, then David's check in game
 
 Pull requests: [VMCT 1514](https://github.com/VEAF/VEAF-Mission-Creation-Tools/pull/1514), [bot 28](https://github.com/VEAF/DCSServerBot/pull/28), [website 309](https://github.com/VEAF/website-2026/pull/309).
 

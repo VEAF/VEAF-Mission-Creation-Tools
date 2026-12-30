@@ -1,6 +1,6 @@
 # 01 — The mission runs a website action and answers
 
-Status: 🔄 in progress
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 
 A command the bot sends to the mission (the same channel as the real-time lease), of two kinds:
 - `marker`: a position (lat, lon), a VEAF marker text, the coalition and the security level the bot computed; run through `veafCommands.execute` with that level, never above it;

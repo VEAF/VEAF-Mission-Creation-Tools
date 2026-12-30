@@ -1,6 +1,8 @@
 # FEAT-CAMPAIGN-SITAC-GAME-MASTER — the game master on the SITAC: tasks on the campaign board, and actions in the running mission
 
-Status: 🧑 waiting-human — every part merged and deployed; waiting for David's in-game check
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
+
+Status before it closed: every part merged and deployed; waiting for David's in-game check
 
 Origin: David, 2026-12-13: « regroupe les fonctionnalités pour contrôler et GCI en un lot et celles pour game master en un autre lot ». This lot merges FEAT-CAMPAIGN-GAME-MASTER-TASKS, FEAT-CAMPAIGN-SITAC-ACTIONS; their tickets are renumbered in that order, and each former PRD is a part below, unchanged but for the numbers.
 

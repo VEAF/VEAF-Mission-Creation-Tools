@@ -1,6 +1,6 @@
 # FEAT-RADIO-MENU-WATCH — watch the F10 menu in a real multiplayer mission
 
-Status: 🧑 waiting-human
+Status: ⏸ paused — 04 only: the fix is designed, not coded; it is taken up if production shows the ceiling ([untested-in-production](../../docs/agents/untested-in-production.md))
 
 FIX-RADIO-MENU-ID-RECYCLING (#1113) parks every freed menu id on an inert command for group 999999, so a stale click on a removed entry fires nothing.
 Those commands are never removed: they pile up for the whole mission.

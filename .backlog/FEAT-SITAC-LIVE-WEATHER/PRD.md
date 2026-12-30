@@ -1,6 +1,6 @@
 # FEAT-SITAC-LIVE-WEATHER — the weather on a server's live map
 
-Status: 🔄 in-progress
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
 
 Reported by David on 2026-12-17, on the live map of Privé 1 (a one-off mission, no campaign): « par contre j'ai pas la météo ».
 

@@ -1,6 +1,8 @@
 # FEAT-AWACS-ESCORT-COMMANDS — `-awacs` and `-escortme`
 
-Status: 🧑 waiting-human — code, tests and docs done (2026-10-04); waits on its in-game check, R41 in `DCS-SESSION-TODO.md`. Unblocked 2026-10-03: Mission D of `CHORE-ISSUE-VERIFY-SESSION` answered both escort bugs — #107 confirmed then fixed by `FIX-ESCORT-RESPAWN-DISTANCE` (verified in game, R5), #101 not reproducible; both issues closed
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
+
+Status before it closed: code, tests and docs done (2026-10-04); waits on its in-game check, R41 in `DCS-SESSION-TODO.md`. Unblocked 2026-10-03: Mission D of `CHORE-ISSUE-VERIFY-SESSION` answered both escort bugs — #107 confirmed then fixed by `FIX-ESCORT-RESPAWN-DISTANCE` (verified in game, R5), #101 not reproducible; both issues closed
 
 Origin: [#188](https://github.com/VEAF/VEAF-Mission-Creation-Tools/issues/188) (`-awacs`) and
 [#189](https://github.com/VEAF/VEAF-Mission-Creation-Tools/issues/189) (`-escortme`). Grouped: both

@@ -1,6 +1,6 @@
 # FIX-CAMPAIGN-BOMBER-OWN-BOMB — a campaign B-1B shot down by its own GBU-38
 
-Status: 🧑 waiting-human
+Status: ⏸ paused — not fixed, the cause is unknown; the next raid that shows it in a log takes it up ([untested-in-production](../../docs/agents/untested-in-production.md))
 
 Split from FIX-CAMPAIGN-RAID-EFFECTIVENESS (David, 2026-12-08: merge that lot, this one apart).
 

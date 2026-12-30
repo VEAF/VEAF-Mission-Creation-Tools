@@ -1,6 +1,8 @@
 # FEAT-CAMPAIGN-SITAC-LOSSES — the SITAC keeps the destroyed units, greyed
 
-Status: 🧑 waiting-human — shipped 2026-12-13 (VMCT #1488, bot #17 and #18, site #287); waiting for David's in-game check
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
+
+Status before it closed: shipped 2026-12-13 (VMCT #1488, bot #17 and #18, site #287); waiting for David's in-game check
 
 Origin: David, 2026-12-10: « une option sympa : garder les unités détruites en grisé sur la SITAC ».
 

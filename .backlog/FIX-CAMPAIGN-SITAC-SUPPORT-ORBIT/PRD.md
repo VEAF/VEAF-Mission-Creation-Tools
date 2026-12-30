@@ -1,6 +1,8 @@
 # FIX-CAMPAIGN-SITAC-SUPPORT-ORBIT — the SITAC draws the orbit the tankers and AWACS fly now, not their Mission Editor one
 
-Status: 🧑 waiting-human — shipped (VMCT #1477); waiting for David's in-game check
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
+
+Status before it closed: shipped (VMCT #1477); waiting for David's in-game check
 
 Origin: David, 2026-12-10: on the web SITAC (veaf.org campaign map), the blue lines of the tankers and AWACS do not match where the aircraft are.
 

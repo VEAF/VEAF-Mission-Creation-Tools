@@ -1,6 +1,6 @@
 # 01 — The site
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 Type: feature
 
 1. **The label.** Take the grid of checkboxes (`scope-block-fields`) out of `ScopeSettings.vue` into a component of its own, shown in the « Fiches » tab of `ScopePanel.vue` under the controller's profiles, in « Réglages » otherwise (PRD, D1). The stored setting (`block`) keeps its shape: nobody loses their choices.

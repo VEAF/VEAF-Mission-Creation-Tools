@@ -1,6 +1,6 @@
 # 01 — Find why the B-1B flies into its own GBU-38
 
-Status: 🧑 waiting-human — the next raid in David's DCS measures it
+Status: ⏸ paused — the next raid that shows it in a log measures it
 Type: measurement (David's DCS, through the bridge) then code
 
 Read the bomber's track around its releases (position, heading, vertical speed every second from the first release), and the weapon's, to see which of the PRD's leads holds. Set the deadline in game time before launching the raid (personal workflow rule), and compare each reading with the one before.

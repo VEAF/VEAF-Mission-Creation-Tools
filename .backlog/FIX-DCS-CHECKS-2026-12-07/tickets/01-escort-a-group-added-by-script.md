@@ -1,6 +1,6 @@
 # 01 — An escort does not follow a group added by script
 
-Status: 🧑 waiting-human
+Status: ⏸ paused — not fixed; the run below, without a pilot, at the next DCS session
 Type: fix
 
 ## Measured, 2026-12-07

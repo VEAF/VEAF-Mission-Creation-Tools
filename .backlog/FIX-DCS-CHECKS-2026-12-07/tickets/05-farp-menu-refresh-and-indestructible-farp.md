@@ -1,6 +1,6 @@
 # 05 — A FARP laid around a landed helicopter is missing from its CTLD menu; an `Invisible FARP` does not die
 
-Status: 🧑 waiting-human
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../../docs/agents/untested-in-production.md)
 Type: fix
 
 ## Measured, 2026-12-07

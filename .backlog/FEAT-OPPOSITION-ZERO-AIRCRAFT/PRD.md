@@ -1,6 +1,8 @@
 # FEAT-OPPOSITION-ZERO-AIRCRAFT — an opposition level that sends no aircraft
 
-Status: 🧑 waiting-human — done on the mocks; R51 in `DCS-SESSION-TODO.md` checks it in game
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
+
+Status before it closed: done on the mocks; R51 in `DCS-SESSION-TODO.md` checks it in game
 
 ## Found
 

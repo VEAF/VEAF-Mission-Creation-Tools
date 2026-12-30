@@ -1,6 +1,8 @@
 # FEAT-CAMPAIGN-SITAC-ELEVATION — an altitude with every coordinate of the SITAC, and DCS's own answer for a markpoint
 
-Status: 🧑 waiting-human — shipped 2026-12-14 (VMCT #1496, bot #23, site #293); waiting for David's in-game check below
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
+
+Status before it closed: shipped 2026-12-14 (VMCT #1496, bot #23, site #293); waiting for David's in-game check below
 
 Origin: David, 2026-12-10: « ça serait bien d'avoir l'altitude des repères », then « ajouter l'élévation partout où on a des coordonnées (pilotes : altitude ; unités sol : terrain) ».
 

@@ -1,6 +1,8 @@
 # FEAT-CAP-WATCHDOG — remove a spawned CAP by a handle, and a watchdog that picks its fights
 
-Status: 🧑 waiting-human — ticket 02 seen in game 2026-12-07; ticket 03 waits on FIX-DCS-CHECKS-2026-12-07 ticket 02 (the CAP chases a leaving target out of its zone)
+Status: ✅ done — shipped, not checked in game; closed 2026-12-30 (David: production is the test), what to look for is in [untested-in-production](../../docs/agents/untested-in-production.md)
+
+Status before it closed: ticket 02 seen in game 2026-12-07; ticket 03 waits on FIX-DCS-CHECKS-2026-12-07 ticket 02 (the CAP chases a leaving target out of its zone)
 
 Origin: two 2023 requests left open by the issue triage,
 [#178](https://github.com/VEAF/VEAF-Mission-Creation-Tools/issues/178) (a token to destroy the CAPs a
@@ -44,7 +46,7 @@ names the group `<template> #NNNN` (`veafSpawnAircraft.lua`) and its message —
 |---|---|---|
 | 01 | [A handle to remove a spawned CAP (#178)](tickets/01-cap-removal-handle.md) | 🚫 |
 | 02 | [The watchdog spreads its CAP over several targets (#187)](tickets/02-watchdog-shared-targets.md) | ✅ |
-| 03 | [Aspect and a priority cut-off in the target ranking (#187)](tickets/03-watchdog-aspect-and-cutoff.md) | 🧑 |
+| 03 | [Aspect and a priority cut-off in the target ranking (#187)](tickets/03-watchdog-aspect-and-cutoff.md) | ✅ |
 | 04 | [Cruise missiles and escorts — decide first (#187)](tickets/04-watchdog-missiles-and-escort.md) | 🚫 |
 
 ## Decisions (David, 2026-10-04)

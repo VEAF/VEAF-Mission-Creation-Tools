@@ -1459,6 +1459,36 @@ function TestVeafGrassBuildFarpEscort:test_an_accepted_farp_keeps_the_placement_
   luaunit.assertAlmostEquals(self:_escortBearing(), 120, 0.001)
 end
 
+--- #1557: the tree probe refuses everything and the north is taken. With the trees ignored, no piece of
+--- the layout may fall back onto the occupied side.
+function TestVeafGrassBuildFarpEscort:test_ignoring_the_trees_moves_the_whole_layout_off_an_occupied_side()
+  Disposition = {
+    getSimpleZones = function()
+      return {}
+    end,
+  }
+  veafGrass.isSpotOccupied = function(position)
+    return position.x > 1050
+  end
+  local placed = {}
+  veaf.addStatic = function(static)
+    table.insert(placed, static)
+  end
+  veafGrass.buildFarpUnits(_editorFarp(), nil, "FARP Alpha", true, true, nil, nil, nil, nil, true)
+  for _, group in ipairs(self.groups) do
+    for _, unit in ipairs(group.units or {}) do
+      table.insert(placed, unit)
+    end
+  end
+  luaunit.assertTrue(#placed > 5, "the layout was built")
+  for _, object in ipairs(placed) do
+    -- the TACAN carrier has a fixed place: it is never searched for
+    if object.type ~= "TACAN_beacon" then
+      luaunit.assertTrue(object.x <= 1050.001, tostring(object.type) .. " stands on the occupied side")
+    end
+  end
+end
+
 --- R19 (FIX-PLACEMENT-MOVES-ON-CLEAR-GROUND), measured 2026-10-03: on open ground, the escort moved
 --- because the props of its own FARP, laid out first on the same bearing, occupied its spot. Only the
 --- escort may stand beside them: the tents, props and windsock still avoid what stands before them.

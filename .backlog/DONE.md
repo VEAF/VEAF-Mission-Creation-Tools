@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FEAT-CAMPAIGN-SAYS-SO](FEAT-CAMPAIGN-SAYS-SO/PRD.md) · ✅
+
+The mission tells the bot which campaign it runs, or that it runs none, so the site's servers page shows the right map icon by itself instead of a box ticked by hand (VEAF/website-2026#356; bot 46, site 373). Needs the missions rebuilt. Not checked in game ([untested-in-production](../docs/agents/untested-in-production.md)).
+
 ### [FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12](FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12/PRD.md) · ✅
 
 What Rex asked for after flying Oronte mission 1. The last two of its eight tickets: the players' side's assault convoys leave on their own when `attacks` lists it, with a task to escort them (04); a friendly convoy under fire calls for support, and a JTAC drone joins the players who attack a zone (05). Shipped before: the capture helicopter's refund, no take-off under a player's guns, a harder enemy, the friendly CAP, the time left on every timer; the civilian traffic was dropped. Not checked in game ([untested-in-production](../docs/agents/untested-in-production.md)).

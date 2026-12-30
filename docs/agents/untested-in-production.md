@@ -57,6 +57,10 @@ For that campaign, read "Needs: mission 6.44.0" as "merged by 2026-12-16".
   Look: `veafLive.airfields`; site `airfieldsLayer.ts`. Same lot, FEAT-SITAC-LIVE-FEEDBACK.
 - **The live map of a server stays empty, or a pilot shows up late** (expected within 2 min), **or the feed never stops once everybody left.**
   The mission sends only while a lease runs. Look: `veafLive.lease`; bot `plugins/campaign/live.py`. No VMCT mission, or one built before 6.44.0, sends nothing. Lot FEAT-SITAC-LIVE-ANY-MISSION (bot 27, site 308). Needs: mission 6.44.0, bot, site.
+- **The servers page of the site shows the wrong map icon: the satellite dish on a campaign, or the campaign map on an Open Training; or a campaign that runs is said « Stopped » and its real time is refused** (« la campagne n'a plus son icône », « le temps réel dit que le serveur ne tourne pas »).
+  Expected: the mission says which campaign it runs 5 s after its start; when nothing came, the bot asks 10 s after the start, and when it starts itself. An unknown mission shows the satellite dish.
+  First check the order: bot updated, DCS restarted since (it reads the bot's `lua/commands.lua` at its start), mission rebuilt, site updated. Then compare the campaign's folder in `Missions\Saves` with the name sent.
+  Look: `veafLive.announceMission`, `veafCampaign.saveFolderName`; bot `plugins/campaign/service.py` (`_as_of`, `running_campaign`), `listener.py`, and `campaign` in its `/servers`; site `_campaign_fields` in `backend/app/api/dcsbot.py`. Lot FEAT-CAMPAIGN-SAYS-SO (bot 46, site 373). Needs: a mission built after 6.44.0, bot, site.
 - **The enemy's bullseye or missiles show to a controller of the other side.** This is a leak of information: treat it at once.
   Blue missiles alone under « Contrôleur » blue were seen right on 2026-12-17; the red bullseye was never looked at. Look: the per-side cut in bot `plugins/campaign/live.py`; R65 item 4. Lot FEAT-SITAC-LIVE-GAPS (bot 33, site 325). Needs: mission 6.44.0, bot, site.
 - **The weather panel is empty or differs from `/atis`, or the map slows the mission when it opens.**

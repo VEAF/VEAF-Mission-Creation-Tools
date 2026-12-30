@@ -1028,6 +1028,34 @@ function TestLive:test_the_scripts_ask_for_the_notes_by_themselves()
   luaunit.assertEquals(#self:sentOf("campaignMissionStarted"), 1)
 end
 
+function TestLive:test_a_mission_with_no_campaign_says_so()
+  -- false and not nil: the bot tells it from an older mission, which says nothing
+  luaunit.assertTrue(veafLive.announceMission())
+  veafLive.setProvider({
+    active = function()
+      return false
+    end,
+    campaign = function()
+      return { name = "Old", folder = "Old", persistent = true }
+    end,
+  })
+  veafLive.announceMission()
+  local said = self:sentOf("campaignMissionStarted")
+  luaunit.assertEquals({ said[1].campaign, said[2].campaign, said[2].theatre }, { false, false, env.mission.theatre })
+end
+
+function TestLive:test_a_campaign_says_its_name_when_it_loads()
+  local campaign = { name = "Bouclier de l'Oronte", folder = "Bouclier de l_Oronte", persistent = true }
+  veafLive.setProvider({
+    campaign = function()
+      return campaign
+    end,
+  })
+  veafLive.startNotes()
+  dcs_mocks.runScheduled(veafLive.NOTES_FIRST_ASK_SECONDS + 1)
+  luaunit.assertEquals(self:sentOf("campaignMissionStarted")[1].campaign, campaign)
+end
+
 function TestLive:test_a_bot_that_never_answers_is_asked_a_bounded_number_of_times()
   veafLive.startNotes()
   dcs_mocks.runScheduled(100 * veafLive.NOTES_ASK_SECONDS)

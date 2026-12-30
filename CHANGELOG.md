@@ -73,6 +73,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **Friendly assault convoys and two campaign events** (FEAT-CAMPAIGN-REX-FEEDBACK-2026-12-12 tickets 04 and 05, asked by Rex): with the players' side in `dynamic.attacks`, its assault convoys leave on their own and a task asks the players to escort them, paid from the side's ground stock within an hourly budget and a reserve. While players fly, a friendly convoy under fire calls for support (200 credits if it gets out of it, 150 lost if it is destroyed), and an MQ-9 JTAC joins the players who attack an enemy zone. The events are on by default in a persistent campaign; the new `dynamic.events` block tunes them or switches them off.
 
+- **A mission says itself that it is a campaign** (FEAT-CAMPAIGN-SAYS-SO, VEAF/website-2026#356): as it loads, it tells DCSServerBot the name of the campaign that runs and whether it is persistent, or that it runs none. The map icon of the site's servers page follows it, where an admin ticked a box by hand. Needs the missions rebuilt, and the bot and the site up to date.
+
 ## [6.44.0] — 2026-12-19
 
 ### Fixed

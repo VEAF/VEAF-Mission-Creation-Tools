@@ -26,7 +26,7 @@ La mise en place côté serveur est dans [La carte sur le site](../PERSISTENT_CA
    La page **Campagnes dynamiques** liste les campagnes en cours, avec leur serveur, leur théâtre et l'heure de la dernière sauvegarde.
 2. Cliquez sur une campagne.
 
-Sur la page des serveurs du site, l'icône de carte à côté d'un serveur, quand il en a une, mène aussi à la carte de sa campagne.
+Sur la page des serveurs du site, l'icône de carte à côté d'un serveur qui fait tourner une campagne mène aussi à la carte de cette campagne.
 
 **La carte temps réel d'un serveur :**
 

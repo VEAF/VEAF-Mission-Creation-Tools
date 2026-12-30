@@ -1497,6 +1497,23 @@ function TestVeafCampaignStateFile:test_a_campaign_name_cannot_escape_its_folder
   luaunit.assertEquals(veafCampaign.stateFolder("W\\"), "W\\Missions\\Saves\\______Windows\\")
 end
 
+function TestVeafCampaignStateFile:test_the_mission_tells_the_bot_which_campaign_runs()
+  local savedBot, sent = dcsbot, {}
+  dcsbot = {
+    sendBotTable = function(message)
+      table.insert(sent, message)
+    end,
+  }
+  veafCampaign.data.campaign, veafCampaign.data.persistent = "Bouclier de l'Oronte", true
+  veafLive.announceMission()
+  veafCampaign.data.persistent = nil
+  veafLive.announceMission()
+  dcsbot = savedBot
+  -- the folder is the one its saves go to: the bot finds them by it
+  luaunit.assertEquals(sent[1].campaign, { name = "Bouclier de l'Oronte", folder = "Bouclier de l_Oronte", persistent = true })
+  luaunit.assertFalse(sent[2].campaign.persistent)
+end
+
 -- ---------------------------------------------------------------------------
 -- TestVeafCampaignCapture (ticket 04)
 -- ---------------------------------------------------------------------------

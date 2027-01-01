@@ -1,6 +1,6 @@
 # DOC-SCREENSHOTS-SITAC-RADIO — screenshots for the campaign map and web radio pages
 
-Status: ⬜ ready
+Status: 🧑 waiting-human
 
 Origin: David, 2026-12-08, reading the pilot pages written for 6.43.0: « il manque des screenshots dans cette doc ; on en ajoutera plus tard ».
 
@@ -15,12 +15,12 @@ A pilot learns these screens faster from a picture than from a list of buttons.
 
 ## Source of the pictures
 
-David takes screenshots of the new map and of the radio page for the Discord announcement of 2026-12-08.
-Start from those: ask David for them before taking new ones.
-Missing shots are taken on www.veaf.org, in the built-in browser, never in David's own Firefox.
+Decided 2027-01-01: every picture is taken on a local build of the website with invented pilots and missions, and the real base map of veaf.org.
+The live site's public view shows neither the radar, nor the contact cards, nor the radio, and a signed-in view shows real pilots.
 
-Rules for every shot: no player name, IP or private data visible beyond what the public view already shows; game master and radio shots only with David's agreement on what they show.
+The radio pictures are published only with David's agreement on what they show.
 
 ## Tickets
 
-1. [01 — add the screenshots](tickets/01-add-screenshots.md)
+1. [01 — add the map's screenshots](tickets/01-add-screenshots.md) ✅
+2. [02 — add the web radio's screenshots](tickets/02-web-radio-screenshots.md) 🧑 David looks at the pictures first

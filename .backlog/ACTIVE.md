@@ -10,7 +10,9 @@ Nothing.
 
 ## 🧑 Waiting for a human
 
-Nothing.
+### [DOC-SCREENSHOTS-SITAC-RADIO](DOC-SCREENSHOTS-SITAC-RADIO/PRD.md) · 🧑
+
+Screenshots for the pilot pages that were text only. The campaign map's and the controller's pages have theirs, taken on a local build of the website with invented pilots. The web radio's are ready and wait for David to look at them before they are published. Asked by David (2026-12-08).
 
 ## ⏸ Paused
 

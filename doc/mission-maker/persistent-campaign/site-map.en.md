@@ -18,6 +18,9 @@ This page describes the map from the pilot's side.
 Controllers and game masters have their own how-to: [The map for controllers and game masters](../../pilot/map-controller.en.md).
 The server-side setup is in [The map on the website](../PERSISTENT_CAMPAIGN.en.md#site-map).
 
+The screenshots show a demonstration mission: the pilots, the units and the frequencies are made up.
+The site is shown in French; the map itself can be switched to English ([Language](#language)).
+
 ## Opening the map {#open}
 
 **A campaign's map:**
@@ -34,6 +37,8 @@ On the site's servers page, the map icon next to a server that runs a campaign a
 2. Open the servers page: <https://www.veaf.org/servers>.
 3. Click the satellite dish beside the server's name (on hover: « Carte temps réel »).
    It shows only when the server is running or paused.
+
+![The servers page: the satellite dish next to Public 1 and Public 2 opens the live map, the map icon next to Campagne publique opens the campaign's map](../../assets/img/mission-maker/site-map-servers.jpg)
 
 You need no account to open a map: a visitor gets the public view.
 A signed-in account often sees more: it depends on the server and on your roles (see [What each profile sees](#profiles)).
@@ -111,10 +116,16 @@ The last button of the top bar (two arrows) widens it: the map then takes the wh
 The same button brings it back to the page width.
 The browser's Back button also goes back.
 
+![A campaign's map at the page width, under the site menu](../../assets/img/mission-maker/site-map-page.jpg)
+
+![The same map widened to the whole window](../../assets/img/mission-maker/site-map-fullscreen.jpg)
+
 Both sizes have exactly the same tools and the same panels.
 Switching keeps the data, the current tool and the open panel.
 
 ## The top bar {#top-bar}
+
+![The top bar of a campaign's map](../../assets/img/mission-maker/site-map-top-bar.png)
 
 From left to right:
 
@@ -151,6 +162,8 @@ The freshness widget, in the top bar, gives the age of the data ("40 s ago"):
 | green | under 2 minutes |
 | orange | 2 to 5 minutes |
 | red | over 5 minutes |
+
+![The freshness widget: green, orange and red](../../assets/img/mission-maker/site-map-freshness.png)
 
 The small ring next to it empties until the next read.
 A click on the widget reads now.
@@ -196,6 +209,8 @@ Closer, the names appear.
 Up close, a player's aircraft also shows its type.
 
 ### The opacity of a layer {#opacity}
+
+![The list of base maps and layers, with one opacity slider per layer](../../assets/img/mission-maker/site-map-layers.jpg)
 
 Each layer has a slider at the end of its line, from 10 to 200%.
 Lower it so a layer gets less in the way.
@@ -296,6 +311,8 @@ In the pilot and game master views, ground units have one icon per family, in th
 | soldier | infantry |
 | target | other |
 
+![The icons of the detected enemy units around an airfield: SAM, AAA, tank, light vehicle, infantry and other](../../assets/img/mission-maker/site-map-unit-icons.jpg)
+
 Hovering gives the family and the type, and the group for your side's units.
 An enemy unit's group is never written on the map: its name would tell too much.
 Only the game master reads it, in the panel a click opens, with the **Game master** profile.
@@ -362,6 +379,8 @@ What you see depends on the zoom:
 - from afar, on a server's map only, an icon per field, with its name from zoom 8;
 - closer (zoom 10), the runways with their numbers, and each ILS course line in cyan, 10 NM long with a tick every 2 NM;
 - up close (zoom 13), the parking stands, as yellow dots.
+
+![An airfield up close on a server's map: the runway and its numbers, the ILS axis in cyan, the legend at the bottom left](../../assets/img/mission-maker/site-map-airfields.jpg)
 
 A click on a runway or on the field's name opens its card: elevation, length and width of the runways, frequencies, TACAN, ILS.
 The card's ILS courses are in degrees **true**.
@@ -456,6 +475,8 @@ The ruler measures a route, leg by leg.
 2. Click the map to drop each point.
 3. Press Escape to stop dropping points: the measure stays on screen.
 
+![The ruler: three legs on the map, with their distance, heading and flight time in the panel](../../assets/img/mission-maker/site-map-ruler.jpg)
+
 For each leg, the ruler gives:
 
 - the distance, in nautical miles and in kilometres (the unit of the settings comes first);
@@ -472,6 +493,8 @@ A markpoint is a point of your own, dropped on the map.
 
 1. Click the pin icon.
 2. Click the map: the markpoint is dropped, and the **Markpoints** panel opens.
+
+![A markpoint dropped on the map, and the Markpoints panel with its coordinates](../../assets/img/mission-maker/site-map-markpoint.jpg)
 
 In the panel, each markpoint has its name (which you can edit), its coordinates, a button to centre the map on it and a button to remove it.
 **Remove all** removes every markpoint of the campaign, or of the server.
@@ -496,6 +519,8 @@ The browser remembers these settings, for every map.
 A column of buttons, right of the map, opens the panels.
 One panel at a time is open; a second click on its button closes it.
 In each panel, a click on a line centres the map on the object.
+
+![The Objectives panel open: your side's zones and their garrison as a percentage](../../assets/img/mission-maker/site-map-objectives.jpg)
 
 | Button | Panel | What it holds |
 |---|---|---|

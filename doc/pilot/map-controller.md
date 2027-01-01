@@ -8,6 +8,8 @@ DCS n'a pas besoin de tourner sur votre ordinateur, et LotATC ne sert pas.
 
 Ce que la carte affiche pour tout le monde (couches, coordonnées, règle, repères) est décrit dans [La carte sur veaf.org](../mission-maker/persistent-campaign/site-map.md).
 
+Les captures d'écran montrent une mission de démonstration : les pilotes, les unités et les fréquences sont inventés.
+
 ## Ce qu'il faut {#requirements}
 
 - **Un compte sur le site**, avec le rôle « contrôleur » ou « game master ».
@@ -94,6 +96,8 @@ Sur la carte d'un serveur, la liste **Camp**, dans la barre du haut, propose **B
 Elle est là avec les profils **Contrôleur** et **Maître de jeu**.
 Elle est sur Bleu à chaque ouverture, quel que soit votre slot.
 
+![La barre du haut de la carte d'un serveur avec le profil Contrôleur : l'antenne du temps réel, la parabole du radar, la liste du camp et celle du profil](../assets/img/pilot/map-controller-top-bar.png)
+
 Un pilote n'a pas cette liste : sa carte suit [le camp de son slot](../mission-maker/persistent-campaign/site-map.md#map-side).
 
 Le camp choisi décide de ce que vous voyez :
@@ -137,6 +141,8 @@ Un avion ennemi piloté par l'IA porte le nom de son type, jamais celui de son g
 ### La fiche radar d'un avion {#contact-sheet}
 
 Cliquez sur un avion : sa fiche radar s'ouvre en haut à gauche de la carte.
+
+![Le radar allumé : les étiquettes à côté des avions, et la fiche radar de l'avion cliqué en haut à gauche](../assets/img/pilot/map-controller-radar.jpg)
 
 Elle donne son nom, son type, son camp, son altitude, sa vitesse, son cap, puis son carburant et son armement quand votre vue les contient.
 En milles nautiques, l'altitude est un niveau de vol (`FL200`) : celui que le pilote lit sur son altimètre calé sur 1013.
@@ -267,6 +273,8 @@ Quand un des deux bouts est au sol, la distance est donnée au dixième sous 10 
 Si le premier avion peut rattraper le second en moins d'une heure, elle donne aussi le temps qu'il lui faut : « interception en 3:20 ».
 Vers un symbole au sol, elle donne le temps de vol jusqu'à lui : « arrivée dans 5:30 ».
 
+![Une ligne BRAA entre un F-16 et un MiG-29 : relèvement magnétique, distance, altitude et temps d'interception](../assets/img/pilot/map-controller-braa.jpg)
+
 **D'où à où ?**
 
 - Entre deux symboles que la carte affiche : avions, unités au sol, navires, aérodromes, repères.
@@ -304,6 +312,8 @@ Les autres contrôleurs la lisent aussi, donc vous pouvez vous relayer.
    Le champ propose les noms de vos [zones de contrôle](#control-zones).
 5. Vérifiez la **Distance de compte rendu** et le format des **Coordonnées** : ils sont déjà remplis, selon l'appareil ou selon [votre réglage commun](#common-card-settings).
 6. Cliquez sur **Enregistrer**.
+
+![Une fiche de contact remplie : indicatif Enfield 1-1, mission CAP, zone CAP Ouest et une note](../assets/img/pilot/map-controller-contact-card.jpg)
 
 Ce qui se passe ensuite :
 
@@ -389,6 +399,8 @@ L'outil **Zones de contrôle** est en bas au milieu de la carte.
 3. Donnez un nom à la zone.
 4. Cliquez sur **Terminer**.
 
+![L'outil Zones de contrôle, en bas de la carte, avec un cercle dessiné et son nom](../assets/img/pilot/map-controller-zones.jpg)
+
 **Un polygone :**
 
 1. Cliquez sur **Polygone**.
@@ -425,6 +437,8 @@ Les réglages, les touches et les limites sont dans [La radio sur le site VEAF](
 2. Choisissez la commande : un fumigène ou une fusée de signalisation, avec sa couleur.
 3. Lisez la réponse dans le menu : le message de la mission ou « Fait », sinon la raison du refus.
 
+![Le menu « Commandes en ce point » : fumigènes, fusées de signalisation, notes tactiques et commande VEAF](../assets/img/pilot/map-controller-menu.jpg)
+
 Le champ **Commande VEAF**, en bas du menu, accepte une commande de marqueur, comme sur la carte F10.
 
 Le menu ne s'ouvre pas tant que la règle ou l'outil de repère est actif : appuyez d'abord sur Échap.
@@ -459,6 +473,8 @@ Cliquez de nouveau sur **Enregistrer**.
 Ouvrez le panneau **Notes**, à droite : le crayon modifie, la corbeille supprime.
 Tout contrôleur du camp et tout game master peut le faire, même sur la note d'un autre.
 Celui qui modifie une note en devient l'auteur affiché.
+
+![Le panneau Notes : chaque note, son auteur, le crayon pour la modifier et la corbeille pour la supprimer](../assets/img/pilot/map-controller-notes.jpg)
 
 À savoir :
 

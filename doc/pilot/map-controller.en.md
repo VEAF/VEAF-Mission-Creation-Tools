@@ -10,6 +10,9 @@ What the map shows to everyone (layers, coordinates, ruler, markpoints) is descr
 
 The map speaks French or English: pick **EN** in the top bar to get the labels this page uses.
 
+The screenshots show a demonstration mission: the pilots, the units and the frequencies are made up.
+The site is shown in French; the map itself can be switched to English ([Language](../mission-maker/persistent-campaign/site-map.en.md#language)).
+
 ## What you need {#requirements}
 
 - **An account on the website**, with the "controller" or the "game master" role.
@@ -96,6 +99,8 @@ On a server's map, the **Side** list, in the top bar, offers **Blue** and **Red*
 It is there with the **Controller** and **Game master** profiles.
 It is on Blue each time you open the map, whatever your slot.
 
+![The top bar of a server's map with the Controller profile: the real-time antenna, the radar dish, the side list and the profile list](../assets/img/pilot/map-controller-top-bar.png)
+
 A pilot does not have this list: their map follows [the side of their slot](../mission-maker/persistent-campaign/site-map.en.md#map-side).
 
 The chosen side decides what you see:
@@ -139,6 +144,8 @@ An enemy aircraft flown by the AI carries the name of its type, never its group'
 ### An aircraft's radar sheet {#contact-sheet}
 
 Click an aircraft: its radar sheet opens at the top left of the map.
+
+![The radar on: the data blocks next to the aircraft, and the radar sheet of the clicked aircraft at the top left](../assets/img/pilot/map-controller-radar.jpg)
 
 It gives its name, its type, its side, its altitude, its speed, its heading, then its fuel and its weapons when your view holds them.
 In nautical miles, the altitude is a flight level (`FL200`): the one the pilot reads on an altimeter set to 1013.
@@ -269,6 +276,8 @@ When one of the two ends is on the ground, the range is given to the tenth under
 If the first aircraft can catch the second in less than an hour, it also gives the time it needs: "intercept in 3:20".
 To a symbol on the ground, it gives the flight time to it: "arrival in 5:30".
 
+![A BRAA line between an F-16 and a MiG-29: magnetic bearing, range, altitude and time to intercept](../assets/img/pilot/map-controller-braa.jpg)
+
 **From where to where?**
 
 - Between two symbols the map shows: aircraft, ground units, ships, airfields, markpoints.
@@ -306,6 +315,8 @@ The other controllers read it too, so you can relieve each other.
    The field suggests the names of your [control zones](#control-zones).
 5. Check the **Report distance** and the format of the **Coordinates**: they are already filled in, from the aircraft type or from [your common setting](#common-card-settings).
 6. Click **Save**.
+
+![A filled contact card: callsign Enfield 1-1, CAP mission, zone CAP Ouest and a note](../assets/img/pilot/map-controller-contact-card.jpg)
 
 What happens next:
 
@@ -391,6 +402,8 @@ The **Control zones** tool is at the bottom middle of the map.
 3. Name the zone.
 4. Click **Finish**.
 
+![The Control zones tool, at the bottom of the map, with a circle drawn and its name](../assets/img/pilot/map-controller-zones.jpg)
+
 **A polygon:**
 
 1. Click **Polygon**.
@@ -428,6 +441,8 @@ The settings, the keys and the limits are in [Radio on the VEAF website](web-rad
 2. Pick the command: smoke or a signal flare, with its colour.
 3. Read the answer in the menu: the mission's message or "Done", otherwise why it was refused.
 
+![The "Commands at this point" menu: smokes, signal flares, tactical notes and VEAF command](../assets/img/pilot/map-controller-menu.jpg)
+
 The **VEAF command** field, at the bottom of the menu, takes a marker command, as on the F10 map.
 
 The menu does not open while the ruler or the markpoint tool is active: press Escape first.
@@ -462,6 +477,8 @@ Click **Save** again.
 Open the **Notes** panel, on the right: the pencil edits, the bin deletes.
 Any controller of the side and any game master can do it, even on somebody else's note.
 Whoever edits a note becomes its displayed author.
+
+![The Notes panel: each note, its author, the pencil to change it and the bin to delete it](../assets/img/pilot/map-controller-notes.jpg)
 
 Good to know:
 

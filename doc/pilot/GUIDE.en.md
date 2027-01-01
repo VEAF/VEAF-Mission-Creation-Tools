@@ -146,7 +146,7 @@ An **alias** is a shortcut prepared by the mission maker. It starts with a hyphe
 
 > 📷 *Screenshot coming soon: units spawned by an alias command, shown on the map.*
 
-> **Tip:** each mission can define its own aliases. Ask your server administrator for the full list.
+> **Tip:** every alias that comes with VEAF is in the [alias reference](../ALIASES.en.md). A mission can add its own: ask your server administrator for them.
 
 ### Raw Commands (Advanced)
 
@@ -212,6 +212,25 @@ _spawn smoke, color red
 _spawn flare, shells 5
 _spawn bomb, power 500, shells 3
 ```
+
+### Delaying or repeating a command {#delay-and-repeat}
+
+A command can run later, or several times in a row.
+Times are in seconds, counted from the moment you confirm the marker.
+
+| What you want | Write | What happens |
+|---|---|---|
+| Delay an alias | `-armor!600` | the armor group appears 10 minutes later |
+| Delay a raw command | `_spawn group, name sa6, delayed 600` | the battery appears 10 minutes later |
+| Repeat | `-armor, repeat 3, delay 300` | one group at once, then three more, one every 5 minutes |
+
+- `!600` is stuck to the alias name, with no space, before the options: `-armor!600, side red`.
+- `repeat` counts the repeats **on top of** the first time: `repeat 3` makes four groups.
+- `delay` is the time between two repeats, 5 seconds at least. Without `delay`, they follow each other every 5 seconds.
+- Do not mix up `delay` and `delayed`: `delayed` puts off the start.
+- `repeat`, `delay` and `delayed` work with the `_spawn` commands and the aliases that spawn something. The aliases open to everyone, such as `-smoke` or `-jtac`, only accept `!600`.
+
+A delayed or repeated command cannot be cancelled: the marker is already gone.
 
 ### Removing what you spawned {#remove-your-spawns}
 

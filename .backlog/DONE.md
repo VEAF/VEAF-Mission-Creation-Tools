@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-DELAYED-MARKER-LEVEL](FIX-DELAYED-MARKER-LEVEL/PRD.md) · ✅
+
+A marker command put off (`-armor!600`, `delayed`) or repeated (`repeat`) keeps its author's level: the marker that names him is removed at once, so every secured one was refused later on a server with security on. The pilot guide explains the syntax. Needs the missions rebuilt. Not checked in game ([untested-in-production](../docs/agents/untested-in-production.md)).
+
 ### [DOC-SCREENSHOTS-SITAC-RADIO](DOC-SCREENSHOTS-SITAC-RADIO/PRD.md) · ✅
 
 Screenshots for the pilot pages that were text only: the campaign map, the map for controllers and game masters, the web radio. All taken on a local build of the website with invented pilots. Asked by David (2026-12-08).

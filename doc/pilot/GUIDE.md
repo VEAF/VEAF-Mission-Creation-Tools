@@ -146,7 +146,7 @@ Un **alias** est un raccourci préparé par le créateur de la mission. Il comme
 
 > 📷 *Capture à venir : unités apparues après une commande alias, vues sur la carte.*
 
-> **Astuce :** chaque mission peut définir ses propres alias. Demandez la liste complète à l'administrateur de votre serveur.
+> **Astuce :** tous les alias fournis avec VEAF sont dans la [référence des alias](../ALIASES.md). Une mission peut en ajouter : demandez-les à l'administrateur de votre serveur.
 
 ### Les commandes brutes (avancé)
 
@@ -212,6 +212,25 @@ _spawn smoke, color red
 _spawn flare, shells 5
 _spawn bomb, power 500, shells 3
 ```
+
+### Retarder ou répéter une commande {#delay-and-repeat}
+
+Une commande peut partir plus tard, ou plusieurs fois de suite.
+Les durées sont en secondes, comptées à partir du moment où vous validez le marqueur.
+
+| Ce que vous voulez | Écrivez | Ce qui se passe |
+|---|---|---|
+| Retarder un alias | `-armor!600` | le groupe blindé apparaît 10 minutes plus tard |
+| Retarder une commande brute | `_spawn group, name sa6, delayed 600` | la batterie apparaît 10 minutes plus tard |
+| Répéter | `-armor, repeat 3, delay 300` | un groupe tout de suite, puis trois autres, un toutes les 5 minutes |
+
+- `!600` se colle au nom de l'alias, sans espace, avant les options : `-armor!600, side red`.
+- `repeat` compte les répétitions **en plus** de la première fois : `repeat 3` donne quatre groupes.
+- `delay` est le temps entre deux répétitions, 5 secondes au minimum. Sans `delay`, elles se suivent toutes les 5 secondes.
+- Ne confondez pas `delay` et `delayed` : `delayed` retarde le départ.
+- `repeat`, `delay` et `delayed` marchent avec les commandes `_spawn` et les alias qui font apparaître quelque chose. Les alias ouverts à tous, comme `-smoke` ou `-jtac`, n'acceptent que `!600`.
+
+Une commande retardée ou répétée ne s'annule pas : le marqueur a déjà disparu.
 
 ### Retirer ce que vous avez fait apparaître {#remove-your-spawns}
 

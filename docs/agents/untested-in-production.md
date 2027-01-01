@@ -213,6 +213,8 @@ The `[CAMPAIGN …]` lines of `dcs.log` are written only when the campaign's deb
 
 ## Open Training and any VMCT mission
 
+- **A delayed or repeated marker command never comes, or asks for a password** (« j'ai mis `-armor!600` et rien n'est apparu »).
+  Before this lot that was the rule on a server with security on. Expected now: it runs at the level its author had when he dropped the marker. Look: `dcs.log` « You have to give the correct », `veafSecurity.scheduleForAuthor`. Lot FIX-DELAYED-MARKER-LEVEL. Needs: a mission built after 6.44.0.
 - **A fighter escort leaves its AWACS or tanker and lands.** Known defect, **not fixed**: DCS does not escort a group added by script (`-awacs`, `-escort` on a spawned aircraft); an editor aircraft is escorted.
   Three hypotheses and the run that separates them are in ticket 01. Lot FIX-DCS-CHECKS-2026-12-07, still open.
 - **« Escort me » answers nothing, or its escort does not follow.**

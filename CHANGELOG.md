@@ -75,7 +75,7 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **A mission says itself that it is a campaign** (FEAT-CAMPAIGN-SAYS-SO, VEAF/website-2026#356): as it loads, it tells DCSServerBot the name of the campaign that runs and whether it is persistent, or that it runs none. The map icon of the site's servers page follows it, where an admin ticked a box by hand. Needs the missions rebuilt, and the bot and the site up to date.
 
-- **Screenshots on the map's pages** (DOC-SCREENSHOTS-SITAC-RADIO): the page of the campaign map and live map on veaf.org gets eleven, the controllers' and game masters' page seven, in French and English. They show a demonstration mission with invented pilots.
+- **Screenshots on the map and web radio pages** (DOC-SCREENSHOTS-SITAC-RADIO): the page of the campaign map and live map on veaf.org gets eleven, the controllers' and game masters' page seven, the web radio's page five, in French and English. They show a demonstration mission with invented pilots.
 
 ## [6.44.0] — 2026-12-19
 

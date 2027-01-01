@@ -4,6 +4,8 @@ The VEAF website can listen and talk on SRS, from the browser, with neither DCS 
 Use it to follow what is said on a server, to hold a frequency from the ground (controller, game master), or to send a message read by a synthetic voice.
 Pilots in flight hear you on their SRS radio, like any other player.
 
+The screenshots show a demonstration mission: the pilots and the frequencies are made up.
+
 The radio pages of the website are in French only: this page gives each label in French, with its meaning.
 
 ## What you need {#requirements}
@@ -31,6 +33,8 @@ The radio has two entrances, which share the same connection:
 - **the Message radio page** (<https://www.veaf.org/radio>), from the site menu, or from the antenna icon next to a server on the servers page;
 - **the headset of the website map**, a campaign's or a server's, among the tools of the top bar (see [Radio from the map](#map-radio)).
 
+![The Message radio page: the message form at the top, the live radio at the bottom](../assets/img/pilot/web-radio-page.jpg)
+
 The menu entry and the antenna icon only show if you may talk.
 With the "listen" role alone, or banned from the radio, go straight to <https://www.veaf.org/radio>, or use the map's headset.
 
@@ -49,12 +53,16 @@ It closes as soon as you go to another page of the site.
 You then hear the tuned frequencies.
 The name of whoever talks shows under the radio, which is framed in its colour during the transmission (red on the guard).
 
+![The live radio connected to Public 1, with two radios tuned: Pilote 1 talks on radio 1, framed in green](../assets/img/pilot/web-radio-connected.png)
+
 In SRS, pilots see you under the callsign **WEB** followed by your site nickname.
 
 **The Canal list** offers:
 
 - the channels the mission publishes for the chosen coalition, sorted by heading (flights, support, airfields…);
 - each airfield's VHF frequency, as DCS gives it.
+
+![The Canal list open: airfields, support, JTAC, flights, then the airfields' VHF frequencies](../assets/img/pilot/web-radio-channels.png)
 
 A mission that publishes no channel leaves only the airfields and typing by hand.
 The channel's name shows above the radio; « Manuel » means the frequency is not a channel's.
@@ -97,6 +105,8 @@ There are three ways to talk on a radio:
 - hold the radio's **Parler** (talk) button;
 - hold the **push-to-talk key**, which transmits on the selected radio;
 - hold a **radio's own key**, if you gave it one, which transmits on that radio.
+
+![One radio: its round selection button, its colour swatch, the « touche » (key) button, the Parler (talk) and Synthèse (synthetic voice) buttons, the volume and the left-right place](../assets/img/pilot/web-radio-talk.png)
 
 The selected radio is the one whose round button is ticked before « Radio 1 », « Radio 2 »…
 Keys **1** to **9** and **0** select radios 1 to 10, as in SRS.
@@ -170,6 +180,8 @@ On the [website map](../mission-maker/persistent-campaign/site-map.en.md), the h
 1. Click the headset.
 2. Click **Se connecter**.
 3. Tune the radios as on the radio page, then **Appliquer**.
+
+![The radio opened by the map's headset: the pilot who talks on radio 1 has a green halo on the map](../assets/img/pilot/web-radio-map.jpg)
 
 The panel closes and opens again without cutting the radio.
 A dot on the headset shows the state: green when the radio is connected, red while you transmit.

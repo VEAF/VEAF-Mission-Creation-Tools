@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [DOC-SCREENSHOTS-SITAC-RADIO](DOC-SCREENSHOTS-SITAC-RADIO/PRD.md) · ✅
+
+Screenshots for the pilot pages that were text only: the campaign map, the map for controllers and game masters, the web radio. All taken on a local build of the website with invented pilots. Asked by David (2026-12-08).
+
 ### [FEAT-CAMPAIGN-SAYS-SO](FEAT-CAMPAIGN-SAYS-SO/PRD.md) · ✅
 
 The mission tells the bot which campaign it runs, or that it runs none, so the site's servers page shows the right map icon by itself instead of a box ticked by hand (VEAF/website-2026#356; bot 46, site 373). Needs the missions rebuilt. Not checked in game ([untested-in-production](../docs/agents/untested-in-production.md)).

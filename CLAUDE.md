@@ -147,6 +147,8 @@ For every action requested by the user, execute these steps in order:
 9. **Demo mission**: a lot that adds a feature a player or a mission maker can see adds its step to [`VEAF/VEAF-Demo-Mission-v6`](https://github.com/VEAF/VEAF-Demo-Mission-v6) — one entry in its `tour/steps.yaml`, with its acceptance check; the demo's `CLAUDE.md` says how it is regenerated and rebuilt.
    A release runs the demo's `docs/recette.md` first; Step 0 of `.claude/commands/release.md` lists every pre-release check.
    *Why:* the demo is where every feature can be tried in game and the pre-release check; a feature it does not show is one nobody verifies before shipping.
+10. **Public help pages**: [veaf.org/aide](https://www.veaf.org/aide) points players, controllers and mission makers to the pages of `doc/`, role by role. A lot that moves, renames or removes a page it links to, or adds a tool none of them names, updates the matching `docs/site/aide*.md` in the `VEAF-Servers` repository in the same piece of work.
+    *Why:* they are in another repository, so `docs-check` does not see their links break.
 
 ---
 

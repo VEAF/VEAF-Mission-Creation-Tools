@@ -278,6 +278,8 @@ The `[CAMPAIGN …]` lines of `dcs.log` are written only when the campaign's deb
 - **A kill on a static counts for the wrong side, or not at all.** DCS says it fixed this in 2.9.31; not measured. Look: `veafCampaign.readPlayerKill`; R55. Lot CHORE-DCS-2932-DATA-REGEN 04.
 - **The hook reports a slot change with no player.** Harmless: the hook accepts it. Measured on DCS 2.9.29; on 2.9.30 the order of the events was the same. R20.
 
+- **The combat zones are not at the top of the VEAF radio menu, on a mission that renames the menu.** Look: `veafRadio.addRootMenu` and its `rankKey`. Lot FIX-OPEN-TRAINING-ALIGNMENT 01. Needs: a mission built after 6.44.0.
+
 ## Mission maker's tools
 
 - **The combat log lacks gun hits or kills, or counts the rounds wrong.** What DCS says of a gun's shells was never measured. R54. Lot FEAT-COMBAT-LOG 03 (VMCT 1222, 1223). Needs: mission 6.35.0 with `COMBATLOG` on.

@@ -173,6 +173,23 @@ zones. Le contrat de TUM va plus loin : chaque territoire doit aussi **posséder
 zones correctement nommées sur du terrain vide font donc disparaître l'avertissement sans que TUM
 démarre pour autant. Le silence de ce contrôle ne garantit pas que TUM fonctionnera.
 
+## Des moyens apparaissent dans le menu des deux camps {#validate-assets-without-coalition}
+
+> modules.ASSETS nomme des groupes des deux camps, et ces entrées n'ont pas de `coalition` : Texaco 1,
+> Tanker Rouge. Elles apparaissent dans le menu des deux camps, avec leurs fréquences.
+
+**Ce que ça veut dire.** Une entrée sans `coalition` s'affiche chez tout le monde. Quand la liste sert les deux camps, un pilote bleu voit donc le ravitailleur rouge et sa fréquence.
+
+**L'issue.** Ajoutez `coalition: BLUE` ou `coalition: RED` à chaque entrée nommée. Une liste qui ne sert qu'un camp n'est jamais signalée.
+
+## Les lignes de diagnostic sont restées allumées {#validate-diagnostics-left-on}
+
+> module_settings : veaf.Diagnostics est à true.
+
+**Ce que ça veut dire.** Ce réglage sert à une séance observée : il ajoute des lignes `DIAG|` au journal du serveur pendant toute la mission.
+
+**L'issue.** Remettez-le à `false`, ou retirez la ligne.
+
 ## Un module est incompatible avec le profil de conversion {#validate-incompatible-module}
 
 > modules : « CTLD » est incompatible avec le profil de conversion « foothold » et doit rester

@@ -1303,6 +1303,8 @@
   "validate.missing_trigger_zone_optional": "Trigger zone '{zone}' referenced by {section} does not exist in the mission — the configured center/radius will be used instead. Remove trigger_zone_name to silence this.",
   "validate.missing_unit": "Unit '{unit}' referenced by {section} is absent from the mission — place it in the Mission Editor, or the zone polygon is incomplete.",
   "validate.no_mission_yaml": "No mission.yaml found in '{folder}'.",
+  "validate.diagnostics_left_on": "module_settings: veaf.Diagnostics is true. It is meant for a watched session: it fills the server's log with DIAG| lines. Set it back to false.",
+  "validate.assets_without_coalition": "modules.ASSETS names groups of both sides, and these entries have no `coalition`: {assets}. They show in both sides' menus, with their frequencies. Add `coalition: BLUE` or `coalition: RED`.",
   "validate.no_player_slot": "No player slot in the mission (no unit with skill Client or Player, and no base the build opens to dynamic slots): nobody can enter it. That is legitimate for a server-side scenario or a template library.",
   "validate.ctld_name_not_in_mission": "'{name}' in {setting} of {file} is not in the mission: CTLD will skip it with a « not found » warning at start. Remove it (in ctld-tools), or place it in the Mission Editor.",
   "validate.static_without_shape": "Static '{unit}' ({type}) has no shape_name: DCS may refuse it at mission load (\"unknown static shape_name\") and the object will not exist. Write shape_name = \"{shape}\" on the unit, as the Mission Editor does. The MCP action repair_static_shapes fills every one.",

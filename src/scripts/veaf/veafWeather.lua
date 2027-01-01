@@ -2017,7 +2017,7 @@ end
 function veafWeather.buildRadioMenu()
   veaf.loggers.get(veafWeather.Id):debug("buildRadioMenu()")
 
-  veafWeather.rootPath = veafRadio.addRootMenu(veafWeather.RadioMenuName)
+  veafWeather.rootPath = veafRadio.addRootMenu(veafWeather.RadioMenuName, nil, "menu.weather.root")
   veafRadio.addCommandToSubmenu(
     veaf.t("menu.weather.closest_point"),
     veafWeather.rootPath,

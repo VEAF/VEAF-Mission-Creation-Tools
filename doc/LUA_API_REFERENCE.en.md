@@ -4090,7 +4090,7 @@ local assetsMenu = veafRadio.addSubMenu("Assets")
 local tankersMenu = veafRadio.addSubMenu("Tankers", assetsMenu)
 ```
 
-##### `veafRadio.addRootMenu(i18nKey, coalitionSide)`
+##### `veafRadio.addRootMenu(i18nKey, coalitionSide, rankKey)`
 
 Adds a menu at the root of the VEAF menu, named after its i18n key and placed by `veafRadio.ROOT_MENU_ORDER`: the same order in every language (campaign, combat zones, weather, assets first; CAS MISSION last). A menu whose key the list does not name sorts after the ranked ones, alphabetically.
 
@@ -4098,6 +4098,7 @@ Adds a menu at the root of the VEAF menu, named after its i18n key and placed by
 
 - `i18nKey` (string) — i18n key of the menu title (`"menu.weather.root"`…)
 - `coalitionSide` (number, optional) — as for `addSubMenu`
+- `rankKey` (string, optional) — Key that gives the menu its place when `i18nKey` is a name the mission chose (`radio_menu_name`): the renamed menu keeps its place
 
 **Returns:** `menu` — Submenu object
 

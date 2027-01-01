@@ -1522,7 +1522,7 @@ end
 --- (FIX-RADIO-MENU-ID-RECYCLING), and the old removals named their entries in English, so in a French
 --- mission none of them happened and the entries piled up (measured 2026-11-10).
 function veafCasMission.buildRadioMenu()
-  veafCasMission.rootPath = veafRadio.addRootMenu(veafCasMission.RadioMenuName)
+  veafCasMission.rootPath = veafRadio.addRootMenu(veafCasMission.RadioMenuName, nil, "menu.casmission.root")
   if not veafRadio.skipHelpMenus then
     veafRadio.addCommandToSubmenu(veaf.t("menu.common.help"), veafCasMission.rootPath, veafCasMission.help, nil, veafRadio.USAGE_ForGroup)
   end

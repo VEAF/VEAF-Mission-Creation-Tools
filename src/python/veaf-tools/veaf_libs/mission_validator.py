@@ -26,6 +26,8 @@ Checks:
   13b. a ``mission.probe_refueling_adapter`` that is not a boolean   (error)
   13. a ``ctld-config.yaml`` written against another CTLD catalogue (warning)
   14. a ``channel_lists`` channel the presets injector drops for lacking its band (warning)
+  15. an ``ASSETS`` list naming groups of both sides with entries lacking ``coalition`` (warning)
+  16. ``veaf.Diagnostics`` left on                                 (warning)
 
 Checks 4-9 read the unpacked source mission table (``src/mission/mission``); when it is
 absent they are skipped (reported once as a warning).
@@ -108,6 +110,9 @@ def validate_mission_folder(folder: Path) -> list[ValidationIssue]:
     # 2d''. a custom shortcut whose name lacks the dash the player types
     issues += _check_shortcut_dashes(yaml_data)
 
+    # 2d'''. the diagnostic log lines of a watched session, left on
+    issues += _check_diagnostics_left_on(yaml_data)
+
     # 2e. the opposition level the build would refuse (FEAT-OPPOSITION-SCALES-WITH-PLAYERS)
     issues += _check_opposition(yaml_data)
 
@@ -157,6 +162,7 @@ def validate_mission_folder(folder: Path) -> list[ValidationIssue]:
     issues += _check_ctld_names(folder, yaml_data, mission)
     issues += _check_deployed_aircraft_routes(yaml_data, mission)
     issues += _check_awacs_without_eplrs(mission)
+    issues += _check_assets_sides(yaml_data, mission)
     issues += _check_group_frequencies(mission)
     issues += _check_shortcut_eras(yaml_data, mission)
     issues += _check_command_countries(mission)
@@ -369,6 +375,60 @@ def _check_awacs_without_eplrs(mission: dict) -> list[ValidationIssue]:
         ValidationIssue(WARNING, t("builder.awacs_without_eplrs", group=group))
         for group in find_awacs_without_eplrs(mission)
     ]
+
+
+def _check_diagnostics_left_on(yaml_data: dict) -> list[ValidationIssue]:
+    """Warn when ``module_settings: veaf.Diagnostics`` is on, a setting meant for one watched session.
+
+    Args:
+        yaml_data: The parsed ``mission.yaml``.
+
+    Returns:
+        One warning, or nothing.
+    """
+    settings = yaml_data.get("module_settings")
+    if not isinstance(settings, dict) or settings.get("veaf.Diagnostics") is not True:
+        return []
+    return [ValidationIssue(WARNING, t("validate.diagnostics_left_on"))]
+
+
+def _group_sides(mission: dict) -> dict[str, str]:
+    """Map each group name of the mission to its side (``blue``, ``red`` or ``neutrals``)."""
+    sides: dict[str, str] = {}
+    coalitions = mission.get("coalition")
+    for side, coalition in (coalitions if isinstance(coalitions, dict) else {}).items():
+        for country in indexed(coalition.get("country")) if isinstance(coalition, dict) else []:
+            for category in CATEGORIES if isinstance(country, dict) else ():
+                container = country.get(category)
+                for group in indexed(container.get("group")) if isinstance(container, dict) else []:
+                    if isinstance(group, dict) and group.get("name"):
+                        sides[str(group["name"])] = str(side)
+    return sides
+
+
+def _check_assets_sides(yaml_data: dict, mission: dict) -> list[ValidationIssue]:
+    """Warn on ``modules.ASSETS`` entries shown to both sides while the list serves both.
+
+    An entry without ``coalition`` shows in both sides' menus: harmless while every asset belongs to one
+    side, but a red tanker's frequency then shows to the blue pilots (FIX-OPEN-TRAINING-ALIGNMENT).
+
+    Args:
+        yaml_data: The parsed ``mission.yaml``.
+        mission: The parsed source mission table.
+
+    Returns:
+        One warning naming the entries, or nothing.
+    """
+    modules = yaml_data.get("modules")
+    section = modules.get("ASSETS") if isinstance(modules, dict) else None
+    listed = section.get("assets") if isinstance(section, dict) else None
+    assets = [a for a in listed if isinstance(a, dict) and a.get("name")] if isinstance(listed, list) else []
+    sides = _group_sides(mission)
+
+    unsided = [str(a["name"]) for a in assets if not a.get("coalition")]
+    if not unsided or not {"blue", "red"} <= {sides.get(str(a["name"])) for a in assets}:
+        return []
+    return [ValidationIssue(WARNING, t("validate.assets_without_coalition", assets=", ".join(unsided)))]
 
 
 def _ctld_turned_off(yaml_data: dict) -> bool:

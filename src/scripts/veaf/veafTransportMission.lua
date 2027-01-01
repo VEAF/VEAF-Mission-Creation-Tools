@@ -655,7 +655,7 @@ end
 --- cannot act, as `veafCasMission.buildRadioMenu` does. The entries used to be removed by their English titles, so in a
 --- French mission they piled up (#1561).
 function veafTransportMission.buildRadioMenu()
-  veafTransportMission.rootPath = veafRadio.addRootMenu(veafTransportMission.RadioMenuName)
+  veafTransportMission.rootPath = veafRadio.addRootMenu(veafTransportMission.RadioMenuName, nil, "menu.transportmission.root")
   veafRadio.addCommandToSubmenu(
     veaf.t("menu.common.help"),
     veafTransportMission.rootPath,

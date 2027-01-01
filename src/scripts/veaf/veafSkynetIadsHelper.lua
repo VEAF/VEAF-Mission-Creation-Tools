@@ -4514,7 +4514,7 @@ function veafSkynet.buildSpotterViewRadioMenu(coa)
   else
     -- Scoped to the coalition: the other side has its own network and has no business seeing a
     -- switch for this one.
-    root = veafRadio.addRootMenu(veafSkynet.RadioMenuName, coa)
+    root = veafRadio.addRootMenu(veafSkynet.RadioMenuName, coa, "menu.skynet.root")
     veafSkynet.spotterViewRootPaths[coa] = root
   end
 

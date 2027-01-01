@@ -4,6 +4,8 @@ Le site VEAF sait écouter et parler sur SRS, depuis le navigateur, sans DCS ni 
 On s'en sert pour suivre ce qui se dit sur un serveur, pour tenir une fréquence depuis le sol (contrôleur, game master), ou pour envoyer un message lu par une voix de synthèse.
 Les pilotes en vol vous entendent sur leur radio SRS, comme n'importe quel autre joueur.
 
+Les captures d'écran montrent une mission de démonstration : les pilotes et les fréquences sont inventés.
+
 ## Ce qu'il faut {#requirements}
 
 - **Un compte sur le site, connecté.** Sans compte, la page vous invite à vous inscrire sur le site pour les serveurs publics, et à rejoindre la VEAF pour les serveurs privés.
@@ -29,6 +31,8 @@ La radio a deux entrées, qui partagent la même connexion :
 - **la page Message radio** (<https://www.veaf.org/radio>), par le menu du site, ou par l'icône d'antenne à côté d'un serveur sur la page des serveurs ;
 - **le casque de la carte du site**, campagne ou serveur, dans les outils de la barre du haut (voir [La radio depuis la carte](#map-radio)).
 
+![La page Message radio : le formulaire de message en haut, la radio en direct en bas](../assets/img/pilot/web-radio-page.jpg)
+
 L'entrée du menu et l'icône d'antenne ne s'affichent que si vous avez le droit de parler.
 Avec le rôle « écouter » seul, ou banni de la radio, ouvrez directement <https://www.veaf.org/radio>, ou passez par le casque de la carte.
 
@@ -47,12 +51,16 @@ Elle se ferme dès qu'on va sur une autre page du site.
 Vous entendez alors les fréquences réglées.
 Le nom de celui qui parle s'affiche sous la radio, qui s'encadre de sa couleur pendant son émission (rouge sur la garde).
 
+![La radio en direct connectée à Public 1, avec deux radios réglées : Pilote 1 parle sur la radio 1, encadrée en vert](../assets/img/pilot/web-radio-connected.png)
+
 Dans SRS, les pilotes vous voient sous l'indicatif **WEB** suivi de votre pseudo du site.
 
 **La liste Canal** propose :
 
 - les canaux que la mission publie pour la coalition choisie, rangés par rubrique (patrouilles, soutien, aérodromes…) ;
 - la fréquence VHF de chaque aérodrome, telle que DCS la donne.
+
+![La liste Canal ouverte : aérodromes, soutien, JTAC, patrouilles, puis les fréquences VHF des aérodromes](../assets/img/pilot/web-radio-channels.png)
 
 Une mission qui ne publie aucun canal laisse seulement les aérodromes et la saisie à la main.
 Le nom du canal s'affiche au-dessus de la radio ; « Manuel » veut dire que la fréquence n'est pas celle d'un canal.
@@ -95,6 +103,8 @@ Il y a trois façons de parler sur une radio :
 - maintenir le bouton **Parler** de la radio ;
 - maintenir la **touche pour parler** (push-to-talk), qui émet sur la radio choisie ;
 - maintenir la **touche d'une radio**, si vous lui en avez donné une, qui émet sur cette radio.
+
+![Une radio : son rond de choix, sa pastille de couleur, le bouton « touche », les boutons Parler et Synthèse, le volume et la place gauche-droite](../assets/img/pilot/web-radio-talk.png)
 
 La radio choisie est celle dont le rond est coché devant « Radio 1 », « Radio 2 »…
 Les touches **1** à **9** et **0** choisissent les radios 1 à 10, comme dans SRS.
@@ -168,6 +178,8 @@ Sur la [carte du site](../mission-maker/persistent-campaign/site-map.md), le cas
 1. Cliquez sur le casque.
 2. Cliquez sur **Se connecter**.
 3. Réglez les radios comme sur la page radio, puis **Appliquer**.
+
+![La radio ouverte par le casque de la carte : le pilote qui parle sur la radio 1 a un halo vert sur la carte](../assets/img/pilot/web-radio-map.jpg)
 
 Le panneau se ferme et se rouvre sans couper la radio.
 Une pastille sur le casque montre l'état : verte quand la radio est connectée, rouge pendant que vous émettez.

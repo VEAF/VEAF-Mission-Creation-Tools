@@ -77,6 +77,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **Screenshots on the map and web radio pages** (DOC-SCREENSHOTS-SITAC-RADIO): the page of the campaign map and live map on veaf.org gets eleven, the controllers' and game masters' page seven, the web radio's page five, in French and English. They show a demonstration mission with invented pilots.
 
+- **A delayed or repeated marker command runs for the pilot who asked for it** (FIX-DELAYED-MARKER-LEVEL): on a server with security on, `-armor!600`, `delayed 600` and every step after the first of `repeat 3` were refused, because the marker that names the author is removed as soon as the command is accepted. The author's level is now read when the marker is dropped. The pilot guide gains a section on delaying and repeating a command, and a link to every alias.
+
 ## [6.44.0] — 2026-12-19
 
 ### Fixed

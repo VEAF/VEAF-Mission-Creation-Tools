@@ -840,10 +840,11 @@ function veafShortcuts.ExecuteAlias(
         end
       end
       if nDelay then
-        veaf.scheduleFunction(
+        veafSecurity.scheduleForAuthor(
           VeafAlias.execute,
           { alias, remainingCommand, position, coalition, markId, bypassSecurity, spawnedGroups, route, requesterCoalition, scripted },
-          timer.getTime() + nDelay
+          timer.getTime() + nDelay,
+          markId
         )
       else
         alias:execute(remainingCommand, position, coalition, markId, bypassSecurity, spawnedGroups, route, requesterCoalition, scripted)

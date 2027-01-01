@@ -727,6 +727,7 @@ end
 --- The level of a command that no mark carries, by its stand-in mark id, while it runs: set by
 --- `veafCommands.executeAs` for a command the website sends (FEAT-CAMPAIGN-SITAC-GAME-MASTER 06), whose level the
 --- bot computed from the website user's role. The id is negative, so it never names a real mark.
+--- `veafSecurity.scheduleForAuthor` lends a real mark's level the same way, for a command that runs after its mark.
 veafSecurity.delegatedLevels = {}
 
 function veafSecurity.getMarkerSecurityLevel(markId)
@@ -758,6 +759,33 @@ function veafSecurity.getMarkerSecurityLevel(markId)
     return _user.level
   end
   return -1
+end
+
+--- Schedule what a marker asked for later, at the level its author has now.
+---
+--- The dispatcher removes a marker as soon as its command is accepted, so a command put off (`!600`, `delayed`) or
+--- repeated (`repeat`) no longer found its author, and every secured one was refused without having run. The level is
+--- lent to the mark's id while the call runs, and taken back after, whatever happens in it.
+--- @param fn function what to run
+--- @param args table its arguments
+--- @param time number the mission time to run it at
+--- @param markId number|nil the mark that asked, nil for a script
+--- @return any the scheduled function's id
+function veafSecurity.scheduleForAuthor(fn, args, time, markId)
+  if markId == nil then
+    return veaf.scheduleFunction(fn, args, time)
+  end
+  local level = veafSecurity.getMarkerSecurityLevel(markId)
+  return veaf.scheduleFunction(function(...)
+    local previous = veafSecurity.delegatedLevels[markId]
+    veafSecurity.delegatedLevels[markId] = level
+    local ok, result = pcall(fn, ...)
+    veafSecurity.delegatedLevels[markId] = previous
+    if not ok then
+      error(result, 0)
+    end
+    return result
+  end, args, time)
 end
 
 -- REVIEW-SECURITY-LAYER ticket 01. These three used to open with

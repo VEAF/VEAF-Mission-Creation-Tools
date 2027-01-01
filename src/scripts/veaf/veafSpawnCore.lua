@@ -325,12 +325,13 @@ function veafSpawn.executeCommand(
         veaf.loggers
           .get(veafSpawn.Id)
           :trace(string.format("scheduling veafSpawn.executeCommand for a delayed start in %s seconds", veaf.p(startDelay)))
-        veaf.scheduleFunction(
+        veafSecurity.scheduleForAuthor(
           veafSpawn.executeCommand,
           -- `scripted` travels with the reschedule, or a delayed spawn asked for by a combat zone
           -- would come back chatty on the second pass.
           { eventPos, eventText, coalition, markId, bypassSecurity, spawnedGroups, nil, nil, route, false, requesterCoalition, scripted },
-          timer.getTime() + startDelay
+          timer.getTime() + startDelay,
+          markId
         )
         return true
       end
@@ -361,7 +362,7 @@ function veafSpawn.executeCommand(
           :trace(
             string.format("scheduling veafSpawn.executeCommand for %s repeats in %s seconds", veaf.p(repeatCount), veaf.p(repeatDelay))
           )
-        veaf.scheduleFunction(veafSpawn.executeCommand, {
+        veafSecurity.scheduleForAuthor(veafSpawn.executeCommand, {
           eventPos,
           eventText,
           coalition,
@@ -374,7 +375,7 @@ function veafSpawn.executeCommand(
           false,
           requesterCoalition,
           scripted,
-        }, timer.getTime() + repeatDelay)
+        }, timer.getTime() + repeatDelay, markId)
       end
 
       if not options.radius then

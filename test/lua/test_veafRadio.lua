@@ -2492,9 +2492,29 @@ function TestVeafRadioRootOrder:test_every_ranked_module_adds_its_root_menu_with
     file:close()
     local byName = text:match('([%w_]+%.RadioMenuName) = "' .. key:gsub("%.", "%%.") .. '"')
     local literal = text:find('addRootMenu("' .. key .. '"', 1, true)
-    local named = byName and text:find("addRootMenu(" .. byName, 1, true)
-    luaunit.assertTrue(literal ~= nil or named ~= nil, key .. " is not added through addRootMenu in " .. moduleOf[key])
+    -- a module whose name a mission can change passes its key as the rank too, or the renamed menu loses its place
+    local named = byName and text:match("addRootMenu%(" .. byName:gsub("%.", "%%.") .. ', [%w_]+, "([%w%.]+)"%)') == key
+    luaunit.assertTrue(literal ~= nil or named == true, key .. " is not added through addRootMenu in " .. moduleOf[key])
   end
+end
+
+-- The Open Training Germany, 2027-01-01: `radio_menu_name: "Zones de combat"` left the menu unranked, sorted
+-- at Z and pushed to page 2.
+function TestVeafRadioRootOrder:test_a_renamed_root_menu_keeps_its_place()
+  veaf.config.language = "fr"
+  local root = { title = "VEAF", subMenus = {}, commands = {} }
+  local builder = veafRadio.RadioMenuBuilder:new(root)
+  builder:addRootMenu("menu.weather.root", nil, "menu.weather.root")
+  builder:addMenu("AAA unlisted module")
+  builder:addRootMenu("Zones de combat", nil, "menu.combatzone.root")
+  builder:build()
+  local labels = {}
+  for _, entry in ipairs(self.rendered) do
+    if entry.parent == root.dcsRadioMenu then
+      table.insert(labels, entry.title)
+    end
+  end
+  luaunit.assertEquals(labels, { "ZONES DE COMBAT", "MÉTÉO ET ATC", "AAA UNLISTED MODULE" })
 end
 
 function TestVeafRadioRootOrder:test_add_root_menu_registers_under_the_mission_root()

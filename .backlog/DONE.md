@@ -6,6 +6,10 @@ Closed lots still on disk; each moves to the archive three days after it closed.
 
 ## ✅ Done
 
+### [FIX-OPEN-TRAINING-ALIGNMENT](FIX-OPEN-TRAINING-ALIGNMENT/PRD.md) · ✅
+
+A combat zone menu renamed by the mission (`radio_menu_name`) keeps its place at the top of the VEAF menu: on the Germany Open Training it sorted at Z, on page 2. `validate` warns on assets shown to both sides and on `veaf.Diagnostics` left on, two things some Open Trainings had missed. Needs the missions rebuilt. Not checked in game ([untested-in-production](../docs/agents/untested-in-production.md)).
+
 ### [FIX-DELAYED-MARKER-LEVEL](FIX-DELAYED-MARKER-LEVEL/PRD.md) · ✅
 
 A marker command put off (`-armor!600`, `delayed`) or repeated (`repeat`) keeps its author's level: the marker that names him is removed at once, so every secured one was refused later on a server with security on. The pilot guide explains the syntax. Needs the missions rebuilt. Not checked in game ([untested-in-production](../docs/agents/untested-in-production.md)).

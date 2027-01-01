@@ -1336,7 +1336,7 @@ end
 --- Build the initial radio menu
 function veafMove.buildRadioMenu()
   veaf.loggers.get(veafMove.Id):debug(string.format("veafMove.buildRadioMenu()"))
-  veafMove.rootPath = veafRadio.addRootMenu(veafMove.RadioMenuName)
+  veafMove.rootPath = veafRadio.addRootMenu(veafMove.RadioMenuName, nil, "menu.move.root")
   if not veafRadio.skipHelpMenus then
     veafRadio.addCommandToSubmenu(veaf.t("menu.common.help"), veafMove.rootPath, veafMove.help, nil, veafRadio.USAGE_ForGroup)
   end

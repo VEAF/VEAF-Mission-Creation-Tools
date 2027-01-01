@@ -1450,7 +1450,7 @@ function veafCombatMission.buildRadioMenu()
   if veafCombatMission.rootPath then
     veafRadio.clearSubmenu(veafCombatMission.rootPath)
   else
-    veafCombatMission.rootPath = veafRadio.addRootMenu(veafCombatMission.RadioMenuName)
+    veafCombatMission.rootPath = veafRadio.addRootMenu(veafCombatMission.RadioMenuName, nil, "menu.combatmission.root")
   end
   if not veafRadio.skipHelpMenus then
     veafRadio.addCommandToSubmenu(

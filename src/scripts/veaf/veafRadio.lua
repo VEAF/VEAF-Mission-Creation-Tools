@@ -456,10 +456,10 @@ function veafRadio.RadioMenuBuilder:addMenu(label, parent, coalitionSide)
   return subMenu
 end
 
---- Creates a root menu named after its i18n key, ranked by veafRadio.ROOT_MENU_ORDER.
-function veafRadio.RadioMenuBuilder:addRootMenu(i18nKey, coalitionSide)
+--- Creates a root menu named after its i18n key, ranked by veafRadio.ROOT_MENU_ORDER (see veafRadio.addRootMenu).
+function veafRadio.RadioMenuBuilder:addRootMenu(i18nKey, coalitionSide, rankKey)
   local subMenu = self:addMenu(veaf.t(i18nKey), nil, coalitionSide)
-  subMenu.rootRank = veafRadio.rootRank(i18nKey)
+  subMenu.rootRank = veafRadio.rootRank(rankKey or i18nKey)
   return subMenu
 end
 
@@ -1344,9 +1344,11 @@ end
 
 --- Adds a menu at the root of the VEAF menu, named after its i18n key and placed by
 --- veafRadio.ROOT_MENU_ORDER, whatever the language of its label (FEAT-RADIO-MENU-ORDER).
-function veafRadio.addRootMenu(i18nKey, coalitionSide)
+--- A mission may rename a menu (`radio_menu_name`): i18nKey is then its own label, which no rank names, so
+--- rankKey gives the module's key and the renamed menu keeps its place.
+function veafRadio.addRootMenu(i18nKey, coalitionSide, rankKey)
   local subMenu = veafRadio.addSubMenu(veaf.t(i18nKey), nil, coalitionSide)
-  subMenu.rootRank = veafRadio.rootRank(i18nKey)
+  subMenu.rootRank = veafRadio.rootRank(rankKey or i18nKey)
   return subMenu
 end
 

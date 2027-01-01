@@ -396,7 +396,7 @@ function veafOpposition.radioFollow(mode)
 end
 
 function veafOpposition.buildRadioMenu()
-  veafOpposition.rootPath = veafRadio.addRootMenu(veafOpposition.RadioMenuName)
+  veafOpposition.rootPath = veafRadio.addRootMenu(veafOpposition.RadioMenuName, nil, "menu.opposition.root")
   veafRadio.addCommandToSubmenu(
     veaf.t("menu.opposition.show"),
     veafOpposition.rootPath,

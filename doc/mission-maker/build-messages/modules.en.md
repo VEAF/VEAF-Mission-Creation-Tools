@@ -168,6 +168,23 @@ contract goes further: each territory must also **own an airbase**. Two correctl
 empty terrain therefore make the warning go away without TUM starting. This check's silence does not
 guarantee that TUM will work.
 
+## Assets show in both sides' menus {#validate-assets-without-coalition}
+
+> modules.ASSETS names groups of both sides, and these entries have no `coalition`: Texaco 1,
+> Tanker Rouge. They show in both sides' menus, with their frequencies.
+
+**What it means.** An entry without `coalition` shows to everybody. When the list serves both sides, a blue pilot therefore sees the red tanker and its frequency.
+
+**The way out.** Add `coalition: BLUE` or `coalition: RED` to each entry named. A list that serves one side only is never reported.
+
+## The diagnostic lines were left on {#validate-diagnostics-left-on}
+
+> module_settings: veaf.Diagnostics is true.
+
+**What it means.** The setting is meant for a watched session: it adds `DIAG|` lines to the server's log for the whole mission.
+
+**The way out.** Set it back to `false`, or remove the line.
+
 ## A module is incompatible with the conversion profile {#validate-incompatible-module}
 
 > modules: 'CTLD' is incompatible with the 'foothold' conversion profile and must stay disabled.

@@ -71,7 +71,7 @@ modules:
 |-------|------|--------|-------------|
 | `event_message_combatzonecomplete` | string \| null | *(défaut module)* | Message diffusé quand une zone se termine. `null` le supprime. |
 | `watchdog_check_interval` | entier | `60` | Secondes entre deux vérifications du watchdog |
-| `radio_menu_name` | string | « ZONES DE COMBAT » (« COMBAT ZONES » en anglais) | Libellé du menu de premier niveau F10 |
+| `radio_menu_name` | string | « ZONES DE COMBAT » (« COMBAT ZONES » en anglais) | Libellé du menu de premier niveau F10 ; le menu renommé garde sa place, en tête du menu VEAF |
 | `combat_zone_menu_name` | string | — | Renseigné, les zones se rangent dans un sous-menu de ce nom ; absent, elles sont directement sous le menu de premier niveau |
 | `operation_menu_name` | string | — | Renseigné, les opérations se rangent dans un sous-menu de ce nom ; absent, elles sont directement sous le menu de premier niveau |
 

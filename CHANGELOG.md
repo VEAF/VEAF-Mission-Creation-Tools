@@ -79,6 +79,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **A delayed or repeated marker command runs for the pilot who asked for it** (FIX-DELAYED-MARKER-LEVEL): on a server with security on, `-armor!600`, `delayed 600` and every step after the first of `repeat 3` were refused, because the marker that names the author is removed as soon as the command is accepted. The author's level is now read when the marker is dropped. The pilot guide gains a section on delaying and repeating a command, and a link to every alias.
 
+- **A combat zone menu renamed by the mission keeps its place at the top** (FIX-OPEN-TRAINING-ALIGNMENT): with `combat_zone_settings.radio_menu_name`, or any module's `RadioMenuName` set in `module_settings`, the menu lost its rank, sorted by its label and could land on page 2. `validate` gains two warnings: an `ASSETS` list that serves both sides with entries lacking `coalition`, and `veaf.Diagnostics` left on. The Open Training prompt describes the helicopter range's tiers as they are now: infrared short range at medium, radar-guided at hard.
+
 ## [6.44.0] — 2026-12-19
 
 ### Fixed

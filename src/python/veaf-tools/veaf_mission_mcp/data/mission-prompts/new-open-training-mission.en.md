@@ -240,7 +240,7 @@ overlap (`combatZone_<Place>_Easy`, `…_Medium`, `…_Hard`), each zone holds *
 and each level includes the one below (the `includes:` key of `combat_zones[]`).
 
 1. **Helicopters**: near a blue base, or near a **FARP** placed next to it. Easy = inert targets (one-vehicle groups, below);
-   medium = light AAA; hard = realistic short-range defense.
+   medium = light AAA and infrared short range (SA-13, SA-18); hard = medium + two radar-guided short-range systems, drawn at random (SA-15, SA-19, SA-8), inside the zone's circle.
 2. **Attack aircraft**: may be farther, as long as it stays **more than 75 nm from the front** and
    within reach of no real defense. Same progression, with more armor.
 3. **SEAD / DEAD**: far enough aside that its SAMs reach no base, no tanker track and no other zone

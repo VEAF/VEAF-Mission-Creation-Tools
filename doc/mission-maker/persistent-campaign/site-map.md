@@ -18,6 +18,8 @@ Cette page décrit la carte du point de vue du pilote.
 Les contrôleurs et les game masters ont leur propre mode d'emploi : [La carte pour les contrôleurs et les game masters](../../pilot/map-controller.md).
 La mise en place côté serveur est dans [La carte sur le site](../PERSISTENT_CAMPAIGN.md#site-map).
 
+Les captures d'écran montrent une mission de démonstration : les pilotes, les unités et les fréquences sont inventés.
+
 ## Ouvrir la carte {#open}
 
 **La carte d'une campagne :**
@@ -34,6 +36,8 @@ Sur la page des serveurs du site, l'icône de carte à côté d'un serveur qui f
 2. Ouvrez la page des serveurs : <https://www.veaf.org/servers>.
 3. Cliquez sur la parabole à côté du nom du serveur (au survol : « Carte temps réel »).
    Elle n'apparaît que si le serveur est lancé ou en pause.
+
+![La page des serveurs : la parabole à côté de Public 1 et Public 2 ouvre la carte temps réel, l'icône de carte à côté de Campagne publique ouvre la carte de la campagne](../../assets/img/mission-maker/site-map-servers.jpg)
 
 Pas besoin de compte pour ouvrir une carte : un visiteur a la vue publique.
 Un compte connecté voit souvent davantage : cela dépend du serveur et de vos rôles (voir [Ce que chaque profil voit](#profiles)).
@@ -111,10 +115,16 @@ Le dernier bouton de la barre du haut (deux flèches) l'agrandit : la carte pren
 Le même bouton la remet à la largeur de la page.
 Le bouton Précédent du navigateur fait aussi le chemin inverse.
 
+![La carte d'une campagne à la largeur de la page, sous le menu du site](../../assets/img/mission-maker/site-map-page.jpg)
+
+![La même carte agrandie à toute la fenêtre](../../assets/img/mission-maker/site-map-fullscreen.jpg)
+
 Les deux tailles ont exactement les mêmes outils et les mêmes panneaux.
 Passer de l'une à l'autre garde les données, l'outil en cours et le panneau ouvert.
 
 ## La barre du haut {#top-bar}
+
+![La barre du haut de la carte d'une campagne](../../assets/img/mission-maker/site-map-top-bar.png)
 
 De gauche à droite :
 
@@ -151,6 +161,8 @@ Le témoin de fraîcheur, dans la barre du haut, donne l'âge des données (« i
 | verte | moins de 2 minutes |
 | orange | de 2 à 5 minutes |
 | rouge | plus de 5 minutes |
+
+![Le témoin de fraîcheur : vert, orange et rouge](../../assets/img/mission-maker/site-map-freshness.png)
 
 Le petit cercle à côté se vide jusqu'à la prochaine relecture.
 Un clic sur le témoin relit tout de suite.
@@ -196,6 +208,8 @@ Plus près, les noms apparaissent.
 Tout près, un avion de joueur affiche aussi son type.
 
 ### L'opacité d'une couche {#opacity}
+
+![La liste des fonds de carte et des couches, avec un curseur d'opacité par couche](../../assets/img/mission-maker/site-map-layers.jpg)
 
 Chaque couche a un curseur au bout de sa ligne, de 10 à 200 %.
 Baissez-le pour qu'une couche gêne moins la lecture.
@@ -296,6 +310,8 @@ En vue pilote et game master, les unités au sol ont une icône par famille, dan
 | fantassin | infanterie |
 | cible | autre |
 
+![Les icônes des unités ennemies détectées autour d'un aérodrome : SAM, AAA, char, véhicule léger, infanterie et autre](../../assets/img/mission-maker/site-map-unit-icons.jpg)
+
 Le survol donne la famille et le type, et le groupe pour les unités de votre camp.
 Le groupe d'une unité ennemie n'est jamais écrit sur la carte : son nom en dirait trop.
 Seul le game master le lit, dans le panneau qu'un clic ouvre, avec le profil « Maître de jeu ».
@@ -362,6 +378,8 @@ Ce que vous voyez dépend du zoom :
 - de loin, sur la carte d'un serveur seulement, une icône par terrain, avec son nom à partir du zoom 8 ;
 - plus près (zoom 10), les pistes avec leurs numéros, et l'axe de chaque ILS en cyan, long de 10 NM avec un trait tous les 2 NM ;
 - tout près (zoom 13), les places de parking, en points jaunes.
+
+![Un aérodrome de près sur la carte d'un serveur : la piste et ses numéros, l'axe de l'ILS en cyan, la légende en bas à gauche](../../assets/img/mission-maker/site-map-airfields.jpg)
 
 Un clic sur une piste ou sur le nom du terrain ouvre sa fiche : altitude, longueur et largeur des pistes, fréquences, TACAN, ILS.
 Les axes d'ILS de la fiche sont en degrés **vrais**.
@@ -456,6 +474,8 @@ La règle mesure une route, branche par branche.
 2. Cliquez sur la carte pour poser chaque point.
 3. Appuyez sur Échap pour arrêter de poser des points : la mesure reste affichée.
 
+![La règle : trois branches sur la carte, et leur distance, leur cap et leur temps de vol dans le panneau](../../assets/img/mission-maker/site-map-ruler.jpg)
+
 Pour chaque branche, la règle donne :
 
 - la distance, en nautiques et en kilomètres (l'unité des réglages vient en premier) ;
@@ -472,6 +492,8 @@ Un repère est un point à vous, posé sur la carte.
 
 1. Cliquez sur l'icône d'épingle.
 2. Cliquez sur la carte : le repère est posé, et le panneau **Repères** s'ouvre.
+
+![Un repère posé sur la carte, et le panneau Repères avec ses coordonnées](../../assets/img/mission-maker/site-map-markpoint.jpg)
 
 Dans le panneau, chaque repère a son nom (modifiable), ses coordonnées, un bouton pour centrer la carte dessus et un bouton pour le supprimer.
 **Tout supprimer** efface tous les repères de la campagne, ou du serveur.
@@ -496,6 +518,8 @@ Le navigateur retient ces réglages, pour toutes les cartes.
 Une colonne de boutons, à droite de la carte, ouvre les panneaux.
 Un seul panneau est ouvert à la fois ; un second clic sur son bouton le ferme.
 Dans chaque panneau, un clic sur une ligne centre la carte sur l'objet.
+
+![Le panneau Objectifs ouvert : les zones de votre camp et leur garnison en pourcentage](../../assets/img/mission-maker/site-map-objectives.jpg)
 
 | Bouton | Panneau | Ce qu'il contient |
 |---|---|---|

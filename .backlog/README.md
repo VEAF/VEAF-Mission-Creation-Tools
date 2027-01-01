@@ -12,15 +12,15 @@ are compacted into `.backlog/archive/<LOT-ID>.md` three days after closing. Sequ
   anyone, and unlike ⬜ an agent should not pick it up. See
   [`docs/agents/triage-labels.md`](../docs/agents/triage-labels.md).
 
-## [Active lots](ACTIVE.md) — 9
+## [Active lots](ACTIVE.md) — 10
 
 - **🔄 In progress (0)** — none
-- **🧑 Waiting for a human (0)** — none
+- **🧑 Waiting for a human (1)** — [DOC-SCREENSHOTS-SITAC-RADIO](DOC-SCREENSHOTS-SITAC-RADIO/PRD.md)
 - **⏸ Paused (9)** — [FEAT-LIVE-GAME-MASTER](FEAT-LIVE-GAME-MASTER/PRD.md) · [FEAT-BRIEFING-MAP](FEAT-BRIEFING-MAP/PRD.md) · [POC-AUTO-TOWER](POC-AUTO-TOWER/PRD.md) · [FEAT-SITAC-AIRFIELD-DIAGRAMS](FEAT-SITAC-AIRFIELD-DIAGRAMS/PRD.md) · [FIX-DCS-CHECKS-2026-12-07](FIX-DCS-CHECKS-2026-12-07/PRD.md) · [FIX-OPEN-TRAINING-MARIANAS-FINDINGS](FIX-OPEN-TRAINING-MARIANAS-FINDINGS/PRD.md) · [FEAT-CLEAR-GROUND-COVERAGE](FEAT-CLEAR-GROUND-COVERAGE/PRD.md) · [FEAT-SITAC-RADAR-TRIANGULATION](FEAT-SITAC-RADAR-TRIANGULATION/PRD.md) · [DOC-LUA-API-REFERENCE-SECOND-HALF](DOC-LUA-API-REFERENCE-SECOND-HALF/PRD.md)
 
-## [Ready lots](READY.md) — 2
+## [Ready lots](READY.md) — 1
 
-- **⬜ Ready (2)** — [FIX-COMBATZONE-BUILDING-COMPLETION](FIX-COMBATZONE-BUILDING-COMPLETION/PRD.md) · [DOC-SCREENSHOTS-SITAC-RADIO](DOC-SCREENSHOTS-SITAC-RADIO/PRD.md)
+- **⬜ Ready (1)** — [FIX-COMBATZONE-BUILDING-COMPLETION](FIX-COMBATZONE-BUILDING-COMPLETION/PRD.md)
 
 ## [Done lots](DONE.md) — 194
 
